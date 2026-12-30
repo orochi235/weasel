@@ -29,6 +29,12 @@ export interface OverlayPortalProviderProps {
   children: ReactNode;
 }
 
+/** Sets where React Aria's own overlays below portal, and leaves weasel's to choose; `null` means `document.body`. */
+export function ReactAriaPortalProvider({ container, children }: { container: Element | null; children: ReactNode }) {
+  const getContainer = useCallback(() => (container as HTMLElement | null) ?? theBody(), [container]);
+  return <UNSAFE_PortalProvider getContainer={getContainer}>{children}</UNSAFE_PortalProvider>;
+}
+
 /**
  * Sets the portal container for every weasel overlay rendered below it,
  * overriding the nearest-themed-ancestor default, and React Aria's portal
@@ -37,10 +43,9 @@ export interface OverlayPortalProviderProps {
  */
 export function OverlayPortalProvider({ container, contained = false, children }: OverlayPortalProviderProps) {
   const value = useMemo(() => ({ container, contained }), [container, contained]);
-  const getContainer = useCallback(() => (container as HTMLElement | null) ?? theBody(), [container]);
   return (
     <OverlayPortalContext.Provider value={value}>
-      <UNSAFE_PortalProvider getContainer={getContainer}>{children}</UNSAFE_PortalProvider>
+      <ReactAriaPortalProvider container={container}>{children}</ReactAriaPortalProvider>
     </OverlayPortalContext.Provider>
   );
 }

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { act, render, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { ActivePaintsProvider, useActivePaints } from './ActivePaintsProvider';
-import { createActivePaints } from './activePaints';
+import { createActivePaints, DEFAULT_ACTIVE_PAINTS } from './activePaints';
 import { createToolOptionValues, SHARED_TOOL_OPTIONS } from '@weasel-js/routing';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 
@@ -72,6 +72,25 @@ describe('ActivePaintsProvider', () => {
     renderThenAbandon(false, true, (shown) =>
       shown ? <ActivePaintsProvider values={values} initialFill={{ color: '#123456' }}>{null}</ActivePaintsProvider> : null);
     expect(values.get(SHARED_TOOL_OPTIONS).fill).toBeUndefined();
+  });
+
+  it('seeds a replacement store with the defaults from the same render', () => {
+    const red = { color: '#ff0000' };
+    const blue = { color: '#0000ff' };
+    const first = createToolOptionValues();
+    const next = createToolOptionValues();
+    function Swatch() {
+      return <span data-testid="swatch">{JSON.stringify(useActivePaints().fill)}</span>;
+    }
+    const { rerender, getByTestId } = render(
+      <ActivePaintsProvider values={first} defaults={{ fill: red }}><Swatch /></ActivePaintsProvider>,
+    );
+    rerender(<ActivePaintsProvider values={next} defaults={{ fill: blue }}><Swatch /></ActivePaintsProvider>);
+    expect(getByTestId('swatch').textContent).toBe(JSON.stringify(blue));
+    expect(next.get(SHARED_TOOL_OPTIONS).fill).toEqual(blue);
+    const withoutDefaults = createToolOptionValues();
+    rerender(<ActivePaintsProvider values={withoutDefaults}><Swatch /></ActivePaintsProvider>);
+    expect(withoutDefaults.get(SHARED_TOOL_OPTIONS).fill).toEqual(DEFAULT_ACTIVE_PAINTS.fill);
   });
 
   it('seeds the shared values once it commits', () => {

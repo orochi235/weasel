@@ -39,3 +39,12 @@ describe('useDebugOverride', () => {
     expect(result.current.debug).toEqual({ origins: true, highlight: ['a'] });
   });
 });
+
+it('reads changed base flags on rerender under an inspector override', () => {
+  const flags: DebugFlags = { bounds: true };
+  const { result, rerender } = renderHook(() => useDebugOverride(flags));
+  act(() => { result.current.setOverride({ highlight: ['node'] }); });
+  flags.bounds = false;
+  rerender();
+  expect(result.current.debug).toEqual({ bounds: false, highlight: ['node'] });
+});

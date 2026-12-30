@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { polylineFromPoints } from '@weasel-js/geom';
+import { polygonFromPoints, polylineFromPoints } from '@weasel-js/geom';
 import type { DrawCommand } from '../DrawCommand';
 import { dispatch } from '../draw';
 import { registerPaintDrawKind } from '../paintKinds';
@@ -60,6 +60,37 @@ describe('a stroke drawn from its clipped ribbon', () => {
     r.dispose();
     const cuts = recorder.calls.filter((c) => c.name === 'uniform2f').map((c) => c.args[2] as number);
     expect(cuts.some((to) => Math.abs(to - (642.6 - 1 / dpr)) < 1e-3)).toBe(true);
+  });
+
+  it('batches a closed vertex-colored stroke whose tessellation fits without the open ribbon variant', () => {
+    const segments = Array.from({ length: 35 }, (_, i) => i * 10);
+    const points = [
+      ...segments.map((x) => ({ x, y: 0 })),
+      ...segments.map((y) => ({ x: 350, y })),
+      ...segments.map((x) => ({ x: 350 - x, y: 350 })),
+      ...segments.map((y) => ({ x: 0, y: 350 - y })),
+    ];
+    const { ctx, calls } = createRecorderCtx();
+    dispatch(ctx, {
+      kind: 'path', path: { kind: 'rect', x: 20, y: 20, width: 10, height: 10 },
+      fill: { paint: { color: '#000' } },
+    });
+    const before = ctx.drawBatch.length;
+    dispatch(ctx, {
+      kind: 'path', path: polygonFromPoints(points),
+      stroke: { width: 4, paint: { color: '#fff' }, vertexColors: points.flatMap((_, i) => [i % 2, 0, 0, 1]) },
+    });
+    expect(draws(calls)).toHaveLength(0);
+    expect(ctx.drawBatch.length).toBeGreaterThan(before);
+  });
+
+  it('covers a vertex-colored trim in stroke order from start through body to end', () => {
+    const { ctx, calls } = createRecorderCtx();
+    const vertexColors = Array.from({ length: 1200 }, (_, i) => [i % 2, 0, 0, 1]).flat();
+    dispatch(ctx, stroke({ paint: { color: '#fff' }, vertexColors, trim: { start: 0.1, end: 0.5 } }));
+    const clipped = glProgramHandle(ctx.batchVariants!.trimmedRibbon(true));
+    const cutEnd = glProgramHandle(ctx.pathFillVColor);
+    expect(draws(calls).slice(-3).map((draw) => draw.program)).toEqual([cutEnd, clipped, cutEnd]);
   });
 
   it('colors per vertex through the clip, so what the trim hides paints nothing', () => {

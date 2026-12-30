@@ -2,11 +2,12 @@
 
 import type { CursorSpec } from '@weasel-js/cursor';
 import type { Affordance, AffordanceBinding, AffordanceRegion, CommonAffordanceScratch } from './types';
-import type { ChromeState } from 'core/selection/chromeState';
+import { paintsLayer, type ChromeState } from 'core/selection/chromeState';
 import type { PolygonPath } from '@weasel-js/geom';
 import { enumerateAnchors } from 'interactions/actions/edit-anchors/geometry';
 import { pathEditTarget, type PathEditExtension } from 'domains/paths/pathEditExtension';
 import { ANCHOR_HIT_BASE_PX } from 'core/device/targets';
+import { SEGMENT_HIT_PX } from 'interactions/actions/defaults/segmentUnder';
 
 /**
  * Live anchor-editing state. The thunk that returns it is called on every
@@ -15,12 +16,12 @@ import { ANCHOR_HIT_BASE_PX } from 'core/device/targets';
 export type AnchorState = AnchorStateBase & (
   | {
     /** The committed pose and data of a node, which extensions' parts read. */
-    getNode?(id: string): { pose: unknown; data: unknown } | null;
+    getNode?(id: string): { pose: unknown; data: unknown; layer?: string } | null;
     extensions?: undefined;
   }
   | {
     /** The committed pose and data of a node, which extensions' parts read. */
-    getNode(id: string): { pose: unknown; data: unknown } | null;
+    getNode(id: string): { pose: unknown; data: unknown; layer?: string } | null;
     /** The path-edit extensions whose parts are pressed, in order. */
     extensions?: readonly PathEditExtension[];
   }
@@ -46,6 +47,8 @@ export interface AnchorStateBase {
 export interface PathAnchorAffordanceOptions {
   /** Hit radius (screen-px) for anchor and control points. Default 8. */
   hitRadius?: number;
+  /** Segment hit radius in screen pixels. Default 8. */
+  segmentHitRadius?: number;
   /** Cursor while hovering a part a path-edit extension adds. Defaults to
    *  `'pointer'`. Anchors and controls carry none: the action a drag on one
    *  would start shows its own, `editAnchors`' pointer or a path-edit tool's. */
@@ -88,14 +91,14 @@ export function createPathAnchorAffordances(
   getAnchorState: () => AnchorState | null,
   opts: PathAnchorAffordanceOptions = {},
 ): Affordance[] {
-  const { hitRadius = ANCHOR_HIT_BASE_PX, cursor = 'pointer' } = opts;
+  const { hitRadius = ANCHOR_HIT_BASE_PX, segmentHitRadius = SEGMENT_HIT_PX, cursor = 'pointer' } = opts;
 
   /** Selected polygon paths, and the one being edited, paired with their node id. */
   const editablePaths = (state: ChromeState): Array<{ id: string; path: PolygonPath }> => {
     const anchorState = getAnchorState();
     if (!anchorState) return [];
     const out: Array<{ id: string; path: PolygonPath }> = [];
-    for (const id of withEdited(state.selection, anchorState.editingId)) {
+    for (const id of withEdited(state.selection, visibleEditingId(state, anchorState))) {
       const pose = anchorState.getPose(id);
       if (!pose || (pose as { kind?: string }).kind !== 'polygon') continue;
       out.push({ id, path: pose as PolygonPath });
@@ -130,7 +133,7 @@ export function createPathAnchorAffordances(
   const anchors: Affordance = {
     id: PATH_ANCHOR_CHROME_ID,
     regions(state) {
-      const editingId = getAnchorState()?.editingId ?? null;
+      const editingId = visibleEditingId(state, getAnchorState());
       const out: AffordanceRegion[] = [];
       for (const { id, path } of editablePaths(state)) {
         // `editAnchorsAction` edits whatever path the dep says is in edit
@@ -154,7 +157,7 @@ export function createPathAnchorAffordances(
     id: PATH_ANCHOR_CHROME_ID,
     regions(state) {
       const anchorState = getAnchorState();
-      const editingId = anchorState?.editingId ?? null;
+      const editingId = visibleEditingId(state, anchorState);
       if (editingId === null) return [];
       const out: AffordanceRegion[] = [];
       for (const { id, path } of editablePaths(state)) {
@@ -194,7 +197,7 @@ export function createPathAnchorAffordances(
       return [{
         id: `${editingId}:segment`,
         targetId: null,
-        shape: { kind: 'outline', path: outline?.kind === 'polygon' ? outline : edited.path, hitRadiusPx: hitRadius },
+        shape: { kind: 'outline', path: outline?.kind === 'polygon' ? outline : edited.path, hitRadiusPx: segmentHitRadius },
         hitKind: 'segment',
         bind: (): AffordanceBinding => ({ initialScratch: { targetId: editingId } }),
       }];
@@ -212,9 +215,9 @@ function extensionParts(
   cursor: CursorSpec,
 ): Affordance {
   let warned = false;
-  const partRegions = (scale: { x: number; y: number }): readonly AffordanceRegion[] => {
+  const partRegions = (state: ChromeState, scale: { x: number; y: number }): readonly AffordanceRegion[] => {
     const anchorState = getAnchorState();
-    const editingId = anchorState?.editingId ?? null;
+    const editingId = visibleEditingId(state, anchorState);
     const extensions = anchorState?.extensions?.filter((e) => e.parts) ?? [];
     if (editingId === null || extensions.length === 0) return [];
     if (!anchorState!.getNode) {
@@ -243,7 +246,7 @@ function extensionParts(
   };
   return {
     id: PATH_ANCHOR_CHROME_ID,
-    regions: (_state, view) => partRegions(view.scale),
+    regions: (state, view) => partRegions(state, view.scale),
   };
 }
 
@@ -251,4 +254,9 @@ function extensionParts(
  *  effect that hides it is edited while the effect is what is selected. */
 function withEdited(selection: readonly string[], editingId: string | null): readonly string[] {
   return editingId === null || selection.includes(editingId) ? selection : [...selection, editingId];
+}
+
+function visibleEditingId(state: ChromeState, anchors: AnchorState | null): string | null {
+  const id = anchors?.editingId ?? null;
+  return id !== null && paintsLayer(state, anchors?.getNode?.(id)?.layer) ? id : null;
 }

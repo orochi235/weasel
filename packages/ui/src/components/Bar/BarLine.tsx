@@ -1,3 +1,4 @@
+import { BarFoldFocus } from './BarFoldFocus';
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { barLead, drawBarItem, type LineItem } from './barItems';
 import { BarLane, BarOverflow } from './BarOverflow';
@@ -124,7 +125,7 @@ export function BarLine(props: BarLineProps) {
       aria-label={label}
       aria-orientation={root.role === undefined ? undefined : orientation}
     >
-      <DockBarContext.Provider value={null}>{props.fit ? <FitScope value={fit}>{content}</FitScope> : content}</DockBarContext.Provider>
+      <DockBarContext.Provider value={null}><BarFoldFocus root={barRef} fold={fold} menuLayer={cells.layer}>{props.fit ? <FitScope value={fit}>{content}</FitScope> : content}</BarFoldFocus></DockBarContext.Provider>
     </Root>
   );
 }

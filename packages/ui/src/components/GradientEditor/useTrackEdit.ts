@@ -5,8 +5,8 @@ import type { Thumb } from '../Slider';
 import { stopPart } from './stopParts';
 import { stopOffsets } from './useStopSelection';
 
-/** A stop's thumb. `stop` is its index in the list, or -1 for one being added. */
-export type StopThumb = Thumb & { color: string; stop: number };
+/** A stop thumb carries its stored index, or the settled paint it will be added to. */
+export type StopThumb = Thumb & { stop: number; base?: GradientPaint };
 
 /**
  * The callbacks of a gradient's track, driving `edits`. The slider sends whole lists, but each of its edits is of one
@@ -17,7 +17,7 @@ export function useTrackEdit(
   stops: readonly GradStop[],
   refuses: () => boolean,
   remove: (index: number, commit: () => void) => void,
-  insert: (at: number) => void,
+  insert: (at: number, base: GradientPaint) => void,
 ) {
   const held = useRef<number | null>(null);
   const track = edits.nested('track', () => (refuses() ? null : edits.begin(stopPart(stops, held.current!, 'offset'))));
@@ -41,7 +41,7 @@ export function useTrackEdit(
     },
     onChange: (next: StopThumb[]): void => {
       const added = next.find((thumb) => thumb.stop === -1);
-      if (added) insert(added.value);
+      if (added?.base) insert(added.value, added.base);
       else send(next, track.onChange);
       held.current = null;
     },

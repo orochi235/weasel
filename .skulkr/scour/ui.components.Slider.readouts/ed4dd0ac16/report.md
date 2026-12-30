@@ -5,7 +5,7 @@ Repeated blind reviews of the area `ui.components.Slider.readouts` (8 files, 961
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.23. `skulkr ledger report ui.components.Slider.readouts` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.22. `skulkr ledger report ui.components.Slider.readouts` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -33,12 +33,14 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  16 | codex  |        6 |   3 |       58 |  33 |   8 |      121.8 |   63.8 |    30.4% | $0.41 |    $0.10 |     2.7 |
 |  17 | codex  |        5 |   1 |       59 |  34 |   5 |      167.8 |  108.8 |    30.4% | $0.39 |    $0.10 |     2.7 |
 |  18 | codex  |        6 |   0 |       59 |  31 |   8 |      115.7 |   56.7 |    25.9% | $0.45 |    $0.11 |     3.0 |
-|  19 | codex  |        6 |   6 |       65 |  37 |   8 |      146.1 |   81.1 |    29.6% | $0.50 |    $0.11 |     3.1 |
-|  20 | codex  |        7 |   5 |       70 |  40 |  10 |      146.0 |   76.0 |    30.2% | $0.59 |    $0.11 |     3.5 |
-|  21 | codex  |        6 |   2 |       72 |  39 |  12 |      132.4 |   60.4 |    28.0% | $0.52 |    $0.11 |     2.8 |
-|  22 | codex  |        6 |   3 |       75 |  41 |  11 |      147.9 |   72.9 |    28.4% | $0.51 |    $0.12 |     2.7 |
-|  23 | codex  |        6 |   3 |       78 |  43 |  12 |      151.7 |   73.7 |    28.5% | $0.54 |    $0.12 |     2.8 |
-|  24 | codex  |        6 |   1 |       79 |  43 |  11 |      159.5 |   80.5 |    27.5% | $0.48 |    $0.12 |     2.5 |
+|  19 | codex  |        6 |   6 |       63 |  35 |   8 |      135.5 |   72.5 |    28.4% | $0.50 |    $0.11 |     3.1 |
+|  20 | codex  |        7 |   5 |       68 |  38 |  10 |      136.6 |   68.6 |    29.1% | $0.59 |    $0.11 |     3.5 |
+|  21 | codex  |        6 |   2 |       70 |  38 |  11 |      132.5 |   62.5 |    28.0% | $0.52 |    $0.12 |     2.8 |
+|  22 | codex  |        6 |   3 |       73 |  40 |  11 |      142.4 |   69.4 |    28.5% | $0.51 |    $0.12 |     2.7 |
+|  23 | codex  |        6 |   3 |       76 |  43 |  11 |      156.4 |   80.4 |    29.8% | $0.54 |    $0.12 |     2.8 |
+|  24 | codex  |        6 |   1 |       77 |  43 |  11 |      157.5 |   80.5 |    29.0% | $0.48 |    $0.13 |     2.5 |
+|  25 | codex  |        5 |   3 |       80 |  46 |  11 |      172.3 |   92.3 |    30.5% | $0.44 |    $0.13 |     2.4 |
+|  26 | codex  |        6 |   3 |       83 |  47 |  13 |      164.7 |   81.7 |    29.9% | $0.56 |    $0.13 |     3.3 |
 
 ## Estimates
 
@@ -47,8 +49,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       20 |       40.0 |   20.0 |    29.5% |       – |
-| all sources | Chao2     |        24 |       79 |       24.0 |   80.5 |    27.5% |       – |
+| codex       | Chao2     |         2 |        7 |       10.1 |    3.1 |    30.9% |       – |
+| all sources | Chao2     |        26 |       83 |       26.0 |   81.7 |    29.9% |       – |
 
 ## Defects
 
@@ -117,9 +119,9 @@ Each source's column counts the occasions that found the defect.
 | D59 | Inward curved readouts can cover thumbs across the track                                                                              | packages/ui/src/components/Slider/ReadoutsAlong.tsx:34 (ReadoutsAlong)                                                                                          |    17 |     1 | low      |
 | D60 | Moving a wrapping straight readout inward changes its box after the collision checks have run                                         | packages/ui/src/components/Slider/ReadoutsBelow.tsx:54 (stagger)                                                                                                |    19 |     1 | medium   |
 | D61 | Block-level custom readouts can lose their inline separators                                                                          | packages/ui/src/components/Slider/ReadoutsInline.tsx:14 (markShown)                                                                                             |    19 |     1 | medium   |
-| D62 | Inward ring readouts can cover the track across the ring                                                                              | packages/ui/src/components/Slider/ReadoutsAlong.tsx:43 (restack)                                                                                                |    19 |     4 | medium   |
-| D63 | A wrapped inline readout reserves the stop-label height twice                                                                         | packages/ui/src/components/Slider/Slider.module.css:48 (.row > .readoutInline)                                                                                  |    19 |     5 | low      |
-| D64 | The log-scale story rounds away small changes to a region edge                                                                        | packages/ui/src/components/Slider/Slider.stories.tsx:301 (regionEdge)                                                                                           |    19 |     3 | low      |
+| D62 | Inward ring readouts can cover the track across the ring                                                                              | packages/ui/src/components/Slider/ReadoutsAlong.tsx:43 (restack)                                                                                                |    19 |     5 | medium   |
+| D63 | A wrapped inline readout reserves the stop-label height twice                                                                         | packages/ui/src/components/Slider/Slider.module.css:48 (.row > .readoutInline)                                                                                  |    19 |     6 | low      |
+| D64 | The log-scale story rounds away small changes to a region edge                                                                        | packages/ui/src/components/Slider/Slider.stories.tsx:301 (regionEdge)                                                                                           |    19 |     4 | low      |
 | D65 | The story's range controls can make its thumb immovable                                                                               | packages/ui/src/components/Slider/Slider.stories.tsx:99 (Wrapper)                                                                                               |    19 |     3 | medium   |
 | D66 | A slider mounted in a hidden panel can keep an empty inline readout in the flex row                                                   | packages/ui/src/components/Slider/ReadoutsInline.tsx:33 (ReadoutsInline)                                                                                        |    20 |     1 | medium   |
 | D67 | A global border-box reset reduces the inline track floor by both borders                                                              | packages/ui/src/components/Slider/Slider.module.css:56 (.track)                                                                                                 |    20 |     4 | medium   |
@@ -135,3 +137,9 @@ Each source's column counts the occasions that found the defect.
 | D77 | A zero-width inline readout can still make its row taller                                                                             | packages/ui/src/components/Slider/ReadoutsInline.tsx:16 (markShown)                                                                                             |    23 |     1 | low      |
 | D78 | The paired stories give equivalent sliders indistinguishable accessible names                                                         | packages/ui/src/components/Slider/Slider.stories.tsx:258 (ThumbFit)                                                                                             |    23 |     1 | low      |
 | D79 | A tall below-thumb readout adds its height to every row, not just its own                                                             | packages/ui/src/components/Slider/ReadoutsBelow.tsx:50 (stagger)                                                                                                |    24 |     1 | low      |
+| D80 | A horizontal slider's below-thumb readout row loses alignment with its thumbs in vertical writing mode                                | packages/ui/src/components/Slider/Slider.module.css:184 (.readoutsBelow)                                                                                        |    25 |     1 | low      |
+| D81 | A curved readout can stay on the wrong side of the band after a CSS-only change to the band thickness                                 | packages/ui/src/components/Slider/ReadoutsAlong.tsx:85 (ReadoutsAlong)                                                                                          |    25 |     2 | medium   |
+| D82 | An inward readout can overlap the curved track's border                                                                               | packages/ui/src/components/Slider/ReadoutsAlong.tsx:22 (insideBand)                                                                                             |    25 |     2 | low      |
+| D83 | ThumbFit loses its end-thumb comparison when the domain expands                                                                       | packages/ui/src/components/Slider/Slider.stories.tsx:269 (ThumbFit)                                                                                             |    26 |     1 | low      |
+| D84 | Playground adds a thumb outside the domain used by evenly spaced stops                                                                | packages/ui/src/components/Slider/Slider.stories.tsx:446 (PlaygroundView)                                                                                       |    26 |     1 | low      |
+| D85 | The log-scale story normalizes strict stops by linear value distance instead of distance on the log scale                             | packages/ui/src/components/Slider/Slider.stories.tsx:74 (keptTo)                                                                                                |    26 |     1 | low      |

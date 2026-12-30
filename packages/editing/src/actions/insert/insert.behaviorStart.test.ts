@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { InvocationCtx } from '@weasel-js/routing';
 import type { InsertBehavior, InsertDep, InsertExtras, InsertLive, InsertPoint, SnapDep } from '@weasel-js/core/engine';
-import { insertPreviewExtent, type InsertPreviewLike } from '@weasel-js/core/engine';
+import { createScene, insertPreviewExtent, OUTPUT_GRID_KEY, type InsertPreviewLike } from '@weasel-js/core/engine';
 import type { NodeId } from '@weasel-js/core';
 import type { InsertLiveGesture } from './live';
 import { insertAction } from './action';
@@ -28,6 +28,26 @@ function start(s: ReturnType<typeof scope>, kind: string, behavior: InsertBehavi
 }
 
 describe('insert: a start a behavior shaped', () => {
+  it('cancels and settles the behaviors if reading the initial frame fails', () => {
+    const s = scope();
+    let armed = false;
+    const endings: string[] = [];
+    if (insertAction.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const invoker = insertAction.invoker;
+    expect(() => invoker.start(s.ctx(0, 0), {
+      params: () => {
+        if (armed) throw new Error('params unavailable');
+        return { kind: 'rect' };
+      },
+      behaviors: [{
+        onStart: () => { armed = true; },
+        onCancel: () => { endings.push('cancel'); },
+        onSettled: () => { endings.push('settled'); },
+      }],
+    })).toThrow('params unavailable');
+    expect(endings).toEqual(['cancel', 'settled']);
+  });
+
   it('is the point a Shift-held line turns about', () => {
     const s = scope();
     const shifted: InsertBehavior<unknown> = {
@@ -172,6 +192,78 @@ describe('insert: an end snapped again about a start a behavior moved', () => {
     expect(b.y).toBeCloseTo(handed.current.y, 9);
   });
 
+  it.each([true, false])('keeps the end and its exact landing together when a behavior moves the start (%s)', (held) => {
+    const commits: unknown[] = [];
+    const proposals: unknown[] = [];
+    const insert: InsertDep = {
+      commit: (_b, _e, ends) => { commits.push(ends); return 'n' as NodeId; },
+      peek: (_b, _e, ends) => { proposals.push(ends?.landings); return null; },
+    };
+    const scene = createScene({
+      systemLayers: [{ id: 'main' }],
+      doc: { [OUTPUT_GRID_KEY]: { pitch: 10, origin: { x: 0, y: 0 } } },
+      quantize: { stored: () => ({}) },
+    });
+    const snap: SnapDep = {
+      begin: ({ origin }) => ({
+        at: (p) => !origin ? { point: p, held: false, marks: [] } : {
+          point: { x: p.x, y: p.y + origin.y },
+          held: held && origin.y !== 0,
+          landing: origin.y === 0 ? 'original' : 'shifted',
+          marks: [],
+        },
+        angle: (theta) => ({ theta, marks: [] }),
+        end: () => {},
+      }),
+    };
+    const s = scope();
+    const at = (x: number, y: number) => {
+      const event = s.ctx(x, y);
+      return { ...event, deps: { ...event.deps, insert, snap, scene } };
+    };
+    if (insertAction.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const h = insertAction.invoker.start(at(0, 0), {
+      params: { kind: 'line' },
+      behaviors: [
+        { onMove: () => ({ start: { x: 0, y: 10 } }) },
+        { onMove: () => held ? { current: { x: 42, y: 42 } } : { start: { x: 0, y: 0 } } },
+      ],
+    });
+    h.onMove?.(at(30, 20));
+    h.onEnd?.(at(30, 20), 'commit');
+    expect(proposals).toContainEqual({ end: 'original' });
+    expect(proposals).toContainEqual({ end: 'shifted' });
+    expect(commits).toMatchObject([{
+      end: { x: 30, y: held ? 30 : 20 },
+      landings: { end: held ? 'shifted' : 'original' },
+    }]);
+  });
+
+  it('keeps the carried extent on a stationary release near an end snap', () => {
+    const s = scope();
+    const snap: SnapDep = {
+      begin: () => ({
+        at: (p) => p.x >= 95 ? { point: { x: 100, y: p.y }, held: true, marks: [] } : { point: p, held: false, marks: [] },
+        angle: (theta) => ({ theta, marks: [] }),
+        end: () => {},
+      }),
+    };
+    const at = (x: number, y: number) => {
+      const event = s.ctx(x, y);
+      return { ...event, deps: { ...event.deps, snap } };
+    };
+    if (insertAction.invoker?.timing !== 'ongoing' || insertRepositionAction.invoker?.timing !== 'ongoing') {
+      throw new Error('expected ongoing invokers');
+    }
+    const h = insertAction.invoker.start(at(0, 0), { params: { kind: 'rect' } });
+    h.onMove?.(at(50, 20));
+    const space = insertRepositionAction.invoker.start(at(50, 20), undefined);
+    h.onMove?.(at(98, 20));
+    space.onEnd?.(at(98, 20), 'commit');
+    h.onEnd?.(at(98, 20), 'commit');
+    expect(s.committed[0]?.bounds).toEqual({ x: 48, y: 0, width: 50, height: 20 });
+  });
+
   it('leaves an end a target holds where the target put it', () => {
     const committed: Array<{ extras: InsertExtras }> = [];
     const insert: InsertDep = { commit: (_b, extras) => { committed.push({ extras }); return 'n' as NodeId; } };
@@ -207,6 +299,32 @@ describe('insert: a frame whose inputs change with the pointer still', () => {
     h.onMove?.(s.ctx(40, 0));
     return { h, seen };
   }
+
+  it('carries an explicit center by the displacement the behaviors accepted', () => {
+    const s = scope();
+    if (insertAction.invoker?.timing !== 'ongoing' || insertRepositionAction.invoker?.timing !== 'ongoing') {
+      throw new Error('expected ongoing invokers');
+    }
+    let shift = 5;
+    const offset: InsertBehavior<unknown> = {
+      onMove: (_ctx, proposal) => ({ start: { x: proposal.start.x + shift, y: proposal.start.y } }),
+    };
+    const h = insertAction.invoker.start(s.ctx(0, 0), {
+      params: { kind: 'polygon', sides: 4, center: { x: 10, y: 10 } },
+      behaviors: [offset],
+    });
+    h.onMove?.(s.ctx(40, 40));
+    const space = insertRepositionAction.invoker.start(s.ctx(40, 40), undefined);
+    shift = 8;
+    h.onMove?.(s.ctx(60, 40));
+    const center = () => (h.overlay!() as InsertPreviewLike & { extras: { center: InsertPoint } }).extras.center;
+    expect(center()).toEqual({ x: 33, y: 10 });
+    shift = 0;
+    h.onMove?.(s.ctx(70, 40));
+    expect(center()).toEqual({ x: 35, y: 10 });
+    space.onEnd?.(s.ctx(70, 40), 'commit');
+    h.onEnd?.(s.ctx(70, 40), 'cancel');
+  });
 
   it('is shaped again when Shift+wheel turns the shape, so the behaviors see the turn before the release', () => {
     const s = scope();

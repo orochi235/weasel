@@ -7,6 +7,7 @@
 // ─── Selection: the contract, and the view a canvas keeps with no preset building one ──
 export type { SelectionApi, SelectionMode, SelectionExtendKey } from '@weasel-js/routing';
 export type { SelectionFactory, SelectionOptions, SelectionStore } from '../core/selection/selectionContract';
+export { useSeedSelection } from '../core/selection/useSeedSelection';
 export { viewerSelection } from '../core/selection/viewerSelection';
 
 // ─── The entered group: the group a press resolves inside of ────────────────

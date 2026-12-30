@@ -1,0 +1,511 @@
+{
+ "run": 2496,
+ "areas": [
+  {
+   "area": "svg.animate",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "711b9aca114d46c157097c89bd70d45939c28ae9",
+     "defects": [
+      {
+       "id": "D110",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/css.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/plan.ts",
+        "packages/svg/src/animate/css.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/cutKeys.ts",
+        "packages/svg/src/animate/plan.ts"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/cutKeys.ts",
+        "packages/svg/src/animate/plan.ts"
+       ]
+      },
+      {
+       "id": "D100",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/dashLowering.ts"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/easing.ts",
+        "packages/svg/src/animate/keysThrough.ts"
+       ]
+      },
+      {
+       "id": "D105",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/cutKeys.ts",
+        "packages/svg/src/animate/plan.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/plan.ts",
+        "packages/svg/src/animate/cutKeys.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/lerpFor.ts",
+        "packages/svg/src/animate/plan.ts",
+        "packages/svg/src/animate/css.ts"
+       ]
+      },
+      {
+       "id": "D101",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/plan.ts"
+       ]
+      },
+      {
+       "id": "D107",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/ownPaints.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D110",
+       "verdict": "fixed",
+       "line": "[D110] Early CSS keyframes drift in long clips (scour) | fixed `bf2e3f36ae`",
+       "sha": "4965f5b1b8"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] Constant replacements lose their CSS stack position (scour) | fixed `e69afac477`",
+       "sha": "9ce41a493e"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] Cutting a path animation erases an earlier switch (scour) | fixed `51e3828ec7`",
+       "sha": "71c7c7ebb8"
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] Cutting a display track creates intermediate values (scour) | fixed `51e3828ec7`",
+       "sha": "71c7c7ebb8"
+      },
+      {
+       "id": "D100",
+       "verdict": "fixed",
+       "line": "[D100] Equal sampled endpoints hide trim excursions (scour) | fixed `e0611bee58`",
+       "sha": "e2e55e86be"
+      },
+      {
+       "id": "D99",
+       "verdict": "fixed",
+       "line": "[D99] Anchor-paced trim misses overshoot between probes (scour) | fixed `3d857dd647`",
+       "sha": "00cb90ed02"
+      },
+      {
+       "id": "D105",
+       "verdict": "fixed",
+       "line": "[D105] Cutting a mixed-unit CSS length freezes the tween (scour) | fixed `b4200c213e`",
+       "sha": "9638b9318a"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] Cutting unequal dash patterns freezes interpolation (scour) | fixed `014392bdcf`",
+       "sha": "5d052ce1dd"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] Inserted color keys darken fades to transparency (scour) | fixed `045a1b2772`",
+       "sha": "a390f3af90"
+      },
+      {
+       "id": "D101",
+       "verdict": "fixed",
+       "line": "[D101] Default group stroke suppresses an imported animation (scour) | fixed `0fb4f86364`",
+       "sha": "1c5b7dad88"
+      },
+      {
+       "id": "D107",
+       "verdict": "fixed",
+       "line": "[D107] Group stroke keys that restore `none` are dropped (scour) | fixed `0fb4f86364`",
+       "sha": "1c5b7dad88"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour2496-svg.animate-b1",
+     "verify": {
+      "ok": false,
+      "why": "1 of 36 tests failed, in 1 of 1 test files",
+      "files": 54,
+      "testFiles": {
+       "failed": 1,
+       "passed": 0,
+       "total": 1
+      },
+      "failedFiles": [
+       "scripts/ci-checks.gate.ts"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.2727156000000002,
+     "minutes": 12.289616666666667,
+     "byHand": true
+    },
+    {
+     "n": 2,
+     "on": "9638b9318a534133d6b7f3f28e843559468cbf56",
+     "defects": [
+      {
+       "id": "D112",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/plan.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/trim.ts",
+        "packages/svg/src/animate/plan.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/plan.ts",
+        "packages/svg/src/animate/trim.ts"
+       ]
+      },
+      {
+       "id": "D104",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/dashLowering.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/plan.ts"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/trim.ts",
+        "packages/svg/src/animate/plan.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/plan.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/dashLowering.ts",
+        "packages/svg/src/animate/trim.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/keysThrough.ts",
+        "packages/svg/src/animate/trim.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/geometry/framedPath.ts",
+        "packages/svg/src/animate/trim.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D112",
+       "verdict": "fixed",
+       "line": "[D112] Zero loop count, scour — fixed `c44666de06`",
+       "sha": "475df6795f"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] Weighted tracks exported at full strength, scour — fixed `112584405b`. The export weight policy is recorded in `docs/unruled.md`.",
+       "sha": "b096b2d937"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] Additive trim overwrote the replacing edge, scour — fixed `112584405b`",
+       "sha": "b096b2d937"
+      },
+      {
+       "id": "D104",
+       "verdict": "fixed",
+       "line": "[D104] False warning for native CSS trim steps, scour — fixed `fc01a66b19`",
+       "sha": "79a305489c"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] Future path rejected an active trim, scour — fixed `63aec890b3`",
+       "sha": "7a3c86c162"
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "[D98] Future morph shifted a resting trim edge, scour — fixed `63aec890b3`",
+       "sha": "7a3c86c162"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] Constant animated path was ignored for trim lengths, scour — fixed `63aec890b3`",
+       "sha": "7a3c86c162"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] Path jumps smeared the trim adjustment, scour — fixed `6583bcafc4`",
+       "sha": "cfbc2ce7f7"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] Still morph spans lost trim easing, scour — fixed `6583bcafc4`",
+       "sha": "cfbc2ce7f7"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] Nonuniform frames distorted morph trim fractions, scour — fixed `1566bd73ce`",
+       "sha": "96c68338e9"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour2496-svg.animate-b2",
+     "verify": {
+      "ok": false,
+      "why": "1 of 36 tests failed, in 1 of 1 test files",
+      "files": 54,
+      "testFiles": {
+       "failed": 1,
+       "passed": 0,
+       "total": 1
+      },
+      "failedFiles": [
+       "scripts/ci-checks.gate.ts"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.0356664,
+     "minutes": 10.996683333333333,
+     "byHand": true
+    },
+    {
+     "n": 3,
+     "on": "a2cd682ad60881ded4fb5613c1e88afe2b4100f3",
+     "defects": [
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/framing.ts"
+       ]
+      },
+      {
+       "id": "D102",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/grownLines.ts",
+        "packages/svg/src/animate/framing.ts"
+       ]
+      },
+      {
+       "id": "D111",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/framing.ts"
+       ]
+      },
+      {
+       "id": "D106",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/framing.ts"
+       ]
+      },
+      {
+       "id": "D108",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/grownLines.ts",
+        "packages/svg/src/text/textBounds.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/framing.ts",
+        "packages/svg/src/animate/grownLines.ts"
+       ]
+      },
+      {
+       "id": "D109",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/grownLines.ts",
+        "packages/svg/src/text/textBounds.ts"
+       ]
+      },
+      {
+       "id": "D113",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/grownLines.ts",
+        "packages/svg/src/text/textBounds.ts"
+       ]
+      },
+      {
+       "id": "D103",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/animate/framing.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] Animated stroke dashes extend beyond the viewBox (scour) | fixed 24c0d39574",
+       "sha": "24c0d39574"
+      },
+      {
+       "id": "D102",
+       "verdict": "fixed",
+       "line": "[D102] Animated font faces extend beyond the viewBox (scour) | fixed 6c4b19e1d7",
+       "sha": "6c4b19e1d7"
+      },
+      {
+       "id": "D111",
+       "verdict": "fixed",
+       "line": "[D111] Path font size is ignored for `em` stroke widths (scour) | fixed 5d64da69fa",
+       "sha": "5d64da69fa"
+      },
+      {
+       "id": "D106",
+       "verdict": "fixed",
+       "line": "[D106] Additive stroke lengths are omitted from framing (scour) | fixed 1380eedfd7",
+       "sha": "1380eedfd7"
+      },
+      {
+       "id": "D108",
+       "verdict": "fixed",
+       "line": "[D108] Fallback text framing misses nonbreaking spaces (scour) | fixed 46607679c9",
+       "sha": "46607679c9"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] Text growing from zero font size stays at its resting bounds (scour) | fixed 93c67d059e",
+       "sha": "93c67d059e"
+      },
+      {
+       "id": "D109",
+       "verdict": "fixed",
+       "line": "[D109] Font-size framing scales explicitly sized runs (scour) | fixed 8a548d0abf",
+       "sha": "8a548d0abf"
+      },
+      {
+       "id": "D113",
+       "verdict": "fixed",
+       "line": "[D113] Font-size framing scales fixed negative run tracking (scour) | fixed 8a548d0abf",
+       "sha": "8a548d0abf"
+      },
+      {
+       "id": "D103",
+       "verdict": "fixed",
+       "line": "[D103] Negative animated tracking moves ink outside the frame (scour) | fixed 8a548d0abf",
+       "sha": "8a548d0abf"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour2496-svg.animate-b3",
+     "verify": {
+      "ok": false,
+      "why": "1 of 36 tests failed, in 1 of 1 test files",
+      "files": 54,
+      "testFiles": {
+       "failed": 1,
+       "passed": 0,
+       "total": 1
+      },
+      "failedFiles": [
+       "scripts/ci-checks.gate.ts"
+      ],
+      "once": true
+     },
+     "repairs": 2,
+     "costUsd": 1.0704605,
+     "minutes": 10.938833333333333,
+     "byHand": true
+    }
+   ]
+  }
+ ],
+ "commit": "711b9aca114d46c157097c89bd70d45939c28ae9",
+ "on": "main",
+ "started": "2026-12-29T20:12:44.540Z",
+ "finished": "2026-12-29T21:14:22.585Z",
+ "landing": "main merged 5526ea5110 by hand",
+ "landedAt": "2026-12-29T21:37:27.000Z"
+}

@@ -1,3 +1,4 @@
+import { compositeKey, identityKeyOf } from '@weasel-js/registry';
 import { useLayoutEffect, useRef, type ReactElement, type RefObject } from 'react';
 import type { EditCallbacks, EditPart } from '@weasel-js/ui-input';
 import { useControlEdits } from '../../useControlEdits';
@@ -126,7 +127,7 @@ export function MeshEditor(props: MeshEditorProps): ReactElement {
           {value.patches.map((patch, patchIndex) => (
             // A patch has no id; its position in the list is its identity, the way
             // a gradient stop's is.
-            <div key={patchIndex} className={s.patch}>
+            <div key={compositeKey([identityKeyOf(props.owner), patchIndex])} className={s.patch}>
               <span
                 className={s.preview}
                 aria-hidden="true"

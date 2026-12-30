@@ -7,7 +7,7 @@
  */
 import type { ContentHandlerEntry, IngestCtx } from '@weasel-js/core';
 import type { IngestItem } from '@weasel-js/routing';
-import { arrivalBounds } from '@weasel-js/core';
+import { arrivalBounds, arrivalFileIndex } from '@weasel-js/core';
 
 const VIEWPORT_FIT = 0.9;
 
@@ -51,8 +51,8 @@ export interface EmbedImageOptions {
  * `src` → fit-clamp to 90% of the visible viewport → insert one image node
  * centered on `ctx.point` (or the viewport center), cascading each file by its
  * place among the arrival's files (`ctx.items`), so files that different
- * handlers took do not stack, as `ghostBounds` draws them. A file the arrival
- * did not carry (a string made into one) takes the next place after them. A file
+ * handlers took do not stack, as `ghostBounds` draws them. Files without a
+ * carried slot cascade from zero, including a standalone string made into a file. A file
  * that fails to measure or resolve is skipped with a `console.warn`; the rest proceed.
  */
 export async function embedFilesAsImageNodes(
@@ -60,10 +60,8 @@ export async function embedFilesAsImageNodes(
   ctx: IngestCtx,
   opts: EmbedImageOptions = {},
 ): Promise<void> {
-  const arrived = (ctx.items ?? []).flatMap((it) => (it.kind === 'file' ? [it.file] : []));
-  let next = arrived.length;
+  let next = 0;
   for (const file of files) {
-    const place = arrived.indexOf(file);
     try {
       // Measure first: a corrupt file should fail cheaply here, not after
       // a consumer `resolveSrc` has already uploaded it somewhere.
@@ -79,7 +77,8 @@ export async function embedFilesAsImageNodes(
         (view.height * VIEWPORT_FIT) / natural.height,
       );
       const size = { width: natural.width * scale, height: natural.height * scale };
-      ctx.insert.commit(arrivalBounds(ctx, size, place >= 0 ? place : next++), { kind: 'image', src });
+      ctx.insert.commit(arrivalBounds(ctx, size, arrivalFileIndex(ctx.items, file, next)), { kind: 'image', src });
+      next++;
     } catch (err) {
       console.warn(`weasel ingest: image "${file.name}" failed to load`, err);
     }

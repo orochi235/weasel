@@ -188,7 +188,7 @@ export function cutMisses(cut: BatchCut, src: Float32Array, from: number, n: num
 /**
  * Cut the convex polygon of `n` vertices in `src` (each `stride` floats, x and
  * y first) to `rect`, writing the result to `dst`. Returns the vertex count,
- * which is below 3 when nothing is left. `tmp` must hold as many floats as
+ * which is below 3 when nothing is left or the polygon only touches a clip edge. `tmp` must hold as many floats as
  * `dst`; both need room for `n + 4` vertices.
  */
 export function clipConvexPolygon(
@@ -243,6 +243,7 @@ function clipEdge(
 ): number {
   if (n === 0) return 0;
   let m = 0;
+  let inside = false;
   let prevD = sign * (src[(n - 1) * stride + axis] - at);
   for (let cur = 0; cur < n; cur++) {
     const curD = sign * (src[cur * stride + axis] - at);
@@ -255,23 +256,25 @@ function clipEdge(
       out[m * stride + axis] = at;
       m++;
     }
+    inside ||= curD > 0;
     if (curD >= 0) {
       out.set(src.subarray(cur * stride, cur * stride + stride), m * stride);
       m++;
     }
     prevD = curD;
   }
-  return m;
+  return inside ? m : 0;
 }
 
 /** One Sutherland–Hodgman pass against the half-plane `a x + b y + c >= 0`,
- *  `n` vertices of `stride` floats from `src` into `out`. */
+ *  `n` vertices of `stride` floats from `src` into `out`. Boundary-only contact returns zero. */
 export function clipPlane(
   src: Float32Array, n: number, stride: number,
   pa: number, pb: number, pc: number, out: Float32Array,
 ): number {
   if (n === 0) return 0;
   let m = 0;
+  let inside = false;
   let prev = n - 1;
   let prevD = pa * src[prev * stride] + pb * src[prev * stride + 1] + pc;
   for (let cur = 0; cur < n; cur++) {
@@ -283,6 +286,7 @@ export function clipPlane(
       lerpInto(src, a, b, da / (da - db), stride, out, m * stride);
       m++;
     }
+    inside ||= curD > 0;
     if (curD >= 0) {
       out.set(src.subarray(cur * stride, cur * stride + stride), m * stride);
       m++;
@@ -290,7 +294,7 @@ export function clipPlane(
     prev = cur;
     prevD = curD;
   }
-  return m;
+  return inside ? m : 0;
 }
 
 const PAIR: [number, number] = [0, 0];

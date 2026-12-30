@@ -52,6 +52,28 @@ describe('applyBooleanOp: trim and merge', () => {
     expect(h.made.map((m) => [m.source, m.span])).toEqual([['b', '20..30'], ['c', '0..15']]);
   });
 
+  it('merge: keeps bounds-relative fills on separate boxes', () => {
+    const paint: Paint = {
+      kind: 'linear-gradient', units: 'bounds', from: { x: 0, y: 0 }, to: { x: 1, y: 0 },
+      stops: [{ offset: 0, color: '#f00' }, { offset: 1, color: '#00f' }],
+    };
+    const h = harness([
+      { id: 'a', path: rect(0, 0, 10, 10), paint: { fill: { paint } } },
+      { id: 'b', path: rect(20, 0, 10, 10), paint: { fill: { paint } } },
+    ]);
+    expect(applyBooleanOp(h.adapter, 'merge').kind).toBe('applied');
+    expect(h.made.map((piece) => piece.span)).toEqual(['0..10', '20..30']);
+  });
+
+  it('reports when the adapter refuses the batch', () => {
+    const h = harness([
+      { id: 'a', path: rect(0, 0, 10, 10) },
+      { id: 'b', path: rect(5, 0, 10, 10) },
+    ]);
+    h.adapter.applyOps = () => false;
+    expect(applyBooleanOp(h.adapter, 'union')).toEqual({ kind: 'noop', reason: 'refused' });
+  });
+
   it('merge: an adapter that reports no paint gets a trim', () => {
     const h = harness([
       { id: 'a', path: rect(0, 0, 10, 10) },

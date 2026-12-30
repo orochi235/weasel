@@ -248,6 +248,54 @@
    "at": "2026-12-26T16:37:06.029Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.7176899,
+   "minutes": 3.5619666666666667,
+   "at": "2026-12-27T07:19:59.569Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.6280162,
+   "minutes": 2.9176,
+   "at": "2026-12-27T07:23:04.037Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.7857297,
+   "minutes": 4.050283333333334,
+   "at": "2026-12-27T07:27:17.124Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.6325537,
+   "minutes": 2.9311833333333333,
+   "at": "2026-12-27T07:30:18.672Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -738,7 +786,9 @@
     16,
     17,
     18,
-    20
+    20,
+    23,
+    24
    ],
    "sources": {
     "codex": [
@@ -750,7 +800,9 @@
      16,
      17,
      18,
-     20
+     20,
+     23,
+     24
     ]
    },
    "fix": [
@@ -761,7 +813,9 @@
     "packages/renderer/src/gpu/webgpu/wgsl",
     "packages/renderer/src/shaders/gradFill.ts",
     "packages/renderer/src/shaders/batchFill.ts",
-    "packages/renderer/src/draw/flushBatch.ts"
+    "packages/renderer/src/draw/flushBatch.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/batchFill.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/gradFill.ts"
    ]
   },
   {
@@ -945,7 +999,11 @@
     18,
     19,
     20,
-    21
+    21,
+    22,
+    23,
+    24,
+    25
    ],
    "sources": {
     "codex": [
@@ -953,7 +1011,11 @@
      18,
      19,
      20,
-     21
+     21,
+     22,
+     23,
+     24,
+     25
     ]
    }
   },
@@ -1261,10 +1323,185 @@
      21
     ]
    }
+  },
+  {
+   "id": "D45",
+   "claim": "An undeclared marker's shape stays frozen as its stroke trim changes",
+   "where": "packages/renderer/src/cache/markerCommandCache.ts:121 (cachedMarkerHeads)",
+   "severity": "medium",
+   "scenario": "In a renderer client reusing a path command, register a marker without a reads declaration whose path scales its geometry by stroke.trim.end. Render the command with trim.end = 0.5, assign trim.end = 0.75 on the same command stroke, and render again. The trim key refreshes the head's transform, but its cached geometry stays at the first size. Building the head afresh with the same current stroke produces the new size.",
+   "size": "function",
+   "cause": "trim invalidates placement alone even when the marker can read it",
+   "confidence": "likely",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A failed image reload keeps the previous pattern pixels but loses their tile dimensions",
+   "where": "packages/renderer/src/cache/GLTextureCache.ts:112 (uploadRegistered)",
+   "severity": "medium",
+   "scenario": "Register a loaded 64×32 HTMLImageElement and draw it as a texture pattern with no explicit tile extent. Change that same element's src to a URL that fails. On the next draw the cache deliberately keeps the last decoded texture, but the pattern caller still derives its implicit extent from the now-failed element. With naturalWidth and naturalHeight both zero, tileExtent falls back to 1×1 and squeezes the old 64×32 texture into each one-unit tile. The preserved picture should also keep the extent it had when uploaded.",
+   "fix": [
+    "packages/renderer/src/draw/patternBatch.ts",
+    "packages/renderer/src/draw/paintBind.ts"
+   ],
+   "size": "design",
+   "cause": "fallback preserves uploaded pixels without exposing their dimensions to pattern layout",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A hidden image pattern keeps its superseded large GPU raster",
+   "where": "packages/renderer/src/cache/GLTextureCache.ts:148 (sweep)",
+   "severity": "low",
+   "scenario": "Draw an SVG as a large image pattern, then hide that pattern and continue drawing the same SVG as a small image. When the image cache shrinks the raster, resolveImage re-registers the smaller bitmap under the same live pattern id and the old bitmap is closed. Subsequent sweeps keep the old GPU copy because the id still exists. If the pattern stays hidden, its large allocation survives until the id is removed or the renderer is disposed, despite the original bitmap having been retired.",
+   "fix": [
+    "packages/renderer/src/textures/registerTexture.ts"
+   ],
+   "size": "function",
+   "cause": "registry sweep compares id membership without checking the uploaded source",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A failed texture upload changes which owner can sweep the existing texture",
+   "where": "packages/renderer/src/cache/GLTextureCache.ts:66 (upload), packages/renderer/src/cache/GLTextureCache.ts:116 (uploadRegistered)",
+   "severity": "low",
+   "scenario": "A registered image is already uploaded and a font atlas under the same id attempts to replace it with an oversized image. The GPU write throws and preserves the existing pixels, but upload has already removed the id from the registered set. Unregistering the original image then leaves its GPU texture and source retained until renderer disposal. In the reverse direction, a failed registered write marks the surviving font atlas as registry-owned, so unregistering the failed replacement can sweep the atlas.",
+   "size": "function",
+   "cause": "ownership is committed before the write",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A registered fallback draw reports the replacement source as drawn instead of the source whose pixels it displays",
+   "where": "packages/renderer/src/cache/GLTextureCache.ts:121 (uploadRegistered)",
+   "severity": "low",
+   "scenario": "Draw a registry id backed by a bitmap, then replace the registry entry under that id with an HTML image that is still loading. The cache draws the previous bitmap's pixels but tells ContextResources to mark the loading element as drawn. The image budget can then treat the displayed bitmap as absent from the latest frame, even though the draw-accounting callback exists to spare the displayed source.",
+   "fix": [
+    "packages/renderer/src/draw/uploadTexture.ts",
+    "packages/renderer/src/retain/RetainedSources.ts"
+   ],
+   "size": "function",
+   "cause": "draw accounting uses the requested source instead of the cached source",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    25
+   ],
+   "sources": {
+    "codex": [
+     23,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A registered image first encountered while it is reloading can miss the redraw it needs once the reload finishes",
+   "where": "packages/renderer/src/cache/GLTextureCache.ts:105 (holdsOrCanUpload)",
+   "severity": "medium",
+   "scenario": "Register a fully loaded HTMLImageElement, change its src before the renderer first draws that handle, and render while the new request is pending. With no cached texture, both the pattern staging check and the registered upload can return before shownPixels installs imageLoadCount's load listener. The request then completes without notifying the demand-driven canvas via subscribeImageReady, leaving the paint blank until something else requests a frame.",
+   "size": "function",
+   "cause": "image load observation starts only after an upload can succeed",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "SVG pattern tiles drawn small keep a large raster size floor alive, so the oversized raster is never reduced",
+   "where": "packages/renderer/src/cache/GLTextureCache.ts:121 (uploadRegistered)",
+   "severity": "medium",
+   "scenario": "Zoom an SVG image pattern enough to establish a high raster floor after a shrink and regrow, then zoom out until the pattern repeats in small tiles. The pattern code computes the actual device-pixel tile size for noteTextureDrawnAt, but the registered draw callback records the same bitmap with UNSIZED through contextResources.ts. vectorRaster.ts then counts the small tile as a draw large enough to need the high floor. A second renderer sitting still with only small tiles can keep the floor from expiring even while the active renderer advances beyond the idle threshold.",
+   "fix": [
+    "packages/renderer/src/contextResources.ts",
+    "packages/renderer/src/draw/patternBatch.ts",
+    "packages/renderer/src/draw/uploadTexture.ts",
+    "packages/renderer/src/retain/RetainedSources.ts"
+   ],
+   "size": "design",
+   "cause": "sized pattern draws lose their size in registered draw tracking",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A second ramp lookup can invalidate the first ramp's coordinate before the draw",
+   "where": "packages/renderer/src/cache/GradientRampAtlas.ts:172 (claimRow)",
+   "severity": "medium",
+   "scenario": "A registered paint kind uses the documented PaintBindContext.ramp API for two ramps in one shader binding. Start with 15 of the initial 16 rows filled and request two new ramps. The first lookup returns 15.5/16. The second doubles the height to 32 on the same texture object, so the shader's first coordinate now points at row 31 instead of row 15. Both returned coordinates should address their ramps for the draw.",
+   "fix": [
+    "packages/renderer/src/draw/paintBind.ts",
+    "packages/renderer/src/paintKindTypes.ts"
+   ],
+   "size": "design",
+   "cause": "normalized coordinates escape before all rows are allocated",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
   }
  ],
  "lines": 1383,
- "reviewAt": "108423fbedd29c564b86df657972aae353df0aa6",
+ "reviewAt": "99f11a750f87348b87aea78f17062d40489d37d5",
  "fixMoves": [
   {
    "run": 381,
@@ -1292,6 +1529,13 @@
    "after": 19,
    "from": "f6b6c852517f0cc32fe7a493069f603a57f58aa8",
    "to": "108423fbedd29c564b86df657972aae353df0aa6",
+   "changed": true
+  },
+  {
+   "run": 2104,
+   "after": 21,
+   "from": "108423fbedd29c564b86df657972aae353df0aa6",
+   "to": "3263d85ca22038d80ee156c12cbacd1512b9387b",
    "changed": true
   }
  ],
@@ -1352,6 +1596,12 @@
    "from": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
    "to": "f6b6c852517f0cc32fe7a493069f603a57f58aa8",
    "kept": 0.996
+  },
+  {
+   "after": 21,
+   "from": "3263d85ca22038d80ee156c12cbacd1512b9387b",
+   "to": "99f11a750f87348b87aea78f17062d40489d37d5",
+   "kept": 1
   }
  ]
 }

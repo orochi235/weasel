@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { identityKeyOf } from '@weasel-js/registry';
 import { useControlEdits } from '../../useControlEdits';
 import { useColorPickBoundary } from '../ColorField/useColorPickBoundary';
 import { isGradientPaint, rampBlend, type ColorSpace, type Paint } from '@weasel-js/paint';
@@ -22,10 +23,11 @@ export interface GradientEditorProps extends HoldProps {
   /** The gradient being edited: a paint of any gradient kind — one that
    *  `listGradientKinds` returns. */
   value: Paint;
-  /** Identity of the paint being edited. Changing it ends the previous owner’s stop edit. */
+  /** Identity of the paint being edited. Changing it ends the previous owner's interactions and resets uncontrolled selection. */
   owner?: unknown;
   onInput?: (next: Paint) => void;
-  onChange: (next: Paint) => void;
+  /** Return the applied paint, or null if the edit cleared it. */
+  onChange: (next: Paint) => Paint | null | void;
   /** A stop drag or an opacity drag was canceled, by Escape or a lost pointer. */
   onCancel?: () => void;
   /** Show the kind switch — every registered gradient kind. Default true;
@@ -47,9 +49,8 @@ export interface GradientEditorProps extends HoldProps {
   /**
    * Which stop the stop editor is on, as an index into `value.stops`. Omit it
    * and the editor keeps its own selection, starting on the first stop along
-   * the gradient, and keeps it across a new `value`, which may be an undo of
-   * its own edit; an editor shown for one document after another takes a
-   * `key` per document. Pass it to share the selection with something else
+   * the gradient. A new `value` keeps that selection while `owner` stays the
+   * same. Pass it to share the selection with something else
    * that shows the stops, such as handles on the artwork.
    */
   selectedStop?: number;
@@ -98,16 +99,19 @@ export function GradientEditor(props: GradientEditorProps): ReactElement {
     .map((entry) => ({ value: entry.id, label: entry.label }));
   const spaces = BLEND_SPACES.filter((item) => !svg || nativeSvgSpace(item.value) || item.value === space);
 
-  const picks = useColorPickBoundary(onChange);
+  const picks = useColorPickBoundary<Paint, Paint | null>(onChange);
   const { edits } = useControlEdits(value, { onInput, onChange }, { refuses: disabled || readOnly, owner: props.owner });
   // A switch is an edit of its own, refused while a press holds the track or a color's opacity.
   const pressed = (): boolean => pressedRangeIn(picks.root.current) !== null;
-  const switchKind = (next: PaintKind): void => {
+  const afterPick = (change: (current: Paint) => void): void => {
     if (pressed()) return;
     const current = picks.finish(value);
+    if (current !== null) change(current);
+  };
+  const switchKind = (next: PaintKind): void => afterPick((current) => {
     const converted = withPaintKind(current, next);
     if (converted && converted !== current) edits.step(converted);
-  };
+  });
 
   return why.wrap(
     <div
@@ -144,16 +148,17 @@ export function GradientEditor(props: GradientEditorProps): ReactElement {
         value={space}
         size="sm"
         aria-label="Blend space"
-        onChange={(next) => next && !pressed() && edits.step({ ...picks.finish(value), interpolate: next } as Paint)}
+        onChange={(next) => next && afterPick((current) => edits.step({ ...current, interpolate: next } as Paint))}
       />
     );
     const Editor = paintKindEditor(entry);
     if (Editor) {
-      return <><Editor value={value} owner={props.owner} onInput={onInput} onChange={picks.onChange} onCancel={onCancel} />{spaceBar}</>;
+      return <><Editor key={identityKeyOf(props.owner)} value={value} owner={props.owner} onInput={onInput} onChange={picks.onChange} onCancel={onCancel} />{spaceBar}</>;
     }
     if (isGradientPaint(value)) {
       return (
         <GradientStops
+          key={identityKeyOf(props.owner)}
           value={value}
           owner={props.owner}
           spaceBar={spaceBar}

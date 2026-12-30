@@ -2,7 +2,7 @@
 import { createPageRun, createScene, defaultCommitAdapter, type Op, type RectPose } from '@weasel-js/core';
 import {
   DIAGRAM_THEME_KEY, DIAGRAM_TYPES, DIAGRAM_TYPE_DOC_KEY, STENCIL_GROUPS, commitEdgeToScene, containerBuild, diagramTypeDocValue,
-  diagramTypeEdgeStroke, diagramTypeOf, isContainerStencil, lanesOf, roleStyle, stencilInsertOps, themeFont, withDiagramRegistry, type ContainerStencil, type DiagramStencil,
+  diagramTypeEdgeAppearance, diagramTypeOf, isContainerStencil, lanesOf, roleStyle, stencilInsertOps, themeFont, withDiagramRegistry, type ContainerStencil, type DiagramStencil,
 } from '@weasel-js/diagram';
 import type { DiagramDocument } from '../document';
 import { documentFromScene } from '../fromScene';
@@ -58,7 +58,7 @@ export function connect(scene: DocScene, from: string, to: string): void {
   const type = diagramTypeOf(scene, DIAGRAM_TYPES);
   const end = (nodeId: string) => ({ kind: 'body' as const, nodeId, point: { x: 0, y: 0 } });
   const ctx = { deps: { scene } } as unknown as Parameters<typeof commitEdgeToScene>[1];
-  commitEdgeToScene({ from: end(from), to: end(to), router: type.edge?.router ?? 'straight' }, ctx, { stroke: diagramTypeEdgeStroke(THEME, type) });
+  commitEdgeToScene({ from: end(from), to: end(to), router: type.edge?.router ?? 'straight' }, ctx, diagramTypeEdgeAppearance(THEME, type));
 }
 
 /** The scene as a document, as Mermaid, and that Mermaid read back. */

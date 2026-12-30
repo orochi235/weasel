@@ -138,16 +138,32 @@ describe('createActivePaints', () => {
     expect(paints.toggleNone('fill')).toEqual({ color: '#ffffff' });
   });
 
-  it('forgets the paint its toggle took once another writer of the shared options paints the slot', () => {
+  it.each([{ color: '#00ff00' }, undefined])('forgets a saved paint after an external change to %s', (change) => {
     const values = createToolOptionValues();
     const paints = createActivePaints({ values });
-    const off = paints.subscribe(() => {});
     paints.setFillColor('#ff0000');
     paints.toggleNone('fill');
-    values.set(SHARED_TOOL_OPTIONS, 'fill', { color: '#00ff00' });
+    values.set(SHARED_TOOL_OPTIONS, 'fill', change);
     values.set(SHARED_TOOL_OPTIONS, 'fill', null);
     expect(paints.toggleNone('fill')).toEqual({ color: '#ffffff' });
-    off();
+  });
+
+  it('listens only while a toggle has a paint to restore', () => {
+    const values = createToolOptionValues();
+    const unsubscribe = vi.fn();
+    const subscribe = vi.fn((listener: () => void) => {
+      const off = values.subscribe(listener);
+      return () => { off(); unsubscribe(); };
+    });
+    const paints = createActivePaints({ values: { ...values, subscribe }, initial: { stroke: { color: '#111111' } } });
+    expect(subscribe).not.toHaveBeenCalled();
+    paints.toggleNone('fill');
+    paints.toggleNone('stroke');
+    expect(subscribe).toHaveBeenCalledOnce();
+    paints.toggleNone('fill');
+    expect(unsubscribe).not.toHaveBeenCalled();
+    paints.toggleNone('stroke');
+    expect(unsubscribe).toHaveBeenCalledOnce();
   });
 
   it('tells a subscriber of a swap once, with both paints already exchanged', () => {

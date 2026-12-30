@@ -92,6 +92,66 @@
    "at": "2026-12-22T23:53:57.364Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.6302806,
+   "minutes": 3.6027,
+   "at": "2026-12-28T01:37:32.741Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.6008042,
+   "minutes": 3.5522666666666662,
+   "at": "2026-12-28T01:41:48.900Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5227218,
+   "minutes": 4.712983333333334,
+   "at": "2026-12-28T01:48:21.811Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4558779,
+   "minutes": 3.5096333333333334,
+   "at": "2026-12-28T01:54:11.162Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.6199932,
+   "minutes": 3.5745666666666667,
+   "at": "2026-12-28T01:58:33.793Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -467,6 +527,393 @@
      6
     ]
    }
+  },
+  {
+   "id": "D17",
+   "claim": "The SVG string ghost is centered one cascade step away from where the image is inserted",
+   "where": "packages/editing/src/ingest/ghost.ts:38 (ghostBounds)",
+   "severity": "low",
+   "scenario": "A drop carries an unclaimed PDF file and a recognized SVG string. With the kit SVG image handler, the ghost centers the string on the pointer, but the handler converts the string to a new File and the image embedder cascades it by the number of original files. The image lands 24 CSS pixels down and right from the ghost in each axis.",
+   "fix": [
+    "packages/editing/src/ingest/svgHandler.ts"
+   ],
+   "size": "function",
+   "cause": "different cascade indices for preview and commit",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Editing preset deps can act on the previous canvas scene after a live scene swap",
+   "where": "packages/editing/src/deps/presetDeps.tsx:14 (RegionSelectDeps), packages/editing/src/deps/presetDeps.tsx:21 (InsertDeps), packages/editing/src/deps/presetDeps.tsx:43 (BooleansDeps)",
+   "severity": "high",
+   "scenario": "Replace live scene A with live scene B in a mounted draw canvas while preserving the preset components. In the render for B, these components call build-context getters whose useLatest ref still holds A. The dep hooks commit those captured values. After that render, a marquee can still read and select in A, an insert can still mint and commit to A, and Pathfinder can still use A's leaves and applier while its live operands come from B. These deps should use B from the first committed render that displays it.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/PresetComponents.tsx",
+    "packages/core/src/canvas/SceneCanvas.tsx",
+    "packages/editing/src/deps/areaSelect.ts",
+    "packages/editing/src/deps/lassoSelect.ts",
+    "packages/editing/src/deps/insert.ts",
+    "packages/editing/src/deps/booleans.ts"
+   ],
+   "size": "design",
+   "cause": "render-time reads of last-committed build context",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Moving a minted piece to the root wrongly applies the source parent's inverse transform",
+   "where": "packages/editing/src/deps/sceneLeaves.ts:73 (createScenePiece)",
+   "severity": "medium",
+   "scenario": "In a scene with framed groups, cut a world-space path from a leaf under a group translated by 100 units and call createScenePiece with parent null. The returned pose subtracts the source group's translation even though the returned node goes at the root, so the inserted piece is 100 units away from the supplied world path.",
+   "fix": [
+    "packages/editing/src/deps/sceneLeaves.ts"
+   ],
+   "size": "function",
+   "cause": "rebasing with the old parent after assigning a new one",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Creating a piece can strip its freshly generated path or paint",
+   "where": "packages/editing/src/deps/sceneLeaves.ts:66 (createScenePiece)",
+   "severity": "medium",
+   "scenario": "Register a custom outlined shape whose contentKeys include path because its own geometry field uses a custom format. Convert a leaf of that kind to a single path via Create Outlines. With carry enabled, pieceData deletes the new canonical path after it has been written into the payload, so the replacement loses the geometry it was made to hold. A custom painter that lists fill as content can likewise erase an explicitly supplied replacement fill.",
+   "fix": [
+    "packages/editing/src/deps/sceneLeaves.ts"
+   ],
+   "size": "function",
+   "cause": "source-content stripping after constructing the replacement payload",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Plain-text SVG paste rejects a document with a stylesheet processing instruction",
+   "where": "packages/editing/src/ingest/svgHandler.ts:59 (sniffSvgText)",
+   "severity": "low",
+   "scenario": "Paste valid SVG source from an editor as text/plain, with <?xml version=\"1.0\"?> followed by <?xml-stylesheet type=\"text/css\" href=\"drawing.css\"?> and then the SVG root. After stripping the declaration, the sniffer stops on the processing instruction and never sees the root, so the kit SVG handler does not offer the drawing for insertion.",
+   "fix": [
+    "packages/editing/src/ingest/svgHandler.ts"
+   ],
+   "size": "function",
+   "cause": "incomplete XML prolog scan",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The SVG fallback changes the embedding MIME only after trying to decode the original file, so the decode runs with the wrong type",
+   "where": "packages/editing/src/ingest/svgHandler.ts:105 (defaultMeasure)",
+   "severity": "medium",
+   "scenario": "Ingest a valid logo.svg whose File.type is application/octet-stream. The extension fallback accepts the file, but measurement gives Image.decode an object URL made from the original generic-MIME blob. Browsers that require the SVG MIME for image decoding reject it there, so the file is skipped before the corrected data URI can be made.",
+   "fix": [
+    "packages/editing/src/ingest/svgHandler.ts"
+   ],
+   "size": "line",
+   "cause": "MIME repair happens after the first image decode",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "useSelection loses the receiver of a custom store's subscription method",
+   "where": "packages/editing/src/selection/useSelection.ts:118 (useSelection)",
+   "severity": "medium",
+   "scenario": "Pass a SelectionStore implemented as a class whose subscribe(listener) calls this.emitter.subscribe(listener). The three-method store contract accepts it, but React receives the unbound subscribe method and calls it without the store, so mounting the hook throws instead of subscribing.",
+   "fix": [
+    "packages/editing/src/selection/useSelection.ts"
+   ],
+   "size": "line",
+   "cause": "passing a method as an unbound callback",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A mixed PNG and unpacked SVG drop gives both files the first cascade slot, so they land on top of each other",
+   "where": "packages/editing/src/ingest/svgHandler.ts:144 (kitSvgHandler.handle)",
+   "severity": "medium",
+   "scenario": "Drop a PNG followed by an SVG into WeaselDraw, which configures unpackSvgFiles in Workspace.tsx. The ghost gives them slots zero and one, and the raster handler centers the PNG at slot zero. The SVG handler passes only its files to the unpacker, whose private counter starts at zero, so the SVG lands on the PNG's center instead of at slot one.",
+   "fix": [
+    "packages/svg/src/unpack/unpackFiles.ts"
+   ],
+   "size": "function",
+   "cause": "unpacker indexes its own successful files instead of the original arrival",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "An SVG clipboard flavor carrying native nodes is flattened when it arrives without plain text",
+   "where": "packages/editing/src/ingest/weaselJsonHandler.ts:66 (kitWeaselJsonHandler.match)",
+   "severity": "medium",
+   "scenario": "Copy through useClipboardOps with produceFlavors returning a single image/svg+xml string made with embedWeaselMetadataInSvg. Its async clipboard path writes web image/svg+xml. On a canvas with a native clipboard adapter the same markup passed as text/plain replays the native nodes, but as web image/svg+xml it goes to kit:svg and lands as an image or imported SVG geometry, losing the native snapshot.",
+   "size": "function",
+   "cause": "embedded snapshot recognition is tied to text/plain",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Mounting a second selection consumer can restore a selection the user cleared",
+   "where": "packages/editing/src/selection/useSelection.ts:128 (useSelection)",
+   "severity": "medium",
+   "scenario": "Use the documented shared scene option with initial containing one id. Clear the selection, then mount another consumer of the same scene with the same initial option, such as a panel that opens on demand. The new hook's WeakSet is empty and it writes the initial id again, changing the selection for the first consumer too. The documented seed is for a store that has never had a selection.",
+   "size": "function",
+   "cause": "initialization is tracked per hook instance instead of per store",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Custom outline painters are bypassed when their content happens to be called path",
+   "where": "packages/editing/src/deps/sceneLeaves.ts:107 (createSceneBooleansAdapter.getOutline)",
+   "severity": "medium",
+   "scenario": "Register a node shape with an outline and store its SVG path string in data.path, declaring that field in contentKeys as the NodeShapeEntry API allows. For a mark of that kind, leafPath cannot read the string as a kit Path. The outline fallback also refuses it because path is defined. Create Outlines and Pathfinder therefore skip the mark even though its registered painter supplies an outline.",
+   "size": "function",
+   "cause": "field presence is used as a proxy for a derived kit path",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The kit binding sweep skips a preset whose only behavior comes from build, so its bindings go unchecked",
+   "where": "packages/editing/src/integration/core/canvas/SceneCanvas/kitSweep.fixture.tsx:48 (isPreset)",
+   "severity": "low",
+   "scenario": "Export a FeaturePreset using its documented build callback to return a tool or contribution, with only id, label and build on the preset itself. The sweep's preset discriminator omits build and its generic object traversal never reads that field. The binding checks receive no bindings from that preset, and the companion test requiring every exported build to run reports it as missed.",
+   "size": "function",
+   "cause": "preset detection omits the build field",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The kit binding sweep skips actions declared by a preset's tools, so they go unchecked",
+   "where": "packages/editing/src/integration/core/canvas/SceneCanvas/kitSweep.fixture.tsx:48 (isPreset)",
+   "severity": "low",
+   "scenario": "Give the sweep an exported FeaturePreset whose only role is build, which core supports in its presetBuild tests. The sweep never runs it. Even a recognized preset such as insert never has its toolActions visited by Sweep.preset. Existing standalone action exports can mask that omission until a preset supplies a private action.",
+   "size": "function",
+   "cause": "preset traversal recognizes and visits a subset of roles",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "useSelection throws during server rendering",
+   "where": "packages/editing/src/selection/useSelection.ts:118 (useSelection)",
+   "severity": "medium",
+   "scenario": "Server-render a component that calls the documented useSelection() hook, even with only its local store. React requires the third useSyncExternalStore argument on the server, so rendering throws instead of reading the initial selection.",
+   "size": "line",
+   "cause": "missing server snapshot getter",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The standard-action id list claims to filter out an id that it actually includes",
+   "where": "packages/editing/src/useStandardActions.ts:25 (KIT_STANDARD_ACTION_IDS)",
+   "severity": "low",
+   "scenario": "Read KIT_STANDARD_ACTION_IDS to list the default registrations, as its comment describes. The list includes both ingest and clipboard.pasteEvent, while the default registration suppresses clipboard.pasteEvent through useActionSet. The comment should identify the array as the list of possible registrations and describe suppression as behavior of the hook.",
+   "size": "line",
+   "cause": "registration rule documented on the unfiltered list",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Changing the replacement path's parent can drop the paint it inherited from its original parent",
+   "where": "packages/editing/src/deps/sceneLeaves.ts:64 (createScenePiece)",
+   "severity": "low",
+   "scenario": "Use the documented parent override to store a piece under a different frameless group. If the source path has fill set to inherit under a red group, the replacement keeps the inherit token and takes the new group's fill. It should keep the source's red fill when paint is omitted, as ScenePieceOptions promises.",
+   "size": "function",
+   "cause": "copied paint tokens resolved in the destination",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "OS paste writes the same selection twice",
+   "where": "packages/editing/src/ingest/weaselJsonHandler.ts:106 (pasteNodes)",
+   "severity": "low",
+   "scenario": "Paste a copied node through the standard fallback in ingestFromEvent with a consumer-supplied selection API. The SetSelectionOp in result.ops already writes newIds through defaultCommitAdapter and operandMethods. The following operands.set calls the same consumer setter again. A setter that notifies on each write produces two notifications for the single paste selection, while in-memory paste writes it once.",
+   "size": "line",
+   "cause": "direct selection write duplicates the batch op",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -490,7 +937,7 @@
  },
  "lines": 1520,
  "firstArea": "editing_2",
- "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+ "reviewAt": "1aa9d3297cd9bb0eb9175a37df8a74b867d3f444",
  "fixMoves": [
   {
    "run": 639,
@@ -507,6 +954,12 @@
    "to": "90491b2f73c62cab379240a7bd4ba7123a58b328",
    "kept": 0.976,
    "gained": 1
+  },
+  {
+   "after": 6,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "1aa9d3297cd9bb0eb9175a37df8a74b867d3f444",
+   "kept": 0.979
   }
  ],
  "spotFixes": [

@@ -42,6 +42,10 @@
 }
 
 /* A handle's drag is the dock's, so a touch on one never scrolls the page: the Bar's lead or any custom one. */
+:where(.root [data-dock-handle]) {
+  display: inline-block;
+}
+
 .root [data-dock-handle] {
   touch-action: none;
 }
@@ -58,6 +62,7 @@
 /* Floating bars sit over the whole dock, docks and workspace alike. The layer lets the pointer through; its bars
    don't. */
 .layer {
+  container-type: size;
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -70,11 +75,14 @@
   top: var(--dock-float-y, 0);
   display: flex;
   pointer-events: auto;
+  isolation: isolate;
+  width: max-content;
+  max-width: 100%;
 }
 
 .floating:not([data-placed]),
 .floating:empty,
-.floating:has(> .host:empty) {
+.floating:has(> .host[data-dock-undrawn]) {
   visibility: hidden;
 }
 
@@ -84,6 +92,10 @@
 }
 
 /* The room a lifted bar's slot keeps while the bar floats under the pointer. */
+.slot[data-dock-held] {
+  flex: none;
+}
+
 .hold {
   inline-size: var(--dock-hold-w);
   block-size: var(--dock-hold-h);
@@ -95,9 +107,15 @@
    or right strip, their strips: top and bottom own the corners, as in the root's grid. So none covers another or a
    drawn row. */
 .empty {
-  --dock-empty-at: calc(var(--dock-empty-from, 0px) + var(--dock-empty-k, 0) * var(--wzl-space-6));
+  --dock-empty-at: calc(var(--dock-empty-from, 0px) + var(--dock-empty-k, 0) * var(--dock-empty-size));
   position: absolute;
-  box-sizing: border-box;
+  overflow: clip;
+}
+
+.empty::before {
+  content: '';
+  position: absolute;
+  inset: 0;
   border: 1px dashed var(--wzl-accent);
   border-radius: var(--wzl-radius-sm);
 }
@@ -106,7 +124,8 @@
 .empty[data-dock-edge='bottom'] {
   inset-inline-start: var(--dock-empty-start, 0px);
   inset-inline-end: var(--dock-empty-end, 0px);
-  block-size: var(--wzl-space-6);
+  --dock-empty-size: var(--dock-empty-h);
+  block-size: var(--dock-empty-size);
 }
 
 .empty[data-dock-edge='top'] {
@@ -122,7 +141,8 @@
 .empty[data-dock-edge='right'] {
   inset-block-start: var(--dock-empty-start, 0px);
   inset-block-end: var(--dock-empty-end, 0px);
-  inline-size: var(--wzl-space-6);
+  --dock-empty-size: var(--dock-empty-w);
+  inline-size: var(--dock-empty-size);
 }
 
 .empty[data-dock-edge='left'] {
@@ -133,7 +153,7 @@
   inset-inline-end: var(--dock-empty-at);
 }
 
-.empty[data-dock-drop] {
+.empty[data-dock-drop]::before {
   border-style: solid;
   background: color-mix(in srgb, var(--wzl-accent) 20%, transparent);
 }
@@ -199,7 +219,11 @@
 }
 
 /* A group none of whose bars draws anything takes no room, nor a gap in its row. */
-.ends:not(:has(> .slot > .host:not(:empty), > .slot > .hold)) {
+.ends:not(:has(> .slot > .host:not([data-dock-undrawn]), > .slot > .hold)) {
+  position: absolute;
+}
+
+.spring:has(+ .ends:not(:has(> .slot > .host:not([data-dock-undrawn]), > .slot > .hold))) {
   display: none;
 }
 
@@ -227,13 +251,14 @@
 
 /* A bar whose content draws nothing takes no room, nor a gap in its row. */
 .slot:empty,
-.slot:has(> .host:empty) {
-  display: none;
+.slot:has(> .host[data-dock-undrawn]) {
+  position: absolute;
+  pointer-events: none;
 }
 
 /* Nor does a dock every bar of which draws nothing, unless a drag marks a new row in it. */
-.dock:not(:has(> .row > .slot > .host:not(:empty), > .row > .slot > .hold, > .row > .ends > .slot > .host:not(:empty), > .row > .ends > .slot > .hold, > .newRow)) {
-  display: none;
+.dock:not(:has(> .row > .slot > .host:not([data-dock-undrawn]), > .row > .slot > .hold, > .row > .ends > .slot > .host:not([data-dock-undrawn]), > .row > .ends > .slot > .hold, > .newRow)) {
+  position: absolute;
 }
 
 /* A bar a drag has lifted. */

@@ -2,8 +2,10 @@ import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { kitWeaselJsonHandler } from './weaselJsonHandler';
 import { kitSvgHandler, __setSvgMeasureForTests, _resetSvgHandlerSeamsForTests } from './svgHandler';
 import { kitImageHandler, __setFileToDataUriForTests, _resetImageHandlerSeamsForTests } from './imageHandler';
-import { registerContentHandler, runIngest, type IngestCtx } from '@weasel-js/core';
+import { createScene, registerContentHandler, runIngest, type IngestCtx } from '@weasel-js/core';
 import { _resetContentHandlersForTests, rootsTreeForTests as rootsTree } from '@weasel-js/core/test-seams';
+import { waitFor } from '@testing-library/react';
+import { ingestFromEvent } from '../actions/edit/ingest';
 import type { IngestItem } from '@weasel-js/routing';
 import { WEASEL_CLIPBOARD_MIME, WEASEL_CLIPBOARD_MIME_WEB, buildWeaselClipboardText, embedWeaselMetadataInSvg } from '../clipboard';
 
@@ -116,6 +118,7 @@ describe('kitWeaselJsonHandler.handle — paste', () => {
     const onOmitted = vi.fn();
     const c = ctx({ clipboard: { adapter, onOmitted } });
     await kitWeaselJsonHandler.handle([stringItem(buildWeaselClipboardText(NODES))], c);
+    expect(c.applyOps).toHaveBeenCalledBefore(onOmitted);
     expect(onOmitted).toHaveBeenCalledWith([{ id: 'b', reason: 'dependency-not-copied', missing: ['z'] }]);
   });
 
@@ -207,7 +210,7 @@ describe('kitWeaselJsonHandler.handle — paste', () => {
     const adapter = stubAdapter();
     const c = ctx({ clipboard: { adapter }, point: { x: 300, y: 200 } });
     await kitWeaselJsonHandler.handle([stringItem(buildWeaselClipboardText(NODES))], c);
-    expect(adapter.commitPaste.mock.calls[0][2]).toEqual({ dropPoint: { x: 300, y: 200 } });
+    expect(adapter.commitPaste.mock.calls[0][2]?.dropPoint).toEqual({ x: 300, y: 200 });
   });
 
   it('commits the paste through ctx.clipboard.adapter and applies insert + selection ops', async () => {
@@ -216,10 +219,7 @@ describe('kitWeaselJsonHandler.handle — paste', () => {
     await kitWeaselJsonHandler.handle([stringItem(buildWeaselClipboardText(NODES))], c);
 
     expect(adapter.commitPaste).toHaveBeenCalledTimes(1);
-    // ctx.point is null for paste — no dropPoint ctx is threaded (the shared
-    // materializePaste always passes the ctx slot, undefined when absent).
-    expect(adapter.commitPaste).toHaveBeenCalledWith({ items: NODES }, { dx: 12, dy: 12 }, undefined);
-    expect(adapter.commitPaste.mock.calls[0][2]).toBeUndefined();
+    expect(adapter.commitPaste).toHaveBeenCalledWith({ items: NODES }, { dx: 12, dy: 12 }, { onOmit: expect.any(Function) });
 
     expect(c.applyOps).toHaveBeenCalledTimes(1);
     const [ops, label] = c.applyOps.mock.calls[0];
@@ -232,7 +232,22 @@ describe('kitWeaselJsonHandler.handle — paste', () => {
     expect(ops[2].name).toBe('setSelection');
     expect(ops[2].args).toMatchObject({ from: ['old'], to: ['paste-0', 'paste-1'] });
 
-    expect(c.operands.set).toHaveBeenCalledWith(['paste-0', 'paste-1']);
+    expect(c.operands.set).not.toHaveBeenCalled();
+  });
+
+  it('writes selection once through the event ingestion fallback', async () => {
+    const scene = createScene({ systemLayers: [{ id: 'main' }] });
+    const set = vi.fn();
+    const adapter = stubAdapter();
+    const pose = { x: 1, y: 2, width: 10, height: 10 };
+    const items = [stringItem(buildWeaselClipboardText([{ id: 'original', kind: 'mark', layer: 'main', pose, data: {} }]))];
+    const viewportWorldRect = () => ({ x: 0, y: 0, width: 100, height: 100 });
+    ingestFromEvent({
+      scene, operands: { get: () => [], set }, insert: { commit: vi.fn() },
+      ingestion: { viewportWorldRect, clipboard: { adapter } },
+    }, { items }, { handlers: [kitWeaselJsonHandler] });
+    await waitFor(() => expect(scene.roots).toEqual(['paste-0']));
+    expect(set.mock.calls).toEqual([[['paste-0']]]);
   });
 
   it('falls back to a zero offset when the adapter has no getPasteOffset', async () => {
@@ -240,7 +255,7 @@ describe('kitWeaselJsonHandler.handle — paste', () => {
     (adapter as { getPasteOffset?: unknown }).getPasteOffset = undefined;
     const c = ctx({ clipboard: { adapter } });
     await kitWeaselJsonHandler.handle([stringItem(buildWeaselClipboardText(NODES))], c);
-    expect(adapter.commitPaste).toHaveBeenCalledWith({ items: NODES }, { dx: 0, dy: 0 }, undefined);
+    expect(adapter.commitPaste).toHaveBeenCalledWith({ items: NODES }, { dx: 0, dy: 0 }, { onOmit: expect.any(Function) });
   });
 
   it('threads ctx.clipboard.reviver into the payload parse', async () => {
@@ -321,10 +336,10 @@ describe('kitWeaselJsonHandler — SVG with embedded weasel metadata', () => {
     expect(matches(stringItem(svg, 'text/plain'))).toBe(false);
   });
 
-  it('pastes the embedded payload with full fidelity (label survives)', async () => {
+  it.each(['text/plain', 'image/svg+xml', 'web image/svg+xml'])('pastes the embedded payload from %s with full fidelity', async (mime) => {
     const adapter = stubAdapter();
     const c = ctx({ clipboard: { adapter } });
-    await kitWeaselJsonHandler.handle([stringItem(metadataSvg(), 'text/plain')], c);
+    await runIngest([stringItem(metadataSvg(), mime)], c, { handlers: [kitWeaselJsonHandler] });
 
     expect(adapter.commitPaste).toHaveBeenCalledTimes(1);
     const snapshot = adapter.commitPaste.mock.calls[0][0] as { items: typeof LABELED_NODES };

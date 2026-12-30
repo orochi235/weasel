@@ -4,8 +4,8 @@
  * Consumes `application/x-weasel-clipboard+json` payloads in either MIME
  * spelling (Chromium's async-clipboard API round-trips custom formats with
  * a `web ` prefix), `text/plain` that sniffs as the wire format, and
- * `text/plain` SVG carrying the wire format embedded in a `<metadata>`
- * element (Chromium's DOM paste event exposes ONLY `text/plain`). It replays
+ * SVG in any supported string flavor carrying the wire format embedded in a
+ * `<metadata>` element. It replays
  * them as a paste through the hosting canvas's adapter, mirroring
  * `useClipboardOps.paste`'s op construction exactly so OS-arriving pastes
  * and in-memory pastes are indistinguishable in history.
@@ -23,13 +23,12 @@ import type { InsertAdapter } from '@weasel-js/core/engine';
 import { dwarn } from '@weasel-js/core';
 // Direct module import (not the ./index barrel) to avoid a cycle — the
 // barrel re-exports this handler.
-import { sniffSvgText } from './svgHandler';
+import { sniffSvgText, SVG_MIME, SVG_MIME_WEB } from './svgHandler';
 import { WEASEL_CLIPBOARD_MIME, WEASEL_CLIPBOARD_MIME_WEB, sniffWeaselClipboardText, parseWeaselClipboardText, extractWeaselClipboardFromSvg } from '../clipboard';
 import { materializePaste } from '../clipboard/materializePaste';
 import { pasteKeyOfWireText, pasteRunCell } from '../clipboard/pasteRun';
 
-/** text/plain SVG whose `<metadata>` carries a verified weasel payload —
- *  the draw→draw DOM-paste flavor (Chromium exposes only text/plain there).
+/** SVG whose `<metadata>` carries a verified weasel payload.
  *  The `<metadata` guard keeps match cheap on arbitrary external SVG pastes
  *  before the extraction runs. */
 const isMetadataBearingSvg = (text: string): boolean =>
@@ -64,9 +63,10 @@ export const kitWeaselJsonHandler: ContentHandlerEntry = {
     item.kind === 'string'
     && (item.mime === WEASEL_CLIPBOARD_MIME
       || item.mime === WEASEL_CLIPBOARD_MIME_WEB
-      || (item.mime === 'text/plain'
-        && (sniffWeaselClipboardText(item.text) || (canPaste(ctx) && isMetadataBearingSvg(item.text))))),
-  types: [WEASEL_CLIPBOARD_MIME, WEASEL_CLIPBOARD_MIME_WEB, 'text/plain'],
+      || (item.mime === 'text/plain' && sniffWeaselClipboardText(item.text))
+      || ((item.mime === 'text/plain' || item.mime === SVG_MIME || item.mime === SVG_MIME_WEB)
+        && canPaste(ctx) && isMetadataBearingSvg(item.text))),
+  types: [WEASEL_CLIPBOARD_MIME, WEASEL_CLIPBOARD_MIME_WEB, 'text/plain', SVG_MIME, SVG_MIME_WEB],
   handle(items, ctx: IngestCtx) {
     const clipboard = ctx.clipboard;
     if (!clipboard) {
@@ -97,13 +97,11 @@ function pasteNodes(adapter: InsertAdapter<{ id: string }>, { text, nodes }: { t
   const result = materializePaste(adapter, { items: nodes }, {
     currentSelection: [...ctx.operands.get()],
     dropPoint: ctx.point,
-    onOmitted: ctx.clipboard?.onOmitted,
-    collectOmitted: ctx.clipboard?.onPaste !== undefined,
     ...(cell ? { run: cell.run, key: pasteKeyOfWireText(text) } : {}),
   });
   if (!result) return;
-  ctx.applyOps(result.ops, 'Paste');
-  ctx.operands.set(result.newIds as NodeId[]);
-  if (cell) cell.run = result.run;
-  ctx.clipboard?.onPaste?.(result.newIds as NodeId[], result.omitted);
+  const applied = result.ops.length > 0 && ctx.applyOps(result.ops, 'Paste') !== false;
+  if (applied && cell) cell.run = result.run;
+  if (result.omitted.length > 0) ctx.clipboard?.onOmitted?.(result.omitted);
+  if (applied) ctx.clipboard?.onPaste?.(result.newIds as NodeId[], result.omitted);
 }

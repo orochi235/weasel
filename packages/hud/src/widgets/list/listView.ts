@@ -12,7 +12,7 @@ export interface ListView {
   readonly bounds: WidgetBounds;
   readonly scrollTop: number;
   /** The list's parts, laid out at its width. */
-  measure(): RowListLayout & { height: number };
+  measure(faceOverride?: Pick<HudListState, 'cuts' | 'head'>): RowListLayout & { height: number };
   /** A height given fixes the list's height; one left out has it follow its rows. */
   setBounds(b: Omit<WidgetBounds, 'height'> & { height?: number }): void;
   /** The theme and direction a draw uses: a new one measures the list again. */
@@ -63,9 +63,12 @@ export function createListView(
   let scrollTop = 0;
   let lastCtx: ListViewCtx | null = null;
 
-  const measure = () => {
+  const measure: ListView['measure'] = (faceOverride) => {
     const ctx = lastCtx ?? { tokens: builtInTokens(), defaultFont: DEFAULT_FONT_FAMILY };
-    const m = measureRowList(hudListFace(face()), fixedWidth(bounds.width), hudMeasureEnv(ctx, fontFamily));
+    const state = face();
+    const { rows, empty } = state;
+    const input = faceOverride ? { rows, ...(empty !== undefined ? { empty } : {}), ...faceOverride } : state;
+    const m = measureRowList(hudListFace(input), fixedWidth(bounds.width), hudMeasureEnv(ctx, fontFamily));
     return { ...m.layout, height: m.height };
   };
   const fit = (): boolean => {

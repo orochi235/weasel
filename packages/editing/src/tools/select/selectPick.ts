@@ -18,7 +18,7 @@ export interface SelectPickOptions {
   /** The tree the press reads. */
   tree: () => PressTree & PressTargetTree;
   /** What a range covers for a press inside `level`, or undefined to walk the selection's order. */
-  rangeIn: (level: string | null) => Between | undefined;
+  rangeIn: (level: string | null, viewId?: string | null) => Between | undefined;
   /** Told the click the press held back for `selection`, with the modifiers it was classified with, or null. */
   pressed: (selection: SelectionApi, deferred: DeferredClick | null) => void;
 }
@@ -46,7 +46,7 @@ export function createSelectPickAction(opts: SelectPickOptions): Action {
         const sel = selection.get();
         const hit = opts.pickHit(p.world, mods.alt, sel, p.viewId);
         // Kept before the selection changes, so a double-click enters what this press resolved (`group.enter`).
-        pressRecords.record(selection, { hit, world: p.world, viewId: p.viewId ?? null });
+        if (p.pressId !== undefined) pressRecords.record(selection, { hit, pressId: p.pressId });
         if (hit === null) {
           opts.pressed(selection, null);
           return;
@@ -60,7 +60,7 @@ export function createSelectPickAction(opts: SelectPickOptions): Action {
         const intent = selection.intentOf(mods);
         const locked = extendPressLocked(intent, mods.shift === true, opts.extendLocked);
         const press = pressDecision(top, sel, intent, locked, tree);
-        if (press.applyNow) applyClickIn(selection, top as NodeId, mods, intent === 'range' ? opts.rangeIn(entered) : undefined);
+        if (press.applyNow) applyClickIn(selection, top as NodeId, mods, intent === 'range' ? opts.rangeIn(entered, p.viewId) : undefined);
         opts.pressed(selection, press.deferred === null ? null : { id: press.deferred, mods });
       },
     },

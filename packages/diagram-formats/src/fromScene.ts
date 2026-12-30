@@ -162,7 +162,7 @@ export function documentFromScene<TData, TLayer extends string>(
     const [fromUnder, toUnder] = [onPage(from!), onPage(to!)];
     const split = fromUnder !== null && toUnder !== null && fromUnder !== toUnder;
     const read = (page: PlacedPage | { x: number; y: number } | null) =>
-      readEdge(node, { label: labels.get(node.id), ends: endLabels.get(node.id) }, page, theme);
+      readEdge(node, { label: labels.get(node.id), ends: endLabels.get(node.id) }, page, theme, fromPage);
     if (fromPage === toPage && !split) buckets.get(fromPage.id)!.edges.push(read(fromPage));
     else crossPageEdges.push(read(split ? null : fromPage));
   }

@@ -255,12 +255,16 @@ export class WeaselRenderer {
    */
   render(commands: DrawCommand[], viewMatrix?: GlMat3, opts?: RenderOptions): void {
     if (this.disposed || this.isContextLost()) return;
+    this.res.imageCache.beginFrame();
+    this.res.imageCache.withFrameReads(() => this.renderFrame(commands, viewMatrix, opts));
+  }
+
+  private renderFrame(commands: DrawCommand[], viewMatrix?: GlMat3, opts?: RenderOptions): void {
     const t0 = now();
     const counters = { drawCalls: 0 };
     const spanStats: RenderSpanStats[] = [];
     this.stats = { drawCalls: 0, ms: 0, spans: spanStats, retained: NO_RETAINED };
     const gpu = this.gpu;
-    this.res.imageCache.beginFrame();
     this.beginFrame();
     this.retained.beginFrame(retainStampFor([this.programs.epoch, this.tileTextures.released, ...toleranceStamp(this.flattenTolerance),
       this.widthCss, this.heightCss, this.dpr, this.imageMinification]));

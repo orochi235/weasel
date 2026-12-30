@@ -54,7 +54,7 @@ export * from './components/KeymapHint';
 export * from './components/LayerList';
 export * from './components/Legend';
 export * from './components/ListEditor';
-export type { ComboBoxOption, ListOption, ListSelection, RowSource } from './components/listOption';
+export type { ComboBoxOption, ListItemText, ListOption, ListSelection, RowSource } from './components/listOption';
 export * from './components/Menu';
 export * from './components/MenuBar';
 export * from './components/MenuButton';

@@ -39,7 +39,7 @@ export function floatPlaces(layout: ToolbarLayout, view: DockDragView | null): [
  */
 export function FloatingLayer({ layerRef, layout, view, empties, drawn, attach }: FloatingLayerProps) {
   return (
-    <div ref={layerRef} className={s.layer} {...{ [DOCK_LAYER]: '' }}>
+    <div ref={layerRef} className={s.layer} style={stripBudget(empties, view)} {...{ [DOCK_LAYER]: '' }}>
       {empties.map((dock) => (
         <div key={dock.id} className={s.empty} style={stripAt(empties, dock, view)} {...{ [DOCK_EMPTY]: dock.id }} data-dock-edge={dock.edge} data-dock-drop={view?.drop && 'dock' in view.drop && view.drop.dock === dock.id ? 'row' : undefined} />
       ))}
@@ -48,6 +48,18 @@ export function FloatingLayer({ layerRef, layout, view, empties, drawn, attach }
       )}
     </div>
   );
+}
+
+function stripBudget(empties: readonly DockSpec[], view: DockDragView | null): CSSProperties {
+  const sides = empties.filter((dock) => isVerticalEdge(dock.edge)).length;
+  const ends = empties.length - sides;
+  const edges = view?.edges;
+  const share = (unit: string, taken: number, count: number) =>
+    `clamp(0px, (100${unit} - ${taken}px) / ${Math.max(1, count)}, var(--wzl-space-6))`;
+  return {
+    '--dock-empty-w': share('cqw', (edges?.left ?? 0) + (edges?.right ?? 0), sides),
+    '--dock-empty-h': share('cqh', (edges?.top ?? 0) + (edges?.bottom ?? 0), ends + Number(sides > 0)),
+  } as CSSProperties;
 }
 
 /**
@@ -60,7 +72,7 @@ export function FloatingLayer({ layerRef, layout, view, empties, drawn, attach }
 function stripAt(empties: readonly DockSpec[], dock: DockSpec, view: DockDragView | null): CSSProperties {
   const reach = (edge: DockEdge) => view?.edges[edge] ?? 0;
   const strips = (edge: DockEdge) => empties.filter((d) => d.edge === edge).length;
-  const past = (edge: DockEdge) => `calc(${reach(edge)}px + ${strips(edge)} * var(--wzl-space-6))`;
+  const past = (edge: DockEdge) => `calc(${reach(edge)}px + ${strips(edge)} * var(--dock-empty-h))`;
   const k = empties.filter((d) => d.edge === dock.edge).indexOf(dock);
   const [start, end] = isVerticalEdge(dock.edge) ? [past('top'), past('bottom')] : [`${reach('left')}px`, `${reach('right')}px`];
   return { '--dock-empty-from': `${reach(dock.edge)}px`, '--dock-empty-k': k, '--dock-empty-start': start, '--dock-empty-end': end } as CSSProperties;

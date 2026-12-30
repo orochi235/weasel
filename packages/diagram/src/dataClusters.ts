@@ -2,6 +2,7 @@
  * `diagramScene`'s clusters: which nodes each one holds, and the box and label
  * it draws around them.
  */
+import { ownRowFont } from './rowStyle';
 import { measureRowText } from './rowMeasure';
 import { maxOf, minOf, type Rect } from '@weasel-js/geom';
 import type { ClusterInset } from './cluster';
@@ -59,13 +60,24 @@ function headingOf(
       ...(row.kind === 'field' ? { field: row.label } : {}),
     })),
   ];
+  return stackHeading(texts.map((t) => ({ ...t, ...measureRowText(t.text, t.style ?? {}, measure) })), gap);
+}
+
+/** Stack measured heading lines at a uniform gap. */
+export function stackHeading<T extends { height: number }>(lines: readonly T[], gap: number): (T & { y: number })[] {
   let y = 0;
-  return texts.map((t) => {
-    const size = measureRowText(t.text, t.style ?? {}, measure);
-    const line = { ...t, ...size, y };
-    y += size.height + gap;
-    return line;
+  return lines.map((line) => {
+    const placed = { ...line, y };
+    y += line.height + gap;
+    return placed;
   });
+}
+
+/** The box's insets and width to accommodate a measured heading. */
+export function headingRoom(heading: readonly { y: number; width: number; height: number }[], pad: number) {
+  const last = heading.at(-1);
+  const inset = { top: pad + (last ? last.y + last.height + pad / 2 : 0), right: pad, bottom: pad, left: pad };
+  return { inset, ...(last ? { minWidth: clusterMinWidth(maxOf(heading, (line) => line.width), pad) } : {}) };
 }
 
 /** The width a cluster's box needs to hold a title `title` wide, `pad` in from either side. */
@@ -101,12 +113,8 @@ export function resolveClusters(
     const cluster = declared.get(g.id)!;
     const pad = cluster.padding ?? opts.padding;
     const heading = headingOf(cluster, opts.measure, opts.gap);
-    const last = heading.at(-1);
-    // The heading sits in the top inset, half a pad above what the box holds.
-    const inset = { top: pad + (last ? last.y + last.height + pad / 2 : 0), right: pad, bottom: pad, left: pad };
     return {
-      cluster, direct: g.direct, members: g.members, inset, pad, heading,
-      ...(last ? { minWidth: clusterMinWidth(maxOf(heading, (l) => l.width), pad) } : {}),
+      cluster, direct: g.direct, members: g.members, pad, heading, ...headingRoom(heading, pad),
       ...(g.parent !== undefined ? { parent: g.parent } : {}),
     };
   });
@@ -220,7 +228,7 @@ export function clusterSpecs(
         layer: 'main',
         pickable: false,
         pose: { x: x + g.pad, y: y + g.pad + line.y, width: line.width, height: line.height },
-        data: { diagram: { anchor }, text: line.text, style: text(line.style), fill: { paint: { color: style.text } }, ...(line.field !== undefined ? { bodyField: line.field } : {}) },
+        data: { diagram: { anchor }, text: line.text, style: text(line.style), ...ownRowFont(line.style), fill: { paint: { color: style.text } }, ...(line.field !== undefined ? { bodyField: line.field } : {}) },
         dependsOn: [g.cluster.id as never],
         derivePose: ANCHOR_DERIVE_POSE as never,
       });

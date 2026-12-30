@@ -16,7 +16,7 @@ import { useOverlayPortal, type OverlayPortalProps } from '../../overlays/portal
 import { FitSizer, optionCells, textValueOf } from '../Select/optionLabels';
 import type { HoldProps } from '../Disabled';
 import { useRacHold } from '../Disabled/racHold';
-import type { ComboBoxOption, RowSource, ListSelection } from '../listOption';
+import type { ComboBoxOption, RowSource, ListSelection, ListItemText } from '../listOption';
 import { assertDistinctValues, elementKeyFor, type OptionKey } from '../../optionKey';
 import { useRacField } from '../Field/racField';
 import { shows } from '../Field/fieldSemantics';
@@ -310,17 +310,7 @@ export type ComboBoxItemProps = Omit<RACListBoxItemProps, 'className' | 'isDisab
 };
 
 /** A {@link ComboBoxItem}'s label and the text it reads as. */
-export type ComboBoxItemText =
-  | {
-    children?: string | number;
-    /** What the input shows for the row, and what typing matches, in place of `children`. */
-    textValue?: string;
-  }
-  | {
-    children: ReactNode;
-    /** What the input shows for the row, and what typing matches: children built from elements have no text to read. */
-    textValue: string;
-  };
+export type ComboBoxItemText = ListItemText;
 
 /** One row in a {@link ComboBox}'s filtered list. */
 export function ComboBoxItem({ className, disabled, icon, description, disabledReason, children, textValue, ...rest }: ComboBoxItemProps) {

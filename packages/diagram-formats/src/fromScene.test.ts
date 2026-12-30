@@ -360,10 +360,12 @@ describe('documentFromScene', () => {
   });
 
   it('reads the labels at an edge\'s ends', () => {
-    const edges = DOC_DATA.edges.map((e, i) => (i === 0 ? { ...e, endLabels: { from: '1', to: '0..*' } } : e));
+    const endLabelPlacements = { to: { at: 0.8, offset: 12 } };
+    const edges = DOC_DATA.edges.map((e, i) => (i === 0 ? { ...e, endLabels: { from: '1', to: '0..*' }, endLabelPlacements } : e));
     const scene = docScene({ ...DOC_DATA, edges });
     const id = DOC_DATA.edges[0]!.id!;
     expect(edgeOf(scene, id).endLabels).toEqual({ from: '1', to: '0..*' });
+    expect(edgeOf(scene, id).endLabelPlacements).toEqual(endLabelPlacements);
     expect(edgeOf(scene, id).label).toBe(DOC_DATA.edges[0]!.label);
   });
 });

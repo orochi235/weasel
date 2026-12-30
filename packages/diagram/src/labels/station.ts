@@ -8,9 +8,10 @@ import {
   PATH_C, PATH_L, PATH_Q, forEachSegment, measurePath, nearestOnCubic, nearestOnSegment, nearestOnQuadratic, originOf, worldCoords,
   type CurveNearest,
 } from '@weasel-js/geom';
-import type { DiagramLabel, LabelSpot } from '../labelTrait';
+import type { DiagramLabel, LabelDragSpot, LabelSpot } from '../labelTrait';
 import { getOwn } from '@weasel-js/registry';
 import { subpathOf } from '../subpaths';
+import { extentAlong, type LabelSize } from './extent';
 
 const NAMED: Readonly<Record<string, number>> = { start: 0, mid: 0.5, end: 1 };
 
@@ -63,11 +64,16 @@ function nearestStation(path: Path, near: Vec2): { point: Vec2; tangent: Vec2 } 
   return best === null ? null : { point: best.point, tangent: best.tangent };
 }
 
+/** The destination label uses the last run. Other labels use the first. */
+export function labelRunIndex(label: Pick<DiagramLabel, 'at' | 'run'>): 0 | -1 {
+  return label.at === 'end' || label.run === 'last' ? -1 : 0;
+}
+
 /** Where the center of a label `size` big sits along `whole`, on its first
- *  subpath, at the station placement chose for it when it has one; `null`
+ *  or last subpath, at the station placement chose for it when it has one; `null`
  *  for a path with no points. */
-export function labelCenter(whole: Path, label: DiagramLabel, size: { width: number; height: number }): Vec2 | null {
-  const path = subpathOf(whole, 0) ?? whole;
+export function labelCenter(whole: Path, label: DiagramLabel, size: LabelSize): Vec2 | null {
+  const path = subpathOf(whole, labelRunIndex(label)) ?? whole;
   const at = label.placed ?? label;
   const station = typeof at.at === 'object'
     ? nearestStation(path, at.at.near) ?? pointAlongPath(path, 0.5)
@@ -81,26 +87,20 @@ export function labelCenter(whole: Path, label: DiagramLabel, size: { width: num
   return { x: beside.x + tx * reach, y: beside.y + ty * reach };
 }
 
-/** How far a label `size` big reaches along the unit heading `tangent`: its width along a level route, its height
- *  along an upright one. */
-export function extentAlong(tangent: Vec2, size: { width: number; height: number }): number {
-  return Math.abs(tangent.x) * size.width + Math.abs(tangent.y) * size.height;
-}
-
 /** Half the depth of a label `size` big along the normal to `tangent`. */
-function halfDepth(tangent: Vec2, size: { width: number; height: number }): number {
-  return (Math.abs(tangent.y) * size.width + Math.abs(tangent.x) * size.height) / 2;
+function halfDepth(tangent: Vec2, size: LabelSize): number {
+  return extentAlong({ x: tangent.y, y: -tangent.x }, size) / 2;
 }
 
 /** The center of a label `size` big whose near side sits `offset` left of
  *  travel from `point`; with y down, that is above an edge running rightward. */
-function besideStation(point: Vec2, tangent: Vec2, offset: number, size: { width: number; height: number }): Vec2 {
+function besideStation(point: Vec2, tangent: Vec2, offset: number, size: LabelSize): Vec2 {
   const reach = offset + Math.sign(offset) * halfDepth(tangent, size);
   return { x: point.x + tangent.y * reach, y: point.y - tangent.x * reach };
 }
 
 /** The inverse of `besideStation`: the offset a label centered at `center` reads at. */
-function offsetFrom(point: Vec2, tangent: Vec2, center: Vec2, size: { width: number; height: number }): number {
+function offsetFrom(point: Vec2, tangent: Vec2, center: Vec2, size: LabelSize): number {
   const d = (center.x - point.x) * tangent.y - (center.y - point.y) * tangent.x;
   const offset = Math.sign(d) * Math.max(Math.abs(d) - halfDepth(tangent, size), 0);
   return offset === 0 ? 0 : offset;
@@ -110,12 +110,16 @@ function offsetFrom(point: Vec2, tangent: Vec2, center: Vec2, size: { width: num
 const NUDGE = 1e-9;
 
 /** The inverse of `labelCenter`: the route fraction and offset a label `size`
- *  big stands at when its center is at `center`, measured on the first
- *  subpath. `null` for a path with no points. Where several stretches of the
+ *  big stands at when its center is at `center`, measured on its selected subpath. `null` for a path with no points. Where several stretches of the
  *  route are nearest alike, the reading that stands the label nearest
  *  `center` wins. */
-export function labelSpotAt(whole: Path, center: Vec2, size: { width: number; height: number }): LabelSpot | null {
-  const path = subpathOf(whole, 0) ?? whole;
+export function labelSpotAt(whole: Path, center: Vec2, size: LabelSize, label: Pick<DiagramLabel, 'at' | 'run'> = { at: 'mid' }): LabelDragSpot | null {
+  const run = labelRunIndex(label);
+  const spot = spotOnRun(subpathOf(whole, run) ?? whole, center, size);
+  return spot === null || run === 0 ? spot : { ...spot, run: 'last' };
+}
+
+function spotOnRun(path: Path, center: Vec2, size: LabelSize): LabelSpot | null {
   const measure = measurePath(path);
   if (measure === null) return null;
   const station = measure.nearest(center);
@@ -143,7 +147,7 @@ function spotFrom(
   measure: NonNullable<ReturnType<typeof measurePath>>,
   station: { s: number; point: Vec2; tangent: Vec2 },
   center: Vec2,
-  size: { width: number; height: number },
+  size: LabelSize,
 ): LabelSpot {
   if (measure.length === 0) return { at: 0.5, offset: offsetFrom(station.point, station.tangent, center, size) };
   const at = station.s / measure.length;

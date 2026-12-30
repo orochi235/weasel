@@ -34,7 +34,7 @@ function leftOf(w: Widget, label: string, direction: 'ltr' | 'rtl', width: numbe
 describe('a HUD widget reading right to left', () => {
   it("sets a list row's label against the right, past its leading decoration", () => {
     const list = createList({
-      id: 'l', x: 10, y: 10, width: 200, rows: [{ id: 'a', label: 'Alpha', swatch: '#ff0000', leadingWidth: 12 }], onChange: () => {},
+      id: 'l', x: 10, y: 10, width: 200, rows: [{ id: 'a', label: 'Alpha', swatch: '#ff0000' }], onChange: () => {},
     });
     const w = textWidth('Alpha', Number(texts(list.draw(ctxIn('ltr')))[0]!.style!.fontSize), 'D');
     const ltr = leftOf(list, 'Alpha', 'ltr', w) - 10;

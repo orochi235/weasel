@@ -4,8 +4,8 @@ Repeated blind reviews of the area `renderer.cache` (13 files, 1383 lines) at th
 `0269be874a`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.29. `skulkr ledger report renderer.cache` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: the next defect would cost about $0.39, over the limit of $0.37 (4× the $0.09 going rate). The next defect should cost about $0.39. `skulkr ledger report renderer.cache` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -36,6 +36,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  19 | codex  |        7 |   2 |       39 |  21 |   9 |       62.2 |   23.2 |    26.0% | $0.70 |    $0.33 |     3.1 |
 |  20 | codex  |        5 |   4 |       43 |  25 |   9 |       76.0 |   33.0 |    29.0% | $0.60 |    $0.31 |     2.7 |
 |  21 | codex  |        6 |   1 |       44 |  23 |  11 |       66.9 |   22.9 |    24.7% | $0.66 |    $0.32 |     3.5 |
+|  22 | codex  |        4 |   3 |       47 |  26 |  11 |       76.3 |   29.3 |    26.9% | $0.72 |    $0.32 |     3.6 |
+|  23 | codex  |        3 |   2 |       49 |  28 |  11 |       83.1 |   34.1 |    27.9% | $0.63 |    $0.32 |     2.9 |
+|  24 | codex  |        3 |   2 |       51 |  30 |  11 |       90.2 |   39.2 |    28.8% | $0.79 |    $0.32 |     4.1 |
+|  25 | codex  |        3 |   1 |       52 |  30 |  12 |       88.0 |   36.0 |    27.9% | $0.63 |    $0.32 |     2.9 |
 
 ## Estimates
 
@@ -44,9 +48,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         2 |        8 |        9.0 |    1.0 |    11.1% |       – |
-| all sources    | Chao2     |        21 |       44 |       21.0 |   22.9 |    24.7% |       – |
-| codex × claude | Chapman   |         – |       44 |       44.0 |    0.0 |        – |       2 |
+| codex          | Chao2     |         4 |       10 |       19.2 |    9.2 |    39.2% |       – |
+| all sources    | Chao2     |        25 |       52 |       25.0 |   36.0 |    27.9% |       – |
+| codex × claude | Chapman   |         – |       52 |       52.0 |    0.0 |        – |       2 |
 
 ## Defects
 
@@ -75,7 +79,7 @@ Each source's column counts the occasions that found the defect.
 | D19 | A failed mesh upload leaves previously allocated buffers behind                                                                                           | packages/renderer/src/cache/GLMeshCache.ts:192 (upload)                                                                                        |     9 |     4 |      0 | low      |
 | D20 | A marker can keep its old shape across zoom changes within one width bucket                                                                               | packages/renderer/src/cache/markerCommandCache.ts:106 (cachedMarkerHeads)                                                                      |     9 |     2 |      0 | low      |
 | D21 | Registered images from an iframe stay on their first uploaded source URL after the source changes                                                         | packages/renderer/src/cache/GLTextureCache.ts:242 (shownPixels)                                                                                |     9 |     1 |      0 | low      |
-| D22 | A narrow hard-stop band can vanish entirely from the gradient ramp                                                                                        | packages/renderer/src/cache/GradientRampAtlas.ts:51 (buildGradientRamp)                                                                        |    10 |     9 |      0 | medium   |
+| D22 | A narrow hard-stop band can vanish entirely from the gradient ramp                                                                                        | packages/renderer/src/cache/GradientRampAtlas.ts:51 (buildGradientRamp)                                                                        |    10 |    11 |      0 | medium   |
 | D23 | Reloading a registered image at the same URL leaves its old pixels on the GPU                                                                             | packages/renderer/src/cache/GLTextureCache.ts:121 (rewrites)                                                                                   |    11 |     5 |      0 | medium   |
 | D24 | Texture rewrite prediction disagrees with what upload does for glyph-page IDs                                                                             | packages/renderer/src/cache/GLTextureCache.ts:117 (replaces)                                                                                   |    13 |     3 |      0 | low      |
 | D25 | Releasing a drawn source clears its draw history only when the image cache owns a texture for it                                                          | packages/renderer/src/cache/GLImageCache.ts:146 (release)                                                                                      |    13 |     1 |      0 | low      |
@@ -83,7 +87,7 @@ Each source's column counts the occasions that found the defect.
 | D27 | An undeclared custom marker can reuse cached geometry built from a different resolved dash                                                                | packages/renderer/src/cache/markerCommandCache.ts:109 (cachedMarkerHeads)                                                                      |    13 |     2 |      0 | medium   |
 | D28 | Marker flattening ignores the ribbon metric when deciding whether to double the width                                                                     | packages/renderer/src/cache/markerCommandCache.ts:112 (cachedMarkerHeads)                                                                      |    13 |     1 |      0 | low      |
 | D29 | An image cache reused after disposal misses draws that only use registered textures, so its draw history is not seen                                      | packages/renderer/src/cache/GLImageCache.ts:134 (noteDrawn)                                                                                    |    14 |     1 |      0 | low      |
-| D30 | The gradient ramp blurs hard stops across several pixels on large shapes                                                                                  | packages/renderer/src/cache/GradientRampAtlas.ts:50 (buildGradientRamp)                                                                        |    14 |     5 |      0 | medium   |
+| D30 | The gradient ramp blurs hard stops across several pixels on large shapes                                                                                  | packages/renderer/src/cache/GradientRampAtlas.ts:50 (buildGradientRamp)                                                                        |    14 |     9 |      0 | medium   |
 | D31 | A failed image upload marks the source as drawn                                                                                                           | packages/renderer/src/cache/GLImageCache.ts:178 (upload)                                                                                       |    15 |     1 |      0 | low      |
 | D32 | A registered image can bind glyph page pixels after an ID collision                                                                                       | packages/renderer/src/cache/GLTextureCache.ts:105 (uploadRegistered)                                                                           |    16 |     1 |      0 | low      |
 | D33 | A marker that reads paint can crash on application metadata                                                                                               | packages/renderer/src/cache/markerCommandCache.ts:62 (readsKey)                                                                                |    16 |     1 |      0 | low      |
@@ -98,3 +102,11 @@ Each source's column counts the occasions that found the defect.
 | D42 | A renderer with no cached copy tries to upload a registered image after its reload fails                                                                  | packages/renderer/src/cache/GLTextureCache.ts:89 (ensure)                                                                                      |    20 |     2 |      0 | medium   |
 | D43 | Marker heads keep stale paint conversions after a draw kind is replaced                                                                                   | packages/renderer/src/cache/markerCommandCache.ts:134 (cachedMarkerHeads)                                                                      |    20 |     1 |      0 | medium   |
 | D44 | A reused retained surface can keep a small SVG raster pinned at a large size                                                                              | packages/renderer/src/cache/GLImageCache.ts:207 (noteDrawn)                                                                                    |    21 |     1 |      0 | low      |
+| D45 | An undeclared marker's shape stays frozen as its stroke trim changes                                                                                      | packages/renderer/src/cache/markerCommandCache.ts:121 (cachedMarkerHeads)                                                                      |    22 |     1 |      0 | medium   |
+| D46 | A failed image reload keeps the previous pattern pixels but loses their tile dimensions                                                                   | packages/renderer/src/cache/GLTextureCache.ts:112 (uploadRegistered)                                                                           |    22 |     1 |      0 | medium   |
+| D47 | A hidden image pattern keeps its superseded large GPU raster                                                                                              | packages/renderer/src/cache/GLTextureCache.ts:148 (sweep)                                                                                      |    22 |     1 |      0 | low      |
+| D48 | A failed texture upload changes which owner can sweep the existing texture                                                                                | packages/renderer/src/cache/GLTextureCache.ts:66 (upload), packages/renderer/src/cache/GLTextureCache.ts:116 (uploadRegistered)                |    23 |     1 |      0 | low      |
+| D49 | A registered fallback draw reports the replacement source as drawn instead of the source whose pixels it displays                                         | packages/renderer/src/cache/GLTextureCache.ts:121 (uploadRegistered)                                                                           |    23 |     2 |      0 | low      |
+| D50 | A registered image first encountered while it is reloading can miss the redraw it needs once the reload finishes                                          | packages/renderer/src/cache/GLTextureCache.ts:105 (holdsOrCanUpload)                                                                           |    24 |     1 |      0 | medium   |
+| D51 | SVG pattern tiles drawn small keep a large raster size floor alive, so the oversized raster is never reduced                                              | packages/renderer/src/cache/GLTextureCache.ts:121 (uploadRegistered)                                                                           |    24 |     1 |      0 | medium   |
+| D52 | A second ramp lookup can invalidate the first ramp's coordinate before the draw                                                                           | packages/renderer/src/cache/GradientRampAtlas.ts:172 (claimRow)                                                                                |    25 |     1 |      0 | medium   |

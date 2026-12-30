@@ -10,7 +10,7 @@
   "packages/renderer/src/draw/clippedTrim.ts",
   "packages/renderer/src/draw/closedBitmap.ts",
   "packages/renderer/src/draw/colorGlyphs.ts",
-  "packages/renderer/src/draw/cornersResolved.ts"
+  "packages/renderer/src/draw/coversTwice.ts"
  ],
  "occasions": [
   {
@@ -93,6 +93,54 @@
    "at": "2026-12-26T17:20:58.134Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.6430807000000001,
+   "minutes": 3.4803833333333336,
+   "at": "2026-12-28T03:44:26.118Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.6537439,
+   "minutes": 3.3235333333333332,
+   "at": "2026-12-28T03:48:04.292Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.8585678000000001,
+   "minutes": 4.6180166666666675,
+   "at": "2026-12-28T03:53:02.978Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.6710552999999999,
+   "minutes": 4.051316666666667,
+   "at": "2026-12-28T03:57:42.747Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -369,6 +417,146 @@
      7
     ]
    }
+  },
+  {
+   "id": "D12",
+   "claim": "A distant subpath can make an overlapping translucent stroke blend twice",
+   "where": "packages/renderer/src/draw/coversTwice.ts:14 (coversTwice)",
+   "severity": "medium",
+   "scenario": "Draw a single path with two identical half-unit-wide horizontal runs near the origin and a third short run at x=1,000,000, using a translucent solid stroke. The distant vertices raise the tolerance to about 0.95 everywhere. The coincident local triangles have only 0.5 units of shared vertical extent, so the overlap test rejects them without checking their edges. The small stroke can then batch and blend the coincident runs twice, even when zoomed in enough for the half-unit stroke to span several pixels. It should paint their shared pixels once.",
+   "size": "function",
+   "cause": "mesh-wide coordinate tolerance applied to local triangle pairs",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A trimmed vertex-colored stroke can paint a later segment over an earlier one",
+   "where": "packages/renderer/src/draw/clippedTrim.ts:171 (markAndCoverColored)",
+   "severity": "medium",
+   "scenario": "Give a large self-crossing stroke distinct vertex colors on its two crossing segments, then trim its start so the first segment reaches the crossing in the rebuilt start geometry, short of the shader body's start bound. The later crossing segment is still in the shader body. The cover draws that entire body before the rebuilt start, so the later segment claims the shared stencil samples and the earlier segment cannot color them. The documented order is for the earlier segment to paint at the overlap.",
+   "fix": [
+    "packages/stroke/src/trim/clipWindow.ts"
+   ],
+   "size": "design",
+   "cause": "rebuilt start geometry submitted after all body ranges",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Sharp emoji bakes can pick up neighboring glyphs under a nonuniform scale",
+   "where": "packages/renderer/src/draw/colorGlyphs.ts:33 (drawColorGlyphs)",
+   "severity": "medium",
+   "scenario": "Draw 32px emoji with a group scale of 6 horizontally and 0.25 vertically. The horizontal size selects a 4× bake, so each vertical device pixel now spans 24 sharp-atlas texels. Those pages are mipmapped as a whole and shelf-pack glyphs with only 8 transparent texels on each side. Mip levels 4 and 5 can mix ink from neighboring cells into the current glyph's edge. A color glyph should sample only its own bake even when the two axes need different filtering.",
+   "fix": [
+    "packages/font/src/dynamic/dynamicPages.ts",
+    "packages/renderer/src/cache/GLTextureCache.ts",
+    "packages/renderer/src/shaders/batchFill.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/batchFill.ts"
+   ],
+   "size": "design",
+   "cause": "whole-page mipmaps with fixed glyph padding and sharpness chosen from the largest stretch",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Mipmap sampling gives up the extra detail from the sharper emoji bake",
+   "where": "packages/renderer/src/draw/colorGlyphs.ts:52 (drawColorGlyphs)",
+   "severity": "medium",
+   "scenario": "Draw a 48 px color emoji, baked at 48 px, in a group scaled 8× horizontally and 1× vertically at DPR 1. The selection code requests the 384 px bake, but the quad samples it with the ordinary image path. The short axis covers eight source texels per pixel, so the isotropic mip sampler uses a level near the base bake's resolution along both axes. The glyph stays soft across the stretched axis even after the sharper bake lands.",
+   "fix": [
+    "packages/renderer/src/draw/batch.ts",
+    "packages/renderer/src/draw/batchRun.ts",
+    "packages/renderer/src/draw/flushBatch.ts",
+    "packages/renderer/src/gpu/types.ts"
+   ],
+   "size": "design",
+   "cause": "isotropic mip level chosen for an anisotropically scaled glyph",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Sharpening an emoji changes the visible box under an alpha-bias color matrix",
+   "where": "packages/renderer/src/draw/colorGlyphs.ts:87 (sharper)",
+   "severity": "low",
+   "scenario": "Render a large emoji from its base bake under a group color matrix adding 0.25 to alpha, then redraw when its 4× bake lands. The image shader maps the transparent padding to alpha 0.25. The base and sharp bakes both carry an eight-texel border, but the sharp quad maps its border to two base texels. The previously visible box shrinks and shifts when the async bake arrives, although the group, text, and transform are unchanged. The sharp bake should replace the sampling resolution while preserving the painted box.",
+   "size": "function",
+   "cause": "switching bakes switches the destination extent of alpha-biased padding",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Closed vertex-colored strokes are judged against the batch cap with both ribbon variants counted",
+   "where": "packages/renderer/src/draw/clippedTrim.ts:63 (drawClippedTrim)",
+   "severity": "low",
+   "scenario": "Build a closed 350×350 square with 35 ten-unit line segments per side and give its width-4 stroke contrasting per-anchor colors around one corner. Its ordinary mesh has 560 quad vertices and a handful of join vertices, so it fits an open run's 1024-vertex cap. The cached clip mesh has at least 1120 quad vertices because it includes both the closed and opened versions. The guard skips the per-vertex tessellation rule and uses stencil coverage from the full segment quads, giving the earlier segment the overlap at the corner instead of using the tessellated split. The documented rule for per-vertex strokes applies wherever the tessellated stroke fits a run.",
+   "size": "function",
+   "cause": "batch eligibility measured on duplicated clip geometry",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -433,7 +621,7 @@
   "lines": 5152
  },
  "firstArea": "renderer.draw_1",
- "reviewAt": "7c8ab01501b3c215a6c49d01fdfe0cfc2cbe6db5",
+ "reviewAt": "628b00c6d1bc194dab15bd60b791a526977fe05d",
  "fixMoves": [
   {
    "run": 512,
@@ -447,6 +635,13 @@
    "after": 4,
    "from": "0be345609a95354465a83cbb54c2f245934cbe7a",
    "to": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
+   "changed": true
+  },
+  {
+   "run": 2106,
+   "after": 7,
+   "from": "7c8ab01501b3c215a6c49d01fdfe0cfc2cbe6db5",
+   "to": "d7b8fbdf59817ea24547cab4f400accdfef69dee",
    "changed": true
   }
  ],
@@ -464,6 +659,12 @@
    "from": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
    "to": "7c8ab01501b3c215a6c49d01fdfe0cfc2cbe6db5",
    "kept": 0.995
+  },
+  {
+   "after": 7,
+   "from": "d7b8fbdf59817ea24547cab4f400accdfef69dee",
+   "to": "628b00c6d1bc194dab15bd60b791a526977fe05d",
+   "kept": 1
   }
  ]
 }

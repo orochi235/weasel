@@ -7,7 +7,7 @@ import {
   type ListBoxItemProps as RACListBoxItemProps,
 } from 'react-aria-components';
 import { heldItemProps, useHeldAriaRef } from '../heldItem';
-import type { ListOption } from '../listOption';
+import type { ListItemText, ListOption } from '../listOption';
 import { elementKeyFor, type OptionKey } from '../../optionKey';
 import { optionCells, textValueOf } from './optionLabels';
 import listbox from './listbox.module.css';
@@ -30,7 +30,7 @@ function CheckMark() {
 export function renderOption<T extends OptionKey>(o: ListOption<T>, keyPrefix = '') {
   return (
     <SelectItem
-      key={keyPrefix + elementKeyFor(o.value)} id={o.value} disabled={o.disabled} icon={o.icon} textValue={o.textValue}
+      key={keyPrefix + elementKeyFor(o.value)} id={o.value} disabled={o.disabled} icon={o.icon} textValue={textValueOf(o.label, o.textValue) ?? ''}
       description={o.description} disabledReason={o.disabledReason}
     >
       {o.label}
@@ -58,8 +58,7 @@ export function SelectSection({ title, children, className }: SelectSectionProps
 }
 
 /** Props for {@link SelectItem}, on top of React Aria's `ListBoxItem` props. */
-export type SelectItemProps = Omit<RACListBoxItemProps, 'className' | 'children' | 'isDisabled'> & {
-  children?: ReactNode;
+export type SelectItemProps = Omit<RACListBoxItemProps, 'className' | 'children' | 'isDisabled' | 'textValue'> & ListItemText & {
   /** Ids of the elements that name the row, and the trigger while the row is chosen, over `aria-label`. */
   'aria-labelledby'?: string;
   /** The row cannot be chosen. */

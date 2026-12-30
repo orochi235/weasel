@@ -16,6 +16,10 @@ export interface DiagramLabel {
    *  with no mark, as in a file saved before there was one, counts as the
    *  author's. */
   at: 'start' | 'mid' | 'end' | number | { near: Vec2; laidOut?: true };
+  /** Retains a label's destination run after a drag changes its station to a fraction. */
+  run?: 'last';
+  /** The data edge omitted its placement, so Reset label restores inheritance. */
+  inherited?: true;
   /** World units between the route and the label's near side, to the **left
    *  of the direction of travel** — above a left-to-right edge. Default 0,
    *  which centers the label on the line. */
@@ -47,6 +51,9 @@ export interface LabelSpot {
   offset: number;
 }
 
+/** Where a drag leaves a label: its spot, and the run of the route `at` is measured along. */
+export type LabelDragSpot = LabelSpot & Pick<DiagramLabel, 'run'>;
+
 /** Where an edge label sits when neither the edge nor the scene says. */
 export const LABEL_PLACEMENT: DiagramLabel = { at: 'mid', offset: 9 };
 
@@ -58,8 +65,8 @@ export function authoredLabel(label: DiagramLabel): DiagramLabel {
 }
 
 /** `previous` dragged to `spot`: pinned there, and remembering where it stood before its first drag. */
-export function draggedLabel(previous: DiagramLabel, spot: LabelSpot): DiagramLabel {
-  return { at: spot.at, offset: spot.offset, dodge: false, draggedFrom: previous.draggedFrom ?? authoredLabel(previous) };
+export function draggedLabel(previous: DiagramLabel, spot: LabelDragSpot): DiagramLabel {
+  return { ...spot, dodge: false, draggedFrom: previous.draggedFrom ?? authoredLabel(previous) };
 }
 
 /** The label trait on a node's data, or `null`. */

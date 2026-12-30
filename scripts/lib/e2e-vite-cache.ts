@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { FullConfig } from '@playwright/test';
@@ -12,7 +13,7 @@ export const VITE_CACHE_ENV = 'WEASEL_VITE_CACHE_DIR';
 
 /** This run's cache directory for `app`'s suite server on `port`, under the repo's node_modules. */
 export function suiteCacheDir(repoRoot: string, app: string, port: number): string {
-  return resolve(repoRoot, `node_modules/.vite-${app}-e2e-${port}`);
+  return resolve(repoRoot, `node_modules/.vite-${app}-e2e-${port}-${randomUUID()}`);
 }
 
 /**

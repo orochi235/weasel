@@ -5,9 +5,9 @@
  */
 import { deepEqual } from '@weasel-js/registry';
 import { sampleTrack, type ClipKey, type SampledTrack } from '@weasel-js/animator';
-import { cubicAxisExtremaTs, cubicEvalAt, lerp } from '@weasel-js/geom';
-import { easingRange, lottieTangentsOf } from './easing';
-import { passesAt, piecesInto, SAMPLES } from './keysThrough';
+import { lerp } from '@weasel-js/geom';
+import { easingRange, easingTurns, lottieTangentsOf } from './easing';
+import { passesAt, piecesInto, SAMPLES, type WarnExpansion } from './keysThrough';
 
 /** The keys of each edge, undefined for one that rests. */
 export type EdgeKeys = [start: ClipKey[] | undefined, end: ClipKey[] | undefined];
@@ -59,11 +59,7 @@ function turnsOf(keys: readonly ClipKey[] | undefined, from: number, to: number)
   const i = firstFrom(keys, to);
   if (i === 0 || i === keys.length) return [];
   const [t0, t1] = [keys[i - 1].t, keys[i].t];
-  const form = lottieTangentsOf(keys[i].easing);
-  if ('hold' in form) return [];
-  const us = 'expand' in form ? form.expand.map((p) => p.t)
-    : cubicAxisExtremaTs(0, form.o.y, form.i.y, 1).map((s) => cubicEvalAt(0, 0, form.o.x, form.o.y, form.i.x, form.i.y, 1, 1, s)[0]);
-  return us.map((u) => lerp(t0, t1, u)).filter((t) => t > from && t < to);
+  return easingTurns(keys[i].easing).map(({ t }) => lerp(t0, t1, t)).filter((t) => t > from && t < to);
 }
 
 /**
@@ -138,10 +134,12 @@ interface Span {
 
 function spanOf(edges: EdgeKeys, rest: TrimEdges, from: number, to: number): Span {
   const into: { keyed: boolean; easing: ClipKey['easing'] }[] = [];
-  edges.forEach((keys, k) => {
-    if (!keys || sideAt(keys, rest[k], from).after === sideAt(keys, rest[k], to).before) return;
-    const end = keys[firstFrom(keys, to)];
-    if (end) into.push({ keyed: keys[firstFrom(keys, from)]?.t === from && end.t === to, easing: end.easing });
+  edges.forEach((keys) => {
+    if (!keys) return;
+    const i = firstFrom(keys, to);
+    const [first, end] = [keys[i - 1], keys[i]];
+    if (!first || !end || first.value === end.value) return;
+    into.push({ keyed: first.t === from && end.t === to, easing: end.easing });
   });
   const straight = into.every((e) => isLinear(e.easing));
   const length = (u: number): number => {
@@ -178,7 +176,7 @@ function changes(span: Span): boolean {
 
 /** `edges` with each key's easing that jumps or bends written out as keys where the dash cannot carry it: a span the
  *  edges move through by different easings, or one through part of which the trim is empty. */
-function writtenOut(edges: EdgeKeys, rest: TrimEdges): EdgeKeys {
+function writtenOut(edges: EdgeKeys, rest: TrimEdges, warn?: WarnExpansion): EdgeKeys {
   const times = keyTimes(edges);
   // In time order, so each edge's keys find the spans they overlap by walking forward.
   const spans = times.slice(1).map((to, i) => spanOf(edges, rest, times[i], to)).filter((span) => !span.exact || changes(span));
@@ -191,7 +189,7 @@ function writtenOut(edges: EdgeKeys, rest: TrimEdges): EdgeKeys {
       while (next < spans.length && spans[next].to <= from.t) next++;
       if (!(next < spans.length && spans[next].from < to.t)) return [to];
       if ('hold' in lottieTangentsOf(to.easing)) return [{ t: to.t, value: from.value }, { t: to.t, value: to.value }];
-      return piecesInto(from, to, (v) => lerp(from.value as number, to.value as number, v));
+      return piecesInto(from, to, (v) => lerp(from.value as number, to.value as number, v), warn);
     });
   }) as EdgeKeys;
 }
@@ -210,8 +208,8 @@ function timesOf(edges: EdgeKeys, rest: TrimEdges): number[] {
 }
 
 /** The keys of the dash array and the dash offset that draw a trim whose edges move by `given`, one with no keys resting at `rest`. */
-export function dashKeysOf(given: EdgeKeys, rest: TrimEdges): { dash: ClipKey[]; offset: ClipKey[] } {
-  const edges = writtenOut(given, rest);
+export function dashKeysOf(given: EdgeKeys, rest: TrimEdges, warn?: WarnExpansion): { dash: ClipKey[]; offset: ClipKey[] } {
+  const edges = writtenOut(given, rest, warn);
   const moments = timesOf(edges, rest).map((t): Moment => ({ t, edges: [sideAt(edges[0], rest[0], t), sideAt(edges[1], rest[1], t)] }));
   const gap = gapOf(edges, rest, moments);
   return {

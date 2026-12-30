@@ -29,7 +29,6 @@ function endBehaviors(
   for (const [id, ori] of session.startPoses) {
     gctx.current.set(id as string, draggedStoredPose(session, id, ori, delta));
   }
-  told?.();
   let by: MoveBehavior<unknown> | undefined;
   const heard = session.behaviors.map((b) => ({
     onEnd(ctx: GestureContext<unknown>, end: MoveEnd): Op[] | null | void {
@@ -38,11 +37,13 @@ function endBehaviors(
       return r;
     },
   }));
-  const answer = reduceBehaviorEnd(heard, gctx, {
+  const end: Omit<MoveEnd, 'answered'> = {
     translateOps: (ids) => rootTranslateOps(session, ids, delta),
     pointer: at,
     moved: movedNodes(session, delta),
-  });
+  };
+  told?.();
+  const answer = reduceBehaviorEnd(heard, gctx, end);
   return { answer, by: answer === undefined ? undefined : by };
 }
 

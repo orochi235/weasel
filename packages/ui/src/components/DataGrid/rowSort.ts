@@ -39,19 +39,18 @@ function textKey(full: string, locale: string, decimal: string): TextKey {
   const plain = { prefix: full, suffix: '', full };
   const groups = NUMBER_RUN.exec(full.trim())?.groups;
   if (!groups) return plain;
-  let { prefix = '', number = '' } = groups;
-  const { suffix = '' } = groups;
-  if (prefix.endsWith(decimal)) {
-    prefix = prefix.slice(0, -decimal.length);
-    number = decimal + number;
-  }
-  const sign = /^[+−-]|[+−-]$/.exec(prefix);
-  if (sign) {
-    prefix = prefix.slice(sign.index === 0 ? 1 : 0, sign.index === 0 ? undefined : -1);
-    number = sign[0] + number;
-  }
-  const value = parseNumber(number, undefined, locale);
-  return Number.isNaN(value) ? plain : { prefix, number: value, suffix, full };
+  const { prefix = '', number = '', suffix = '' } = groups;
+  const mark = prefix.endsWith(decimal) ? decimal : prefix.endsWith('.') ? '.' : '';
+  const before = prefix.slice(0, prefix.length - mark.length);
+  const sign = /(?<![\p{L}\p{N}])[+−-]$|^[+−-](?=[\p{Sc}]|[A-Z]{2}\p{Sc})/u.exec(before);
+  const magnitude = /^[KMBT](?!\p{L})/u.exec(suffix)?.[0] ?? '';
+  const signedPrefix = sign ? before.slice(0, sign.index) + before.slice(sign.index + 1) : before;
+
+  const candidate = parseNumber((sign?.[0] ?? '') + mark + number + magnitude, undefined, locale);
+  if (!Number.isNaN(candidate)) return { prefix: signedPrefix, number: candidate, suffix: suffix.slice(magnitude.length), full };
+
+  const value = parseNumber((sign?.[0] ?? '') + number, undefined, locale);
+  return Number.isNaN(value) ? plain : { prefix: signedPrefix + mark, number: value, suffix, full };
 }
 
 const compareNumber = (a: number, b: number): number => a < b ? -1 : a > b ? 1 : 0;

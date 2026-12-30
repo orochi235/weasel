@@ -273,10 +273,11 @@ export function createPointerRecognizer(opts: PointerRecognizerOptions): Pointer
     press(s) {
       // A press on a pointer still held means its release was lost: end that one first.
       if (held.has(s.pointerId)) recognizer.cancel(s.pointerId);
-      const ev = pointerDownEvent(s);
+      const down = pressFactsOf(s);
+      const ev = { ...pointerDownEvent(s), pressId: down.pressId };
       const button = s.pointerButton ?? 'primary';
       const rec: Held = {
-        pos: { x: s.clientX, y: s.clientY }, last: { clientX: s.clientX, clientY: s.clientY, world: { x: s.x, y: s.y } }, buffered: ev, crossed: false, down: pressFactsOf(s), pressedAt: happenedAt(s), holdMs: longPressMs(),
+        pos: { x: s.clientX, y: s.clientY }, last: { clientX: s.clientX, clientY: s.clientY, world: { x: s.x, y: s.y } }, buffered: ev, crossed: false, down, pressedAt: happenedAt(s), holdMs: longPressMs(),
         pointerType: s.pointerType, touch: multitouch && s.pointerType === 'touch', button,
       };
       held.set(s.pointerId, rec);

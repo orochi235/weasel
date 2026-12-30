@@ -37,11 +37,11 @@ const NO_FAMILIES: ReadonlyMap<string, string> = new Map();
  * `data-weasel-direction="auto"`, so weasel's reader keeps the direction auto; under it a `start` or `end`
  * alignment goes in `data-weasel-align`, as `justify` does.
  *
- * `strokedAbove` says a group around it sets a stroke, which a run whose stroke paints nothing has to turn off.
+ * `paintedAbove` holds the presentation attributes set on ancestor groups.
  */
 export function textXml(
   node: SvgTextNode, registry: PaintServerRegistry, namespaces: Record<string, string>, warn: Warn,
-  given?: TextPoseLayout | null, families: ReadonlyMap<string, string> = NO_FAMILIES, strokedAbove = false,
+  given?: TextPoseLayout | null, families: ReadonlyMap<string, string> = NO_FAMILIES, paintedAbove?: ReadonlySet<string>,
 ): string {
   const layout = usableLayout(given, node.text);
   const resolved = resolveTextStyle(node.style);
@@ -66,10 +66,10 @@ export function textXml(
   // SVG user space has no camera, so a `{ px }` size writes as that many
   // user units — the reading it already has at scale 1.
   if (style?.fontSize != null) attrs.push(`font-size="${trimNumber(resolveScreenLength(style.fontSize, 1))}"`);
-  // Always stated: SVG's own default family is the user agent's, often a serif, not the canvas's.
-  attrs.push(`font-family="${escapeAttr(families.get(resolved.fontFamily) ?? resolved.fontFamily)}"`);
+  // SVG's default family comes from the user agent.
+  if (style?.fontFamily != null || !paintedAbove?.has('font-family')) attrs.push(`font-family="${escapeAttr(families.get(resolved.fontFamily) ?? resolved.fontFamily)}"`);
   if (style?.fontWeight != null) attrs.push(`font-weight="${escapeAttr(String(style.fontWeight))}"`);
-  if (style?.fontStyle && style.fontStyle !== 'normal') attrs.push(`font-style="${style.fontStyle}"`);
+  if (style?.fontStyle && (style.fontStyle !== 'normal' || paintedAbove?.has('font-style'))) attrs.push(`font-style="${style.fontStyle}"`);
   if (style?.fontVariantCaps === 'small-caps') attrs.push('font-variant="small-caps"');
   if (style?.lang) attrs.push(`xml:lang="${escapeAttr(style.lang)}"`);
   const direction = svgDirection(style, node.text);
@@ -139,7 +139,7 @@ export function textXml(
   if (frame) attrs.push(frame);
 
   const pieces = node.runs && node.runs.length > 0
-    ? node.runs.map((r) => ({ text: r.text, attrs: runAttrs(r, node, strokes, strokedAbove, registry, warn, families).concat(r.stroke === undefined ? pin : []) }))
+    ? node.runs.map((r) => ({ text: r.text, attrs: runAttrs(r, node, strokes, paintedAbove?.has('stroke') ?? false, registry, warn, families).concat(r.stroke === undefined ? pin : []) }))
     : [{ text: node.text, attrs: null, tspan: pin }];
   const body = layout
     ? laidLinesXml(pieces, layout, { anchor, rtl: direction === 'rtl' })

@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
 import { renderWithIcons } from '../../testing/withIcons';
 import { useState } from 'react';
+import { Button, DialogTrigger } from 'react-aria-components';
 import { Dialog } from './Dialog';
 
 function Closable() {
@@ -82,4 +83,32 @@ describe('Dialog', () => {
     renderWithIcons(<Dialog inline title="Preview" showCloseButton>body</Dialog>);
     expect(screen.queryByRole('button', { name: 'Close dialog' })).toBeNull();
   });
+});
+
+
+it('omits the close button when a controlled dialog cannot close', () => {
+  renderWithIcons(<Dialog open title="Preferences" showCloseButton>body</Dialog>);
+  expect(screen.queryByRole('button', { name: 'Close dialog' })).toBeNull();
+});
+
+it('omits empty slots and their label reference', () => {
+  renderWithIcons(<Dialog inline title={null} footer={<>{false}</>}>body</Dialog>);
+  const dialog = screen.getByRole('dialog');
+  expect(dialog.querySelector('header, footer')).toBeNull();
+  expect(dialog).not.toHaveAttribute('aria-labelledby');
+});
+
+it('gives nested dialogs only their own trigger', () => {
+  renderWithIcons(
+    <Dialog open title="Outer">
+      <Dialog title="Untriggered" onOpenChange={() => {}}>confirmation</Dialog>
+      <DialogTrigger>
+        <Button>Open confirmation</Button>
+        <Dialog title="Triggered">confirmation</Dialog>
+      </DialogTrigger>
+    </Dialog>,
+  );
+  expect(screen.queryByText('Untriggered')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Open confirmation' }));
+  expect(screen.getByRole('dialog', { name: 'Triggered' })).toBeInTheDocument();
 });

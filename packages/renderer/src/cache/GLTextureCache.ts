@@ -7,10 +7,11 @@
  * resampling corrupts the multi-channel SDF signal.
  */
 
-import { imageLoadCount } from '../textures/imageLoadCount';
+import { imageLoadCount, observeImageLoads } from '../textures/imageLoadCount';
 import type { GpuDevice, GpuSampling, GpuTexture } from '../gpu/types';
 import type { ImageTexSource } from './uploadPremultiplied';
 import { warnOnce } from '../warnOnce';
+import type { DrawnSize } from './GLImageCache';
 import { createMippedTexture } from './createMippedTexture';
 
 type TexSource = ImageTexSource;
@@ -23,7 +24,7 @@ export type TextureWrap = 'clamp' | 'repeat';
 /** The part of the texture registry a sweep reads. */
 export interface RegisteredTextureIds {
   getVersion(): number;
-  has(id: string): boolean;
+  get(id: string): { source: TexSource } | undefined;
 }
 
 function sampled(wrap: TextureWrap): GpuSampling {
@@ -36,7 +37,7 @@ export class GLTextureCache {
   private readonly map = new Map<string, GpuTexture>();
   private readonly wraps = new Map<string, TextureWrap>();
   /** The source each image-backed id was last uploaded from. */
-  private readonly sources = new Map<string, TexSource>();
+  private readonly sources = new Map<string, { source: TexSource; size: DrawnSize }>();
   /** What an image element under each id showed when uploaded; see `shownPixels`. */
   private readonly shown = new Map<string, string>();
   /** Whether each image-backed id's texels were last written premultiplied. */
@@ -48,7 +49,7 @@ export class GLTextureCache {
   private sweptVersion = -1;
 
   /** `drew` hears of each registry-backed source a draw binds, so the image cache spares it. */
-  constructor(private readonly gpu: GpuDevice, private readonly drew?: (source: TexSource) => void) {}
+  constructor(private readonly gpu: GpuDevice, private readonly drew?: (source: TexSource, size?: DrawnSize) => void) {}
 
   has(id: string): boolean {
     return this.map.has(id);
@@ -93,7 +94,7 @@ export class GLTextureCache {
   }
 
   private remember(id: string, source: TexSource, premultiply: boolean): void {
-    this.sources.set(id, source);
+    this.sources.set(id, { source, size: pixelSize(source) });
     this.premultiplied.set(id, premultiply);
     const pixels = shownPixels(source);
     if (pixels === undefined) this.shown.delete(id);
@@ -103,13 +104,14 @@ export class GLTextureCache {
   /** Whether a registered upload of `source` under `id` leaves a texture to draw: one already made, or one made from
    *  a source with a picture to show. */
   holdsOrCanUpload(id: string, source: TexSource): boolean {
+    if ('naturalWidth' in source) observeImageLoads(source);
     return this.map.has(id) || hasPicture(source);
   }
 
   /** `upload` for an id from the texture registry, which a sweep deletes once
    *  the registry drops it. A registered texture is an image, so its texels
    *  are premultiplied. Returns whether `id` has a texture to draw. */
-  uploadRegistered(id: string, source: TexSource, wrap: TextureWrap = 'clamp'): boolean {
+  uploadRegistered(id: string, source: TexSource, wrap: TextureWrap = 'clamp', size?: DrawnSize): boolean {
     if (this.collidesWithPage(id)) return true;
     if (!this.holdsOrCanUpload(id, source)) return false;
     if (!this.registered.has(id)) {
@@ -118,8 +120,17 @@ export class GLTextureCache {
       this.sweptVersion = -1;
     }
     this.ensure(id, source, wrap, true);
-    this.drew?.(source);
+    const displayed = this.sourceUnder(id);
+    if (displayed) this.drew?.(displayed, size);
     return true;
+  }
+
+  /** The source of the pixels uploaded under `id`. */
+  sourceUnder(id: string): TexSource | undefined { return this.sources.get(id)?.source; }
+
+  /** The requested pixel size, or the uploaded size while a replacement has no picture. */
+  pixelSizeFor(id: string, source: TexSource): DrawnSize | undefined {
+    return hasPicture(source) ? pixelSize(source) : this.sources.get(id)?.size;
   }
 
   /** What the image element under `id` showed when last uploaded; see `showsOther`. */
@@ -136,12 +147,12 @@ export class GLTextureCache {
   private rewrites(id: string, source: TexSource, premultiply: boolean): boolean {
     // The last picture stays until another decodes.
     if (!hasPicture(source)) return false;
-    if (this.sources.get(id) !== source || this.premultiplied.get(id) !== premultiply) return true;
+    if (this.sourceUnder(id) !== source || this.premultiplied.get(id) !== premultiply) return true;
     return showsOther(source, this.shown.get(id));
   }
 
   /**
-   * Delete the texture of every registry-backed id the registry has dropped.
+   * Delete textures whose registry entries disappeared or now show a different source.
    * The renderer calls this at the top of `render()`, before any draw, so a
    * texture is never deleted under a draw that has it bound.
    */
@@ -150,7 +161,14 @@ export class GLTextureCache {
     if (version === this.sweptVersion) return;
     this.sweptVersion = version;
     for (const id of this.registered) {
-      if (registry.has(id)) continue;
+      const current = registry.get(id)?.source;
+      if (current !== undefined) {
+        if (current === this.sourceUnder(id)) continue;
+        if (!hasPicture(current)) {
+          this.sweptVersion = -1;
+          continue;
+        }
+      }
       const tex = this.map.get(id);
       if (tex) this.gpu.deleteTexture(tex);
       this.map.delete(id);
@@ -215,7 +233,8 @@ export class GLTextureCache {
    *  drawn well below the size it was baked at. No-op if `id` already exists. */
   uploadRGBA(id: string, width: number, height: number, data: Uint8Array): void {
     if (!this.pageIdFree(id)) return;
-    this.keepPage(id, createMippedTexture(this.gpu, 'rgba8', { ...CLAMPED, mipmap: true }, { width, height, data }));
+    const sampling = { ...CLAMPED, mipmap: true, anisotropy: this.gpu.limits.maxAnisotropy ?? 1 };
+    this.keepPage(id, createMippedTexture(this.gpu, 'rgba8', sampling, { width, height, data }));
   }
 
   /** Patch a rect of an existing RGBA page with tightly-packed w×h texels. An image under `id` is left alone. */
@@ -262,6 +281,13 @@ export function showsOther(source: TexSource, shown: string | undefined): boolea
   if (!hasPicture(source)) return false;
   const pixels = shownPixels(source);
   return pixels !== undefined && pixels !== shown;
+}
+
+/** The size of `source`'s own pixels, 0 by 0 for an image element that has none. */
+export function pixelSize(source: TexSource): DrawnSize {
+  return 'naturalWidth' in source
+    ? { width: source.naturalWidth, height: source.naturalHeight }
+    : { width: source.width, height: source.height };
 }
 
 /** Whether `source` has pixels to upload. An image element has none while it loads, nor once a load failed, which

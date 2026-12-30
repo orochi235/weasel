@@ -1,0 +1,367 @@
+{
+ "run": 2498,
+ "areas": [
+  {
+   "area": "diagram.labels",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "711b9aca114d46c157097c89bd70d45939c28ae9",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/dataEdges.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/fromData.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/dataEdges.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/fromData.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/label.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/labels/station.ts",
+        "packages/diagram/src/labelPlace.ts",
+        "packages/diagram/src/moveLabelAction.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/fromData.ts",
+        "packages/diagram/src/dataEdges.ts",
+        "packages/diagram/src/routeWrites.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/historyFacade.ts",
+        "packages/diagram/src/labels/install.ts",
+        "packages/diagram/src/avoid/install.ts",
+        "packages/core/src/core/scene/sceneJournals.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/labelPlace.ts",
+        "packages/diagram/src/routeWrites.ts",
+        "packages/diagram/src/labelTrait.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/labels/station.ts",
+        "packages/diagram/src/labelPlace.ts",
+        "packages/diagram/src/labels/install.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/labelTrait.ts",
+        "packages/diagram/src/fromData.ts",
+        "packages/diagram/src/diagramViewProps.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/labelPlace.ts",
+        "packages/diagram/src/moveLabelAction.ts",
+        "packages/diagram/src/labelDragLayer.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/diagramEditing.ts",
+        "packages/diagram/src/diagramViewProps.ts",
+        "packages/diagram/src/dataTypes.ts",
+        "packages/diagram/src/dataEdges.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/labelPlace.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/imageRelease.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/images/imageCache.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Midpoint label offset inheritance | scour | fixed `fa6f8ddb28`",
+       "sha": "0828fa2ca8"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Persisted routes seed layout | scour | fixed `5ef9e26999`",
+       "sha": "050fbd116d"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Empty-string port IDs | scour | fixed `ebdf33b04e`",
+       "sha": "d0090688b4"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Distinct routes sharing an explicit edge ID | scour | fixed `1ee7e78ee4`",
+       "sha": "95d5e80183"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Layout room for rotated labels | scour | fixed `38def8a4fd`",
+       "sha": "3a814c6485"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Wire clearance for rotated labels | scour | fixed `38def8a4fd`",
+       "sha": "3a814c6485"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Label room on split connectors | scour | fixed `c110a9d890`",
+       "sha": "67832a96ec"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] History followers in open journals | scour | fixed `8ebf365016`",
+       "sha": "338e576ec9"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] World anchors and waypoints in grouped derivations | scour | fixed `d92c797edd`",
+       "sha": "cf7a54406f"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Destination labels on split connectors | scour | fixed `6e533c0b63`",
+       "sha": "390da1c044"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Reset preserves explicit label placement | scour | fixed `9287f28489`",
+       "sha": "bcd787b389"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Label hit testing and dragging in scrolled containers | scour | fixed `017f8071c5`",
+       "sha": "38d48dc319"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] End-label drag and reset reports | scour | fixed `cbc856fcca`",
+       "sha": "4f77dc360f"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Drag cancellation when a label changes connectors | scour | fixed `1d243a7b71`",
+       "sha": "2876467b61"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Image transitions after unnamed slot rows shift | scour | fixed `2526e10480`",
+       "sha": "d596c6750d"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Shared held-over image lifetime | scour | fixed `5e83cb5a19`",
+       "sha": "a680f29cee"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour2498-diagram.labels-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 2.6284301,
+     "minutes": 22.549616666666665,
+     "byHand": true
+    },
+    {
+     "n": 2,
+     "on": "95d5e801833a4c8549b7e86b8ebf0d13c36f94f2",
+     "defects": [
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/itemDrop.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/itemDropTarget.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/itemDropTarget.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/connectTargets.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/connectTargets.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/itemDropTarget.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/itemDrop.ts",
+        "packages/diagram/src/itemDropTarget.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Stationary drop preview goes stale (scour) — fixed `d8ea9b46bd`",
+       "sha": "e7bfc7c8fb"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Reorderable drops use world axes (scour) — fixed `a459957eb7`",
+       "sha": "13d9f49b76"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Turned container outlines follow their bounding boxes (scour) — fixed `a459957eb7`",
+       "sha": "13d9f49b76"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Palette drops miss sheared shapes (scour) — fixed `7529ea3a90`",
+       "sha": "cc2eee468e"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Locked shapes disappear from drop reports (scour) — fixed `7529ea3a90`",
+       "sha": "cc2eee468e"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Lane headers report the pool as their target (scour) — fixed `7529ea3a90`",
+       "sha": "cc2eee468e"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Palette drops bypass the view’s admission rule (scour) — fixed `848468c222`",
+       "sha": "cbb4b5a414"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour2498-diagram.labels-b2",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 1.349034,
+     "minutes": 13.543783333333334,
+     "byHand": true
+    }
+   ]
+  }
+ ],
+ "commit": "711b9aca114d46c157097c89bd70d45939c28ae9",
+ "on": "main",
+ "started": "2026-12-29T20:48:58.066Z",
+ "finished": "2026-12-29T22:53:35.796Z",
+ "stopped": true,
+ "landing": "main merged eca40a4d5c by hand",
+ "landedAt": "2026-12-29T22:59:15.000Z"
+}

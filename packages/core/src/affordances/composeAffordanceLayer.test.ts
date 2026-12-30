@@ -9,6 +9,7 @@ import { asNodeId } from 'core/scene/types';
 import { layerAffordance } from 'canvas/affordanceAt';
 import type { RenderLayer } from 'core/layers/render';
 import type { DrawCommand } from '@weasel-js/renderer';
+import type { AffordanceClaim } from '@weasel-js/routing';
 import { PATH_L, PATH_M, pathContainsPoint } from '@weasel-js/geom';
 
 const NO_MOD = { alt: false, shift: false, meta: false, ctrl: false };
@@ -26,7 +27,7 @@ function makeState(boundsById: Record<string, Bounds> = {}): ChromeState {
 }
 
 function pointRegion(
-  overrides: Partial<AffordanceRegionBase> & { id: string; shape?: PointRegionShape; paint?: PointRegionPaint },
+  overrides: Partial<AffordanceRegionBase> & AffordanceClaim & { id: string; shape?: PointRegionShape; paint?: PointRegionPaint },
 ): AffordanceRegion {
   return {
     targetId: null,

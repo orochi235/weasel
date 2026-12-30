@@ -91,7 +91,7 @@ describe('ToolbarDock', () => {
   });
 
   it('makes a movable bar’s lead a focusable handle named for moving it, its name standing in for the grip', () => {
-    render(<ToolbarDock docks={docks} bars={bars} layout={layout} movable />);
+    render(<ToolbarDock docks={docks} bars={bars} layout={layout} movable onLayoutChange={() => {}} />);
     const handle = screen.getByRole('button', { name: 'Move File toolbar' });
     expect(handle.parentElement).toBe(screen.getByRole('toolbar', { name: 'File' }));
     expect(handle).toHaveAttribute('data-bar-lead');
@@ -103,7 +103,7 @@ describe('ToolbarDock', () => {
   });
 
   it('gives a movable bar with no lead a handle holding only the grip, named the same', () => {
-    render(<ToolbarDock docks={docks} bars={bars} layout={layout} movable />);
+    render(<ToolbarDock docks={docks} bars={bars} layout={layout} movable onLayoutChange={() => {}} />);
     const handle = screen.getByRole('button', { name: 'Move Shape toolbar' });
     expect(handle.parentElement).toBe(screen.getByRole('toolbar', { name: 'Shape' }));
     expect(handle).toHaveAttribute('data-bar-lead');

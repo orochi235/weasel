@@ -15,15 +15,24 @@ export type PrefPlainRest<L> = Omit<PrefLeafRest<L>, 'auto' | 'encoding' | 'clea
 /** {@link PrefLeafRest} for a leaf that is never `clearable`, since a builder is given its default. */
 export type PrefPinnedRest<L> = PrefLeafRest<L> & { clearable?: never };
 
-/** A builder's leaf with the declared storage options preserved. */
-export type PrefBuiltLeaf<L, R> =
-  Omit<L, keyof R & ('auto' | 'encoding')> & Pick<R, keyof R & ('auto' | 'encoding')>;
+/** The storage option `K` as the options `R` declare it: held, or absent where `R` makes it optional. */
+export type PrefStorageOption<R, K extends 'auto' | 'encoding'> =
+  K extends keyof R
+    ? undefined extends R[K]
+      ? { [P in K]?: never } | { [P in K]-?: Exclude<R[K], undefined> }
+      : Pick<R, K>
+    : object;
+
+/** A builder's leaf with the declared storage options preserved, including each possibility for an optional option. */
+export type PrefBuiltLeaf<L, R> = R extends object
+  ? Omit<L, keyof R & ('auto' | 'encoding')> & PrefStorageOption<R, 'auto'> & PrefStorageOption<R, 'encoding'>
+  : L;
 
 /** A leaf of `rest`'s fields, but for its kind, name, default, and the fields of `own`: those are the builder's arguments,
  *  whatever a wider `rest` holds. Nor is it `clearable`, which would leave that default unread. */
 export const builtLeaf = <L>(kind: PrefLeaf['kind'], name: string, def: unknown, rest: object | undefined, own: object = {}): L => {
-  const { clearable: _clearable, ...kept } = (rest ?? {}) as { clearable?: unknown };
-  return Object.assign({ kind, name, description: '', default: def }, kept, { kind, name, default: def }, own) as L;
+  const { clearable: _clearable, description, ...kept } = (rest ?? {}) as { clearable?: unknown; description?: string };
+  return Object.assign({ kind, name, description: description ?? '', default: def }, kept, { kind, name, default: def }, own) as L;
 };
 
 /** The label of an enum option given as its value alone: the value with its first letter raised. */
@@ -79,6 +88,15 @@ function enumLeaf(name: string, def: string, options: EnumChoices<string>, rest?
   return builtLeaf('enum', name, def, rest, { options: full });
 }
 
+/** What a group or section builder takes after its name and entries: the branch's other fields. */
+export type PrefBranchOptions<B> = Omit<B, 'name' | 'kind' | 'members' | 'children'> & { kind?: never; members?: never; children?: never };
+
+function branchOptions<B extends { kind?: never; members?: never; children?: never }>(options: B | undefined) {
+  if (options === undefined) return undefined;
+  const { kind: _kind, members: _members, children: _children, ...rest } = options;
+  return rest;
+}
+
 /**
  * Builders for a preferences schema, each returning what the literal would
  * hold. `pref.group('View', { grid: pref.boolean('Grid', true) })` is
@@ -90,18 +108,18 @@ export const pref = {
   group<const C extends Record<string, PrefLeaf | PrefGroup>>(
     name: string,
     children: C,
-    options?: Omit<PrefGroup, 'name' | 'children'>,
+    options?: PrefBranchOptions<PrefGroup>,
   ): Omit<PrefGroup, 'children'> & { children: C } {
-    return Object.assign({ name }, options, { name, children });
+    return { ...branchOptions(options), name, children };
   },
 
   /** A section: a heading over `members`, whose key adds nothing to their paths. */
   section<const M extends Record<string, PrefLeaf | PrefSection>>(
     name: string,
     members: M,
-    options?: Omit<PrefSection, 'name' | 'members'>,
+    options?: PrefBranchOptions<PrefSection>,
   ): Omit<PrefSection, 'members'> & { members: M } {
-    return Object.assign({ name }, options, { name, members });
+    return { ...branchOptions(options), name, members };
   },
 
   number,
@@ -111,8 +129,10 @@ export const pref = {
   enum: enumLeaf,
 
   /** A button firing the registered action `action` (`id` or `id:variant`). Its name defaults to empty, which shows the action's own label. */
-  action: (action: string, rest?: Partial<Omit<PrefAction, 'kind' | 'default' | 'action'>>): PrefAction =>
-    builtLeaf('action', rest?.name ?? '', undefined, rest, { action }),
+  action: (action: string, options?: Partial<Omit<PrefAction, 'kind' | 'default' | 'action' | 'run'>> & { run?: never }): PrefAction => {
+    const { run: _run, ...rest } = options ?? {};
+    return builtLeaf('action', rest.name ?? '', undefined, rest, { action });
+  },
   /** Every action registered in the action group `group`. */
   actions: (group: string, rest?: Partial<Omit<PrefActions, 'kind' | 'default' | 'group'>>): PrefActions =>
     builtLeaf('actions', rest?.name ?? '', undefined, rest, { group }),

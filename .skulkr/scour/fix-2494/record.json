@@ -1,0 +1,418 @@
+{
+ "run": 2494,
+ "areas": [
+  {
+   "area": "ui.components.Transport",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "711b9aca114d46c157097c89bd70d45939c28ae9",
+     "defects": [
+      {
+       "id": "D44",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Transport/Transport.tsx",
+        "packages/ui/src/components/Transport/readoutBounds.ts",
+        "packages/ui/src/components/Transport/Transport.module.css"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Transport/Transport.module.css",
+        "packages/ui/src/components/Transport/Transport.tsx"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Transport/readoutBounds.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Transport/Transport.module.css"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Transport/TransportRate.tsx",
+        "packages/ui/src/components/Transport/Transport.tsx"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Transport/Transport.tsx"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Transport/TransportRate.tsx"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Transport/TransportRate.tsx"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Transport/timelineHandle.fixtures.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Transport/timelineHandle.fixtures.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Transport/timelineHandle.fixtures.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Transport/timelineHandle.fixtures.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": true,
+       "files": [
+        "packages/animator/src/timeline/createTimeline.ts",
+        "packages/animator/src/engine/animatorApi.ts",
+        "packages/ui/src/components/Transport/useTimelinePlayback.ts",
+        "packages/animator/src/engine/table.ts",
+        "packages/animator/src/timeline/entry.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Transport/useTimelinePlayback.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.tsx",
+        "packages/ui/src/components/Slider/SliderBody.tsx",
+        "packages/ui/src/components/Slider/types.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Widest displayed cue loses its reserved width | scour | fixed 32f5b9fec7",
+       "sha": "32f5b9fec7"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Duration edits discard the widest sampled reading | scour | fixed 32f5b9fec7",
+       "sha": "32f5b9fec7"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Endless timeline formats an infinite playhead | scour | fixed 234968b189",
+       "sha": "234968b189"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Full transport overflows a narrow panel | scour | fixed 6e7df44ddd",
+       "sha": "6e7df44ddd"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] A hold mid-drag leaves the previewed rate applied | scour | fixed 05c8ae6bae",
+       "sha": "05c8ae6bae"
+      },
+      {
+       "id": "D54",
+       "verdict": "not a defect",
+       "line": "[D54] Scrub thumb announces an old position | scour | not a defect (no longer applies). A temporary drag test confirmed the displayed thumb and its announcement both follow the controlled playhead while the host update is pending.",
+       "sha": null
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Rate readout rounds away meaningful digits | scour | fixed 746bcd79a8",
+       "sha": "746bcd79a8"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Outside rate changes move detents during a drag | scour | fixed 6ce9d65a9e",
+       "sha": "6ce9d65a9e"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Endless fixture seek produces NaN | scour | fixed f1b90d3336",
+       "sha": "f1b90d3336"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Fixture reports the wrong loop policy after its final repeat | scour | fixed f1b90d3336",
+       "sha": "f1b90d3336"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Fixture reports a later reverse seam as stopped | scour | fixed f1b90d3336",
+       "sha": "f1b90d3336"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Timeline fixture lacks checkpoint support | scour | fixed 9351d91897",
+       "sha": "9351d91897"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Paused transport misses animator direction changes | scour | fixed 87c9227254",
+       "sha": "87c9227254"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] A canceled timeline still receives scrub writes | scour | fixed 05c8ae6bae",
+       "sha": "05c8ae6bae"
+      },
+      {
+       "id": "D42",
+       "verdict": "not a defect",
+       "line": "[D42] Commit-only zoom announces an old percentage | scour | not a defect (no longer applies). A temporary drag test confirmed the shared draft updates both the slider announcement and percentage field before release.",
+       "sha": null
+      }
+     ],
+     "commits": 19,
+     "branch": "scour2494-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "3 of 34221 tests failed, in 2 of 3524 test files",
+      "files": 44,
+      "testFiles": {
+       "failed": 2,
+       "passed": 3522,
+       "total": 3524
+      },
+      "failedFiles": [
+       "packages/ui/src/components/Bar/useBarOverflow.test.tsx",
+       "scripts/ci-checks.gate.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 1.3476045789473685,
+     "minutes": 19.49518421052632,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Bar",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "711b9aca114d46c157097c89bd70d45939c28ae9",
+     "defects": [
+      {
+       "id": "D102",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarLine.tsx",
+        "packages/ui/src/components/Bar/BarAlong.tsx",
+        "packages/ui/src/components/Bar/useBarReorderKeys.ts"
+       ]
+      },
+      {
+       "id": "D119",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarOverflow.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D102",
+       "verdict": "fixed",
+       "line": "[D102] Resize folding drops keyboard focus | scour | fixed 2f41e1d0f8",
+       "sha": "2f41e1d0f8"
+      },
+      {
+       "id": "D119",
+       "verdict": "fixed",
+       "line": "[D119] Folded cells lose size observation | scour | fixed 00565ac909",
+       "sha": "00565ac909"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour2494-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "3 of 34221 tests failed, in 2 of 3524 test files",
+      "files": 44,
+      "testFiles": {
+       "failed": 2,
+       "passed": 3522,
+       "total": 3524
+      },
+      "failedFiles": [
+       "packages/ui/src/components/Bar/useBarOverflow.test.tsx",
+       "scripts/ci-checks.gate.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.1796806105263158,
+     "minutes": 2.599357894736842,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Select_2",
+   "ledgerCommit": "7bfc624166f00de3b6a7159f68ee5c82d5bc12db",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "711b9aca114d46c157097c89bd70d45939c28ae9",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Select/Select.tsx",
+        "packages/ui/src/components/listOption.ts",
+        "packages/ui/src/components/Select/optionLabels.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Rich Select labels can omit search text | scour | fixed d0fb6e98ca",
+       "sha": "d0fb6e98ca"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour2494-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "3 of 34221 tests failed, in 2 of 3524 test files",
+      "files": 44,
+      "testFiles": {
+       "failed": 2,
+       "passed": 3522,
+       "total": 3524
+      },
+      "failedFiles": [
+       "packages/ui/src/components/Bar/useBarOverflow.test.tsx",
+       "scripts/ci-checks.gate.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.0898403052631579,
+     "minutes": 1.299678947368421,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Slider.readouts",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "711b9aca114d46c157097c89bd70d45939c28ae9",
+     "defects": [
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/stackAlong.ts",
+        "packages/ui/src/components/Slider/SliderBody.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Inward readouts can cover the track across a ring | scour | fixed 2c9ce9b1cc",
+       "sha": "2c9ce9b1cc"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour2494-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "3 of 34221 tests failed, in 2 of 3524 test files",
+      "files": 44,
+      "testFiles": {
+       "failed": 2,
+       "passed": 3522,
+       "total": 3524
+      },
+      "failedFiles": [
+       "packages/ui/src/components/Bar/useBarOverflow.test.tsx",
+       "scripts/ci-checks.gate.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.0898403052631579,
+     "minutes": 1.299678947368421,
+     "byHand": true
+    }
+   ]
+  }
+ ],
+ "commit": "711b9aca114d46c157097c89bd70d45939c28ae9",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T19:29:46.867Z",
+ "finished": "2026-12-29T20:12:15.385Z",
+ "landing": "main merged 2910a2324f by hand",
+ "landedAt": "2026-12-29T20:12:14.000Z"
+}

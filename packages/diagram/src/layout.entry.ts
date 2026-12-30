@@ -56,6 +56,7 @@ export type { EdgeHop, HopsDocValue } from './hops/types';
 export { placeLabels } from './labels/place';
 export type { LabelPlacements, PlaceLabel, PlaceLabelsInput, PlaceLabelsOptions, PlaceRoute } from './labels/place';
 export { labelCenter } from './labels/station';
+export type { LabelSize } from './labels/extent';
 export type { DiagramLabel, LabelSpot } from './labelTrait';
 export { backEdges, layered, layeredPlan, simplexRanks, longestPathRanks, type LayeredPlan } from './layered';
 export type {

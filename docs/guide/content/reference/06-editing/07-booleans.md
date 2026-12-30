@@ -68,8 +68,9 @@ None takes params.
 - **Strokes count as `PATHFINDER_STROKES`, `'unfilled'`**: an unfilled stroked operand, a line say, gives the
   region its stroke covers ([Operands](#operands)). The view's scale goes with it, so a stroke sized in screen
   pixels is outlined at the width it shows.
-- **Merge compares resolved fills**: two operands unite when `resolveFill` of their paint serializes alike. An
-  operand whose paint the adapter cannot read unites with nothing.
+- **Merge compares resolved fills**: two operands unite when `resolveFill` of their paint serializes alike. A
+  bounds-relative fill also requires the same bounds and transform. An operand whose paint the adapter cannot read
+  unites with nothing.
 - **Empty pieces are dropped**, and an operation that leaves none makes nothing.
 - **`enabled`** answers `SelectionRequired` with no adapter or fewer than two selected; `NotApplicable` when the
   preview makes nothing (no operands, too few, or an empty result); `Locked` when an operand it would delete is
@@ -187,6 +188,7 @@ sources' paths as you like, and commit. The Shape Builder is built on them.
 | `{ kind: 'applied', resultIds }` | It committed. |
 | `{ kind: 'noop', reason: 'no-paths' }` | Fewer than two operands, or none. |
 | `{ kind: 'noop', reason: 'too-few-for-subtract' }` | Subtract with one operand. |
+| `{ kind: 'noop', reason: 'refused' }` | The adapter refused the batch. |
 | `{ kind: 'noop', reason: 'empty-result' }` | The operation left no piece. |
 | `{ kind: 'noop', reason: 'operands-changed' }` | `commitBooleanPieces` found a source changed since its operands were read. Nothing changed: the pieces were cut from the old geometry. |
 | `{ kind: 'failed', reason: 'outlines', error }` | An operand's outline could not be built (`NodeOutlineError`). Nothing changed: dropping the operand would commit a different shape than asked. |

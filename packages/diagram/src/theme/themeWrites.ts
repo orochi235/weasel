@@ -3,12 +3,13 @@
  * text row, connector, label, and off-page tag, as new node `data`. A color named in the
  * owner's `ownStyle` is the author's, and stays.
  */
+import { ownerOf } from '../appearanceOwner';
 import { outlineOf, type NodeStyle, type OutlineKind } from '../dataTypes';
 import { laneMiddle, regionAxisOf } from '../containers/laneStack';
 import { deepEqual } from '@weasel-js/registry';
 import { edgeStrokeOf } from '../edgeStroke';
 import { roleEdgeStyle, roleStyle, themeLabelFamily, themeLabelStyle, themeRoleStyle } from './resolve';
-import { MIN_FONT_SIZE } from '../rowStyle';
+import { MIN_FONT_SIZE, resizeTextFace } from '../rowStyle';
 import type { BandField, DiagramTheme, FontField, LineField, StyleField } from './types';
 
 /** A scene node as {@link themeWrites} reads it. */
@@ -32,6 +33,7 @@ export interface ThemedScene {
 type Trait = Record<string, unknown> & {
   style?: string; ownStyle?: readonly StyleField[]; ownFont?: readonly FontField[]; ownLine?: readonly LineField[];
   ownBand?: readonly BandField[];
+  textColor?: string; textSize?: number;
 };
 type Paint = { paint?: { color?: string } & Record<string, unknown> } & Record<string, unknown>;
 type Data = Record<string, unknown> & { diagram?: Trait; fill?: Paint; stroke?: Paint; text?: unknown; style?: Record<string, unknown> };
@@ -39,7 +41,7 @@ type Data = Record<string, unknown> & { diagram?: Trait; fill?: Paint; stroke?: 
 /** A box's colors and outline, and the ones its author set, and whether the author set its text size.
  *  Its text rows take `style.text`. */
 interface Look {
-  style: NodeStyle; kind: OutlineKind; own: ReadonlySet<StyleField>; ownBand: ReadonlySet<BandField>; ownLine: ReadonlySet<LineField>; ownSize: boolean;
+  style: NodeStyle; kind: OutlineKind; own: ReadonlySet<StyleField>; ownBand: ReadonlySet<BandField>; ownLine: ReadonlySet<LineField>; ownSize: boolean; textSize?: number | undefined;
 }
 
 const traitOf = (data: unknown): Trait | null => {
@@ -77,7 +79,7 @@ function laneIndex(scene: ThemedScene, node: ThemedNode): number {
 function boxLook(scene: ThemedScene, node: ThemedNode, theme: DiagramTheme): Look | null {
   const trait = traitOf(node.data);
   if (trait === null || 'from' in trait || 'label' in trait || 'anchor' in trait || 'mark' in trait) return null;
-  const marks = { own: ownOf(trait), ownBand: new Set(trait.ownBand ?? []), ownLine: ownLineOf(trait), ownSize: ownsSize(trait) };
+  const marks = { own: ownOf(trait), ownBand: new Set(trait.ownBand ?? []), ownLine: ownLineOf(trait), ownSize: ownsSize(trait), textSize: trait.textSize };
   const role = containerRole(trait);
   if (role === 'pool') return { style: themeRoleStyle(theme, trait.style) ?? theme.lane.header, kind: 'region', ...marks };
   if (role === 'lane') {
@@ -137,7 +139,7 @@ export const headerFollowsFill = (ownBand: readonly BandField[], style: NodeStyl
 /** The color a box's text row takes, or `undefined` to leave it: a header row's is drawn against
  *  its band, in the box's fill, the author's or the theme's, unless the theme names one; a `text` color never reaches it. */
 function rowColor(data: Data, owner: ThemedNode, look: Look): string | undefined {
-  if (!isHeaderRow(data, owner)) return look.own.has('text') ? undefined : look.style.text;
+  if (!isHeaderRow(data, owner)) return look.own.has('text') ? traitOf(owner.data)?.textColor : look.style.text;
   if (!headerFollowsFill([...look.ownBand], look.style)) return look.ownBand.has('headerText') ? undefined : look.style.headerText;
   if (!look.own.has('fill')) return look.style.fill;
   const own = (owner.data as Data).fill?.paint?.color;
@@ -164,24 +166,31 @@ export const THEME_FONT_SIZE = 'themeFontSize';
 /** A theme change as text sees it: the size the new theme sets, and the one text recording none was set against. */
 interface ThemeSize { to: number; from: number }
 
+const sizeFrom = (size: ThemeSize | undefined, saved: number | undefined): ThemeSize | undefined =>
+  size === undefined || saved === undefined ? size : { to: size.to, from: saved };
+
 /** `data`'s text recolored to `color` (unless `undefined`), set in `family`, and its size moved by
  *  the step to `theme.to`, or `null` when nothing changes. Text whose size is its author's (`ownSize`) keeps it,
  *  and records the new theme size all the same. A size the step takes below 1 is drawn at 1 and kept as
  *  {@link UNCLAMPED_FONT_SIZE}, and the next step moves from it. */
-function paintText(data: Data, color: string | undefined, family: string, theme: ThemeSize | undefined, ownSize = false): Data | null {
+function paintText(data: Data, color: string | undefined, family: string | undefined, theme: ThemeSize | undefined, ownSize = false, textSize?: number): Data | null {
   const fill = color === undefined ? undefined : recolored(data.fill, color);
   const size = data.style?.fontSize;
   const owed = data[UNCLAMPED_FONT_SIZE];
   const against = data[THEME_FONT_SIZE];
   const step = theme === undefined || ownSize ? 0 : theme.to - (typeof against === 'number' ? against : theme.from);
   const restamped = theme !== undefined && typeof size === 'number' && against !== theme.to ? { [THEME_FONT_SIZE]: theme.to } : undefined;
-  const want = step !== 0 && typeof size === 'number' ? (typeof owed === 'number' ? owed : size) + step : undefined;
-  const resized = want !== undefined ? { fontSize: Math.max(MIN_FONT_SIZE, want) } : {};
-  const face = data.style !== undefined && (data.style.fontFamily !== family || 'fontSize' in resized)
-    ? { ...data.style, fontFamily: family, ...resized } : undefined;
+  const own = theme !== undefined && ownSize ? textSize : undefined;
+  const want = own !== undefined && (size !== own || owed !== undefined) ? own
+    : step !== 0 && typeof size === 'number' ? (typeof owed === 'number' ? owed : size) + step : undefined;
+  const resized = want !== undefined && data.style !== undefined ? resizeTextFace(data.style, own ?? Math.max(MIN_FONT_SIZE, want)) : undefined;
+  const familyChanged = family !== undefined && data.style?.fontFamily !== family
+    && !(Array.isArray(data.ownFont) && data.ownFont.includes('family'));
+  const face = data.style !== undefined && (familyChanged || resized !== undefined)
+    ? { ...(resized ?? data.style), ...(familyChanged ? { fontFamily: family } : {}) } : undefined;
   if (fill === undefined && face === undefined && restamped === undefined) return null;
   const { [UNCLAMPED_FONT_SIZE]: _, ...rest } = data;
-  const keep = want === undefined ? (owed !== undefined ? { [UNCLAMPED_FONT_SIZE]: owed } : {}) : want < MIN_FONT_SIZE ? { [UNCLAMPED_FONT_SIZE]: want } : {};
+  const keep = want === undefined ? (owed !== undefined ? { [UNCLAMPED_FONT_SIZE]: owed } : {}) : own === undefined && want < MIN_FONT_SIZE ? { [UNCLAMPED_FONT_SIZE]: want } : {};
   return { ...rest, ...keep, ...restamped, ...(fill ? { fill } : {}), ...(face ? { style: face } : {}) };
 }
 
@@ -201,6 +210,20 @@ export function themeLine(theme: DiagramTheme, kind: 'shape' | 'connector', role
   return { width, ...(dash ? { dash } : {}) };
 }
 
+interface ThemeBaseline {
+  size: number;
+  labelSize: number;
+  ends?: Paint;
+}
+
+export function themeBaselineOf(node: ThemedNode, theme: DiagramTheme): ThemeBaseline {
+  const trait = traitOf(node.data);
+  const ends = trait !== null && 'from' in trait && 'to' in trait ? edgeEndsOf(theme, trait.style) : undefined;
+  return { size: theme.font.size, labelSize: themeLabelStyle(theme).fontSize, ...(ends ? { ends } : {}) };
+}
+
+export type DeferredThemeWrites = ReadonlyMap<string, ThemeBaseline>;
+
 /** The end markers and trim `theme` draws a connector in `role` with. */
 function edgeEndsOf(theme: DiagramTheme, role: string | undefined): Paint {
   const { markerStart, markerEnd, trim } = edgeStrokeOf(roleEdgeStyle(theme, role));
@@ -209,8 +232,7 @@ function edgeEndsOf(theme: DiagramTheme, role: string | undefined): Paint {
 
 /**
  * `stroke` with each end marker and its trim moved from what `was` draws to what `now` does. One in
- * `own` stays, and so does one that differs from `was`'s: a diagram type's ends, and those of a document
- * saved before `ownLine` listed them, have no recorded owner.
+ * `own` stays, and so does one that differs from `was`'s, for documents saved without ownership.
  */
 function reEnded(stroke: Paint, was: Paint, now: Paint, own: ReadonlySet<LineField>): Paint {
   const take = (field: 'markerStart' | 'markerEnd' | 'trim') =>
@@ -227,10 +249,10 @@ function reEnded(stroke: Paint, was: Paint, now: Paint, own: ReadonlySet<LineFie
 
 /** A connector's `stroke` under `theme`: its color, width, and dash, and, given the theme `from` it was
  *  drawn in, its ends; `undefined` where nothing changes. */
-function connectorStroke(stroke: Paint, trait: Trait, theme: DiagramTheme, from: DiagramTheme | undefined): Paint | undefined {
+function connectorStroke(stroke: Paint, trait: Trait, theme: DiagramTheme, previousEnds: Paint | undefined): Paint | undefined {
   const look = edgeLook(trait, theme);
   const lined = restroked(stroke, look.own.has('stroke') ? undefined : look.stroke, look.line, look.ownLine) ?? stroke;
-  const next = from === undefined ? lined : reEnded(lined, edgeEndsOf(from, trait.style), edgeEndsOf(theme, trait.style), look.ownLine);
+  const next = previousEnds === undefined ? lined : reEnded(lined, previousEnds, edgeEndsOf(theme, trait.style), look.ownLine);
   return deepEqual(next, stroke) ? undefined : next;
 }
 
@@ -243,8 +265,53 @@ function edgeLook(trait: Trait, theme: DiagramTheme) {
   };
 }
 
-const ownerOf = (node: ThemedNode): string | null =>
-  Array.isArray(node.dependsOn) && node.dependsOn.length === 1 ? node.dependsOn[0]! : node.parent;
+type MarkField = 'stroke' | 'text';
+
+function markField(node: ThemedNode, data: Data, owner: string): MarkField | undefined {
+  const trait = traitOf(data);
+  if (trait === null || 'seq' in trait || 'sequence' in trait) return undefined;
+  if ('mark' in trait) return 'stroke';
+  if ('anchor' in trait && (trait.ownStyle !== undefined || node.id.startsWith(`${owner}/mark:`))) return 'text';
+  return undefined;
+}
+
+function inheritedMarkColor(data: Data, field: MarkField, oldColor: string | undefined, nextColor: string | undefined): string | undefined {
+  const paint = field === 'stroke' ? data.stroke : data.fill;
+  if (paint === undefined) return undefined;
+  const owned = traitOf(data)?.ownStyle;
+  const inherited = owned !== undefined ? !owned.includes(field)
+    : field === 'stroke' && data.bodyRow !== undefined
+      ? true : (field === 'text' || data.fill === undefined) && oldColor !== undefined && paint.paint?.color === oldColor;
+  return inherited ? nextColor : undefined;
+}
+
+export function ownerTextColor(node: ThemedNode, theme: DiagramTheme): string {
+  const trait = traitOf(node.data);
+  return trait?.textColor ?? roleStyle(theme, trait?.style).text;
+}
+
+export function markColorWrites(
+  scene: ThemedScene, owners: ReadonlySet<string>, field: MarkField, color: string, theme: DiagramTheme,
+): Map<string, unknown> {
+  const writes = new Map<string, unknown>();
+  for (const node of scene.renderOrderNodes()) {
+    const owner = ownerOf(node);
+    const data = node.data as Data | null;
+    if (owner === null || !owners.has(owner) || !data || markField(node, data, owner) !== field) continue;
+    const source = scene.get(owner as never)!;
+    const oldColor = field === 'stroke' ? (source.data as Data).stroke?.paint?.color : ownerTextColor(source, theme);
+    const next = inheritedMarkColor(data, field, oldColor, color);
+    if (next === undefined) continue;
+    const paint = recolored(field === 'stroke' ? data.stroke : data.fill, next);
+    if (paint !== undefined) writes.set(node.id, field === 'stroke' ? { ...data, stroke: paint } : { ...data, fill: paint });
+  }
+  return writes;
+}
+
+interface WriteContext {
+  deferred?: DeferredThemeWrites;
+  previousMarkText?: ReadonlyMap<string, string>;
+}
 
 /**
  * The new `data` for every node `theme` recolors: shapes, their text rows,
@@ -257,6 +324,11 @@ const ownerOf = (node: ThemedNode): string | null =>
  * still `from`'s. A node already as the theme draws it is left out.
  */
 export function themeWrites(scene: ThemedScene, theme: DiagramTheme, ids?: ReadonlySet<string>, from?: DiagramTheme): Map<string, unknown> {
+  return themeWritesGiven({}, scene, theme, ids, from);
+}
+
+/** {@link themeWrites}, given what its caller knows of the scene from before. */
+export function themeWritesGiven(context: WriteContext, scene: ThemedScene, theme: DiagramTheme, ids?: ReadonlySet<string>, from?: DiagramTheme): Map<string, unknown> {
   const out = new Map<string, unknown>();
   const size = from && { to: theme.font.size, from: from.font.size };
   const labelSize = from && { to: themeLabelStyle(theme).fontSize, from: themeLabelStyle(from).fontSize };
@@ -273,11 +345,12 @@ export function themeWrites(scene: ThemedScene, theme: DiagramTheme, ids?: Reado
     const data = node.data as Data | null;
     if (data === null || typeof data !== 'object') continue;
     const trait = traitOf(data);
+    const previous = context.deferred?.get(node.id);
     // A sequence draws its parts from its data and the theme, and `applyDiagramTheme` draws them again.
     if (trait !== null && ('seq' in trait || 'sequence' in trait)) continue;
     if (trait !== null && 'from' in trait && 'to' in trait) {
       if (ids !== undefined && !ids.has(node.id)) continue;
-      const stroke = data.stroke === undefined ? undefined : connectorStroke(data.stroke, trait, theme, from);
+      const stroke = data.stroke === undefined ? undefined : connectorStroke(data.stroke, trait, theme, previous?.ends ?? (from && edgeEndsOf(from, trait.style)));
       if (stroke !== undefined) out.set(node.id, { ...data, stroke });
       continue;
     }
@@ -286,14 +359,13 @@ export function themeWrites(scene: ThemedScene, theme: DiagramTheme, ids?: Reado
       const edgeTrait = edgeId === null ? null : traitOf(scene.get(edgeId as never)?.data);
       if (edgeId === null || edgeTrait === null || (ids !== undefined && !ids.has(edgeId))) continue;
       const look = edgeLook(edgeTrait, theme);
-      write(node.id, paintText(data, look.own.has('text') ? undefined : look.label, themeLabelFamily(theme), labelSize, look.ownSize));
+      write(node.id, paintText(data, look.own.has('text') ? edgeTrait.textColor : look.label, ids === undefined ? themeLabelFamily(theme) : undefined, sizeFrom(labelSize, previous?.labelSize), look.ownSize, edgeTrait.textSize));
       continue;
     }
     if (trait !== null && 'offPageTag' in trait) {
-      if (ids === undefined) write(node.id, paintTag(data, theme, labelSize));
+      if (ids === undefined) write(node.id, paintTag(data, theme, sizeFrom(labelSize, previous?.labelSize)));
       continue;
     }
-    if (trait !== null && 'mark' in trait) continue;
     const look = lookOf(node.id);
     if (look !== null) {
       if (ids === undefined || ids.has(node.id)) write(node.id, paintBox(data, look));
@@ -302,14 +374,27 @@ export function themeWrites(scene: ThemedScene, theme: DiagramTheme, ids?: Reado
     // A text row, a port label, or a cluster's title: colored as the box it belongs to.
     const owner = ownerOf(node);
     const ownerLook = owner === null ? null : lookOf(owner);
-    if (ownerLook === null || typeof data.text !== 'string' || (ids !== undefined && !ids.has(owner!))) continue;
+    if (owner === null || ownerLook === null || (ids !== undefined && !ids.has(owner))) continue;
     // A region's header has a fixed depth, so its title is built at one size in every theme.
-    const sized = ownerLook.kind === 'region' || ownerLook.kind === 'lane' ? undefined : size;
+    const sized = ownerLook.kind === 'region' || ownerLook.kind === 'lane' ? undefined : sizeFrom(size, previous?.size);
     const ownerNode = scene.get(owner as never)!;
+    const mark = markField(node, data, owner);
+    if (mark === 'stroke') {
+      const old = (ownerNode.data as Data).stroke?.paint?.color;
+      const color = inheritedMarkColor(data, mark, old, ownerLook.own.has('stroke') ? old : ownerLook.style.stroke);
+      const stroke = color === undefined ? undefined : recolored(data.stroke, color);
+      if (stroke !== undefined) write(node.id, { ...data, stroke });
+      continue;
+    }
+    if (typeof data.text !== 'string') continue;
     const pool = ownerLook.kind === 'lane' ? ownerNode.parent : null;
     const restacking = pool !== null && scene.laneOrderOf?.(pool) !== undefined;
-    const family = restacking && typeof data.style?.fontFamily === 'string' ? data.style.fontFamily : theme.font.family;
-    write(node.id, paintText(data, rowColor(data, ownerNode, ownerLook), family, sized, ownerLook.ownSize));
+    const family = ids !== undefined || restacking ? undefined : theme.font.family;
+    const row = rowColor(data, ownerNode, ownerLook);
+    const color = mark === 'text'
+      ? inheritedMarkColor(data, mark, context.previousMarkText?.get(owner) ?? ownerTextColor(ownerNode, from ?? theme), row)
+      : row;
+    write(node.id, paintText(data, color, family, sized, ownerLook.ownSize, ownerLook.textSize));
   }
   return out;
 }

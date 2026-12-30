@@ -6,6 +6,7 @@
  * every add, delete, reparent, and `dependsOn` edit, and layout is not on the
  * hot path.
  */
+import { labelExtents } from './labels/extent';
 import type { Vec2 } from '@weasel-js/core/math';
 import type { Aabb } from '@weasel-js/geom/3d';
 import { DEFAULT_CLUSTER_INSET, insetOf, type ClusterInset } from './cluster';
@@ -209,7 +210,7 @@ export function buildGraph<TPose>(
     if (label !== null) {
       const deps = node.dependsOn;
       if (Array.isArray(deps) && deps.length === 1) {
-        const { width, height } = frame.box(pose);
+        const { width, height } = labelExtents({ ...frame.box(pose), rotation: frame.rotation?.(pose) ?? 0 });
         const room = { width, height, ...(label.offset ? { offset: label.offset } : {}) };
         wanting.set(deps[0]!, [...(wanting.get(deps[0]!) ?? []), {
           id: node.id, at: label.at, room, ...(hidden === true ? { hidden } : {}), ...(locked === true ? { locked } : {}),
@@ -358,11 +359,13 @@ export function routeIsAuthored(edge: DiagramEdge, locked = false): boolean {
 /** Whether layout keeps room for a label beside `edge`, which it does exactly
  *  when it will write the route the room is beside: the route is one layout
  *  writes (an `avoid` connector's is not), no lock holds it, and neither end
- *  was ranked against a boxed region, whose plan is dropped. The data path
+ *  was ranked against a boxed region, whose plan is dropped. Split edges
+ *  keep their labels on the stubs. The data path detects splits after its
+ *  first layout. The data path
  *  (`diagramScene`), the scene's graph (`buildGraph`) and the writer
  *  (`routeWrites`) all ask this. */
 export function layoutRoomsLabelOf(edge: DiagramEdge, opts: { locked?: boolean; regionEndpoint?: boolean } = {}): boolean {
-  return opts.locked !== true && opts.regionEndpoint !== true && layoutWritesRoute(edge);
+  return opts.locked !== true && opts.regionEndpoint !== true && edge.offPage === undefined && layoutWritesRoute(edge);
 }
 
 /** Which of an edge's labels, in render order, takes the room layout leaves

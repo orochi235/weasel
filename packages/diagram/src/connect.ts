@@ -39,6 +39,7 @@ import { DEFAULT_EDGE_STYLE } from './dataStyles';
 import { EDGE_DERIVE_PATH, ROUTERS, edgeRouteOptionsOf, type edgeDerivePath, type Router } from './edge';
 import { edgeEditEligibility } from './edgeEndLayer';
 import { firstSight } from './firstSight';
+import type { LineField } from './theme/styleField';
 import { edgeStrokeOf } from './edgeStroke';
 import type { FrameOptions } from './layoutFrame';
 import type { DiagramEdge } from './edgeTrait';
@@ -123,8 +124,10 @@ export interface ConnectActionOptions<TPose> extends FrameOptions<TPose> {
   /** What the default commit draws the edge with. Default {@link DEFAULT_EDGE_STROKE}.
    *  Ignored when `commit` is given. */
   edgeStroke?: Stroke;
+  /** Fields of the connector's stroke owned by its author. */
+  ownLine?: readonly LineField[];
   /** Defaults supplied by the source end of each new connector. */
-  defaultsFrom?: (source: ConnectEnd) => { router?: string; edgeStroke?: Stroke };
+  defaultsFrom?: (source: ConnectEnd) => { router?: string; edgeStroke?: Stroke; ownLine?: readonly LineField[] };
   /**
    * The `derivePath` the committed edge is drawn with, and what the preview routes
    * with. Default {@link EDGE_DERIVE_PATH}, which draws with the shipped `ROUTERS`
@@ -212,7 +215,7 @@ export function claimPressBindings(
  * (`followerHome`).
  */
 export function commitEdgeToScene(
-  edge: PendingEdge, ctx: InvocationCtx, opts: { stroke?: Stroke; derivePath?: ReturnType<typeof edgeDerivePath> } = {},
+  edge: PendingEdge, ctx: InvocationCtx, opts: { stroke?: Stroke; ownLine?: readonly LineField[]; derivePath?: ReturnType<typeof edgeDerivePath> } = {},
 ): void {
   const scene = ctx.deps.scene;
   if (scene === undefined) return;
@@ -220,6 +223,7 @@ export function commitEdgeToScene(
     from: edgeEndOf(edge.from),
     to: edgeEndOf(edge.to),
     router: edge.router,
+    ...(opts.ownLine?.length ? { ownLine: opts.ownLine } : {}),
   };
   const source = scene.get(edge.from.nodeId as never);
   const dependsOn = [edge.from.nodeId as never, edge.to.nodeId as never];
@@ -334,9 +338,11 @@ export function createConnectAction<TPose>(opts: ConnectActionOptions<TPose>): A
         const defaults = opts.defaultsFrom?.(from);
         const routerKey = defaults?.router ?? router;
         const stroke = defaults?.edgeStroke ?? opts.edgeStroke;
+        const ownLine = defaults?.edgeStroke === undefined ? opts.ownLine : defaults.ownLine;
         const commit = opts.commit
           ?? ((edge: PendingEdge, ctx: InvocationCtx) => commitEdgeToScene(edge, ctx, {
             ...(stroke ? { stroke } : {}),
+            ...(ownLine ? { ownLine } : {}),
             ...(derivePath ? { derivePath } : {}),
           }));
         // A source deleted, locked or hidden mid-drag stops the connect: nothing previews or commits.

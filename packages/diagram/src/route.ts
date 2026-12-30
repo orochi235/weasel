@@ -172,8 +172,8 @@ export function authoredOver(
     // The room is beside layout's waypoints, not the author's.
     const labelAt = own === undefined && planned !== undefined && planned.length > 0 ? plan.labels?.get(e.id) : undefined;
     return [e.id, {
-      ...(fromPort ? { fromPort } : {}),
-      ...(toPort ? { toPort } : {}),
+      ...(fromPort !== undefined ? { fromPort } : {}),
+      ...(toPort !== undefined ? { toPort } : {}),
       ...(waypoints ? { waypoints } : {}),
       ...(labelAt !== undefined ? { labelAt } : {}),
     }];

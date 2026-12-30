@@ -94,7 +94,7 @@ export interface MoveAdapter<TNode extends { id: string }, TPose> {
   /** Optional. The commit point of a gesture. When omitted, ops are applied
    *  against the adapter one by one; an adapter with a history of its own
    *  takes them here as one entry. */
-  applyOps?(ops: Op[], label: string): void;
+  applyOps?(ops: Op[], label: string): void | boolean;
   /** Optional. Show each node at its pose without writing the document, so
    *  nothing is recorded; `null` withdraws a node's preview. What a behavior
    *  that keeps moving nodes after the gesture ends writes each frame. */
@@ -160,7 +160,7 @@ export interface AreaSelectAdapter {
   /** Apply ops without checkpointing or pushing a history entry. The optional
    *  `label` parameter is accepted (and ignored by transient implementations)
    *  so that this signature is compatible with `MoveAdapter.applyOps`. */
-  applyOps?(ops: Op[], label?: string): void;
+  applyOps?(ops: Op[], label?: string): void | boolean;
 }
 
 /**
@@ -229,7 +229,7 @@ export interface InsertAdapter<TNode extends { id: string }> {
   /** Mutator wired by `setSelection` ops batched alongside paste. */
   setSelection(ids: readonly string[]): void;
   /** Optional: see MoveAdapter.applyOps. */
-  applyOps?(ops: Op[], label: string): void;
+  applyOps?(ops: Op[], label: string): void | boolean;
   /** Returns the current selection. Used by clone behaviors. */
   getSelection(): readonly string[];
 }

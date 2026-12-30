@@ -12,13 +12,13 @@ import * as coreOps from '@weasel-js/core/ops';
  */
 export type NodeReplaceCommit =
   | {
-    applyOps(ops: Op[], label?: string): void;
+    applyOps(ops: Op[], label?: string): void | boolean;
     setSelection?(ids: NodeId[]): void;
     insertNode?(node: { id: string }, index?: number): void;
     removeNode?(id: string): void;
   }
   | {
-    applyOps?(ops: Op[], label?: string): void;
+    applyOps?(ops: Op[], label?: string): void | boolean;
     setSelection(ids: NodeId[]): void;
     insertNode(node: { id: string }, index?: number): void;
     removeNode(id: string): void;
@@ -42,7 +42,7 @@ export function commitPieces(
   entries: readonly BooleanEntry[],
   pieces: readonly BooleanCommitPiece[],
   label: string,
-): string[] {
+): string[] | null {
   // Every source's slot, read before the scene is mutated.
   const slots: (BooleanZOrder | undefined)[] =
     entries.map((e) => locateChild(adapter, e.id) ?? undefined);
@@ -68,6 +68,6 @@ export function commitPieces(
   // The selection just before the commit, which undo restores.
   const sel = [...adapter.getSelection()] as NodeId[];
   ops.push(coreOps.setSelection({ from: sel, to: newNodes.map((n) => n.id as NodeId) }));
-  dispatchApplyBatch(adapter, ops, label);
+  if (!dispatchApplyBatch(adapter, ops, label)) return null;
   return newNodes.map((n) => n.id);
 }

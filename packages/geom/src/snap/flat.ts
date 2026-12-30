@@ -14,10 +14,7 @@ export interface Flat {
 }
 
 /** A direction left with less than this fraction of its length after the
- *  ones before it are taken out counts as dependent on them. The solve's
- *  pivots are those leftover lengths squared, so it shares this one value.
- *  Squaring loses angles below about 1e-8 rad to rounding; at 1e-8 the two
- *  verdicts part, so this sits two decades clear. */
+ *  ones before it are taken out counts as dependent on them. */
 const RANK_TOL = 1e-6;
 
 /** The dot product of two vectors of one length. */
@@ -92,7 +89,7 @@ export function nearestOnFlat(f: Flat, p: Vec): Vec {
   return out;
 }
 
-/** Normal equations after elimination: `m`'s last column is the right-hand side, and `kept` the columns no kept one
+/** Orthogonalized equations: `m`'s last column is the right-hand side, and `kept` the columns no kept one
  *  before them spans to within `RANK_TOL`. */
 interface Eliminated {
   m: number[][];
@@ -110,15 +107,26 @@ function eliminate(given: readonly Vec[], rhs: Vec): Eliminated {
     return m > 0 && m < Infinity ? m : 1;
   });
   const cols = given.map((c, j) => (scales[j] === 1 ? c : c.map((v) => v / scales[j]!)));
-  const m = cols.map((a) => [...cols.map((b) => dotv(a, b)), dotv(a, rhs)]);
-  const len2 = m.map((r, i) => r[i]);
+  const m: number[][] = [];
+  const basis: Vec[] = [];
   const kept: number[] = [];
-  for (let col = 0; col < k; col++) {
-    if (!(m[col][col] > RANK_TOL * RANK_TOL * len2[col])) continue;
-    for (let r = col + 1; r < k; r++) {
-      const f = m[r][col] / m[col][col];
-      for (let c = col; c <= k; c++) m[r][c] -= f * m[col][c];
+  for (const [col, c] of cols.entries()) {
+    const left = c.slice();
+    for (let pass = 0; pass < 2; pass++) {
+      for (const [j, q] of basis.entries()) {
+        const component = dotv(q, left);
+        m[kept[j]!]![col]! += component;
+        for (let i = 0; i < left.length; i++) left[i]! -= component * q[i]!;
+      }
     }
+    const length = normv(left);
+    if (!(length > RANK_TOL * normv(c))) continue;
+    const q = left.map((v) => v / length);
+    const row = new Array<number>(k + 1).fill(0);
+    row[col] = length;
+    row[k] = dotv(q, rhs);
+    m[col] = row;
+    basis.push(q);
     kept.push(col);
   }
   return { m, kept, scales };
@@ -137,7 +145,7 @@ function backSolve({ m, kept, scales }: Eliminated, of: number): number[] {
 }
 
 /**
- * The `x` minimizing `|Σ x_j cols_j − rhs|`, through the normal equations.
+ * The `x` minimizing `|Σ x_j cols_j − rhs|`, through orthogonalization.
  * A column within `RANK_TOL` of the span of the kept ones before it is
  * dropped, the same verdict `orthonormalize` reaches, and its unknown is zero.
  */

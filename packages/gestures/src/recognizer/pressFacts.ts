@@ -8,6 +8,7 @@ import type { Point } from './multiTouch';
 /** Press-time state replayed onto a synthesized click, long-press or
  *  contextmenu, whose matchers resolve targets against it. */
 export interface PressFacts extends EventModifiers {
+  pressId?: number;
   target: unknown;
   clientX: number;
   clientY: number;
@@ -47,6 +48,7 @@ export function pressedOn(
 export function clickEvents(down: PressFacts, up: ReleaseFacts): { click: InputEvent; doubleclick: InputEvent } {
   const shared = {
     target: up.target,
+    ...(down.pressId !== undefined ? { pressId: down.pressId } : {}),
     altKey: up.altKey,
     ctrlKey: up.ctrlKey,
     metaKey: up.metaKey,

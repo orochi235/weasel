@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ActionDisabledReason, createScene, type ActionDeps, type InvocationCtx, type Scene } from '@weasel-js/core';
+import { labelMoveOf } from './diagramEditing';
 import { EDGE_DERIVE_PATH } from './edge';
 import { END_LABEL_PLACEMENT, edgeLabelSpec, endLabelIdOf } from './edgeLabel';
 import { LABEL_PLACEMENT, diagramLabelOf, type DiagramLabel } from './labelTrait';
@@ -96,14 +97,20 @@ describe('createResetLabelAction', () => {
     expect(enabled(['ab', 'bc'])).toBe(true);
   });
 
-  it('reports placement null through commit', () => {
+  it.each([
+    [LABEL_PLACEMENT, LABEL_PLACEMENT],
+    [{ at: 'mid', offset: 24, inherited: true }, null],
+  ] as const)('reports the reset placement according to its source (%o)', (home, placement) => {
     const scene = load();
+    authored(scene, home);
     drag(scene, 'ab');
     const commit = vi.fn();
     run(scene, ['ab', 'bc'], commit);
     expect(commit).toHaveBeenCalledTimes(1);
-    expect(commit.mock.calls[0]![0]).toEqual({ labelId: 'ab/label', edgeId: 'ab', placement: null });
+    expect(commit.mock.calls[0]![0]).toEqual({ labelId: 'ab/label', edgeId: 'ab', placement });
     expect((commit.mock.calls[0]![1] as InvocationCtx).deps.scene).toBe(scene);
+    run(scene, ['ab']);
+    expect(labelOf(scene, 'ab')).toEqual(home);
   });
 
   it('puts a dragged end label back at its own end, with its inset, and reports where through commit', () => {
@@ -114,7 +121,7 @@ describe('createResetLabelAction', () => {
     drag(scene, 'ab', to, { at: 0.6, offset: 14 });
     const commit = vi.fn();
     run(scene, ['ab'], commit);
-    expect(commit.mock.calls.map(([edit]) => edit)).toContainEqual({ labelId: to, edgeId: 'ab', placement: home });
+    expect(commit.mock.calls.map(([edit]) => labelMoveOf(edit))).toContainEqual({ edge: 'ab', end: 'to', placement: home });
     run(scene, ['ab']);
     expect(labelOf(scene, 'ab', to)).toEqual(home);
     expect(scene.historyEntries().at(-1)?.label).toBe('Reset label');

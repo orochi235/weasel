@@ -343,6 +343,16 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   the node jumps to its document pose rather than staying held at its preview. The error is still thrown once every
   other glide has settled (`editing.actions.move.behaviors` D38).
 
+## Audit scour fix 2491 (2026-12-29): releasing displayed images
+
+- 2026-12-29 (the ruling's direction, scour fix 2491): releasing a source invalidates retained pixels and requests a
+  redraw, so an idle canvas still displaying a released URL immediately asks for it again. Releasing an absent source
+  does not request another redraw (`renderer.images` D80, D85).
+
+- 2026-12-29 (the ruling's direction, scour fix 2491): color glyph pages use anisotropic filtering where supported.
+  The sharper bake must fit the filter footprint inside the glyph padding. An extreme stretch can use a softer bake
+  to keep a neighboring glyph's pixels out of the draw (`renderer.draw.batching` D14, D15).
+
 ## Audit scour fix 2106 (2026-12-26): the image cache and stroke crossings
 
 - 2026-12-26 (the ruling's direction, scour fix 2106): `adoptBitmapSrc` throws for a `src` that is not a `bitmapSrc`
@@ -353,8 +363,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   smaller of two that cover it wins, and the larger of two that fall short. So 100 px held, 200 asked, and 800 answered
   takes the 800, and 800 held, 200 asked, and 100 answered keeps the 800 (`renderer.images` D55).
 - 2026-12-26 (the ruling's direction, scour fix 2106): the image cache remembers 256 failed loads as a target, not a
-  limit: one read within a live renderer's last two frames is kept, so a scene of more broken images than that does not
-  reload them. With no renderer live, one read since the last failure is kept (`renderer.images` D56).
+  limit: a failure read for a live renderer's latest frame or read outside a frame since the previous failure is kept
+  (`renderer.images` D56, D73, D82).
 - 2026-12-26 (the ruling's direction, scour fix 2106): a path's stroke paints each pixel once, however it runs over
   itself. One that is see-through, vertex-colored, or in a gradient or pattern, and whose ribbon covers some ground
   twice, is marked in the stencil and painted there, whatever its size and whatever was drawn before it, so it leaves
@@ -832,6 +842,18 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   property, and in Lottie, it is skipped with a warning. One that never moves is written as an animation holding its
   value. Under reduced motion, a node with one is shown its end by running its animations to the end of one pass
   (`animation-delay`), since an amount added is no value by itself (svg.animate D55).
+
+## Audit scour fix 2496 (2026-12-29): animated SVG export
+
+- 2026-12-29 (the ruling's direction, scour fix 2496): CSS export cuts a mixed-unit length tween with a `calc()` sum,
+  so the browser can resolve each term against its reference size when the animation plays. Automatic framing
+  resolves those sums using its existing unit rules. `parseSvg` does not evaluate these sums on re-import
+  (`svg.animate~b1` D105).
+
+- 2026-12-29 (the ruling's direction, scour fix 2496): Animated SVG and Lottie export omit zero-weight
+  tracks. A constant numeric weight scales a supported additive delta. Other weights besides one skip the
+  track with a warning, including weights on replacing trim edges (`svg.animate~b2` D95 and D88).
+
 ## Audit scour fix 1887 (2026-12-25): labkit's scene trials
 
 - 2026-12-25 (the ruling's direction, scour fix 1887): a trial's reported tool keys are held per owner, the newest
@@ -1319,8 +1341,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 
 ## Audit scour fix 1725 (2026-12-24): group entry and the select presets
 
-- 2026-12-24 (the ruling's direction, scour fix 1725): `group.enter` takes the hit the select press at the
-  double-click's press recorded (`pressRecords`, keyed on the canvas's selection) and falls back to the canvas's
+- 2026-12-24 (the ruling's direction, scour fix 1725): `group.enter` takes the hit recorded by the press that
+  completed the double-click (`pressRecords`, matched by press ID within the canvas's selection) and falls back to the canvas's
   ordinary hit, never `selectTool.pickBest` again. Re-picking with the tool's picker over the changed selection was
   the alternative, and could enter a third group.
 ## Audit scour fix 1727 (2026-12-24): pages
@@ -5080,6 +5102,10 @@ Calls the lanes made without a ruling:
   layout and the route writers already do. A locked shape keeps its old theme colors and size; a sequence with
   any locked part is not drawn again. The alternative, writing through `scene.unlocked`, would treat a theme
   as part of the document rather than an edit of the node.
+- 2026-12-29 (the ruling's direction, scour fix 2503): a theme change remembers in the document the theme
+  baseline of each node whose write it defers, including rows whose body must keep its text face. The next
+  unlocked apply uses that baseline for connector ends and unstamped text. The baselines undo and redo with
+  the theme change. A deferred write leaves the locked node's data alone.
 - Ruled 2026-11-16: a Mermaid flowchart node's `@{ … }` metadata that is not `key: value` pairs throws, naming
   the line, as a kanban card's does; the flowchart had read `shape` alone as a key with an empty value.
 - Ruled 2026-11-16: the Diagram JSON reader refuses a file whose theme object does not check (`diagramThemeErrors`),
@@ -7528,8 +7554,9 @@ Calls the lanes made without a ruling:
   that box's last member, so the box they left keeps its remaining members side by side; splitting the old box, or
   refusing the new one, were the alternatives (diagram.sequence.authoring D1).
 - 2026-12-23 (the fixer's call): a connector's `ownLine` lists the end markers and trim its data's `colors` set, `null`
-  included, and applying a theme leaves those. Ends with no recorded owner, a diagram type's or an older document's,
-  move to the new theme's only where they still match the theme it was in (`diagram.theme~b2` D6).
+  included, and applying a theme leaves those. A connector drawn from a diagram type also records the markers and
+  dash the type sets (scour fix 2503). Ends with no recorded owner move to the new theme's only where they still
+  match the theme it was in (`diagram.theme~b2` D6).
 ## Audit scour fix 624 (2026-12-09): DOT, draw-style XML, and Mermaid formats
 
 - 2026-12-09 (the fixer's call): DOT export writes a page's name as the root `label`, which Graphviz draws as a title,
@@ -9285,6 +9312,10 @@ Calls the lanes made without a ruling:
   that never commits writes nothing. `createActivePaints` called directly still writes them when made, unless told
   `seed: false`.
 
+- 2026-12-29 (the ruling's direction, scour fix 2495): The active paint store listens for external paint edits
+  while its none toggle holds a saved paint. An external paint in that slot discards the saved one, even when
+  nobody subscribes to the active paints.
+
 
 ## Audit scour fix 1339 (2026-12-23): quantity's kinds
 
@@ -10398,10 +10429,9 @@ Calls the lanes made without a ruling:
 - 2026-12-25 (the ruling's direction, scour fix 1827): a `ComboBox`'s rows come from `options` or `children`, and the
   type refuses both at once rather than merging them, since nothing says what order merged rows would take. `options`
   still wins at run time. `Select` takes the same `RowSource` type (ui.components.part2_1 D67).
-- 2026-12-25 (the ruling's direction, scour fix 1827): a `ComboBox` option, and a `ComboBoxItem`, whose label is not a
-  string or number must give `textValue`, through the `ComboBoxOption` type and `ComboBoxItemProps`, since a combo
-  box's text is also its filter key and what its input shows. Text is never scraped out of elements, and the shared
-  `ListOption` stays as it was for `Select` and `MenuButton` (ui.components.part2_1 D69).
+- 2026-12-29 (the ruling's direction, scour fix 2490): a Select or ComboBox row whose label is rich content
+  supplies a plain-text `textValue` for search and accessible naming. ComboBox also uses that text in its input.
+  MenuButton items take a plain string label (ui.components.Select_2 D24).
 - 2026-12-25 (the ruling's direction, scour fix 1827): a `ComboBox` shuts its list with React Aria's toggle when a hold
   arrives, not its close, which would commit the selection or the typed text; a selection change React Aria reports
   while held is dropped, and an uncontrolled key put back (ui.components.part2_1 D51).
@@ -11575,6 +11605,27 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   compensate for the row at the previous width. Wrapping moves the workspace as it does when the width
   changes alone. Compensating for the whole strip height would hold the content still through the wrap too
   (scour fix 2405, editor.hooks~b2 D28).
+
+## Preference schema audit (2026-12-28)
+
+- 2026-12-28 (the fixer’s call): Labels, separators, aliases, actions, and action groups own no stored value. Their declarations reject
+  auto and scope options and `absentIsDefault`. Accepting those options and ignoring them was the alternative.
+
+- 2026-12-28 (the fixer’s call): The registered preference action builder rejects a callback and drops one from untyped options.
+  A literal action leaf may still carry both a registered action and a callback, with registered dispatch taking precedence.
+
+- 2026-12-28 (the fixer’s call): Preference builders preserve both storage possibilities for optional `encoding` and `auto` options.
+  Refusing optional options would prevent callers from sharing options across declarations.
+
+- 2026-12-28 (the fixer’s call): A projected preference alias uses its own metadata. Row width inherits from the target unless the alias
+  declares a width, and the target’s button label follows its name on action aliases. Target metadata was the alternative.
+
+- 2026-12-28 (the fixer’s call): A condition containing itself is malformed even inside a short-circuited branch. It warns once per
+  condition and fails evaluation as a whole. Mapping keeps the original, path collection keeps the paths seen,
+  and entry inspection reports no entry read.
+
+- 2026-12-28 (the fixer’s call): A preference action receives both value accessors on a surface with a source and neither on a standalone
+  button. Config action adapters require a source when invoked by a preference surface. No-op writes were the alternative.
 ## Audit scour fix 2408 (2026-12-28): static font instances
 
 - 2026-12-28 (the ruling's direction, scour fix 2408): scaled TrueType composite offsets use the magnitudes of the
@@ -11707,3 +11758,74 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Presentation pages with the same fit
 
 - 2026-12-29 (the ruling's direction, scour fix 2481): the last page reached breaks ties between pages with the same fit or the same best overlap. The live view or its glide target still determines the candidates, and removing a page removes it from consideration (D28).
+
+- 2026-12-29 (the fixer's call): a Playwright suite starting its own server requires a free port and owns its
+  optimizer cache for the invocation. Reusing a listener on the port was the alternative (`apps.draw` D28/D31).
+
+- 2026-12-29 (the fixer's call): adding a preference, branch, or alias from the schema toolbar focuses the newly
+  selected row. Returning focus to the initiating button after a successful add was the alternative (`apps.draw` D32).
+## Annulus paint inset
+
+- 2026-12-29 (the ruling's direction): an annulus paint inset contracts the outer ellipse. The cutout stays at the
+  declared hit region's inner rectangle (core.affordances D20).
+
+## Between-paint debug regions
+
+- 2026-12-29 (the ruling's direction): between paints, debug hitboxes and handles retain the latest sample per ID,
+  kind, and optional region name (core.debug D25).
+
+## Path-edit segment reach
+
+- 2026-12-29 (the ruling's direction): segment affordances and path-edit actions use the segment reach in screen
+  pixels without device target scaling (core.affordances D15).
+
+## Layer group timing
+
+- 2026-12-29 (the ruling's direction): frame debugging shows each compositing run's total and its members' build
+  times. Dispatch time and draw calls belong to the run (core.debug D22).
+
+## Worker frame timing
+
+- 2026-12-29 (the ruling's direction): frame debugging sums available worker and page draw calls. The paint time
+  measures the page thread, while each worker reports its own CPU time on a separate row. Missing worker timing
+  leaves the draw count partial (core.debug D21).
+
+## Affordance gesture restrictions
+
+- 2026-12-29 (the ruling's direction): only an exclusive affordance claim can declare a gesture restriction.
+  Supplying claimedKinds requires explicit exclusive strength (core.affordances D21).
+
+## Audit scour fix 2495 (2026-12-29) — bounds-relative Merge fills
+
+- 2026-12-29 (the ruling's direction, scour fix 2495): Merge unites operands with equal bounds-relative fills only
+  when the fills share a bounds box and transform. This keeps a gradient or pattern from stretching across
+  previously separate boxes.
+
+## Audit scour fix 2495 (2026-12-29) — refused batches
+
+- 2026-12-29 (the ruling's direction, scour fix 2495): A Boolean or outline batch refused by the adapter returns
+  `{ kind: 'noop', reason: 'refused' }`. A refused paste leaves the cascade where it was and never reports new IDs.
+
+## Audit scour fix 2495 (2026-12-29) — range selection by view
+
+- 2026-12-29 (the ruling's direction, scour fix 2495): A range click uses the camera, visible layers, and painted alpha
+  of the view that received the press, for select, deep select, and diagram labels. Without a view ID it uses the
+  surface.
+
+## Diagram theme application
+
+- 2026-12-29 (scour fix 2503): Applying a theme supplied in code rejects invalid values with a RangeError before
+  writing to the scene. Resolving a missing default role from a theme supplied in code names the theme and role in
+  a RangeError. A document reader still falls back when its saved theme is invalid.
+
+- 2026-12-29 (scour fix 2503): A shape or connector stores its authored text values on its own trait. Text skipped
+  while locked takes the stored value on the next theme apply after it unlocks. A connector's new middle label
+  takes its stored text color and size, and export reads the stored color even when no body row draws it.
+## Audit scour fix 2498 (2026-12-29): diagram labels
+
+- 2026-12-29 (the ruling's direction, scour fix 2498): label hit testing, double-click editing, and dragging use the
+  document pose with its ancestors' view scroll offsets. A drag stores its placement in the document frame (D27).
+- 2026-12-29 (the ruling's direction, scour fix 2498): Reset label deletes a data edge's override only when the
+  original placement was marked as inherited. Explicit placements and older drag records restore their recorded values (D28).
+- 2026-12-29 (the ruling's direction, scour fix 2498): dragging or resetting an end label reports which end moved.
+  Data edges store each end's placement override separately from the middle label (D32).

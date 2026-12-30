@@ -1,9 +1,10 @@
 import { PATH_CMD_LENGTHS, PATH_M, type Path } from '@weasel-js/geom';
 
-/** Subpath `index` of `path` as a path of its own: the whole path for index 0
+/** Subpath `index` of `path` as a path of its own, with `-1` for the last: the whole path for index 0
  *  of one with a single subpath, or of a shape with no commands; null past the last. */
 export function subpathOf(path: Path, index: number): Path | null {
-  if (path.kind !== 'polygon') return index === 0 ? path : null;
+  if (path.kind !== 'polygon') return index === 0 || index === -1 ? path : null;
+  if (index === -1) index = path.commands.reduce((last, cmd) => last + Number(cmd === PATH_M), -1);
   const { commands, coords } = path;
   let seen = -1;
   let start = -1;

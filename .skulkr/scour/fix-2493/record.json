@@ -1,0 +1,448 @@
+{
+ "run": 2493,
+ "areas": [
+  {
+   "area": "ui.components.ToolbarDock",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "711b9aca114d46c157097c89bd70d45939c28ae9",
+     "defects": [
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/floatingLayer.tsx",
+        "packages/ui/src/components/ToolbarDock/ToolbarDock.tsx",
+        "packages/ui/src/components/ToolbarDock/useDockDrag.ts",
+        "packages/ui/src/components/ToolbarDock/dockPointer.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/dockPointer.ts",
+        "packages/ui/src/components/ToolbarDock/ToolbarDock.tsx",
+        "packages/ui/src/components/ToolbarDock/dockDrop.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/dockTear.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/dockDrop.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/dockTear.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/ToolbarDock.module.css",
+        "packages/ui/src/components/ToolbarDock/dockTear.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/ToolbarDock.module.css"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/floatingLayer.tsx"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/ToolbarDock.module.css"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/ToolbarDock.module.css"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/dockDrop.ts",
+        "packages/ui/src/components/ToolbarDock/dockContext.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/useDockDrag.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/useDockDrag.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/testing/dockHarness.tsx"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/testing/dockHarness.tsx"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/testing/dockHarness.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Float permission revoked during a stationary drag (scour) | fixed `7abe6e48aa`",
+       "sha": "be72b93021"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] A hidden toolbar can commit a drag (scour) | fixed `7abe6e48aa`",
+       "sha": "be72b93021"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Adjacent empty strips claim the same boundary (scour) | fixed `4af2ea2116`",
+       "sha": "e622e04778"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Tall rows extend the tear distance (scour) | fixed `80024b4c52`",
+       "sha": "c589a929dc"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] A lifted toolbar snaps back over a drop target (scour) | fixed `3c4f05efe6`",
+       "sha": "31e2f7e9dd"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Empty strips overlap in a compact dock (scour) | fixed `46688ab519`",
+       "sha": "56d14d6266"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Inline custom handles allow touch scrolling (scour) | fixed `e1e53b7d69`",
+       "sha": "46e4e4961d"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Floating toolbar descendants escape their stack order (scour) | fixed `dd928234e4`",
+       "sha": "ce98fa62a0"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Floating placement squeezes bars at the right edge (scour) | fixed `bb6e03a579`",
+       "sha": "99e50727cd"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Lifting a squeezed bar shifts its neighbors (scour) | fixed `1cf22c0d8c`",
+       "sha": "15309dd2a5"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Keyboard moves can focus a nested dock’s handle (scour) | fixed `da9eb5210c`",
+       "sha": "fd3c79fc0a"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Keyboard announcements describe vetoed moves (scour) | fixed `8f63828756`",
+       "sha": "24d409d746"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Repeated keyboard moves can go unannounced (scour) | fixed `8f63828756`",
+       "sha": "24d409d746"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] The harness gives empty strips zero geometry (scour) | fixed `8f71d62ecf`",
+       "sha": "56d14d6266"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] The harness packs end bars at the start (scour) | fixed `8f71d62ecf`",
+       "sha": "7f4d0b35a6"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] The harness gives hidden bars a full slot (scour) | fixed `8f71d62ecf`",
+       "sha": "7f4d0b35a6"
+      }
+     ],
+     "commits": 26,
+     "branch": "scour2493-ui.components.ToolbarDock-b1",
+     "verify": {
+      "ok": false,
+      "why": "1 of 24 tests failed, in 1 of 1 test files",
+      "files": 46,
+      "testFiles": {
+       "failed": 1,
+       "passed": 0,
+       "total": 1
+      },
+      "failedFiles": [
+       "packages/ui/src/components/ToolbarDock/ToolbarDock.float.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.9438723,
+     "minutes": 10.44865,
+     "byHand": true
+    },
+    {
+     "n": 2,
+     "on": "56d14d6266442716a5d98c5896717e2ae23480f7",
+     "defects": [
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/ToolbarDock.tsx",
+        "packages/ui/src/components/ToolbarDock/useDockDrag.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/dockContext.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/ToolbarDock.module.css",
+        "packages/ui/src/components/ToolbarDock/ToolbarDock.tsx"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/dockDrop.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/dockDrop.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/dockTear.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/dockTear.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/dockDrop.ts",
+        "packages/ui/src/components/ToolbarDock/dockPointer.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/dockDrop.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/dockDrop.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/dockPointer.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ToolbarDock/dockPointer.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Floating-only toolbar advertises Alt+Enter (scour) | fixed `97d95632b3`",
+       "sha": "cbc4b185bf"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Move grips appear without a layout callback (scour) | fixed `97d95632b3`",
+       "sha": "cbc4b185bf"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Hidden toolbar occupies space and accepts drops (scour) | fixed `c849941af0`",
+       "sha": "130eee0c38"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Empty iframe toolbar counts as drawn (scour) | fixed `c849941af0`",
+       "sha": "130eee0c38"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Wrapped side row misgroups columns when directions differ (scour) | fixed `b32edd2cfd`",
+       "sha": "c7d67299b0"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Horizontal reflection reverses insertion order (scour) | fixed `68cdc34d0a`",
+       "sha": "648495200a"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Vertical reflection breaks row hit testing (scour) | fixed `68cdc34d0a`",
+       "sha": "648495200a"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Zoom changes tear distance and new-row reach (scour) | fixed `68cdc34d0a`",
+       "sha": "648495200a"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Unequal bar widths shift the open-gap midpoint (scour) | fixed `197ca507c0`",
+       "sha": "2eea80a573"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Wrapped drop marker jumps to another line (scour) | fixed `95d88a7543`",
+       "sha": "516bdc3b3a"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Drag release restores a superseded orientation (scour) | fixed `05f1f15c74`",
+       "sha": "24aae62192"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Toolbar drag swallows another pointer’s click (scour) | fixed `ef1d389214`",
+       "sha": "9b279d82b3"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour2493-ui.components.ToolbarDock-b2",
+     "verify": {
+      "ok": false,
+      "why": "1 of 24 tests failed, in 1 of 1 test files",
+      "files": 46,
+      "testFiles": {
+       "failed": 1,
+       "passed": 0,
+       "total": 1
+      },
+      "failedFiles": [
+       "packages/ui/src/components/ToolbarDock/ToolbarDock.float.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 2,
+     "costUsd": 1.2748992000000001,
+     "minutes": 10.527133333333333,
+     "byHand": true
+    }
+   ]
+  }
+ ],
+ "commit": "711b9aca114d46c157097c89bd70d45939c28ae9",
+ "on": "main",
+ "started": "2026-12-29T19:07:11.246Z",
+ "finished": "2026-12-29T19:50:07.090Z",
+ "landing": "main merged 35335f06ac by hand",
+ "landedAt": "2026-12-29T21:36:45.000Z"
+}

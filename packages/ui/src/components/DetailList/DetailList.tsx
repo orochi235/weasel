@@ -77,20 +77,21 @@ export function DetailList({ children, title, layout = 'inline', values = 'text'
   const titleId = useId();
   const [element, setElement] = useState<HTMLDListElement | null>(null);
   const twoUp = useTwoUp(element, columns === 'auto' && layout === 'inline');
+  const titled = shows(title);
   const list = (
     <dl
       ref={setElement}
-      className={className && title == null ? `${s.list} ${className}` : s.list}
+      className={className && !titled ? `${s.list} ${className}` : s.list}
       data-layout={layout}
       data-values={values}
       data-columns={columns === 1 ? undefined : columns}
       data-two-up={twoUp || undefined}
-      aria-labelledby={title != null ? titleId : undefined}
+      aria-labelledby={titled ? titleId : undefined}
     >
       <ListValues.Provider value={values}>{children}</ListValues.Provider>
     </dl>
   );
-  if (title == null) return list;
+  if (!titled) return list;
   return (
     <section className={className}>
       <h3 id={titleId} className={s.title}>{title}</h3>

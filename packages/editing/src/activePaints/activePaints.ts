@@ -127,12 +127,10 @@ function subscribeTo(
   values: ToolOptionValues,
   events: { wrote: Emitter; focusChanged: Emitter },
   writing: () => boolean,
-  heard: () => void,
   listener: () => void,
 ): () => void {
   let missed = false;
   const offValues = values.subscribe(() => {
-    heard();
     if (writing()) missed = true;
     else listener();
   });
@@ -159,10 +157,21 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
   const wrote = createEmitter();
   // The paint each slot's none toggle took from it. Any other write to the slot drops it.
   const beforeNone: Partial<Record<PaintSlot, ActivePaint>> = {};
+  let offSaved: (() => void) | undefined;
+  const listenWhileSaved = (): void => {
+    if (beforeNone.fill !== undefined || beforeNone.stroke !== undefined) {
+      offSaved ??= values.subscribe(heard);
+    } else if (offSaved) {
+      const off = offSaved;
+      offSaved = undefined;
+      off();
+    }
+  };
   const BOTH: readonly PaintSlot[] = ['fill', 'stroke'];
   const write = (next: ActivePaintPair, slots = BOTH): ActivePaintPair => {
     const cur = paints();
     for (const slot of slots) delete beforeNone[slot];
+    listenWhileSaved();
     writing = true;
     try {
       batchToolOptions(values, () => {
@@ -186,6 +195,7 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
     if (now !== null) {
       setSlot(slot, null);
       beforeNone[slot] = now;
+      listenWhileSaved();
       return null;
     }
     const back = restore !== undefined ? restore : beforeNone[slot] ?? defaults()[slot];
@@ -195,8 +205,9 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
   const heard = (): void => {
     if (writing) return;
     const held = values.get(SHARED_TOOL_OPTIONS);
-    if (held.fill != null) delete beforeNone.fill;
-    if (held.stroke != null) delete beforeNone.stroke;
+    if (held.fill !== null) delete beforeNone.fill;
+    if (held.stroke !== null) delete beforeNone.stroke;
+    listenWhileSaved();
   };
 
   let last: ActivePaintsState | null = null;
@@ -216,7 +227,7 @@ export function createActivePaints(options: CreateActivePaintsOptions = {}): Act
 
   return {
     get,
-    subscribe: (listener) => subscribeTo(values, { wrote, focusChanged }, () => writing, heard, listener),
+    subscribe: (listener) => subscribeTo(values, { wrote, focusChanged }, () => writing, listener),
     setFill: (paint) => { setSlot('fill', spelled(paint)); },
     setStroke: (paint) => { setSlot('stroke', spelled(paint)); },
     setFocused: (paint) => { setSlot(focused, spelled(paint)); },

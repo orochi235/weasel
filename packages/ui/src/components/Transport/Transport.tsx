@@ -4,7 +4,7 @@ import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
 import { useFieldLocale } from '../../useFieldLocale';
 import { secondsText } from './timeText';
-import { useReadoutBounds } from './readoutBounds';
+import { readoutSamples, useReadoutWidth } from './readoutBounds';
 import { Slider } from '../Slider';
 import { TransportRate } from './TransportRate';
 import s from './Transport.module.css';
@@ -47,7 +47,7 @@ export interface TransportProps extends HoldProps {
   /** Which two times the readout shows. Default `'absolute'`. */
   timeReadout?: TimeReadout;
   /** The whole readout's text, in place of `timeReadout`'s. The readout's cell is sized from it read at
-   *  `start`, at the end, and at every tenth of the duration between, and never shrinks while mounted, so a reading
+   *  `start` and, for finite timelines, at the end and every tenth of the duration between, and never shrinks while mounted, so a reading
    *  wider than all of those widens the row the first time it shows. */
   formatTime?: (time: PlayheadTime) => string;
 }
@@ -76,7 +76,7 @@ function spokenPosition(time: PlayheadTime, timeReadout: TimeReadout, formatTime
 }
 
 /** The playhead, as `timeReadout` or `formatTime` reads it, in a cell as wide as the widest of its
- *  readings at `start`, at the end, and at a spread of points between, and of those it has shown since mounting. */
+ *  readings at `start` and, for finite timelines, at the end and a spread of points between, and of those it has shown since mounting. */
 export function PlayheadReadout({
   playhead,
   duration,
@@ -93,11 +93,12 @@ export function PlayheadReadout({
   const locale = useFieldLocale();
   const read = formatTime ?? ((time: PlayheadTime) => readouts[timeReadout](time, (ms) => secondsText(ms, 2, locale).text));
   const shown = Math.min(Math.max(playhead, start), start + duration);
-  const bounds = useReadoutBounds((at) => read({ playhead: at, start, duration }), start, duration);
+  const width = useReadoutWidth();
+  const bounds = readoutSamples((at) => read({ playhead: at, start, duration }), start, duration);
   return (
-    <span className={s.time}>
-      <span data-testid="timeline-time">{read({ playhead: shown, start, duration })}</span>
-      <span className={s.sizer} aria-hidden="true">
+    <span className={s.time} ref={width.cell}>
+      <span data-testid="timeline-time" ref={width.shown}>{read({ playhead: shown, start, duration })}</span>
+      <span className={s.sizer} ref={width.samples} aria-hidden="true">
         {bounds.map((text) => <span key={text}>{text}</span>)}
       </span>
     </span>
@@ -116,8 +117,8 @@ export const loopsAgain = (loop: boolean | number): boolean => loop === true || 
 export function Transport(props: TransportProps): ReactElement {
   const { playing, loop, rate, playhead, duration } = props;
   const hold = useControlHold(props, { readonlyRole: false });
-  // The scrub bar is a slider held with the transport, which puts a scrub a hold cuts off back through `onSeek`.
-  const { onPlayingChange, onLoopChange, onRateChange, onSeek, onReverseChange } = hold.callbacks(props, { looks: ['onPlayingChange'], free: ['onSeek'] });
+  // The nested sliders apply the hold and restore their starting values through these callbacks.
+  const { onPlayingChange, onLoopChange, onRateChange, onSeek, onReverseChange } = hold.callbacks(props, { looks: ['onPlayingChange'], free: ['onSeek', 'onRateChange'] });
   const why = hold.focus['aria-describedby'];
   const reverse = props.reverse ?? false;
   const start = props.start ?? 0;

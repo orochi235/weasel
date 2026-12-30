@@ -25,6 +25,7 @@ function imported(seen: unknown[][]) {
           description: '',
           default: undefined,
           run: (ctx: PrefActionContext) => {
+            if (ctx.read === undefined) throw new Error('expected panel values');
             seen.push([ctx.read('resolved'), ctx.read('reported'), ctx.read('unset')]);
           },
         } as PrefLeaf,

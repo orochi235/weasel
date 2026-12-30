@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { imagePatternTextureId } from '../patterns/imagePatternId';
+import { registerTextureAs, textureRegistry } from '../textures/registerTexture';
 import { releaseImageSource } from '../cache/GLImageCache';
 import {
   __setImageLoaderForTests, _resetImageCacheForTests, adoptBitmapSrc, bitmapSrc, getImageBitmap, holdImageBitmaps,
-  imageLoadsSettled, imageStatus, releaseImage, setImageCacheBudget,
+  imageLoadsSettled, imageStatus, releaseImage, setImageCacheBudget, subscribeImageReady,
 } from './imageCache';
 import { bitmapNameGeneration } from './bitmapNames';
 
@@ -148,6 +150,7 @@ describe('the image cache closes the bitmaps it drops', () => {
     const before = bitmapNameGeneration();
     mine.close();
     expect([imageStatus(name), imageStatus(name)]).toEqual(['idle', 'idle']);
+    expect(releaseImageSource).toHaveBeenCalledWith(mine);
     expect(bitmapNameGeneration()).toBe(before + 1);
 
     vi.stubGlobal('WeakRef', class { deref(): undefined { return undefined; } });
@@ -158,6 +161,51 @@ describe('the image cache closes the bitmaps it drops', () => {
       expect(bitmapNameGeneration()).toBe(before + 2);
     } finally {
       vi.unstubAllGlobals();
+    }
+  });
+
+  it('invalidates retained pixels on the first generation read after the maker closes a bitmap', () => {
+    const mine = counted();
+    bitmapSrc(mine);
+    const before = bitmapNameGeneration();
+    mine.close();
+    expect(bitmapNameGeneration()).toBe(before + 1);
+  });
+
+  it('invalidates retained pixels and notifies once for each released image status', async () => {
+    await load('ready', counted());
+    __setImageLoaderForTests(async () => { throw new Error('failed'); });
+    getImageBitmap('failed');
+    await imageLoadsSettled();
+    __setImageLoaderForTests(() => new Promise(() => {}));
+    getImageBitmap('loading');
+    const runtime = counted();
+    for (const src of ['ready', 'failed', 'loading', bitmapSrc(runtime), 'absent']) {
+      const before = bitmapNameGeneration();
+      const listener = vi.fn(() => releaseImage(src));
+      const unsubscribe = subscribeImageReady(listener);
+      releaseImage(src);
+      unsubscribe();
+      const changes = src === 'absent' ? 0 : 1;
+      expect(listener).toHaveBeenCalledTimes(changes);
+      expect(bitmapNameGeneration()).toBe(before + changes);
+    }
+  });
+
+  it('removes all aliases of an evicted bitmap before notifying texture consumers', async () => {
+    setImageCacheBudget(BUDGET_FOR_ONE);
+    const shared = counted();
+    await load('one', shared);
+    await load('two', shared);
+    registerTextureAs(imagePatternTextureId('two'), shared);
+    const observed = vi.fn(() => [imageStatus('one'), imageStatus('two')]);
+    const unsubscribe = textureRegistry.subscribe(observed);
+    try {
+      await load('pressure', counted());
+      expect(observed).toHaveReturnedWith(['idle', 'idle']);
+      expect(shared.closes).toBe(1);
+    } finally {
+      unsubscribe();
     }
   });
 

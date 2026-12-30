@@ -93,8 +93,9 @@ export function composeAffordanceLayer(
         ...hit.binding,
         ...(hitKind !== undefined ? { kind: hitKind } : {}),
         ...(cursor !== undefined ? { cursor } : {}),
-        ...(strength !== undefined ? { strength } : {}),
-        ...(claimedKinds !== undefined ? { claimedKinds } : {}),
+        ...(strength === 'exclusive'
+          ? { strength, ...(claimedKinds === undefined ? {} : { claimedKinds }) }
+          : strength === undefined ? {} : { strength }),
       };
     },
   };
@@ -149,8 +150,16 @@ function recordRegionHitbox(
     recordLocalRect(debug, affordanceId, xf, { x: s.cx - rx, y: s.cy - ry, width: 2 * rx, height: 2 * ry });
     return;
   }
-  const box = region.shape.kind === 'outline' ? boundsOfPath(region.shape.path) : region.shape;
-  recordLocalRect(debug, affordanceId, xf, box);
+  const shape = region.shape;
+  if (shape.kind === 'outline') {
+    const box = boundsOfPath(shape.path);
+    const { x, y } = pxExtentIn(shape.hitRadiusPx, view.scale, xf);
+    recordLocalRect(debug, affordanceId, xf, {
+      x: box.x - x, y: box.y - y, width: box.width + 2 * x, height: box.height + 2 * y,
+    });
+    return;
+  }
+  recordLocalRect(debug, affordanceId, xf, shape);
 }
 
 /** A rect of the target's own frame as a debug hitbox: the unturned box plus

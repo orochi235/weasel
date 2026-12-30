@@ -115,6 +115,7 @@ export function EnumControl(p: PropertyEnumFieldProps) {
       options={choices(p).map((o) => ({
         value: o.value,
         label: o.label,
+        textValue: optionWords(o),
         icon: o.glyph,
         disabled: o.disabled,
         description: o.description,

@@ -69,7 +69,7 @@ through the press's distance from the pivot, capped at 30° near the pivot.
 
 Reach is measured in screen pixels. The kit setting `targets.snapPx` (default 8) is every source's
 reach unless the source sets `reachPx`; `<SceneCanvas snap={{ reachPx }}>` overrides the setting
-for one canvas. A candidate whose solution moves its probe further than its reach on screen is out.
+for one canvas. A candidate whose solution moves its probe further than its reach on screen is out. A move within `1e-9` px of the limit counts as in reach.
 
 The resolver combines in-reach candidates — up to `dim(H)` of them, each adding a constraint, all
 within reach at the combined `δ` — and ranks the combinations by these keys, best first:
@@ -80,7 +80,7 @@ within reach at the combined `δ` — and ranks the combinations by these keys, 
 2. **Codimension within `H`.** A point beats a line, and a line beats nothing. Two lines through
    different probes combine, which is how x aligns to one shape while y aligns to another.
 3. **Screen displacement**, smaller first: the largest distance any member's probe moves from
-   where `δ₀`, held to `H`, put it. Distances within `1e-9` px count as equal.
+   where `δ₀`, held to `H`, put it. Distances within `1e-9` px of the least displacement count as equal.
 4. **Order.** Candidates are numbered in source order, then in the order each source yields them,
    and the combination whose lowest numbers come first wins.
 
@@ -88,7 +88,7 @@ The combined `δ` is the least-squares one: of the moves that meet every member,
 their probes least on screen, taken together. In perspective, where one move carries probes different distances,
 that can take one past its reach though another move that meets them all would not. Then `δ` is the move whose
 largest ratio of screen move to reach is least, and the combination is out only when that is past a
-reach too (2026-12-27).
+reach too. A zero-reach probe must stay fixed on screen within the same pixel tolerance. The perspective search extends up to `1e8` world units from the starting move.
 
 A candidate may be `required`: the result must meet one, whatever its reach (Shift's angle steps
 are required). Each probe keeps its 24 nearest in-reach candidates of each tier, and every required one.

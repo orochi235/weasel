@@ -3,17 +3,21 @@
  * container under the pointer, the container that would hold it, and its
  * place among that container's members.
  */
-import { nodeOutline, worldPoseOf, type Bounds, type NodeId, type OngoingOverlay, type RectPose, type Scene, type Vec2 } from '@weasel-js/core';
-import { asPolygonPath, flatSubpaths } from '@weasel-js/geom';
+import { nodeOutline, nodeGates, scenePoseFrame, shownClipsAbove, targetTransformOf, worldToLocal, type Bounds, type CanDropIntoDep, type NodeId, type OngoingOverlay, type RectPose, type Scene, type Vec2 } from '@weasel-js/core';
+import { localToWorld, targetCorners } from '@weasel-js/core/engine';
+import { asPolygonPath, flatSubpaths, pathContainsPoint, rectContainsPoint } from '@weasel-js/geom';
 import { nearestGap } from '@weasel-js/ui-input';
-import { bodyAt } from './connectTargets';
 import { diagramDropParentAt } from './containers/canDropInto';
 import { diagramContainerOf } from './containers/trait';
 import type { DiagramSceneData } from './dataTypes';
-import { worldRectOf } from './overlays';
-import type { ParticipantSource } from './portAffordance';
+import { reorderFrame } from './reorderFrame';
+import { diagramClusterOf } from './clusterBox';
+import { diagramEdgeOf } from './edgeTrait';
+import { diagramLabelOf } from './labelTrait';
+import { outlinePath } from './outline';
+import { diagramNodeOf } from './trait';
 import { slotsAlong, type ReorderGap } from './reorder';
-import { membersOf } from './reorderModel';
+import { membersOf, orderAlong } from './reorderModel';
 
 /** Where a carried item is over. */
 export interface ItemDropTarget {
@@ -36,10 +40,13 @@ export interface ItemDropTarget {
 type DiagramScene = Scene<DiagramSceneData, 'main', RectPose>;
 
 /** A container's members as they stand, and the gap the pointer is nearest along `axis`, or by reading order. */
-function placeAmong(scene: DiagramScene, container: string, at: Vec2): { index: number; gap: ReorderGap | null } {
+function placeAmong(scene: DiagramScene, container: string, point: Vec2): { index: number; gap: ReorderGap | null } {
   const axis = diagramContainerOf(scene.get(container as never)!)?.reorder;
+  const { transform, boundsOf } = reorderFrame(scene, container);
+  const at = transform === undefined ? point : worldToLocal(transform, point.x, point.y);
+  if (at === null) return { index: 0, gap: null };
   const boxed = membersOf(scene as never, container).flatMap((id) => {
-    const bounds = worldRectOf(scene, id);
+    const bounds = boundsOf(id);
     return bounds === null ? [] : [{ id, bounds }];
   });
   if (axis === undefined) {
@@ -50,9 +57,33 @@ function placeAmong(scene: DiagramScene, container: string, at: Vec2): { index: 
     read.forEach((m, i) => { if (past(m.bounds)) index = i + 1; });
     return { index, gap: null };
   }
-  const slots = slotsAlong(axis, [...boxed].sort((p, q) => p.bounds[axis] - q.bounds[axis]));
+  const slots = slotsAlong(axis, orderAlong(axis, boxed));
   const gap = slots.gaps[nearestGap(slots.gaps.map((g) => g.a[axis]), at[axis])] ?? null;
-  return { index: gap?.index ?? 0, gap };
+  if (gap === null || transform === undefined) return { index: gap?.index ?? 0, gap };
+  return { index: gap.index, gap: { index: gap.index, a: localToWorld(transform, gap.a.x, gap.a.y), b: localToWorld(transform, gap.b.x, gap.b.y) } };
+}
+
+/** The topmost diagram body at the pointer, including headers and locked bodies. */
+function itemBodyAt(scene: DiagramScene, at: Vec2): string | null {
+  const frame = scenePoseFrame(scene);
+  const { hidden } = nodeGates(scene);
+  const clipsAbove = shownClipsAbove(scene as never, (id) => frame.world(id));
+  let hit: string | null = null;
+  for (const node of scene.renderOrderNodes()) {
+    if (hidden(node.id) || diagramEdgeOf(node) !== null || diagramLabelOf(node) !== null || diagramClusterOf(node) !== null) continue;
+    const trait = diagramNodeOf(node);
+    const region = diagramContainerOf(node);
+    if (region === null && (trait === null || trait.cluster !== undefined)) continue;
+    const box = frame.world(node.id) as RectPose;
+    const point = worldToLocal(targetTransformOf(box), at.x, at.y);
+    if (point === null) continue;
+    const outline = region === null ? trait?.outline : undefined;
+    const inside = outline === undefined
+      ? rectContainsPoint(box, point.x, point.y)
+      : pathContainsPoint(outlinePath(outline, box), point.x, point.y);
+    if (inside && clipsAbove(node.id).every((clip) => pathContainsPoint(clip, at.x, at.y))) hit = node.id;
+  }
+  return hit;
 }
 
 /**
@@ -62,20 +93,19 @@ function placeAmong(scene: DiagramScene, container: string, at: Vec2): { index: 
  */
 export function itemDropTargetAt(
   scene: DiagramScene,
-  participants: ParticipantSource<RectPose>,
   at: Vec2,
   landing?: (at: Vec2) => string | null,
+  canDropInto?: CanDropIntoDep,
 ): ItemDropTarget & { gap: ReorderGap | null } {
   const point = { x: at.x, y: at.y };
   if (landing !== undefined) {
     const into = landing(point);
     return { target: into, container: into, index: null, at: point, gap: null };
   }
-  const hit = bodyAt(participants, point);
-  const container = diagramDropParentAt(scene, point, null);
+  const target = itemBodyAt(scene, point);
+  const container = diagramDropParentAt(scene, point, null, canDropInto);
   const place = container === null ? null : placeAmong(scene, container, point);
-  // What is drawn under the pointer, a container's header included; a lane is no participant, so the holder stands in.
-  return { target: hit?.end.nodeId ?? container, container, index: place?.index ?? null, at: point, gap: place?.gap ?? null };
+  return { target, container, index: place?.index ?? null, at: point, gap: place?.gap ?? null };
 }
 
 /** How closely a drop outline follows a curve, in world units. */
@@ -84,7 +114,9 @@ const OUTLINE_TOLERANCE = 0.5;
 /** The outline of `id` as closed runs: its shape's, or a container's box. */
 export function outlineOf(scene: DiagramScene, id: string, role: string): OngoingOverlay[] {
   const node = scene.get(id as NodeId);
-  const shape = node === undefined || diagramContainerOf(node) !== null ? null : nodeOutline(node as never, worldPoseOf(scene, id as NodeId)!);
+  if (node === undefined) return [];
+  const pose = scenePoseFrame(scene).world(node.id) as RectPose;
+  const shape = diagramContainerOf(node) !== null ? null : nodeOutline(node as never, pose);
   if (shape !== null) {
     return flatSubpaths(asPolygonPath(shape), OUTLINE_TOLERANCE).closed.map((run) => {
       const points: Vec2[] = [];
@@ -92,8 +124,6 @@ export function outlineOf(scene: DiagramScene, id: string, role: string): Ongoin
       return { kind: 'polyline', points: [...points, points[0]], role };
     });
   }
-  const b = worldRectOf(scene, id);
-  if (b === null) return [];
-  const points = [{ x: b.x, y: b.y }, { x: b.x + b.width, y: b.y }, { x: b.x + b.width, y: b.y + b.height }, { x: b.x, y: b.y + b.height }, { x: b.x, y: b.y }];
-  return [{ kind: 'polyline', points, role }];
+  const points = targetCorners(pose, targetTransformOf(pose));
+  return [{ kind: 'polyline', points: [...points, points[0]!], role }];
 }

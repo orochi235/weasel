@@ -177,6 +177,7 @@ export function useWorkerStack(
           if (run.by === 'worker') {
             const client = clients.current.get(i);
             if (client) paintWorkerRun(client, run, f);
+            f.timed?.push({ worker: run.ids.join(', '), timing: client?.frameTiming?.() });
             return;
           }
           if (i === all.length - 1) return paintPage(topRenderer, run, i);

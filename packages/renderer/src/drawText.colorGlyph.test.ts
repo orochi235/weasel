@@ -177,10 +177,52 @@ describe('drawText — an emoji', () => {
     it.each([['level', undefined], ['turned', 30]])('samples the bake its most stretched axis needs, %s', (_name, rotate) => {
       scalingRasterizer();
       const { ctx } = createRecorderCtx();
+      vi.spyOn(ctx.gpu.limits, 'maxAnisotropy', 'get').mockReturnValue(16);
       const text = textCommand('👍', '#000');
       const turned = rotate === undefined ? text : { ...text, runs: text.runs.map((run) => ({ ...run, rotate })) };
       dispatch(ctx, { kind: 'group', transform: Float64Array.of(4, 0, 0, 0, 1, 0, 0, 0, 1), children: [turned] });
       expect(imageQuad(ctx).uv).toBeCloseTo((SIDE * 4) / 1024);
+    });
+
+    it('keeps the visible padding extent when an alpha-biased glyph sharpens', async () => {
+      vi.useFakeTimers();
+      try {
+        __setGlyphRasterizerForTests({
+          faceMetrics: () => ({ ascent: 40, descent: 8 }),
+          rasterize: () => ({ width: 0, height: 0, alpha: new Uint8ClampedArray(), left: 0, top: 0, advance: 0 }),
+          rasterizeColor: (_family, _weight, _style, _text, size = 48) => {
+            const side = size / 2 + 16;
+            return { width: side, height: side, rgba: new Uint8ClampedArray(side * side * 4), left: -8, top: side - 8, advance: size };
+          },
+        });
+        const command = { ...scaled(4), colorMatrix: [
+          1, 0, 0, 0, 0,
+          0, 1, 0, 0, 0,
+          0, 0, 1, 0, 0,
+          0, 0, 0, 1, 0.25,
+        ] };
+        const { ctx, calls } = createRecorderCtx();
+        const extent = () => {
+          const verts = stagedVertices(ctx);
+          const xs: number[] = [], ys: number[] = [];
+          for (let i = 0; i < verts.length; i += FLOATS_PER_VERTEX) {
+            xs.push(verts[i]);
+            ys.push(verts[i + 1]);
+          }
+          return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+        };
+        resetBakeBudget(1);
+        dispatch(ctx, command);
+        const before = extent();
+        expect(ctx.textureCache.has(sharpColorPageTextureId(0))).toBe(false);
+        await vi.runAllTimersAsync();
+        calls.length = 0;
+        dispatch(ctx, command);
+        expect(ctx.textureCache.has(sharpColorPageTextureId(0))).toBe(true);
+        expect(extent()).toEqual(before);
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('keeps the base bake at its own size', () => {

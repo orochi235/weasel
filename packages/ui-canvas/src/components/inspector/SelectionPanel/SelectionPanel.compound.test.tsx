@@ -111,7 +111,10 @@ describe('SelectionPanel compound leaves', () => {
   });
 
   it("an action's run reads and writes the selected nodes' values", () => {
-    const run = vi.fn<NonNullable<PrefAction['run']>>(({ read, write }) => { write('data.flag', !read('data.flag')); });
+    const run = vi.fn<NonNullable<PrefAction['run']>>(({ read, write }) => {
+      if (!read) throw new Error('expected the selected nodes\' values');
+      write('data.flag', !read('data.flag'));
+    });
     const data = setup(
       { 'data.flag': flag, 'data.flip': { kind: 'action', name: 'Flip', description: '', default: undefined, run } as PrefLeaf },
       { a: { flag: true }, b: { flag: true } },

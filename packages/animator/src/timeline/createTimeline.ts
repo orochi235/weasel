@@ -1,4 +1,4 @@
-import { createEmitter } from '@weasel-js/registry';
+import { createEmitter, type Emitter } from '@weasel-js/registry';
 import { times, UNHELD, type Held } from '../engine/heirs';
 import { createCrossings } from './crossings';
 import { createEntry, type TimelineRegister } from './entry';
@@ -76,6 +76,7 @@ export function createTimeline(
   direction: () => number = () => 1,
   /** What the staggers and loops it plays under leave it. */
   above: () => Held = () => UNHELD,
+  watchDirection?: Emitter['subscribe'],
 ): TimelineHandle {
   const pos = createPlayhead(timelineEnd(opts), opts.loop ?? false);
   let lastVirtual = 0;
@@ -83,7 +84,9 @@ export function createTimeline(
   let canceled = false;
 
   const edited = createEmitter();
-  const { emit: playbackChanged, subscribe: subscribePlayback } = createEmitter();
+  const playback = createEmitter();
+  const playbackChanged = playback.emit;
+  let unwatchDirection: (() => void) | undefined;
 
   const sampler = createTrackSampler(hold, () => canceled);
   const crossings = createCrossings(opts, pos, report, () => canceled);
@@ -219,6 +222,19 @@ export function createTimeline(
       edited.emit();
     },
     subscribe: edited.subscribe,
-    subscribePlayback,
+    subscribePlayback(changed) {
+      const unsubscribe = playback.subscribe(changed);
+      unwatchDirection ??= watchDirection?.(() => {
+        rearm();
+        playbackChanged();
+      });
+      return () => {
+        unsubscribe();
+        if (playback.size === 0) {
+          unwatchDirection?.();
+          unwatchDirection = undefined;
+        }
+      };
+    },
   };
 }

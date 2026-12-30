@@ -29,12 +29,8 @@ export function rampU(t: string): string {
   return `(${t} * ${RAMP_U_SCALE} + ${RAMP_U_OFFSET})`;
 }
 
-/** Rows the atlas starts at, doubling from there. */
-const INITIAL_ROWS = 16;
-
 /**
- * Rows the atlas stops growing at, past which the least recently used row is
- * recycled.
+ * Fixed atlas height, so a returned row has one sampling coordinate until recycled.
  *
  * WebGL2 guarantees `MAX_TEXTURE_SIZE` of at least 2048, so this is available
  * everywhere without a `getParameter` — which the GL recorder would answer with
@@ -66,10 +62,6 @@ export class GradientRampAtlas {
    *  first entry is the row a full atlas recycles. */
   private readonly rowByKey = new Map<string, number>();
   private texture: GpuTexture | null = null;
-  private rows = 0;
-  /** Mirror of the texture, so growth can respecify it without re-baking every
-   *  ramp it already holds. */
-  private pixels = new Uint8ClampedArray(0);
   private totalQueries = 0;
   private cacheHits = 0;
 
@@ -77,7 +69,7 @@ export class GradientRampAtlas {
 
   /** Rows the atlas currently holds — its texture height. */
   get height(): number {
-    return this.rows;
+    return this.texture ? RAMP_ATLAS_MAX_ROWS : 0;
   }
 
   /**
@@ -103,25 +95,21 @@ export class GradientRampAtlas {
 
     // Baked before a row is claimed: a stop that fails to parse must leave every row where it was.
     const texels = buildGradientRamp(ramp);
-    const row = this.claimRow();
-    this.writeRow(row, texels);
+    const texture = this.texture ??= this.gpu.createTexture('rgba8',
+      { min: 'linear', mag: 'linear', wrapS: 'clamp', wrapT: 'clamp' },
+      { width: RAMP_WIDTH, height: RAMP_ATLAS_MAX_ROWS, data: null });
+    const full = this.rowByKey.size === RAMP_ATLAS_MAX_ROWS;
+    const row = full ? this.leastRecent()[1] : this.rowByKey.size;
+    this.gpu.writeSubTexture(texture, 0, row, RAMP_WIDTH, 1, texels);
     // Only once written: a write that throws leaves every row with the ramp it had.
-    if (this.rowByKey.size === this.rows) this.rowByKey.delete(this.leastRecent()[0]);
+    if (full) this.rowByKey.delete(this.leastRecent()[0]);
     this.rowByKey.set(key, row);
     return row;
   }
 
-  /**
-   * Whether uploading `ramp` would move where existing rows sit — by growing
-   * the atlas, which changes every row's `v`, or by recycling one, which
-   * rewrites its texels.
-   *
-   * Anything holding a row past this call asks first and gets itself out of
-   * the way, because neither can be undone once it has happened.
-   */
+  /** Whether a deferred draw must flush before uploading a ramp that recycles an occupied row. */
   wouldReshape(ramp: ColorRamp): boolean {
-    // An atlas holding nothing has no row to move, so its first growth is free. The key comes last, as what costs.
-    return this.rowByKey.size > 0 && this.rowByKey.size >= this.rows && !this.rowByKey.has(colorRampKey(ramp));
+    return this.rowByKey.size === RAMP_ATLAS_MAX_ROWS && !this.rowByKey.has(colorRampKey(ramp));
   }
 
   /**
@@ -132,7 +120,7 @@ export class GradientRampAtlas {
    * weight is exactly zero.
    */
   rowV(row: number): number {
-    return (row + 0.5) / (this.rows || 1);
+    return (row + 0.5) / RAMP_ATLAS_MAX_ROWS;
   }
 
   /** The atlas texture; `null` until a ramp is uploaded. */
@@ -151,51 +139,16 @@ export class GradientRampAtlas {
   }
 
   /**
-   * Delete the atlas texture and forget every row in it. The CPU mirror goes
-   * with it, so the atlas is refillable afterward. Stats are left as-is.
+   * Delete the atlas texture and forget every row in it. The atlas is refillable afterward.
    */
   free(): void {
     if (this.texture) this.gpu.deleteTexture(this.texture);
     this.texture = null;
-    this.rows = 0;
-    this.pixels = new Uint8ClampedArray(0);
     this.rowByKey.clear();
-  }
-
-  /** The row the next ramp is written to: a free one, a taller atlas, or the
-   *  least recently used row of a full one. */
-  private claimRow(): number {
-    if (this.rowByKey.size < this.rows) return this.rowByKey.size;
-    if (this.rows < RAMP_ATLAS_MAX_ROWS) {
-      this.resize(this.rows === 0 ? INITIAL_ROWS : this.rows * 2);
-      return this.rowByKey.size;
-    }
-    return this.leastRecent()[1];
   }
 
   private leastRecent(): [key: string, row: number] {
     return this.rowByKey.entries().next().value as [string, number];
   }
 
-  /** Grow to `rows`, keeping every row at the index it already had — a row
-   *  index is a stable name, and callers hold them. */
-  private resize(rows: number): void {
-    const next = new Uint8ClampedArray(RAMP_WIDTH * rows * 4);
-    next.set(this.pixels);
-    // The texture first: an allocation that throws leaves the atlas as it was, to try again.
-    const data = { width: RAMP_WIDTH, height: rows, data: next };
-    if (!this.texture) {
-      this.texture = this.gpu.createTexture('rgba8',
-        { min: 'linear', mag: 'linear', wrapS: 'clamp', wrapT: 'clamp' }, data);
-    } else {
-      this.gpu.writeTexture(this.texture, data);
-    }
-    this.pixels = next;
-    this.rows = rows;
-  }
-
-  private writeRow(row: number, texels: Uint8ClampedArray): void {
-    this.gpu.writeSubTexture(this.texture!, 0, row, RAMP_WIDTH, 1, texels);
-    this.pixels.set(texels, row * RAMP_WIDTH * 4);
-  }
 }

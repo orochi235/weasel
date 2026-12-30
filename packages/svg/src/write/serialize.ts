@@ -216,9 +216,8 @@ function kindXml(
   if (node.kind === 'group') return groupXml(node, registry, namespaces, warn, text, painted, marks);
   if (node.kind === 'text') {
     const layout = text.layoutOf?.(node);
-    const stroked = painted.has('stroke');
-    return alignedTextXml(node, registry, namespaces, warn, layout, text.families, stroked)
-      ?? textXml(node, registry, namespaces, warn, layout, text.families, stroked);
+    return alignedTextXml(node, registry, namespaces, warn, layout, text.families, painted)
+      ?? textXml(node, registry, namespaces, warn, layout, text.families, painted);
   }
   if (node.kind === 'image') return imageXml(node, registry, namespaces, warn);
   return drawnXml(pathDrawn(node), registry, namespaces, warn, text, painted, marks);

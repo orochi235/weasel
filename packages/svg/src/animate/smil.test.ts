@@ -33,7 +33,7 @@ describe('serializeSmilAnimatedSvg', () => {
     expect(animates[1]).toContain('additive="sum"');
   });
 
-  it('leaves out a track whose weight is keyed, a trim included, and writes one of another weight whole, saying so', () => {
+  it('leaves out a track whose weight is keyed, a trim included, and a partially weighted replacement', () => {
     const warnings: string[] = [];
     const keyed: ClipKey[] = [{ t: 0, value: 0 }, { t: 1000, value: 1 }];
     const out = serializeSmilAnimatedSvg([path('a')], { version: 1, tracks: [
@@ -43,10 +43,10 @@ describe('serializeSmilAnimatedSvg', () => {
     ] }, { onWarn: (w) => warnings.push(w) });
     expect(animateOf(out, 'opacity')).toBeUndefined();
     expect(animateOf(out, 'stroke-dasharray')).toBeUndefined();
-    expect(animateOf(out, 'stroke-width')).toMatchObject({ values: '0;1' });
+    expect(animateOf(out, 'stroke-width')).toBeUndefined();
     expect(warnings.sort()).toEqual([
       'a.opacity mixes with what is beneath it by a weight that moves, which SMIL cannot carry; it is skipped',
-      'a.stroke-width is weighed against what is beneath it, which SMIL cannot do; it is written whole',
+      'a.stroke-width has weight 0.5, which SMIL cannot carry; it is skipped',
       'a.trim.end mixes with what is beneath it by a weight that moves, which SMIL cannot carry; it is skipped',
     ]);
   });

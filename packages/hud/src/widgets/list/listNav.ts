@@ -2,7 +2,7 @@ import {
   EMPTY_TYPEAHEAD, IDLE_PRESS, pressStep, rowKey, typeaheadSearching, typeaheadStep,
   type PressState, type TypeaheadBuffer,
 } from '@weasel-js/ui-input';
-import type { ListMode } from '@weasel-js/ui-logic';
+import { collapseLabelWhitespace, type ListMode } from '@weasel-js/ui-logic';
 import type { HudKeyEvent, HudPointerEvent } from '../../widget';
 import type { HudListRow } from './drawList';
 
@@ -15,9 +15,10 @@ export interface ListNav {
   readonly focused: boolean;
   /** Whether the active row shows its ring: the list holds focus, and the HUD shows focus or the keyboard moved last. */
   ring(focusVisible: boolean): boolean;
+  pointerFocus(): void;
   pointer(evt: HudPointerEvent, rowAt: (x: number, y: number) => number | null): boolean;
   /** `handled` false for a key that falls through to the canvas. */
-  key(evt: HudKeyEvent): { handled: boolean; changed: boolean };
+  key(evt: HudKeyEvent): { handled: boolean; changed: boolean; reveal?: boolean };
   focus(focused: boolean): boolean;
   /** The keyboard lands on row `i`, as when the cut it was on is removed. Nothing for an index not among the rows. */
   focusRow(i: number): void;
@@ -50,11 +51,11 @@ export function createListNav(
     get hover() { return hover; },
     get focused() { return focused; },
     ring(focusVisible) { return focused && (keyed || focusVisible); },
+    pointerFocus() { keyed = false; },
     pointer(evt, rowAt) {
       switch (evt.type) {
         case 'down': {
           const i = rowAt(evt.x, evt.y);
-          keyed = false;
           press = pressStep(press, { type: 'down' }).state;
           pressRow = i;
           if (i !== null && live) active = i;
@@ -93,13 +94,19 @@ export function createListNav(
       const action = rowKey(all, at, press, { activate: true, typeahead: true }, searching);
       if (!action) return { handled: false, changed: false };
       keyed = true;
-      if (action.kind === 'move') active = action.at ?? active;
-      else if (action.kind === 'activate') activate(at);
+      if (action.kind === 'move') {
+        active = action.at ?? active;
+        return { handled: true, changed: true, reveal: true };
+      }
+      if (action.kind === 'activate') activate(at);
       else if (action.kind === 'type') {
-        const t = typeaheadStep(all, at, typed, evt.key, Date.now(), { label: (r) => r.label });
+        const t = typeaheadStep(all, at, typed, evt.key, Date.now(), { label: (r) => collapseLabelWhitespace(r.label) });
         typed = t.buffer;
-        if (t.hit !== null) active = t.hit;
-        else if (!action.held) return { handled: false, changed: true };
+        if (t.hit !== null) {
+          active = t.hit;
+          return { handled: true, changed: true, reveal: true };
+        }
+        if (!action.held) return { handled: false, changed: true };
       }
       return { handled: true, changed: true };
     },

@@ -68,7 +68,7 @@ export function commitBooleanPieces(
   operands: BooleanOperands,
   pieces: readonly BooleanCommitPiece[],
   label: string,
-): Extract<BooleanOpResult, { kind: 'applied' } | { reason: 'operands-changed' | 'outlines' }> {
+): Extract<BooleanOpResult, { kind: 'applied' } | { reason: 'operands-changed' | 'outlines' | 'refused' }> {
   let current: (BooleanOperand | undefined)[];
   try {
     current = operands.sources.map(({ id }) => resolveOperand(adapter, id, operands.options));
@@ -81,7 +81,8 @@ export function commitBooleanPieces(
     operand: paint ? { path, paint } : { path },
   }));
   if (!entries.every((e, i) => sameOperand(e.operand, current[i]))) return { kind: 'noop', reason: 'operands-changed' };
-  return { kind: 'applied', resultIds: commitPieces(adapter, entries, pieces, label) };
+  const resultIds = commitPieces(adapter, entries, pieces, label);
+  return resultIds ? { kind: 'applied', resultIds } : { kind: 'noop', reason: 'refused' };
 }
 
 function sameOperand(was: BooleanOperand, now: BooleanOperand | undefined): boolean {

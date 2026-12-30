@@ -1,3 +1,4 @@
+import { RAMP_ATLAS_MAX_ROWS } from './cache/GradientRampAtlas';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { mat3, type GlMat3, PATH_M as M, PATH_L as L, PATH_Z as Z } from '@weasel-js/geom';
 import type { RectPath, PolygonPath } from '@weasel-js/geom';
@@ -133,9 +134,9 @@ describe('gradient units — which space a gradient measures its geometry in', (
 
     it('a radial gradient puts its atlas row where a plain vertex keeps its alpha', () => {
       shifted({ kind: 'radial-gradient', center: { x: 5, y: 5 }, radius: 5, stops: STOPS });
-      // One ramp in a 16-row atlas: the center of row 0, and the same on every
+      // One ramp in the atlas: the center of row 0, and the same on every
       // corner — the row does not vary across a shape.
-      expect(new Set(stagedUV().post)).toEqual(new Set([0.5 / 16]));
+      expect(new Set(stagedUV().post)).toEqual(new Set([0.5 / RAMP_ATLAS_MAX_ROWS]));
     });
   });
 

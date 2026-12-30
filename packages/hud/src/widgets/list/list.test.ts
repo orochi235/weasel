@@ -25,6 +25,182 @@ const texts = (cmds: DrawCommand[]) =>
   cmds.filter((c): c is TextDrawCommand => c.kind === 'text').map((c) => c.runs.map((r) => r.text).join(''));
 
 describe('list widget', () => {
+  it('exposes a busy cut in the accessibility tree', () => {
+    const l = createList({ id: 'l', x: 0, y: 0, width: 200, rows, cuts: ['b'], cutBusy: () => true });
+    expect(l.accessibleTree!.read().children!.flatMap((n) => n.children ?? [])
+      .find((n) => n.role === 'separator')).toMatchObject({ busy: true });
+  });
+
+  it.each(['Home', 'End'])('reveals the current row on %s after wheeling away', (k) => {
+    const l = createList({ id: 'l', x: 0, y: 0, width: 200, height: rowH, rows, selectionMode: 'single' });
+    l.onFocusChange!(true);
+    l.onKey!(key(k));
+    const atRow = l.scrollTop;
+    l.onPointer({ type: 'wheel', x: 10, y: 5, deltaX: 0, deltaY: k === 'Home' ? rowH + 1 : -rowH - 1, native: null });
+    expect(l.scrollTop).not.toBe(atRow);
+    expect(l.onKey!(key(k))).toBe(true);
+    expect(l.scrollTop).toBe(atRow);
+  });
+
+  it('types ahead from the start of the displayed row label', () => {
+    const l = createList({
+      id: 'l', x: 0, y: 0, width: 200, rows: [...rows, { id: 's', label: '\n    Sketch' }], selectionMode: 'single',
+    });
+    l.onFocusChange!(true);
+    expect(l.onKey!(key('s'))).toBe(true);
+    expect(l.active).toBe(3);
+  });
+
+  it('refreshes hover at the pointer after keyboard scrolling or a cut move', () => {
+    const more = [...rows, { id: 'd', label: 'Date' }, { id: 'e', label: 'Elderberry' }];
+    const check = (withCut: boolean) => {
+      const onCutsChange = vi.fn();
+      const l = createList({
+        id: 'l', x: 0, y: 0, width: 200, rows: more, selectionMode: 'single',
+        ...(withCut ? { cuts: ['b'], onCutsChange } : { height: (rowH + 1) * 2 }),
+      });
+      const bar = measureRowList(
+        { rows: more, cuts: { names: ['b'], editable: true } }, exactly(200, 400), hudMeasureEnv(ctx),
+      ).layout.cuts[0]!;
+      l.onFocusChange!(true);
+      const point = { x: 10, y: withCut ? bar.rect.y + 2 : 5, native: null };
+      l.onPointer({ type: 'hovermove', ...point });
+      if (withCut) l.onPointer({ type: 'down', ...point });
+      l.onKey!(key('End'));
+      if (withCut) l.setCuts(onCutsChange.mock.lastCall![0]);
+      const before = l.draw(ctx);
+      l.onPointer({ type: 'hovermove', ...point });
+      expect.soft(before).toEqual(l.draw(ctx));
+    };
+    check(false);
+    check(true);
+  });
+
+  it('leaves scroll at the cut when Tab exits the list', () => {
+    const l = createList({
+      id: 'l', x: 0, y: 0, width: 200, height: rowH, rows: rows.map((r) => ({ ...r, selected: false })),
+      cuts: ['c'], onCutsChange: vi.fn(),
+    });
+    l.onFocusChange!(true, { step: 'next' });
+    expect(l.onKey!(key('Tab'))).toBe(true);
+    const atCut = l.scrollTop;
+    expect(atCut).toBeGreaterThan(0);
+    expect(l.onKey!(key('Tab'))).toBe(false);
+    l.onFocusChange!(false);
+    expect(l.scrollTop).toBe(atCut);
+  });
+
+  it('keeps cut focus when the owner removes the drag preview destination', () => {
+    const more = [...rows, { id: 'd', label: 'Date' }, { id: 'e', label: 'Elderberry' }];
+    const l = createList({ id: 'l', x: 0, y: 0, width: 200, rows: more, cuts: ['b'], onCutsChange: vi.fn() });
+    const layout = measureRowList(
+      { rows: more, cuts: { names: ['b'], editable: true } }, exactly(200, 400), hudMeasureEnv(ctx),
+    ).layout;
+    l.onFocusChange!(true);
+    l.onPointer({ type: 'down', x: 10, y: layout.cuts[0]!.rect.y + 2, native: null });
+    l.onPointer({ type: 'move', x: 10, y: layout.rows[3]!.rect.y + 2, native: null });
+    l.setRows(more.filter((r) => r.id !== 'd'));
+    expect(l.accessibleTree!.read().children!.flatMap((n) => n.children ?? [])
+      .flatMap((n) => n.children ?? []).find((n) => n.role === 'separator')?.active).toBe(true);
+  });
+
+  it('switches to pointer focus styling when pressing a cut after keyboard navigation', () => {
+    const opts = { id: 'l', x: 0, y: 0, width: 200, rows, cuts: ['b'], onCutsChange: vi.fn() };
+    const bar = measureRowList(
+      { rows, cuts: { names: opts.cuts, editable: true } }, exactly(200, 400), hudMeasureEnv(ctx),
+    ).layout.cuts[0]!;
+    const drawAfterPress = (useKey: boolean) => {
+      const l = createList(opts);
+      l.onFocusChange!(true, { pointer: true });
+      if (useKey) l.onKey!(key('Home'));
+      l.onPointer({ type: 'down', x: 10, y: bar.rect.y + 2, native: null });
+      return l.draw(ctx);
+    };
+    expect(drawAfterPress(true)).toEqual(drawAfterPress(false));
+  });
+
+  it('exposes the empty message in the accessible list', () => {
+    const l = createList({
+      id: 'l', x: 0, y: 0, width: 200, rows: [], selectionMode: 'single', empty: 'No matching layers',
+    });
+    l.onFocusChange!(true);
+    expect(l.accessibleTree!.read().children).toMatchObject([{ label: 'No matching layers' }]);
+  });
+
+  it('keeps accessibility keys distinct by kind and stable when a cut is inserted', () => {
+    const l = createList({
+      id: 'l', x: 0, y: 0, width: 200, rows: [{ id: 'head:0', label: 'Layers' }, ...rows],
+      cuts: ['c'], groupLabel: (g) => g.cut ?? 'First', cutLabel: (g) => g.cut ?? undefined,
+    });
+    const before = l.accessibleTree!.read().children!;
+    const keys = before.map((n) => n.key);
+    expect.soft(new Set(keys).size).toBe(keys.length);
+    l.setCuts(['a', 'c']);
+    const after = l.accessibleTree!.read().children!;
+    expect.soft(after.find((n) => n.children?.[0]?.label === 'c')?.key)
+      .toBe(before.find((n) => n.children?.[0]?.label === 'c')?.key);
+    expect(after.find((n) => n.label === 'c')?.key).toBe(before.find((n) => n.label === 'c')?.key);
+  });
+
+  it.each([false, true])('places a cut against the owner layout and commits the preview (wrapped head: %s)', (wrap) => {
+    const more = [...rows, { id: 'd', label: 'Date' }, { id: 'e', label: 'Elderberry' }];
+    const groupLabel = (g: { ids: readonly string[] }) => g.ids.includes('a') && g.ids.length >= 3
+      ? 'A long heading that takes considerably more room and wraps onto several lines'
+      : 'Short';
+    const head = wrap ? groupLabel : undefined;
+    const onCutsChange = vi.fn();
+    const l = createList({
+      id: 'l', x: 0, y: 0, width: 120, rows: more, cuts: ['c'], onCutsChange, ...(head ? { groupLabel: head } : {}),
+      cutLabel: (g) => g.cut ?? undefined,
+    });
+    const layout = (cut: string) => measureRowList(
+      { rows: more, cuts: { names: [cut], editable: true, label: (g) => g.cut ?? undefined }, ...(head ? { head } : {}) },
+      exactly(120, l.bounds.height), hudMeasureEnv(ctx),
+    ).layout;
+    l.draw(ctx);
+    const owner = layout('c');
+    const preview = layout('d');
+    const mid = (l: typeof owner) => l.rows[2]!.rect.y + l.rows[2]!.rect.height / 2;
+    const send = (type: 'down' | 'move' | 'up', y: number) => l.onPointer({ type, x: 10, y, native: null });
+    const shown = () => l.accessibleTree!.read().children!.flatMap((n) => n.children ?? [])
+      .flatMap((n) => n.children ?? []).find((n) => n.role === 'separator')?.label;
+    send('down', owner.cuts[0]!.rect.y + 2);
+    send('move', mid(owner) + 1);
+    expect(shown()).toBe('d');
+    const between = (mid(owner) + mid(preview)) / 2;
+    send('move', between);
+    const last = wrap ? 'd' : 'c';
+    expect.soft(shown()).toBe(last);
+    send('up', between);
+    if (wrap) expect(onCutsChange).toHaveBeenCalledExactlyOnceWith(['d']);
+    else expect(onCutsChange).not.toHaveBeenCalled();
+  });
+
+  it('cancels an armed press when a widget is hidden and shown', () => {
+    const onActivate = vi.fn();
+    const hud = createHud();
+    const button = hud.button({ id: 'b', x: 0, y: 0, width: 100, height: rowH, label: 'Button' });
+    button.subscribe('press', onActivate);
+    const list = createList({ id: 'l', x: 0, y: 0, width: 100, rows, onActivate });
+    const point = { x: 10, y: rowH / 2, native: null };
+    for (const widget of [button, list]) {
+      const idle = widget.draw(ctx);
+      widget.onPointer({ type: 'hovermove', ...point });
+      widget.onPointer({ type: 'down', ...point });
+      widget.setHidden(true);
+      widget.setHidden(false);
+      expect.soft(widget.draw(ctx)).toEqual(idle);
+      widget.onPointer({ type: 'up', ...point });
+      expect.soft(onActivate).not.toHaveBeenCalled();
+      onActivate.mockClear();
+    }
+    button.onKey!({ ...key(' '), code: 'Space' });
+    button.setHidden(true);
+    button.setHidden(false);
+    button.onKey!({ ...key(' '), type: 'keyup', code: 'Space' });
+    expect(onActivate).not.toHaveBeenCalled();
+  });
+
   it('is as tall as its rows, a pixel apart, when given no height', () => {
     const l = createList({ id: 'l', x: 10, y: 20, width: 200, rows });
     expect(l.bounds).toEqual({ x: 10, y: 20, width: 200, height: rowH * 3 + 2 });

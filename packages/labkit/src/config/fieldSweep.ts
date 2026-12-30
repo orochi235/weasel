@@ -1,4 +1,5 @@
 import { resolvePrefUnit } from '@weasel-js/prefs';
+import { prefNumberConversion } from '@weasel-js/prefs-kernel/internal';
 import { endlessAt, MINUS_SIGN, present, withUnit } from '@weasel-js/quantity';
 import { rangeSweep, type Sweep, valuesSweep } from '@weasel-js/ui/components/Sequence';
 import { usableStops } from '@weasel-js/ui-input';
@@ -35,16 +36,23 @@ export function fieldSweep<T>(node: ConfigNode<T>, options: FieldSweepOptions = 
       `a field sweeps when it is a number, an enum or a boolean, not ${node.kind ?? 'a value'}`,
     );
   const unit = ann.unit && resolvePrefUnit(ann.unit);
+  const { toDisplay } = prefNumberConversion(
+    {
+      ...ann,
+      default: typeof node.default === 'number' ? node.default : undefined,
+    },
+    unit,
+  );
   const shown = ann.display ?? unit?.display;
   const label = (v: number): string => {
+    const at = toDisplay(v);
     if (v === Infinity || v === -Infinity) {
       const display = shown ?? { kind: 'decimal' };
       return present(
-        v,
+        at,
         ann.infinity === undefined ? display : { ...display, infinity: ann.infinity },
       ).text;
     }
-    const at = unit ? unit.toDisplay(v) : v;
     const text = shown ? present(at, shown).text : String(at).replaceAll('-', MINUS_SIGN);
     return unit ? withUnit(text, unit.suffix, { space: true }) : text;
   };

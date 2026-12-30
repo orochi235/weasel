@@ -1,13 +1,11 @@
 import { setOwn } from '@weasel-js/registry';
 import { ownMatches } from '@weasel-js/gestures';
+import { isDrawn } from './dockVisibility';
 import { gapByMidpoint } from '@weasel-js/ui-input';
 import { canEnter, dockRows, isAtEnd, isVerticalEdge, moveBar, startCount, type BarTarget, type DockBar, type DockEdge, type DockSpec, type ToolbarLayout } from './layout';
 
 /** Marks the element a dock draws round each bar, holding the bar's id. */
 export const DOCK_BAR = 'data-dock-bar';
-
-/** Marks the element a bar is drawn into, which the dock moves between its slots. */
-export const DOCK_HOST = 'data-dock-host';
 
 /** Marks a dock's slot whose bar sits at the far end of its row. */
 export const DOCK_END = 'data-dock-end';
@@ -45,7 +43,7 @@ interface RowBox {
   end: number;
   from: number;
   to: number;
-  bars: { id: string; at: number; end: boolean; line?: number }[];
+  bars: { id: string; at: number; half: number; end: boolean; line?: number }[];
   lines?: { start: number; end: number }[];
 }
 
@@ -60,17 +58,11 @@ export interface DockBox {
   rows: RowBox[];
 }
 
-/** A point on screen, as a pointer event carries it. */
+/** A point in the floating layer’s own pixels. */
 export interface DockPoint {
-  clientX: number;
-  clientY: number;
+  x: number;
+  y: number;
 }
-
-/** Whether the element a dock draws round a bar holds anything: a bar drawn as nothing keeps its place but no room. */
-const isDrawn = (slot: Element): boolean => {
-  const inner = slot.firstChild;
-  return inner !== null && !(inner instanceof Element && inner.hasAttribute(DOCK_HOST) && inner.firstChild === null);
-};
 
 /**
  * Whether bar `id` sits in a line drawn right to left, read as a drag reads it: from its row, or from a side dock's
@@ -125,26 +117,26 @@ export const rowSlots = (row: Element): HTMLElement[] =>
 const slotBar = (slot: Element): string => slot.getAttribute(DOCK_BAR) ?? slot.getAttribute(DOCK_HELD)!;
 
 /** The boxes of every dock drawn under `root`, and of its rows and bars, a lifted bar's held slot standing for it. */
-export function measureDocks(root: HTMLElement, docks: readonly DockSpec[]): DockBox[] {
+export function measureDocks(root: HTMLElement, docks: readonly DockSpec[], boxOf: (el: Element) => DOMRectReadOnly): DockBox[] {
   return ownElements(root, '[data-dock]').map((el) => {
     const id = el.getAttribute('data-dock')!;
     const edge = docks.find((d) => d.id === id)?.edge ?? 'top';
     const vertical = isVerticalEdge(edge);
-    const box = el.getBoundingClientRect();
+    const box = boxOf(el);
     // Right to left, a left or right dock sets its columns from the right, so they are measured from there.
     const mirrored = vertical && getComputedStyle(el).direction === 'rtl';
     const rows = Array.from(el.querySelectorAll<HTMLElement>(':scope > [data-dock-row]'), (row) => {
-      const r = row.getBoundingClientRect();
+      const r = boxOf(row);
       const drawn = rowSlots(row).filter(isDrawn);
       const lines: { start: number; end: number }[] = [];
       const bars = drawn.map((bar) => {
-        const b = bar.getBoundingClientRect();
+        const b = boxOf(bar);
         const across = vertical ? (mirrored ? { start: -b.right, end: -b.left } : { start: b.left, end: b.right }) : { start: b.top, end: b.bottom };
         // A bar clear of the line before it, across the dock, starts the next line of a wrapped row.
         const last = lines.at(-1);
-        if (!last || across.start >= last.end) lines.push(across);
+        if (!last || across.start >= last.end || across.end <= last.start) lines.push(across);
         else lines[lines.length - 1] = { start: Math.min(last.start, across.start), end: Math.max(last.end, across.end) };
-        return { id: slotBar(bar), at: vertical ? b.top + b.height / 2 : b.left + b.width / 2, end: bar.hasAttribute(DOCK_END), line: lines.length - 1 };
+        return { id: slotBar(bar), at: vertical ? b.top + b.height / 2 : b.left + b.width / 2, half: (vertical ? b.height : b.width) / 2, end: bar.hasAttribute(DOCK_END), line: lines.length - 1 };
       });
       if (vertical) return { start: mirrored ? -r.right : r.left, end: mirrored ? -r.left : r.right, from: r.top, to: r.bottom, bars, lines };
       const rtl = getComputedStyle(row).direction === 'rtl';
@@ -156,12 +148,12 @@ export function measureDocks(root: HTMLElement, docks: readonly DockSpec[]): Doc
 
 /**
  * Where `bar` drops with the pointer at `p`: the row under the pointer, at the slot its bars' middles put it in, or a
- * new row where the pointer is within half a row, or `reach` if that is more, beyond a dock's first or last. A row
+ * new row where the pointer is within `reach`, or half a row by default, beyond a dock's first or last. A row
  * under the pointer wins over another dock's new-row zone. In the gap between a row's start bars and its end bars,
  * or past the last of either where the other end has none, the bar joins whichever end the pointer is nearer.
  * Null over no dock, or over a row of one the bar may not enter; a new-row zone of such a dock gives way to another's.
  */
-export function dropAt(boxes: readonly DockBox[], bar: DockBar, p: DockPoint, reach = 0): { target: BarTarget; mark: DockDropMark | null } | null {
+export function dropAt(boxes: readonly DockBox[], bar: DockBar, p: DockPoint, reach?: number): { target: BarTarget; mark: DockDropMark | null } | null {
   for (const dock of boxes) {
     const { along, cross } = axes(dock, p);
     if (!overRows(dock, along) || cross < dock.rows[0]!.start || cross >= dock.rows.at(-1)!.end) continue;
@@ -182,11 +174,12 @@ export function dropAt(boxes: readonly DockBox[], bar: DockBar, p: DockPoint, re
     const starts = others.filter((b) => !b.end).length;
     const nearBar = others[starts - 1];
     const farBar = others[starts];
-    const near = nearBar && onLine(nearBar) ? nearBar.at : box.from;
-    const far = farBar && onLine(farBar) ? farBar.at : box.to;
-    const end = index > starts || (index === starts && Math.abs(along - far) < Math.abs(along - near));
+    const direction = back ? -1 : 1;
+    const near = nearBar && onLine(nearBar) ? nearBar.at + direction * nearBar.half : box.from;
+    const far = farBar && onLine(farBar) ? farBar.at - direction * farBar.half : box.to;
+    const end = index > starts || (index === starts && direction * along > direction * (near + far) / 2);
     const target = { dock: dock.id, row, index, ...(end ? { end: true } : {}) };
-    const mark = rowMark(others, starts, index, end, dock.id, row, onLine);
+    const mark = rowMark(others, index, end, dock.id, row, onLine, (box.lines?.length ?? 0) > 1);
     return { target, mark: back ? { ...mark, rtl: true } : mark };
   }
   for (const dock of boxes) {
@@ -194,7 +187,7 @@ export function dropAt(boxes: readonly DockBox[], bar: DockBar, p: DockPoint, re
     if (!overRows(dock, along)) continue;
     const first = dock.rows[0]!;
     const last = dock.rows.at(-1)!;
-    if (cross < first.start - Math.max(reach, (first.end - first.start) / 2) || cross > last.end + Math.max(reach, (last.end - last.start) / 2)) continue;
+    if (cross < first.start - (reach ?? (first.end - first.start) / 2) || cross > last.end + (reach ?? (last.end - last.start) / 2)) continue;
     if (!canEnter(bar, dock)) continue;
     const row = cross < first.start ? 0 : dock.rows.length;
     return { target: { dock: dock.id, row, index: 0, newRow: true }, mark: { dock: dock.id, row } };
@@ -214,21 +207,20 @@ function lineAt(row: RowBox, cross: number): number {
   return best;
 }
 
-/** The mark for a drop at `index` of a row whose bars, but for the dragged one, are `others`, `starts` of them at its
- *  start: beside the bar it lands next to in the end it joins, or against that end where it has no bars. Of the two
- *  bars a gap lies between, the mark goes on the one drawn on the line under the pointer, `onLine`. */
-function rowMark<B extends { id: string; line?: number }>(others: readonly B[], starts: number, index: number, end: boolean, dock: string, row: number, onLine: (b: B) => boolean): DockDropMark {
-  if (index < others.length && (end || index < starts)) {
-    const prev = index > (end ? starts : 0) ? others[index - 1] : undefined;
-    return prev && onLine(prev) && !onLine(others[index]!) ? { bar: prev.id, side: 'after' } : { bar: others[index]!.id, side: 'before' };
-  }
-  const last = end ? others.length : starts;
-  const lastBar = last > (end ? starts : 0) ? others[last - 1] : undefined;
-  return lastBar ? { bar: lastBar.id, side: 'after' } : { dock, row, at: end ? 'end' : 'start' };
+/** The drop mark follows the pointer’s line, preferring a neighbor in the group the drop joins. */
+function rowMark<B extends { id: string; end: boolean }>(others: readonly B[], index: number, end: boolean, dock: string, row: number, onLine: (b: B) => boolean, wrapped: boolean): DockDropMark {
+  const before = others[index];
+  const after = others[index - 1];
+  const neighbors = [
+    before && onLine(before) ? { bar: before, side: 'before' as const } : undefined,
+    after && onLine(after) ? { bar: after, side: 'after' as const } : undefined,
+  ];
+  const neighbor = neighbors.find((n) => n?.bar.end === end) ?? (wrapped ? neighbors.find(Boolean) : undefined);
+  return neighbor ? { bar: neighbor.bar.id, side: neighbor.side } : { dock, row, at: end ? 'end' : 'start' };
 }
 
 /** `p` along `dock`'s rows and across them. */
-const axes = (dock: DockBox, p: DockPoint) => (dock.vertical ? { along: p.clientY, cross: dock.mirrored ? -p.clientX : p.clientX } : { along: p.clientX, cross: p.clientY });
+const axes = (dock: DockBox, p: DockPoint) => (dock.vertical ? { along: p.y, cross: dock.mirrored ? -p.x : p.x } : { along: p.x, cross: p.y });
 
 /** Whether `dock` draws a bar and `along` falls within its length: one whose bars all draw nothing takes drops on its strip. */
 const overRows = (dock: DockBox, along: number): boolean => dock.rows.some((r) => r.bars.length > 0) && along >= dock.along[0] && along <= dock.along[1];

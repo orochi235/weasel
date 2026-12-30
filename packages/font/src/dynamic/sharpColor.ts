@@ -9,7 +9,7 @@
 
 import type { BmFontChar } from '../FontAtlas';
 import { noteRequest, onSharpPagesEmptied, requestBake, retryStarved } from './bakeQueue';
-import { BAKE_SIZE, type RasterizedColorGlyph } from './glyphRasterizer';
+import { BAKE_SIZE, PAD, type RasterizedColorGlyph } from './glyphRasterizer';
 import { PAGE_SIZE } from './dynamicPages';
 
 /** The largest level baked: `BAKE_SIZE × 2^3`, 384px. */
@@ -98,22 +98,37 @@ function requestLevel(source: Source, level: number): SharperColorGlyph | null {
 const ready = (sharp: SharperColorGlyph | null | undefined): sharp is SharperColorGlyph =>
   !!sharp && sharp.glyph.page >= 0;
 
+/** A tap can be half a major footprint from the center. Trilinear sampling reaches up to three times the
+ *  unrounded mip footprint, including the width of the coarser mip texels. Both must fit in the glyph border. */
+function safeLevel(most: number, least: number, anisotropy: number): number {
+  const major = 1 / least;
+  const spread = anisotropy > 1 ? major / 2 : 0;
+  const mip = Math.max(1 / most, major / anisotropy);
+  const scale = Math.min((PAD - 3) / spread, PAD / (spread + 3 * mip));
+  return Math.min(MAX_SHARP_LEVEL, Math.floor(Math.log2(scale)));
+}
+
 /**
  * A bake of `char`, a base color bake, sharper than it for drawing at `scale`
  * device pixels to one of its texels: the power of two at or above `scale`,
  * up to {@link MAX_SHARP_LEVEL}. Asks for that bake if it has not been, or for
  * the next level down where that one can never bake, and until it lands serves
  * the closest level that has: the lowest at or above the one wanted, else the
- * highest below it. Null when the base bake is the sharpest there is.
+ * highest below it. When the least stretch is known, the bake must also fit the sampling footprint within the
+ * atlas padding. Null when the base bake is the sharpest there is.
  */
-export function sharperColorGlyph(char: BmFontChar, scale: number): SharperColorGlyph | null {
+export function sharperColorGlyph(
+  char: BmFontChar, scale: number, leastScale = Infinity, anisotropy = 1,
+): SharperColorGlyph | null {
   const source = sources.get(char);
   if (!source || !(scale > 1)) return null;
-  const wanted = Math.min(MAX_SHARP_LEVEL, Math.ceil(Math.log2(scale)));
+  const safe = leastScale === Infinity ? MAX_SHARP_LEVEL : safeLevel(scale, leastScale, anisotropy);
+  if (safe < 1) return null;
+  const wanted = Math.min(safe, Math.ceil(Math.log2(scale)));
   let asked = wanted;
   while (asked > 0 && requestLevel(source, asked) === null) asked--;
   const levels = levelsOf(source);
-  for (let level = wanted; level <= MAX_SHARP_LEVEL; level++) if (ready(levels[level])) return levels[level]!;
+  for (let level = wanted; level <= safe; level++) if (ready(levels[level])) return levels[level]!;
   for (let level = wanted - 1; level > 0; level--) if (ready(levels[level])) return levels[level]!;
   return null;
 }

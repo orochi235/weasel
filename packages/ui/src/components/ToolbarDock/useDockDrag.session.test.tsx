@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, renderHook } from '@testing-library/react';
+import { act, fireEvent, render, renderHook } from '@testing-library/react';
 import { ToolbarDock } from './ToolbarDock';
 import { useDockDrag } from './useDockDrag';
 import type { ToolbarLayout } from './layout';
@@ -8,6 +8,7 @@ import { bar, bars, docks, handle, installDockGeometry, press, pt, release, scro
 installDockGeometry();
 
 const ghost = bar('ghost', { render: () => null });
+const Hidden = () => null;
 
 describe('a drag beside a bar drawn as nothing', () => {
   it('calls nothing for a drop back in the slot the bar was drawn in', () => {
@@ -15,6 +16,24 @@ describe('a drag beside a bar drawn as nothing', () => {
     press(handle('File'), [50, 15], [[60, 15], [65, 15]]);
     release([65, 15]);
     expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('pointer geometry', () => {
+  it('packs end bars against the far edge and leaves no slot for a hidden bar', () => {
+    const nil = bar('nil', { render: () => <Hidden /> });
+    setup({ ...start([['file', 'nil', 'view', 'shape']]), atEnd: ['shape'] }, [...bars, nil]);
+    const box = (id: string) => document.querySelector(`[data-dock-bar="${id}"]`)!.getBoundingClientRect();
+    expect(box('nil').width).toBe(0);
+    expect(box('view').left).toBe(100);
+    expect(box('shape').right).toBe(800);
+  });
+
+  it('drops into an empty side dock below an occupied top row', () => {
+    const onChange = setup(start([['file', 'view', 'shape']]));
+    press(handle('File'), [50, 15], [[10, 75]]);
+    release([10, 75]);
+    expect(onChange.mock.calls[0]![0].docks.left).toEqual([['file']]);
   });
 });
 
@@ -89,17 +108,29 @@ describe('a drag while the host changes what the bar may do', () => {
     expect(onChange.mock.calls[0]![0].docks).toEqual({ top: [['file']], left: [['shape', 'view']], bottom: [] });
   });
 
-  it('floats nothing once the bar may no longer float, showing it back in its slot', () => {
+  it('returns a toolbar to its slot when floating is revoked while the pointer is still', async () => {
     const onChange = vi.fn<(l: ToolbarLayout) => void>();
     const layout = start([['file', 'view']]);
     const floats = [bar('file', { float: true }), bars[1]!];
     const { rerender } = render(host(floats, layout, onChange));
     press(handle('File'), [50, 15], [[50, 30], [400, 300]]);
     expect(document.querySelector('[data-dock-held="file"]')).not.toBeNull();
-    rerender(host([bar('file'), bars[1]!], layout, onChange));
-    fireEvent.pointerMove(document, pt(410, 300));
+    await act(async () => rerender(host([bar('file'), bars[1]!], layout, onChange)));
     expect(document.querySelector('[data-dock-held]')).toBeNull();
     release([410, 300]);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it.each([() => null, () => <Hidden />])('cancels a lifted toolbar that stops drawing', (hidden) => {
+    const onChange = vi.fn();
+    const layout = start([['file', 'view']]);
+    const file = bar('file', { float: true });
+    const { rerender } = render(host([file, bars[1]!], layout, onChange));
+    press(handle('File'), [50, 15], [[400, 300]]);
+    expect(document.querySelector('[data-dock-held="file"]')).not.toBeNull();
+    rerender(host([{ ...file, render: hidden }, bars[1]!], layout, onChange));
+    expect(document.querySelector('[data-dock-held]')).toBeNull();
+    release([400, 300]);
     expect(onChange).not.toHaveBeenCalled();
   });
 
@@ -242,5 +273,25 @@ describe('the bars a drag passes over', () => {
     for (const [x, y] of [[100, 15], [190, 15], [260, 15], [150, 45]]) fireEvent.pointerMove(document, pt(x!, y!));
     expect(calls).toEqual(lifted);
     release([150, 45]);
+  });
+});
+
+it.each(['reorients', 'redocks', 'moves'] as const)('keeps the grab position when the host %s the dragged bar', (change) => {
+  const offered = [bar('file', { float: true }), bars[1]!];
+  const onChange = vi.fn<(l: ToolbarLayout) => void>();
+  const initial: ToolbarLayout = {
+    docks: { top: [['view']] },
+    floating: { file: { x: 300, y: 200, anchor: null, orientation: 'horizontal' } },
+  };
+  const draw = (layout: ToolbarLayout) => <ToolbarDock docks={docks} bars={offered} layout={layout} movable onLayoutChange={onChange} />;
+  const { container, rerender } = render(draw(initial));
+  container.querySelector('[data-dock-floating=""][data-dock-bar="file"]')!.getBoundingClientRect = () => new DOMRect(300, 200, 100, 30);
+  press(handle('File'), [310, 210], [[320, 210], [400, 300]]);
+  rerender(draw(change === 'redocks'
+    ? start([['view']], [['file']])
+    : { ...initial, floating: { file: { x: 200, y: 100, anchor: null, orientation: change === 'reorients' ? 'vertical' : 'horizontal' } } }));
+  release([410, 310]);
+  expect(onChange.mock.calls[0]![0].floating.file).toMatchObject({
+    x: 400, y: 300, orientation: change === 'moves' ? 'horizontal' : 'vertical',
   });
 });

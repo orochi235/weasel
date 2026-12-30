@@ -5,18 +5,15 @@ import type { PrefOrder } from '@weasel-js/prefs';
 import { Bar, type BarOrientation } from '../../Bar';
 import { barNodeChildren, type BarNode } from '../../PrefsBar';
 import { ToolbarDock } from '../ToolbarDock';
-import { rowSlots } from '../dockDrop';
+import { ownElements, rowSlots } from '../dockDrop';
+import { isDrawn } from '../dockVisibility';
 import type { DockBar, DockSpec, ToolbarLayout } from '../layout';
 
-// jsdom lays nothing out. Each dock stacks rows 30 px deep across its edge, and sets each bar 100 px long along the
-// row: top from y 0 and bottom from y 500 along x from 0, left from x 0 along y from 100. The dock's root spans
-// 800 by 600 from the origin, and so does the floating layer over it. Everything moves by `scroll`, as content does
-// when a pane round it scrolls. A lifted bar's held slot stands where its bar was.
-const GEO: Record<string, { vertical: boolean; cross: number; along: number }> = {
-  top: { vertical: false, cross: 0, along: 0 },
-  bottom: { vertical: false, cross: 500, along: 0 },
-  left: { vertical: true, cross: 0, along: 100 },
-};
+const WIDTH = 800;
+const HEIGHT = 600;
+const ROW = 30;
+const BAR = 100;
+const STRIP = 24;
 const EMPTY = { x: 0, y: 0, left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, toJSON: () => {} } as DOMRect;
 
 /** How far the drawn docks have scrolled from where the geometry above puts them. */
@@ -27,25 +24,79 @@ const rect = (left: number, top: number, right: number, bottom: number) => {
   return { x: l, y: t, left: l, top: t, right: r, bottom: b, width: r - l, height: b - t, toJSON: () => {} } as DOMRect;
 };
 
-function box(this: Element): DOMRect {
-  if (this.matches('[data-toolbar-dock], [data-dock-layer]')) return rect(0, 0, 800, 600);
-  const dock = this.closest('[data-dock]');
-  const geo = dock && GEO[dock.getAttribute('data-dock')!];
-  if (!dock || !geo || !(this.matches('[data-dock], [data-dock-row], [data-dock-bar], [data-dock-held]'))) return EMPTY;
-  const rows = dock.querySelectorAll(':scope > [data-dock-row]').length;
-  const row = this.closest('[data-dock-row]');
-  const i = row ? Number(row.getAttribute('data-dock-row')) : 0;
-  let [c0, c1] = row ? [geo.cross + 30 * i, geo.cross + 30 * (i + 1)] : [geo.cross, geo.cross + 30 * rows];
-  let [a0, a1] = [geo.along, geo.along + 600];
-  if (this.matches('[data-dock-bar], [data-dock-held]')) {
-    const j = rowSlots(row!).indexOf(this as HTMLElement);
-    [a0, a1] = [geo.along + 100 * j, geo.along + 100 * (j + 1)];
+const visibleSlots = (row: HTMLElement) => rowSlots(row).filter(isDrawn);
+const visibleRows = (edge: Element) =>
+  Array.from(edge.querySelectorAll<HTMLElement>(':scope > [data-dock] > [data-dock-row]')).filter((row) => visibleSlots(row).length > 0);
+const px = (el: HTMLElement, name: string) => parseFloat(el.style.getPropertyValue(name)) || 0;
+
+export function dockGeometry(root: HTMLElement): Map<Element, DOMRect> {
+  const boxes = new Map<Element, DOMRect>([[root, rect(0, 0, WIDTH, HEIGHT)]]);
+  const edges = ownElements(root, '[data-dock-edge]:not([data-dock-empty])');
+  const rows = (edge: string) => {
+    const el = edges.find((item) => item.getAttribute('data-dock-edge') === edge);
+    return el ? visibleRows(el) : [];
+  };
+  const top = rows('top').length * ROW;
+  const bottom = rows('bottom').length * ROW;
+  const left = rows('left').length * ROW;
+  const right = rows('right').length * ROW;
+
+  const placeRows = (edge: string, vertical: boolean, cross: number, from: number, to: number) => {
+    const place = (el: Element, a: number, b: number, c: number, d: number) =>
+      boxes.set(el, vertical ? rect(c, a, d, b) : rect(a, c, b, d));
+    const list = rows(edge);
+    const edgeEl = edges.find((el) => el.getAttribute('data-dock-edge') === edge);
+    if (!edgeEl) return;
+    place(edgeEl, from, to, cross, cross + ROW * list.length);
+    for (const dock of edgeEl.children) {
+      const drawn = list.filter((row) => row.parentElement === dock);
+      if (!drawn.length) continue;
+      const first = list.indexOf(drawn[0]!);
+      place(dock, from, to, cross + ROW * first, cross + ROW * (first + drawn.length));
+    }
+    list.forEach((row, i) => {
+      const c = cross + i * ROW;
+      place(row, from, to, c, c + ROW);
+      const slots = visibleSlots(row);
+      const ends = slots.filter((slot) => slot.hasAttribute('data-dock-end'));
+      const starts = slots.filter((slot) => !slot.hasAttribute('data-dock-end'));
+      starts.forEach((slot, j) => place(slot, from + j * BAR, from + (j + 1) * BAR, c, c + ROW));
+      ends.forEach((slot, j) => place(slot, to - (ends.length - j) * BAR, to - (ends.length - j - 1) * BAR, c, c + ROW));
+    });
+  };
+  placeRows('top', false, 0, 0, WIDTH);
+  placeRows('bottom', false, HEIGHT - bottom, 0, WIDTH);
+  placeRows('left', true, 0, top, HEIGHT - bottom);
+  placeRows('right', true, WIDTH - right, top, HEIGHT - bottom);
+
+  const strips = ownElements(root, '[data-dock-empty]');
+  const on = (edge: string) => strips.filter((el) => el.getAttribute('data-dock-edge') === edge);
+  const sides = on('left').length + on('right').length;
+  const ends = on('top').length + on('bottom').length;
+  const w = Math.max(0, Math.min(STRIP, (WIDTH - left - right) / Math.max(1, sides)));
+  const h = Math.max(0, Math.min(STRIP, (HEIGHT - top - bottom) / Math.max(1, ends + Number(sides > 0))));
+  const y0 = top + on('top').length * h;
+  const y1 = HEIGHT - bottom - on('bottom').length * h;
+  on('top').forEach((el, i) => boxes.set(el, rect(left, top + i * h, WIDTH - right, top + (i + 1) * h)));
+  on('bottom').forEach((el, i) => boxes.set(el, rect(left, HEIGHT - bottom - (i + 1) * h, WIDTH - right, HEIGHT - bottom - i * h)));
+  on('left').forEach((el, i) => boxes.set(el, rect(left + i * w, y0, left + (i + 1) * w, y1)));
+  on('right').forEach((el, i) => boxes.set(el, rect(WIDTH - right - (i + 1) * w, y0, WIDTH - right - i * w, y1)));
+  for (const layer of ownElements(root, '[data-dock-layer]')) boxes.set(layer, rect(0, 0, WIDTH, HEIGHT));
+  for (const el of ownElements(root, '[data-dock-floating]')) {
+    const x = px(el, '--dock-float-x');
+    const y = px(el, '--dock-float-y');
+    boxes.set(el, rect(x, y, x + BAR, y + ROW));
   }
-  if (geo.vertical) [a0, a1, c0, c1] = [c0, c1, a0, a1];
-  return rect(a0, c0, a1, c1);
+  return boxes;
 }
 
-/** Lays out the docks a test draws as described above, for the file calling it, and cleans up after each test. */
+function box(this: Element): DOMRect {
+  if (!this.matches('[data-toolbar-dock], [data-dock-layer], [data-dock-edge], [data-dock], [data-dock-row], [data-dock-bar], [data-dock-held]')) return EMPTY;
+  const root = this.closest<HTMLElement>('[data-toolbar-dock]');
+  return (root && dockGeometry(root).get(this)) ?? EMPTY;
+}
+
+/** Lays out the dock markers with fixed fixture sizes, for the file calling it, and cleans up after each test. */
 export function installDockGeometry(): void {
   const realRect = Element.prototype.getBoundingClientRect;
   beforeAll(() => {

@@ -22,7 +22,7 @@ function makeAdapter(initial: { selection?: string[]; offsetOverride?: { dx: num
     ...rootsTree<Obj>(),
     commitInsert: () => null,
     commitPaste(clipboard, offset, ctx) {
-      pasteCtxLog.push(ctx);
+      pasteCtxLog.push(ctx?.dropPoint ? { dropPoint: ctx.dropPoint } : undefined);
       const out: Obj[] = [];
       for (const raw of clipboard.items) {
         const src = raw as Obj;
@@ -147,7 +147,7 @@ describe('useClipboardOps', () => {
     expect(result.current.isEmpty()).toBe(false);
   });
 
-  it('onPasteOmitted is told what a paste left out, and not called when it left nothing', () => {
+  it('onPasteOmitted is told what a paste left out, and skips a paste that omitted nothing', () => {
     const helpers = makeAdapter();
     helpers.seed({ id: 'a', x: 0, y: 0 });
     const commitPaste = helpers.adapter.commitPaste!;
@@ -162,16 +162,36 @@ describe('useClipboardOps', () => {
       useClipboardOps(helpers.adapter, {
         getSelection: () => [asNodeId('a')],
         onPaste: (_ids, omitted) => pasted.push(omitted),
-        onPasteOmitted: (omitted) => seen.push(omitted),
+        onPasteOmitted: (omitted) => {
+          expect(helpers.getSelection()).toEqual(['n0']);
+          helpers.adapter.setSelection(['a']);
+          seen.push(omitted);
+        },
       }),
     );
     act(() => { result.current.copy(); });
     act(() => { result.current.paste(); });
+    expect(helpers.getSelection()).toEqual(['a']);
     omit = false;
     act(() => { result.current.paste(); });
     expect(seen).toEqual([[{ id: 'edge', reason: 'dependency-not-copied', missing: ['b'] }]]);
     // `onPaste` hears of both, the clean one with nothing left out.
     expect(pasted).toEqual([[{ id: 'edge', reason: 'dependency-not-copied', missing: ['b'] }], []]);
+  });
+
+  it('reports a paste that made nothing even when the adapter supplied no omissions', () => {
+    const helpers = makeAdapter();
+    helpers.seed({ id: 'a', x: 0, y: 0 });
+    helpers.adapter.commitPaste = () => [];
+    const onPaste = vi.fn();
+    const onPasteOmitted = vi.fn();
+    const { result } = renderHook(() => useClipboardOps(helpers.adapter, {
+      getSelection: () => [asNodeId('a')], onPaste, onPasteOmitted,
+    }));
+    act(() => { result.current.copy(); result.current.paste(); });
+    expect(onPasteOmitted).toHaveBeenCalledWith([]);
+    expect(onPaste).not.toHaveBeenCalled();
+    expect(helpers.batches).toEqual([]);
   });
 
   it('onPaste callback receives the new ids', () => {

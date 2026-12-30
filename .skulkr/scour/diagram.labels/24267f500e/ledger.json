@@ -17,6 +17,7 @@
   "packages/diagram/src/label.ts",
   "packages/diagram/src/labelCommands.ts",
   "packages/diagram/src/labelDragLayer.ts",
+  "packages/diagram/src/labelPlace.ts",
   "packages/diagram/src/labelTrait.ts"
  ],
  "occasions": [
@@ -98,6 +99,66 @@
    "at": "2026-12-24T05:22:11.922Z",
    "matcher": "claude-opus-5-6",
    "findings": 12
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.8212203,
+   "minutes": 5.6776,
+   "at": "2026-12-28T01:45:26.729Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 15
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.694513,
+   "minutes": 5.097383333333333,
+   "at": "2026-12-28T01:55:16.819Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.6961360999999999,
+   "minutes": 3.702933333333333,
+   "at": "2026-12-28T01:59:24.353Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 16
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5588574,
+   "minutes": 3.2595833333333335,
+   "at": "2026-12-28T02:03:09.803Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5955351,
+   "minutes": 3.732333333333333,
+   "at": "2026-12-28T02:08:05.799Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -600,6 +661,610 @@
      ]
     }
    }
+  },
+  {
+   "id": "D21",
+   "claim": "Closing one diagram can take away another diagram's held-over picture",
+   "where": "packages/diagram/src/imageRelease.ts:68 (releaseHeldImage)",
+   "severity": "medium",
+   "scenario": "Two DiagramViews show the same URL A. One switches to a slow URL B and holds A as its previous image. Unmounting the other view calls the renderer's global releaseImage(A), which closes A everywhere. The still-mounted view loses its fallback or must decode it again while B loads, even though imagesNeeded still includes A there.",
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts"
+   ],
+   "size": "design",
+   "cause": "per-view release of a shared cache entry",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A carried item can propose a container that the view's drop rules refuse",
+   "where": "packages/diagram/src/itemDropTarget.ts:75 (itemDropTargetAt)",
+   "severity": "medium",
+   "scenario": "Give DiagramView a canReparent callback that refuses a full container, plus onDropItem. Carry an item over that container. The view installs its callback in the canDropInto dep, but the item action's target calculation invokes diagramDropParentAt without that dep. The preview and report name the full container where an insert governed by the view's rules would skip it.",
+   "fix": [
+    "packages/diagram/src/itemDrop.ts",
+    "packages/diagram/src/itemDropTarget.ts"
+   ],
+   "size": "function",
+   "cause": "omitted drop-rule dependency",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Palette drops can miss a transformed target",
+   "where": "packages/diagram/src/itemDropTarget.ts:74 (itemDropTargetAt)",
+   "severity": "medium",
+   "scenario": "Drag a palette item over the visible end of a sheared rectangular shape in a diagram scene. The default target goes through bodyAt, which reverses rotation alone and tests the unsheared rectangle. The target can be null or an underlying shape where the drawn shape covers the pointer.",
+   "fix": [
+    "packages/diagram/src/connectTargets.ts"
+   ],
+   "size": "function",
+   "cause": "hit test omits affine transform",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A per-edge midpoint placement loses the diagram's label offset",
+   "where": "packages/diagram/src/fromData.ts:68 (labelRoomOf)",
+   "severity": "medium",
+   "scenario": "Under layered layout set the diagram's labelPlacement to { at: 'mid', offset: 24 } and an edge's labelPlacement to { at: 'mid' }. DataEdge documents the diagram's offset as the fallback on this path. The room request has no offset, and dataEdges.placementOf makes the same whole-object choice, so the label is centered on the wire instead of clearing it by 24 units.",
+   "fix": [
+    "packages/diagram/src/dataEdges.ts"
+   ],
+   "size": "function",
+   "cause": "whole-object fallback for a field-level override",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Rebuilding a routed data diagram drops the wire positions used to seed layout",
+   "where": "packages/diagram/src/fromData.ts:76 (graphEdgeOf)",
+   "severity": "medium",
+   "scenario": "Persist a layout-produced route from DiagramView's onMove as DataEdge.routed and run layered layout on that data again. The data graph leaves GraphEdge.waypoints unset, so the existing rank crossings cannot seed the order in layered/expand.ts. Run layout on the same loaded specs instead and buildGraph supplies the route, allowing the layout to start from the crossings already chosen.",
+   "size": "function",
+   "cause": "existing waypoints omitted from data graph",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A grouped label projects its world anchor against a parent-local route",
+   "where": "packages/diagram/src/label.ts:43 (labelDerivePose)",
+   "severity": "medium",
+   "scenario": "Use the grouped edge label setup in moveLabelAction.test.ts with a translated group and give the label a documented world near point along a horizontal route. Core rebases the dependency path into the group's frame. With the group shifted 50 units right, the unchanged world near.x is compared to the route coordinates shifted 50 units left, putting the label 50 units too far right along the wire or clamping it to the end.",
+   "fix": [
+    "packages/diagram/src/labelPlace.ts",
+    "packages/diagram/src/routeWrites.ts",
+    "packages/diagram/src/labelTrait.ts"
+   ],
+   "size": "design",
+   "cause": "mixed coordinate frames for the anchor and route",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Label hit targets stay at the document position when a parent scrolls",
+   "where": "packages/diagram/src/labelDragLayer.ts:104 (shownLabels)",
+   "severity": "medium",
+   "scenario": "Put a connected pair of nodes, their edge and its label in a scrollable group and scroll its content while the label remains visible. The canvas composes the shown pose with the scroll offset, while shownLabels uses labelPlaceOf's document pose and document world frame. Pressing the moved label can miss, and pressing where the document box was can grab it. The same box lookup is used for double-click editing.",
+   "fix": [
+    "packages/diagram/src/labelPlace.ts",
+    "packages/diagram/src/moveLabelAction.ts",
+    "packages/diagram/src/labelDragLayer.ts"
+   ],
+   "size": "design",
+   "cause": "document geometry used for pointer hits",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Reset label can restore the diagram-wide placement instead of the one the edge had",
+   "where": "packages/diagram/src/labelCommands.ts:23 (draggedLabels)",
+   "severity": "medium",
+   "scenario": "Set a diagram-wide labelPlacement with offset 24 and give one edge an explicit { at: 'mid', offset: 9 }. Drag that label and reset it through a controlled DiagramView. Reset emits null because the original value equals LABEL_PLACEMENT. A host following onMoveLabel's storage instructions deletes the explicit override and rebuilds with offset 24, although the label was originally at 9.",
+   "fix": [
+    "packages/diagram/src/labelTrait.ts",
+    "packages/diagram/src/fromData.ts",
+    "packages/diagram/src/diagramViewProps.ts"
+   ],
+   "size": "design",
+   "cause": "explicit placement and inherited default conflated",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "History followers miss undo and redo in an open scene journal",
+   "where": "packages/diagram/src/historySteps.ts:7 (afterHistoryStep)",
+   "severity": "medium",
+   "scenario": "Install label placement or avoid routing, open a journal with scene.history.beginJournal, make an edit and call scene.undo or scene.redo. The scene routes the step to the journal's separate inner history and notifies scene subscribers, but scene.history.observe listens to the main engine only. The helper never calls settled, leaving the pass's remembered geometry or route state at the pre-step scene.",
+   "fix": [
+    "packages/core/src/core/scene/historyFacade.ts",
+    "packages/diagram/src/labels/install.ts",
+    "packages/diagram/src/avoid/install.ts",
+    "packages/core/src/core/scene/sceneJournals.ts"
+   ],
+   "size": "design",
+   "cause": "observing only the parent history",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The drop outline for a turned container follows its bounding box",
+   "where": "packages/diagram/src/itemDropTarget.ts:95 (outlineOf)",
+   "severity": "medium",
+   "scenario": "Place a rotated rectangular container in the scene and carry an item over its body. The target can be correct, but outlineOf specifically skips the shape silhouette for containers and draws the axis-aligned worldRectOf box, so the preview traces empty space around the rotated container instead of its borders.",
+   "size": "function",
+   "cause": "axis-aligned fallback used for transformed regions",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A split connector draws its destination label on the source page",
+   "where": "packages/diagram/src/label.ts:43 (labelDerivePose)",
+   "severity": "medium",
+   "scenario": "Build a data edge between two pages with endLabels.to set. The derived path contains the source stub followed by the destination stub. labelDerivePose forwards the whole path to labelCenter, which always uses subpath zero, so the destination label sits at the tip of the source stub instead of beside the destination node.",
+   "fix": [
+    "packages/diagram/src/labels/station.ts",
+    "packages/diagram/src/labelPlace.ts",
+    "packages/diagram/src/labels/install.ts"
+   ],
+   "size": "design",
+   "cause": "first-stub rule applied to destination labels",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Dragging an end label in DiagramView edits the middle label",
+   "where": "packages/diagram/src/labelDragLayer.ts:168 (draggableAt)",
+   "severity": "medium",
+   "scenario": "Render an edge with a middle label and an end label in DiagramView, enable onMoveLabel and store its report as documented. The hit layer offers the end label and the gesture previews moving it. DiagramView drops the label id when it reports the commit, so the host updates the middle label's labelPlacement and the end label snaps back. DataEdge currently has no field to store either end's placement.",
+   "fix": [
+    "packages/diagram/src/diagramEditing.ts",
+    "packages/diagram/src/diagramViewProps.ts",
+    "packages/diagram/src/dataTypes.ts",
+    "packages/diagram/src/dataEdges.ts"
+   ],
+   "size": "design",
+   "cause": "end labels are draggable through a middle-label-only data contract",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A lane header reports its pool as the item drop target",
+   "where": "packages/diagram/src/itemDropTarget.ts:78 (itemDropTargetAt)",
+   "severity": "medium",
+   "scenario": "Carry an item over the header of a lane in a pool. A lane is excluded from bodyAt, and diagramDropParentAt excludes the lane header from the admissible body. The fallback to container therefore cannot recover the lane there, and bodyAt can report the pool instead. The target is supposed to include the header of the region under the pointer, even when the item cannot become its member.",
+   "size": "function",
+   "cause": "geometric target inferred from the admissible parent",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Live layout reserves the unturned dimensions of a rotated edge label",
+   "where": "packages/diagram/src/graph.ts:212 (buildGraph)",
+   "severity": "medium",
+   "scenario": "Give a wide, short midpoint label a quarter-turn and run layered layout on its scene. sceneParticipants supplies the world pose with the turn, but frame.box reads the pre-rotation box. The layout reserves the short dimension where the tall rotated label needs clearance, which can put nearby nodes or wires through the label.",
+   "size": "function",
+   "cause": "room measured before the pose transform",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     12
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/label.ts"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "A turned label can overlap its wire despite a positive clearance",
+   "where": "packages/diagram/src/label.ts:42 (labelDerivePose)",
+   "severity": "low",
+   "scenario": "Put a 100-by-12 label with a 90-degree pose rotation and offset 9 on a horizontal edge. The derivation adds half of 12 to the offset, moving the center 15 units away. The drawn label reaches 50 units from its center toward the edge and crosses it. The placement contract measures the offset from the label's near side.",
+   "fix": [
+    "packages/diagram/src/labels/station.ts",
+    "packages/diagram/src/labelPlace.ts",
+    "packages/diagram/src/moveLabelAction.ts"
+   ],
+   "size": "design",
+   "cause": "normal extent computed for an unturned label",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Layout reserves label space beside the undrawn span of a split connector",
+   "where": "packages/diagram/src/graph.ts:365 (layoutRoomsLabelOf)",
+   "severity": "medium",
+   "scenario": "Lay out a paged scene with a labeled connector between pinned nodes on two pages and an ordinary node near the middle rank. buildGraph gives a split connector's middle label rank space and lets the layout plan a label point on the intervening route. The edge still draws two short stubs and the label is stationed on the first one, leaving the rank space empty. The data build has the same issue because it requests label room before it determines page splits.",
+   "fix": [
+    "packages/diagram/src/fromData.ts",
+    "packages/diagram/src/dataEdges.ts",
+    "packages/diagram/src/routeWrites.ts"
+   ],
+   "size": "design",
+   "cause": "label room eligibility assumes the layout route will be drawn",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A reused explicit edge ID silently drops a distinct route",
+   "where": "packages/diagram/src/fromData.ts:197 (mainSpecs)",
+   "severity": "medium",
+   "scenario": "Two edges with ID `link` connect the same nodes and carry the same text, but one has a waypoint above the nodes and the other has one below. The duplicate check discards the second because its generated identity ignores waypoints. The routes draw differently, so the repeated scene ID should be rejected as a conflict.",
+   "size": "function",
+   "cause": "Generated identity used as drawing equivalence",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A layout plan erases persisted route hints even when it supplies no route",
+   "where": "packages/diagram/src/fromData.ts:226 (mainSpecs)",
+   "severity": "medium",
+   "scenario": "Load a data edge with `routed` bends and `routedPorts` using a custom plan that moves nodes but leaves this edge out of its route and port maps. `authoredOver` still returns an entry for the edge, so `edgeSpecs` skips the fallback to both persisted hints and the connector changes shape. A plan with no answer for the edge should preserve its existing route hints.",
+   "fix": [
+    "packages/diagram/src/dataEdges.ts",
+    "packages/diagram/src/route.ts"
+   ],
+   "size": "function",
+   "cause": "Empty plan entry masks persisted route hints",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Inserting a row can show a different slot's old image",
+   "where": "packages/diagram/src/fromData.ts:123 (nodeSpecs)",
+   "severity": "low",
+   "scenario": "Render two consecutive image slots without explicit row IDs and wait for both images to load. Insert a text row above them. The first image slot inherits the second slot's old generated scene ID, and the image transition hook pairs it with the second slot's picture. If the first source needs to load again while the stand-in is still decoded, the wrong picture is painted.",
+   "fix": [
+    "packages/diagram/src/imageRelease.ts"
+   ],
+   "size": "design",
+   "cause": "Rendered child index used as image transition identity",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Data diagrams drop explicitly named empty-string ports",
+   "where": "packages/diagram/src/fromData.ts:81 (graphEdgeOf)",
+   "severity": "low",
+   "scenario": "Give a node a port with id `''` and an edge `fromPort: ''`. The edge ID explicitly distinguishes this from an unnamed endpoint, but the initial layout gets an unnamed endpoint. The data drawing path drops the same port in `endOf`, so the edge can leave from a different side.",
+   "fix": [
+    "packages/diagram/src/dataEdges.ts"
+   ],
+   "size": "function",
+   "cause": "truthiness checks on port ids",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A label drag keeps editing against the old edge after the label is reattached",
+   "where": "packages/diagram/src/labelPlace.ts:55 (labelPlaceOf)",
+   "severity": "medium",
+   "scenario": "Start dragging a label on edge A. Before releasing it, update its dependsOn to edge B and leave A in the scene. The move action asks for the current label pose on B but labelPlaceOf returns A's path because it only checks that A still exists. The final fraction and offset are computed against A and written to a label now drawn on B.",
+   "size": "line",
+   "cause": "captured edge id is never checked against current dependencies",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Reorderable item drops use the world axis instead of the container's axis",
+   "where": "packages/diagram/src/itemDropTarget.ts:53 (placeAmong)",
+   "severity": "medium",
+   "scenario": "Put two members of an x-ordered container side by side and rotate the container 180 degrees. The member that comes first in the container now has the greater world x, so a drop before it in the container's frame reports the last insertion index. The insertion bar also stays aligned to the world axes.",
+   "size": "function",
+   "cause": "world AABBs sorted and queried as local insertion slots",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Locked shapes disappear from item drop reports",
+   "where": "packages/diagram/src/itemDropTarget.ts:74 (itemDropTargetAt)",
+   "severity": "medium",
+   "scenario": "Drag a palette item over a locked shape on the top level. The body picker skips locked nodes through its port eligibility rule, so both `target` and `container` are null. A host using `canDrop` to reject dropping on locked shapes receives the same target as a drop on empty canvas.",
+   "fix": [
+    "packages/diagram/src/connectTargets.ts"
+   ],
+   "size": "function",
+   "cause": "drop target reporting uses connection eligibility",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Carried-item preview retains a target or verdict after the scene changes",
+   "where": "packages/diagram/src/itemDrop.ts:128 (createItemDropAction)",
+   "severity": "medium",
+   "scenario": "Pause over an accepting container while carrying an item, then lock the container through the host. The overlay still uses the last pointer move's accepted target and insertion bar. On release, the action recomputes the target and reports a different landing even though the pointer stayed still.",
+   "size": "function",
+   "cause": "overlay reads a pointer-event snapshot of scene eligibility",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -623,13 +1288,20 @@
  },
  "lines": 2419,
  "firstArea": "diagram.part2_2",
- "reviewAt": "1d208d3fadd1f7cc19c4e7e89377b6f7b4236ecf",
+ "reviewAt": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
  "fixMoves": [
   {
    "run": 613,
    "after": 2,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "74417117f7043483fc5f8f701bbf407e8e5d6faf",
+   "changed": true
+  },
+  {
+   "run": 1701,
+   "after": 7,
+   "from": "1d208d3fadd1f7cc19c4e7e89377b6f7b4236ecf",
+   "to": "fb64275f1f12a2a0d3e58d2ce09c00319dee6d92",
    "changed": true
   }
  ],
@@ -641,6 +1313,51 @@
    "kept": 0.897,
    "gained": 1,
    "lost": 2
+  },
+  {
+   "after": 7,
+   "from": "fb64275f1f12a2a0d3e58d2ce09c00319dee6d92",
+   "to": "4249e531979e0698ae82e7f57b41e4edbb43db68",
+   "kept": 0.966,
+   "gained": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D21",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "4249e531979e0698ae82e7f57b41e4edbb43db68",
+   "to": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
+   "changed": true
+  },
+  {
+   "id": "D26",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
+   "to": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
+   "changed": false
+  },
+  {
+   "id": "D27",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
+   "to": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
+   "changed": false
+  },
+  {
+   "id": "D30",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
+   "to": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
+   "changed": false
   }
  ]
 }

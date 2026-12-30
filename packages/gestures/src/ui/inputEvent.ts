@@ -115,6 +115,8 @@ export type PointerButton = 'primary' | 'middle' | 'secondary';
 /** A pointer press — the start of any drag, and the richest event shape. */
 export interface PointerDownEvent extends EventModifiers, PointerSampleStylus, PointerIdentity {
   kind: 'pointerdown';
+  /** Identifies the recognizer press this input came from. */
+  pressId?: number;
   /** Absent is `'primary'`. Any other press is only ever a drag, or for the
    *  secondary button its context menu: it makes no `'press'` stage, click,
    *  double click or long-press. Not `button`, which is
@@ -185,6 +187,8 @@ export interface PointerCancelEvent extends EventModifiers, PointerIdentity {
 /** A click (down+up on the same target). */
 export interface ClickEvent extends EventModifiers {
   kind: 'click';
+  /** Identifies the recognizer press this input came from. */
+  pressId?: number;
   target?: unknown;
   /**
    * World-space coordinates of the click, derived via the `clientToWorld`
@@ -224,6 +228,8 @@ export interface ClickEvent extends EventModifiers {
 /** A double click. `x`/`y` carry the same meaning as on {@link ClickEvent}. */
 export interface DoubleClickEvent extends EventModifiers {
   kind: 'doubleclick';
+  /** Identifies the recognizer press this input came from. */
+  pressId?: number;
   target?: unknown;
   x?: number;
   y?: number;

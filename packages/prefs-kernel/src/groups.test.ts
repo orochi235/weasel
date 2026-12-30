@@ -1,4 +1,5 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
+import { pref } from './build';
 import { prefDrawsAsBox, prefGroupIsPage, type PrefGroup, type PrefSection } from './groups';
 import { isPrefLeaf, isPrefSection, prefLeaves, prefSectionLeaves } from './helpers';
 import type { PrefObject } from './schema';
@@ -68,4 +69,19 @@ describe('as: menu', () => {
     expect([prefDrawsAsBox('section'), prefDrawsAsBox('bar'), prefDrawsAsBox(undefined)]).toEqual([false, false, false]);
     expect(prefGroupIsPage(group)).toBe(false);
   });
+});
+
+it('keeps the builder’s node shape when wider options reach it', () => {
+  const section = pref.section('Section', { fill });
+  const group = pref.group('Group', { x });
+  // @ts-expect-error a section cannot supply group options
+  const fromSection = pref.group('Group', { x }, section);
+  // @ts-expect-error a group cannot supply section options
+  const fromGroup = pref.section('Section', { fill }, group);
+  expect(fromSection).toEqual(group);
+  expect(fromGroup).toEqual(section);
+  // @ts-expect-error a leaf cannot supply group options
+  expect(pref.group('Group', { x }, x)).not.toHaveProperty('kind');
+  // @ts-expect-error a leaf cannot supply section options
+  expect(pref.section('Section', { fill }, x)).not.toHaveProperty('kind');
 });

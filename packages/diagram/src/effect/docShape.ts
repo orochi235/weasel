@@ -102,6 +102,8 @@ const LABEL_FIELDS: Readonly<Record<string, Check>> = {
   at: labelAt,
   offset: optional(finite),
   inset: optional(finite),
+  run: optional((v, path) => { if (v !== 'last') fail(path, 'is not last'); }),
+  inherited: optional((v, path) => { if (v !== true) fail(path, 'is not true'); }),
   placed: optional(fields({ at: finite, offset: finite })),
   dodge: optional((v, path) => { if (v !== false) fail(path, 'is not false'); }),
 };

@@ -7,21 +7,24 @@ import { useEffect } from 'react';
 import { act } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { SceneCanvas } from '@weasel-js/core';
+import { useSelection } from '../../selection/useSelection';
 import * as corePresets from '@weasel-js/core/presets';
 import type { FeaturePreset, CanvasHelpers, Scene, NodeId, ToolsApi } from '@weasel-js/core';
 import { createScene } from '@weasel-js/core/engine';
-import { polygonFromPoints } from '@weasel-js/geom';
-import { useActionsRegistry, useDepRegistry } from '@weasel-js/routing/react';
-import type { Action, SelectionApi } from '@weasel-js/routing';
+import { polygonFromPoints, rectPath, type RectPath } from '@weasel-js/geom';
+import { lastOperationOf, useActionsRegistry, useDepRegistry, type DepRegistry } from '@weasel-js/routing/react';
+import type { Action, LastOperationStore, SelectionApi } from '@weasel-js/routing';
 import { KIT_STANDARD_ACTION_IDS } from '@weasel-js/editing';
 import { drawPreset, pickPreset, transformPreset } from '../../presets/composites';
 import { editPreset } from '../../presets/edit';
 import { insertPreset } from '../../presets/insert';
+import { booleansPreset } from '../../presets/booleans';
+import { applyBooleanOp } from '../../booleans/booleans';
 import { selectPreset } from '../../presets/select';
-import { shapeToolsOfferedPreset } from '../../presets/tools';
+import { selectToolsOfferedPreset, shapeToolsOfferedPreset } from '../../presets/tools';
 import { movePreset, outlinePreset, resizePreset, rotatePreset } from '../../presets/transform';
 
-type D = { kind: 'rect' };
+type D = { kind: 'rect'; path?: RectPath };
 type L = 'main';
 type P = { x: number; y: number; width: number; height: number; rotation: number };
 
@@ -36,12 +39,12 @@ beforeAll(() => {
   proto.releasePointerCapture = vi.fn();
 });
 
-function makeScene(): { scene: Scene<D, L, P>; id: NodeId } {
+function makeScene(data: D = { kind: 'rect' }): { scene: Scene<D, L, P>; id: NodeId } {
   const s = createScene<D, L, P>({ systemLayers: [{ id: 'main' }] });
   let id!: NodeId;
   s.batch('seed', () => {
     id = s.add({
-      kind: 'mark', data: { kind: 'rect' }, layer: 'main' as L,
+      kind: 'mark', data, layer: 'main' as L,
       pose: { x: 0, y: 0, width: 50, height: 50, rotation: 0 } as P,
     });
   });
@@ -70,13 +73,14 @@ function key(k: string): void {
   act(() => { window.dispatchEvent(new KeyboardEvent('keyup', { key: k, bubbles: true })); });
 }
 
-interface Seen { actionIds: string[]; selection: SelectionApi | null }
+interface Seen { actionIds: string[]; selection: SelectionApi | null; lastOperation?: LastOperationStore | null }
 
 function Probe({ into }: { into: Seen }) {
   const reg = useActionsRegistry();
   const deps = useDepRegistry();
   useEffect(() => {
     into.actionIds = reg ? reg.list().map((a) => a.id) : [];
+    into.lastOperation = lastOperationOf(reg);
     into.selection = (deps.get('selection') as SelectionApi | undefined) ?? null;
   });
   return null;
@@ -427,4 +431,68 @@ describe('<SceneCanvas pathEdit>', () => {
     expect(host.setEditingId).toHaveBeenLastCalledWith(null);
     expect(editAnchors().editingId).toBe('');
   });
+});
+
+it('reads the replacement canvas inputs after a single commit', () => {
+  const a = makeScene();
+  const data = { kind: 'rect' as const, path: rectPath(0, 0, 50, 50) };
+  const b = makeScene(data);
+  const peer = b.scene.add({
+    kind: 'mark', layer: 'main', data, pose: { x: 35, y: 0, width: 50, height: 50, rotation: 0 },
+  });
+  const oldFactory = vi.fn(() => ({ data: { kind: 'rect' as const } }));
+  const newFactory = vi.fn(() => ({ data: { kind: 'rect' as const } }));
+  const features = [insertPreset, selectToolsOfferedPreset, booleansPreset];
+  let registry!: DepRegistry;
+  let currentSelection!: SelectionApi;
+  function Capture() {
+    registry = useDepRegistry();
+    return null;
+  }
+  function Canvas({ changed }: { changed: boolean }) {
+    const oldSelection = useSelection({ initial: [a.id] });
+    const newSelection = useSelection({ initial: [] });
+    currentSelection = changed ? newSelection : oldSelection;
+    return (
+      <SceneCanvas scene={changed ? b.scene : a.scene} width={200} height={200}
+        features={features} selection={currentSelection}
+        insertNodeFactories={{ rect: changed ? newFactory : oldFactory }}>
+        <Capture />
+      </SceneCanvas>
+    );
+  }
+  const { rerender } = render(<Canvas changed={false} />);
+  rerender(<Canvas changed />);
+  const area = registry.get('areaSelect')!;
+  const lasso = registry.get('lassoSelect')!;
+  const booleans = registry.get('booleansAdapter')!;
+  expect(area.getSelection()).toEqual([]);
+  expect(lasso.getSelection()).toEqual([]);
+  const box = { x: -1, y: -1, width: 100, height: 70 };
+  expect(area.hitTestArea(box)).toContain(peer);
+  expect(lasso.hitTestArea(box)).toContain(peer);
+  act(() => { lasso.setSelection([b.id, peer]); });
+  expect(currentSelection.get()).toEqual([b.id, peer]);
+  expect(booleans.getNode(b.id)).toBe(b.scene.get(b.id));
+  act(() => { expect(applyBooleanOp(booleans, 'union').kind).toBe('applied'); });
+  act(() => { registry.get('insert')!.commit({ x: 60, y: 60, width: 10, height: 10 }, { kind: 'rect' }); });
+  expect(oldFactory).not.toHaveBeenCalled();
+  expect(newFactory).toHaveBeenCalledOnce();
+  expect(a.scene.nodes.size).toBe(1);
+  expect(b.scene.nodes.size).toBe(2);
+});
+
+it('keeps the selection cleared when the last polygon is adjusted', () => {
+  const t = mount({ features: [drawPreset], defaultTools: ['polygon'] });
+  act(() => {
+    t.seen.selection!.set([t.id]);
+    t.tools().setActive('polygon');
+  });
+  drag(t.canvas, [80, 80], [140, 140]);
+  expect(t.seen.selection!.get()).toEqual([]);
+  expect(t.seen.lastOperation?.get()?.id).toBe('insert');
+  act(() => { expect(t.seen.lastOperation!.adjust({ sides: 8 })).toBe(true); });
+  expect(t.seen.selection!.get()).toEqual([]);
+  act(() => { t.scene.undo(); });
+  expect(t.seen.selection!.get()).toEqual([t.id]);
 });

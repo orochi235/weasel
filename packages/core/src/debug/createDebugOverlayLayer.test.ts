@@ -77,6 +77,27 @@ describe('createDebugOverlayLayer', () => {
       return panels(buildDebugOverlayCommands(sink.snapshot(), all, view, dims, [0, 16]));
     };
 
+    it.each([[240, 200], [240, 300], [480, 200], [800, 400]])('fits crowded panels in %i by %i', (width, height) => {
+      const sink = createDebugSink(all);
+      const layers = Array.from({ length: 20 }, (_, index) => ({
+        id: id + index, drawCalls: 1, ms: 1,
+      }));
+      layers.forEach((layer, index) => sink.recordLayer(layer.id, layer.id, 'world', index));
+      const from = { ...VIEW, scale: { x: 1, y: 2 } };
+      const to = { ...VIEW, scale: { x: 2, y: 4 } };
+      sink.recordViewport('zoom', from, to);
+      sink.recordFrame({ paintMs: 20, drawCalls: 20, layers });
+      const result = panels(buildDebugOverlayCommands(sink.snapshot(), all, to, { width, height }, [0, 16]));
+      const readout = result.at(-1)!;
+      expect(readout.rows.join(' ')).toMatch(/x .*1\.000 → 2\.000.*y .*2\.000 → 4\.000/);
+      expect(result.some(({ rows }) => rows.some((row) => row.includes(' more')))).toBe(true);
+      for (const [index, panel] of result.entries()) {
+        expect(panel.box.y).toBeGreaterThanOrEqual(8);
+        expect(panel.box.y + panel.box.height).toBeLessThanOrEqual(height - 8);
+        for (const other of result.slice(index + 1)) expect(meet(panel.box, other.box)).toBe(false);
+      }
+    });
+
     it('keeps every panel inside the left margin, a long row keeping its start and losing its tail', () => {
       const ps = draw();
       for (const p of ps) {
@@ -166,12 +187,13 @@ describe('createDebugOverlayLayer', () => {
     const sink = createDebugSink({ viewport: true });
     const from = { x: 0, y: 0, scale: { x: 1, y: 1 } };
     sink.beginFrame({ width: 800, height: 600 });
-    sink.recordViewport('pan', from, { x: -10, y: 0, scale: { x: 1, y: 1 } });
+    const gesture = {};
+    sink.recordViewport('pan', from, { x: -10, y: 0, scale: { x: 1, y: 1 } }, undefined, gesture);
     sink.beginFrame({ width: 400, height: 300 });
-    sink.recordViewport('pan', from, { x: -20, y: 0, scale: { x: 1, y: 1 } });
+    const to = { x: -20, y: 0, scale: { x: 1, y: 1 } };
+    sink.recordViewport('pan', from, to, undefined, gesture);
     expect(sink.snapshot().viewport!.size).toEqual({ width: 800, height: 600 });
-    // The next gesture starts from another view, at the canvas's size then.
-    sink.recordViewport('zoom', { x: -20, y: 0, scale: { x: 1, y: 1 } }, { x: -20, y: 0, scale: { x: 2, y: 2 } });
+    sink.recordViewport('pan', from, to, undefined, {});
     expect(sink.snapshot().viewport!.size).toEqual({ width: 400, height: 300 });
   });
 

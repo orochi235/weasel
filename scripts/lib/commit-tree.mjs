@@ -22,7 +22,7 @@ const alive = (pid) => {
   }
 };
 
-const gitIn = (root) => (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }).trim();
+export const gitIn = (root) => (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }).trim();
 
 /** The local branch `ref` names, or '' for a commit, a tag, or a detached HEAD. */
 const branchOf = (git, ref) => {

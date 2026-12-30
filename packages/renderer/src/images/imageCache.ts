@@ -3,7 +3,7 @@
  * and decoding an image is async, so `getImageBitmap` is a synchronous read
  * that returns the decoded `ImageBitmap` when ready, and otherwise returns
  * `undefined` and lazily kicks off a de-duped async load. When a load
- * resolves (or errors), every `subscribeImageReady` listener fires.
+ * resolves, fails, or is released, every `subscribeImageReady` listener fires.
  *
  * `src` is any browser-loadable image string: a remote URL, a `blob:` URL, or
  * a `data:image/…;base64,…` URI. The decoded bitmap lives only here, keyed by
@@ -13,13 +13,16 @@
 
 import { carryLatestDraw, releaseImageSource } from '../cache/GLImageCache';
 import {
-  _endBitmapHoldsForTests, _resetBitmapHoldsForTests, beginBitmapLoad, closeDropped, closeUnlessOwned, holdImageBitmaps, owned,
+  _endBitmapHoldsForTests, _resetBitmapHoldsForTests, beginBitmapLoad, closeDropped, closeUnlessOwned, holdImageBitmaps,
   type BitmapLoad,
 } from './bitmapHolds';
+import { owned } from './bitmapOwners';
 import {
   _resetBitmapNamesForTests, bitmapSrc, isBitmapSrc, mintedHere, namedBitmap, noteReleasedPicture, retireBitmapName,
 } from './bitmapNames';
-import { _resetFailedImagesForTests, addFailure, forgetFailure, noteFailedRead } from './failedImages';
+import {
+  _resetFailedImagesForTests, addFailure, forgetFailure, noteFailedRead, recordFailureRead, type FailureReads,
+} from './failedImages';
 import { isVectorImageSrc, loadImageBitmap, type ImageLoader } from './imageLoader';
 import { openImage } from './openImage';
 import { forgetMissedScales, landVectorRaster, rasterTarget, vectorRasterSize, type VectorRaster } from './vectorRaster';
@@ -27,7 +30,7 @@ import { nextToDrop } from './imageBudget';
 import { noteImageRead } from './imageReads';
 import { _resetImageReadyForTests, notifyImageReady } from './imageReady';
 import { imagePatternTextureId, trackedImagePatterns } from '../patterns/imagePatternId';
-import { invalidateTextureConsumers, unregisterTexture } from '../textures/registerTexture';
+import { batchTextureChanges, invalidateTextureConsumers, unregisterTexture } from '../textures/registerTexture';
 import type { ImageRasterSize, ImageStatus } from './imageTypes';
 
 export { subscribeImageReady } from './imageReady';
@@ -43,6 +46,7 @@ interface Entry {
   vector?: VectorRaster;
   /** While `'loading'`: the load. */
   load?: BitmapLoad;
+  failureReads?: FailureReads;
   /** The value of `reads` when this entry was last read. */
   readAt: number;
 }
@@ -94,10 +98,10 @@ function enforceBudget(landed: string): void {
   dropping = true;
   try {
     for (;;) {
-      const src = nextToDrop(cache, budgetBytes, landing, readsAtLastPass);
-      if (src === undefined) break;
+      const sources = nextToDrop(cache, budgetBytes, landing, readsAtLastPass);
+      if (sources === undefined) break;
       // What waited on an abandoned re-raster hears of it from the caller's notify, after this loop.
-      forget(src);
+      forgetImages(sources);
     }
   } finally {
     dropping = false;
@@ -122,7 +126,8 @@ export function setImageCacheBudget(bytes: number): number {
 function startLoad(src: string): void {
   // Before the loader is called: one that reads the cache as it starts finds this load to wait for.
   const inFlight = beginBitmapLoad();
-  const entry: Entry = { status: 'loading', readAt: ++reads, load: inFlight };
+  const failureReads = recordFailureRead(++reads);
+  const entry: Entry = { status: 'loading', readAt: reads, load: inFlight, failureReads };
   cache.set(src, entry);
   // The entry keeps the loader it started with: a later `setImageLoader` is for sources not loaded yet.
   void openImage(loader, src).then(
@@ -148,7 +153,7 @@ function startLoad(src: string): void {
       // Cache the error so a broken `src` doesn't reload-storm.
       if (cache.get(src) !== entry) return;
       cache.set(src, { status: 'error', readAt: ++reads });
-      for (const unread of addFailure(src, reads)) forget(unread);
+      forgetImages(addFailure(src, reads, failureReads));
       notifyImageReady();
     },
   ).finally(inFlight.settle);
@@ -211,6 +216,7 @@ export function getImageBitmap(src: string, drawnAt?: ImageRasterSize): ImageBit
   else {
     entry.readAt = ++reads;
     if (entry.status === 'error') noteFailedRead(src, reads);
+    else if (entry.failureReads) recordFailureRead(reads, entry.failureReads);
     if (drawnAt && entry.vector) maybeReraster(src, entry, entry.vector, drawnAt);
   }
   // Looked up again: a loader may release `src`, or adopt a bitmap for it, before it returns.
@@ -318,29 +324,43 @@ export function imageStatus(src: string): ImageStatus {
  * every live renderer holds for it, an image pattern's included, and abandon a
  * load in flight. The cache is keyed by `src` across every scene on the page,
  * so it cannot know when the last use is gone; whoever does know calls this. A later {@link getImageBitmap} for the
- * same `src` loads it again, and pixels a renderer kept of it (tiles, retained groups) are drawn again, which reads it.
+ * same `src` loads it again. When a source was held, {@link subscribeImageReady} requests a redraw of retained pixels.
  */
 export function releaseImage(src: string): void {
-  if (cache.get(src)?.bitmap) noteReleasedPicture();
-  // A reader waiting on the abandoned load hears that it will not land, and can ask again.
-  if (forget(src)) notifyImageReady();
+  if (forget(src, true)) notifyImageReady();
 }
 
-/** {@link releaseImage} without its notice: whether it abandoned a load or a re-raster in flight. */
-function forget(src: string): boolean {
+function forgetImages(sources: readonly string[]): void {
+  if (sources.length === 0) return;
+  const dropped: ImageBitmap[] = [];
+  try {
+    batchTextureChanges(() => {
+      for (const src of sources) forget(src, false, dropped);
+    });
+  } finally {
+    for (const bitmap of dropped) closeDropped(bitmap);
+  }
+}
+
+/** Remove a source and return whether it held an entry or a runtime bitmap. */
+function forget(src: string, released = false, dropped?: ImageBitmap[]): boolean {
   const bitmap = retireBitmapName(src);
   if (bitmap !== undefined) releaseImageSource(bitmap);
   const entry = cache.get(src);
   cache.delete(src);
+  if (released && entry) noteReleasedPicture();
   forgetFailure(src);
-  // An image pattern's registry entry would otherwise keep the closed bitmap, and each renderer its texture.
   const id = imagePatternTextureId(src);
   const tracked = trackedImagePatterns.delete(id);
   if (!unregisterTexture({ id }) && tracked) invalidateTextureConsumers();
-  const abandoned = entry && loadOf(entry);
-  abandoned?.settle();
-  if (entry?.bitmap) closeDropped(entry.bitmap);
-  return abandoned !== undefined;
+  if (entry) {
+    loadOf(entry)?.settle();
+    if (entry.bitmap) {
+      if (dropped) dropped.push(entry.bitmap);
+      else closeDropped(entry.bitmap);
+    }
+  }
+  return entry !== undefined || bitmap !== undefined;
 }
 
 /** Load a `src` whose last load failed again, or let the next draw of a loaded vector source ask again for the

@@ -1,9 +1,9 @@
 /** The quadrant snap targets of a path: where each closed subpath crosses the lines through its center. */
 
+import { lerp } from '../scalar';
 import type { Point } from '../paths/cubicMath';
 import { evalSeg, type Seg } from '../booleans/contourSegments';
 import { segmentCrossings } from '../intersect/segmentIntersections';
-import { placeOnSubpath, SAME_STOP } from '../intersect/pathCrossings';
 import type { PathSegment } from '../intersect/pathSegments';
 import { segmentExtremaT } from './segmentFeatures';
 
@@ -22,44 +22,62 @@ function curveBox(sub: readonly PathSegment[]): { x0: number; y0: number; x1: nu
   for (const s of sub) {
     take(s.pts[0]!);
     take(s.pts[s.pts.length - 1]!);
-    for (const t of segmentExtremaT(s.pts)) take(evalSeg(s.pts, t));
+    if (s.pts.length > 2) for (const t of segmentExtremaT(s.pts)) take(evalSeg(s.pts, t));
   }
   return { x0, y0, x1, y1 };
 }
 
-/** A set of points that takes a point only when none it holds is within `tol`, in time independent of its size. */
-function createPointSet(tol: number): (p: Point) => boolean {
-  const exact = !(tol > 0 && tol < Infinity);
-  const cells = new Map<string, Point[]>();
-  const cellOf = (v: number) => (exact ? v : Math.floor(v / tol));
-  return (p) => {
-    const cx = cellOf(p.x), cy = cellOf(p.y);
-    const span = exact ? [0] : [-1, 0, 1];
-    for (const dx of span) {
-      for (const dy of span) {
-        const near = cells.get(`${cx + dx},${cy + dy}`);
-        if (near?.some((q) => (exact ? q.x === p.x && q.y === p.y : Math.hypot(q.x - p.x, q.y - p.y) < tol))) return false;
-      }
-    }
-    const key = `${cx},${cy}`;
-    const list = cells.get(key);
-    if (list) list.push(p);
-    else cells.set(key, [p]);
+/** Points offered along one centerline share one coordinate. */
+function createCrossingSet(tol: number): (v: number) => boolean {
+  const cells = new Map<number, number>();
+  if (!(tol > 0 && tol < Infinity)) return (v) => {
+    if (cells.has(v)) return false;
+    cells.set(v, v);
+    return true;
+  };
+  return (v) => {
+    const cell = Math.floor(v / tol);
+    if (cells.has(cell)) return false;
+    const left = cells.get(cell - 1), right = cells.get(cell + 1);
+    if ((left !== undefined && v - left < tol) || (right !== undefined && right - v < tol)) return false;
+    cells.set(cell, v);
     return true;
   };
 }
 
-/** A set of places on one subpath, taking each once: a joint is one place, whichever of its two segments names it. */
-function createPlaceSet(): (seg: PathSegment, t: number) => boolean {
-  const byIndex = new Map<number, number[]>();
-  return (seg, at) => {
-    const { index, t } = placeOnSubpath(seg, at);
-    const held = byIndex.get(index);
-    if (held?.some((u) => Math.abs(u - t) < SAME_STOP)) return false;
-    if (held) held.push(t);
-    else byIndex.set(index, [t]);
-    return true;
-  };
+function linePoint(a: Point, b: Point, axis: 'x' | 'y', at: number): Point | null {
+  const da = a[axis] - at, db = b[axis] - at;
+  if (da === 0) return a;
+  if (db === 0) return b;
+  if (Math.sign(da) === Math.sign(db)) return null;
+  const across = axis === 'x' ? 'y' : 'x';
+  const u = Math.abs(da) <= Math.abs(db)
+    ? lerp(a[across], b[across], da / (da - db))
+    : lerp(b[across], a[across], db / (db - da));
+  return axis === 'x' ? { x: at, y: u } : { x: u, y: at };
+}
+
+/** Only the ends of a continuous overlap are crossings, even when the run wraps around the outline. */
+function centerlinePoints(sub: readonly PathSegment[], line: Seg, axis: 'x' | 'y', offer: (p: Point) => void): void {
+  const at = line[0]![axis];
+  const on = sub.map(({ pts }) => pts.every((p) => p[axis] === at));
+  if (on.every(Boolean)) {
+    const box = curveBox(sub);
+    offer({ x: box.x0, y: box.y0 });
+    offer({ x: box.x1, y: box.y1 });
+    return;
+  }
+  for (const [i, { pts }] of sub.entries()) {
+    if (on[i]) {
+      if (!on[(i + sub.length - 1) % sub.length]) offer(pts[0]!);
+      if (!on[(i + 1) % sub.length]) offer(pts[pts.length - 1]!);
+    } else if (pts.length === 2) {
+      const hit = linePoint(pts[0]!, pts[1]!, axis, at);
+      if (hit) offer(hit);
+    } else {
+      for (const { x, y } of segmentCrossings(pts, line)) offer({ x, y });
+    }
+  }
 }
 
 /** The compass points of each closed subpath in `segs` about the center of the box its curves reach. */
@@ -75,18 +93,19 @@ export function quadrantPoints(segs: readonly PathSegment[]): Point[] {
   for (const sub of subs.values()) {
     const { x0, y0, x1, y1 } = curveBox(sub);
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-    const newPlace = createPlaceSet();
-    // Two places can still be one point, where the subpath crosses itself or doubles back.
-    const newPoint = createPointSet(POINT_ULPS * Number.EPSILON * Math.max(Math.abs(x0), Math.abs(x1), Math.abs(y0), Math.abs(y1)));
-    const across: Seg[] = [[{ x: x0 - 1, y: cy }, { x: x1 + 1, y: cy }], [{ x: cx, y: y0 - 1 }, { x: cx, y: y1 + 1 }]];
-    for (const line of across) {
-      for (const s of sub) {
-        for (const h of segmentCrossings(s.pts, line)) {
-          const p = { x: h.x, y: h.y };
-          if (newPlace(s, h.ta) && newPoint(p)) out.push(p);
-        }
-      }
-    }
+    const tol = POINT_ULPS * Number.EPSILON * Math.max(Math.abs(x0), Math.abs(x1), Math.abs(y0), Math.abs(y1));
+    const horizontal = createCrossingSet(tol);
+    const vertical = createCrossingSet(tol);
+    const center: number[] = [];
+    centerlinePoints(sub, [{ x: x0 - 1, y: cy }, { x: x1 + 1, y: cy }], 'y', ({ x }) => {
+      if (!horizontal(x)) return;
+      out.push({ x, y: cy });
+      if (Math.abs(x - cx) <= tol) center.push(x - cx);
+    });
+    centerlinePoints(sub, [{ x: cx, y: y0 - 1 }, { x: cx, y: y1 + 1 }], 'x', ({ y }) => {
+      if (center.some((dx) => Math.hypot(dx, y - cy) <= tol) || !vertical(y)) return;
+      out.push({ x: cx, y });
+    });
   }
   return out;
 }

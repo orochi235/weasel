@@ -11,8 +11,8 @@ import { useActionSet, useStandardDeps, type StandardDeps } from '@weasel-js/cor
 /** Options for `useStandardActions`: which actions to register, and the deps they read. */
 export interface UseStandardActionsOptions extends StandardDeps {
   /**
-   * The actions to register, in order. Default: every kit-standard action
-   * (`KIT_STANDARD_ACTION_IDS`). A preset's `actions` is a set in this form.
+   * The candidate actions, in registration order. Defaults to every
+   * kit-standard action. A preset's `actions` is a set in this form.
    */
   actions?: readonly Action[];
   /**
@@ -23,15 +23,15 @@ export interface UseStandardActionsOptions extends StandardDeps {
   exclude?: Iterable<string>;
 }
 
-/** Every id `useStandardActions` can register, each kit preset's in turn and
- *  then the tool-driven ones. It holds `clipboard.pasteEvent` back while
- *  `ingest` is registered. */
+/** All kit-standard action IDs, including both `ingest` and `clipboard.pasteEvent`. */
 export const KIT_STANDARD_ACTION_IDS: readonly string[] = KIT_STANDARD_ACTIONS.map((a) => a.id);
 
 /**
  * Register each kit-standard dep source and action descriptor into the
  * surrounding `<ActionsProvider>` and `<DepRegistryProvider>` (typically
  * provided by `<SceneCanvas>`); a silent no-op when either is absent.
+ * The hook skips excluded actions and holds back `clipboard.pasteEvent` while
+ * `ingest` is registered in the same scope.
  *
  * Each dep option is published as a live source in the dep registry under its
  * canonical name (`selection`, `scene`, …). The source reads the latest

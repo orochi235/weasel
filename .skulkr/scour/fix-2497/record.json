@@ -1,0 +1,359 @@
+{
+ "run": 2497,
+ "areas": [
+  {
+   "area": "apps.draw",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "711b9aca114d46c157097c89bd70d45939c28ae9",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "apps/draw/tests-e2e/asset-editor.spec.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "apps/draw/tests-e2e/asset-editor.spec.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "apps/draw/tests-e2e/asset-editor.spec.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "apps/draw/tests-e2e/asset-editor.spec.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "apps/draw/tests-e2e/playwright.config.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "apps/draw/tests-e2e/playwright.config.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "apps/draw/vite-plugin-callback-source.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "apps/draw/vite-plugin-callback-source.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "apps/draw/vite-plugin-source-index/exportInfo.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "apps/draw/vite-plugin-source-index/exportInfo.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "apps/draw/vite-plugin-trait-schemas.ts",
+        "apps/draw/vite-plugin-trait-schemas/extract.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": true,
+       "files": [
+        "apps/draw/vite-plugin-trait-schemas/extract.ts",
+        "apps/draw/vite-plugin-trait-schemas.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "apps/draw/tests-e2e/delete-undo-zorder.spec.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "apps/draw/vite-plugin-source-index.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "apps/draw/vite-plugin-trait-schemas/extract-ops.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Focus the new structure row after adding a preference, branch, or alias (scour) | fixed `9cf5288a95`",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Assert the controls each asset preview renders (scour) | fixed `269e6783e1`",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Check all five panes against the viewport bounds (scour) | fixed `4628296b24`",
+       "sha": null
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Verify Snap to grid loses its hidden mark when Show grid turns on (scour) | fixed `0c7062db55`",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Reject occupied ports when Playwright starts its own server (scour) | fixed `b3bf15c75b`",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Give each Playwright invocation its own optimizer cache (scour) | fixed `b3bf15c75b`",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Link object-method callbacks to their source (scour) | fixed `c4de8de914`",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Match workspace source paths on Windows (scour) | fixed `ae19ac3f03`",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Read JSDoc that ends on a line with prose (scour) | fixed `22ca3c4f43`",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Index named namespace re-exports (scour) | fixed `22ca3c4f43`",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Exclude unrelated operation tests from schema refreshes (scour) | fixed `d180e89c26`",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Refresh schemas after edits to imported pose types (scour) | fixed `d180e89c26`",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Verify deletion through the Layers list (scour) | fixed `9015f56881`",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Register the source index’s workspace directories with Vite (scour) | fixed `6db2487f0e`",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Extract inline, inherited, and intersected operation arguments (scour) | fixed `afb9bdd10e`",
+       "sha": null
+      }
+     ],
+     "commits": 14,
+     "branch": "scour2497-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 98,
+       "total": 98
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.362462681818182,
+     "minutes": 13.74984090909091
+    }
+   ]
+  },
+  {
+   "area": "apps.guide-stoat.src.steps.21-surfaces",
+   "ledgerCommit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "711b9aca114d46c157097c89bd70d45939c28ae9",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/21-surfaces/BoxInsert.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/21-surfaces/BoxInsert.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/21-surfaces/BoxInsert.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/21-surfaces/Stoat.css"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/21-surfaces/Stoat.css"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/21-surfaces/sideFit.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/18-picking/commands.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "not a defect",
+       "line": "[D22] Straight drags insert empty boxes (scour) | not a defect (no longer applies). BoxInsert already rejects drag extents that the preview would leave undrawn.",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "not a defect",
+       "line": "[D17] Label edits can move a box between groups (scour) | not a defect (no longer applies). Replay already pins the original parent, including an explicit root, and honors site refusal.",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "not a defect",
+       "line": "[D23] Label edits repaint existing boxes (scour) | not a defect (no longer applies). The tool records fill and stroke at release, and replay uses those paints.",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "not a defect",
+       "line": "[D21] The last-operation panel covers Arrange hints (scour) | not a defect (no longer applies). Both overlays share a dock that stacks them when the stage is narrow.",
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": "not a defect",
+       "line": "[D19] The stacked overview can overflow its sidebar (scour) | not a defect (no longer applies). The overview fits its measured container and refits its camera when the container changes size.",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "not a defect",
+       "line": "[D27] The fit budget omits the resize handle’s border (scour) | not a defect (no longer applies). The fit calculation and the rendered border-box handle use the same seam width.",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "not a defect",
+       "line": "[D20] The opening camera can fit before the sidebar stacks (scour) | not a defect (no longer applies). Opening fit waits for the sidebar measurement and reads the canvas’s current dimensions.",
+       "sha": null
+      }
+     ],
+     "commits": 14,
+     "branch": "scour2497-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 98,
+       "total": 98
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.6358159181818182,
+     "minutes": 6.416592424242424
+    }
+   ]
+  }
+ ],
+ "commit": "711b9aca114d46c157097c89bd70d45939c28ae9",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T20:35:21.041Z"
+}

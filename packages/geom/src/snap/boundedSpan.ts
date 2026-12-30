@@ -114,11 +114,8 @@ function descend(level: Level, rows: readonly Vec[], u: number[], box: Box): voi
   }
 }
 
-/** A flat's directions at unit length, as `given` and as `dirs` held to the span their rank counts, with its ranges
- *  to match. `given` is null when no direction depends on the others, so that the two are one. */
-function unitSpan(
-  f: Flat, span: Span | undefined,
-): { given: number[][] | null; dirs: number[][]; size: number[]; box: { lo: number[]; hi: number[] } } {
+/** A flat's unit directions and their corresponding ranges. */
+function unitSpan(f: Flat, span: Span | undefined): { dirs: Vec[]; size: number[]; box: Box } {
   const basis = orthonormalize(f.dirs);
   const box = { lo: [] as number[], hi: [] as number[] };
   const size: number[] = [];
@@ -133,9 +130,9 @@ function unitSpan(
     box.hi.push(r ? r[1] * s : Infinity);
     return even.map((v) => v / n);
   });
-  // Held to the span `basis` found, so a direction it counts as dependent is exactly so.
-  const dirs = given.map((d) => combine(basis, basis.map((q) => dotv(q, d)), d.length));
-  return { given: basis.length < dirs.length ? given : null, dirs, size, box };
+  const dirs = basis.length === given.length ? given : given.map((d, j) =>
+    span?.[j] ? d : combine(basis, basis.map((q) => dotv(q, d)), d.length));
+  return { dirs, size, box };
 }
 
 /**
@@ -143,7 +140,7 @@ function unitSpan(
  * within `eps` of `limits.within`.
  */
 export function nearestInSpanOf(f: Flat, p: Vec, span: Span | undefined, limits: SpanLimits = {}): Vec | null {
-  const { given, dirs, size, box } = unitSpan(f, span);
+  const { dirs, size, box } = unitSpan(f, span);
   const from = (x: Vec) => x.map((v, i) => v - f.at[i]!);
   const levels: Level[] = [];
   const { within, pull, eps = 1e-6 } = limits;
@@ -157,26 +154,23 @@ export function nearestInSpanOf(f: Flat, p: Vec, span: Span | undefined, limits:
   const goal = within ? normals.map((n) => dotv(n, from(within.at))) : [];
   /** Where `u` is, from `f.at`, or null when that misses `within`. */
   const offset = (u: Vec): number[] | null => {
-    const off = combine(f.dirs, u.map((v, j) => {
+    const off = combine(dirs.map((d, j) => span?.[j] ? f.dirs[j]! : d), u.map((v, j) => {
       const r = span?.[j];
-      return r && v === box.hi[j] ? r[1] : r && v === box.lo[j] ? r[0] : v / size[j]!;
+      if (!r) return v;
+      return v === box.hi[j] ? r[1] : v === box.lo[j] ? r[0] : v / size[j]!;
     }), f.at.length);
     return normv(normals.map((n, i) => dotv(n, off) - goal[i]!)) <= eps ? off : null;
   };
-  const solve = (sides: readonly Vec[]): number[] | null => {
+  const solve = (objectives: readonly Level[]): Vec | null => {
     const u = box.lo.map((lo, j) => Math.min(box.hi[j]!, Math.max(lo, 0)));
     const kept: number[][] = [];
-    const all = within ? [{ cols: sides.map((d) => normals.map((n) => dotv(n, d))), goal }, ...levels] : levels;
-    for (const [n, level] of all.entries()) {
+    for (const level of objectives) {
       descend(level, kept, u, box);
-      if (n === 0 && within && !offset(u)) return null;
       level.goal.forEach((_, i) => { kept.push(level.cols.map((c) => c[i]!)); });
     }
     return offset(u);
   };
-  // A direction counted as dependent still turns a little off the others, and a long range multiplies that: where it
-  // carries the answer off `within`, solve again with the directions as they are.
-  const off = solve(dirs) ?? (within && given ? solve(given) : null);
+  const off = solve(levels) ?? solve([{ cols: dirs.map((d) => normals.map((n) => dotv(n, d))), goal }, ...levels]);
   return off && f.at.map((v, i) => v + off[i]!);
 }
 
@@ -187,9 +181,11 @@ export function nearestInSpan(f: Flat, p: Vec, span?: readonly (readonly [number
   if (!span) return nearestOnFlat(f, p);
   if (f.dirs.length === 1 && span[0]) return nearestOnSegment(f.at, f.dirs[0]!, p, span[0]);
   // Where the flat's own nearest point is in bounds, as it mostly is, there is nothing to search for.
-  const u = solveLeastSquares(f.dirs, p.map((v, i) => v - f.at[i]!));
-  if (u.every((c, j) => !span[j] || (c >= span[j][0] && c <= span[j][1]))) {
-    return combine(f.dirs, u, f.at.length).map((v, i) => v + f.at[i]!);
+  if (orthonormalize(f.dirs).length === f.dirs.length) {
+    const u = solveLeastSquares(f.dirs, p.map((v, i) => v - f.at[i]!));
+    if (u.every((c, j) => !span[j] || (c >= span[j][0] && c <= span[j][1]))) {
+      return combine(f.dirs, u, f.at.length).map((v, i) => v + f.at[i]!);
+    }
   }
   return nearestInSpanOf(f, p, span)!;
 }

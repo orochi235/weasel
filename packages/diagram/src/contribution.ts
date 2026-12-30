@@ -130,7 +130,7 @@ function selectLabelEdgeAction(): Action {
         const pressed = labelScratchOf(params?.affordance);
         if (pressed === null || !deps.selection) return;
         // A range runs the way the select tool's does, over the canvas's own rule.
-        const between = deps.selectRange?.at(deps.enteredGroup?.get() ?? null);
+        const between = deps.selectRange?.at(deps.enteredGroup?.get() ?? null, params?.viewId);
         const mods = params?.mods ?? NO_MODIFIERS;
         if (between) deps.selection.applyClick(pressed.edgeId as NodeId, mods, between);
         else deps.selection.applyClick(pressed.edgeId as NodeId, mods);

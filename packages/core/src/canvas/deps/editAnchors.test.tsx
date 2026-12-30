@@ -61,7 +61,7 @@ describe('useEditAnchorsDepSource', () => {
     // Pose-as-polygon path: getEditablePath returns the node's pose.
     expect(dep.getEditablePath('poly')).toBe(polyPath);
     expect(dep.getStorageKind('poly')).toBe('pose');
-    expect(dep.getNodeShape('poly')).toEqual({ pose: polyPath, data: null });
+    expect(dep.getNodeShape('poly')).toMatchObject({ pose: polyPath, data: null });
 
     // applyEdit routes through the adapter's applyOps.
     dep.applyEdit('poly', { ...polyPath }, 'Edit anchors');

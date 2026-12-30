@@ -8,7 +8,7 @@ import { dashPattern, tryParseColor } from '@weasel-js/paint';
 import { lossesOf, type KindFields } from '@weasel-js/registry';
 import { framedContentOf, settledPaint, svgBoundsOf, type SvgGroupNode, type SvgNode, type SvgPaint, type SvgPathNode, type SvgStroke } from '@weasel-js/svg';
 import {
-  createWarnOnce, nodeKindsIn, pathsIn, planClip, strokeLossWarning, strokelessTrimWarning, trimEdgesOf, trimsByLength, uniformScaleOf, type Frame, type PlannedTrack,
+  clipTimingOf, createWarnOnce, nodeKindsIn, pathsIn, planWritableClip, strokeLossWarning, strokelessTrimWarning, trimEdgesOf, trimsByLength, uniformScaleOf, writableTracks, type Frame, type PlannedTrack,
   type Warn,
 } from '@weasel-js/svg/internal';
 import { crossingsIn, SAME, sideIn } from './crossings';
@@ -285,7 +285,9 @@ export function writeLottie(nodes: SvgNode[], clip: Clip, opts: WriteLottieOptio
   const fps = opts.fps ?? 60;
   const warn = createWarnOnce(opts.onWarn);
   const paths = pathsIn(nodes);
-  const plan = planClip(trimsByLength(clip, (id) => paths.get(id)), nodeKindsIn(nodes), 'Lottie', warn);
+  const timing = clipTimingOf(clip);
+  const eligible = writableTracks(clip, timing.duration, 'Lottie', warn);
+  const plan = planWritableClip(trimsByLength(eligible, (id) => paths.get(id)), nodeKindsIn(nodes), 'Lottie', warn, undefined, timing);
   warnClip(clip, plan.tracks, warn);
   if (plan.passes !== Infinity) {
     const times = plan.passes === 1 ? 'once' : `${plan.passes} times`;

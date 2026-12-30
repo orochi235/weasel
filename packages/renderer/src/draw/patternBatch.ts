@@ -1,6 +1,8 @@
 import type { TexturePaint } from '@weasel-js/paint';
 import type { Mesh } from '@weasel-js/geom/tessellate';
 import { mat3, type GlMat3, type Rect } from '@weasel-js/geom';
+import type { DrawnSize } from '../cache/GLImageCache';
+import { pixelSize } from '../cache/GLTextureCache';
 import type { GradientUV } from '../drawBatch';
 import { PAINT_MODE_IMAGE, withMatrix } from '../shaders/batchFill';
 import { getTexture, noteTextureDrawnAt, type TextureEntry } from '../textures/registerTexture';
@@ -23,6 +25,7 @@ export interface PatternBatchPaint {
   /** Uploaded by the source's identity, as an image quad's bitmap: see `TextureEntry.weak`. */
   weak: boolean;
   opacity: number;
+  size?: DrawnSize;
   uv: GradientUV;
 }
 
@@ -50,11 +53,11 @@ export function patternBatchPaint(
   if (!tileSpace) return null;
   if (!entry.weak && !registeredDraws(ctx, fill.texture.id, entry.source)) return null;
   const g = mat3.multiply(tileSpace, ctx.state.transform);
-  const [tw, th] = tileExtent(fill, entry);
-  noteTileDrawnAt(ctx, fill.texture.id, tileSpace, tw, th);
+  const [tw, th] = tileExtent(fill, entry, ctx.textureCache.pixelSizeFor(fill.texture.id, entry.source));
+  const size = noteTileDrawnAt(ctx, fill.texture.id, tileSpace, tw, th);
   return {
     kind: 'pattern', id: fill.texture.id, source: entry.source, weak: entry.weak === true,
-    opacity: fill.opacity ?? 1,
+    opacity: fill.opacity ?? 1, size,
     uv: {
       ux: g[0] / tw, uy: g[3] / tw, u0: g[6] / tw,
       vx: g[1] / th, vy: g[4] / th, v0: g[7] / th,
@@ -64,10 +67,12 @@ export function patternBatchPaint(
 
 /** Tile extent in paint-space units — one tile spans this many units of
  *  whatever space `units` names. A side the paint leaves out is the size the
- *  texture stands for, else its pixel size. */
-export function tileExtent(paint: TexturePaint, { source, size }: TextureEntry): [number, number] {
-  const w = paint.width ?? size?.width ?? ('naturalWidth' in source ? source.naturalWidth : source.width);
-  const h = paint.height ?? size?.height ?? ('naturalHeight' in source ? source.naturalHeight : source.height);
+ *  texture stands for, else its size in `pixels`: the source's own, unless the
+ *  caller draws others in their place, as a renderer does while a replacement loads. */
+export function tileExtent(paint: TexturePaint, { source, size }: TextureEntry, pixels: DrawnSize = pixelSize(source)): [number, number] {
+  const extent = size ?? pixels;
+  const w = paint.width ?? extent.width;
+  const h = paint.height ?? extent.height;
   return [w > 0 ? w : 1, h > 0 ? h : 1];
 }
 
@@ -77,14 +82,16 @@ export function tileExtent(paint: TexturePaint, { source, size }: TextureEntry):
  * picture is then rastered sharp enough for the tile, whatever size another
  * reader of the same picture draws it at.
  */
-export function noteTileDrawnAt(ctx: DrawContext, id: string, tileSpace: GlMat3, tw: number, th: number): void {
+export function noteTileDrawnAt(ctx: DrawContext, id: string, tileSpace: GlMat3, tw: number, th: number): DrawnSize | undefined {
   const det = Math.abs(tileSpace[0] * tileSpace[4] - tileSpace[1] * tileSpace[3]);
   if (!(det > 0) || !Number.isFinite(det)) return;
   const { x: sx, y: sy } = deviceScaleOf(ctx);
-  noteTextureDrawnAt(id, {
+  const size = {
     width: tw * Math.hypot(tileSpace[4] * sx, tileSpace[1] * sy) / det,
     height: th * Math.hypot(tileSpace[3] * sx, tileSpace[0] * sy) / det,
-  });
+  };
+  noteTextureDrawnAt(id, size);
+  return size;
 }
 
 /**
@@ -98,7 +105,7 @@ function stagePattern(
 ): { slot: number; tint: readonly [number, number, number, number] } {
   if (paint.weak) {
     const bitmap = paint.source as ImageBitmap;
-    uploadBitmap(ctx, bitmap);
+    uploadBitmap(ctx, bitmap, paint.size);
     return stageImage(ctx, bitmap, 'linear', false, 'repeat', vertices);
   }
   const under = texturedUnder(ctx, false);
@@ -111,7 +118,7 @@ function stagePattern(
     flushBatch(ctx);
   }
   if (ctx.drawBatch.wouldOverflow(vertices)) flushBatch(ctx);
-  uploadRegistered(ctx, paint.id, paint.source, 'repeat');
+  uploadRegistered(ctx, paint.id, paint.source, 'repeat', paint.size);
   const staged = openRun(ctx);
   let slot = slotForAtlas(staged, paint.id);
   if (slot > staged.textures.length) {

@@ -11,7 +11,13 @@ describe('DetailList columns="auto"', () => {
     let resize: (target: Element, width: number) => void = () => {};
     vi.stubGlobal('ResizeObserver', class {
       constructor(cb: ResizeObserverCallback) {
-        resize = (target, width) => cb([{ target, contentRect: { width } } as ResizeObserverEntry], this as unknown as ResizeObserver);
+        resize = (target, width) => {
+          const size = [{ inlineSize: width, blockSize: 0 }];
+          cb([{
+            target, contentBoxSize: size, borderBoxSize: size, devicePixelContentBoxSize: size,
+            contentRect: new DOMRectReadOnly(0, 0, width, 0),
+          }], this as unknown as ResizeObserver);
+        };
       }
       observe() {}
       unobserve() {}

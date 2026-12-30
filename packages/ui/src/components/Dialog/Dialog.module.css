@@ -33,8 +33,13 @@
    a contained portal's box. */
 .overlay > .modal {
   position: absolute;
-  inset-block-start: var(--wzl-dialog-top, auto);
-  inset-inline-start: var(--wzl-dialog-left, auto);
+  top: var(--wzl-dialog-top, auto);
+  left: var(--wzl-dialog-left, auto);
+}
+
+.overlay > .modal:dir(rtl) {
+  left: auto;
+  right: var(--wzl-dialog-left, auto);
 }
 
 /* Registered so a placement hook set to `auto` reads as 16px here: in the caps' `calc()` it would void them. */
@@ -268,6 +273,7 @@
 
 /* In the page's flow, the box fits what holds it rather than the viewport. */
 .inline {
+  box-sizing: border-box;
   max-width: min(var(--wzl-dialog-max-width, 900px), 100%);
   max-height: 100%;
   min-height: 0;
@@ -333,4 +339,14 @@
   padding: var(--wzl-space-6) var(--wzl-space-8);
   border-top: 1px solid var(--wzl-border);
   flex: 0 0 auto;
+}
+
+.childOverlays {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+:where(.childOverlays > *) {
+  pointer-events: auto;
 }

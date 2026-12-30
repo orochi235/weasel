@@ -266,12 +266,46 @@ test('auto columns respond to row contents and to width after a title remount', 
   const { container, rerender } = render(ui('A', '1'));
   const twoUp = () => must(container.querySelector('dl')).hasAttribute('data-two-up');
   await waitFor(() => expect(twoUp()).toBe(true));
-  rerender(ui('LongUnbrokenLabelMeasurement', '1'));
+  rerender(ui('LongUnbrokenLabelMeasurement'.repeat(2), '1'));
   await waitFor(() => expect(twoUp()).toBe(false));
   rerender(ui('A', '−123,456,789,012,345,678.123 kg'));
   await waitFor(() => expect(twoUp()).toBe(false));
   rerender(ui('A', '1', 360, 'Measures'));
   await waitFor(() => expect(twoUp()).toBe(true));
   rerender(ui('A', '1', 250, 'Measures'));
+  await waitFor(() => expect(twoUp()).toBe(false));
+});
+
+test('auto columns count both label rails and nonshrinking values', async () => {
+  const ui = (image: boolean) => (
+    <div style={{ width: 360 }}>
+      <DetailList columns="auto">
+        <DetailRow label={<span style={{ width: 200 }}>Wide label</span>}>
+          {image ? <img alt="" width="200" height="12" /> : '1'}
+        </DetailRow>
+        <DetailRow label="B">2</DetailRow>
+      </DetailList>
+    </div>
+  );
+  const { container, rerender } = render(ui(false));
+  const twoUp = () => must(container.querySelector('dl')).hasAttribute('data-two-up');
+  await waitFor(() => expect(twoUp()).toBe(true));
+  rerender(ui(true));
+  await waitFor(() => expect(twoUp()).toBe(false));
+});
+
+test('auto columns measure the inline axis and respond to inherited label widths', async () => {
+  const { container } = render(
+    <div style={{ writingMode: 'vertical-rl', inlineSize: 400, blockSize: 200 }}>
+      <DetailList columns="auto">
+        <DetailRow label="A">1</DetailRow>
+        <DetailRow label="B">2</DetailRow>
+      </DetailList>
+    </div>,
+  );
+  const twoUp = () => must(container.querySelector('dl')).hasAttribute('data-two-up');
+  await waitFor(() => expect(twoUp()).toBe(true));
+  const host = container.firstElementChild as HTMLElement;
+  host.style.setProperty('--wzl-params-label-width', '210px');
   await waitFor(() => expect(twoUp()).toBe(false));
 });

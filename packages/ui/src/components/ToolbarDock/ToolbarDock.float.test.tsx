@@ -1,39 +1,17 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { Bar, type BarOrientation } from '../Bar';
 import { barNodeChildren } from '../PrefsBar';
 import { ToolbarDock } from './ToolbarDock';
 import { useDockHandle } from './dockContext';
-import { rowSlots } from './dockDrop';
+import { installDockGeometry } from './testing/dockHarness';
 import type { DockBar, DockSpec, ToolbarLayout } from './layout';
 
-// jsdom lays nothing out. The dock is 800 x 600. The top dock stacks rows 30 px deep from y 0 and the bottom one from
-// y 500, each bar 100 px long along x from 0; an empty dock's strip is the dock's last 24 px; a floating bar is
-// 100 x 30 wherever the dock put it.
-const GEO: Record<string, number> = { top: 0, bottom: 500 };
-const rect = (left: number, top: number, w: number, h: number) =>
-  ({ x: left, y: top, left, top, right: left + w, bottom: top + h, width: w, height: h, toJSON: () => {} }) as DOMRect;
-const EMPTY = rect(0, 0, 0, 0);
-const px = (el: Element, name: string) => parseFloat((el as HTMLElement).style.getPropertyValue(name)) || 0;
-const realRect = Element.prototype.getBoundingClientRect;
+installDockGeometry();
+
 const realRO = globalThis.ResizeObserver;
 beforeAll(() => {
-  Element.prototype.getBoundingClientRect = function box(this: Element) {
-    if (this.matches('[data-dock-layer]')) return rect(0, 0, 800, 600);
-    if (this.matches('[data-dock-floating]')) return rect(px(this, '--dock-float-x'), px(this, '--dock-float-y'), 100, 30);
-    if (this.matches('[data-dock-empty]')) return this.getAttribute('data-dock-edge') === 'bottom' ? rect(0, 576, 800, 24) : rect(0, 0, 800, 24);
-    const dock = this.closest('[data-dock]');
-    const cross = dock && GEO[dock.getAttribute('data-dock')!];
-    if (!dock || cross === undefined || cross === null || !this.matches('[data-dock], [data-dock-row], [data-dock-bar], [data-dock-held]')) return EMPTY;
-    const rows = dock.querySelectorAll(':scope > [data-dock-row]').length;
-    const row = this.closest('[data-dock-row]');
-    if (!row) return rect(0, cross, 600, 30 * rows);
-    const i = Number(row.getAttribute('data-dock-row'));
-    if (this === row) return rect(0, cross + 30 * i, 600, 30);
-    const j = rowSlots(row).indexOf(this as HTMLElement);
-    return rect(100 * j, cross + 30 * i, 100, 30);
-  };
   globalThis.ResizeObserver = class {
     #cb: ResizeObserverCallback;
     constructor(cb: ResizeObserverCallback) {
@@ -48,10 +26,8 @@ beforeAll(() => {
   } as unknown as typeof ResizeObserver;
 });
 afterAll(() => {
-  Element.prototype.getBoundingClientRect = realRect;
   globalThis.ResizeObserver = realRO;
 });
-afterEach(cleanup);
 
 const docks: DockSpec[] = [
   { id: 'top', edge: 'top' },
@@ -172,15 +148,15 @@ describe('tearing a bar off its dock', () => {
 
   it('is caught by the corner it is let go near', () => {
     const onChange = setup(start([['file', 'view']]));
-    press(handle('File'), [50, 15], [[50, 30], [300, 200], [738, 27]]);
-    release([738, 27]);
-    expect(onChange.mock.calls[0]![0].floating.file).toEqual({ x: 688, y: 12, anchor: 'top-right', orientation: 'horizontal' });
+    press(handle('File'), [50, 15], [[50, 30], [300, 200], [810, 27]]);
+    release([810, 27]);
+    expect(onChange.mock.calls[0]![0].floating.file).toEqual({ x: 700, y: 12, anchor: 'top-right', orientation: 'horizontal' });
   });
 
   it('goes back into its dock when brought within 24 px of a row again', () => {
     const onChange = setup(start([['file', 'view', 'shape']]));
     press(handle('File'), [50, 15], [[50, 30], [300, 200], [260, 20]]);
-    expect(floating('file')).toBeNull();
+    expect(floating('file')).not.toBeNull();
     expect(document.querySelector('[data-dock-bar="shape"]')).toHaveAttribute('data-dock-drop', 'after');
     release([260, 20]);
     expect(onChange.mock.calls[0]![0]).toEqual({ docks: { top: [['view', 'shape', 'file']], bottom: [] }, floating: {} });

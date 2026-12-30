@@ -117,6 +117,14 @@ export interface PrefBase<K extends string, Value> {
   defaultScope?: PrefScope;
 }
 
+/** Common fields for leaves that own no stored value. */
+export interface PrefValuelessBase<K extends string> extends PrefBase<K, undefined> {
+  auto?: never;
+  scopes?: never;
+  defaultScope?: never;
+  absentIsDefault?: never;
+}
+
 /** How a leaf that opts into auto is auto; `{}` opts in and says neither. */
 export interface PrefAuto<Value = unknown> {
   /** Starts auto, unpinned, where it would start pinned at `default`; a reset puts it back so. */

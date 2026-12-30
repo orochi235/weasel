@@ -58,7 +58,7 @@ export function SliderThumb<T extends Thumb>(p: SliderThumbProps<T>): ReactEleme
       aria-orientation={p.geometry.curved ? undefined : 'horizontal'}
       aria-valuemin={p.limits[0]}
       aria-valuemax={p.limits[1]}
-      aria-valuenow={thumb.value}
+      aria-valuenow={Math.max(p.limits[0], Math.min(p.limits[1], thumb.value))}
       aria-valuetext={p.valueText ?? p.spoken ?? (p.display ? qty(thumb.value, p.display, { locale: p.locale }).spoken : undefined) ?? p.stopText}
       {...thumbName(naming, thumb.label, id)}
       aria-describedby={describedBy(naming['aria-describedby'], p.hold['aria-describedby'])}

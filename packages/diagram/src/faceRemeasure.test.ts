@@ -88,7 +88,9 @@ describe('a body locked while its face loads', () => {
 });
 
 describe('a lock released by a subscriber the remeasure notifies', () => {
-  it.each([['body', 'n'], ['label', 'nm/label']])('still sizes the %s for the face', async (kind, id) => {
+  it.each([
+    ['body', 'n', 'n'], ['label', 'nm/label', 'nm/label'], ['connector label', 'nm/label', 'nm'],
+  ])('still sizes the %s for the face', async (kind, id, locked) => {
     const { land } = heldFace();
     const font = { fontFamily: `LazyRemeasureFreed-${kind}`, fontSize: 32 };
     const landed = registerFont(font.fontFamily, {}, '/lazy.json', '/lazy.png', { lazy: true });
@@ -102,10 +104,10 @@ describe('a lock released by a subscriber the remeasure notifies', () => {
     });
     const off = installFaceRemeasure(scene, { measure });
     const pending = widthOf(scene.get(id as never)!.pose);
-    scene.setLocked(id as never, true);
+    scene.setLocked(locked as never, true);
     const open = widthOf(scene.get('m' as never)!.pose);
     const offUnlock = scene.subscribe(() => {
-      if (widthOf(scene.get('m' as never)!.pose) !== open && scene.isLocked(id as never)) scene.setLocked(id as never, false);
+      if (widthOf(scene.get('m' as never)!.pose) !== open && scene.isLocked(locked as never)) scene.setLocked(locked as never, false);
     });
 
     land();

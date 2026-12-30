@@ -1,6 +1,6 @@
 import { DEFAULT_INSET } from 'windease';
 import { dragPlacement, floatingItem } from '../FloatingPanel/dragPlacement';
-import { blockFrame, clientToBlock, realRect, rectInLocalUnits, type BlockFrame } from '../../overlays/blockFrame';
+import { blockFrame, realRect, rectInLocalUnits, type BlockFrame } from '../../overlays/blockFrame';
 import { barElement, dropAt, locateBar, measureDocks, ownElements, type DockBox, type DockDropMark, type DockPoint } from './dockDrop';
 import { canEnter, dockRows, floatOf, homeDock, isVerticalEdge, startCount, type BarTarget, type DockBar, type DockEdge, type DockSpec, type FloatPlace, type ToolbarLayout } from './layout';
 
@@ -28,14 +28,14 @@ interface LayerPoint {
 /** What a handle's drag keeps from the moment the bar lifts to its end, in the floating layer's px. */
 export interface DockHold {
   /** The bar's place in the floating layer as it lifted. */
-  from: FloatPlace;
+  from: { x: number; y: number; anchor: null };
   /** Its size then: the room its slot keeps while it floats. */
   size: { w: number; h: number };
 }
 
 /**
- * What a drag reads afresh at each step, so it always answers to the docks as drawn now. Boxes are in client px, as the
- * pointer is; `container` is in the floating layer's px.
+ * What a drag reads afresh at each step, so it always answers to the docks as drawn now. All geometry is in the floating
+ * layer's own pixels.
  */
 export interface DockScene {
   boxes: DockBox[];
@@ -54,11 +54,6 @@ export interface DockTearStep {
 
 /** How the floating layer's own px map to the screen now. */
 const frameOf = (layer: HTMLElement): BlockFrame => blockFrame(layer);
-
-/** `p`, a client point, in the floating layer's px. */
-export function toLayer(layer: HTMLElement, p: { x: number; y: number }): LayerPoint {
-  return clientToBlock(p, frameOf(layer));
-}
 
 /** A client rect as a box in the layer's px. */
 function boxInLayer(r: DOMRectReadOnly, frame: BlockFrame): { x: number; y: number; w: number; h: number } {
@@ -95,13 +90,17 @@ function rowOf(boxes: readonly DockBox[], id: string): DockScene['row'] {
   return null;
 }
 
-/** What lifting bar `id` keeps: where it is drawn in `layer`, and its size, both in the layer's px. */
-export function holdBar(root: HTMLElement, layer: HTMLElement, docks: readonly DockSpec[], id: string, layout: ToolbarLayout): DockHold {
-  const row = rowOf(measureDocks(root, docks), id);
-  const orientation = floatOf(layout, id)?.orientation ?? (row?.vertical ? 'vertical' : 'horizontal');
+/** The orientation the current layout assigns to a bar. */
+export function barOrientation(layout: ToolbarLayout, docks: readonly DockSpec[], id: string): FloatPlace['orientation'] {
+  const at = locateBar(layout, id);
+  return floatOf(layout, id)?.orientation ?? (isVerticalEdge(docks.find((d) => d.id === at?.dock)?.edge) ? 'vertical' : 'horizontal');
+}
+
+/** The bar’s current position and size in the floating layer’s pixels. */
+export function measureBar(root: HTMLElement, layer: HTMLElement, id: string): DockHold {
   const el = barElement(root, id);
   const box = el ? boxInLayer(el.getBoundingClientRect(), frameOf(layer)) : { x: 0, y: 0, w: 0, h: 0 };
-  return { from: { x: box.x, y: box.y, anchor: null, orientation }, size: { w: box.w, h: box.h } };
+  return { from: { x: box.x, y: box.y, anchor: null }, size: { w: box.w, h: box.h } };
 }
 
 /** The docks `bar` may enter that draw no bar, hidden ones aside, shown as strips to drop on. */
@@ -110,9 +109,17 @@ export function emptyDocks(docks: readonly DockSpec[], bar: DockBar, layout: Too
 }
 
 /** Measures what a drag of bar `id` reads at one step: the docks, the empty docks' strips and the row the bar sits in. */
-export function measureScene(root: HTMLElement, layer: HTMLElement, docks: readonly DockSpec[], id: string): DockScene {
-  const boxes = measureDocks(root, docks);
-  return { boxes, empties: measureEmpties(root), row: rowOf(boxes, id), container: layerSize(layer, frameOf(layer)) };
+export function measureScene(root: HTMLElement, layer: HTMLElement, docks: readonly DockSpec[], id: string, frame: BlockFrame): DockScene {
+  const boxOf = (el: Element) => {
+    const { x, y, w, h } = boxInLayer(el.getBoundingClientRect(), frame);
+    return new DOMRect(x, y, w, h);
+  };
+  const boxes = measureDocks(root, docks, boxOf);
+  const empties = ownElements(root, `[${DOCK_EMPTY}]`).map((el) => {
+    const { left, top, right, bottom } = boxOf(el);
+    return { id: el.getAttribute(DOCK_EMPTY)!, left, top, right, bottom };
+  });
+  return { boxes, empties, row: rowOf(boxes, id), container: layerSize(layer, frame) };
 }
 
 /**
@@ -133,16 +140,8 @@ export function measureEdges(root: HTMLElement, layer: HTMLElement): Partial<Rec
   return out;
 }
 
-/** The strips under `root` that mark empty docks, as drawn now. */
-function measureEmpties(root: HTMLElement): EmptyBox[] {
-  return ownElements(root, `[${DOCK_EMPTY}]`).map((el) => {
-    const { left, top, right, bottom } = el.getBoundingClientRect();
-    return { id: el.getAttribute(DOCK_EMPTY)!, left, top, right, bottom };
-  });
-}
-
 function emptyDropAt(empties: readonly EmptyBox[], p: DockPoint): DockTearStep['drop'] {
-  const hit = empties.find((e) => p.clientX >= e.left && p.clientX <= e.right && p.clientY >= e.top && p.clientY <= e.bottom);
+  const hit = empties.find((e) => p.x >= e.left && p.x < e.right && p.y >= e.top && p.y < e.bottom);
   return hit ? { target: { dock: hit.id, row: 0, index: 0, newRow: true }, mark: { dock: hit.id, row: 0 } } : null;
 }
 
@@ -150,10 +149,12 @@ function emptyDropAt(empties: readonly EmptyBox[], p: DockPoint): DockTearStep['
 export interface DockTearInput {
   scene: DockScene;
   hold: DockHold;
+  orientation: FloatPlace['orientation'];
+  floating: boolean;
   /** The bar and the docks on offer now: one the host took away or closed to the bar since the press takes no drop. */
   bar: DockBar;
   docks: readonly DockSpec[];
-  /** The pointer on screen. */
+  /** The pointer in the floating layer’s own pixels. */
   p: DockPoint;
   /** How far the pointer has travelled since the press, in the floating layer's px. */
   travel: LayerPoint;
@@ -166,23 +167,23 @@ export interface DockTearInput {
  * following the pointer while it does. `torn` carries the lift from move to move. A bar no longer allowed to float
  * offers no floating place, and one that may no longer run vertical floats horizontal.
  */
-export function tearStep({ scene, hold, bar, docks, p, travel }: DockTearInput, torn: { now: boolean }): DockTearStep {
+export function tearStep({ scene, hold, orientation, floating, bar, docks, p, travel }: DockTearInput, torn: { now: boolean }): DockTearStep {
   const enters = (id: string) => docks.some((d) => d.id === id && canEnter(bar, d));
   const offered = (id: string) => docks.some((d) => d.id === id);
   const boxes = scene.boxes.filter((d) => offered(d.id));
   const empties = scene.empties.filter((e) => enters(e.id));
   // The strips are laid out clear of every drawn dock and of each other, so testing them first only wins over new-row zones.
-  const drop = emptyDropAt(empties, p) ?? dropAt(boxes, bar, p, bar.float ? TEAR_PX : 0);
+  const drop = emptyDropAt(empties, p) ?? dropAt(boxes, bar, p, bar.float ? TEAR_PX : undefined);
   const row = scene.row;
   if (bar.float && row && !torn.now) {
-    const cross = row.vertical ? p.clientX : p.clientY;
+    const cross = row.vertical ? p.x : p.y;
     torn.now = cross < row.start - TEAR_PX || cross > row.end + TEAR_PX;
   }
-  if (!bar.float || (row && !torn.now)) return { drop, float: null };
+  if (!bar.float || (!floating && !torn.now)) return { drop, float: null };
   const ctx = { container: scene.container, item: floatingItem(hold.size), options: { inset: DEFAULT_INSET } };
   const at = dragPlacement(hold.from, travel.x, travel.y, ctx);
-  const float = { x: at.x, y: at.y, anchor: at.anchor, orientation: bar.vertical ? hold.from.orientation : 'horizontal' } as const;
-  return { drop, float: drop && row ? null : float };
+  const float = { x: at.x, y: at.y, anchor: at.anchor, orientation: orientation } as const;
+  return { drop, float };
 }
 
 /**

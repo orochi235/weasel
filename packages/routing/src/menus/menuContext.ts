@@ -1,3 +1,4 @@
+import { prefRootConditionReader } from '@weasel-js/prefs-kernel/internal';
 import type { MenuEntry } from '@weasel-js/menu';
 import {
   prefConditionHolds, type PrefConditionJudge, type PrefConditionReader, type PrefGroup, type PrefLeaf, type PrefSection,
@@ -70,7 +71,7 @@ export function through(ctx: Ctx, access: MenuAccess, entry = ctx.entry): Ctx {
     ...ctx,
     src: { ...src, values, ...(onChange ? { onChange } : {}) },
     entry,
-    read: (p, from) => (from === 'item' ? (entry === undefined ? undefined : values(`${entry}.${p}`)) : values(p)),
+    read: prefRootConditionReader((p, from) => (from === 'item' ? (entry === undefined ? undefined : values(`${entry}.${p}`)) : values(p))),
   };
 }
 

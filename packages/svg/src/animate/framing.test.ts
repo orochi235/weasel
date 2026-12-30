@@ -1,7 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { registerFont } from '@weasel-js/font';
+import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
+import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
 import type { Clip, ClipKey } from '@weasel-js/animator';
 import { pathFromD } from '@weasel-js/core';
-import type { TextPoseLayout } from '@weasel-js/text';
+import { layoutTextPose, type TextPoseLayout } from '@weasel-js/text';
 import type { SvgNode, SvgPathNode, SvgTextNode } from '../types';
 import { serializeSvg } from '../write/serialize';
 import { serializeCssAnimatedSvg } from './css';
@@ -54,6 +59,92 @@ describe('the frame of an animated document', () => {
     const spike = path('M0 0L20 2L0 4', { fill: none, stroke: { paint: black, width: 2, join: 'bevel', miterLimit: 1 } });
     const still = framed([spike], { 'a.opacity': to(0, 1) }).right;
     expect(framed([spike], { 'a.stroke-linejoin': to('bevel', 'miter'), 'a.stroke-miterlimit': to(1, 20) }).right).toBeGreaterThan(still + 5);
+  });
+
+  it('holds ink along a path when its dash pattern or offset changes', () => {
+    const dashed = path('M0 0L50 0', { fill: none, stroke: { paint: black, width: 4, dash: [5, 100] } });
+    expect(framed([dashed], { 'a.stroke-dasharray': to([5, 100], 'none') })).toEqual(box(0, -2, 50, 2));
+    expect(framed([dashed], { 'a.stroke-dashoffset': to(0, -45) })).toEqual(box(0, -2, 50, 2));
+  });
+
+  it('resolves animated stroke widths against the path’s animated font size', () => {
+    expect(framed([path('M0 0L10 0', LINE)], { 'a.font-size': to(16, 40), 'a.stroke-width': to('1em', '2em') }))
+      .toEqual(box(0, -40, 10, 40));
+  });
+
+  it('holds additive stroke lengths in CSS', () => {
+    const clip: Clip = { version: 1, duration: 1000, tracks: [
+      { kind: 'sampled', target: 'a.stroke-width', composite: 'add', keys: to('0px', '8px') },
+    ] };
+    expect(boxOf(serializeCssAnimatedSvg([path('M0 0L10 0', LINE)], clip))).toEqual(box(0, -5, 10, 5));
+  });
+
+  it('counts nonbreaking spaces when no face measures the text', () => {
+    expect(framed([text({ text: '10 kg' })], { 'a.word-spacing': to(0, 40) }).right).toBe(80);
+  });
+
+  it('frames text animated from zero size using a positive measurement', () => {
+    const node = text({ style: { fontSize: 0 } });
+    expect(framed([node], { 'a.font-size': to(0, 48) })).toEqual(framed([text()], { 'a.font-size': to(16, 48) }));
+  });
+
+  it('frames run sizing and tracking from their own advances', () => {
+    const layoutFor = (advance: number) => () => ({
+      x: 0, y: 0, laid: { bounds: { width: advance * 2, height: 16 }, lines: [{
+        x0: 0, x1: advance * 2, y0: 0, y1: 16, baselineY: 12, srcEnd: 2,
+        cells: [{ srcIndex: 0, x: 0, advance }, { srcIndex: 1, x: advance, advance }],
+      }] },
+    }) as unknown as TextPoseLayout;
+    const grow = { 'a.font-size': to(16, 32) };
+    expect.soft(framed([text({ width: 20, runs: [{ text: 'Hi', fontSize: 16 }] })], grow, { textLayout: layoutFor(10) }))
+      .toEqual(box(0, 0, 20, 20));
+    expect.soft(framed([text({ width: 20, runs: [{ text: 'H', fontSize: 16 }, { text: 'i' }] })], grow, { textLayout: layoutFor(10) }).right)
+      .toBe(30);
+    expect.soft(framed([text({ width: 16, runs: [{ text: 'Hi', letterSpacing: -2 }] })], grow, { textLayout: layoutFor(8) }).right)
+      .toBe(36);
+    const track = { 'a.letter-spacing': to(0, -24) };
+    for (const [align, expected] of [
+      ['left', box(-28, 0, 20, 20)], ['center', box(-4, 0, 34, 20)], ['right', box(0, 0, 58, 20)],
+    ] as const) {
+      expect.soft(framed([text({ width: 20, style: { fontSize: 16, align } })], track, { textLayout: layoutFor(10) })).toEqual(expected);
+    }
+  });
+
+  it('remeasures animated faces on the lines and baselines written at rest', async () => {
+    const metrics = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../../../assets/fonts/inter/inter.json'), 'utf8'));
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => ({
+      ok: true,
+      json: async () => ({
+        ...metrics, chars: metrics.chars.map((glyph: { xadvance: number }) => ({
+          ...glyph, xadvance: glyph.xadvance * (url.includes('wide') ? 4 : 1),
+        })),
+      }),
+      blob: async () => new Blob(['PNG']),
+    })));
+    vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({ width: 512, height: 256, close: vi.fn() }));
+    try {
+      await registerFont('audit-narrow', { weight: 400 }, '/narrow.json', '/narrow.png');
+      await registerFont('audit-wide', { weight: 400 }, '/wide.json', '/wide.png');
+      await registerFont('audit-narrow', { weight: 700 }, '/wide.json', '/wide.png');
+      const node = text({ text: 'HH HH', width: 30, height: 1, style: { fontFamily: 'audit-narrow', fontSize: 16, wrap: true } });
+      const layout = layoutTextPose(node);
+      expect(layout.laid.lines).toHaveLength(2);
+      const opts = { textLayout: () => layout };
+      const family = to('audit-narrow', 'audit-wide');
+      const resized = framed([node], { 'a.font-family': family }, opts);
+      expect(resized.right).toBeGreaterThan(70);
+      expect(resized.right).toBeLessThan(125);
+      expect(framed([node], { 'a.font-weight': to(400, 700) }, opts).right).toBeGreaterThan(70);
+      const inherited = { ...node, style: { fontSize: 16, wrap: true } };
+      const group: SvgNode = { kind: 'group', id: 'g', children: [inherited] };
+      expect(framed([group], { 'g.font-family': family }, opts).right).toBeGreaterThan(70);
+      expect(serializeCssAnimatedSvg([group], clipOf({ 'g.font-family': family }), opts)).not.toMatch(/<text[^>]*font-family=/);
+      expect(framed([{ ...group, children: [node] }], { 'g.font-family': family }, opts).right).toBe(30);
+    } finally {
+      vi.unstubAllGlobals();
+      _resetFontRegistryForTests();
+      _resetLayoutCacheForTests();
+    }
   });
 
   it('holds a stroke that a track paints, and one its group\'s track widens', () => {

@@ -1,0 +1,270 @@
+{
+ "run": 2500,
+ "areas": [
+  {
+   "area": "geom.snap",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "02110edccab34737ab2d7d63bc3c2a0c82976cd2",
+     "defects": [
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/resolve.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/resolve.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/resolve.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/resolve.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/screenMetric.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/resolve.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/screenMetric.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/screenMetric.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/boundedSpan.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/flat.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/flat.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/pathSnap.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/pathSnap.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/quadrants.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/quadrants.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Traversal-dependent snap ranking (scour) | fixed `39ff7ff2d6`",
+       "sha": "d71dbf8031"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Out-of-reach bounded target mark (scour) | fixed `43501a6c3f`",
+       "sha": "2367a81896"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Zero-reach perspective guide (scour) | fixed `ccc033e15a`",
+       "sha": "c3818adba8"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Perspective snap at exact reach limits (scour) | fixed `ccc033e15a`",
+       "sha": "c3818adba8"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Aligned probe dropped from reach solve (scour) | fixed `ccc033e15a`",
+       "sha": "c3818adba8"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Invisible required probe blocks a visible target (scour) | fixed `21b5cc2c5b`",
+       "sha": "6a9dc9e5dd"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Perspective guide in reach toward the horizon (scour) | fixed `21b5cc2c5b`",
+       "sha": "6a9dc9e5dd"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Visible guide with clipped initial projections (scour) | fixed `21b5cc2c5b`",
+       "sha": "206a00dc8d"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Bounded-face objective differs from returned point (scour) | fixed `dd8e446865`",
+       "sha": "a000efb754"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Reachable points lost on long, nearly parallel faces (scour) | fixed `dd8e446865`",
+       "sha": "a000efb754"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Shallow crossing rejected above rank cutoff (scour) | fixed `4999c48d4d`",
+       "sha": "102e1cd43e"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Stroke subdivision changes nearest snap (scour) | fixed `a9bac6c646`",
+       "sha": "48d4b1f866"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Collapsed-axis query misses a point in reach (scour) | fixed `a9bac6c646`",
+       "sha": "48d4b1f866"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Straight-edge subdivision adds a quadrant target (scour) | fixed `263cd06688`",
+       "sha": "efba428643"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Distinct centerline crossings merged on a long edge (scour) | fixed `263cd06688`",
+       "sha": "efba428643"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour2500-geom.snap-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 1.3195983999999998,
+     "minutes": 15.423583333333333,
+     "byHand": true
+    },
+    {
+     "n": 2,
+     "on": "efba428643e5fbba1ef7c02f17b7ae26a862962c",
+     "defects": [
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/segmentFeatures.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/snap/segmentFeatures.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Collapsed handles create false extremum snaps (scour) | fixed 67b5109757",
+       "sha": "67b5109757"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Short nonzero handles lose exact tangent snaps (scour) | fixed 2b9d0a0488",
+       "sha": "2b9d0a0488"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour2500-geom.snap-b2",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 0.2711189,
+     "minutes": 5.468866666666667,
+     "byHand": true
+    }
+   ]
+  }
+ ],
+ "commit": "02110edccab34737ab2d7d63bc3c2a0c82976cd2",
+ "on": "main",
+ "started": "2026-12-29T21:24:10.863Z",
+ "finished": "2026-12-29T22:53:36.082Z",
+ "stopped": true,
+ "landing": "main merged 8612802ac0 by hand",
+ "landedAt": "2026-12-29T22:57:33.000Z"
+}

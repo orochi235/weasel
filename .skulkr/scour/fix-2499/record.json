@@ -1,0 +1,293 @@
+{
+ "run": 2499,
+ "areas": [
+  {
+   "area": "editing.engine",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "711b9aca114d46c157097c89bd70d45939c28ae9",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/deps/sceneLeaves.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/deps/sceneLeaves.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/deps/sceneLeaves.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/deps/sceneLeaves.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/ingest/svgHandler.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/svg/src/unpack/unpackFiles.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/ingest/svgHandler.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/ingest/svgHandler.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/selection/useSelection.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/selection/useSelection.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/selection/useSelection.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/ingest/weaselJsonHandler.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/ingest/weaselJsonHandler.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/integration/core/canvas/SceneCanvas/kitSweep.fixture.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/integration/core/canvas/SceneCanvas/kitSweep.fixture.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/PresetComponents.tsx",
+        "packages/core/src/canvas/SceneCanvas.tsx",
+        "packages/editing/src/deps/areaSelect.ts",
+        "packages/editing/src/deps/lassoSelect.ts",
+        "packages/editing/src/deps/insert.ts",
+        "packages/editing/src/deps/booleans.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Inherited paint after reparenting (scour) | fixed d1d1f8e313",
+       "sha": "d1d1f8e313"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Piece coordinates in the destination frame (scour) | fixed d1d1f8e313",
+       "sha": "d1d1f8e313"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Replacement geometry and paint stripped as source content (scour) | fixed 9182ed9de7",
+       "sha": "9182ed9de7"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Custom outline painters bypassed by a `path` field (scour) | fixed deae0c9d93",
+       "sha": "deae0c9d93"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] SVG text lands away from its drop preview (scour) | fixed b8e9d34548",
+       "sha": "b8e9d34548"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Raster and unpacked SVG drops share a cascade slot (scour) | fixed b8e9d34548",
+       "sha": "b8e9d34548"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Plain-text SVG rejects processing instructions (scour) | fixed bf5ce395cd",
+       "sha": "bf5ce395cd"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Extension-matched SVG decodes with a generic MIME type (scour) | fixed ad8b09bdc2",
+       "sha": "ad8b09bdc2"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Custom selection subscription loses its receiver (scour) | fixed 63c8578732",
+       "sha": "63c8578732"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Selection hook throws during server rendering (scour) | fixed 7a7c61c2cf",
+       "sha": "7a7c61c2cf"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] A second selection consumer restores a cleared selection (scour) | fixed 75dc57a3ee",
+       "sha": "75dc57a3ee"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Typed SVG clipboard paste loses editable nodes (scour) | fixed b1f23ada5a",
+       "sha": "b1f23ada5a"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Clipboard paste writes selection twice (scour) | fixed e88b6d262a",
+       "sha": "e88b6d262a"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Binding sweep skips build-only presets (scour) | fixed fcb7c316f9",
+       "sha": "fcb7c316f9"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Binding sweep skips private preset tool actions (scour) | fixed fcb7c316f9",
+       "sha": "fcb7c316f9"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Editing dependencies retain the previous scene after a swap (scour) | fixed f445cfe213",
+       "sha": "f445cfe213"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour2499-editing.engine-b1",
+     "verify": {
+      "ok": true,
+      "files": 47,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3344,
+       "total": 3344
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.5403891,
+     "minutes": 21.048466666666666
+    },
+    {
+     "n": 2,
+     "on": "6c672b7aab086560d7b4b84205e61361c0cdb752",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/useStandardActions.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Misleading standard action ID list documentation (scour) | fixed 6573d16475",
+       "sha": "6573d16475"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour2499-editing.engine-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 47,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3344,
+       "total": 3344
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.5966565,
+     "minutes": 1.9283333333333332
+    }
+   ]
+  }
+ ],
+ "commit": "711b9aca114d46c157097c89bd70d45939c28ae9",
+ "on": "main",
+ "started": "2026-12-29T20:58:24.858Z",
+ "finished": "2026-12-29T22:55:47.316Z",
+ "stopped": true,
+ "landing": "main merged e86637a4dd by hand",
+ "landedAt": "2026-12-29T23:01:15.000Z"
+}

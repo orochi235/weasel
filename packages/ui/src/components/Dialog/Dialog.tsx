@@ -1,8 +1,9 @@
-import { useEffect, useId, type ReactNode } from 'react';
+import { useContext, useEffect, useId, type ReactNode } from 'react';
 import {
   DEFAULT_SLOT,
   Modal as RACModal,
   ModalOverlay,
+  OverlayTriggerStateContext,
   Dialog as RACDialog,
   Heading,
   HeadingContext,
@@ -11,6 +12,8 @@ import {
 } from 'react-aria-components';
 import { filterDOMProps } from 'react-aria/filterDOMProps';
 import { CONTAINED_UNHELD_OVERLAY_PROPS, useContainedRoot, useOverlayPortal, type OverlayPortalProps, type WithoutPortalTarget } from '../../overlays/portalHost';
+import { shows } from '../Field/fieldSemantics';
+import { ModalStateContext, useDialogTriggerState } from './useOpenState';
 import { ContainedModal } from './ContainedModal';
 import { Button, CLOSE_BUTTON_PROPS } from '../Button';
 import { type AppearanceAttrs, type AppearanceProps, useAppearance } from '../appearance';
@@ -34,7 +37,7 @@ export type DialogProps = Omit<
      *  heading, so name it with `aria-label`; children always go in the scrolling body. */
     title?: ReactNode;
     /** Show the built-in close button. Defaults to true when `onOpenChange`
-     *  is wired so the user has an escape hatch. */
+     *  is wired so the user has an escape hatch. Controlled dialogs require `onOpenChange`. */
     showCloseButton?: boolean;
     /** Body content. */
     children?: ReactNode;
@@ -67,6 +70,7 @@ export type DialogProps = Omit<
  * a destructive confirm is `grade="danger"`.
  */
 export function Dialog(props: DialogProps) {
+  const trigger = useDialogTriggerState();
   const overlayMark = useOverlayMark();
   const {
     title,
@@ -91,19 +95,20 @@ export function Dialog(props: DialogProps) {
   } = props;
   const appearance = useAppearance({ stance, grade, emphasis, tint });
 
-  // Inline, nothing but `onOpenChange` can close it, so with none there is no close button to offer.
-  const showClose = (showCloseButton ?? Boolean(onOpenChange)) && (!inline || Boolean(onOpenChange));
+  const canClose = Boolean(onOpenChange) || (!inline && open === undefined);
+  const showClose = canClose && (showCloseButton ?? Boolean(onOpenChange));
   const { anchor, provide, ready } = useOverlayPortal(portalContainer);
   const containedRoot = useContainedRoot(portalContainer);
   const unheld = containedRoot ? CONTAINED_UNHELD_OVERLAY_PROPS.filter((k) => rest[k] !== undefined).join(', ') : '';
   useEffect(() => {
     if (unheld) console.warn(`weasel: a Dialog in a contained portal has no exit animation or custom render, so it ignores ${unheld}.`);
   }, [unheld]);
+  const titled = shows(title);
   const box = (close: () => void) => (
     <>
-      {(title !== undefined || showClose) && (
+      {(titled || showClose) && (
         <header className={s.header}>
-          {title !== undefined && (
+          {titled && (
             <Heading slot="title" className={s.title}>{title}</Heading>
           )}
           {showClose && (
@@ -112,12 +117,12 @@ export function Dialog(props: DialogProps) {
         </header>
       )}
       <div className={[s.body, bodyClassName].filter(Boolean).join(' ')}>{children}</div>
-      {footer !== undefined && <footer className={s.footer}>{footer}</footer>}
+      {shows(footer) && <footer className={s.footer}>{footer}</footer>}
     </>
   );
   if (inline) {
     return (
-      <InlineDialog role={role} aria-label={ariaLabel} titled={title !== undefined} className={className} appearance={appearance}>
+      <InlineDialog role={role} aria-label={ariaLabel} titled={titled} className={className} appearance={appearance}>
         {box(() => onOpenChange?.(false))}
       </InlineDialog>
     );
@@ -152,24 +157,31 @@ export function Dialog(props: DialogProps) {
     <>
       {anchor}
       {ready && provide(
-        <ModalOverlay
-          {...rest}
-          isOpen={open}
-          isDismissable={dismissable}
-          isKeyboardDismissDisabled={keyboardDismissDisabled}
-          onOpenChange={onOpenChange}
-          className={s.overlay}
-          {...overlayMark}
-        >
-          <RACModal className={[s.modal, className].filter(Boolean).join(' ')} {...appearance}>
-            <RACDialog role={role} className={s.dialog} aria-label={ariaLabel}>
-              {({ close }) => box(close)}
-            </RACDialog>
-          </RACModal>
-        </ModalOverlay>
+        <OverlayTriggerStateContext.Provider value={trigger}>
+          <ModalOverlay
+            {...rest}
+            isOpen={open}
+            isDismissable={dismissable}
+            isKeyboardDismissDisabled={keyboardDismissDisabled}
+            onOpenChange={onOpenChange}
+            className={s.overlay}
+            {...overlayMark}
+          >
+            <RACModal className={[s.modal, className].filter(Boolean).join(' ')} {...appearance}>
+              <RACDialog role={role} className={s.dialog} aria-label={ariaLabel}>
+                {({ close }) => <ModalContent>{box(close)}</ModalContent>}
+              </RACDialog>
+            </RACModal>
+          </ModalOverlay>
+        </OverlayTriggerStateContext.Provider>
       )}
     </>
   );
+}
+
+function ModalContent({ children }: { children: ReactNode }) {
+  const state = useContext(OverlayTriggerStateContext);
+  return <ModalStateContext.Provider value={state}>{children}</ModalStateContext.Provider>;
 }
 
 /** A dialog's box drawn in the page's flow. A plain element with the dialog's role rather than React Aria's dialog,

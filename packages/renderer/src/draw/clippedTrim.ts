@@ -60,7 +60,7 @@ export function drawClippedTrim(
 
   const ribbon = strokeClipRibbon(cmd.path, stroke, flattenToleranceOf(ctx), spaces);
   if (ribbon.mesh.indices.length === 0) return true;
-  if (fitsARun(ribbon.mesh) && tessellates(ctx, cmd, spaces, ribbon.mesh)) return false;
+  if (tessellates(ctx, cmd, spaces, ribbon.mesh)) return false;
   const window = clipWindow(ribbon, cmd.path, stroke.trim, trimSeam(ctx.state.transform, metric !== undefined, deviceScaleOf(ctx)));
   if (window === null) return true;
 
@@ -89,13 +89,16 @@ export function drawClippedTrim(
   return true;
 }
 
-/** Whether the tessellator builds `cmd`'s stroke, whose clipped `ribbon` some run could take. The untrimmed ribbon
- *  answers for every trim of it, so a trim that animates asks once. */
+/** The untrimmed tessellation answers for every trim, so a trim that animates asks once. */
 function tessellates(ctx: DrawContext, cmd: StrokedPathCommand, spaces: StrokeSpaces, ribbon: Mesh): boolean {
   const { path, stroke } = cmd;
-  if (overlapShows(ctx, stroke)
-    && coversTwice(strokeMesh(path, { ...stroke, trim: undefined }, flattenToleranceOf(ctx), spaces))) return false;
-  return colorsOf(stroke) !== undefined || canBatchMesh(ctx, ribbon);
+  if (colorsOf(stroke) !== undefined) {
+    const mesh = strokeMesh(path, { ...stroke, trim: undefined }, flattenToleranceOf(ctx), spaces);
+    return fitsARun(mesh) && !coversTwice(mesh);
+  }
+  if (!fitsARun(ribbon) || !canBatchMesh(ctx, ribbon)) return false;
+  return !overlapShows(ctx, stroke)
+    || !coversTwice(strokeMesh(path, { ...stroke, trim: undefined }, flattenToleranceOf(ctx), spaces));
 }
 
 /** Draw what `window` shows of the ribbon, each range clipped to its own lengths. */
@@ -166,14 +169,23 @@ function markAndCoverColored(
     setSolidPaintUniforms(ctx, program, base.color, base.opacity);
     setColorMatrixUniforms(ctx, program);
   };
-  bind(prog);
-  drawRanges(ctx, prog, body, window, { stencil });
-  releaseVertexColors(ctx, body);
-  if (!ends) return;
   const vc = ctx.pathFillVColor;
-  bind(vc);
-  const colored = withVertexColors(ctx, vc, colors, ends);
-  drawTriangles(ctx, vc, colored.geometry, ends.indexCount, { stencil });
+  const colored = ends && withVertexColors(ctx, vc, colors, ends);
+  const start = window.startIndexCount ?? 0;
+  if (colored && start > 0) {
+    bind(vc);
+    drawTriangles(ctx, vc, colored.geometry, start, { stencil });
+  }
+  if (window.ranges.length > 0) {
+    bind(prog);
+    drawRanges(ctx, prog, body, window, { stencil });
+  }
+  releaseVertexColors(ctx, body);
+  if (!colored || !ends) return;
+  if (start < ends.indexCount) {
+    bind(vc);
+    drawTriangles(ctx, vc, colored.geometry, ends.indexCount - start, { stencil, firstIndex: start });
+  }
   releaseVertexColors(ctx, colored);
 }
 

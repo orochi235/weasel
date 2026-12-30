@@ -12,7 +12,7 @@ import {
   type BodyLayout, type ClusterRow, type DataCluster, type DataContainer, type DataEdge, type DataLane, type DataNode, type DiagramCluster, type DiagramLabel,
   type DiagramRouter, type DiagramTheme, type EdgeStyle, type FixedBody, type HeaderBand, type NodeStyle, type Row,
 } from '@weasel-js/diagram';
-import { readMarks, rowStyleOf } from './markReaders';
+import { ownsFamily, readMarks, rowStyleOf } from './markReaders';
 import { dataOf, optional, type Paint, type ReadNode, type ReadScene } from './sceneNodes';
 import { fixedRows, headerRow, slotRows, textRow, withDividers, type RowExtras } from './sceneRows';
 
@@ -78,8 +78,10 @@ export function readShape(scene: ReadScene, node: ReadNode, page: Vec2, theme: D
   const ownSize = Array.isArray(trait.ownFont) && trait.ownFont.includes('size');
   const themed = dataNodeStyle({ style: trait.style as string | undefined }, theme);
   const fill = colorOf(data.fill);
+  const held = Array.isArray(trait.ownStyle) && trait.ownStyle.includes('text') && typeof trait.textColor === 'string'
+    ? trait.textColor : undefined;
   const colors = ownColors<NodeStyle>({
-    fill, stroke: colorOf(data.stroke), text: colorOf(dataOf(rows.find((r) => !isHeader(r))).fill) ?? (trait.textColor as string | undefined),
+    fill, stroke: colorOf(data.stroke), text: held ?? colorOf(dataOf(rows.find((r) => !isHeader(r))).fill),
     strokeWidth: data.stroke?.width as number | undefined, dash: data.stroke?.dash as number[] | undefined,
     header: colorOf(data.headerFill), headerText: colorOf(dataOf(rows.find(isHeader)).fill),
   }, {
@@ -91,12 +93,12 @@ export function readShape(scene: ReadScene, node: ReadNode, page: Vec2, theme: D
   const dividers = body?.dividers ?? [];
   const fixed = trait.fixed as FixedBody | undefined;
   const slots = fixed !== undefined ? fixedRows(scene, node, fixed) : slotRows(scene, node, body, texts, band !== undefined);
-  const rooms = new Map(body?.rooms?.map((r) => [r.index, r.room]));
+  const rooms = new Map((body?.rooms ?? fixed?.rooms)?.map((r) => [r.index, r.room]));
   const font = themeFont(theme);
   const extrasOf = (r: ReadNode): RowExtras => {
     const id = r.id.startsWith(`${node.id}/`) ? r.id.slice(node.id.length + 1) : '';
     return {
-      ...optional('style', rowStyleOf(dataOf(r).style, font, ownSize)), ...(id !== '' && !/^\d+$/.test(id) ? { id } : {}),
+      ...optional('style', rowStyleOf(dataOf(r).style, font, ownSize, ownsFamily(dataOf(r)))), ...(id !== '' && !/^\d+$/.test(id) ? { id } : {}),
       ...optional('room', rooms.get(dataOf(r).bodyRow as number)),
     };
   };
@@ -145,6 +147,8 @@ function ownPlacement(label: DiagramLabel, page: Vec2): DiagramLabel {
   return {
     at, ...(label.offset !== undefined ? { offset: label.offset } : {}), ...(label.inset !== undefined ? { inset: label.inset } : {}),
     ...(label.dodge === false ? { dodge: false } : {}),
+    ...(label.run === 'last' ? { run: label.run } : {}),
+    ...(label.inherited === true ? { inherited: true } : {}),
   };
 }
 
@@ -169,6 +173,7 @@ function endLabelsOf(ends: EndLabelNodes | undefined): DataEdge['endLabels'] {
  */
 export function readEdge(
   node: ReadNode, labels: { label?: ReadNode | undefined; ends?: EndLabelNodes | undefined }, page: Vec2 | null, theme: DiagramTheme,
+  labelOrigin: Vec2 | null = page,
 ): DataEdge {
   const { label } = labels;
   const endLabels = endLabelsOf(labels.ends);
@@ -182,7 +187,7 @@ export function readEdge(
   const stroke = dataOf(node).stroke;
   const themed = dataEdgeStyle({ style: trait.style }, theme);
   const colors = ownColors<EdgeStyle>({
-    stroke: colorOf(stroke), label: label === undefined ? undefined : colorOf(dataOf(label).fill),
+    stroke: colorOf(stroke), label: (trait.ownStyle?.includes('text') ? trait.textColor : undefined) ?? colorOf(dataOf(label).fill),
     width: stroke?.width as number | undefined, dash: stroke?.dash as number[] | undefined, trim: stroke?.trim as EdgeStyle['trim'],
     markerStart: (stroke?.markerStart ?? null) as EdgeStyle['markerStart'], markerEnd: (stroke?.markerEnd ?? null) as EdgeStyle['markerEnd'],
   }, {
@@ -191,9 +196,19 @@ export function readEdge(
   }, trait.ownStyle);
   const text = label === undefined ? undefined : dataOf(label).text;
   const placement = label === undefined || page === null ? undefined : placementOf(traitOf(label), page);
+  const endPlacement = (n: ReadNode | undefined) => {
+    if (n === undefined) return undefined;
+    const trait = traitOf(n);
+    const label = trait?.label as DiagramLabel | undefined;
+    if (label === undefined || label.inherited === true || labelOrigin === null) return undefined;
+    return placementOf(trait, labelOrigin);
+  };
+  const endLabelPlacements = { ...optional('from', endPlacement(labels.ends?.from)), ...optional('to', endPlacement(labels.ends?.to)) };
   const fromPort = authored(trait.from);
   const toPort = authored(trait.to);
-  const routedPorts = { ...(laid(trait.from) ? { from: laid(trait.from) } : {}), ...(laid(trait.to) ? { to: laid(trait.to) } : {}) };
+  const laidFrom = laid(trait.from);
+  const laidTo = laid(trait.to);
+  const routedPorts = { ...(laidFrom !== undefined ? { from: laidFrom } : {}), ...(laidTo !== undefined ? { to: laidTo } : {}) };
   return {
     id: node.id, from: from!, to: to!, router,
     ...(fromPort !== undefined ? { fromPort } : {}),
@@ -204,6 +219,7 @@ export function readEdge(
     ...(typeof text === 'string' && text !== '' ? { label: text } : {}),
     ...(placement !== undefined ? { labelPlacement: placement } : {}),
     ...(endLabels !== undefined ? { endLabels } : {}),
+    ...(Object.keys(endLabelPlacements).length > 0 ? { endLabelPlacements } : {}),
     ...(trait.style !== undefined ? { style: trait.style } : {}),
     ...(colors !== undefined ? { colors } : {}),
   };
@@ -287,7 +303,7 @@ export function readCluster(scene: ReadScene, node: ReadNode, theme: DiagramThem
     const row = scene.get(clusterRowIdOf(node.id, i) as never);
     if (row === undefined || typeof dataOf(row).text !== 'string') break;
     // A heading is set a size under the diagram's, bold or not as its row says.
-    rows.push(textRow(dataOf(row), { ...optional('style', rowStyleOf(dataOf(row).style, { ...font, fontSize: Math.max(1, font.fontSize - 1) })) }) as ClusterRow);
+    rows.push(textRow(dataOf(row), { ...optional('style', rowStyleOf(dataOf(row).style, { ...font, fontSize: Math.max(1, font.fontSize - 1) }, false, ownsFamily(dataOf(row)))) }) as ClusterRow);
   }
   const members = (Array.isArray(node.dependsOn) ? node.dependsOn : []).filter((id) => {
     const member = scene.get(id as never);

@@ -42,7 +42,7 @@ it('reports the same dock minimum inside a scaled ancestor', () => {
     let least: number | undefined;
     const view = render(
       <div style={{ transform: `scale(${scale})` }}>
-        <DockBarContext.Provider value={{ barId: 'file', label: 'File', movable: true, onLeast: (length) => { least = length; } }}>
+        <DockBarContext.Provider value={{ barId: 'file', label: 'File', movable: true, arrows: true, toggle: false, onLeast: (length) => { least = length; } }}>
           <BarMenu label="File" schema={FILE} values={() => undefined} />
         </DockBarContext.Provider>
       </div>,

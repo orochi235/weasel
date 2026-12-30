@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { resolveKeyEasing, sampleTrack, type Clip, type ClipKey, type ClipSampledTrack, type SampledTrack } from '@weasel-js/animator';
 import { pathFromD } from '@weasel-js/core';
-import { pathLengthTable } from '@weasel-js/geom';
+import { cubicAxisExtremaTs, cubicEvalAt, pathLengthTable } from '@weasel-js/geom';
 import { resolveTrim } from '@weasel-js/stroke';
 import type { SvgPathNode, SvgStroke } from '../types';
 import { dashTracksOf, trimEdgesOf, trimsByLength } from './trim';
@@ -28,6 +28,15 @@ describe('dashTracksOf', () => {
     expect(keysOf(clip, 'a.trim.start')).toBeUndefined();
     expect(keysOf(clip, 'a.opacity')).toEqual([{ t: 0, value: 1 }]);
     expect([...trimmed]).toEqual(['a']);
+  });
+
+  it('keeps an excursion between equal values at the other edge’s key times', () => {
+    const { clip } = dashTracksOf(clipOf({
+      'a.trim.start': [{ t: 250, value: 0.1 }, { t: 500, value: 0.1 }],
+      'a.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 0.5, easing: { bezier: [1 / 3, 4, 2 / 3, 1 / 3] } }],
+    }));
+    const dash = keysOf(clip, 'a.stroke-dasharray')!;
+    expect(dash.some((k) => k.t > 250 && k.t < 500 && (k.value as number[])[0] > 0.8)).toBe(true);
   });
 
   it('keeps an edge\'s easing where it alone moves over a whole key segment', () => {
@@ -187,6 +196,15 @@ describe('trimsByLength', () => {
     const keys = [{ t: 0, value: 0 }, { t: 1000, value: 0.25, easing: { linear: [0, [4, 0.01], [0, 0.02], 1] } }] as ClipKey[];
     expect(endAt(keys, 10)).toBeCloseTo(1, 6);
     expect(endAt(keys, 5)).toBeCloseTo((resolveKeyEasing(keys[1].easing)(0.005) * 0.25 - 0.5) * 1.8 + 0.1, 6);
+  });
+
+  it('keeps a bezier peak crossing an anchor between even samples', () => {
+    const bezier: [number, number, number, number] = [0.25, 2, 0.75, 1.1];
+    const [u] = cubicAxisExtremaTs(0, bezier[1], bezier[3], 1);
+    const [time, peak] = cubicEvalAt(0, 0, ...bezier, 1, 1, u);
+    const end = (0.5 + 0.00001) / peak;
+    const keys = [{ t: 0, value: 0 }, { t: 1000, value: end, easing: { bezier } }];
+    expect(endAt(keys, time * 1000)).toBeCloseTo(0.1 + 0.00001 * 1.8, 7);
   });
 
   it('goes by length within a curved segment, as the anchor pace does', () => {

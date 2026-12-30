@@ -62,7 +62,7 @@ describe('a press', () => {
     const h = harness();
     h.down(1, 3, { affordance: 'handle', bodyTarget: 'empty', bodyKind: 'rect', pressure: 0.4 });
     expect(h.events[0]).toEqual({
-      kind: 'pointerdown', stage: 'press', target: undefined, pointerId: 1, pointerType: 'mouse',
+      kind: 'pointerdown', stage: 'press', pressId: expect.any(Number), target: undefined, pointerId: 1, pointerType: 'mouse',
       x: 103, y: 100, clientX: 3, clientY: 0, ...MODS,
       pressure: 0.4, affordance: 'handle', bodyTarget: 'empty', bodyKind: 'rect',
     });
@@ -93,7 +93,7 @@ describe('a release', () => {
     h.recognizer.release(h.at(1, 2));
     expect(h.log).toEqual(['press', 'pointerup', 'click', 'observed:click']);
     expect(h.events[2]).toEqual({
-      kind: 'click', target: undefined, x: 102, y: 100, clientX: 2, clientY: 0,
+      kind: 'click', pressId: expect.any(Number), target: undefined, x: 102, y: 100, clientX: 2, clientY: 0,
       pressX: 100, pressY: 100, bodyTarget: 'empty', ...MODS,
     });
   });
@@ -340,7 +340,7 @@ describe('a long-press', () => {
     h.down(1, 5, touch);
     expect(h.holds).toEqual([{
       pointerId: 1, pointerType: 'touch', startedAt: 40, duration: LONG_PRESS_MS,
-      press: { target: undefined, clientX: 5, clientY: 0, world: { x: 105, y: 100 }, ...MODS },
+      press: { pressId: expect.any(Number), target: undefined, clientX: 5, clientY: 0, world: { x: 105, y: 100 }, ...MODS },
     }]);
     h.clock.advance(LONG_PRESS_MS);
     expect(h.holds).toHaveLength(2);

@@ -18,10 +18,12 @@
   "packages/editing/src/booleans/placement.ts",
   "packages/editing/src/booleans/useBooleans.ts",
   "packages/editing/src/booleans/useBooleansAdapter.ts",
+  "packages/editing/src/cancelQuietly.ts",
   "packages/editing/src/clipboard/clipboardOps.ts",
   "packages/editing/src/clipboard/index.ts",
   "packages/editing/src/clipboard/materializePaste.ts",
   "packages/editing/src/clipboard/osClipboard.ts",
+  "packages/editing/src/clipboard/pasteRun.ts",
   "packages/editing/src/clipboard/useClipboard.ts",
   "packages/editing/src/clipboard/wireFormat.ts",
   "packages/editing/src/deps/areaSelect.ts",
@@ -96,6 +98,30 @@
    "at": "2026-12-22T23:56:41.590Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5791388,
+   "minutes": 3.8304,
+   "at": "2026-12-27T15:16:13.898Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.48124390000000006,
+   "minutes": 3.6417,
+   "at": "2026-12-27T15:20:40.018Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -375,13 +401,17 @@
    "sightings": [
     2,
     3,
-    4
+    4,
+    7,
+    8
    ],
    "sources": {
     "codex": [
      2,
      3,
-     4
+     4,
+     7,
+     8
     ]
    },
    "fix": [
@@ -725,6 +755,234 @@
      6
     ]
    }
+  },
+  {
+   "id": "D27",
+   "claim": "The none toggle can restore an obsolete paint after external tool-option edits",
+   "where": "packages/editing/src/activePaints/activePaints.ts:195 (createActivePaints)",
+   "severity": "medium",
+   "scenario": "Create active paints over a shared tool-options store and use its imperative methods without subscribing. Toggle a red fill to none, then set the shared fill to blue and then to none through tool options. Toggling again restores red even though the intervening blue write should have discarded the saved red.",
+   "size": "design",
+   "cause": "restore-cache invalidation only runs through consumer subscriptions",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "packages/editing/src/activePaints/ActivePaintsProvider.tsx"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "Saved Boolean operands accept a source paint change in the default mode",
+   "where": "packages/editing/src/booleans/custom.ts:83 (commitBooleanPieces)",
+   "severity": "medium",
+   "scenario": "Save operands for two red paths, compute pieces, then recolor one source blue before committing. With the default stroke mode, both operand paints are undefined and the commit deletes the edited source instead of returning operands-changed as documented.",
+   "fix": [
+    "packages/editing/src/booleans/operands.ts"
+   ],
+   "size": "function",
+   "cause": "stale-operand check only sees replacement paint synthesized from a stroke",
+   "confidence": "sure",
+   "recurs": "D18",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A paste that creates nothing can skip the omission callback",
+   "where": "packages/editing/src/clipboard/materializePaste.ts:50 (materializePaste)",
+   "severity": "low",
+   "scenario": "Supply onPasteOmitted and paste a snapshot into a custom adapter whose commitPaste returns an empty array without per-item reasons. The paste returns null with no callback, even though useClipboardOps promises to call it for a paste that makes nothing.",
+   "size": "line",
+   "cause": "callback is gated only on the number of omissions",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Polygon and star inserts disappear when carried across parallax planes",
+   "where": "packages/editing/src/deps/insert.ts:134 (kitData)",
+   "severity": "medium",
+   "scenario": "With different parallax planes for the drawing and destination layers, carry a polygon or star onto the destination. insertExtentInPlane turns the radial geometry into a path when its bounds move or scale. kitData returns null for that geometry, so releasing the gesture creates no node despite the preview.",
+   "size": "function",
+   "cause": "insert data builder lacks a fitted-path branch",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Swapping the paint store and defaults together seeds the old colors",
+   "where": "packages/editing/src/activePaints/ActivePaintsProvider.tsx:45 (ActivePaintsProvider)",
+   "severity": "low",
+   "scenario": "Rerender with a fresh empty values store and change defaults.fill from red to blue in that same render, with no initialFill. createActivePaints reads defaultsRef.current during render, when useLatest still holds red. The layout effect seeds red into the new store, and a later reset sets blue.",
+   "fix": [
+    "packages/editing/src/activePaints/activePaints.ts"
+   ],
+   "size": "function",
+   "cause": "initial defaults come from the last committed render",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Merge combines separate bounds-relative gradients into one gradient",
+   "where": "packages/editing/src/booleans/booleans.ts:181 (planBooleanOp)",
+   "severity": "medium",
+   "scenario": "Select two separated rectangles with the same bounds-relative red-to-blue gradient and run Merge. The keys compare equal and the result has one path spanning both rectangles. Its gradient spans the combined bounds, so each rectangle loses the gradient it originally wore.",
+   "size": "function",
+   "cause": "fill key omits the coordinate frame of bounds-relative paints",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A refused clipboard paste advances the cascade and reports new IDs",
+   "where": "packages/editing/src/clipboard/clipboardOps.ts:102 (useClipboardOps)",
+   "severity": "medium",
+   "scenario": "Copy a shape, make the scene read-only, and invoke the imperative Paste control. The scene adapter can return false from applyOps, but dispatchApplyBatch discards that result. The hook advances the paste run and can call onPaste with IDs the scene never inserted, so a later successful paste resumes one step too far.",
+   "fix": [
+    "packages/core/src/core/applyOps.ts"
+   ],
+   "size": "function",
+   "cause": "dispatch result is discarded before recording paste success",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A refused Boolean batch reports an applied result",
+   "where": "packages/editing/src/booleans/commit.ts:71 (commitPieces)",
+   "severity": "medium",
+   "scenario": "Use a custom Boolean adapter that reads two valid paths from the document and delegates writes to an OpsApplier. When the editor disables writes, that applier can return false while both paths remain readable. commitPieces returns the minted IDs and applyBooleanOp reports applied even though the sources stayed in place and no result exists.",
+   "fix": [
+    "packages/core/src/core/applyOps.ts",
+    "packages/editing/src/booleans/booleans.ts",
+    "packages/editing/src/booleans/custom.ts"
+   ],
+   "size": "design",
+   "cause": "commit success is assumed from a dispatch that erases refusal",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Clipboard serialization changes can split the cascade for the same copy",
+   "where": "packages/editing/src/clipboard/clipboardOps.ts:83 (useClipboardOps)",
+   "severity": "low",
+   "scenario": "Copy using a custom JSON replacer, then rerender with a different replacer before the first in-memory paste. Cmd+V keys the copy using the text already written to the clipboard, while the imperative paste serializes the held items with the new replacer. Alternating the two routes resets the cascade even when both payloads revive to the same snapshot.",
+   "fix": [
+    "packages/editing/src/clipboard/useClipboard.ts",
+    "packages/editing/src/clipboard/pasteRun.ts"
+   ],
+   "size": "design",
+   "cause": "wire identity is computed with paste-time options",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Paste omission callback can invalidate the selection snapshot used for undo",
+   "where": "packages/editing/src/clipboard/materializePaste.ts:50 (materializePaste)",
+   "severity": "low",
+   "scenario": "Paste a snapshot that produces a shape but omits an edge. A caller's onPasteOmitted selects the existing objects it wants the user to inspect. This callback runs before dispatch, but the paste op still captures the selection from before the callback. Undo restores that older selection instead of the one immediately before the paste batch.",
+   "fix": [
+    "packages/editing/src/clipboard/clipboardOps.ts",
+    "packages/editing/src/ingest/weaselJsonHandler.ts"
+   ],
+   "size": "function",
+   "cause": "an external callback runs between selection capture and commit",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -748,7 +1006,7 @@
  },
  "lines": 1541,
  "firstArea": "editing_1",
- "reviewAt": "90491b2f73c62cab379240a7bd4ba7123a58b328",
+ "reviewAt": "c70f2b4fdc4c3f32591fedc60745f122b18b1839",
  "fixMoves": [
   {
    "run": 637,
@@ -772,6 +1030,33 @@
    "to": "90491b2f73c62cab379240a7bd4ba7123a58b328",
    "kept": 0.981,
    "gained": 5
+  },
+  {
+   "after": 6,
+   "from": "987b2ac753487afef2da4160dde96f2abb05c3b8",
+   "to": "c70f2b4fdc4c3f32591fedc60745f122b18b1839",
+   "kept": 0.925,
+   "gained": 2
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "90491b2f73c62cab379240a7bd4ba7123a58b328",
+   "to": "987b2ac753487afef2da4160dde96f2abb05c3b8",
+   "changed": true
+  },
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "filed",
+   "after": 8,
+   "from": "c70f2b4fdc4c3f32591fedc60745f122b18b1839",
+   "to": "c70f2b4fdc4c3f32591fedc60745f122b18b1839",
+   "changed": false
   }
  ]
 }

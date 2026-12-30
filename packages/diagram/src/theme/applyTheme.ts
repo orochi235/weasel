@@ -4,13 +4,17 @@
  */
 import type { AnyScene } from '@weasel-js/core';
 import { deepEqual } from '@weasel-js/registry';
+import { appearanceLocked } from '../appearanceOwner';
 import type { MeasureRowText } from '../body';
+import { resizeTextFace } from '../rowStyle';
 import { bodyRelayoutLocked, relayoutBodies, type RelayoutScene } from '../bodyRelayout';
+import { clusterHeadings, headingLocked, reflowHeadings } from '../clusterHeading';
 import { fitConnectorText } from '../labels/fit';
 import { diagramLabelOf } from '../labelTrait';
 import { redrawSequences } from '../sequence/commit';
 import { diagramThemeOf, roleStyle, themeDocValue, themeLabelStyle } from './resolve';
-import { THEME_FONT_SIZE, UNCLAMPED_FONT_SIZE, headerFollowsFill, themeLine, themeWrites, type ThemedScene } from './themeWrites';
+import { THEME_FONT_SIZE, UNCLAMPED_FONT_SIZE, headerFollowsFill, markColorWrites, ownerTextColor, themeBaselineOf, themeLine, themeWritesGiven, type ThemedScene, type ThemedNode } from './themeWrites';
+import { diagramThemeErrors } from './themeFile';
 import { DIAGRAM_THEME_KEY, type BandField, type DiagramTheme, type FontField, type StyleField } from './types';
 
 type Paint = { paint?: Record<string, unknown> } & Record<string, unknown>;
@@ -59,30 +63,61 @@ function inOldFace(was: Data, data: Data): Data | null {
 /** Writes each node's new data, then lays out again every body whose text changed face: its size,
  *  its family, or anything else it measures by; and sizes each label and off-page tag whose own did. A locked node keeps its look, as it keeps its place
  *  through a layout; and where a lock keeps a body from being laid out, all of its text keeps its face. */
-function writeAll(scene: AnyScene, writes: ReadonlyMap<string, unknown>, measure?: MeasureRowText): void {
+function writeAll(
+  scene: AnyScene, writes: ReadonlyMap<string, unknown>, measure?: MeasureRowText,
+  settled?: (node: ThemedNode, deferred: boolean) => void,
+): void {
   const bodies: string[] = [];
   const refaced: string[] = [];
   const held = new Map<string, boolean>();
+  const headings = clusterHeadings(scene);
+  const headingOwners = new Map<string, string>([...headings].flatMap(([owner, lines]) => lines.map((line) => [line.id, owner] as const)));
+  const resizedHeadings = new Set<string>();
   const heldBody = (id: string): boolean => {
     if (!held.has(id)) held.set(id, bodyRelayoutLocked(scene as unknown as RelayoutScene, id));
     return held.get(id)!;
   };
   for (const [id, data] of writes) {
-    if (scene.isLocked(id as never)) continue;
     const node = scene.get(id as never)!;
+    if (appearanceLocked(scene, node)) {
+      settled?.(node, true);
+      continue;
+    }
     if (faceChanged(node.data as Faced, data as Faced)) {
-      if (node.parent !== null && heldBody(node.parent)) {
+      const cluster = headingOwners.get(id);
+      if ((node.parent !== null && heldBody(node.parent)) || (cluster !== undefined && headingLocked(scene, cluster, headings.get(cluster)!))) {
         const colored = inOldFace(node.data as Data, data as Data);
         if (colored !== null) scene.update(id as never, { data: colored });
+        settled?.(node, true);
         continue;
       }
+      if (cluster !== undefined) resizedHeadings.add(cluster);
       refaced.push(id);
       if (node.parent !== null) bodies.push(node.parent);
     }
     scene.update(id as never, { data });
+    settled?.(node, false);
   }
   relayoutBodies(scene as unknown as RelayoutScene, bodies, measure);
   fitConnectorText(scene, refaced, measure);
+  reflowHeadings(scene, headings, resizedHeadings, measure);
+}
+
+const DEFERRED_THEME_KEY = 'diagram:deferredTheme';
+
+function writeTheme(scene: AnyScene, theme: DiagramTheme, from: DiagramTheme, measure?: MeasureRowText): void {
+  type Entry = readonly [string, ReturnType<typeof themeBaselineOf>];
+  const saved = scene.doc.get<readonly Entry[]>(DEFERRED_THEME_KEY);
+  const previous = Array.isArray(saved) ? saved : [];
+  const deferred = new Map<string, ReturnType<typeof themeBaselineOf>>(previous);
+  for (const id of deferred.keys()) if (scene.get(id as never) === undefined) deferred.delete(id);
+  const themed = scene as unknown as ThemedScene;
+  writeAll(scene, themeWritesGiven({ deferred }, themed, theme, undefined, from), measure, (node, held) => {
+    if (!held) deferred.delete(node.id);
+    else if (!deferred.has(node.id)) deferred.set(node.id, themeBaselineOf(node, from));
+  });
+  const next = [...deferred];
+  if (!deepEqual(next, previous)) scene.doc.set(DEFERRED_THEME_KEY, next.length > 0 ? next : undefined);
 }
 
 /** Options for {@link applyDiagramTheme}. */
@@ -102,9 +137,11 @@ export interface ApplyDiagramThemeOptions {
 export function applyDiagramTheme(
   scene: AnyScene, theme: DiagramTheme, label = `Theme: ${theme.name}`, opts: ApplyDiagramThemeOptions = {},
 ): void {
+  const errors = diagramThemeErrors(theme);
+  if (errors.length > 0) throw new RangeError(errors.join('; '));
   const from = opts.from ?? diagramThemeOf(scene);
   scene.batch(label, () => {
-    writeAll(scene, themeWrites(scene as unknown as ThemedScene, theme, undefined, from), opts.measure);
+    writeTheme(scene, theme, from, opts.measure);
     scene.doc.set(DIAGRAM_THEME_KEY, themeDocValue(theme));
     redrawSequences(scene, { theme, ...(opts.measure ? { measure: opts.measure } : {}) });
   }, opts.coalesceKey !== undefined ? { coalesceKey: opts.coalesceKey } : {});
@@ -135,13 +172,14 @@ export function setDiagramStyle(scene: AnyScene, ids: readonly string[], role: s
   const theme = opts.theme ?? diagramThemeOf(scene);
   const styled = ids.filter((id) => editableStyleOf(scene, id) !== null);
   if (styled.length === 0) return;
+  const previousMarkText = new Map(styled.map((id) => [id, ownerTextColor(scene.get(id as never)!, theme)]));
   scene.batch(opts.label ?? 'Set style', () => {
     for (const id of styled) {
       const data = scene.get(id as never)!.data as Data;
       const { ownStyle: _, ownBand: __, textColor: ___, ...trait } = data.diagram!;
       scene.update(id as never, { data: withTrait(data, { ...trait, style: role }) });
     }
-    writeAll(scene, themeWrites(scene as unknown as ThemedScene, theme, new Set(styled)));
+    writeAll(scene, themeWritesGiven({ previousMarkText }, scene as unknown as ThemedScene, theme, new Set(styled)));
   });
 }
 
@@ -182,9 +220,8 @@ function colorTextNodesOf(scene: AnyScene, id: string, state: DiagramStyleState,
 }
 
 /**
- * The color `field` shows on the shape or connector `id`: its own fill or stroke, or, for `text`, the
- * first text a `text` color set by {@link setDiagramColor} reaches, else the `textColor` a shape with none holds. `undefined` when `id` is not one,
- * or holds no such color.
+ * The shape or connector's fill, stroke, or text color. For text, reads the owner's authored value
+ * when recorded, otherwise the first text reached by {@link setDiagramColor}.
  */
 export function diagramColorOf(scene: AnyScene, id: string, field: StyleField): string | undefined {
   const node = scene.get(id as never);
@@ -193,7 +230,8 @@ export function diagramColorOf(scene: AnyScene, id: string, field: StyleField): 
   const paint = field === 'text'
     ? colorTextNodesOf(scene, id, state, 'text', diagramThemeOf(scene)).map((t) => (scene.get(t as never)!.data as Data).fill)[0]
     : (node!.data as Data)[field];
-  const color = paint?.paint?.color ?? (field === 'text' ? (node!.data as Data).diagram?.textColor : undefined);
+  const held = field === 'text' ? (node!.data as Data).diagram?.textColor : undefined;
+  const color = held ?? paint?.paint?.color;
   return typeof color === 'string' ? color : undefined;
 }
 
@@ -220,6 +258,9 @@ export function diagramFontSizeOf(scene: AnyScene, id: string): number | undefin
 export function setDiagramColor(scene: AnyScene, ids: readonly string[], field: StyleField, color: string, opts: DiagramStyleEditOptions = {}): void {
   const theme = opts.theme ?? diagramThemeOf(scene);
   scene.batch(opts.label ?? `Set ${field} color`, () => {
+    const owners = new Set(ids.filter((id) => editableStyleOf(scene, id)?.kind === 'shape'));
+    const marks = field === 'fill' || owners.size === 0 ? undefined
+      : markColorWrites(scene as unknown as ThemedScene, owners, field, color, theme);
     for (const id of ids) {
       const state = editableStyleOf(scene, id);
       if (state === null || (state.kind === 'connector' && field === 'fill')) continue;
@@ -227,8 +268,7 @@ export function setDiagramColor(scene: AnyScene, ids: readonly string[], field: 
       const data = scene.get(id as never)!.data as Data;
       const own = state.own.includes(field) ? state.own : [...state.own, field];
       const reached = colorTextNodesOf(scene, id, state, field, theme);
-      // A shape with no row its text color reaches holds the color on its trait, to be read back.
-      const held = field === 'text' && state.kind === 'shape' && reached.length === 0 ? { textColor: color } : {};
+      const held = field === 'text' ? { textColor: color } : {};
       const next = withTrait(data, { ...data.diagram, ownStyle: own, ...held });
       if (field === 'stroke' && data.stroke === undefined) next.stroke = strokeIn(themeLine(theme, state.kind, state.role), color);
       else if (field !== 'text') next[field] = painted(data[field], color);
@@ -238,6 +278,9 @@ export function setDiagramColor(scene: AnyScene, ids: readonly string[], field: 
         const text = scene.get(t as never)!.data as Data;
         scene.update(t as never, { data: { ...text, fill: painted(text.fill, color) } });
       }
+    }
+    for (const [id, data] of marks ?? []) {
+      if (!appearanceLocked(scene, scene.get(id as never)!)) scene.update(id as never, { data });
     }
   });
 }
@@ -262,11 +305,12 @@ export function setDiagramFontSize(
       if (state === null || !diagramTextEditable(scene, id, 'size')) continue;
       if (state.kind === 'shape' && bodyRelayoutLocked(scene as unknown as RelayoutScene, id)) continue;
       const data = scene.get(id as never)!.data as Data;
-      if (!state.ownFont.includes('size')) scene.update(id as never, { data: withTrait(data, { ...data.diagram, ownFont: [...state.ownFont, 'size'] }) });
+      const ownFont = state.ownFont.includes('size') ? state.ownFont : [...state.ownFont, 'size'];
+      scene.update(id as never, { data: withTrait(data, { ...data.diagram, ownFont, textSize: size }) });
       const against = state.kind === 'shape' ? theme.font.size : themeLabelStyle(theme).fontSize;
       for (const t of textNodesOf(scene, id, state.kind)) {
         const { [UNCLAMPED_FONT_SIZE]: _, ...text } = scene.get(t as never)!.data as Data & { style?: Record<string, unknown> };
-        writes.set(t, { ...text, style: { ...text.style, fontSize: size }, [THEME_FONT_SIZE]: against });
+        writes.set(t, { ...text, style: resizeTextFace(text.style, size), [THEME_FONT_SIZE]: against });
       }
     }
     writeAll(scene, writes, opts.measure);

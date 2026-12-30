@@ -68,11 +68,14 @@ describe('a bar drag and the presses around it', () => {
     handle('File').addEventListener('click', click);
     press(handle('File'), [50, 15], [[52, 15]]);
     release([52, 15]);
-    fireEvent.click(handle('File'));
+    fireEvent(handle('File'), new PointerEvent('click', { bubbles: true, cancelable: true, pointerId: 1, detail: 1 }));
     expect(click).toHaveBeenCalledTimes(1);
     press(handle('File'), [50, 15], [[60, 15]]);
+    fireEvent.pointerDown(handle('View'), { ...pt(150, 15), pointerId: 2 });
     release([60, 15]);
-    fireEvent.click(handle('File'));
+    fireEvent.pointerUp(handle('View'), { ...pt(150, 15), pointerId: 2, buttons: 0 });
+    expect(fireEvent(handle('View'), new PointerEvent('click', { bubbles: true, cancelable: true, pointerId: 2, detail: 1 }))).toBe(true);
+    fireEvent(handle('File'), new PointerEvent('click', { bubbles: true, cancelable: true, pointerId: 1, detail: 1 }));
     expect(click).toHaveBeenCalledTimes(1);
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -88,7 +91,7 @@ describe('a bar drag and the presses around it', () => {
   it('drops a release the page missed where the last move was, not where the pointer came back', () => {
     const onChange = setup(start([['file', 'view']], [], [['shape']]));
     press(handle('File'), [50, 15], [[60, 15], [160, 15]]);
-    fireEvent.pointerMove(document, { ...pt(50, 515), buttons: 0 });
+    fireEvent.pointerMove(document, { ...pt(50, 585), buttons: 0 });
     expect(onChange.mock.calls.map(([l]) => l.docks)).toEqual([{ top: [['view', 'file']], left: [], bottom: [['shape']] }]);
   });
 

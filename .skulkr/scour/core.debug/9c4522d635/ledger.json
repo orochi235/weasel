@@ -92,6 +92,66 @@
    "at": "2026-12-24T03:26:34.028Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4210857,
+   "minutes": 3.286483333333333,
+   "at": "2026-12-28T02:53:34.191Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4849429,
+   "minutes": 3.12945,
+   "at": "2026-12-28T02:57:29.382Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3958809,
+   "minutes": 3.3897000000000004,
+   "at": "2026-12-28T03:01:39.299Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5044265,
+   "minutes": 3.599666666666667,
+   "at": "2026-12-28T03:05:58.325Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4717338,
+   "minutes": 3.893066666666667,
+   "at": "2026-12-28T03:10:53.840Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -469,10 +529,289 @@
      7
     ]
    }
+  },
+  {
+   "id": "D17",
+   "claim": "Path hitboxes redraw rounded corners with the wrong shape under nonuniform zoom",
+   "where": "packages/core/src/debug/createDebugOverlayLayer.ts:190 (emitHitboxes)",
+   "severity": "medium",
+   "scenario": "A custom hit tester records the rounded polygon path it tests, then the canvas draws at x-scale 2 and y-scale 1. The hit region's corner must stretch twice as far horizontally as vertically. The overlay calls transformPath without expandCorners, so it redraws the corner from a circular radius scaled by the geometric mean and shows the wrong hit boundary.",
+   "size": "line",
+   "cause": "corner specs are retained through nonuniform projection",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The viewport panel cuts off the Y zoom readout on narrow canvases",
+   "where": "packages/core/src/debug/overlayPanels.ts:147 (emitPanels)",
+   "severity": "medium",
+   "scenario": "On a 240 px canvas, enable viewport debugging and zoom from scale (1, 2) to (2, 4). The two-axis readout is emitted as one line wider than the canvas, leaving the Y scale values off-screen. The layout needs to fit both axes, for example by giving each axis its own row.",
+   "fix": [
+    "packages/core/src/debug/createDebugOverlayLayer.ts",
+    "packages/core/src/debug/overlayPanels.ts"
+   ],
+   "size": "function",
+   "cause": "the viewport panel receives an unconstrained single row",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Stacking the layer list below the frame panel can hide layer rows",
+   "where": "packages/core/src/debug/overlayPanels.ts:143 (emitPanels)",
+   "severity": "medium",
+   "scenario": "Enable fps, layers and viewport on a 240 × 300 canvas with ten layers and a populated frame sample. With full-width layer rows the list goes below the frame panel. Even with only ten timed rows, the list begins at y=220 and ends at y=368. It intersects the viewport readout at y=270 and several entries are outside the canvas. Reserve room for the readout and make omitted rows visible as an explicit truncation or through an alternative layout.",
+   "size": "function",
+   "cause": "panel positioning considers width and ignores the available height",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A clipped layer ID can contain half an emoji",
+   "where": "packages/core/src/debug/overlayPanels.ts:54 (clip)",
+   "severity": "low",
+   "scenario": "At 240 px the layer list keeps 31 UTF-16 code units before its ellipsis. The first layer ID begins with 26 ASCII letters followed by an emoji and a descriptive suffix. After the four-character index prefix, clipping keeps only the emoji's high surrogate, producing malformed text. Clip at a character boundary so the rendered row retains intact characters.",
+   "size": "function",
+   "cause": "truncation uses a raw UTF-16 offset",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The frame panel reports page-only draw costs as whole-canvas totals when a worker paints the scene",
+   "where": "packages/core/src/debug/frameStats.ts:14 (frameStatsOf)",
+   "severity": "medium",
+   "scenario": "Enable FPS on a SceneCanvas whose worker paints the scene and whose page canvas paints the overlay. The worker stack adds only page runs to the timed array, so the frame panel shows their draw-call sum as the paint total and has no scene row. A costly scene can consequently look nearly free. The report needs to include worker costs or identify the numbers as page-only.",
+   "fix": [
+    "packages/core/src/canvas/renderWorker/workerStack.ts",
+    "packages/core/src/debug/overlayPanels.ts",
+    "packages/core/src/debug/useDebugSink.ts",
+    "packages/core/src/canvas/useCanvasPaint.ts",
+    "packages/core/src/debug/types.ts"
+   ],
+   "size": "design",
+   "cause": "partial renderer statistics are presented as the canvas total",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Layer groups remove their member layers from the per-layer timing report",
+   "where": "packages/core/src/debug/frameStats.ts:19 (frameStatsOf)",
+   "severity": "medium",
+   "scenario": "Add two nonempty layers to a compositing group and enable the FPS panel. The draw walk emits one span with the group ID and summed build time. The panel uses that span as its only row for the group, so neither layer's individually measured build cost is available even though the panel promises per-layer timing.",
+   "fix": [
+    "packages/core/src/core/layers/render.ts",
+    "packages/core/src/debug/overlayPanels.ts",
+    "packages/core/src/debug/types.ts"
+   ],
+   "size": "design",
+   "cause": "compositing spans are used as the sole representation of layer costs",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The viewport overlay stays one action behind on synchronous canvases",
+   "where": "packages/core/src/debug/createDebugOverlayLayer.ts:51 (createDebugOverlayLayer)",
+   "severity": "medium",
+   "scenario": "Set syncPaint and debug.viewport on a visible uncontrolled canvas, then perform one wheel pan. viewportWheelPan sets the view first, which paints synchronously with the previous viewport record. The action then records the new pan, but the layer subscription only holds the font and the record triggers no repaint. On an idle canvas the readout stays blank or shows the preceding pan until another paint happens.",
+   "fix": [
+    "packages/core/src/debug/createDebugSink.ts",
+    "packages/core/src/debug/useDebugSink.ts"
+   ],
+   "size": "design",
+   "cause": "viewport updates published after a synchronous paint do not invalidate the overlay",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A fresh viewport gesture can inherit the previous gesture's canvas size",
+   "where": "packages/core/src/debug/createDebugSink.ts:99 (recordViewport)",
+   "severity": "low",
+   "scenario": "Pan from view A, reset the view to A through the canvas view API, resize the canvas and let it paint, then pan again from A. The second pan inherits the first pan's outline dimensions because the two starting views compare equal. The outline should describe the resized viewport at the start of the second pan.",
+   "fix": [
+    "packages/routing/src/vocabulary.ts",
+    "packages/core/src/interactions/actions/defaults/viewportDragPan.ts"
+   ],
+   "size": "design",
+   "cause": "gesture identity inferred from starting view",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Between-paint recording drops all but one hit region of the same kind",
+   "where": "packages/core/src/debug/createDebugSink.ts:73 (recordHitbox)",
+   "severity": "low",
+   "scenario": "An input action testing an affordance with several handle regions records a hitbox for each region under the affordance ID and kind `handle`, the same key used by `composeAffordanceLayer` for its regions. When these calls arrive between paints, the next paint shows only the last region. The same sequence during paint displays every region. Replacing a prior input sample needs to preserve all regions in the latest sample.",
+   "fix": [
+    "packages/routing/src/vocabulary.ts"
+   ],
+   "size": "design",
+   "cause": "record key conflates distinct regions",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "An active override can freeze the canvas's base debug flags",
+   "where": "packages/core/src/debug/override.ts:35 (useDebugOverride)",
+   "severity": "low",
+   "scenario": "Pass a stable `DebugFlags` object with `bounds: true` to SceneCanvas, set an inspector highlight, then change the object's `bounds` field to false and rerender. The memo keeps the old merged object and bounds stay visible until an override dependency changes. Without the override, `useDebugSink` reads the updated content on the same rerender.",
+   "size": "line",
+   "cause": "merged flags memoized by base object identity",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Origin markers drift away from nodes on parallax layers",
+   "where": "packages/core/src/debug/createDebugOverlayLayer.ts:262 (emitOrigins)",
+   "severity": "medium",
+   "scenario": "In the Parallax demo, enable origins and pan right by 100 world units at unit scale. A node on the hills layer moves 40 CSS pixels left because its layer uses a pan factor of 0.4, but its origin marker moves 100 pixels left. The scene painter records the plane pose's origin and the overlay projects it through the outer camera. The marker should stay at the node's painted origin.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneLayer.ts",
+    "packages/routing/src/vocabulary.ts",
+    "packages/core/src/debug/types.ts",
+    "packages/core/src/debug/createDebugSink.ts"
+   ],
+   "size": "design",
+   "cause": "origin records lose their plane's projection",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "lines": 1003,
- "reviewAt": "df9beab2088a63dda1a3c5ca0d62baa8caaff8ea",
+ "reviewAt": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
  "fixMoves": [
   {
    "run": 570,
@@ -502,6 +841,50 @@
    "from": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
    "to": "df9beab2088a63dda1a3c5ca0d62baa8caaff8ea",
    "kept": 0.986
+  },
+  {
+   "after": 7,
+   "from": "844321834557b122d2e564173206bcaa16409a21",
+   "to": "c4b01d432c8027c97ce0283352b73da04f19e7fa",
+   "kept": 0.998
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "df9beab2088a63dda1a3c5ca0d62baa8caaff8ea",
+   "to": "844321834557b122d2e564173206bcaa16409a21",
+   "changed": true
+  },
+  {
+   "id": "D18",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "c4b01d432c8027c97ce0283352b73da04f19e7fa",
+   "to": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
+   "changed": true
+  },
+  {
+   "id": "D19",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
+   "to": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
+   "changed": false
+  },
+  {
+   "id": "D20",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
+   "to": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
+   "changed": false
   }
  ]
 }

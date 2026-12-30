@@ -8,7 +8,7 @@ export type RangeBetween = (from: NodeId, to: NodeId) => readonly NodeId[];
  *  tool (a diagram's edge label) to range the way the tool does. */
 export interface SelectRangeDep {
   /** The range for a press inside `level` (the entered group, or null). */
-  at(level: string | null): RangeBetween;
+  at(level: string | null, viewId?: string | null): RangeBetween;
 }
 
 /** `between` narrowed to what a press inside `level` could select itself: a group whole, and

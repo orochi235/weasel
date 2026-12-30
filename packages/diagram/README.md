@@ -595,9 +595,9 @@ from the body size, except text whose owner lists `'size'` in `ownFont`, and the
 last set against as `themeFontSize`, so text that was locked through a theme change catches up at the next one. A lock on any
 row of a body holds the font of all its rows, since the body cannot be laid out around it. A body whose text changes
 size is laid out again in the same undo entry: it grows to what its rows need, never shrinks, and a
-body the author made larger keeps its size. A body built from text rows alone records how it
-stacks them (`DiagramNode.body`, each row's text node carrying `bodyRow`), which is what
-`relayoutBodies(scene, ids, measure)` reads back. `rendererMeasure` measures a row as the kit's
+body the author made larger keeps its size. The body records how it stacks its rows in `DiagramNode.body`
+or `DiagramNode.fixed`. Each row node carries its place as `bodyRow`, which `relayoutBodies(scene, ids, measure)`
+uses to resize it and reposition slot children and port labels. `rendererMeasure` measures a row as the kit's
 text renderer lays it out, from the registered font, for a host whose bodies should hold their
 text exactly.
 

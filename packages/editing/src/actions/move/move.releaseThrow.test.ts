@@ -4,6 +4,7 @@ import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker } fro
 import { createScene, asNodeId, type RectPose, type MoveBehavior } from '@weasel-js/core/engine';
 import type { NodeId } from '@weasel-js/core';
 import { moveAction } from './action';
+import { commitMove } from './commit';
 
 const A = asNodeId('a');
 const B = asNodeId('b');
@@ -62,4 +63,25 @@ describe('moveAction — a release frame that throws', () => {
     expect(scene.overrides.read(B)).toBeUndefined();
     expect(scene.get(A)!.pose).toEqual(box(0, 0));
   });
+});
+
+it('leaves the release untold when building the end facts throws', () => {
+  const told = vi.fn();
+  const onEnd = vi.fn();
+  const pose = box(0, 0);
+  const input = {
+    session: {
+      ids: [A], cascadeIds: [], carried: new Set(),
+      scene: { get: () => { throw new Error('parent unavailable'); } },
+      startPoses: new Map([[A, pose]]),
+      gestureCtx: { current: new Map() },
+      behaviors: [{ onEnd }],
+    },
+    delta: { dx: 5, dy: 0, posed: new Map([[A, { dx: 5, dy: 0, pose }]]) },
+    at: { x: 10, y: 5 },
+    told,
+  } as unknown as Parameters<typeof commitMove>[0];
+  expect(() => commitMove(input)).toThrow('parent unavailable');
+  expect(told).not.toHaveBeenCalled();
+  expect(onEnd).not.toHaveBeenCalled();
 });

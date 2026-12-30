@@ -17,11 +17,14 @@ import { DEFAULT_BODY_GAP, bodyTrait, type BodySpec, type MeasureRowText, type R
 import { buildBody } from './buildBody';
 import { dataBodyOf, folded, grownDataNode, sceneMeasureOf } from './dataNodeSize';
 import { edgeIdOf } from './edgeId';
+import { deepEqual, isDev } from '@weasel-js/registry';
+import { firstSight } from './firstSight';
 import { warnIgnoredRegionFields, warnUnknownRefs } from './unknownRefs';
 import { asideFillOf, headerFillOf, ownNodeStyle, rowTextColor, withColors } from './dataColors';
 import { dataNodeStyle } from './dataStyles';
 import { scenePageSplits } from './dataPages';
-import { dataRouteTraitOf, edgeSpecs, wireLabels } from './dataEdges';
+import { imageSlot } from './imageRelease';
+import { dataLabelPlacement, dataRouteTraitOf, dataWaypoints, edgeSpecs, wireLabels } from './dataEdges';
 import {
   DEFAULT_NODE_STYLE, outlineOf,
   type DataEdge, type DataCluster, type DataNode, type DiagramData, type DiagramSceneData, type DiagramSceneOptions, type DiagramSpec,
@@ -31,7 +34,7 @@ import { DEFAULT_FONT, labelSize, labelStyleOf } from './edgeLabel';
 import { grownBy } from './footprint';
 import { graphOf, labelFollowsLayout, layoutRoomsLabelOf, routeIsAuthored, type EdgeLabelRoom, type GraphEdge, type GraphCluster, type GraphNode } from './graph';
 import { LABEL_PLACEMENT } from './labelTrait';
-import { MIN_FONT_SIZE, asideFace, rowTextStyle, textFace, type DiagramTextStyle } from './rowStyle';
+import { MIN_FONT_SIZE, asideFace, ownRowFont, rowTextStyle, textFace, type DiagramTextStyle } from './rowStyle';
 import { layoutOf } from './layoutAction';
 import { planOf, type LayoutFn, type LayoutOptions, type LayoutPlan } from './layout';
 import { markSpecs } from './marks';
@@ -40,7 +43,6 @@ import { diagramThemeFrom, themeFont, themeLabelFont, themeLabelStyle } from './
 import { offPageTagLook } from './offPage/tag';
 import type { Vec2 } from '@weasel-js/core/math';
 import type { Rect } from '@weasel-js/geom';
-import type { DiagramNode } from './types';
 
 export type { DiagramTextStyle };
 export { DEFAULT_NODE_STYLE };
@@ -64,7 +66,7 @@ export { edgeIdOf };
 function labelRoomOf(e: DataEdge, opts: DiagramSceneOptions, font: { fontFamily: string; fontSize: number },
   measure: MeasureRowText): EdgeLabelRoom | null {
   if (!e.label || !layoutRoomsLabelOf(dataRouteTraitOf(e, opts))) return null;
-  const { at, offset } = e.labelPlacement ?? opts.labelPlacement ?? LABEL_PLACEMENT;
+  const { at, offset } = dataLabelPlacement(e, opts.labelPlacement);
   if (!labelFollowsLayout(at)) return null;
   const style = labelStyleOf(font);
   return { ...labelSize(e.label, style, measure), ...(offset !== undefined ? { offset } : {}) };
@@ -72,22 +74,29 @@ function labelRoomOf(e: DataEdge, opts: DiagramSceneOptions, font: { fontFamily:
 
 /** A data edge as layout reads it: its ends, the ports it names, whether its
  *  route is the author's, and the room its label asks for. */
-function graphEdgeOf(e: DataEdge, opts: DiagramSceneOptions, room: EdgeLabelRoom | null): GraphEdge {
+function graphEdgeOf(e: DataEdge, opts: DiagramSceneOptions, room: EdgeLabelRoom | null, positioned: boolean): GraphEdge {
+  const trait = dataRouteTraitOf(e, opts);
+  const authored = routeIsAuthored(trait);
+  const waypoints = dataWaypoints(e, trait.router);
   return {
     id: edgeIdOf(e),
     from: e.from,
     to: e.to,
-    ...(e.fromPort ? { fromPort: e.fromPort } : {}),
-    ...(e.toPort ? { toPort: e.toPort } : {}),
+    ...(e.fromPort !== undefined ? { fromPort: e.fromPort } : {}),
+    ...(e.toPort !== undefined ? { toPort: e.toPort } : {}),
     ...(room !== null ? { label: room } : {}),
-    ...(routeIsAuthored(dataRouteTraitOf(e, opts)) ? { authored: true } : {}),
+    ...(authored ? { authored: true } : {}),
+    ...(positioned && waypoints !== undefined && waypoints.length > 0 ? { waypoints } : {}),
   };
 }
 
 /** The scene node of slot `row`, the body's `bodyRow`th: its image, else an empty frame for one with an id, else none. */
-function slotData(row: Extract<Row, { kind: 'slot' }>, bodyRow: number, style: NodeStyle): DiagramSceneData | null {
-  if (row.image !== undefined) return { image: { ...row.image }, bodyRow };
-  return row.id === undefined ? null : { bodyRow, diagram: { mark: { d: SLOT_FRAME } }, stroke: { paint: { color: style.stroke }, width: 1 } };
+function slotData(row: Extract<Row, { kind: 'slot' }>, bodyRow: number, style: NodeStyle, rowKinds: string): DiagramSceneData | null {
+  if (row.image !== undefined) {
+    const image = { ...row.image };
+    return { image: row.id === undefined ? imageSlot(image, `${bodyRow}:${rowKinds}`) : image, bodyRow };
+  }
+  return row.id === undefined ? null : { bodyRow, diagram: { mark: { d: SLOT_FRAME }, ownStyle: [] }, stroke: { paint: { color: style.stroke }, width: 1 } };
 }
 
 /** A node's box, its rows' text and slots, and its port labels, laid out in `box`. */
@@ -96,8 +105,9 @@ function nodeSpecs(
   look: { style: NodeStyle; text: (row: Row | undefined) => DiagramTextStyle; measure: MeasureRowText },
 ): DiagramSpec[] {
   const { style } = look;
+  const rowKinds = body.rows.map((row) => row.kind).join(',');
   const textData = (text: string, row: Row | undefined): DiagramSceneData =>
-    ({ text, style: look.text(row), fill: { paint: { color: rowTextColor(row, style) } } });
+    ({ text, style: look.text(row), ...ownRowFont(row && 'style' in row ? row.style : undefined), fill: { paint: { color: rowTextColor(row, style) } } });
   const built = buildBody<DiagramSceneData, 'main', RectPose>(body, box, {
     id: n.id,
     layer: 'main',
@@ -107,6 +117,7 @@ function nodeSpecs(
         ...trait, ...bodyLayoutOf(body, trait, look.measure), ...(n.pinned === true ? { pinned: true } : {}), ...(n.style !== undefined ? { style: n.style } : {}),
         ...(folded(n) ? { folded: n.rows!.slice(1) } : {}),
         ...ownNodeStyle(n.colors),
+        ...(n.colors?.text !== undefined ? { textColor: n.colors.text } : {}),
       },
       fill: { paint: { color: style.fill } },
       stroke: { paint: { color: style.stroke }, ...outlineOf(style, 'body') },
@@ -114,25 +125,40 @@ function nodeSpecs(
     }),
     row: (text, at) =>
       at.row.kind === 'slot'
-        ? slotData(at.row, at.index, style)
+        ? slotData(at.row, at.index, style, rowKinds)
         : text === '' ? null : { ...textData(text, at.row), bodyRow: at.index, ...(at.row.kind === 'field' ? { bodyField: at.row.label } : {}) },
-    aside: (text, at) => ({ text, style: asideFace(look.text(at.row)), fill: asideFillOf(style), bodyRow: at.index, bodyAside: true }),
+    aside: (text, at) => ({ text, style: asideFace(look.text(at.row)), ...ownRowFont('style' in at.row ? at.row.style : undefined), fill: asideFillOf(style), bodyRow: at.index, bodyAside: true }),
     portLabel: (text, at) => ({ ...textData(text, undefined), bodyPort: at.port.id }),
   });
-  const specs = built.specs.map((s, k) => ({ ...s, ...(s.id !== undefined ? {} : { id: `${n.id}/${k}` }) }) as DiagramSpec);
-  return n.colors?.text === undefined ? specs : withTextColorHeld(specs, n.id, n.colors.text);
+  return built.specs.map((s, k) => ({ ...s, ...(s.id !== undefined ? {} : { id: `${n.id}/${k}` }) })) as DiagramSpec[];
 }
 
-/** `specs`, with `color` on the body `id`'s trait when none of its text rows below a header is painted in it. */
-function withTextColorHeld(specs: DiagramSpec[], id: string, color: string): DiagramSpec[] {
-  const body = specs.find((s) => s.id === id);
-  const trait = body?.data.diagram as DiagramNode | undefined;
-  if (body === undefined || trait === undefined) return specs;
-  const headed = trait.header !== undefined;
-  const held = specs.some(({ data }) => typeof data.text === 'string' && typeof data.bodyRow === 'number'
-    && data.bodyAside !== true && !(headed && data.bodyRow === 0));
-  if (held) return specs;
-  return specs.map((s) => (s === body ? { ...s, data: { ...s.data, diagram: { ...trait, textColor: color } } } : s));
+function edgeFields(edge: DataEdge): Omit<DataEdge, 'id'> {
+  const { id: _id, endLabels, ...fields } = edge;
+  const from = endLabels?.from || undefined;
+  const to = endLabels?.to || undefined;
+  return from === undefined && to === undefined ? fields : { ...fields, endLabels: {
+    ...(from !== undefined ? { from } : {}), ...(to !== undefined ? { to } : {}),
+  } };
+}
+
+const unseenDuplicate = firstSight();
+
+function distinctEdges(edges: readonly DataEdge[], ids: ReadonlySet<string>): DataEdge[] {
+  const seen = new Map<string, DataEdge>();
+  return edges.filter((edge) => {
+    if (!ids.has(edge.from) || !ids.has(edge.to)) return false;
+    const id = edgeIdOf(edge);
+    const earlier = seen.get(id);
+    if (earlier === undefined) {
+      seen.set(id, edge);
+      return true;
+    }
+    if (deepEqual(edgeFields(earlier), edgeFields(edge), { undefinedAsAbsent: true })) return false;
+    if (earlier.id !== undefined || edge.id !== undefined) throw new Error(`diagramScene: edge id "${id}" names two different edges`);
+    if (isDev() && unseenDuplicate(id)) console.warn(`@weasel-js/diagram: generated edge id "${id}" names different edges; only the first is drawn`);
+    return false;
+  });
 }
 
 /** Every spec carries an id — a node's own, `<id>/<k>` for its text,
@@ -142,8 +168,9 @@ function withTextColorHeld(specs: DiagramSpec[], id: string, color: string): Dia
  *  nodes, clusters, containers and lanes, which names two things as one, and on any
  *  other id two specs would share: an edge's `id` given to a different edge, or an
  *  item's id that another item's part is named (`a/1` beside a node `a`). An edge
- *  whose end is not a node is dropped, and so is a repeat of an earlier edge with
- *  the same ends, ports, label and end labels: it would draw exactly on top of the first. An
+ *  whose end is not a node is dropped. Explicit ids may repeat only for equal edges.
+ *  Edges without ids are deduplicated by ends, ports, label, and end labels, with
+ *  a development warning if their other fields differ. An
  *  edge end or a member naming an id the data never declares warns in
  *  development, once per id. */
 export function diagramScene<TLayer extends string>(data: DiagramData, opts: DiagramSceneOptions<TLayer> & { layer: TLayer }): DiagramSpec<TLayer>[];
@@ -188,18 +215,7 @@ function mainSpecs(data: DiagramData, opts: DiagramSceneOptions): DiagramSpec[] 
   });
   warnUnknownRefs(data, ids);
   warnIgnoredRegionFields(data);
-  const seen = new Map<string, string>();
-  const edges = data.edges.filter((e) => {
-    const id = edgeIdOf(e);
-    if (!ids.has(e.from) || !ids.has(e.to)) return false;
-    const { id: _own, ...ends } = e;
-    const drawn = edgeIdOf(ends);
-    const earlier = seen.get(id);
-    if (earlier !== undefined && earlier !== drawn) throw new Error(`diagramScene: edge id "${id}" names two different edges`);
-    if (earlier !== undefined) return false;
-    seen.set(id, drawn);
-    return true;
-  });
+  const edges = distinctEdges(data.edges, ids);
 
   const bodies = data.nodes.map((n) => dataBodyOf(n, opts));
   // Seeded on the diagonal in source order, so whichever axis a layout reads
@@ -211,7 +227,8 @@ function mainSpecs(data: DiagramData, opts: DiagramSceneOptions): DiagramSpec[] 
       ...(outline !== undefined ? { outline } : {}), ...(margin !== undefined ? { margin } : {}) };
   });
   const rooms = new Map(edges.map((e) => [e, labelRoomOf(e, opts, labelFont, measure)]));
-  const laid = layOut(seeds, edges, clusters, boxes, opts, (e) => rooms.get(e) ?? null);
+  const positioned = new Set(data.nodes.filter((n) => n.at !== undefined).map((n) => n.id));
+  const laid = layOut(seeds, edges, clusters, boxes, opts, positioned, (e) => rooms.get(e) ?? null);
 
   const specs: DiagramSpec[] = [];
   const sizes = new Map(data.nodes.map((n, i) => [n.id, { ...seeds[i]!.bounds, ...(n.at ? { at: n.at } : {}),
@@ -226,7 +243,7 @@ function mainSpecs(data: DiagramData, opts: DiagramSceneOptions): DiagramSpec[] 
       ...laid.plan,
       ...(laid.plan.labels !== undefined ? { labels: new Map([...laid.plan.labels].filter(([id]) => roomed.has(id))) } : {}),
     });
-  const edgeCtx = { idOf: edgeIdOf, font, labelFont, measure, labelPlacement: LABEL_PLACEMENT, routes, opts, ...(theme ? { theme } : {}) };
+  const edgeCtx = { idOf: edgeIdOf, font, labelFont, measure, routes, opts, ...(theme ? { theme } : {}) };
   const clusterLook = (g: DataCluster) => ({ style: opts.clusterStyle?.(g) ?? theme?.container ?? DEFAULT_CLUSTER_STYLE, text: (s?: RowTextStyle) => styleOf({ ...titleStyle, ...s }) });
   const footprints = new Map([...placedAt, ...seeds.map((s) => [s.id, grownBy(placedAt.get(s.id)!, s.margin)] as const)]);
   // Regions and cluster boxes first, so a box never paints over what it holds.
@@ -280,6 +297,7 @@ function layOut(
   clusters: readonly ResolvedCluster[],
   boxes: ContainerLayout,
   opts: DiagramSceneOptions,
+  positioned: ReadonlySet<string>,
   room: (e: DataEdge) => EdgeLabelRoom | null,
 ): { placed: Map<string, Rect>; plan: LayoutPlan | null; remapped: ReadonlySet<DataEdge> } {
   const graphClusters: GraphCluster[] = [...clusters.map((g) => ({
@@ -301,16 +319,16 @@ function layOut(
   }
   const remapped = new Set<DataEdge>();
   const graphEdges = edges.flatMap((e): GraphEdge[] => {
-    const edge = graphEdgeOf(e, opts, room(e));
+    const edge = graphEdgeOf(e, opts, room(e), positioned.has(e.from) && positioned.has(e.to));
     const from = boxes.endOf(e.from);
     const to = boxes.endOf(e.to);
     if (from === e.from && to === e.to) return [edge];
     remapped.add(e);
     if (from === to) return [];
     // Its plan is dropped (`mainSpecs` keeps none of it), so its label keeps no room either.
-    const { fromPort: _f, toPort: _t, label: _l, ...rest } = edge;
-    return [{ ...rest, from, to, ...(from === e.from && e.fromPort ? { fromPort: e.fromPort } : {}),
-      ...(to === e.to && e.toPort ? { toPort: e.toPort } : {}) }];
+    const { fromPort: _f, toPort: _t, label: _l, waypoints: _w, ...rest } = edge;
+    return [{ ...rest, from, to, ...(from === e.from && e.fromPort !== undefined ? { fromPort: e.fromPort } : {}),
+      ...(to === e.to && e.toPort !== undefined ? { toPort: e.toPort } : {}) }];
   });
   const graph = graphOf(visible, expandClusterEdges(graphEdges, graphClusters), graphClusters);
   const layout: LayoutFn | null = typeof opts.layout === 'function' ? opts.layout

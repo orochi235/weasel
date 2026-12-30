@@ -9,17 +9,15 @@ const REACH = 2 ** -20;
 export const coversTwice = createPart(({ vertices, indices }: Mesh): boolean => {
   const n = indices.length / 3;
   if (n < 2) return false;
-  let largest = 0;
-  for (const c of vertices) largest = Math.max(largest, Math.abs(c));
-  const reach = largest * REACH;
-
   const boxes = new Float32Array(n * 4);
+  const reachOf = new Float32Array(n);
   const all = [Infinity, Infinity, -Infinity, -Infinity];
   for (let t = 0; t < n; t++) {
     for (let axis = 0; axis < 2; axis++) {
       const a = vertices[indices[t * 3] * 2 + axis];
       const b = vertices[indices[t * 3 + 1] * 2 + axis];
       const c = vertices[indices[t * 3 + 2] * 2 + axis];
+      reachOf[t] = Math.max(reachOf[t], Math.abs(a) * REACH, Math.abs(b) * REACH, Math.abs(c) * REACH);
       all[axis] = Math.min(all[axis], boxes[t * 4 + axis] = Math.min(a, b, c));
       all[axis + 2] = Math.max(all[axis + 2], boxes[t * 4 + axis + 2] = Math.max(a, b, c));
     }
@@ -30,9 +28,12 @@ export const coversTwice = createPart(({ vertices, indices }: Mesh): boolean => 
   const order = Uint32Array.from({ length: n }, (_, t) => t).sort((s, t) => boxes[s * 4 + along] - boxes[t * 4 + along]);
   for (let i = 0; i < n; i++) {
     const s = order[i];
-    const end = boxes[s * 4 + along + 2] - reach;
+    const end = boxes[s * 4 + along + 2];
     for (let j = i + 1; j < n && boxes[order[j] * 4 + along] < end; j++) {
       const t = order[j];
+      const reach = Math.max(reachOf[s], reachOf[t]);
+      const sharedAlong = Math.min(end, boxes[t * 4 + along + 2]) - boxes[t * 4 + along];
+      if (sharedAlong <= reach) continue;
       const shared = Math.min(boxes[s * 4 + across + 2], boxes[t * 4 + across + 2])
         - Math.max(boxes[s * 4 + across], boxes[t * 4 + across]);
       if (shared > reach && !apart(vertices, indices, s, t, reach) && !apart(vertices, indices, t, s, reach)) return true;

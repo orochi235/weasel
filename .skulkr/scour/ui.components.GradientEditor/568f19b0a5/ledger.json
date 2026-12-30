@@ -15,6 +15,7 @@
   "packages/ui/src/components/GradientEditor/handleOverlay.module.css",
   "packages/ui/src/components/GradientEditor/handleOverlay.tsx",
   "packages/ui/src/components/GradientEditor/index.ts",
+  "packages/ui/src/components/GradientEditor/stopColors.ts",
   "packages/ui/src/components/GradientEditor/stopParts.ts",
   "packages/ui/src/components/GradientEditor/stopTrack.module.css",
   "packages/ui/src/components/GradientEditor/stopTrack.tsx",
@@ -391,6 +392,66 @@
    "at": "2026-12-25T18:59:42.810Z",
    "matcher": "claude-opus-5-6",
    "findings": 10
+  },
+  {
+   "n": 34,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/34-codex.md",
+   "costUsd": 0.5826031,
+   "minutes": 3.2615,
+   "at": "2026-12-28T07:57:33.284Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 35,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/35-codex.md",
+   "costUsd": 0.5357567,
+   "minutes": 3.581033333333333,
+   "at": "2026-12-28T08:01:42.070Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 36,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/36-codex.md",
+   "costUsd": 0.4473754,
+   "minutes": 2.358766666666667,
+   "at": "2026-12-28T08:04:44.960Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 37,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/37-codex.md",
+   "costUsd": 0.5182508,
+   "minutes": 2.455616666666667,
+   "at": "2026-12-28T08:07:52.755Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 38,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/38-codex.md",
+   "costUsd": 0.6035679,
+   "minutes": 2.9123833333333335,
+   "at": "2026-12-28T08:10:59.193Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -1696,18 +1757,20 @@
    "fix": [
     "packages/ui/src/components/GradientEditor/GradientHandles.tsx"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "drag anchor and pointer position measured in different frames",
    "confidence": "sure",
    "firstOccasion": 25,
    "sightings": [
     25,
-    27
+    27,
+    37
    ],
    "sources": {
     "codex": [
      25,
-     27
+     27,
+     37
     ]
    }
   },
@@ -2287,6 +2350,397 @@
      33
     ]
    }
+  },
+  {
+   "id": "D79",
+   "claim": "Stop faces and the ramp disagree on CSS colors that cannot be resolved, so a stop shows a different color from the ramp under it",
+   "where": "packages/ui/src/components/GradientEditor/GradientStops.tsx:32 (StopFace)",
+   "severity": "low",
+   "scenario": "A stop uses `var(--accent)` or `currentColor`, both supported by the paint CSS writer. The browser resolves the handle's color in the editor, while the sampled track and the color field show the black fallback. The same stop should have a consistent preview throughout the editor.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/stopColors.ts"
+   ],
+   "size": "function",
+   "cause": "raw CSS color bypasses the ramp's fallback",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34
+   ],
+   "sources": {
+    "codex": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "A stop drag can begin editing a replacement paint after the owner changes",
+   "where": "packages/ui/src/components/GradientEditor/useTrackEdit.ts:23 (useTrackEdit)",
+   "severity": "medium",
+   "scenario": "Press a stop on paint A without moving, replace A with paint B of the same kind and stop count using a different `owner`, then move and release. The Slider opens its own drag on press, but the paint edit opens on the first input. The owner change has no paint edit to cancel, so that first input opens an edit of B and commits the drag to B. The press should belong to A and end when A is replaced.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientStops.tsx",
+    "packages/ui/src/components/GradientEditor/useTrackEdit.ts"
+   ],
+   "size": "function",
+   "cause": "paint ownership starts later than pointer ownership",
+   "confidence": "sure",
+   "recurs": "D34",
+   "firstOccasion": 34,
+   "sightings": [
+    34,
+    38
+   ],
+   "sources": {
+    "codex": [
+     34,
+     38
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Mesh gradients show OKLab as the selected blend space while rendering in sRGB",
+   "where": "packages/ui/src/components/GradientEditor/GradientEditor.tsx:93 (GradientEditor)",
+   "severity": "medium",
+   "scenario": "Open the Mesh story, which supplies `seedMeshPatch` without `interpolate`. The shared bar selects OKLab through `rampBlend`, while the mesh renderer defaults to RGB. Selecting OKLab when it is already lit produces no change, so the user has to select another space first to enable OKLab.",
+   "fix": [
+    "packages/ui/src/components/PaintInput/paintKindEditor.tsx",
+    "packages/renderer/src/meshPaint/meshPaint.ts"
+   ],
+   "size": "function",
+   "cause": "stop-ramp default used for a mesh",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34
+   ],
+   "sources": {
+    "codex": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "Inserting a stop from the track can overwrite the applied result of an open color pick",
+   "where": "packages/ui/src/components/GradientEditor/GradientStops.tsx:122 (GradientStops)",
+   "severity": "medium",
+   "scenario": "Use the editor through PaintInput with a commit handler that normalizes a picked color to a palette color and returns the paint it applied. While a pick is open, press bare track. `canInsert` commits the pick and discards its temporary base. The subsequent insert runs in the same press using the pre-commit render, samples that ramp, and emits a full stop list that can overwrite the normalized color. The insertion should extend the ramp the pick actually left.",
+   "size": "function",
+   "cause": "preflight discards the settled base and commit capture precedes the owner's response",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34,
+    35,
+    36,
+    37,
+    38
+   ],
+   "sources": {
+    "codex": [
+     34,
+     35,
+     36,
+     37,
+     38
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientStops.tsx",
+    "packages/ui/src/components/GradientEditor/GradientEditor.tsx",
+    "packages/ui/src/components/GradientEditor/useTrackEdit.ts"
+   ]
+  },
+  {
+   "id": "D83",
+   "claim": "A deferred stop selection can land in a different paint owner",
+   "where": "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts:53 (useFocusAfterCommit)",
+   "severity": "medium",
+   "scenario": "Add a stop to paint A with a parent that applies edits asynchronously. Before it applies the edit, switch the mounted editor to owner B without moving focus outside, such as through a programmatic selection change. If B has the same stop list as A's pending result, the old intent selects and focuses a stop in B and can send B's selection callback. The pending focus belongs to A.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientStops.tsx",
+    "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts"
+   ],
+   "size": "function",
+   "cause": "pending landing has no owner identity",
+   "confidence": "sure",
+   "recurs": "D53",
+   "firstOccasion": 34,
+   "sightings": [
+    34,
+    35,
+    36,
+    37,
+    38
+   ],
+   "sources": {
+    "codex": [
+     34,
+     35,
+     36,
+     37,
+     38
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "An auto-placed stop (one with no offset of its own) can be assigned another stop's offset",
+   "where": "packages/ui/src/components/GradientEditor/useStopSelection.ts:9 (stopOffsets)",
+   "severity": "medium",
+   "scenario": "Start with the automatic offset convention exercised by `GradientStops.test.tsx`, using stored offsets `[0, NaN, 0.8, 1]`. Move the 80% stop to 0% and then the original 0% stop to 90%. The stored offsets are now `[0.9, NaN, 0, 1]`, and the sampler spreads the implicit stop to 45%. Moving the last stop to 10% makes the sorted offsets `[0, 0.1, 0.45, 0.9]`. The editor reads sorted slot 1 for the implicit stop and draws its handle at 10%, while its color is placed at 45% in the ramp.",
+   "size": "function",
+   "cause": "sorted ramp offsets indexed in stored order",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34,
+    37,
+    38
+   ],
+   "sources": {
+    "codex": [
+     34,
+     37,
+     38
+    ]
+   },
+   "fix": [
+    "packages/paint/src/ramp.ts"
+   ]
+  },
+  {
+   "id": "D85",
+   "claim": "Stop insertion loses its focus landing when the caller canonicalizes every color",
+   "where": "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts:39 (correspondingStops)",
+   "severity": "medium",
+   "scenario": "Add a stop to a gradient whose existing colors are named CSS colors. The parent accepts the edit and stores every stop as canonical six-digit hex for an opaque paint. Every offset still matches, but none of the color strings do, including the inserted eight-digit hex. The matcher discards the offset matches, so the added stop is neither selected nor focused even though its commit was applied.",
+   "size": "function",
+   "cause": "matching requires an unchanged color string",
+   "confidence": "sure",
+   "recurs": "D38",
+   "firstOccasion": 34,
+   "sightings": [
+    34,
+    36,
+    37
+   ],
+   "sources": {
+    "codex": [
+     34,
+     36,
+     37
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "A blend switch can overwrite the paint the caller returned from a color commit",
+   "where": "packages/ui/src/components/GradientEditor/GradientStops.tsx:82 (GradientStops)",
+   "severity": "medium",
+   "scenario": "Use PaintInput with an onChange that accepts a gradient stop color pick, normalizes the paint, and returns the normalized value, as PaintInput documents. Click a blend space while a pick remains open. The stop editor tells GradientEditor's color-pick boundary only the submitted paint because its wrapper discards the callback result. The blend-space commit is built from that submitted paint and can undo the normalization. It should change the blend space of the accepted paint.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientEditor.tsx",
+    "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+   ],
+   "size": "function",
+   "cause": "a commit wrapper drops the applied paint",
+   "confidence": "sure",
+   "firstOccasion": 35,
+   "sightings": [
+    35
+   ],
+   "sources": {
+    "codex": [
+     35
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "A registered gradient's blend switch can emit a paint with no kind or geometry",
+   "where": "packages/ui/src/components/GradientEditor/GradientEditor.tsx:147 (renderBody)",
+   "severity": "medium",
+   "scenario": "Edit a mesh through PaintInput with an onChange that clears the paint and returns null when a corner pick finishes. Press a blend-space segment while the native picker is open. Finishing the pick hands null to the switch, which spreads it into an object containing only interpolate and submits that as a Paint. The blend switch should stop when the caller has cleared the paint.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "the switch assumes the applied pick still has a paint",
+   "confidence": "sure",
+   "firstOccasion": 35,
+   "sightings": [
+    35
+   ],
+   "sources": {
+    "codex": [
+     35
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "A stop with an implicit position breaks the nearest-color fallback for an added stop",
+   "where": "packages/ui/src/components/GradientEditor/stopColors.ts:24 (addedStopColor)",
+   "severity": "low",
+   "scenario": "Use the paint package's supported implicit positions and CSS variable colors together, with stops at NaN, 0.5, and 1 and colors var(--start), red, and blue. Add a stop at 0.9. The editor places the implicit first stop at 0, but the color lookup compares every distance against NaN and copies var(--start). It should use the placed offsets and copy blue.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/stopColors.ts",
+    "packages/ui/src/components/GradientEditor/useStopSelection.ts"
+   ],
+   "size": "function",
+   "cause": "the fallback measures raw rather than placed offsets",
+   "confidence": "sure",
+   "firstOccasion": 35,
+   "sightings": [
+    35,
+    38
+   ],
+   "sources": {
+    "codex": [
+     35,
+     38
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "A continuous conic handle drag jumps back a full turn when it passes the side opposite its start",
+   "where": "packages/ui/src/components/GradientEditor/GradientHandles.tsx:199 (angleAt)",
+   "severity": "low",
+   "scenario": "Drag the angle handle continuously clockwise from 0° through 179° and 181°. The emitted angle jumps from about +179° to −179°, and a full loop back to the starting point restores exactly 0°, so the edit can cancel despite a full turn. The angle should follow the preceding drag sample across the branch cut.",
+   "size": "function",
+   "cause": "angle is unwrapped relative to the press instead of the preceding sample",
+   "confidence": "sure",
+   "firstOccasion": 36,
+   "sightings": [
+    36
+   ],
+   "sources": {
+    "codex": [
+     36
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "A press on a mesh handle can move a different control, one whose circle the pointer did not hit",
+   "where": "packages/ui/src/components/GradientEditor/handleOverlay.tsx:66 (nearestHandle)",
+   "severity": "medium",
+   "scenario": "Zoom until a smaller mesh control is near a larger corner. Press the visible corner near its edge at a point nearer the control's center but outside the control's painted circle. The overlay starts a drag of the control, even though only the corner was hit. Nearest-center ranking should be limited to handles covering the press.",
+   "size": "function",
+   "cause": "nearest-handle selection ignores the individual hit areas",
+   "confidence": "sure",
+   "firstOccasion": 36,
+   "sightings": [
+    36
+   ],
+   "sources": {
+    "codex": [
+     36
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "Gradient stops with out-of-range offsets expose invalid slider values",
+   "where": "packages/ui/src/components/GradientEditor/GradientStops.tsx:42 (stopThumbs)",
+   "severity": "low",
+   "scenario": "Open a gradient with a stop at −0.5, such as the stops round-tripped in packages/svg/src/paint/gradients.ramp.test.ts. Its handle exposes aria-valuenow of −0.5 with aria-valuemin of 0. The track handle should expose a value within its advertised bounds while the numeric position field preserves the authored offset.",
+   "size": "function",
+   "cause": "authored offsets are passed directly to a slider with fixed bounds",
+   "confidence": "sure",
+   "firstOccasion": 36,
+   "sightings": [
+    36
+   ],
+   "sources": {
+    "codex": [
+     36
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "The Add stop button cannot repair a one-stop gradient",
+   "where": "packages/ui/src/components/GradientEditor/GradientStops.tsx:172 (GradientStops)",
+   "severity": "low",
+   "scenario": "Open a single-stop linear gradient, like the one-stop ramps in packages/paint/src/frozenRamps.fixture.ts. Pressing bare track can add its second stop, but the explicit Add stop button is disabled, denying keyboard users the same operation.",
+   "size": "function",
+   "cause": "midpoint insertion requires a neighbor without a fallback position",
+   "confidence": "sure",
+   "firstOccasion": 37,
+   "sightings": [
+    37
+   ],
+   "sources": {
+    "codex": [
+     37
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "An unreadable stop elsewhere in the gradient changes the color of a stop inserted in a span whose two ends are both readable",
+   "where": "packages/ui/src/components/GradientEditor/stopColors.ts:23 (addedStopColor)",
+   "severity": "medium",
+   "scenario": "Use red at 0, blue at 0.5 and var(--accent) at 1. Insert at 0.25. The displayed span is a red-blue blend at that position, but the new stop takes red and creates a flat red segment. The unreadable stop only affects the blue-to-accent span, so the new stop should take the displayed blend in the readable span.",
+   "size": "function",
+   "cause": "fallback applies to the whole ramp",
+   "confidence": "sure",
+   "firstOccasion": 38,
+   "sightings": [
+    38
+   ],
+   "sources": {
+    "codex": [
+     38
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "A delayed removal can overwrite a newer controlled selection",
+   "where": "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts:57 (useFocusAfterCommit)",
+   "severity": "medium",
+   "scenario": "With three stops and controlled selection on the middle one, request removal of the first stop via its context menu. Before the caller supplies the shorter list, select the last stop from the shared artwork selection without moving DOM focus. The pending removal still lands on the middle stop and reports its new index, replacing the caller's newer selection. It should preserve the last stop and remap that stop to index 1.",
+   "fix": [
+    "packages/ui/src/components/GradientEditor/GradientStops.tsx"
+   ],
+   "size": "function",
+   "cause": "pending selection tracks focus events alone",
+   "confidence": "sure",
+   "firstOccasion": 38,
+   "sightings": [
+    38
+   ],
+   "sources": {
+    "codex": [
+     38
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "Matching stops by color alone can focus the wrong stop after the caller rounds and sorts the stops",
+   "where": "packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts:27 (correspondingStops)",
+   "severity": "medium",
+   "scenario": "Start with opaque red at 0 and 0.608, then add a red stop at 0.304 with the Add stop button. The caller rounds offsets to hundredths and sorts by position. The unchanged stop at 0 matches exactly, but the two remaining red stops are paired by list order, so the new stop maps to 0.61 and the editor focuses the old endpoint. The added stop is the one at 0.30.",
+   "size": "function",
+   "cause": "greedy color matching ignores position",
+   "confidence": "sure",
+   "firstOccasion": 38,
+   "sightings": [
+    38
+   ],
+   "sources": {
+    "codex": [
+     38
+    ]
+   }
   }
  ],
  "lines": 1198,
@@ -2341,9 +2795,45 @@
    "from": "f51cb9aca430a5dbfefdbedccb6b8666afe4c126",
    "to": "f51cb9aca430a5dbfefdbedccb6b8666afe4c126",
    "changed": false
+  },
+  {
+   "id": "D61",
+   "run": null,
+   "verdict": "fixed",
+   "after": 33,
+   "from": "bd82f2d9e089d11b69c24a3c18ee7970847a07ff",
+   "to": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "changed": true
+  },
+  {
+   "id": "D62",
+   "run": null,
+   "verdict": "fixed",
+   "after": 33,
+   "from": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "to": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "changed": false
+  },
+  {
+   "id": "D63",
+   "run": null,
+   "verdict": "fixed",
+   "after": 33,
+   "from": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "to": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "changed": false
+  },
+  {
+   "id": "D64",
+   "run": null,
+   "verdict": "fixed",
+   "after": 33,
+   "from": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "to": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "changed": false
   }
  ],
- "reviewAt": "bd82f2d9e089d11b69c24a3c18ee7970847a07ff",
+ "reviewAt": "7ee6675d4f7440560218caa37c5a516c310458e7",
  "fixMoves": [
   {
    "run": 525,
@@ -2373,6 +2863,13 @@
    "from": "f51cb9aca430a5dbfefdbedccb6b8666afe4c126",
    "to": "bd82f2d9e089d11b69c24a3c18ee7970847a07ff",
    "kept": 0.967,
+   "gained": 1
+  },
+  {
+   "after": 33,
+   "from": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "to": "7ee6675d4f7440560218caa37c5a516c310458e7",
+   "kept": 1,
    "gained": 1
   }
  ]

@@ -1,5 +1,6 @@
 /** A registered image element with nothing to show: failed, or still loading a new src. */
 import { describe, expect, it, vi } from 'vitest';
+import { subscribeImageReady } from '../images/imageReady';
 import type { DrawCommand } from '../DrawCommand';
 import { webglDevice } from '../gpu/webgl/WebGLDevice';
 import { WebGPUDevice } from '../gpu/webgpu/WebGPUDevice';
@@ -27,6 +28,65 @@ const devices = {
 };
 
 describe.each(Object.entries(devices))('a texture cache on %s', (_, open) => {
+  it('notifies on load for a pending registered image with or without a texture already cached', () => {
+    const gpu = open();
+    vi.spyOn(gpu, 'createTexture').mockReturnValue({ kind: 'texture' } as never);
+    const cache = new GLTextureCache(gpu);
+    const ready = vi.fn();
+    const unsubscribe = subscribeImageReady(ready);
+    try {
+      for (const hasPrevious of [false, true]) {
+        const id = String(hasPrevious);
+        if (hasPrevious) {
+          const previous = element();
+          Object.assign(previous.shows, GOOD);
+          cache.uploadRegistered(id, previous.image);
+        }
+        const { image, shows } = element();
+        shows.complete = false;
+        expect(cache.uploadRegistered(id, image)).toBe(hasPrevious);
+        Object.assign(shows, GOOD);
+        image.dispatchEvent(new Event('load'));
+      }
+      expect(ready).toHaveBeenCalledTimes(2);
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it('sweeps a superseded texture once its replacement has decoded without a registry change', () => {
+    const gpu = open();
+    vi.spyOn(gpu, 'createTexture').mockReturnValue({ kind: 'texture' } as never);
+    vi.spyOn(gpu, 'deleteTexture').mockReturnValue(undefined);
+    const cache = new GLTextureCache(gpu);
+    const previous = element();
+    Object.assign(previous.shows, GOOD);
+    cache.uploadRegistered('hidden', previous.image);
+    const next = element();
+    const registry = { getVersion: () => 1, get: () => ({ source: next.image }) };
+    cache.sweep(registry);
+    expect(cache.has('hidden')).toBe(true);
+    Object.assign(next.shows, GOOD);
+    cache.sweep(registry);
+    expect(cache.has('hidden')).toBe(false);
+  });
+
+  it('reports the previous source and its original dimensions when registered pixels are kept', () => {
+    const gpu = open();
+    vi.spyOn(gpu, 'createTexture').mockReturnValue({ kind: 'texture' } as never);
+    const drawn = vi.fn();
+    const cache = new GLTextureCache(gpu, drawn);
+    const previous = element();
+    Object.assign(previous.shows, GOOD);
+    cache.uploadRegistered('pattern', previous.image);
+    Object.assign(previous.shows, { naturalWidth: 0, naturalHeight: 0 });
+    for (const source of [previous.image, element().image]) {
+      expect(cache.pixelSizeFor('pattern', source)).toEqual({ width: 8, height: 8 });
+      cache.uploadRegistered('pattern', source);
+      expect(drawn).toHaveBeenLastCalledWith(previous.image, undefined);
+    }
+  });
+
   it('makes no texture for an element with no picture until one loads, and keeps a copy it has', () => {
     const gpu = open();
     const create = vi.spyOn(gpu, 'createTexture').mockReturnValue({ kind: 'texture' } as never);

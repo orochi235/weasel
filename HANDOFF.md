@@ -4,11 +4,65 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## The fix drain is running, and the landing redesign is being built (2026-12-28, msb account), start here
+## Single-branch landing (2026-12-29, msb account), start here
+
+Mike, word for word, 2026-12-29: "switch it" (to skulkr landing weasel's fixes one branch at a time), then "i'm ok with auto pushing in weasel on the
+stable gate". It replaces batch landing for scour fixes. The number it moves: fix branches waiting to land, `skulkr fix ls --tenant weasel`,
+the rows that say `landing`.
+
+**On `main` since `11a4c30c1d`, whose whole fleet run was green** (`~/.local/state/weasel-land-single/landing.log`):
+- A fix branch lands on `npm run test:landing` (docs/fleet.md). Landings do not push.
+- `onto promote` tests `main` whole each hour, moves `stable`, and runs `npm run push-stable`, which sends `stable` to origin's `main`. I took his words to mean that: push
+  what passed the gate. Nothing pushes `main`'s untested tip. Pushing by hand still needs his go.
+- `pages.yml` stays on `main`, not `stable` as the design had it: the github-pages environment lets only `main` deploy, and origin's `main` now gets
+  only what passed. Told to Mike 2026-12-29; he has not answered.
+
+**Not yet seen:** a branch landing this way, a push by `push-stable` from the promotion agent, the unnameable half with a package in it, and a promotion
+that reverts a commit.
+
+**Next, in order:**
+1. The session "Finish landing weasel's one-pass fix batch" is landing runs 2413 and 2498 to 2503 from `batch/2026-12-29-onepass` (`.worktrees/hand43`), as Mike
+   asked it to. **The fix queue is paused for it: do not resume before it sends its sha.**
+2. Then restart weasel's fix drain, which reads its config only as it starts and was started before the switch (`pgrep -fl 'fix drain.*weasel'`;
+   its running jobs go on by themselves), and `skulkr fix resume --tenant weasel`.
+3. Watch run 2504 (`core.canvas.renderWorker`), held at the pause: it started before the switch, so it lands the old way. Watch the first run started
+   after it to `main merged <sha>`, then the next promotion's log (`~/.config/onto/promote/weasel-bc15336f.log`) for `push-stable: pushed`.
+4. Settle kouhai t-1626, and cut this section to what is still unseen.
+
+Run 2414 (`retest/scour2414`) has no owner anyone knows of, and no passing run seen.
+
+**Lesson:** a landing's fresh worktree has no install, so its command starts with `node scripts/link-workspaces.mjs`.
+
+## Hand batch 43, and the prefs form's looks (2026-12-29, msb account)
+
+Mike, word for word, 2026-12-29: 15:21 "push and resume. anything to land?"; about 16:30, to "sign PW back in or switch skulkr to msb, then I'll get the five runs
+repaired and landed", "mock up the prefs visuals on the wall?", and "did you mean to delete the `prefs-lineage` worktree?": "1. pw is back; 2. yes; 3. as long as
+the work is done it's fine". On 2026-12-28 he said of the landing flow: "the other session will handle the new flow".
+
+**Batch 43 (runs 2490 to 2496) is on `main`** at `88d1a326be`, green.
+
+**Prefs form (`prefs-lineage`).** Tasks 1 to 9 of the plan are done and committed; Mike said the stories need "some work on the visuals". The mockup is posted and
+waits for his yes: `~/.local/state/weasel-prefs-mock/` holds the pictures and `make.py`, which draws it. It proposes a dot and bold for a value set here, muted inherited values and no
+dashed line, notes beside the control in one wording ("from weasel", "25 in weasel", "not used: 3 in Project"), a path that opens an indented tree in place of the place bar, one left edge
+for controls, reset in one spot, and a list's or object's note on its name's line. The worktree was deleted on 2026-12-27 with the git-ignored ledger, and Mike is fine with that:
+make a new one from the branch, and never `git clean` in it. Nothing of this branch merges or is pushed without his OK.
+
+Left before it merges, from the lost ledger:
+- Apply an app's lock or unlock to the list the file holds when it lands (`lateLocks.ts` may then go), and reopen a watcher that raised `error` (`prefsFileWatch.ts`).
+- Task 10: benchmarks, changesets, README, and guide. Then a whole-branch review, which also judges the `resetScope` ruling.
+- `check:proto-index` (`foldLayers.ts`, `scopeQueries.ts`), `check:listener-sets` (`layeredSource.ts`, `setLayer.ts`), and `check:undescribed`.
+- The reset fault, property-test seed 863167862, path 3570: a reset of one option must not give another a schema value. 99 unchanged is right, 19 acceptable.
+- `Held.before` holds rows by path (a rare Tab case); the form's cost is quadratic (76 to 79 ms for 300 split leaves); `layerHeld.ts` throws for a wrapped store;
+  `store.cascadeAlong.pbt` drops `defaultScope` in one layer; a stale comment in `store.lineage.pbt.test.ts`.
+- On merging: settle kouhai t-1470 and t-1514, delete the plan, and update the TODO.
+
+**Offered to Mike, not answered:** showing a Codex delve's findings as it goes. `~/src/skulkr/src/codexProgress.mjs` prints only a file count for a reviewer.
+
+## How the landing redesign was switched on (2026-12-28, msb account)
 
 Asked whether to start the redesign "stopping before anything can revert commits", to push `main`, and to start Docker on studio, Mike answered,
 word for word, 2026-12-28: "yes to all". Later that day he approved a second push and one real
-`onto promote`, both done. **Not approved, so ask first:** step 5, and any further push. The design and plans are named in skulkr's
+`onto promote`, both done. Step 5 came on 2026-12-29 ("Single-branch landing", above). The design and plans are named in skulkr's
 `docs/HANDOFF.md`, "Landing rethink".
 
 1. **Done:** all five nodes run onto `a35d6f6`, which has `--min-free`.
@@ -23,7 +77,7 @@ word for word, 2026-12-28: "yes to all". Later that day he approved a second pus
    (branch `promote-unlike-moves-on-a35d6f6`, keep it while installed); the binary before it is `~/.local/state/weasel-promote/onto-a35d6f6`.
 4. **Done:** skulkr's lander that lands each branch alone is on skulkr's `main` (`07a7d5ed`), not pushed and off until a config turns it on. Its
    `docs/HANDOFF.md` lists what weasel's config needs first.
-5. weasel's config to `land: { mode: 'single' }`, and `pages.yml` to `stable`.
+5. **Done 2026-12-29:** weasel's config is in single mode. `pages.yml` stays on `main`.
 
 The branches and worktrees deleted on 2026-12-28 are listed with their commits in `~/.local/state/weasel-hand39/deleted-refs-2026-12-28.txt`.
 `prefs-lineage` is still being built; `docs/HANDOFF.md` holds the only note of how it merges over `reset-at-default`: keep it.

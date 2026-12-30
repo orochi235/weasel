@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DrawCommand, TextDrawCommand } from '@weasel-js/core/renderer';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
+import { solidFill } from '@weasel-js/paint';
 import { exactly, fixedWidth } from '@weasel-js/ui-logic';
 import { hudItemList, type HudListState } from './drawList';
 import { createList } from './list';
@@ -63,4 +64,48 @@ describe('hudItemList.draw', () => {
     l.onFocusChange!(true);
     expect(rings(l.draw({ ...ctx, focusVisible: true }))).toHaveLength(1);
   });
+});
+
+it('resolves the cut color hook for the lines and label', () => {
+  const rows = [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }];
+  const state = { ...base, rows, cuts: { names: ['b'], editable: false, label: () => 'Cut' } };
+  const fg = '#abc123';
+  const cutTokens = { ...tokens, '--wzl-fg': fg, '--wzl-cut-color': 'currentColor' };
+  const cmds = hudItemList.draw(state, {
+    bounds: { x: 0, y: 0, width: 240, height: 240 },
+    ctx: { ...ctx, tokens: cutTokens },
+  });
+  const cut = textsOf(cmds).find((c) => c.runs.some((r) => r.text === 'Cut'));
+  expect(cut?.runs[0]?.fill).toMatchObject({ paint: { color: fg } });
+  expect(cmds).toContainEqual(expect.objectContaining({ kind: 'path', fill: { paint: { kind: 'solid', color: fg } } }));
+});
+
+it('reserves space only for decorations the HUD can draw', () => {
+  const row = { id: 'a', label: 'A', leadingWidth: 50, trailingWidth: 50 };
+  const measure = (rows: HudListState['rows']) => hudItemList.measure({ ...base, rows }, fixedWidth(200), hudMeasureEnv(ctx)).layout.rows[0];
+  expect(measure([row])).toEqual(measure([{ id: 'a', label: 'A' }]));
+  expect(measure([{ ...row, swatch: '#ff0000' }])).toEqual(measure([{ id: 'a', label: 'A', swatch: '#ff0000' }]));
+});
+
+it.each(['ltr', 'rtl'] as const)('clips an overflowing swatch in a narrow %s list', (direction) => {
+  const bounds = { x: 0, y: 0, width: 16, height: 100 };
+  const state = { ...base, rows: [{ id: 'a', label: 'Red', swatch: '#ff0000' }] };
+  expect(hudItemList.draw(state, { bounds, ctx: { ...ctx, direction } })[0])
+    .toMatchObject({ kind: 'group', clip: { kind: 'rect', ...bounds } });
+});
+
+it('paints the hover wash on an unselected row', () => {
+  const state = { ...base, rows: [{ id: 'a', label: 'A' }], hover: 0 };
+  const cmds = hudItemList.draw(state, { bounds: { x: 0, y: 0, width: 200, height: 100 }, ctx });
+  expect(cmds[0]).toMatchObject({ fill: solidFill(tokens['--wzl-surface-hover']) });
+});
+
+it('uses the HUD paragraph direction for rows, cuts, heads, and empty text', () => {
+  const rtl = { bounds: { x: 0, y: 0, width: 240, height: 240 }, ctx: { ...ctx, direction: 'rtl' as const } };
+  const rows = [{ id: 'a', label: 'Export!' }, { id: 'b', label: 'Import!' }];
+  const state = { ...base, rows, cuts: { names: ['b'], label: () => 'Cut!' }, head: () => 'Head!' };
+  const text = textsOf(hudItemList.draw(state, rtl));
+  expect(text.map((c) => c.runs.map((r) => r.text).join(''))).toEqual(expect.arrayContaining(['Export!', 'Cut!', 'Head!']));
+  expect(text.map((c) => c.direction)).toEqual(text.map(() => 'rtl'));
+  expect(textsOf(hudItemList.draw({ ...base, empty: 'Empty!' }, rtl))[0]?.direction).toBe('rtl');
 });

@@ -1,7 +1,7 @@
 import { AUTO_POSE_DESCRIPTOR, insertPreviewExtent, sceneWorldUnder } from '@weasel-js/core/engine';
-import { isPaged, outputGridOf, pasteboardOn, poseDescriptorForNode, quantizedShape } from '@weasel-js/core';
+import { isPaged, rectFromPlane, outputGridOf, pasteboardOn, poseDescriptorForNode, quantizedShape } from '@weasel-js/core';
 import type { Scene, InsertDep, InsertEnds, InsertExtras, PoseDescriptor } from '@weasel-js/core/engine';
-import type { Bounds, NodeId } from '@weasel-js/core';
+import type { Bounds, NodeId, LayerPlaneOf } from '@weasel-js/core';
 import type { InsertSession } from './session';
 
 /** Whether the node an insert stores can land off the extent it made: the scene quantizes what it stores, or a page
@@ -27,12 +27,15 @@ export function insertLanding(
   extras: InsertExtras,
   ends?: InsertEnds,
   descriptor: PoseDescriptor<unknown> = AUTO_POSE_DESCRIPTOR,
+  planeOf: LayerPlaneOf | null = null,
 ): Bounds | undefined {
   if (!landingCanMove(scene)) return undefined;
   const node = dep.peek?.(bounds, extras, ends);
   if (!node) return undefined;
   const stored = { ...node, ...quantizedShape(scene, node) };
-  const at = poseDescriptorForNode(descriptor, stored as never).getBounds(sceneWorldUnder(scene, node.parent as NodeId | null, stored.pose));
+  const storedBounds = poseDescriptorForNode(descriptor, stored as never).getBounds(sceneWorldUnder(scene, node.parent as NodeId | null, stored.pose));
+  const plane = planeOf?.(node.layer);
+  const at = plane ? rectFromPlane(plane, storedBounds) : storedBounds;
   const made = insertPreviewExtent({ shape: extras.kind, bounds, extras }).bounds;
   if (at.x === made.x && at.y === made.y && at.width === made.width && at.height === made.height) return undefined;
   return { x: at.x, y: at.y, width: at.width, height: at.height };
@@ -41,11 +44,11 @@ export function insertLanding(
 /** The extent the shape lands at, for an insert in flight: where the dep would store it when that is off the extent it
  *  made (`insertLanding`), else that extent. The preview's `lands` and the box each behavior is handed. */
 export function landedBounds(
-  session: Pick<InsertSession, 'scene' | 'dep' | 'descriptor' | 'plane'>,
+  session: Pick<InsertSession, 'scene' | 'dep' | 'descriptor' | 'plane' | 'planeOf'>,
   shape: { bounds: Bounds; extras: InsertExtras; ends: InsertEnds },
 ): { lands: Bounds | undefined; bounds: Bounds } {
   const plane = session.plane();
   const ends = plane ? { ...shape.ends, plane } : shape.ends;
-  const lands = session.scene && insertLanding(session.scene, session.dep, shape.bounds, shape.extras, ends, session.descriptor);
+  const lands = session.scene && insertLanding(session.scene, session.dep, shape.bounds, shape.extras, ends, session.descriptor, session.planeOf);
   return { lands: lands || undefined, bounds: lands || insertPreviewExtent({ shape: shape.extras.kind, bounds: shape.bounds, extras: shape.extras }).bounds };
 }

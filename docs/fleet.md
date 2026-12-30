@@ -127,6 +127,13 @@ postbuild alongside, with one exit status and a closing `test-batch:`
 line naming which failed. Either failing stops the other, onto jobs included. The status is 0 when both pass, 75 or 70
 (below) when nothing in it failed any other way, and 1 otherwise.
 
+**A scour fix branch lands on `npm run test:landing -- <ref>`** (`land.narrow` in `.skulkr/config.mjs`): `test:fleet`, and
+`check:unnameable` over the packages the branch changes, as two jobs at once. Neither stops the other, so a refused landing names
+everything it failed. Its statuses are `test:batch`'s. The rest of the postbuild waits for `onto promote`, which tests `main` whole
+each hour, moves `stable`, and runs `npm run push-stable`: `stable` goes to origin's `main` by fast-forward, so what is
+pushed has passed. Where origin's `main` holds commits `stable` lacks, such as a version bump, it pushes nothing and fails until
+`main` has merged them and passed again.
+
 **A rerun starts with what failed last time, and stops if it fails again (2026-11-20).** `test:fleet` keeps each
 branch's failed test files in the repository's common git directory (`scripts/lib/fleet-first.mjs`) and lists them in
 the next run's tree marker. There the sequencer (`scripts/vitest-first-sequencer.mjs`) runs them first, and the

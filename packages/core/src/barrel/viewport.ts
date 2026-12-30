@@ -126,6 +126,7 @@ export type { PagePaintedView, SceneViewCanvasCommon, SceneViewCanvasProps, Work
 // The client under `SceneViewCanvas`'s `worker` prop, for a host that runs a render worker of its own.
 export { startSceneRenderWorker } from '../canvas/renderWorker/startSceneRenderWorker';
 export type { FollowedClock, SceneRenderInputs, SceneRenderWorker } from '../canvas/renderWorker/startSceneRenderWorker';
+export type { WorkerFrameTiming } from '../canvas/renderWorker/protocol';
 export type { WorkerAnimationHandle, WorkerAnimator } from '../canvas/renderWorker/workerAnimator';
 export type { WorkerCanvasHandle } from '../canvas/renderWorker/WorkerSceneView';
 export type { RenderWorkerFailure, RenderWorkerOptions, RenderWorkerStatus } from '../canvas/renderWorker/workerHealth';

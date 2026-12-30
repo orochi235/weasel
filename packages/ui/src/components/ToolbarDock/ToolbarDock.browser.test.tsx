@@ -205,7 +205,7 @@ test('in a squeezed row, a short bar keeps its only item and the long bars give 
   const offered = [menuBar('pick', 'Pick', 1), menuBar('file', 'File', 6), menuBar('view', 'View', 6)];
   renderWithIcons(
     <div className={`${s.frame} ${s.narrow}`}>
-      <ToolbarDock docks={docks} bars={offered} layout={{ docks: { top: [['pick', 'file', 'view']] }, floating: {} }} movable />
+      <ToolbarDock docks={docks} bars={offered} layout={{ docks: { top: [['pick', 'file', 'view']] }, floating: {} }} movable onLayoutChange={() => {}} />
     </div>,
   );
   // A bar re-measures on its next resize notice, so the row settles over a few frames.
@@ -230,7 +230,7 @@ test('in a squeezed row, a bar drawn as a menu keeps its whole button', async ()
   const offered = [menuBar('file', 'File', 6), constraints, menuBar('view', 'View', 6)];
   renderWithIcons(
     <div className={`${s.frame} ${s.narrow}`}>
-      <ToolbarDock docks={docks} bars={offered} layout={{ docks: { top: [['file', 'constraints', 'view']] }, floating: {} }} movable />
+      <ToolbarDock docks={docks} bars={offered} layout={{ docks: { top: [['file', 'constraints', 'view']] }, floating: {} }} movable onLayoutChange={() => {}} />
     </div>,
   );
   await expect.poll(() => screen.queryAllByRole('button', { name: 'More' }).length).toBe(2);

@@ -217,7 +217,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
 
   /** Take in what `msg` carries and paint it. `landed` is false when an input failed to land, so the page
    *  counts the frame lost and sends everything next. */
-  const frame = (msg: Extract<ToWorker, { type: 'frame' }>): { landed: boolean; painted: boolean } => {
+  const frame = (msg: Extract<ToWorker, { type: 'frame' }>): { landed: boolean; painted: boolean; timing?: import('./protocol').WorkerFrameTiming } => {
     if (!painting) return { landed: true, painted: false };
     const { errors, sceneRefused } = takeInputs(msg, mirror, alphas, painting);
     const landed = errors.length === 0;
@@ -234,9 +234,11 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
     const failed = scene && held.length > 0 ? animations.run(takeRunnable(held, sceneRefused), scene) : [];
     animations.advance();
     let painted = false;
+    let timing: import('./protocol').WorkerFrameTiming | undefined;
     try {
-      const done = painting && scene ? paintNow(painting, scene, how()) : null;
+      const done = painting && scene ? paintNow(painting, scene, how(), msg.timed) : null;
       painted = done !== null;
+      timing = done?.timing;
       // The page owns the frame loop: ask it for the frame that bakes the rest, or fades on.
       if (done?.owes) dirty();
       retried = false;
@@ -250,7 +252,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
       if (!painted && painting?.last) painting.last.movedPast = true;
       for (const e of [...errors, ...failed]) report(e);
     }
-    return { landed, painted };
+    return { landed, painted, timing };
   };
   const how = (): FrameHow => ({ drawOne, paintBounds, alphaFor: alphas.size > 0 ? alphaFor : undefined, overrides: animations.animator });
 
@@ -261,11 +263,12 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
         painting = openPainting(msg, options, post, dirty, contextLost);
         return;
       case 'frame': {
-        const { landed, painted } = frame(msg);
+        const { landed, painted, timing } = frame(msg);
         const lod = skips.next(painting?.lodState, msg, painted);
         post({
           type: 'drawn', id: msg.id, ...(painted ? { painted: true } : {}), ...(landed ? {} : { lost: true }), ...(lod ? { lod } : {}),
           ...(msg.animations ? { taken } : {}),
+          ...(timing ? { timing } : {}),
         });
         return;
       }

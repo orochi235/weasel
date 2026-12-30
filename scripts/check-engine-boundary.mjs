@@ -30,6 +30,7 @@ export const SEEDS = [
   'core/scene/scene.ts',
   'core/scene/composeFrame.ts',
   'core/selection/selectionContract.ts',
+  'core/selection/useSeedSelection.ts',
   'core/selection/viewerSelection.ts',
   'domains/snap/types.ts',
   'domains/snap/roles.ts',

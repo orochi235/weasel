@@ -79,6 +79,17 @@ describe('startCutDrag', () => {
     expect(h.onCutsChange).toHaveBeenCalledWith(['c', 'f']);
   });
 
+  it('commits the last preview even if the row midpoints change before release', () => {
+    const h = hostOf({ cuts: ['c'] });
+    const drag = startCutDrag(() => h, 'c', 'ltr');
+    drag.follow({ x: 0, y: 51 });
+    expect(h.onPreview).toHaveBeenLastCalledWith({ cuts: ['d'], slot: 0 });
+    const spans = h.spans();
+    h.spans = () => spans.map(({ start, end }) => ({ start: start + 5, end: end + 5 }));
+    drag.end('commit');
+    expect(h.onCutsChange).toHaveBeenCalledExactlyOnceWith(['d']);
+  });
+
   it('reads a right-to-left horizontal list from the right', () => {
     const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
     // Row 0 at the right: each row 20 px wide, leftward from 120.

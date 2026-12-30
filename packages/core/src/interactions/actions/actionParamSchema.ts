@@ -31,7 +31,7 @@ export type ViewportZoomParams = { kind?: 'wheel' | 'pinch' | 'in' | 'out' | 're
 /** A wheel scroll's params: the axis it is held to, whether Shift turned it across, and the wheel's deltas. */
 export type WheelScrollParams = { axis?: 'both' | 'x' | 'y'; swapAxis?: boolean } & Pick<ImmediateParams, 'deltaX' | 'deltaY'>;
 /** The params of a click picking what is under it. */
-export type PickParams = Pick<ImmediateParams, 'world' | 'mods' | 'viewId'>;
+export type PickParams = Pick<ImmediateParams, 'world' | 'mods' | 'viewId' | 'pressId'>;
 /** Allowed values for `move`'s `reparentOnDrop` param. `'off'` (the default) translates only. `'top'` lands the
  *  moved node at the top of the container under the cursor. `'above'` lands it immediately above the hit sibling
  *  in z-order (falling back to `'top'` when the hit is itself a container or shares no parent with the moved node). */
@@ -86,7 +86,7 @@ declare module '@weasel-js/routing' {
     'select.pick': PickParams;
     'select.deep': PickParams;
     'select.collapseDeferred': Pick<ImmediateParams, 'mods'>;
-    'group.enter': Pick<ImmediateParams, 'world' | 'press' | 'viewId'>;
+    'group.enter': Pick<ImmediateParams, 'world' | 'press' | 'viewId' | 'pressId'>;
     'group.leave': Pick<ImmediateParams, 'world' | 'viewId'>;
     'eyedropper.pick': Pick<ImmediateParams, 'press'>;
     /** `to` is the older spelling of `end`. */

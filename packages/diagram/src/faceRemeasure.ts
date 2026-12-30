@@ -6,8 +6,10 @@
  */
 import { faceGeneration, subscribeGlyphReady } from '@weasel-js/font';
 import type { Scene, AnyScene } from '@weasel-js/core';
+import { appearanceLocked } from './appearanceOwner';
 import type { MeasureRowText } from './body';
 import { bodyRelayoutLocked, relayoutBodies, type RelayoutScene } from './bodyRelayout';
+import { clusterHeadings, headingLocked, reflowHeadings } from './clusterHeading';
 import { fitConnectorText } from './labels/fit';
 import { diagramLabelOf } from './labelTrait';
 import { offPageTagOf } from './offPage/trait';
@@ -25,6 +27,11 @@ export interface RemeasureOptions {
   theme?: DiagramTheme;
 }
 
+const hasBody = (node: Parameters<typeof diagramNodeOf>[0]): boolean => {
+  const trait = diagramNodeOf(node);
+  return trait?.body !== undefined || trait?.fixed?.heights !== undefined;
+};
+
 /** Whether `node` is a connector's label or off-page tag, whose box is its text's. */
 const isConnectorText = (node: { data: unknown }): boolean => diagramLabelOf(node) !== null || offPageTagOf(node) !== null;
 
@@ -40,12 +47,14 @@ export function remeasureText<TPose>(scene: Scene<unknown, string, TPose>, opts:
   const bodies: string[] = [];
   const labels: string[] = [];
   for (const node of sc.renderOrderNodes()) {
-    if (diagramNodeOf(node)?.body !== undefined) bodies.push(node.id);
+    if (hasBody(node)) bodies.push(node.id);
     else if (isConnectorText(node)) labels.push(node.id);
   }
   sc.untracked(() => {
     relayoutBodies(sc as unknown as RelayoutScene, bodies, opts.measure);
     fitConnectorText(sc, labels, opts.measure);
+    const headings = clusterHeadings(sc);
+    reflowHeadings(sc, headings, headings.keys(), opts.measure);
     redrawSequences(sc, opts);
   });
 }
@@ -56,12 +65,18 @@ function lockedText(sc: AnyScene): Map<string, () => boolean> {
   const held = new Map<string, () => boolean>();
   for (const node of sc.renderOrderNodes()) {
     const id = node.id as string;
-    const locked = diagramNodeOf(node)?.body !== undefined
+    const locked = hasBody(node)
       ? () => bodyRelayoutLocked(sc as unknown as RelayoutScene, id)
       : isConnectorText(node)
-        ? () => sc.isLocked(id as never)
+        ? () => {
+          const current = sc.get(node.id);
+          return current !== undefined && appearanceLocked(sc, current);
+        }
         : sequenceRootOf(node) !== null ? () => sequenceLocked(sc, id) : null;
     if (locked?.() === true) held.set(id, locked);
+  }
+  for (const [id, lines] of clusterHeadings(sc)) {
+    if (headingLocked(sc, id, lines)) held.set(id, () => headingLocked(sc, id, clusterHeadings(sc).get(id) ?? []));
   }
   return held;
 }

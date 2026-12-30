@@ -114,10 +114,10 @@ export function* draggableLabels(scene: AnyScene): Iterable<DraggableLabel> {
   }
 }
 
-/** Each scene's shown labels, boxed. Read at document poses, so the scene's version is the whole key. */
+/** Each scene's shown labels, boxed. Read from document poses with view scroll. */
 const labelIndexOf = createPart((scene: AnyScene): () => { labels: ShownLabel[]; boxes: BoxIndex } | null =>
   keyedIndex(
-    () => (typeof scene.getVersion === 'function' ? [scene.getVersion()] : undefined),
+    () => (typeof scene.getVersion === 'function' ? [scene.getVersion(), scene.scroll?.getGeneration()] : undefined),
     () => {
       const labels = [...shownLabels(scene)];
       return {

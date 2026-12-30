@@ -3,7 +3,7 @@
  * selection into z-ordered paths, runs the chosen op, and dispatches a
  * single batch of `Op`s (delete sources + insert results + set selection).
  */
-import type { Affine, Path } from '@weasel-js/geom';
+import { boundsOfPath, type Affine, type Path } from '@weasel-js/geom';
 import type { NodeId, PathPaint } from '@weasel-js/core';
 import { paintKey, resolveFill } from '@weasel-js/paint';
 import { NodeOutlineError, type NodeOutline } from '@weasel-js/core';
@@ -105,6 +105,7 @@ export type BooleanOpResult =
   /** A source of saved operands is gone, no longer an operand, or gives another path or paint than it did when
    *  they were read. Nothing was changed: pieces cut from the old geometry would overwrite the edit. */
   | { kind: 'noop'; reason: 'operands-changed' }
+  | { kind: 'noop'; reason: 'refused' }
   /** An operand's outline could not be built. Nothing was changed: an op that
    *  quietly dropped the operand would commit a different shape than asked. */
   | { kind: 'failed'; reason: 'outlines'; error: NodeOutlineError };
@@ -181,7 +182,12 @@ function planBooleanOp(
   const fillKey = (i: number): unknown => {
     const { id, operand } = entries[i]!;
     const paint = operand.paint ?? adapter.getPaint?.(id);
-    return paint ? paintKey(resolveFill(paint.fill)?.paint) : i;
+    if (!paint) return i;
+    const fill = resolveFill(paint.fill)?.paint;
+    const key = paintKey(fill);
+    if (!fill || !('units' in fill) || fill.units !== 'bounds') return key;
+    const { x, y, width, height } = boundsOfPath(adapter.getLocalPath?.(id) ?? operand.path);
+    return JSON.stringify([key, x, y, width, height, adapter.getStrokeFrame?.(id) ?? null]);
   };
   const pieces = booleanPieces(op, entries.map((e) => e.operand.path), fillKey);
   if (pieces.length === 0) return { kind: 'noop', reason: 'empty-result' };
@@ -226,5 +232,6 @@ export function applyBooleanOp(
   if ('kind' in plan) return plan;
   const { entries, pieces } = plan;
   const made = pieces.map((piece) => ({ path: piece.path, source: piece.source, producedBy: op }));
-  return { kind: 'applied', resultIds: commitPieces(adapter, entries, made, LABEL[op]) };
+  const resultIds = commitPieces(adapter, entries, made, LABEL[op]);
+  return resultIds ? { kind: 'applied', resultIds } : { kind: 'noop', reason: 'refused' };
 }

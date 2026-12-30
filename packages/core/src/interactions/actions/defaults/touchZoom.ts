@@ -91,8 +91,8 @@ export function createTouchZoomAction(
               x: zoomed.x - (centroid.x - prev.x) / zoomed.scale.x,
               y: zoomed.y - (centroid.y - prev.y) / zoomed.scale.y,
             };
+            debug?.recordViewport('zoom', startView, next, { x: ax, y: ay }, scratch);
             scratch.view.set(next);
-            debug?.recordViewport('zoom', startView, next, { x: ax, y: ay });
           },
         };
       },

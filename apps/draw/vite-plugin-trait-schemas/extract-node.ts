@@ -22,7 +22,6 @@ const BASE_NAME = 'NodeBase';
 const UNION_NAME = 'Node';
 export const NODE_ENTRY = 'packages/core/src/core/scene/types.ts';
 /** `NODE_ENTRY`, and the file it re-exports the node types from. */
-export const NODE_READS: readonly string[] = [NODE_ENTRY, 'packages/core/src/core/scene/nodeTypes.ts'];
 
 export function extractNode(project: Project, repoRoot: string): SceneNodeSchema {
   const sf = sourceFileOrThrow(

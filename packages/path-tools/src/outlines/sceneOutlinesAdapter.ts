@@ -73,6 +73,9 @@ export function useCreateOutlinesAdapterDepSource(
 /** `outlinesPreset`'s component: the `createOutlinesAdapter` dep over the canvas's scene. */
 export function OutlinesDeps({ canvas }: PresetComponentProps) {
   const operands = useLiveOperands();
-  useCreateOutlinesAdapterDepSource(canvas.scene(), operands, canvas.adapter(), canvas.poseDescriptor());
+  const adapter = useMemo(() => createSceneOutlinesAdapter({
+    scene: canvas.scene, operands: () => operands, applier: canvas.adapter, poseDescriptor: canvas.poseDescriptor,
+  }), [canvas, operands]);
+  useDepSource('createOutlinesAdapter', () => adapter);
   return null;
 }

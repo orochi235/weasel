@@ -114,3 +114,39 @@ test('a pane scrolled between the press and the lift leaves the bar under the po
   expect(placed.left - box.left).toBeCloseTo(drop.x - grab.x, 0);
   expect(placed.top - box.top).toBeCloseTo(drop.y - grab.y, 0);
 });
+
+describe.each(['ltr', 'rtl'] as const)('dock coordinates in %s', (direction) => {
+  test.each(['scaleX(-1)', 'scaleY(-1)', 'scale(0.5)', 'scale(2)'])('inserts before the first bar under %s', async (transform) => {
+    const offered = [...bars, ...['pick', 'shape'].map((id) => ({ ...bars[0]!, id, label: id, float: false, render: () => <Grip label={id} /> }))];
+    const layout: ToolbarLayout = { docks: { top: [['pick'], ['file', 'view'], ['shape']] }, floating: {} };
+    render(
+      <div style={{ position: 'absolute', left: 200, top: 150, width: 320, height: 180, transform, direction }}>
+        <ToolbarDock docks={docks} bars={offered} layout={layout} movable onLayoutChange={(next) => layouts.push(next)} />
+      </div>,
+    );
+    const grab = mid(handle('shape'));
+    const first = docked('file').getBoundingClientRect();
+    const startOnRight = (direction === 'rtl') !== (transform === 'scaleX(-1)');
+    const drop = { x: startOnRight ? first.right - 5 : first.left + 5, y: (first.top + first.bottom) / 2 };
+    await commands.pointer([to(grab), { down: true }, ...line(grab, drop).slice(1).map(to), { up: true }]);
+    expect(layouts.at(-1)?.docks.top).toEqual([['pick'], ['shape', 'file', 'view']]);
+  });
+
+  test.each([0.5, 2])('uses dock pixels for tear distance at scale %s', async (scale) => {
+    render(
+      <div style={{ position: 'absolute', left: 200, top: 150, width: 320, height: 180, transform: `scale(${scale})`, direction }}>
+        <ToolbarDock docks={docks} bars={bars} layout={DOCKED} movable onLayoutChange={(next) => layouts.push(next)} />
+      </div>,
+    );
+    const grab = mid(handle('file'));
+    const row = docked('file').getBoundingClientRect();
+    const inside = { x: grab.x, y: row.bottom + 20 * scale };
+    const outside = { x: grab.x, y: row.bottom + 28 * scale };
+    await commands.pointer([to(grab), { down: true }, to(inside)]);
+    expect(document.querySelector('[data-dock-held="file"]')).toBeNull();
+    await commands.pointer([to(outside)]);
+    expect(document.querySelector('[data-dock-held="file"]')).not.toBeNull();
+    await commands.pointer([{ up: true }]);
+    expect(layouts.at(-1)?.floating.file).toBeDefined();
+  });
+});

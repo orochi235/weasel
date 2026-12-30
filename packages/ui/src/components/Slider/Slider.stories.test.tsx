@@ -139,7 +139,8 @@ describe('Slider Playground story, its constraint switched', () => {
     const { rerender } = render(<PlaygroundHost constraint="free" />);
     fireEvent.keyDown(screen.getAllByRole('slider')[0]!, { key: 'End' });
     rerender(<PlaygroundHost constraint="ordered" />);
-    expect(screen.getAllByRole('slider').map((el) => Number(el.getAttribute('aria-valuenow')))).toEqual([0.5, 1, 1]);
+    // The middle thumb is at 1 too, and announces the most it may reach below the last.
+    expect(screen.getAllByRole('slider').map((el) => Number(el.getAttribute('aria-valuenow')))).toEqual([0.5, 0.99, 1]);
   });
 });
 

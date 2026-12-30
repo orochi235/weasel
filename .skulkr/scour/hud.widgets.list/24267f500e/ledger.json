@@ -7,11 +7,13 @@
   "packages/hud/src/widgets/image.ts",
   "packages/hud/src/widgets/label.ts",
   "packages/hud/src/widgets/list/ListWidget.stories.tsx",
+  "packages/hud/src/widgets/list/cutDragSlot.ts",
   "packages/hud/src/widgets/list/drawCuts.ts",
   "packages/hud/src/widgets/list/drawList.ts",
   "packages/hud/src/widgets/list/list.ts",
   "packages/hud/src/widgets/list/listCuts.ts",
   "packages/hud/src/widgets/list/listNav.ts",
+  "packages/hud/src/widgets/list/listReveal.ts",
   "packages/hud/src/widgets/list/listView.ts"
  ],
  "occasions": [
@@ -81,6 +83,78 @@
    "at": "2026-12-23T23:15:48.086Z",
    "matcher": "claude-opus-5-6",
    "findings": 14
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.6071185000000001,
+   "minutes": 4.0931,
+   "at": "2026-12-27T23:15:56.426Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5366093000000001,
+   "minutes": 4.3962,
+   "at": "2026-12-27T23:21:49.551Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5000169999999999,
+   "minutes": 3.5584000000000002,
+   "at": "2026-12-27T23:26:44.731Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.442107,
+   "minutes": 2.8667333333333334,
+   "at": "2026-12-27T23:30:49.461Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5098197999999999,
+   "minutes": 3.09375,
+   "at": "2026-12-27T23:34:37.271Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5391047,
+   "minutes": 3.4813666666666667,
+   "at": "2026-12-27T23:39:10.064Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -684,6 +758,640 @@
      6
     ]
    }
+  },
+  {
+   "id": "D25",
+   "claim": "The Multiple selection story can only select one row",
+   "where": "packages/hud/src/widgets/list/ListWidget.stories.tsx:25 (ListWidget)",
+   "severity": "low",
+   "scenario": "Set the story to Multiple and activate Sketch and then Ink. The shared model replaces the one selected ID, so both lists announce multiple selection while the story offers no way to select more than one row.",
+   "size": "function",
+   "cause": "single-ID selection state shared by all modes",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Clicking an editable cut can keep the keyboard focus ring visible",
+   "where": "packages/hud/src/widgets/list/list.ts:121 (routePointer)",
+   "severity": "low",
+   "scenario": "Navigate to a row with an arrow key, then click a cut. The pointer focus path clears the HUD's focus-visible flag, but the cut claims down before row navigation clears its keyboard flag. The cut gets the keyboard-only ring on a mouse click.",
+   "fix": [
+    "packages/hud/src/widgets/list/listNav.ts"
+   ],
+   "size": "function",
+   "cause": "pointer modality reset only on row presses",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Home and End can leave their target row offscreen",
+   "where": "packages/hud/src/widgets/list/listReveal.ts:59 (createListReveal)",
+   "severity": "medium",
+   "scenario": "Focus the first row of a short scrolling list, wheel down until it disappears, then press Home. Navigation handles Home and still targets the first row, but the reveal compares identical target snapshots and leaves the first row offscreen. End has the symmetric failure after wheeling away from the last row.",
+   "fix": [
+    "packages/hud/src/widgets/list/list.ts",
+    "packages/hud/src/widgets/list/listNav.ts",
+    "packages/hud/src/widgets/list/listReveal.ts"
+   ],
+   "size": "function",
+   "cause": "reveal gated on target change even for explicit keyboard navigation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A cut drag can commit a different cut from the one previewed when group heads wrap",
+   "where": "packages/hud/src/widgets/list/listCuts.ts:188 (createListCuts)",
+   "severity": "medium",
+   "scenario": "Put a cut before C with a short first-group head for A and B and a multiline head once C joins that group. Make it long enough to move C's midpoint down even after the cut and the second head leave the space above C. Drag to just below C's original midpoint. The drag computes the gap from the already-previewed row positions, so moving the cut below C pushes C's midpoint below the pointer and the next sync moves the cut back above C. Release does additional placement passes and can commit below C while the last drawn preview was above it.",
+   "fix": [
+    "packages/hud/src/widgets/list/list.ts",
+    "packages/hud/src/widgets/list/listView.ts",
+    "packages/hud/src/widgets/list/cutDragSlot.ts",
+    "packages/ui-logic/src/cutDrag.ts"
+   ],
+   "size": "design",
+   "cause": "preview geometry fed back into drop placement",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "RTL geometry does not set the button label's paragraph direction",
+   "where": "packages/hud/src/widgets/button.ts:122 (hudButton.draw)",
+   "severity": "medium",
+   "scenario": "Draw a button labeled “Export!” in an RTL HUD. The label is placed on the RTL side of its part, but its text command infers an LTR paragraph from the first strong character. The trailing exclamation mark is placed on the right, unlike the matched DOM button in RTL.",
+   "size": "function",
+   "cause": "direction used for placement only",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     12
+    ]
+   },
+   "fix": [
+    "packages/hud/src/measureEnv.ts",
+    "packages/hud/src/widgets/list/drawList.ts",
+    "packages/hud/src/widgets/list/drawCuts.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "RTL list text is drawn with an inferred paragraph direction instead of the list's own",
+   "where": "packages/hud/src/widgets/list/drawList.ts:120 (hudItemList.draw)",
+   "severity": "low",
+   "scenario": "Draw a row, group head, empty message, or cut label such as “Notes!” inside an RTL HUD. The widget mirrors the layout but lets text infer LTR from the first strong character. The punctuation stays at the right instead of following the inherited RTL paragraph direction used by ItemList.",
+   "fix": [
+    "packages/hud/src/widgets/list/drawCuts.ts",
+    "packages/hud/src/measureEnv.ts",
+    "packages/hud/src/widgets/button.ts"
+   ],
+   "size": "design",
+   "cause": "direction used for layout only",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Releasing a cut can discard a visible drop after a small reversal",
+   "where": "packages/hud/src/widgets/list/cutDragSlot.ts:55 (createCutDragSlot.release)",
+   "severity": "medium",
+   "scenario": "With a regular column and a cut before C, drag below C's midpoint to preview a cut after C. C shifts up by the height of the bar and its gap. Bring the pointer back between C's new and old midpoints, so the preview still shows the cut after C, and release there. The final follow still shows the cut after C, but commit sets the drag over before reading row spans. The slot then exposes the owner layout, whose old C midpoint makes the drop a no-op.",
+   "fix": [
+    "packages/hud/src/widgets/list/listCuts.ts",
+    "packages/ui-logic/src/cutDrag.ts",
+    "packages/hud/src/widgets/list/cutDragSlot.ts"
+   ],
+   "size": "function",
+   "cause": "commit remeasures after hiding the preview",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Typeahead can miss the start of the displayed label",
+   "where": "packages/hud/src/widgets/list/listNav.ts:99 (createListNav.key)",
+   "severity": "low",
+   "scenario": "A row label comes from an indented multiline string starting with a line break and spaces before “Sketch”. The shared row layout displays “Sketch”, but typing S compares against the original whitespace-prefixed label and misses it.",
+   "size": "line",
+   "cause": "typeahead skips the display label's whitespace normalization",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A focused empty list omits its empty message from the accessibility tree",
+   "where": "packages/hud/src/widgets/list/list.ts:105 (listTree)",
+   "severity": "medium",
+   "scenario": "Focus a selectable list with no rows and empty text “No matching layers”. The canvas draws the message, but the mirror contains only an empty listbox or grid with the list's name. Assistive tech has no node for the message, unlike the DOM ItemList's empty group.",
+   "size": "function",
+   "cause": "accessibility children built solely from rows, cuts, and heads",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A busy cut is exposed to assistive technology as idle",
+   "where": "packages/hud/src/widgets/list/listCuts.ts:287 (createListCuts.node)",
+   "severity": "low",
+   "scenario": "While saving a cut move, return true from cutBusy and focus the cut. The canvas shows its spinner, but the separator in the accessibility tree carries no busy state. The DOM CutBar exposes the same status with aria-busy.",
+   "fix": [
+    "packages/hud/src/widget.ts",
+    "packages/hud/src/accessibleMirror.ts"
+   ],
+   "size": "design",
+   "cause": "busy state limited to the drawing layout",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A horizontally overflowing swatch can paint outside the list",
+   "where": "packages/hud/src/widgets/list/drawList.ts:69 (drawnRects)",
+   "severity": "low",
+   "scenario": "Shrink a list with a color swatch to a 16 px compact strip while letting its height fit. The swatch still has its 12 px square and starts after the default horizontal row padding, so its ink can cross the edge. The overflow check includes the row rect and skips the swatch rect and stroke, so it emits no clip.",
+   "size": "function",
+   "cause": "clip decision omits leading decoration",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A scrollable HUD list swallows horizontal trackpad gestures",
+   "where": "packages/hud/src/widgets/list/list.ts:176 (createList.claims)",
+   "severity": "medium",
+   "scenario": "Over a short list with more rows below, swipe sideways on a trackpad with deltaX nonzero and deltaY zero. The list claims the wheel and its handler returns without scrolling. The canvas's horizontal wheel pan receives nothing even though the list has no horizontal scroll behavior.",
+   "fix": [
+    "packages/hud/src/tool.ts",
+    "packages/hud/src/attach.ts"
+   ],
+   "size": "design",
+   "cause": "wheel claimed by overflow alone without checking the input axis",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "HUD buttons do not show the Space key's held state",
+   "where": "packages/hud/src/widgets/button.ts:181 (createButton.onKey)",
+   "severity": "low",
+   "scenario": "Focus a HUD button and hold Space. Space arms activation on release, but the button keeps its resting or hover fill throughout the hold because the draw state only reads the pointer press. The native Button next to it in ButtonWidget shows its active state while Space is held.",
+   "size": "function",
+   "cause": "keyboard press state omitted from draw state",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Tabbing out from a cut scrolls the list back to its previous row",
+   "where": "packages/hud/src/widgets/list/listCuts.ts:139 (cutKeyStep)",
+   "severity": "medium",
+   "scenario": "In a short scrolling list, leave the row stop on the first row and Tab to a cut near the end. Tab again from that last stop to the next HUD widget. The unhandled Tab clears the cut focus before HUD focus leaves. The list's reveal then scrolls to the first row, even though the row never receives focus.",
+   "fix": [
+    "packages/hud/src/widgets/list/list.ts"
+   ],
+   "size": "function",
+   "cause": "boundary Tab changes the internal focus target before blur",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Removing a drag's preview destination can drop focus from the surviving cut",
+   "where": "packages/hud/src/widgets/list/list.ts:159 (setRowsInner)",
+   "severity": "medium",
+   "scenario": "With rows A through E and the owner's cut before B, drag its preview to before D. Call setRows without D while the drag is live. Rebase checks the stale preview against the new rows and drops cut focus because D is gone. The following drag sync can still place the original cut before B or another surviving row, but the bar has already lost keyboard focus.",
+   "fix": [
+    "packages/hud/src/widgets/list/listCuts.ts"
+   ],
+   "size": "function",
+   "cause": "focus rebases before the preview is synchronized",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A keyboard scroll leaves the hover highlight on the old row",
+   "where": "packages/hud/src/widgets/list/listReveal.ts:59 (createListReveal.relayout)",
+   "severity": "low",
+   "scenario": "Hover a row near the top of a short, focused list and use the arrow keys until the list scrolls by one row. Keep the pointer still. The formerly hovered row can remain visible and highlighted a row away from the pointer, while the row now under the pointer has no hover highlight. The wheel path re-hit-tests hover after scrolling, but keyboard reveal never does.",
+   "fix": [
+    "packages/hud/src/widgets/list/list.ts",
+    "packages/hud/src/widgets/list/listNav.ts",
+    "packages/hud/src/widgets/list/listCuts.ts"
+   ],
+   "size": "function",
+   "cause": "hover is recomputed only for wheel-driven scroll",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Revealing a hidden button can revive a press started before it disappeared",
+   "where": "packages/hud/src/widgets/button.ts:194 (createButton.setHidden)",
+   "severity": "medium",
+   "scenario": "Press and hold a button, hide it while its panel is temporarily closed, then show the same widget before releasing. It redraws as pressed and fires its old press on release because hiding never clears the armed pointer state. A press interrupted by hiding should end without activation.",
+   "size": "function",
+   "cause": "visibility changes leave the pointer press armed",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     12
+    ]
+   },
+   "fix": [
+    "packages/hud/src/widgets/list/list.ts",
+    "packages/hud/src/widgets/list/listNav.ts"
+   ]
+  },
+  {
+   "id": "D42",
+   "claim": "Revealing a hidden list can revive a pending row activation",
+   "where": "packages/hud/src/widgets/list/list.ts:185 (createList.setHidden)",
+   "severity": "medium",
+   "scenario": "Press a row, hide the list, then show the same widget before releasing over that row. Hiding calls the cut synchronizer, so a cut drag is canceled, but the row still activates from the old press.",
+   "fix": [
+    "packages/hud/src/widgets/list/listNav.ts"
+   ],
+   "size": "function",
+   "cause": "hiding invalidates cut drags but keeps row presses",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Cut nodes use slot numbers as identity even when the cut moves to another slot",
+   "where": "packages/hud/src/widgets/list/listCuts.ts:290 (createListCuts.node)",
+   "severity": "low",
+   "scenario": "Read the accessibility tree for a list with a cut before D, then insert a cut before B ahead of it in setCuts. The cut before D keeps its focus identity in createCutHolds, but its accessible key changes and the new cut before B takes its old key. Consumers of HudAccessibleTree are promised a stable key for the same node.",
+   "size": "function",
+   "cause": "accessibility keys bypass the existing stable cut keys",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "HUD rows reserve space for decorations and controls they cannot draw",
+   "where": "packages/hud/src/widgets/list/drawList.ts:52 (hudListFace)",
+   "severity": "low",
+   "scenario": "Supply a row face with a trailing control width to share geometry with a DOM list. The HUD truncates the label to make room for the control, but offers no way to provide or draw it. An explicit leading width behaves the same way without a swatch, and is silently replaced when a swatch is supplied.",
+   "size": "design",
+   "cause": "inherited layout-only fields on widget rows",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Group headers and cuts can share accessibility keys with ordinary rows",
+   "where": "packages/hud/src/widgets/list/list.ts:75 (listTree)",
+   "severity": "medium",
+   "scenario": "Use a namespaced row ID such as 'head:0' and provide a group label. The row and first group header get the same sibling key despite the public tree contract requiring unique sibling keys. A subscriber reconciling the tree by key cannot distinguish the row from the header.",
+   "size": "line",
+   "cause": "caller IDs overlap synthetic keys",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Icons and spinners can paint outside a small HUD button",
+   "where": "packages/hud/src/widgets/button.ts:115 (hudButton.draw)",
+   "severity": "low",
+   "scenario": "Draw a button with both leading and trailing icons into a narrow toolbar slot. Measurement shrinks the label to zero while keeping both icons and the gaps at their original sizes. Drawing emits the icons without any button-bounds clip, so they can overlap the adjacent toolbar controls.",
+   "size": "function",
+   "cause": "overflowing fixed parts drawn without a clip",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "The button story's constrained-width label can draw off center",
+   "where": "packages/hud/src/widgets/button.ts:122 (hudButton.draw)",
+   "severity": "low",
+   "scenario": "Set the story to a narrow width and enter a long label whose last fitting prefix plus ellipsis is narrower than the measured label box. The HUD centers the box but aligns that shorter text to the box's start. The label's visible center shifts away from the center of a label-only button.",
+   "size": "line",
+   "cause": "text positioned from the pre-truncation box",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "HUD button labels ignore the DOM button's cap-height centering",
+   "where": "packages/hud/src/widgets/button.ts:122 (hudButton.draw)",
+   "severity": "low",
+   "scenario": "Compare the story's HUD and DOM buttons with an all-capitals label in the shared font. The DOM label trims to the cap-height and alphabetic-baseline edges before centering. The HUD draws the full font line centered in the button, so the capital glyphs sit at a different vertical position.",
+   "fix": [
+    "packages/hud/src/measureEnv.ts"
+   ],
+   "size": "function",
+   "cause": "draw uses full-line centering and the measure environment supplies no cap height",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A hovered HUD row uses the page color in place of the hover wash",
+   "where": "packages/hud/src/widgets/list/drawList.ts:138 (hudItemList.draw)",
+   "severity": "low",
+   "scenario": "Hover an unselected HUD row over a canvas already filled with the theme surface. The row is filled with that same surface and can show no hover change. The corresponding DOM row uses `--wzl-surface-hover`, which remains visible over the surface.",
+   "size": "line",
+   "cause": "wrong theme token for hover",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A focused cut can retain hover styling after the keyboard moves it away from the pointer",
+   "where": "packages/hud/src/widgets/list/listCuts.ts:269 (createListCuts.key)",
+   "severity": "low",
+   "scenario": "Hover a cut, focus it, and move it with End while keeping the pointer still. Apply the callback's new cuts with setCuts. The hover key follows the cut to the bottom, so the displaced bar stays highlighted until the pointer moves. The hover belongs to the bar under the pointer, if any.",
+   "fix": [
+    "packages/hud/src/widgets/list/list.ts"
+   ],
+   "size": "function",
+   "cause": "hover tracks cut identity through geometry changes",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "The cut color hook can send currentColor to a renderer that rejects it",
+   "where": "packages/hud/src/widgets/list/drawCuts.ts:46 (drawCutParts)",
+   "severity": "medium",
+   "scenario": "Set the ItemList hook --wzl-cut-color to currentColor in a theme shared with the HUD. Cut drawing passes that value into solid paints for the line and label. The GL renderer's parseColor rejects currentColor. The HUD should resolve the hook to a concrete color as it already does for the default cut colors.",
+   "size": "line",
+   "cause": "hook color bypasses currentColor resolution",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -706,7 +1414,7 @@
   "lines": 1900
  },
  "firstArea": "hud.widgets_1",
- "reviewAt": "f643b072817ca88e8bb1da460223b646c3e17816",
+ "reviewAt": "435c063757e15f433a232a725ffe14a103782998",
  "fixMoves": [
   {
    "run": 755,
@@ -723,7 +1431,88 @@
    "to": "f643b072817ca88e8bb1da460223b646c3e17816",
    "kept": 0.57,
    "gained": 3
+  },
+  {
+   "after": 6,
+   "from": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "to": "3f79f7a70efc9b4698e3cad646d8ca2f692f7cef",
+   "kept": 1,
+   "gained": 2
   }
  ],
- "lines": 920
+ "lines": 920,
+ "spotFixes": [
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "f643b072817ca88e8bb1da460223b646c3e17816",
+   "to": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "changed": true
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "to": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "to": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "changed": false
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "to": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "changed": false
+  },
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "to": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "changed": false
+  },
+  {
+   "id": "D12",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "to": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "changed": false
+  },
+  {
+   "id": "D31",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "3f79f7a70efc9b4698e3cad646d8ca2f692f7cef",
+   "to": "435c063757e15f433a232a725ffe14a103782998",
+   "changed": true
+  },
+  {
+   "id": "D35",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "435c063757e15f433a232a725ffe14a103782998",
+   "to": "435c063757e15f433a232a725ffe14a103782998",
+   "changed": false
+  }
+ ]
 }

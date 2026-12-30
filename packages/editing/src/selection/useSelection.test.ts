@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 import type { SelectionApi } from '@weasel-js/routing';
 import type { SelectionStore } from '@weasel-js/core/engine';
@@ -435,4 +436,37 @@ describe('useSelection default keys', () => {
     expect(result.current.intentOf({ ...NO_MODS, meta: true })).toBe('replace');
     expect(result.current.intentOf(SHIFT)).toBe('range');
   });
+});
+
+it('subscribes through a selection store method with a receiver', () => {
+  class Store {
+    scene = sceneWithNodes();
+    getSelection() { return this.scene.getSelection(); }
+    setSelection(ids: readonly typeof a[]) { this.scene.setSelection(ids); }
+    subscribe(listener: () => void) { return this.scene.subscribe(listener); }
+  }
+  const scene = new Store();
+  const { result } = renderHook(() => useSelection({ scene }));
+  act(() => scene.setSelection([a]));
+  expect(result.current.current).toEqual([a]);
+});
+
+it('renders the local initial selection on the server', () => {
+  function Probe() {
+    return createElement('span', null, useSelection({ initial: [a] }).current.join(','));
+  }
+  expect(renderToString(createElement(Probe))).toContain('>a<');
+});
+
+it('keeps a cleared shared selection when another consumer joins or remounts', () => {
+  const scene = sceneWithNodes();
+  const observer = renderHook(() => useSelection({ scene }));
+  const first = renderHook(() => useSelection({ scene, initial: [a] }));
+  expect(observer.result.current.current).toEqual([a]);
+  act(() => first.result.current.clear());
+  const second = renderHook(() => useSelection({ scene, initial: [a] }));
+  expect(second.result.current.current).toEqual([]);
+  first.unmount();
+  second.unmount();
+  expect(renderHook(() => useSelection({ scene, initial: [a] })).result.current.current).toEqual([]);
 });

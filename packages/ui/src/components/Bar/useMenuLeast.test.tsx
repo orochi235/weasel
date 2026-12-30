@@ -62,7 +62,7 @@ describe('useMenuLeast in a right-to-left row', () => {
     });
     const reported: (number | undefined)[] = [];
     render(
-      <DockBarContext.Provider value={{ barId: 'b', label: 'B', movable: true, onLeast: (n) => { reported.push(n); } }}>
+      <DockBarContext.Provider value={{ barId: 'b', label: 'B', movable: true, arrows: true, toggle: false, onLeast: (n) => { reported.push(n); } }}>
         <Menu withLead />
       </DockBarContext.Provider>,
     );
@@ -75,7 +75,7 @@ describe('useMenuLeast down a column', () => {
     stubLayout((el) => (el.tagName === 'BUTTON' ? { top: 30, width: 40, height: 28 } : { top: 0, width: 40, height: 24 }));
     const reported: (number | undefined)[] = [];
     render(
-      <DockBarContext.Provider value={{ barId: 'b', label: 'B', movable: true, onLeast: (n) => { reported.push(n); } }}>
+      <DockBarContext.Provider value={{ barId: 'b', label: 'B', movable: true, arrows: true, toggle: false, onLeast: (n) => { reported.push(n); } }}>
         <Menu withLead vertical />
       </DockBarContext.Provider>,
     );

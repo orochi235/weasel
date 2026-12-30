@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.debug` (12 files, 1003 lines) at the fr
 `9c4522d635`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D3 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.17. `skulkr scour report core.debug` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.31. `skulkr ledger report core.debug` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -22,6 +22,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   5 | codex  |        9 |   4 |       14 |   9 |   3 |       24.8 |   10.8 |    36.7% | $0.40 |    $0.10 |     1.9 |
 |   6 | codex  |        6 |   0 |       14 |   7 |   3 |       20.8 |    6.8 |    22.1% | $0.31 |    $0.12 |     1.2 |
 |   7 | codex  |        7 |   2 |       16 |   7 |   4 |       21.3 |    5.3 |    17.3% | $0.32 |    $0.13 |     1.5 |
+|   8 | codex  |        4 |   4 |       20 |  11 |   4 |       33.2 |   13.2 |    26.2% | $0.42 |    $0.12 |     3.3 |
+|   9 | codex  |        7 |   3 |       23 |  10 |   8 |       28.6 |    5.6 |    18.5% | $0.48 |    $0.13 |     3.1 |
+|  10 | codex  |        7 |   3 |       26 |  12 |   6 |       36.8 |   10.8 |    20.8% | $0.40 |    $0.13 |     3.4 |
+|  11 | codex  |        5 |   0 |       26 |  12 |   4 |       42.4 |   16.4 |    19.7% | $0.50 |    $0.15 |     3.6 |
+|  12 | codex  |        6 |   1 |       27 |  12 |   5 |       40.2 |   13.2 |    17.7% | $0.47 |    $0.16 |     3.9 |
 
 ## Estimates
 
@@ -30,8 +35,7 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       14 |       16.5 |    2.5 |    11.2% |       – |
-| all sources | Chao2     |         7 |       16 |        7.0 |    5.3 |    17.3% |       – |
+| all sources | Chao2     |        12 |       27 |       12.0 |   13.2 |    17.7% |       – |
 
 ## Defects
 
@@ -55,3 +59,14 @@ Each source's column counts the occasions that found the defect.
 | D14 | Toggling an unrelated diagnostic erases the last viewport gesture                                                             | packages/core/src/debug/useDebugSink.ts:38 (useDebugSink)                       |     5 |     2 | low      |
 | D15 | A registered layer can paint over the debug overlay                                                                           | packages/core/src/debug/createDebugOverlayLayer.ts:42 (createDebugOverlayLayer) |     7 |     1 | medium   |
 | D16 | Hitboxes reported by input actions between paints are cleared at frame start, before the overlay draws them                   | packages/core/src/debug/useDebugSink.ts:85 (beginDebugFrame)                    |     7 |     1 | medium   |
+| D17 | Path hitboxes redraw rounded corners with the wrong shape under nonuniform zoom                                               | packages/core/src/debug/createDebugOverlayLayer.ts:190 (emitHitboxes)           |     8 |     3 | medium   |
+| D18 | The viewport panel cuts off the Y zoom readout on narrow canvases                                                             | packages/core/src/debug/overlayPanels.ts:147 (emitPanels)                       |     8 |     5 | medium   |
+| D19 | Stacking the layer list below the frame panel can hide layer rows                                                             | packages/core/src/debug/overlayPanels.ts:143 (emitPanels)                       |     8 |     5 | medium   |
+| D20 | A clipped layer ID can contain half an emoji                                                                                  | packages/core/src/debug/overlayPanels.ts:54 (clip)                              |     8 |     5 | low      |
+| D21 | The frame panel reports page-only draw costs as whole-canvas totals when a worker paints the scene                            | packages/core/src/debug/frameStats.ts:14 (frameStatsOf)                         |     9 |     4 | medium   |
+| D22 | Layer groups remove their member layers from the per-layer timing report                                                      | packages/core/src/debug/frameStats.ts:19 (frameStatsOf)                         |     9 |     2 | medium   |
+| D23 | The viewport overlay stays one action behind on synchronous canvases                                                          | packages/core/src/debug/createDebugOverlayLayer.ts:51 (createDebugOverlayLayer) |     9 |     1 | medium   |
+| D24 | A fresh viewport gesture can inherit the previous gesture's canvas size                                                       | packages/core/src/debug/createDebugSink.ts:99 (recordViewport)                  |    10 |     1 | low      |
+| D25 | Between-paint recording drops all but one hit region of the same kind                                                         | packages/core/src/debug/createDebugSink.ts:73 (recordHitbox)                    |    10 |     1 | low      |
+| D26 | An active override can freeze the canvas's base debug flags                                                                   | packages/core/src/debug/override.ts:35 (useDebugOverride)                       |    10 |     1 | low      |
+| D27 | Origin markers drift away from nodes on parallax layers                                                                       | packages/core/src/debug/createDebugOverlayLayer.ts:262 (emitOrigins)            |    12 |     1 | medium   |

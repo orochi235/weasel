@@ -1,13 +1,16 @@
 import {
-  forwardRef, useEffect, useRef,
+  forwardRef, useEffect, useId, useRef, useState,
   type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { FocusScope, mergeProps, useFocusManager, useOverlay } from 'react-aria';
+import { FocusScope, mergeProps, useFocusManager } from 'react-aria';
 import { OverlayTriggerStateContext, type ModalRenderProps } from 'react-aria-components';
 import { inertOutside } from '@weasel-js/react';
-import { useOpenState } from './useOpenState';
-import { useOverlayMark } from '../../overlays/overlayOwner';
+import { ModalStateContext, useOpenState } from './useOpenState';
+import { useContainedDismissal } from './useContainedDismissal';
+import s from './Dialog.module.css';
+import { OverlayOwner, useOverlayMark } from '../../overlays/overlayOwner';
+import { ReactAriaPortalProvider } from '../../overlays/portalHost';
 
 /** Props for {@link ContainedModal}. */
 export interface ContainedModalProps {
@@ -53,17 +56,13 @@ const CyclingBox = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(fu
  */
 export function ContainedModal(props: ContainedModalProps) {
   const overlayMark = useOverlayMark();
-  const { root, dismissable = false, keyboardDismissDisabled = false, overlayClassName, modalClassName } = props;
+  const { root, overlayClassName, modalClassName } = props;
+  const owner = useId();
   const state = useOpenState(props);
   const overlay = useRef<HTMLDivElement>(null);
+  const [layer, setLayer] = useState<HTMLDivElement | null>(null);
   const modal = useRef<HTMLDivElement>(null);
-  const { overlayProps, underlayProps } = useOverlay(
-    {
-      isOpen: state.isOpen, onClose: state.close, isDismissable: dismissable, isKeyboardDismissDisabled: keyboardDismissDisabled,
-      shouldCloseOnInteractOutside: (el) => root.contains(el) && (props.shouldCloseOnInteractOutside?.(el) ?? true),
-    },
-    modal,
-  );
+  const dismissOnEscape = useContainedDismissal(props, modal, layer, owner, state.isOpen, state.close);
 
   useEffect(() => {
     if (!state.isOpen || !overlay.current) return;
@@ -75,7 +74,7 @@ export function ContainedModal(props: ContainedModalProps) {
   const style = typeof overlayStyle === 'function' ? overlayStyle({ isEntering, isExiting, state, defaultStyle: {} }) : overlayStyle;
   return createPortal(
     <div
-      {...mergeProps(props.overlayProps, underlayProps)}
+      {...props.overlayProps}
       ref={overlay}
       className={overlayClassName}
       style={style}
@@ -85,9 +84,16 @@ export function ContainedModal(props: ContainedModalProps) {
       data-exiting={isExiting || undefined}
     >
       <FocusScope restoreFocus autoFocus>
-        <CyclingBox ref={modal} className={modalClassName} {...props.modalProps} {...overlayProps}>
-          <OverlayTriggerStateContext.Provider value={state}>{props.children}</OverlayTriggerStateContext.Provider>
+        <CyclingBox ref={modal} className={modalClassName} {...props.modalProps} onKeyDown={dismissOnEscape}>
+          <OverlayTriggerStateContext.Provider value={state}>
+            <ModalStateContext.Provider value={state}>
+              {layer && <ReactAriaPortalProvider container={layer}>
+                <OverlayOwner owner={owner}>{props.children}</OverlayOwner>
+              </ReactAriaPortalProvider>}
+            </ModalStateContext.Provider>
+          </OverlayTriggerStateContext.Provider>
         </CyclingBox>
+        <div className={s.childOverlays} ref={setLayer} />
       </FocusScope>
     </div>,
     root,

@@ -1,22 +1,25 @@
 import type { PrefCondition } from './condition';
-import type { PrefBase } from './schema';
+import type { PrefValuelessBase } from './schema';
 
-/** What a {@link PrefAction}'s `run` is told: where it sits, and the surface's values, which every surface drawing
- *  one holds. */
-export interface PrefActionContext {
+/** Where an action sits, with access to values when the surface supplies it. */
+export type PrefActionContext = {
   /** The path the action sits at on the surface drawing it. */
   path: string;
-  /** The value at a path of the surface's schema, as the surface shows it: its default where nothing holds one. */
-  read: (path: string) => unknown;
-  /** Write a value at a path of the surface's schema, as one of its controls would. */
-  write: (path: string, value: unknown) => void;
-}
+} & (
+  | {
+    /** The value at a path as the surface shows it: its default where nothing holds one. */
+    read: (path: string) => unknown;
+    /** Write a value at a path as one of the surface's controls would. */
+    write: (path: string, value: unknown) => void;
+  }
+  | { read?: never; write?: never }
+);
 
 /** How a schema-driven UI should present an action leaf. */
 export type PrefActionControl = 'button' | 'icon';
 
 /** What every {@link PrefAction} carries, whichever of the two it fires. */
-export interface PrefActionBase extends PrefBase<'action', undefined> {
+export interface PrefActionBase extends PrefValuelessBase<'action'> {
   /** The button's text. Default: the leaf's `name`, and where that is empty, the registered action's label. */
   label?: string;
   /** `button` reads its label; `icon` is the icon alone, with the label in
@@ -39,7 +42,8 @@ export interface PrefActionBase extends PrefBase<'action', undefined> {
  *
  * It fires one of two things. `action` names an action the host registered,
  * by key, which keeps the leaf plain data: it survives JSON, so a layout
- * holding it can be saved and exported. `run` is code the schema carries.
+ * holding it can be saved and exported. Forms, panels, and bars call the schema’s `run`. A menu draws a
+ * leaf with only `run` as a disabled row. Name a registered `action` for a leaf used in a menu.
  * A leaf with both fires `action`. While a promise `run` returned is
  * pending, the button is disabled, as it is on a leaf left with neither, whose
  * `run` JSON dropped.
@@ -55,7 +59,7 @@ export type PrefAction = PrefActionBase & (
   }
   | {
     action?: never;
-    /** What to call when no `action` is named. */
+    /** What a form, panel, or bar calls when no `action` is named. */
     run: (ctx: PrefActionContext) => void | Promise<void>;
   }
 );
@@ -66,7 +70,7 @@ export type PrefAction = PrefActionBase & (
  * registered later appears without the schema changing. Holds no value, as
  * an `action` holds none.
  */
-export interface PrefActions extends PrefBase<'actions', undefined> {
+export interface PrefActions extends PrefValuelessBase<'actions'> {
   /** The registry action group whose actions are drawn. */
   group: string;
   /** Action keys in the order to draw them; one not named goes at the end. */

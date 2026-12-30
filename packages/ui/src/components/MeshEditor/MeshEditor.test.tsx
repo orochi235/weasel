@@ -79,8 +79,10 @@ describe('MeshEditor', () => {
     expect(previous).toHaveBeenCalledOnce();
     rerender(<MeshEditor value={other} owner="b" onInput={current} onChange={current} />);
     expect(canceled).toHaveBeenCalledOnce();
-    fireEvent.input(screen.getByLabelText('Patch 1 corner 1 opacity'), { target: { value: '30' } });
-    fireEvent.pointerUp(screen.getByLabelText('Patch 1 corner 1 opacity'));
+    // The new owner's field is another element; the pointer still holds the old one.
+    expect(screen.getByLabelText('Patch 1 corner 1 opacity')).not.toBe(slider);
+    fireEvent.input(slider, { target: { value: '30' } });
+    fireEvent.pointerUp(document);
     expect(current).not.toHaveBeenCalled();
   });
 

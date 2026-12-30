@@ -4,6 +4,7 @@
  */
 import type { Path } from '@weasel-js/geom';
 import { poseLinearOf, worldEditToStorage, type PathInWorldPose } from '@weasel-js/geom';
+import { isPathLike } from 'core/geometry/autoPoseDescriptor';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { Node, Scene } from 'core/scene/types';
 import { withoutShapeGenerator } from 'domains/paths/shapeGenerator';
@@ -69,6 +70,6 @@ export function pieceData<T>(data: T, content: readonly string[] = []): T {
 export function leafPath(scene: Scene<unknown, string, unknown>, node: Node<unknown, string, unknown>): Path | null {
   if (node.kind !== 'mark' || node.derivePath || node.derivePose) return null;
   if (scene.isLocked(node.id)) return null;
-  const path = (node.data as { path?: unknown } | null)?.path as Path | undefined;
-  return path && (path.kind === 'rect' || path.kind === 'polygon') ? path : null;
+  const path = (node.data as { path?: unknown } | null)?.path;
+  return isPathLike(path) ? path : null;
 }

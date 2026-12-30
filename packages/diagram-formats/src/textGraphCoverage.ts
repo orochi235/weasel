@@ -83,9 +83,16 @@ export const textGraphEdge = (format: string) => {
     routed: routes,
     routedPorts: { inert: 'a layout picked them, and one picks again when the page is read' },
     router: { lost: `${format} holds no connector routers; connectors read back curved.`, unless: (v) => v === DEFAULT_DATA_ROUTER },
+    endLabelPlacements: {
+      lost: `${format} places end labels itself; their own placements were dropped.`,
+      unless: (v: NonNullable<DataEdge['endLabelPlacements']>) => v.from === undefined && v.to === undefined,
+    },
     labelPlacement: {
       lost: `${format} places a connector's label itself; labels' own places were dropped.`,
-      unless: (v, e) => e.label === undefined || e.label === '' || same(authoredLabel(v), LABEL_PLACEMENT),
+      unless: (v, e) => {
+        const { inherited: _origin, ...placement } = authoredLabel(v);
+        return e.label === undefined || e.label === '' || same(placement, LABEL_PLACEMENT);
+      },
     },
   } satisfies SharedLosses<DataEdge>;
 };

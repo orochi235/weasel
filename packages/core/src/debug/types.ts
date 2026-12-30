@@ -89,6 +89,7 @@ export interface DebugStrokes {
 /** A hit region tested during the current frame. */
 export interface RecordedHitbox {
   id: string;
+  region?: string;
   kind: 'body' | 'handle' | 'rotation' | 'anchor';
   shape: HitShape;
 }
@@ -96,6 +97,7 @@ export interface RecordedHitbox {
 /** A handle drawn during the current frame, and where. */
 export interface RecordedHandle {
   id: string;
+  region?: string;
   position: { x: number; y: number };
   kind: HandleKind;
 }
@@ -151,15 +153,26 @@ export interface LayerFrameStats {
   drawCalls: number;
   /** CPU milliseconds: building the layer's commands plus dispatching them. */
   ms: number;
+  /** Member command-build costs when this row is a compositing group. */
+  members?: readonly { id: string; buildMs: number }[];
 }
 
 /** What one paint cost, for the frame panel. */
 export interface FrameStats {
-  /** CPU milliseconds for the whole paint — command build and dispatch. GPU
+  /** CPU milliseconds for the page thread’s paint — command build and dispatch. GPU
    *  time is not included; the GPU runs asynchronously. */
   paintMs: number;
   drawCalls: number;
+  /** Some worker draw counts are unavailable. */
+  partial?: true;
   layers: LayerFrameStats[];
+  /** Worker runs in stack order, each placed before the page layer at its index. */
+  workers?: readonly {
+    id: string;
+    beforeLayer: number;
+    drawCalls: number | null;
+    ms: number | null;
+  }[];
 }
 
 /** Everything the sink collected, ready for the overlay to draw. */
