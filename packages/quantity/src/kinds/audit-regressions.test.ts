@@ -155,3 +155,15 @@ it('rejects a year threshold even when supplied through a variable', () => {
   const stored = quantity.relative({ thresholds });
   expect(present(20 * 31556952, stored).text).toBe('in 20 yr.');
 });
+
+it('keeps exact relative boundaries when converting tagged values', () => {
+  const display = quantity.relative({ thresholds: { second: 300 } });
+  for (const sign of [1, -1]) {
+    const minutes = quantity.tag(sign * 4.1, display, 'min');
+    const seconds = quantity.tag(sign * 246, display, 's');
+    expect(present(minutes).text).toBe(present(seconds).text);
+    expect(present(minutes).spoken).toBe(present(seconds).spoken);
+    expect(quantity.nextChangeFor(minutes, sign / 60)).toBeCloseTo(1);
+    expect(quantity.nextChangeFor(minutes, -sign / 60)).toBeLessThan(1e-8);
+  }
+});

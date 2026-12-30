@@ -2,7 +2,7 @@ import { getOwn } from '@weasel-js/registry';
 import { catalogUnit } from '../catalog';
 import { signed, textOf, type DisplayKind, type Part } from '../kind';
 import { parseSignedNumber } from '../number';
-import { timesWhole } from '../places';
+import { shiftedDecimal, timesWhole } from '../places';
 import type { Unit } from '../units';
 import { searchedChange } from '../searchedChange';
 import { instantChangeMs, wallStepOf } from './instantChange';
@@ -248,8 +248,11 @@ function counted(seconds: number, d: RelativeDisplay): Counted {
   throw new Error('unreachable');
 }
 
+const relativeSeconds = (value: number, unit: Unit | undefined): number =>
+  shiftedDecimal(timesWhole(value, msPer(unit)), -3);
+
 function relativeParts(value: number, d: RelativeDisplay, locale: string, unit: Unit | undefined, style?: Intl.RelativeTimeFormatStyle): Part[] {
-  const seconds = value * secondsPer(unit);
+  const seconds = relativeSeconds(value, unit);
   if (!Number.isFinite(seconds)) return [{ type: 'number', value: String(value) }];
   const { unit: shown, count } = counted(Math.abs(seconds), d);
   const f = new Intl.RelativeTimeFormat(locale, { style: style ?? d.style ?? 'short', numeric: d.numeric ?? 'always' });
@@ -279,7 +282,7 @@ export const relativeKind: DisplayKind<RelativeDisplay> = {
   parse: () => NaN,
   nextChange: (value, rate, d, ctx) => {
     const per = secondsPer(ctx.unit);
-    const seconds = value * per;
+    const seconds = relativeSeconds(value, ctx.unit);
     const speed = Math.abs(rate) * per;
     if (speed === 0 || !Number.isFinite(seconds)) return Infinity;
     const away = Math.abs(seconds);
