@@ -1,6 +1,6 @@
 // Checked by the typecheck, never run: each action's behaviors are handed the context that action fills in,
 // and a field another action has is not on it.
-import type { Bounds, BoundsConstraint, InsertBehavior, LassoSelectBehavior, MoveBehavior } from '@weasel-js/core';
+import type { Bounds, BoundsConstraint, CloneBehavior, InsertBehavior, LassoSelectBehavior, MoveBehavior } from '@weasel-js/core';
 
 import type { Path } from '@weasel-js/geom';
 import type { SceneCanvasSnap } from 'domains/snap/types';
@@ -64,4 +64,13 @@ export const pathSnap: SceneCanvasSnap<Path> = { originProjection: pathOriginPro
 export const mixedSnap: SceneCanvasSnap<Path | Bounds> = {
   // @ts-expect-error the projection must accept every pose the canvas can supply
   originProjection: pathOriginProjection,
+};
+
+export const lassoHistory: LassoSelectBehavior = {
+  // @ts-expect-error lasso commits are always transient
+  defaultTransient: false,
+};
+export const cloneHistory: CloneBehavior<unknown> = {
+  // @ts-expect-error clone commits are always tracked
+  defaultTransient: true,
 };

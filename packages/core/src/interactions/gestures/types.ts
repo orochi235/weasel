@@ -30,11 +30,7 @@ export type {
  * each action fills in with what its gesture has (`GestureContext` for move,
  * clone, and rotate; `ResizeGestureContext`; `InsertGestureContext`;
  * `LassoSelectGestureContext`); it defaults to the fields they all share.
- *
- * `defaultTransient`: when one behavior of a move, resize, rotate or insert
- * sets it and the binding leaves `transient` unset, the gesture commits
- * through `scene.untracked` (no history entry); insert honors it only for
- * a commit a behavior's ops make. An explicit `transient` wins.
+
  */
 export interface ActionBehavior<
   TPose,
@@ -43,7 +39,6 @@ export interface ActionBehavior<
   TEnd extends BehaviorEnd = BehaviorEnd,
   TCtx extends GestureContextBase<TPose> = GestureContextBase<TPose>,
 > {
-  defaultTransient?: boolean;
   onStart?(ctx: TCtx): void;
   onMove?(ctx: TCtx, proposed: TProposed): TMoveResult | void;
   onEnd?(ctx: TCtx, end: TEnd): Op[] | null | void;
@@ -63,6 +58,12 @@ export interface ActionBehavior<
    * receives.
    */
   onSettled?(ctx: TCtx, committed: boolean): void;
+}
+
+interface TransientBehavior {
+  /** Defaults the gesture to an untracked commit when the binding leaves `transient` unset.
+   *  Insert applies this preference only to a commit made by a behavior's ops. */
+  defaultTransient?: boolean;
 }
 
 /** What a behavior's `onEnd` is told about the commit, beside the gesture. */
@@ -156,7 +157,7 @@ export interface MovedNode<TPose = unknown> {
  *  it. The `proposed` each `onMove` is handed carries the transforms the
  *  behaviors before it returned, and its context's `current` holds each id
  *  where they leave it, single-id `poses` included. */
-export interface MoveBehavior<TPose> extends ActionBehavior<TPose, GroupTransform, BehaviorResult<TPose>, MoveEnd, GestureContext<TPose>> {
+export interface MoveBehavior<TPose> extends ActionBehavior<TPose, GroupTransform, BehaviorResult<TPose>, MoveEnd, GestureContext<TPose>>, TransientBehavior {
   /** What this behavior does on an Alt-drag clone of the selection, whose
    *  binding the select tool gives the move's behaviors through this. A
    *  behavior without one does not run on a clone. */
@@ -193,7 +194,7 @@ export type BoundsConstraint<TPose extends Bounds> = ActionBehavior<
   ResizeMoveResult<TPose>,
   BehaviorEnd,
   ResizeGestureContext<TPose>
->;
+> & TransientBehavior;
 
 /** Live overlay state for rendering the in-flight resize ghost. */
 export interface ResizeOverlay<TPose> {
@@ -236,7 +237,7 @@ export type RotateBehavior<TPose> = ActionBehavior<
   RotateMoveResult<TPose>,
   BehaviorEnd,
   GestureContext<TPose>
->;
+> & TransientBehavior;
 
 /** Live overlay state for rendering the in-flight rotation ghost. */
 export interface RotateOverlay<TPose> {
@@ -281,7 +282,7 @@ export type InsertBehavior<TPose> = ActionBehavior<
   InsertMoveResult,
   BehaviorEnd,
   InsertGestureContext<TPose>
->;
+> & TransientBehavior;
 
 /** Live overlay state for rendering the in-flight insert preview. */
 export interface InsertOverlay<TPose> {

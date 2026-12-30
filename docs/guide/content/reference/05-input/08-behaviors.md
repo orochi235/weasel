@@ -48,7 +48,7 @@ what its gesture has ("Contexts", below). Every member is optional.
 | `onEnd` | `(ctx, end: TEnd) => Op[] | null | void` | On a commit, for every behavior, in array order. |
 | `onCancel` | `(ctx) => void` | Instead of `onEnd` when the gesture closes without a commit (Escape, `pointercancel`). |
 | `onSettled` | `(ctx, committed: boolean) => void` | Once, for every behavior the gesture started (each one before any whose `onStart` threw, with or without an `onStart` of its own), after the commit's ops applied or the cancel ran, and after the preview overrides are dropped. |
-| `defaultTransient` | `boolean` | Read at start ("Transient commits"). |
+| `defaultTransient` | `boolean` | Read at start by move, resize, rotate, and insert ("Transient commits"). |
 
 **`onEnd` decides the commit.** Every behavior's `onEnd` runs, and the first answer that is not `undefined` wins:
 
@@ -257,7 +257,7 @@ behavior's ops included.
 | `swapOnDrop(options?)` | editing | `MoveBehavior` | Resting one dragged node over a node it may trade places with arms a swap; a release while armed trades them. |
 | `momentum(opts)` | core | `MoveBehavior` | A release faster than `threshold` coasts on, slowing by `friction`, and records as one transform once at rest. |
 | `clampMinSize(args)` | editing | `BoundsConstraint` | Stops a box shrinking past a minimum. |
-| `selectFromLasso(opts?)` | editing | `LassoSelectBehavior` | Sets the selection from the polygon's hits; `defaultTransient: true`. |
+| `selectFromLasso(opts?)` | editing | `LassoSelectBehavior` | Sets the selection from the polygon's hits. |
 
 ### `clampMove`
 
