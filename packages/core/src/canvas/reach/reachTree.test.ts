@@ -413,3 +413,18 @@ it('refreshes and damages parent paint on child-list edits', () => {
     expect(tree.reachOf('g')?.[0]).toBe(next.length * 100);
   }
 });
+
+it('keeps half-space boundary hits in narrow and wide containers', () => {
+  const kids = ['a', 'b', 'c', 'd'];
+  const source = copiedSource([1, 0, 0, 1, 0, 0]);
+  source.childrenOf = (id) => id === null ? kids : [];
+  source.parentOf = () => null;
+  source.ownBox = (_id, out, at) => writeBounds({ x: 0.1, y: 0.2, width: 0, height: 0 }, null, out, at);
+  for (const wideAt of [2, 8]) {
+    const tree = createReachTree(source, wideAt);
+    tree.ensure();
+    expect(tree.childrenMeeting(null, kids, {
+      wanted: 1, regions: [{ planes: [{ normal: [-1, -1], offset: 0.3 }] }],
+    })).toEqual(kids);
+  }
+});
