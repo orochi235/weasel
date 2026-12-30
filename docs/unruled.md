@@ -12138,3 +12138,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction): A rounded corner's arc takes no segment press. The adjoining segments
   accept presses along their drawn spans and keep their authored numbering. Assigning an arc to the nearest
   segment would let a press bend geometry other than the arc the user touched.
+
+## Isolation and raw fragment coordinates
+
+- 2026-12-30 (scour fix 2589, renderer.paints D88): Isolation uses the exact drawing buffer for content that reads raw fragment coordinates. Effects on that content stop at the drawing buffer edges.
