@@ -11863,3 +11863,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (scour fix 2549): `kit:unnamedEnvelopePose` is reserved for an envelope restored without a
   registered pose derivation. It keeps the stored fallback pose and leaves its children in their original frame
   when the scene is saved and loaded again.
+## Canvas range and label bounds
+
+- 2026-12-30 (scour fix 2552): range selection measures the authored instance when its clips leave it visible.
+  Otherwise it measures the topmost visible copy (core.canvas.part1_2 D24).
+- 2026-12-30 (scour fix 2552): fit and selection export include the default label's painted bounds. Selection chrome,
+  resize, rotation, and alignment use the node's geometric and stroke bounds (core.canvas.part1_2 D23).

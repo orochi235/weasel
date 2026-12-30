@@ -8,6 +8,7 @@
  * colors and stroke trims, which live in an animator. `<SceneCanvas>` folds them into the slot
  * here; `buildSceneViewCommands` does the same for the headless walk.
  */
+import { sceneClipOf } from './sceneOutlineClip';
 import type { SceneSlotConfig, WiredSceneSlot } from './buildSceneLayer';
 import { sceneSubtreeCull } from './reach/sceneVisibility';
 import type { Node, NodeId, Scene } from 'core/scene/types';
@@ -83,6 +84,7 @@ export function wireSceneSlotToScene<TData, TLayer extends string, TPose>(
     drawOne: withShownNode(scene.overrides, painted),
     ...(drawnAt ? { drawnPose: (node: Node<TData, TLayer, TPose>, pose: TPose) => drawnAt(nodeAsShown(scene.overrides, node), pose) } : {}),
     derivedPathOf: (node, pose) => derivedPathOf(node, pose),
+    clipOf: sceneClipOf(scene, slot.toPose),
     alphaFor: composeAlphaFor(scene, alphaFor),
     flagsOf: () => flagsAsShown(scene.overrides),
     shapes: nodeShapesOf(scene),
