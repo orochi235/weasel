@@ -122,7 +122,7 @@ function carryFrame(
   const rawStart = plus(prev.rawStart, step);
   const startMods = snapMods(moveCtx);
   const origin = placeStart(session, rawStart, startMods);
-  const startLanding = session.snap.landingAt(origin);
+  const startLanding = session.snap.landingAt('start', origin);
   session.gestureCtx.start = origin;
   const d = minus(origin, prev.origin);
   const displacement = (start: InsertPoint) => plus(prev.carried, minus(start, prev.shaped.start));
@@ -177,11 +177,6 @@ function resizeLandings(prev: InsertFrame, start: InsertPoint, current: InsertPo
     samePoint(start, prev.origin) ? prev.startLanding : undefined,
     samePoint(current, end.point) ? end.landing : undefined,
   );
-}
-
-/** A frame's landing for an end at `p` (`insertShape`'s `landingAt`). */
-export function frameLandingAt(frame: Pick<InsertFrame, 'shaped' | 'landings'>): (p: InsertPoint) => unknown {
-  return (p) => (samePoint(p, frame.shaped.start) ? frame.landings.start : samePoint(p, frame.shaped.current) ? frame.landings.end : undefined);
 }
 
 /** Whether this event keeps the last frame in carry mode. */

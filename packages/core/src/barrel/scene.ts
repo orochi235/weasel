@@ -208,6 +208,7 @@ export { isAnnotationLayer, isAnnotationNode, annotationLayerIds, type Annotatio
 // ─── Whether a node is shown and in reach ────────────────────────────────────
 export { drawnParts, partsAtRung, DRAWS_NOTHING, DRAWS_SELF, DRAWS_CHILDREN, DRAWS_STAND_IN } from 'core/scene/drawnParts';
 export type { DrawnParts, PartsNode } from 'core/scene/drawnParts';
+export { shownGateSource } from 'core/scene/nodeAsShown';
 export { nodeGates, hiddenLayerIds, isNodeHidden, isNodeLocked, hidesSubtree, isPageStructure, withoutPageStructure, contentRoots } from 'core/scene/nodeGates';
 export type { NodeGates, GateSource, GatedNode, GatedLayer } from 'core/scene/nodeGates';
 export { keptWorldPoses } from '../core/scene/keptWorldPoses';

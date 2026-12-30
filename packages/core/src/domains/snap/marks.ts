@@ -1,4 +1,5 @@
 import { fromPlane, type PlaneMap } from 'core/viewport/parallax';
+import { stableStringify } from 'core/stableStringify';
 import type { SnapMark } from './types';
 import type { Point } from '@weasel-js/geom';
 
@@ -8,7 +9,7 @@ export function distinct<P>(marks: readonly SnapMark<P>[]): SnapMark<P>[] {
   // than doubled a crowded row's frame time (culling.test.ts, 2026-10-18).
   const seen = new Set<string>();
   return marks.filter((m) => {
-    const key = JSON.stringify(m);
+    const key = stableStringify(m);
     if (seen.has(key)) return false;
     seen.add(key);
     return true;

@@ -797,10 +797,12 @@ these entries are what is left of them.
   reads a handle as a signed 32-bit integer, so a later one is negative, and a deopt that rebuilds a closure the optimized code never
   allocated turns it into 0 on arm64 (`AccessBuilder::ForFeedbackCellDispatchHandleNoWriteBarrier`,
   `translated-state.cc`). Calling that closure jumps to address 0. `~/.local/state/weasel-vm-crash/repro.js` crashes Node
-  24.24.0 and 26.15.1 at 8.6 million and neither at 8 million; V8's main has the same code. `vmThreads` puts every
-  worker's handles in one process's table. Next: measure the suite on teitou under `vmForks`, a table per worker, against
-  `vmThreads` (time and memory), and report the bug to V8. Closes when a run keeps each process under 2^23 handles and 20 full
-  fleet runs in a row on teitou print no `weasel: vitest-crashed`; `scripts/lib/crash-core.mjs` goes with it.
+  24.24.0 and 26.15.1 at 8.6 million and neither at 8 million; V8's main has the same code. `vmThreads` put every
+  worker's handles in one process's table, so the jsdom projects moved to `vmForks` on 2026-12-30, unbenchmarked: no suite runs
+  just to measure it (Mike). Watch ordinary full runs on teitou for time and memory against the ~19 min and ~36 GB
+  before. If it is too slow, go back and start vitest with V8's `--no-turbo-escape`, which also stops `repro.js`. No report to V8 unless the cause is certain (Mike, 2026-12-30): that takes a V8 built with
+  the handle read as unsigned that no longer crashes, and a crash on V8's main. Closes when 20 full
+  fleet runs in a row on teitou show no worker or vitest dying by SIGSEGV; `scripts/lib/crash-core.mjs` goes with it.
 
 - **(P3) [agent] Loose ends of the timeout and load-failure harness** (2026-12-26, its branch's review). Each is small:
   - A contained test's own `afterEach`, where it waits on Testing Library or fires events, adds a second error to it, so

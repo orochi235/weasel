@@ -1,6 +1,6 @@
 import { beforeEach } from 'vitest';
 
-// vitest 5.0.2 tests `retry.condition instanceof RegExp`, and under vmThreads the
+// vitest 5.0.2 tests `retry.condition instanceof RegExp`, and under a vm pool the
 // config's RegExp comes from another realm, so the condition never matched.
 beforeEach(({ task }) => {
   const retry = task.retry;

@@ -39,12 +39,14 @@ export function createSnapOutcomeStore<P = Point>(): SnapOutcomeStore<P> {
   const claims = createClaims<Shown<P>>();
   const changed = createEmitter();
   let shown: Shown<P> = EMPTY;
-  claims.subscribe(() => {
+  let claiming = false;
+  const publish = () => {
     const next = claims.current() ?? EMPTY;
     if (next.marks === shown.marks && next.held === shown.held) return;
     shown = next;
     changed.emit();
-  });
+  };
+  claims.subscribe(() => { if (!claiming) publish(); });
   return {
     get: () => shown.marks,
     held: () => shown.held,
@@ -53,8 +55,17 @@ export function createSnapOutcomeStore<P = Point>(): SnapOutcomeStore<P> {
       return {
         write(marks, held) {
           const next: Shown<P> = marks.length === 0 && !held ? EMPTY : { marks: marks.length === 0 ? NONE : marks, held };
-          if (mine) mine.set(next);
-          else mine = claims.claim(next);
+          if (mine) {
+            mine.set(next);
+            return;
+          }
+          claiming = true;
+          try {
+            mine = claims.claim(next);
+          } finally {
+            claiming = false;
+          }
+          publish();
         },
         end() {
           const was = mine;

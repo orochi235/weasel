@@ -57,7 +57,12 @@ export function useRangeFlow(range: RefObject<HTMLInputElement | null>): void {
       if (ev.target === el && ev.propertyName.startsWith('border-')) syncFlow(el);
     };
     el.addEventListener('transitionrun', onRun);
-    return () => el.removeEventListener('transitionrun', onRun);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => syncFlow(el));
+    observer?.observe(el);
+    return () => {
+      observer?.disconnect();
+      el.removeEventListener('transitionrun', onRun);
+    };
   }, [range]);
 }
 

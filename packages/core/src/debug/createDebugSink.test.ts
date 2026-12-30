@@ -32,7 +32,7 @@ describe('createDebugSink', () => {
     sink.recordOrigin('a', { x: 5, y: 5 });
     sink.recordHandle('a', { x: 0, y: 0 }, 'corner');
     sink.recordHitbox('a', 'body', { kind: 'rect', x: 0, y: 0, width: 1, height: 1 });
-    sink.recordSnapCandidate({ x: 0, y: 0 }, true);
+    sink.snapWriter().write([{ point: { x: 0, y: 0 }, accepted: true }]);
     sink.recordLayer('scene', 'Scene', 'world', 0);
     const s = sink.snapshot();
     expect(s.origins).toHaveLength(0);
@@ -51,7 +51,7 @@ describe('createDebugSink', () => {
     sink.recordHandle('a', { x: 0, y: 0 }, 'corner');
     sink.recordBounds('a', { x: 0, y: 0, width: 1, height: 1 });
     sink.recordOrigin('a', { x: 0, y: 0 });
-    sink.recordSnapCandidate({ x: 0, y: 0 }, true);
+    sink.snapWriter().write([{ point: { x: 0, y: 0 }, accepted: true }]);
     sink.recordLayer('scene', 'Scene', 'world', 0);
     sink.endFrame!();
     sink.beginFrame();
@@ -113,13 +113,18 @@ describe('createDebugSink', () => {
     expect(sink.snapshot().paints).toHaveLength(0);
   });
 
-  it('clearSnap clears only the snap array', () => {
+  it('ending a snap writer restores the frame beneath it', () => {
     const sink = createDebugSink({ snap: true, bounds: true });
-    sink.recordSnapCandidate({ x: 0, y: 0 }, true);
+    const trail = sink.snapWriter();
+    const placement = sink.snapWriter();
+    const previous = [{ point: { x: 1, y: 2 }, accepted: true }];
+    trail.write(previous);
+    placement.write([]);
     sink.recordBounds('a', { x: 0, y: 0, width: 1, height: 1 });
-    sink.clearSnap();
+    expect(sink.snapshot().snap).toEqual([]);
+    placement.end();
     const s = sink.snapshot();
-    expect(s.snap).toHaveLength(0);
+    expect(s.snap).toEqual(previous);
     expect(s.bounds).toHaveLength(1);
   });
 

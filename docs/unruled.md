@@ -1086,10 +1086,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `1700000000`) stays NaN. NaN for every bare number, so the display could not read its own text, was what it did.
 
 - 2026-12-25 (the ruling's direction, scour fix 1791): `retag` stays a spread, and `Retagged<Q>` says so: a tagged
-  quantity comes back typed as the plain data the spread copies, its function-valued and private members left out,
+  quantity comes back typed as the plain data the spread copies, with its unit and display read through the tag contract,
+  including prototype getters. Function-valued and private members are left out,
   so a class instance's result is not typed as the class. Copying the prototype at runtime was the alternative, and
   was refused: `#private` fields would still be missing, and `Tagged` is plain data that survives JSON and
-  `structuredClone`. `withInfinity` likewise widens a literal `infinity` to `InfinityText` (`WithInfinity<D>`).
+  `structuredClone`. `withInfinity` widens a literal `infinity` to `InfinityText` and exposes the added word when
+  the display declared none. `WithInfinity<D>` applies this separately to each union variant.
 ## Audit scour fix 1792 (2026-12-25): HUD list and button
 
 - 2026-12-25 (the ruling's direction, scour fix 1792): a HUD button draws every part its measure lays out; an icon
@@ -8488,7 +8490,8 @@ Calls the lanes made without a ruling:
   A pointer context menu goes to the topmost layer that hits the pointer.
 
 - 2026-12-22 (the fixer's call): A drag on a built-in curve layer uses the current interaction options on each
-  move. A function layer that becomes noninteractive stops applying movement while the pointer is held.
+  move. A function layer that becomes noninteractive cancels the active edit and restores its starting state.
+  Freezing movement and committing on release would save a draft after the layer stopped accepting edits.
 ## Audit scour fix 946 (2026-12-22)
 
 - 2026-12-22 (the fixer's call): the DOM ItemList adapter accepts an explicit empty message size inside its padding,
@@ -11954,3 +11957,28 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction): a disclosure or row press asks for the opposite of the detail's displayed
   state. A row already requested open whose detail has yet to appear keeps that request, without firing
   `onExpandedChange` again (D74).
+## Ordered curve anchors
+
+- 2026-12-30 (scour fix 2562): A 1D or function-constrained curve keeps its existing x direction when editing
+  anchors. Descending and ascending lists are both supported. A function-constrained move cannot land on a
+  neighboring x even when its configured gap is zero.
+
+## Keyframe focus after a nudge
+
+- 2026-12-30 (scour fix 2562): A reordered key keeps focus when the next key list confirms its identity or accepts
+  the proposed key object. If an owner normalizes or copies the result, the proposed index is used only when the
+  original key is gone, the list length is unchanged, and the owner selects that index. Otherwise focus stays.
+
+## Audit scour fix 2561 (2026-12-30): quantity kinds and formatting
+
+- 2026-12-30 (the ruling's direction): `InstantOptions` accepts ISO formatting or localized fields. Stored displays
+  carrying both continue to use ISO.
+
+- 2026-12-30 (the ruling's direction): relative thresholds name units that can give way to a larger unit.
+  Years are terminal and take no threshold. Stored year thresholds still leave the count in years.
+
+- 2026-12-30 (the fixer's call): a localized instant reads bare hour 24 in the current date when its own clock
+  writes that form. An explicit ISO separator or offset keeps ISO's interpretation of 24:00 as the end of its date.
+
+- 2026-12-30 (the ruling's direction): zoom factors and multipliers share localized multiplier speech for the
+  languages with spoken minus words. Other locales use the English multiplier word.

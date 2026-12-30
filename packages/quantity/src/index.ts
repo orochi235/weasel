@@ -113,6 +113,7 @@ export {
   type InstantComponentField,
   type InstantComponentFields,
   type InstantDisplay,
+  type InstantOptions,
   type InstantFields,
   type InstantSharedFields,
   type InstantStyleFields,

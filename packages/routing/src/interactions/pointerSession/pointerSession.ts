@@ -49,8 +49,8 @@ export interface PointerSessionOptions {
    *  does not depend on it to keep receiving events. */
   capture?: boolean;
   /** Escape ends the session as canceled, reporting `'escape'`, and goes no further than the session. Default
-   *  `true`, so every drag can be backed out of; `false` for an owner that reads Escape itself. */
-  escape?: boolean;
+   *  `true`. A predicate answers when Escape arrives. A false answer leaves the key available. */
+  escape?: boolean | (() => boolean);
   /** A window blur ends the session as canceled, reporting `'blur'`. Default `true`. */
   blur?: boolean;
   /** What a move reporting no held button, the release the document never saw, ends the session as: `'end'`
@@ -115,6 +115,15 @@ function recoverMissedRelease(
   else end();
 }
 
+function offerSessionEscape(keys: EventTarget, escape: PointerSessionOptions['escape'], cancel: () => void): () => void {
+  if (escape === false) return () => {};
+  return offerEscape(keys, () => {
+    if (typeof escape === 'function' && !escape()) return false;
+    cancel();
+    return true;
+  });
+}
+
 /**
  * Open a session for the pointer that `down` belongs to.
  *
@@ -144,7 +153,6 @@ export function openPointerSession(
   let captured = opts.capture !== false;
   // Whether the browser granted the capture asked for.
   let tookHold = false;
-  const escape = opts.escape !== false;
   let withdrawEscape = () => {};
 
   const teardown = () => {
@@ -231,7 +239,7 @@ export function openPointerSession(
   doc.addEventListener('pointerup', onUp, true);
   doc.addEventListener('pointercancel', onPointerCancel, true);
   doc.addEventListener('pointerdown', onRepress, true);
-  if (escape) withdrawEscape = offerEscape(keys, () => { abort('escape'); return true; });
+  withdrawEscape = offerSessionEscape(keys, opts.escape, () => abort('escape'));
   win?.addEventListener('blur', onBlur);
   // Chrome sends it to the document, not the origin, once the origin has left it.
   origin.addEventListener(LOST_CAPTURE_EVENT, onLostCapture);

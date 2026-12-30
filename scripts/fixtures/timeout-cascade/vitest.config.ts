@@ -12,7 +12,7 @@ export default defineConfig({
   plugins: [timeoutRetries(timeouts)],
   test: {
     environment: 'jsdom',
-    pool: 'vmThreads',
+    pool: 'vmForks',
     globals: true,
     include: ['*.test.ts'],
     retry: timeouts.retry,

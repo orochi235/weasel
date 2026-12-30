@@ -30,13 +30,17 @@
   background: var(--wzl-range-bg, transparent);
   background-clip: content-box;
   cursor: pointer;
+}
+
+.flow {
+  /* Use --wzl-range-transition for class-based transitions on InlineRange. */
   /* The flow signal: these logical border colors set physical longhands that change with the computed direction or
      writing mode, and the transition on those tells `useRangeFlow` of a change made in CSS alone, with no render.
      Neutral: the border has no width, and each color is currentColor to within a thousandth of its alpha, so a
      border style given later still draws as currentColor. (Chromium runs no transition on `scroll-margin`.) */
   border-inline-start-color: color-mix(in srgb, currentColor 99.9%, transparent);
   border-block-start-color: color-mix(in srgb, currentColor 99.8%, transparent);
-  transition: border-color 1ms;
+  transition: var(--wzl-range-transition, opacity 0s), border-color 1ms !important;
 }
 
 .range::-webkit-slider-runnable-track {

@@ -129,8 +129,9 @@ export default defineConfig({
     globalSetup: ['./scripts/fleet-tree.setup.ts', './scripts/module-cache.setup.ts'],
     fsModuleCache: true,
     fsModuleCachePath: moduleCacheDir(import.meta.dirname),
-    // vitest's default (RAM / workers) never recycles a vm worker, and one that lives the whole run
-    // segfaults V8 on Node 24.22; at 1 GB each is replaced about once (2026-10-22, see docs/traps/testing.md).
+    // The jsdom projects run in `vmForks`, not `vmThreads`: V8 segfaults once one process holds 2^23 functions' dispatch
+    // handles, which the threads reached between them. vitest's default limit (RAM / workers) never recycles a worker;
+    // at 1 GB each is replaced about once a run (docs/traps/testing.md, "A vm worker that lives a whole run").
     vmMemoryLimit: '1gb',
     sequence: { sequencer: FirstFailedSequencer },
     ...(related && { related }),
@@ -140,7 +141,7 @@ export default defineConfig({
           name: 'core',
           retry: TIMEOUTS.retry,
           environment: 'jsdom',
-          pool: 'vmThreads',
+          pool: 'vmForks',
           globals: true,
           setupFiles: [ACT_GUARD_SETUP, ...TIMEOUTS.contain, './vitest.setup.ts', ...TIMEOUTS.realm, PBT_SEED_SETUP],
           include: [
@@ -171,7 +172,7 @@ export default defineConfig({
           name: 'site',
           retry: TIMEOUTS.retry,
           environment: 'jsdom',
-          pool: 'vmThreads',
+          pool: 'vmForks',
           globals: true,
           setupFiles: [ACT_GUARD_SETUP, ...TIMEOUTS.contain, './vitest.setup.ts', ...TIMEOUTS.realm, PBT_SEED_SETUP],
           include: ['apps/site/**/*.test.{ts,tsx}'],
@@ -183,7 +184,7 @@ export default defineConfig({
           name: 'smoke',
           retry: TIMEOUTS.retry,
           environment: 'jsdom',
-          pool: 'vmThreads',
+          pool: 'vmForks',
           globals: true,
           setupFiles: [ACT_GUARD_SETUP, ...TIMEOUTS.contain, './vitest.setup.ts', ...TIMEOUTS.realm, PBT_SEED_SETUP],
           include: [
@@ -199,7 +200,7 @@ export default defineConfig({
           name: 'weasel-ui',
           retry: TIMEOUTS.retry,
           environment: 'jsdom',
-          pool: 'vmThreads',
+          pool: 'vmForks',
           globals: true,
           setupFiles: [ACT_GUARD_SETUP, ...TIMEOUTS.contain, './vitest.setup.ts', ...TIMEOUTS.realm, PBT_SEED_SETUP],
           include: ['packages/**/*.test.{ts,tsx}', 'tests/consumers/*.test.{ts,tsx}'],
@@ -215,7 +216,7 @@ export default defineConfig({
           name: 'labkit',
           retry: TIMEOUTS.retry,
           environment: 'jsdom',
-          pool: 'vmThreads',
+          pool: 'vmForks',
           globals: true,
           // labkit ships its own setup (jest-dom matchers, cleanup, storage
           // hoist) and imports component CSS, so it needs css handling — the
@@ -233,7 +234,7 @@ export default defineConfig({
           name: 'forge',
           retry: TIMEOUTS.retry,
           environment: 'jsdom',
-          pool: 'vmThreads',
+          pool: 'vmForks',
           globals: true,
           setupFiles: [ACT_GUARD_SETUP, ...TIMEOUTS.contain, './vitest.setup.ts', ...TIMEOUTS.realm, PBT_SEED_SETUP],
           // A test that mounts the whole workshop takes ~1 s alone and blows the 5 s default under a full fleet run.
@@ -268,7 +269,7 @@ export default defineConfig({
           name: 'draw',
           retry: TIMEOUTS.retry,
           environment: 'jsdom',
-          pool: 'vmThreads',
+          pool: 'vmForks',
           globals: true,
           setupFiles: [ACT_GUARD_SETUP, ...TIMEOUTS.contain, './vitest.setup.ts', ...TIMEOUTS.realm, PBT_SEED_SETUP],
           // `apps/shared/` holds modules both in-repo apps import (buildInfo),

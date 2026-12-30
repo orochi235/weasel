@@ -1,6 +1,6 @@
 import type { Display } from './quantity';
 import type { Unit } from './units';
-import { intlPartText, LEADING_MINUS, numberTextIn, signed, unsignedZero } from './number';
+import { intlPartText, LEADING_MINUS, numberTextIn, parseNumberIn, signed, unsignedZero } from './number';
 
 export { signed };
 
@@ -71,7 +71,7 @@ const MINUS_WORDS = new Map([
 
 /** A leading minus sign read aloud: `−3` is spoken `minus 3`, which a screen
  *  reader otherwise renders as a dash or drops. Given `locale`, the word is in its language where quantity knows
- *  it, for text `Intl` wrote in that language; English otherwise, as the rest of quantity's speech is. */
+ *  it, for text `Intl` wrote in that language, with English as the fallback. */
 export function spokenSign(text: string, locale?: string): string {
   const language = locale === undefined ? undefined : new Intl.Locale(locale).language;
   const word = (language === undefined ? undefined : MINUS_WORDS.get(language)) ?? 'minus';
@@ -82,6 +82,28 @@ export function spokenSign(text: string, locale?: string): string {
  *  cap of 20, so `1.0001` is plural. */
 export function plural(value: number, locale: string, singular: string, pluralForm: string): string {
   return new Intl.PluralRules(locale, { maximumFractionDigits: 20 }).select(value) === 'one' ? singular : pluralForm;
+}
+
+const MULTIPLIER_WORDS = new Map<string, (number: string, value: number, locale: string) => string>([
+  ['de', (n) => `${n}-mal`],
+  ['es', (n, v, l) => `${n} ${plural(v, l, 'vez', 'veces')}`],
+  ['fr', (n) => `${n} fois`],
+  ['it', (n, v, l) => `${n} ${plural(v, l, 'volta', 'volte')}`],
+  ['ja', (n) => `${n}倍`],
+  ['ko', (n) => `${n}배`],
+  ['nl', (n) => `${n} keer`],
+  ['pl', (n, v, l) => `${n} ${plural(v, l, 'raz', 'razy')}`],
+  ['pt', (n, v, l) => `${n} ${plural(v, l, 'vez', 'vezes')}`],
+  ['ru', (n, v, l) => `${n} ${['one', 'many'].includes(new Intl.PluralRules(l).select(v)) ? 'раз' : 'раза'}`],
+  ['sv', (n, v, l) => `${n} ${plural(v, l, 'gång', 'gånger')}`],
+  ['zh', (n) => `${n}倍`],
+]);
+
+/** A displayed number read aloud as a multiplier. */
+export function spokenMultiplier(number: string, locale: string): string {
+  const phrase = MULTIPLIER_WORDS.get(new Intl.Locale(locale).language);
+  const value = Math.abs(parseNumberIn(number, undefined, locale));
+  return spokenSign(phrase?.(number, value, locale) ?? `${number} times`, locale);
 }
 
 /**

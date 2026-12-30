@@ -16,7 +16,7 @@ export interface ControlPoint {
 }
 
 /**
- * Whether a curve's points keep their x order. In `'1d'` an anchor cannot be
+ * Whether a curve's points keep their x order, ascending or descending. In `'1d'` an anchor cannot be
  * dragged past its neighbors and a new point is inserted at its x position;
  * in `'2d'` points are free to move anywhere and keep their list order.
  */
