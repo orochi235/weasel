@@ -43,6 +43,21 @@ export function reachableInGroup(
   return group === null;
 }
 
+const abandonedWatches = new FinalizationRegistry<() => void>((unsubscribe) => unsubscribe());
+
+const hearWeakly = (ref: WeakRef<() => void>) => () => ref.deref()?.();
+
+function watchWeakly(subscribe: AnyScene['subscribe'], listener: () => void): () => void {
+  const ref = new WeakRef(listener);
+  const unsubscribe = subscribe(hearWeakly(ref));
+  const token = {};
+  abandonedWatches.register(listener, unsubscribe, token);
+  return () => {
+    abandonedWatches.unregister(token);
+    unsubscribe();
+  };
+}
+
 /** A new entered-group store over `scene`, with nothing entered, apart from the one `useEnteredGroup` shares. */
 export function createEnteredGroup(scene: Pick<AnyScene, 'get' | 'ancestorsOf' | 'subscribe'>): EnteredGroupApi {
   let chain: NodeId[] = [];
@@ -70,10 +85,14 @@ export function createEnteredGroup(scene: Pick<AnyScene, 'get' | 'ancestorsOf' |
     refresh();
     if (get() !== announced) announce();
   };
+  let watched: 'weak' | 'strong' | null = null;
   const syncWatch = () => {
-    const wanted = chain.length > 0 || listeners.size > 0;
-    if (wanted && stopScene === null) stopScene = scene.subscribe(onScene);
-    else if (!wanted && stopScene !== null) { stopScene(); stopScene = null; }
+    const wanted = listeners.size > 0 ? 'strong' : chain.length > 0 ? 'weak' : null;
+    if (wanted === watched) return;
+    stopScene?.();
+    watched = wanted;
+    stopScene = wanted === 'strong' ? scene.subscribe(onScene)
+      : wanted === 'weak' ? watchWeakly((listener) => scene.subscribe(listener), onScene) : null;
   };
   const setChain = (next: NodeId[]) => {
     chain = next;
