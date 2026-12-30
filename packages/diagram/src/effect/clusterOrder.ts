@@ -70,13 +70,18 @@ export function clusterAt(doc: EffectDoc, boxOf: ReorderSource['boxOf'], at: Vec
  */
 export function clusterSlotsAt(source: ReorderSource, at: Vec2): ReorderSlots | null {
   const { doc, order, boxOf } = source;
-  const clusters = doc.pipeline.clusters ?? [];
-  if (order === undefined || clusters.length === 0) return null;
-  const parent = parentsOf(doc);
+  if (order === undefined) return null;
   const runs = clusterRuns(doc.pipeline, mainChain(doc.pipeline));
   const held = clusterAt(doc, boxOf, at, (g) => runs.get(g) != null);
-  if (held === undefined) return null;
+  return held === undefined ? null : clusterSlotsFor(source, held);
+}
 
+/** The current sequence containing the cluster whose title was pressed. */
+export function clusterSlotsFor(source: ReorderSource, held: string): ReorderSlots | null {
+  const { doc, order, boxOf } = source;
+  const clusters = doc.pipeline.clusters ?? [];
+  if (order === undefined || !clusters.some((g) => g.id === held)) return null;
+  const parent = parentsOf(doc);
   const up = parent.get(held);
   const siblings = up !== undefined
     ? clusterMembers(doc.pipeline, up)
@@ -94,5 +99,5 @@ export function clusterSlotsAt(source: ReorderSource, at: Vec2): ReorderSlots | 
     const carries = [...inside.clusters, ...inside.stages, ...[...inside.clusters].map(clusterLabelIdOf)];
     return { id, bounds, grip: clusterGripOf(doc, id, boxOf) ?? null, carries };
   });
-  return items.length < 2 ? null : { ...slotsAlong(order.axis, items), picked: held };
+  return items.length < 2 || !items.some((i) => i.id === held && i.grip != null) ? null : { ...slotsAlong(order.axis, items), picked: held };
 }

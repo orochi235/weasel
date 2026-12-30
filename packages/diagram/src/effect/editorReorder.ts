@@ -8,7 +8,7 @@ import { createReorderContribution, slotsAlong, type ReorderMove, type ReorderSl
 import { moveInChain, moveRunInChain } from './chainEdit';
 import type { LookOrder } from './draw';
 import { ensureWireIds, setLaneOrder } from './edit';
-import { clusterRuns, clusterSlotsAt, unitStages } from './clusterOrder';
+import { clusterRuns, clusterSlotsAt, clusterSlotsFor, unitStages } from './clusterOrder';
 import { laneTypeOf } from './lanes';
 import { mainChain } from './mainChain';
 import type { EffectDoc } from './types';
@@ -122,7 +122,19 @@ function unitsBefore(move: ReorderMove): string[] {
   return units;
 }
 
+function sameOrder(pressed: readonly { id: string }[], current: readonly { id: string }[] | undefined): boolean {
+  return current !== undefined && pressed.length === current.length && pressed.every((item, i) => item.id === current[i]?.id);
+}
+
+function orderStands(now: () => ReorderSource, key: 'order' | 'laneOrder', pressed: readonly { id: string }[]): boolean {
+  const source = now();
+  return sameOrder(pressed, drawnOrder(source[key], source.boxOf)?.items);
+}
+
+const pressedOrder = (move: ReorderMove) => unitsBefore(move).map((id) => ({ id }));
+
 function clusterReorder(now: () => ReorderSource): Contribution {
+  const stands = (id: string, pressed: readonly { id: string }[]) => sameOrder(pressed, clusterSlotsFor(now(), id)?.items);
   const moved = (move: ReorderMove) => {
     const { doc, order, boxOf } = now();
     const drawn = drawnOrder(order, boxOf);
@@ -132,7 +144,8 @@ function clusterReorder(now: () => ReorderSource): Contribution {
     id: REORDER_CLUSTERS_ACTION_ID,
     label: 'Reorder group',
     slots: (_, at) => clusterSlotsAt(now(), at),
-    canDrop: (move) => moved(move) !== null,
+    stands: (_, item, slots) => stands(item.id, slots.items),
+    canDrop: (move) => stands(move.id, pressedOrder(move)) && moved(move) !== null,
     commit: (move) => {
       const next = moved(move);
       if (next !== null) now().onChange(next, 'Reorder group');
@@ -146,7 +159,9 @@ export function createEditorReorderContributions(now: () => ReorderSource): Cont
     createReorderContribution({
       label: 'Reorder',
       slots: () => slotsOf(now().order, now().boxOf),
+      stands: (_, __, slots) => orderStands(now, 'order', slots.items),
       canDrop: (move) => {
+        if (!orderStands(now, 'order', pressedOrder(move))) return false;
         const { doc, order, boxOf } = now();
         const drawn = drawnOrder(order, boxOf);
         return drawn !== undefined && stageMove(doc, drawn, move) !== null;
@@ -162,6 +177,8 @@ export function createEditorReorderContributions(now: () => ReorderSource): Cont
       id: REORDER_LANES_ACTION_ID,
       label: 'Reorder lanes',
       slots: () => slotsOf(now().laneOrder, now().boxOf),
+      stands: (_, __, slots) => orderStands(now, 'laneOrder', slots.items),
+      canDrop: (move) => orderStands(now, 'laneOrder', pressedOrder(move)),
       commit: (move) => {
         const { doc, laneOrder, boxOf, lanesFirst, onChange } = now();
         const drawn = drawnOrder(laneOrder, boxOf);
