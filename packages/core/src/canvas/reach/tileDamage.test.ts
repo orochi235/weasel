@@ -131,6 +131,20 @@ describe('a tiled scene layer\'s damage', () => {
     expect(damage.since()).toEqual([]);
   });
 
+  it('measures pixel damage beyond a fixed extension that covers it at the reference scale', () => {
+    const scene = createScene<typeof fill, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const id = scene.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 20, height: 20 }, data: fill });
+    const { damage } = createSceneTileSources(scene, (_node, pose, view) => {
+      const margin = Math.max(150, 8 / view.scale.x);
+      return { ...pose, width: pose.width + margin };
+    })('main');
+    damage.since();
+    scene.setPose(id, { x: 0, y: 20, width: 20, height: 20 });
+    const boxes = damage.since();
+    expect(boxes).not.toBe('all');
+    for (const box of boxes as Float64Array[]) expect(box[2]! + 64 * damage.reachPx!(box)).toBeGreaterThanOrEqual(532);
+  });
+
   it('grows a screen-sized stroke\'s reach by how far a copy magnifies it, nested copies multiplied', () => {
     const stroke = (color: string) => ({ ...fill, stroke: { paint: { kind: 'solid' as const, color }, width: { px: 8 } } });
     for (const [scales, factor] of [[[8], 8], [[4, 2], 8]] as const) {

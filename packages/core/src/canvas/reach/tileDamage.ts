@@ -4,7 +4,7 @@
  * reports them, boxing paint at a coarse scale; how far paint sized in screen pixels reaches past
  * each box goes beside it, for the host to grow it by at each tile's level.
  */
-import type { TileBox } from '@weasel-js/tiles';
+import { COARSEST_TILE_LEVEL, type TileBox } from '@weasel-js/tiles';
 import type { View } from 'core/viewport/view';
 import type { Node, Scene } from 'core/scene/types';
 import type { TileDamage } from 'core/layers/tiles';
@@ -13,15 +13,15 @@ import type { PaintOverrides } from '../paintOverrides';
 import { createAnimatedPaintChanges } from './animatedPaint';
 import { createPlaneCrossings, type PlaneCrossings } from './planeCrossings';
 import { createReachTree } from './reachTree';
-import { BOX_SOME, type ReachSource } from './reachTypes';
+import { BOX_ALL, BOX_SOME, type ReachSource } from './reachTypes';
 import { createLayerTags, sceneReachSource } from './sceneVisibility';
 
 type AnyNode = Node<unknown, string, unknown>;
 
 /** The scale paint is boxed at: a `{ px }` stroke is boxed as it draws 16 times zoomed out. */
 const BOX_SCALE = 1 / 16;
-/** The second scale paint is boxed at: what a box loses between the two is its paint sized in screen pixels. */
-const FINE_SCALE = 1;
+/** The coarsest tile bake reveals pixel-sized paint hidden by wider fixed geometry at BOX_SCALE. */
+const COARSE_SCALE = 2 ** COARSEST_TILE_LEVEL;
 
 /** The boxes a layer's queue holds before it stands for them all with `'all'`. */
 const QUEUE_CAP = 256;
@@ -70,7 +70,7 @@ export function createSceneTileSources<TData, TLayer extends string, TPose>(
     const octaves = new Map<string, View>(scene.layers.map((l) => [l.id, view]));
     return sceneReachSource(scene as never, paintBounds as PaintBoundsFn<AnyNode, unknown>, toPose as never, octaves, bitOf);
   };
-  const reach = withReachPx(sourceAt(BOX_SCALE), sourceAt(FINE_SCALE));
+  const reach = withReachPx(sourceAt(BOX_SCALE), sourceAt(COARSE_SCALE));
   const reachOfBox = new WeakMap<Float64Array, number>();
   const crossings = createPlaneCrossings(scene);
   const asked = withAsked(withCrossings(reach.source, crossings));
@@ -166,25 +166,26 @@ function withAsked(source: ReachSource): { source: ReachSource; add(ids: Iterabl
 }
 
 /**
- * `coarse`, which a reach tree reads, keeping each node's reach in screen pixels past its box: the world
- * units the box loses when boxed at `fine`'s scale rather than `coarse`'s, as screen pixels.
+ * Grow the reference box by the slope to the coarsest box. The outer edge of a union of fixed
+ * shapes with pixel margins is convex in world units per pixel, so this slope bounds intermediate levels.
  */
-function withReachPx(coarse: ReachSource, fine: ReachSource) {
+function withReachPx(reference: ReachSource, coarsest: ReachSource) {
   const pxOf = new Map<string, number>();
   let widest = 0;
-  const scratch = new Float64Array(2 * coarse.dim);
-  const perPx = 1 / BOX_SCALE - 1 / FINE_SCALE;
+  const scratch = new Float64Array(2 * reference.dim);
+  const perPx = 1 / COARSE_SCALE - 1 / BOX_SCALE;
   const source: ReachSource = {
-    ...coarse,
+    ...reference,
     ownBox(id, out, at) {
-      const kind = coarse.ownBox(id, out, at);
-      if (kind !== BOX_SOME || fine.ownBox(id, scratch, 0) !== BOX_SOME) {
+      const kind = reference.ownBox(id, out, at);
+      const coarseKind = kind === BOX_SOME ? coarsest.ownBox(id, scratch, 0) : kind;
+      if (kind !== BOX_SOME || coarseKind !== BOX_SOME) {
         pxOf.delete(id);
-        return kind;
+        return coarseKind === BOX_ALL ? BOX_ALL : kind;
       }
       let px = 0;
-      for (let i = 0; i < coarse.dim; i++) {
-        px = Math.max(px, scratch[i]! - out[at + i]!, out[at + coarse.dim + i]! - scratch[coarse.dim + i]!);
+      for (let i = 0; i < reference.dim; i++) {
+        px = Math.max(px, out[at + i]! - scratch[i]!, scratch[reference.dim + i]! - out[at + reference.dim + i]!);
       }
       px /= perPx;
       if (px > 0) pxOf.set(id, px);
@@ -199,7 +200,7 @@ function withReachPx(coarse: ReachSource, fine: ReachSource) {
       } else {
         pxOf.delete(id);
       }
-      coarse.dropped?.(id);
+      reference.dropped?.(id);
     },
   };
   return {
