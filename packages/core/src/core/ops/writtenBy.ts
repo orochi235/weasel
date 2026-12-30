@@ -1,3 +1,6 @@
+import { sameValue } from '../scene/sameValue';
+import { refuseTiltedPage } from '../scene/uprightPages';
+import { foundHiddenRetargeted } from '../scene/pathEffects/foundHidden';
 import { getOwn } from '@weasel-js/registry';
 import type { ResizeAnchor } from '@weasel-js/routing';
 import { isNodeLocked, isPageStructure, reachableIds, type GateSource } from '../scene/nodeGates';
@@ -7,7 +10,7 @@ import { guardLifted } from '../scene/lockGuard';
 import { stayingChildren, type SceneMutators } from '../scene/sceneMutators';
 import { legalSelection } from '../scene/sceneSelection';
 import { slotIndex } from '../scene/treeOrder';
-import { parentMisfit, relayerMisfit, relayeredSubtree } from '../scene/treeRules';
+import { parentMisfit, relayerMisfit, relayeredSubtree, validatePlacement } from '../scene/treeRules';
 import { asNodeId, type Node, type NodeId, type Scene } from '../scene/types';
 import type { ArrangeArgs } from './arrange';
 import type { Op } from './types';
@@ -121,10 +124,10 @@ function quantizedWrites(
   gates: GateSource,
 ): Map<string, WrittenNode> {
   const after = new Map<string, WrittenNode>();
-  for (const id of writes) {
+  for (const id of new Set([...writes, ...posed])) {
     const node = getNode(id);
     if (!node) continue;
-    const shape = quantizedWritableShape(sc, node, isNodeLocked(gates, asNodeId(id)), anchors.get(id));
+    const shape = writes.has(id) ? quantizedWritableShape(sc, node, isNodeLocked(gates, asNodeId(id)), anchors.get(id)) : node;
     after.set(id, { pose: shape.pose, data: shape.data, parent: node.parent, posed: posed.has(id) });
   }
   return after;
@@ -162,8 +165,11 @@ function removalClosureOf(
 function stagedTree(sc: Scene<unknown, string, unknown>) {
   const staged = new Map<string, RecordedNode | null>();
   const orders = new Map<string | null, string[]>();
-  const getNode = (id: string): RecordedNode | undefined =>
-    staged.has(id) ? staged.get(id) ?? undefined : sc.get(asNodeId(id));
+  const getNode = (id: string): RecordedNode | undefined => {
+    const node = staged.has(id) ? staged.get(id) ?? undefined : sc.get(asNodeId(id));
+    const order = orders.get(id);
+    return node && order ? { ...node, children: order.map(asNodeId) } : node;
+  };
   const getChildren = (parent: string | null): string[] =>
     (orders.get(parent) ?? (parent === null ? sc.roots : sc.childrenOf(asNodeId(parent)))).slice();
   const requireNode = (id: string): RecordedNode => {
@@ -208,9 +214,12 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
   const { locked, met: metLock, meet: meetLock, guard, guardLayer } = lockWatch(gates);
   const setPose = (id: string, pose: unknown, options?: { anchor?: ResizeAnchor }) => {
     guard(id);
+    const node = requireNode(id);
+    posed.add(id);
+    if (sameValue(node.pose, pose)) return;
+    refuseTiltedPage('setPose', id, pose, node);
     update(id, { pose });
     writes.add(id);
-    posed.add(id);
     if (options?.anchor === undefined) anchors.delete(id);
     else anchors.set(id, options.anchor);
   };
@@ -293,7 +302,11 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
     },
     setDependsOn(id, dependsOn) {
       guard(id);
-      update(id, { dependsOn: typeof dependsOn === 'string' ? dependsOn : dependsOn?.map(asNodeId) });
+      const node = requireNode(id);
+      const to = typeof dependsOn === 'string' ? dependsOn : dependsOn?.map(asNodeId);
+      const data = foundHiddenRetargeted(node.data, node.dependsOn, to);
+      update(id, { dependsOn: to, ...(data === null ? {} : { data }) });
+      if (data !== null) writes.add(id);
     },
     setLayout(id, layout) {
       guard(id);
@@ -311,7 +324,7 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
       if (getNode(node.id)) throw new Error('Cannot insert a duplicate node');
       if (!isPageStructure(node)) guardLayer(node.layer);
       if (parent !== null) guard(parent);
-      if (parentMisfit(reads, node.id, node.layer, parent)) throw new Error(`writtenBy: cannot insert "${node.id}" under "${parent}"`);
+      if (validatePlacement(reads, node.id, node)) throw new Error(`writtenBy: cannot insert "${node.id}" under "${parent}"`);
       const order = getChildren(parent);
       order.splice(slotIndex(index ?? Infinity, order.length), 0, node.id);
       orders.set(parent, order);
