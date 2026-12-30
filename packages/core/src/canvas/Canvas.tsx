@@ -221,17 +221,25 @@ function usePublishedRefs<TPose>(
   refs: Pick<CanvasProps<TPose>, 'helpersRef' | 'debugSinkRef'>,
   values: Published<TPose>,
 ): void {
-  const { helpersRef, debugSinkRef } = refs;
-  const lastRef = useRef(values);
+  usePublishedRef(refs.helpersRef, values.helpers);
+  usePublishedRef(refs.debugSinkRef, values.debugSink);
+}
+
+function usePublishedRef<T>(ref: { current: T | null } | undefined, value: T | null): void {
+  const published = useRef(new WeakMap<{ current: T | null }, T | null>());
   useInsertionEffect(() => {
-    lastRef.current = values;
-    if (helpersRef) helpersRef.current = values.helpers;
-    if (debugSinkRef) debugSinkRef.current = values.debugSink;
+    if (!ref) return;
+    published.current.set(ref, value);
+    ref.current = value;
   });
-  useLayoutEffect(() => () => {
-    if (helpersRef?.current === lastRef.current.helpers) helpersRef.current = null;
-    if (debugSinkRef?.current === lastRef.current.debugSink) debugSinkRef.current = null;
-  }, [helpersRef, debugSinkRef]);
+  useLayoutEffect(() => {
+    if (!ref) return;
+    const values = published.current;
+    ref.current = values.get(ref) ?? null;
+    return () => {
+      if (ref.current === values.get(ref)) ref.current = null;
+    };
+  }, [ref]);
 }
 
 /** Forward-ref'd `<canvas>` wrapper. Generic over the pose type, inferred from the
