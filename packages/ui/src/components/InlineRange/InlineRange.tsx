@@ -120,6 +120,7 @@ export const InlineRange = forwardRef(function InlineRange(
     <input
       {...rest}
       {...hold.attrs}
+      aria-valuetext={own['aria-valuetext'] ?? (unset && !edit.drafting ? 'Not set' : undefined)}
       ref={merged}
       type="range"
       value={value}

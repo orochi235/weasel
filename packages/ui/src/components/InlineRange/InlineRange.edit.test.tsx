@@ -791,3 +791,12 @@ describe('InlineRange edit protocol', () => {
     });
   });
 });
+
+it('describes an unset thumb until it draws a draft', () => {
+  render(<InlineRange aria-label="Width" value={0} unset onValueChange={vi.fn()} />);
+  expect(range().getAttribute('aria-valuetext')).toBe('Not set');
+  press();
+  slide(40);
+  expect(range().getAttribute('aria-valuetext')).toBeNull();
+  release();
+});

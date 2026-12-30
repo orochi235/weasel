@@ -48,5 +48,5 @@ export function useRangeEdit(value: number, cb: RangeEditProps, refuses: boolean
   }, [refuses]);
   useLayoutEffect(() => () => session.current?.end(), []);
   const mutes = useCallback((ev: Event) => session.current?.mutes(ev) ?? false, []);
-  return { shown, ref: useAttachRef(attach), mutes };
+  return { shown, drafting: !Object.is(shown, value) && cb.onValueInput === undefined, ref: useAttachRef(attach), mutes };
 }
