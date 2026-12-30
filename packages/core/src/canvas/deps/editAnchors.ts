@@ -237,7 +237,7 @@ function pathAccess(
       const node = shownNodeOf(sc, id);
       if (node && sc.overrides.read(node.id)?.path !== undefined) {
         overridePathAt ??= sceneOverridePathAt(sc);
-        const override = overridePathAt(node, node.pose);
+        const override = overridePathAt(sc.get(node.id)!, node.pose);
         if (override !== undefined) return asPolygonPath(pathThroughPoseFrame(override, node.pose));
       }
       return resolveEditablePathOf(node, nodeShapesOf(sc));

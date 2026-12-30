@@ -365,12 +365,17 @@ describe('useEditAnchorsDepSource', () => {
     expect([...state.getSelectedAnchors()]).toEqual([0]);
   });
 
-  it.each(['data', 'path'])('outlines what a %s override shows, and hands edits the stored data', (kind) => {
+  it.each(['data', 'path', 'framed path'])('outlines what a %s override shows, and hands edits the stored data', (kind) => {
     const stored = new PathBuilder().moveTo(0, 0).lineTo(10, 10).build();
     const shown = new PathBuilder().moveTo(0, 10).lineTo(10, 0).build();
     const scene = createScene<{ path: typeof stored }, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
-    const id = scene.add({ kind: 'mark', layer: 'main', data: { path: stored }, pose: { x: 0, y: 0, width: 10, height: 10 } });
-    scene.overrides.set(id, kind === 'path' ? { path: shown } : { data: (d) => ({ ...d, path: shown }) });
+    const framed = kind === 'framed path';
+    const parent = framed ? scene.add({
+      kind: 'group', layer: 'main', data: { path: stored },
+      pose: { x: 100, y: 100, width: 20, height: 20, rotation: Math.PI / 2 },
+    }) : null;
+    const id = scene.add({ kind: 'mark', parent, layer: 'main', data: { path: stored }, pose: { x: 0, y: 0, width: 10, height: 10 } });
+    scene.overrides.set(id, kind === 'data' ? { data: (d) => ({ ...d, path: shown }) } : { path: shown });
     scene.overrides.commit();
     const sel = { current: [id] as NodeId[], set: () => {} } as unknown as SelectionApi;
     let reg!: DepRegistry;
@@ -385,9 +390,9 @@ describe('useEditAnchorsDepSource', () => {
       </DepRegistryProvider>,
     );
     const dep = (reg.get as any)('editAnchors');
-    expect(Array.from(dep.getOutlinePath(id).coords)).toEqual([0, 10, 10, 0]);
+    expect(Array.from(dep.getOutlinePath(id).coords)).toEqual(framed ? [110, 100, 120, 110] : [0, 10, 10, 0]);
     expect(dep.getNodeShape(id).data).toBe(scene.get(id)!.data);
-    expect(Array.from(dep.getEditablePath(id).coords)).toEqual([0, 0, 10, 10]);
+    expect(Array.from(dep.getEditablePath(id).coords)).toEqual(framed ? [120, 100, 110, 110] : [0, 0, 10, 10]);
   });
 });
 
