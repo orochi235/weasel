@@ -15,7 +15,7 @@ interface Publisher {
 interface Owner {
   readonly pub: Publisher;
   readonly pointerId: number;
-  readonly version: number;
+  version: number;
   /** Where it was published, for a hold that ends with no event to say where (the window losing focus). */
   readonly clientX: number;
   readonly clientY: number;
@@ -93,8 +93,9 @@ function createArbiter(store: PointerContextValue) {
 
   const owned = (): Owner | null => (owner && store.getVersion() === owner.version ? owner : null);
   const clearOwner = (): void => {
-    if (owned()) store.set(null);
+    const clear = owned() !== null;
     owner = null;
+    if (clear) store.set(null);
   };
 
   const speaker = (e: PointerEvent): Publisher | null => {
@@ -120,14 +121,16 @@ function createArbiter(store: PointerContextValue) {
       return;
     }
     const before = store.getVersion();
-    store.set(at);
-    const after = store.getVersion();
-    // Past this one write, a subscriber wrote during the set, and what the store holds is its own. A set the store
-    // ignored as unchanged still makes this publisher the owner: it published last.
-    owner = after - before > 1 ? null : {
-      pub, pointerId: e.pointerId, version: after,
+    const next: Owner = {
+      pub, pointerId: e.pointerId, version: before + 1,
       clientX: e.clientX, clientY: e.clientY, overElement: e.composedPath().includes(pub.el),
     };
+    owner = next;
+    store.set(at);
+    if (owner !== next) return;
+    const after = store.getVersion();
+    if (after - before > 1) owner = null;
+    else next.version = after;
   };
 
   const hear = (e: PointerEvent): void => {
