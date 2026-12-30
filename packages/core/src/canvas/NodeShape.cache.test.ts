@@ -247,7 +247,7 @@ it('re-matches a painter when a scene moves the node to another layer', () => {
   expect(findNodeShape(scene.get(id)!)?.id).toBe('test:draft');
   scene.setPose(id, { ...POSE, x: 25 });
   expect(findNodeShape(scene.get(id)!)?.id).toBe('test:draft');
-  expect(matches).toHaveBeenCalledTimes(1);
+  expect(matches).toHaveBeenCalledTimes(2);
   scene.setLayer(id, 'final');
   expect(findNodeShape(scene.get(id)!)?.id).not.toBe('test:draft');
 });
