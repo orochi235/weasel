@@ -37,3 +37,10 @@ it('scales rotation tangents by the derivative of the scaled orientation', () =>
     }
   }
 });
+
+it.each([0, 0.009])('settles a lightly damped rotation coast by reach at speed %s', (speed) => {
+  const h = clocked();
+  h.animator.physics({ target: box(identity, undefined, rotation), to: null, velocity: [speed, 0, 0, 0], damping: 0.1 });
+  h.at(0);
+  expect(h.animator.isActive()).toBe(speed !== 0);
+});

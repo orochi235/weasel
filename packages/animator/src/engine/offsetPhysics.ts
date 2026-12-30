@@ -2,7 +2,7 @@ import { stateOf, type Behind, type TargetState } from '../target';
 import type { AnimationKind, PhysicsHandle, TargetPhysicsOptions } from '../types';
 import type { AnimationContext, AnimationSeed } from './context';
 import { absorb, axesFor, comeOut, commitOffset, commitOver, leaveTarget, goBehind, setBeside, stoppedAt, takeUp } from './offsets';
-import { applyOffset, isZeroOffset, offsetBetween, restOffset, scaleOffsetBy, zeroOffset } from './offsetMath';
+import { applyOffset, isZeroOffset, offsetBetween, restOffset, rotationBlocks, scaleOffsetBy, zeroOffset } from './offsetMath';
 import { lengthOf, resolveSpringConstants } from './physicsAnimation';
 import { createSpringVoices, type SpringVoices, type SpringVoicesOptions } from './springVoices';
 import { showingOfMove, velocityFor } from './carried';
@@ -194,7 +194,7 @@ export function startOffsetPhysics<T>(
   const shows = (own: readonly number[]): T => ax.from(applyOffset(ax, dest ?? takeUp(s), own));
 
   /** A coast too slow to move, which ends on its first tick rather than emit one and wait a frame. */
-  let still = dest == null && lengthOf(starts ?? []) < restThreshold;
+  let still = dest == null && rotationBlocks(ax) === null && lengthOf(starts ?? []) < restThreshold;
   /** Counts each `setTarget` and `setVelocity`, so a tick can tell its `onTick` steered it. */
   let steered = 0;
   if (!o.onTick) seed.due = 0;
