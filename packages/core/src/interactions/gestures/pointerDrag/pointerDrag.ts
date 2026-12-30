@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { createHolds } from '@weasel-js/registry';
 import { useKitSettings, useLatest } from '@weasel-js/react';
-import { composedParentOf, fixedSeat, isElement, isPrimaryPress, pressedElementOf } from '@weasel-js/gestures';
+import { composedParentOf, nearestPortalHost, isElement, isPrimaryPress, pressedElementOf } from '@weasel-js/gestures';
 import { heldWithin, openPointerSession, pastDragThreshold, type PointerSession, type PointerSessionCancelReason, swallowNextClick, swallowRelease } from '@weasel-js/routing';
-import { defaultGhost, mountGhost, positionGhost } from './dragGhost';
+import { defaultGhost, mountGhost, positionGhost, sizeDefaultGhost, type MountedGhost } from './dragGhost';
 import { type DropZone, findZone, holdDropZoneRoots, zoneCall } from './dropZones';
 
 /** Payload carried by an in-flight pointer drag — `kind` routes to drop zones, `ids` lists the dragged items. */
@@ -50,27 +50,31 @@ function beginPointerDrag(
 ): GhostDrag | null {
   if (activeDrag) return null;
   const doc = source.ownerDocument;
-  const seat = fixedSeat(source);
-  const { host } = seat;
-  const ghost = createGhost ? createGhost(source, payload) : defaultGhost(source, payload, seat);
+  const host = nearestPortalHost(source) ?? doc.body;
+  const ghost = createGhost ? createGhost(source, payload) : defaultGhost(source, payload);
   if (!session.active || activeDrag) return null;
+  let mounted: MountedGhost | undefined;
   try {
-    mountGhost(ghost, host);
+    mounted = mountGhost(ghost, host);
     if (!session.active || activeDrag) {
-      ghost.remove();
+      mounted.remove();
       return null;
     }
-    positionGhost(ghost, host, startX, startY);
+    const seat = mounted.seat();
+    if (!createGhost) sizeDefaultGhost(ghost, source, seat);
+    positionGhost(ghost, seat, startX, startY);
   } catch (error) {
-    ghost.remove();
+    if (mounted) mounted.remove();
+    else ghost.remove();
     throw error;
   }
+  const frame = mounted;
   const drag: ActiveDrag = { document: doc, ghost, lastZone: null, session };
   activeDrag = drag;
 
   const teardown = () => {
     activeDrag = null;
-    ghost.remove();
+    frame.remove();
     const { lastZone } = drag;
     drag.lastZone = null;
     zoneCall('onOver', () => lastZone?.onOver?.(false));
@@ -79,7 +83,7 @@ function beginPointerDrag(
   return {
     move(e) {
       if (activeDrag !== drag) return;
-      positionGhost(ghost, host, e.clientX, e.clientY);
+      positionGhost(ghost, frame.seat(), e.clientX, e.clientY);
       const zone = findZone(dropZones, doc, e.clientX, e.clientY, payload.kind);
       if (activeDrag !== drag) return;
       if (zone !== drag.lastZone) {
@@ -113,8 +117,8 @@ function beginPointerDrag(
 export interface DragHandleOptions {
   /** Makes the ghost that follows the pointer, in place of a copy of the source. The hook mounts it and centers it on
    *  the pointer: it sets `position: fixed`, `left: 0`, `top: 0`, `margin: 0`, `pointer-events: none`, `transform`,
-   *  `transform-origin: center center`, and `translate: none` on the element's style, and the `inert` and `aria-hidden` attributes. It never hides a drop
-   *  zone, whatever `pointer-events` its descendants set. */
+   *  `transform-origin: center center`, and `translate: none` on the element's style, and the `inert` and `aria-hidden` attributes. The ghost inherits the nearest portal host's theme and uses the
+   *  browser's top layer when available. Its descendants cannot intercept drops. */
   createGhost?: (source: HTMLElement, payload: DragPayload) => HTMLElement;
 }
 

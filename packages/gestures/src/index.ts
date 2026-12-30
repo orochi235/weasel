@@ -147,7 +147,8 @@ export { inModalOver } from './ui/modal';
 export { IDENTITY_LINEAR, accumulatedTransformOf, composeLinear, elementTransformOf } from './ui/elementTransform';
 export type { LinearMap } from './ui/elementTransform';
 export type { ShownElement, ShownLayout } from './ui/clientScale';
-export { fixedSeat, nearestPortalHost, subscribePortalHosts } from './ui/fixedSeat';
+export { fixedSeat, fixedSeatIn, nearestPortalHost, subscribePortalHosts } from './ui/fixedSeat';
+export { showInTopLayer, topLayerFrameStyle, topLayerSeatIn } from './ui/topLayer';
 export type { FixedSeat } from './ui/fixedSeat';
 
 // Binding precedence

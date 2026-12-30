@@ -70,3 +70,16 @@ describe('the default drag ghost', () => {
     firePointer('pointerup', 100, 60);
   });
 });
+
+
+it('keeps measuring the mounted host after it loses its portal attribute', () => {
+  document.body.innerHTML = '<div id="host" data-wzl-portal-host><div id="src">row</div></div>';
+  const host = document.getElementById('host')!;
+  drawFixed({ x: 40, y: 25 }, 1);
+  dragFrom(document.getElementById('src')!);
+  const ghost = host.lastElementChild as HTMLElement;
+  host.removeAttribute('data-wzl-portal-host');
+  firePointer('pointermove', 110, 70);
+  expect(ghost.style.transform).toContain('translate(70px, 45px)');
+  firePointer('pointerup', 110, 70);
+});

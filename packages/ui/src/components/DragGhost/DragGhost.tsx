@@ -1,6 +1,6 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useCallback, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { fixedSeat } from '@weasel-js/gestures';
+import { fixedSeatIn, nearestPortalHost, showInTopLayer, topLayerFrameStyle, topLayerSeatIn } from '@weasel-js/gestures';
 import s from './DragGhost.module.css';
 
 /** Props for `<DragGhost>`. */
@@ -25,7 +25,13 @@ export interface DragGhostProps {
  * inert, so a control copied into it never takes focus.
  */
 export function DragGhost({ at, from, children, centered, bare }: DragGhostProps) {
-  const seat = fixedSeat(from);
+  const host = nearestPortalHost(from) ?? from.ownerDocument.body;
+  const [refused, setRefused] = useState<HTMLElement | null>(null);
+  const topLayer = refused !== host && typeof host.showPopover === 'function';
+  const show = useCallback((frame: HTMLDivElement | null) => {
+    if (frame && !showInTopLayer(frame)) setRefused(host);
+  }, [host]);
+  const seat = topLayer ? topLayerSeatIn(host) : fixedSeatIn(host);
   const reflectedX = !centered && seat.scale.x < 0;
   const reflectedY = !centered && seat.scale.y < 0;
   const left = at.left + (reflectedX ? at.width ?? 0 : 0);
@@ -39,10 +45,10 @@ export function DragGhost({ at, from, children, centered, bare }: DragGhostProps
     translate: shiftX || reflectedY ? `${shiftX ? '-100%' : '0'} ${reflectedY ? '-100%' : '0'}` : undefined,
     fontFamily,
   };
-  return createPortal(
+  const ghost = (
     <div className={[s.ghost, centered && s.centered, bare && s.bare].filter(Boolean).join(' ')} style={style} dir={direction} aria-hidden="true" inert>
       {children}
-    </div>,
-    seat.host,
+    </div>
   );
+  return createPortal(topLayer ? <div ref={show} style={topLayerFrameStyle} inert>{ghost}</div> : ghost, host);
 }

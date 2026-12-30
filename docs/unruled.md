@@ -12005,3 +12005,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (scour fix 2580): `dragPointOf` inverts a surface's complete two-dimensional map to locate the press
   in its content box, including under a turn or skew. Layout box queries keep their axis-aligned measurements
   (core.interactions.gestures.drags D42).
+
+## Drag ghost seats
+
+- 2026-12-30 (scour fix 2580): A drag ghost keeps the nearest portal host's theme and displays in the top layer,
+  as a lite lens does. Where a popover is unavailable or refused, it stays fixed in the host chosen at mount
+  (core.interactions.gestures.drags D55 and D56).
