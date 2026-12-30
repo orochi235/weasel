@@ -105,3 +105,14 @@ it('reads live byte symbols and keeps the standard symbols available', () => {
   expect(parseAs('2 Mo', display)).toBeNaN();
   expect(parseAs('2 MB', display)).toBe(2_000_000);
 });
+
+it('parses percentages at their exact decimal scale', () => {
+  const display = quantity.percent({ places: 2 });
+  const tones = { stops: [{ from: 0, data: { color: 'blue' } }, { from: 0.0057, data: { color: 'red' } }] };
+  const shown = present(0.0057, display).text;
+  expect(quantity.toneAt(tones, parseAs(shown, display))?.color).toBe('red');
+  for (let hundredths = -100; hundredths <= 100; hundredths++) {
+    const text = (hundredths / 100).toFixed(2);
+    expect(parseAs(`${text}%`, display)).toBe(Number(`${text}e-2`));
+  }
+});

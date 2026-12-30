@@ -35,7 +35,7 @@ export const percentKind: DisplayKind<PercentDisplay> = {
       ),
       ctx.locale,
     ),
-  parse: (text, _d, ctx) => parseNumberIn(withoutPercentSign(text, ctx.locale), undefined, ctx.locale) / 100,
+  parse: (text, _d, ctx) => shiftedDecimal(parseNumberIn(withoutPercentSign(text, ctx.locale), undefined, ctx.locale), -2),
 };
 
 /**
