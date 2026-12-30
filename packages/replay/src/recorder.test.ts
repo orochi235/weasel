@@ -480,7 +480,7 @@ describe('createInputRecorder', () => {
     const moves = rec.stop().events.filter((e) => e.type === 'pointermove');
     expect(moves.map((e) => [e.button, e.buttons])).toEqual([[undefined, undefined], [2, 3], [2, 1]]);
   });
-  it("names a hovering pointer's type and id, which no press supplies, and replays it as that pointer", async () => {
+  it("names a hovering pointer's type and id, which no press supplies, and replays each as a pointer of its own", async () => {
     const rec = createInputRecorder({ canvas: () => canvas });
     rec.start({ profile: 'full', throttleMs: 0 });
     canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 5, pointerType: 'pen', pressure: 0 }));
@@ -490,10 +490,14 @@ describe('createInputRecorder', () => {
     expect(out.events[1].pointerType).toBeUndefined();
 
     const { replayRecording } = await import('./replay');
-    const heard: string[] = [];
-    canvas.addEventListener('pointermove', (e) => heard.push(`${e.pointerType}:${e.pointerId}`));
+    const heard: PointerEvent[] = [];
+    canvas.addEventListener('pointermove', (e) => heard.push(e));
     await replayRecording(out, { canvas, mode: 'flush' });
-    expect(heard).toEqual(['pen:5', 'mouse:1']);
+    expect(heard.map((e) => e.pointerType)).toEqual(['pen', 'mouse']);
+    const [pen, mouse] = heard.map((e) => e.pointerId);
+    expect(pen).not.toBe(mouse);
+    expect([1, 5]).not.toContain(pen);
+    expect([1, 5]).not.toContain(mouse);
   });
 
   it("records a pen's pressure, tilt and twist on its presses and moves, and no mouse's", () => {
