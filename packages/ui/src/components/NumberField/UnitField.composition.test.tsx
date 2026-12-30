@@ -88,6 +88,14 @@ describe('UnitField during a composition', () => {
     expect(onInput.mock.calls).toEqual([[12]]);
   });
 
+  it('restores the pre-composition draft when composition is canceled', () => {
+    const { onInput, onCancel, input } = setup(null);
+    fireEvent.compositionEnd(input, { target: { value: '5' }, data: '' });
+    expect(input).toHaveValue('5');
+    expect(onInput).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
   it('commits what the input method left once a real blur ends it', () => {
     const { onChange, input } = setup('7');
     fireEvent.blur(input);

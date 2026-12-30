@@ -111,7 +111,7 @@ export function useTypedDraft({ value, reads, disabled, mixed = false, provision
     draft, base, typing, take, commit,
     /** Changes when a field turning mixed ends the typing. */
     owner,
-    type(text: string): void {
+    type(text: string, sendPreview = true): void {
       const was = typing.current;
       // Typing that outlives its edit, as a hold ended it, starts over.
       const fresh = was === null || was.edit?.open === false;
@@ -122,7 +122,7 @@ export function useTypedDraft({ value, reads, disabled, mixed = false, provision
         setDraftMixed(mixed);
       }
       // Text typed before the caller has answered a pause's commit previews once it has.
-      if (!provisional() && typing.current.asked === null) preview(typing.current);
+      if (sendPreview && !provisional() && typing.current.asked === null) preview(typing.current);
     },
     preview(): void {
       const typed = typing.current;

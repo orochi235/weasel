@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type CompositionEvent, type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useOnRemoval } from '@weasel-js/react';
 import { imeKey } from '@weasel-js/ui-input';
 import { useIdleSettle } from '../../useIdleSettle';
@@ -119,13 +119,12 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
       if (composition.current.current === null) idle.typed();
     },
     composition: {
-      onCompositionStart: () => {
-        composition.start(typing.current?.text ?? null);
+      onCompositionStart: (event: CompositionEvent<HTMLInputElement>) => {
+        composition.start(typing.current?.text ?? null, event.currentTarget.value);
         idle.stop();
       },
-      onCompositionEnd: () => {
-        const previous = composition.end();
-        if (previous && typing.current?.text !== previous.before) preview();
+      onCompositionEnd: (event: CompositionEvent<HTMLInputElement>) => {
+        finishComposition(event.currentTarget.value, composition.end(), { typing, type, take, preview });
         if (typing.current !== null) idle.typed();
       },
     },
@@ -140,15 +139,20 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
   };
 }
 
+interface Composition {
+  before: string | null;
+  shown: string;
+}
+
 /** The draft before provisional IME text, shared by native events and the rendered form value. */
 function useComposition() {
-  const current = useRef<{ before: string | null } | null>(null);
-  const [rendered, set] = useState<{ before: string | null } | null>(null);
+  const current = useRef<Composition | null>(null);
+  const [rendered, set] = useState<Composition | null>(null);
   return {
     current,
     rendered,
-    start(before: string | null): void {
-      current.current = { before };
+    start(before: string | null, shown: string): void {
+      current.current = { before, shown };
       set(current.current);
     },
     end() {
@@ -158,6 +162,20 @@ function useComposition() {
       return previous;
     },
   };
+}
+
+function finishComposition(text: string, previous: Composition | null, draft: Pick<ReturnType<typeof useTypedDraft>, 'typing' | 'type' | 'take' | 'preview'>): void {
+  if (previous === null) return;
+  const held = draft.typing.current?.text ?? null;
+  if (text === previous.shown) {
+    if (held === previous.before) return;
+    if (previous.before === null) draft.take();
+    else draft.type(previous.before, false);
+  } else if (text !== held) {
+    draft.type(text);
+  } else {
+    draft.preview();
+  }
 }
 
 /** Enter commits, Escape cancels, going no further where there is typing to end, and an unmodified arrow steps; an input method's keys, and a step key
