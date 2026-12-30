@@ -1,6 +1,7 @@
 import { isContextPress, isPrimaryPress } from '@weasel-js/gestures';
 import { openPointerSession, type PointerSession } from '@weasel-js/routing';
 import type { ControlEdits, Edit } from '@weasel-js/ui-input';
+import { watchStyled } from '../../watchStyled';
 import { markPressed } from './pressedRanges';
 
 /** The keys a native range steps its value on. */
@@ -24,7 +25,7 @@ export interface RangeSession {
   end: () => void;
   /** The range became held, or stopped being held. Held, a press is dead from now to its release; either way the
    *  pressed mark follows. */
-  hold: (held: boolean) => void;
+  hold: () => void;
   /** Whether `ev`, an `input` or a `change` of the input, belongs to a canceled press, so the caller hears none of it. */
   mutes: (ev: Event) => boolean;
 }
@@ -55,7 +56,8 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
   let edit: Edit<number> | null = null;
   let press: Press | null = null;
   let released: Press | null = null;
-  const inPlace = createInPlace(el, edits, now, () => edit === null);
+  const held = () => now().held || el.matches(':disabled');
+  const inPlace = createInPlace(el, edits, now, () => edit === null, held);
   const swallowed = new WeakSet<Event>();
   // The shadow hosts the range sits in, as `listen` last found them.
   const hosts = new Set<Element>();
@@ -75,6 +77,7 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
   const commit = (): void => {
     const open = edit;
     edit = null;
+    if (held()) { open?.cancel(); return; }
     if (open?.open) {
       const value = open.now();
       const final = now().thumb(value);
@@ -89,7 +92,7 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
   };
   const onInput = (ev: Event): void => {
     inPlace.disarm();
-    if (swallows(ev.type)) { swallowed.add(ev); return; }
+    if (held() || swallows(ev.type)) { swallowed.add(ev); return; }
     released = null;
     if (press !== null) press.sawValue = true;
     if (press?.kind === 'plain') return;
@@ -98,7 +101,7 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     edit?.input(Number(el.value));
   };
   const onChange = (ev: Event): void => {
-    if (swallows(ev.type)) { swallowed.add(ev); return; }
+    if (held() || swallows(ev.type)) { swallowed.add(ev); return; }
     if (press !== null) {
       press.sawValue = true;
       if (press.kind === 'plain') return;
@@ -120,6 +123,7 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     markPressed(el, false);
     if (was === null) return;
     const live = was.kind === 'live';
+    kept &&= !held();
     if (!kept && live) was.kind = 'dead';
     released = was;
     if (kept && live && !was.sawValue) inPlace.armClick(was.down, was.mouse);
@@ -160,8 +164,8 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     mark();
   };
   /** The pressed mark: a press whose button is known to be down, on a range not held now. */
-  const mark = (held = now().held): void => {
-    markPressed(el, press !== null && press.known && !held);
+  const mark = (): void => {
+    markPressed(el, press !== null && press.known && !held());
   };
 
   /** A press whose button may be up, after a window blur, is let go of as canceled by the next press or value key,
@@ -178,8 +182,8 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     if (press !== null) return;
     inPlace.disarm();
     released = null;
-    const { held, reports } = now();
-    track(ev, held ? 'dead' : reports ? 'live' : 'plain', true);
+    const { reports } = now();
+    track(ev, held() ? 'dead' : reports ? 'live' : 'plain', true);
   };
   // Capture taken by another element ends the browser's drag; the native thumb's own, inside the input, does not. Heard
   // on every root from the range's own out to the document, since a closed shadow root hides the range from the
@@ -236,7 +240,9 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     roots.push(el.ownerDocument);
     for (const [type, fn] of Object.entries(listeners)) el.addEventListener(type, fn as EventListener);
     for (const root of roots) root.addEventListener('gotpointercapture', onTaken as EventListener, true);
+    const stop = watchStyled(el, hold);
     return () => {
+      stop();
       for (const [type, fn] of Object.entries(listeners)) el.removeEventListener(type, fn as EventListener);
       for (const root of roots) root.removeEventListener('gotpointercapture', onTaken as EventListener, true);
     };
@@ -246,10 +252,13 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     cancel();
     inPlace.disarm();
   };
-  const hold = (held: boolean): void => {
-    if (held) inPlace.disarm();
-    if (held && press !== null && press.kind !== 'dead') deaden(press.known);
-    mark(held);
+  const hold = (): void => {
+    if (held()) {
+      inPlace.disarm();
+      if (press !== null && press.kind !== 'dead') deaden(press.known);
+      else cancel();
+    }
+    mark();
   };
   const mutes = (ev: Event) => swallowed.has(ev) || swallows(ev.type);
   return { el, listen, end, hold, mutes };
@@ -261,13 +270,13 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
  * pending on the input sequence that armed it, and only that sequence's own completion commits it: the click of that
  * release, unless the press was vetoed, and the keyup of that key. `idle` answers whether no edit is open.
  */
-function createInPlace(el: HTMLInputElement, edits: ControlEdits<number>, now: () => RangeNow, idle: () => boolean) {
+function createInPlace(el: HTMLInputElement, edits: ControlEdits<number>, now: () => RangeNow, idle: () => boolean, held: () => boolean) {
   let clicked: { down: PointerEvent; mouse: MouseEvent | null; stop: () => void } | null = null;
   const keyed = new Map<string, KeyboardEvent>();
   const keyId = (ev: KeyboardEvent) => ev.code || ev.key;
   const commit = (): void => {
-    const { drawn, mixed, held } = now();
-    if (!idle() || !mixed || held) return;
+    const { drawn, mixed } = now();
+    if (!idle() || !mixed || held()) return;
     const edit = edits.begin(undefined, { drawn, mixed });
     if (!edit) return;
     keyed.clear();

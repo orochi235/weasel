@@ -44,7 +44,7 @@ export function useRangeEdit(value: number, cb: RangeEditProps, refuses: boolean
     return session.current.listen();
   }, [edits, now]);
   useLayoutEffect(() => {
-    session.current?.hold(refuses);
+    session.current?.hold();
   }, [refuses]);
   useLayoutEffect(() => () => session.current?.end(), []);
   const mutes = useCallback((ev: Event) => session.current?.mutes(ev) ?? false, []);
