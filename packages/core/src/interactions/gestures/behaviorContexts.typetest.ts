@@ -2,6 +2,8 @@
 // and a field another action has is not on it.
 import type { Bounds, BoundsConstraint, InsertBehavior, LassoSelectBehavior, MoveBehavior } from '@weasel-js/core';
 
+import { RECT_ORIGIN_PROJECTION, type OriginProjection } from './shared/originProjection';
+
 // An insert with no scene has no adapter, so a behavior checks for one before reading the scene.
 export const insertReads: InsertBehavior<unknown> = {
   onStart(ctx) {
@@ -51,3 +53,6 @@ export const lassoReads: LassoSelectBehavior = {
     return shift ? null : undefined;
   },
 };
+
+export const translatedBounds: Bounds = RECT_ORIGIN_PROJECTION.translate({ x: 0, y: 0, width: 1, height: 1 }, 2, 3);
+export const boundsProjection: OriginProjection<Bounds> = RECT_ORIGIN_PROJECTION;

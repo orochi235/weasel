@@ -11,10 +11,12 @@ export interface OriginProjection<TPose> {
   translate(pose: TPose, dx: number, dy: number): TPose;
 }
 
+type XY = { x: number; y: number };
+
 /** Identity projection for `TPose extends { x; y }`. */
-export const RECT_ORIGIN_PROJECTION: OriginProjection<{ x: number; y: number }> = {
-  getOrigin: (p) => ({ x: p.x, y: p.y }),
-  translate: (p, dx, dy) => ({ ...p, x: p.x + dx, y: p.y + dy }),
+export const RECT_ORIGIN_PROJECTION = {
+  getOrigin: (p: XY): XY => ({ x: p.x, y: p.y }),
+  translate: <T extends XY>(p: T, dx: number, dy: number): T => ({ ...p, x: p.x + dx, y: p.y + dy }),
 };
 
 /** Use drawn bounds for geom paths and top-level coordinates for other poses. */
