@@ -1,5 +1,5 @@
-import { type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import { CONTROL_SELECTOR } from '@weasel-js/gestures';
+import { type MouseEvent, type ReactNode } from 'react';
+import { CONTROL_SELECTOR, isElement } from '@weasel-js/gestures';
 import type { ReorderDragHandlers } from '../../useReorderDragList';
 import { Disclosure } from '../Disclosure';
 import type { ControlHold } from '../Disabled/controlHold';
@@ -13,11 +13,12 @@ const INTERACTIVE = `${CONTROL_SELECTOR}, label, [tabindex]`;
 
 /** Did this event start on a control inside the row rather than on the row itself? One from outside the row's DOM
  *  reached it through a portal a cell opened, such as a popover's button, and is that content's own. */
-function fromControl(e: MouseEvent | KeyboardEvent): boolean {
-  const target = e.target as Element | null;
-  if (!target || !e.currentTarget.contains(target)) return true;
-  const hit = target.closest?.(INTERACTIVE);
-  return !!hit && hit !== e.currentTarget && e.currentTarget.contains(hit);
+function fromControl(e: MouseEvent): boolean {
+  for (const node of e.nativeEvent.composedPath()) {
+    if (node === e.currentTarget) return false;
+    if (isElement(node) && node.matches(INTERACTIVE)) return true;
+  }
+  return true;
 }
 
 /** What `col` draws in `row`'s cell: its `render`, else the row's value as text. */

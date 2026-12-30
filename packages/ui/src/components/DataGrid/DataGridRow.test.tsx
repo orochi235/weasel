@@ -295,3 +295,24 @@ it.each([false, true])('keeps a pending open request until detail arrives (contr
   rerender(view(true));
   expect(screen.getByText('Loaded details')).toBeInTheDocument();
 });
+
+it('leaves clicks on shadow controls to the controls while plain shadow content activates the row', () => {
+  const onRowClick = vi.fn();
+  const onExpandedChange = vi.fn();
+  render(<DataGrid rows={ROWS} columns={[{ id: 'name', header: 'Name', render: (r) => <div data-testid={r.id}><button slot="action" type="button">Slotted</button></div> }]}
+    onRowClick={onRowClick} pressExpands renderDetail={(r) => r.name} onExpandedChange={onExpandedChange} />);
+  const host = screen.getByTestId('a');
+  const shadow = host.attachShadow({ mode: 'open' });
+  const button = document.createElement('button');
+  const slot = document.createElement('slot');
+  slot.name = 'action';
+  const plain = document.createElement('span');
+  shadow.append(button, slot, plain);
+  fireEvent.click(button);
+  fireEvent.click(host.querySelector('button')!);
+  expect(onRowClick).not.toHaveBeenCalled();
+  expect(onExpandedChange).not.toHaveBeenCalled();
+  fireEvent.click(plain);
+  expect(onRowClick).toHaveBeenCalledWith(ROWS[0]);
+  expect(onExpandedChange).toHaveBeenCalledWith(new Set(['a']));
+});
