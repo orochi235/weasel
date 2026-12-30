@@ -121,6 +121,9 @@ describe('titlebar', () => {
     const middle = (r: DOMRect) => (r.left + r.right) / 2;
     expect(Math.abs(middle(title()) - middle(strip()))).toBeLessThan(1);
     expect(title().right).toBeLessThanOrEqual(screen.getByRole('button', { name: 'Close window' }).getBoundingClientRect().left);
+    const before = title().left;
+    rerender(frame({ '--wzl-titlebar-align': 'center', '--wzl-prop-panel-actions-basis': 'auto' }));
+    expect(title().left).toBeCloseTo(before);
   });
 
   it('patches the ground behind the title, for a strip drawn in stripes', () => {

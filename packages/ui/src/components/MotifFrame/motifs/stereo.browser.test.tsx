@@ -1,5 +1,5 @@
 import '@weasel-js/theme/tokens.css';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import type { CSSProperties } from 'react';
 import { afterEach, expect, it } from 'vitest';
 import { MotifFrame, stereo } from '@weasel-js/ui/components/MotifFrame';
@@ -104,5 +104,27 @@ it.each([false, true])('preserves focus when moving a stereo bar and body (shado
   } finally {
     unmount();
     host.remove();
+  }
+});
+
+it.each(SIDES)('keeps the stereo bar on the %s when CSS alone changes writing mode', async (side) => {
+  const { getByTestId, getByText } = render(
+    <div data-testid="scope">
+      <MotifFrame title="Jacks" motif={stereo({ side })}>
+        <div data-testid="body">Gain</div>
+      </MotifFrame>
+    </div>,
+  );
+  const scope = getByTestId('scope');
+  for (const mode of ['vertical-rl', 'vertical-lr', 'sideways-lr', 'horizontal-tb']) {
+    scope.style.writingMode = mode;
+    await waitFor(() => {
+      const bar = getByText('Jacks').parentElement!.getBoundingClientRect();
+      const body = getByTestId('body').parentElement!.getBoundingClientRect();
+      if (side === 'top') expect(bar.bottom).toBeLessThanOrEqual(body.top + 1);
+      if (side === 'bottom') expect(bar.top).toBeGreaterThanOrEqual(body.bottom - 1);
+      if (side === 'left') expect(bar.right).toBeLessThanOrEqual(body.left + 1);
+      if (side === 'right') expect(bar.left).toBeGreaterThanOrEqual(body.right - 1);
+    });
   }
 });

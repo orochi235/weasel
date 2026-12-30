@@ -590,9 +590,13 @@ describe('a removable badge with an action', () => {
   });
 });
 
-test.each(['slant', 'puzzle'] as const)('joins %s caps in right-to-left reading order', (cap) => {
+test.each([
+  ['slant', { dir: 'rtl' }],
+  ['puzzle', { dir: 'rtl' }],
+  ['slant', { style: { direction: 'rtl' } }],
+] as const)('joins %s caps in right-to-left reading order with %j', (cap, direction) => {
   const { container } = render(
-    <div dir="rtl">
+    <div {...direction}>
       <Powerline gap={0} variant="solid">
         <Badge endCap={cap}>First</Badge><Badge>Second</Badge>
       </Powerline>

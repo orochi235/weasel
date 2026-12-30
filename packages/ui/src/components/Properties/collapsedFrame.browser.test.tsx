@@ -2,7 +2,7 @@ import '@weasel-js/theme/tokens.css';
 import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, expect, it } from 'vitest';
-import { type Motif, plaque, rule, sheet, stereo, tab, titlebar } from '@weasel-js/ui/components/MotifFrame';
+import { MotifFrame, type Motif, plaque, rule, sheet, stereo, tab, titlebar } from '@weasel-js/ui/components/MotifFrame';
 import { PropertyGroup, PropertyPanel } from '@weasel-js/ui/components/Properties';
 
 // A folded frame is its heading alone. Whether anything is drawn below the heading is layout, which only a browser has.
@@ -49,5 +49,23 @@ it.each([['sheet', sheet()], ['rule', rule()], ['plaque', plaque()]] as const)(
     const note = noteEl.getBoundingClientRect();
     const head = noteEl.previousElementSibling!;
     expect(note.top - head.getBoundingClientRect().bottom).toBeGreaterThan(1);
+  },
+);
+
+it.each([...MOTIFS, ['plaque', plaque()], ['stereo left', stereo({ side: 'left' })], ['stereo right', stereo({ side: 'right' })]] as const)(
+  'draws the plain-text note in a folded %s with a hidden body',
+  (_, motif) => {
+    render(
+      <MotifFrame title="Fill" note="Paints the inside" motif={motif} attrs={{ 'data-collapsed': '' }}>
+        <div hidden>Rows</div>
+      </MotifFrame>,
+    );
+    const note = screen.getByText('Paints the inside').getBoundingClientRect();
+    expect(note.width).toBeGreaterThan(0);
+    expect(note.height).toBeGreaterThan(0);
+    if (motif.id === 'sheet' || motif.id === 'rule' || motif.id === 'plaque') {
+      const heading = screen.getByText('Paints the inside').previousElementSibling!;
+      expect(note.top - heading.getBoundingClientRect().bottom).toBeGreaterThan(1);
+    }
   },
 );

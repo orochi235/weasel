@@ -112,3 +112,20 @@ describe('a quatrefoil padded by a logical longhand', () => {
     });
   }
 });
+
+test('inherited padding adds shape clearance and stays in the removable label hit area', async () => {
+  const click = vi.fn();
+  const { getByTestId } = render(
+    <div style={{ padding: '4px 24px' }}>
+      <Badge data-testid="pill" padding="inherit" onClick={click} onRemove={() => {}}>pill</Badge>
+      <Badge data-testid="ribbon" shape="ribbon" padding="inherit">ribbon</Badge>
+    </div>,
+  );
+  const pill = getByTestId('pill');
+  const ribbon = getByTestId('ribbon');
+  await waitFor(() => expect(pill.style.getPropertyValue('--badge-pad-left')).toBe('24px'));
+  expect(parseFloat(getComputedStyle(ribbon).paddingLeft)).toBeGreaterThan(24);
+  const box = pill.getBoundingClientRect();
+  await userEvent.click(pill, { position: { x: 16, y: box.height / 2 } });
+  expect(click).toHaveBeenCalledOnce();
+});
