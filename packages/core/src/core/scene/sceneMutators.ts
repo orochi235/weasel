@@ -15,7 +15,7 @@ import { arrangedNoteOf, layoutWriterOf } from './layoutWriters';
 import { requireDocumentPose } from './scenePoseAdapter';
 import { createNodeFnFields, insertedFns, recordedFns, type FnBearingNode, type NodeFnKeys } from './nodeFnFields';
 import { statedFields } from './statedFields';
-import { asNodeId, type Node, type Scene, type SetPoseOptions } from './types';
+import { asNodeId, type LayoutMove, type Node, type Scene, type SetPoseOptions } from './types';
 
 /** The calls an op commits through: the scene's tree, read, and each field an op writes. */
 export interface SceneMutators<TData, TLayer extends string, TPose> {
@@ -39,6 +39,8 @@ export interface SceneMutators<TData, TLayer extends string, TPose> {
   setLayer(id: string, layer: TLayer): void;
   /** What a `setDependsOn` op writes through. */
   setDependsOn(id: string, dependsOn: readonly string[] | 'children' | undefined): void;
+  /** Set a layout and report the poses it arranged before returning. */
+  setLayoutWithMoves?(id: string, layout: LayoutStrategy<TPose> | string | null): readonly LayoutMove<TPose>[];
   setLayout(id: string, layout: LayoutStrategy<TPose> | string | null): void;
   /** The strategy `key` names in the scene's `registry.layout`. */
   resolveLayout(key: string): LayoutStrategy<TPose> | undefined;
@@ -145,6 +147,16 @@ export function sceneMutators<TData, TLayer extends string, TPose>(
     setDependsOn: (id, dependsOn) =>
       scene.setDependsOn(asNodeId(id), Array.isArray(dependsOn) ? dependsOn.map(asNodeId) : dependsOn as 'children' | undefined),
     setLayout: (id, layout) => scene.setLayout(asNodeId(id), layout),
+    setLayoutWithMoves(id, layout) {
+      const changed: LayoutMove<TPose>[] = [];
+      const off = scene.onReflow((moves) => { for (const move of moves) changed.push(move); });
+      try {
+        scene.setLayout(asNodeId(id), layout);
+        return changed;
+      } finally {
+        off();
+      }
+    },
     resolveLayout: (key) => (scene.registry.layout ? getOwn(scene.registry.layout, key) : undefined),
     getLayoutKey: (layout) => Object.entries(scene.registry.layout ?? {}).find(([, strategy]) => strategy === layout)?.[0],
     setHidden: (id, hidden) => scene.setHidden(asNodeId(id), hidden),

@@ -1,6 +1,7 @@
 import type { Op } from './types';
 import type { LayoutStrategy } from '../../layout/types';
 import { priorFor } from './alreadyHolds';
+import type { LayoutMove } from '../scene/layoutTypes';
 import { sameValue } from '../scene/sameValue';
 import { writeWithRollback } from './writeWithRollback';
 
@@ -9,6 +10,7 @@ import { writeWithRollback } from './writeWithRollback';
 export type LayoutRef<TPose = unknown> = LayoutStrategy<TPose> | string | null;
 
 interface SetLayoutAdapter<TPose> {
+  setLayoutWithMoves?(id: string, layout: LayoutRef<TPose>): readonly LayoutMove<TPose>[];
   setLayout(id: string, layout: LayoutRef<TPose>): void;
   /** The strategy registry key `key` names, so a keyed op can tell it is
    *  already in place. */
@@ -90,18 +92,33 @@ export function createSetLayoutOp<TPose = unknown>(args: SetLayoutArgs<TPose>): 
       // The arrangement is part of what the op changes. Inside an open scene
       // batch it settles after the op returns and the scene records it, so
       // nothing reads as moved here.
-      const ids = arrangeable(a, id);
-      const before = ids.map((nid) => {
-        const node = a.getNode!(nid);
-        return { id: nid, pose: node?.pose, parent: node?.parent };
-      });
+      const before = new Map<string, LaidOutPose>();
+      if (!a.setLayoutWithMoves) {
+        for (const nid of arrangeable(a, id)) {
+          const node = a.getNode!(nid);
+          if (node) before.set(nid, { id: nid, pose: node.pose, parent: node.parent });
+        }
+      }
       const setPose = a.setLayoutPose ?? a.setPose;
       const holder = a.getNode?.(id);
       const replaced = holder ? (holder.layout ?? null) as LayoutRef<TPose> : prior;
       const writeBack = [...(restore ?? []), ...(argsForSerial.laidOut ?? [])];
       writeWithRollback((onRollback) => {
-        a.setLayout(id, to);
-        if (!held) onRollback(() => a.setLayout(id, replaced));
+        if (a.setLayoutWithMoves) {
+          for (const move of a.setLayoutWithMoves(id, to)) {
+            if (!before.has(move.id)) {
+              before.set(move.id, { id: move.id, pose: move.from, parent: a.getNode?.(move.id)?.parent });
+            }
+          }
+        } else a.setLayout(id, to);
+        const arranged = [...before.values()];
+        if (!held) onRollback(() => {
+          a.setLayout(id, replaced);
+          for (const entry of arranged) {
+            const node = a.getNode?.(entry.id);
+            if (node && !sameValue(node.pose, entry.pose)) setPose?.call(a, entry.id, entry.pose);
+          }
+        });
         for (const r of writeBack) {
           const node = a.getNode?.(r.id);
           if (!setPose || (a.getNode && (!node || sameValue(node.pose, r.pose)))) continue;
@@ -109,9 +126,10 @@ export function createSetLayoutOp<TPose = unknown>(args: SetLayoutArgs<TPose>): 
           const was = node?.pose;
           setPose.call(a, r.id, r.pose);
           if (node) onRollback(() => setPose.call(a, r.id, was));
+          if (node && !before.has(r.id)) before.set(r.id, { id: r.id, pose: was, parent: node.parent });
         }
       });
-      const moved = before.filter((b) => b.pose !== undefined && !sameValue(a.getNode!(b.id)?.pose, b.pose));
+      const moved = [...before.values()].filter((b) => !sameValue(a.getNode?.(b.id)?.pose, b.pose));
       if (moved.length > 0) {
         argsForSerial.moved = moved;
         argsForSerial.laidOut = moved.map((m) => ({ id: m.id, pose: a.getNode!(m.id)?.pose, parent: m.parent }));
