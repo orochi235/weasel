@@ -38,6 +38,7 @@ interface Frame {
   reused: number;
   /** How many draws marked an even-odd fill's parity in the stencil. */
   parityMarks: number;
+  earlierDraws: readonly { programs: number; parityMarks: number }[];
 }
 
 /** `commands` as the last of `frames` renders of them leaves the canvas. With `clip`, no run takes a ribbon past the
@@ -56,11 +57,22 @@ export function paint(commands: DrawCommand[], antialias: boolean, clip: boolean
     try {
       const variants = rendererParts(r).batchVariants;
       if (!clip) Object.defineProperty(variants, 'trimClip', { value: false });
-      const drawn = watchDraws(gl, [false, true].map((colored) => glProgramHandle(variants.trimmedRibbon(colored))));
-      for (let i = 0; i < frames; i++) r.render(commands);
+      const programs = [false, true].map((colored) => glProgramHandle(variants.trimmedRibbon(colored)));
+      const earlierDraws = [];
+      let draws = { programs: 0, parityMarks: 0 };
+      for (let i = 0; i < frames; i++) {
+        const drawn = watchDraws(gl, programs);
+        try {
+          r.render(commands);
+        } finally {
+          drawn.stop();
+        }
+        draws = { programs: drawn.programs.size, parityMarks: drawn.parityMarks };
+        if (i < frames - 1) earlierDraws.push(draws);
+      }
       const px = new Uint8Array(W * H * 4);
       gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
-      return { px, programs: drawn.programs.size, reused: r.lastFrameStats().retained.composited, parityMarks: drawn.parityMarks };
+      return { px, ...draws, earlierDraws, reused: r.lastFrameStats().retained.composited };
     } finally {
       meshBatching.maxVerticesInRun = maxVerticesInRun;
       r.dispose();
@@ -182,7 +194,8 @@ export function capCases(antialias: boolean): void {
           const stroke: CommandStroke = { width: 9, cap, join: cap === 'round' ? 'round' : 'miter', paint: { color: '#ffb000' }, trim };
           const clipped = paint(frame(path, stroke), antialias, true);
           const rebuilt = paint(frame(path, stroke), antialias, false);
-          expect(clipped.programs, JSON.stringify(trim)).toBe(1);
+          expect(clipped.programs, JSON.stringify(trim)).toBe(reuses ? 0 : 1);
+        if (reuses) expect(clipped.earlierDraws[0].programs, JSON.stringify(trim)).toBe(1);
           expect(rebuilt.programs).toBe(0);
           expect(inked(clipped.px)).toBeGreaterThan(0);
           const near = antialias ? 0.75 : 1 / 16;
@@ -242,7 +255,8 @@ export function paintCases(antialias: boolean): void {
           const once: DrawCommand[] = [{ kind: 'path', path, stroke: { ...stroke, paint: opaquePaint } }];
           const rebuilt = paint(alpha < 1 ? [{ kind: 'group', isolate: true, alpha, children: once }] : once, antialias, false);
           expect(rebuilt.programs).toBe(0);
-          expect(clipped.programs, JSON.stringify(trim)).toBe(1);
+          expect(clipped.programs, JSON.stringify(trim)).toBe(reuses ? 0 : 1);
+        if (reuses) expect(clipped.earlierDraws[0].programs, JSON.stringify(trim)).toBe(1);
           expect(inked(clipped.px)).toBeGreaterThan(0);
           const near = antialias ? 0.75 : 1 / 16;
           const edges = edgesOf(path, stroke);
@@ -279,7 +293,8 @@ export function metricCases(antialias: boolean): void {
           const once = view(frame(path, { ...stroke, paint: { color: '#30a0ff' } }));
           const rebuilt = paint(opacity < 1 ? [{ kind: 'group', isolate: true, alpha: opacity, children: once }] : once, antialias, false);
           expect(rebuilt.programs).toBe(0);
-          expect(clipped.programs, JSON.stringify(trim)).toBe(1);
+          expect(clipped.programs, JSON.stringify(trim)).toBe(reuses ? 0 : 1);
+        if (reuses) expect(clipped.earlierDraws[0].programs, JSON.stringify(trim)).toBe(1);
           expect(inked(clipped.px)).toBeGreaterThan(0);
           const edges = edgesOf(path, stroke, {}, metric ?? undefined, STRETCH, seam);
           const cuts = curved ? bandsOf(path, stroke, trim, STRETCH) : [];
@@ -381,7 +396,8 @@ export function stencilCases(antialias: boolean): void {
         expect(clipped.parityMarks, `fills through the stencil, ${JSON.stringify(trim)}`).toBe(parityFills);
         expect(rebuilt.parityMarks, `reference fills through the stencil, ${JSON.stringify(trim)}`).toBe(parityFills);
         expect(rebuilt.programs).toBe(0);
-        expect(clipped.programs, JSON.stringify(trim)).toBe(1);
+        expect(clipped.programs, JSON.stringify(trim)).toBe(reuses ? 0 : 1);
+        if (reuses) expect(clipped.earlierDraws[0].programs, JSON.stringify(trim)).toBe(1);
         expect(inked(clipped.px)).toBeGreaterThan(0);
         for (const [x, y] of probes) {
           const alpha = ((H - 1 - y) * W + x) * 4 + 3;

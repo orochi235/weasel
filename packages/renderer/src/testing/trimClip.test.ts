@@ -20,7 +20,7 @@ beforeAll(() => {
     return new Proxy(gl, {
       get(target, prop) {
         if (prop === 'getExtension') return (name: string) => (name === 'WEBGL_lose_context' ? { loseContext } : null);
-        if (prop === 'getParameter') return (parameter: number) => (parameter === gl.SAMPLES ? 0 : stencil.get(parameter));
+        if (prop === 'getParameter') return (parameter: number) => (parameter === gl.SAMPLES ? 0 : stencil.get(parameter) ?? gl.getParameter(parameter));
         if (Object.hasOwn(set, prop)) return Reflect.get(set, prop);
         return Reflect.get(target, prop);
       },
@@ -116,4 +116,20 @@ it('reports a wrong pixel inside a stroke, beside a triangle’s diagonal or a b
   expect(off(line, 50, 40)).toEqual([]);
   // The first segment's end edge runs down x = 100 to y = 60, under the second segment.
   expect(off(pathFromD('M0 50 L100 50 L100 150'), 100, 56)).toEqual(['100.5,56.5']);
+});
+
+it('watches a program already in use and restores the draw methods between frames', () => {
+  const { gl } = createGLRecorder();
+  const program = gl.createProgram()!;
+  gl.useProgram(program);
+  const first = watchDraws(gl, [program]);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  first.stop();
+  expect([...first.programs]).toEqual([program]);
+  expect(Object.hasOwn(gl, 'drawArrays')).toBe(false);
+  const second = watchDraws(gl, [program]);
+  expect(second.programs.size).toBe(0);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  second.stop();
+  expect([...second.programs]).toEqual([program]);
 });
