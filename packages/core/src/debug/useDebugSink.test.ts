@@ -125,7 +125,7 @@ describe('useDebugSink across a change of flags', () => {
 
   it('keeps a held sink through a full disable and re-enable', () => {
     const { result, rerender } = renderHook(({ debug }: { debug: DebugFlags | false }) => useDebugSink(debug), {
-      initialProps: { debug: { viewport: true } },
+      initialProps: { debug: { viewport: true } as DebugFlags | false },
     });
     const held = result.current.getDebug()!;
     rerender({ debug: false });
