@@ -11890,3 +11890,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-30 (the ruling's direction): relative thresholds name units that can give way to a larger unit.
   Years are terminal and take no threshold. Stored year thresholds still leave the count in years.
+
+- 2026-12-30 (the fixer's call): a localized instant reads bare hour 24 in the current date when its own clock
+  writes that form. An explicit ISO separator or offset keeps ISO's interpretation of 24:00 as the end of its date.

@@ -188,3 +188,14 @@ it('reads magnitude suffixes on each term of a compound amount', () => {
   expect(parseAs('-5cm 1.2 K mm', display)).toBe(-1250);
   expect(parseAs('5cm 1.2e-1kmm', display)).toBe(170);
 });
+
+it('reads hour 24 in the active localized clock and honors explicit ISO syntax', () => {
+  const display = quantity.instant({ timeZone: 'UTC', fields: { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h24' } });
+  const options = { locale: 'sv-SE' };
+  const start = Date.UTC(2026, 0, 1) / 1000;
+  for (const value of [start, start + 30 * 60]) {
+    expect(parseAs(present(value, display, options).text, display, options)).toBe(value);
+  }
+  expect(parseAs('2026-01-01T24:00', display, options)).toBe(start + 86400);
+  expect(parseAs('2026-01-01 24:00Z', display, options)).toBe(start + 86400);
+});
