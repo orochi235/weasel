@@ -4,7 +4,7 @@ import { graphemeEnds } from '@weasel-js/text';
 
 /** The parts of a legend joined by `+`, as the platforms that spell their modifiers out write one. A `+` opening a
  *  part or ending the legend is the plus key (`Ctrl++`), as is one a combining mark makes another character. */
-function spelledParts(legend: string): string[] {
+function spelledParts(legend: string): [string, ...string[]] {
   const parts: string[] = [];
   let start = 0;
   let at = 0;
@@ -15,7 +15,9 @@ function spelledParts(legend: string): string[] {
     }
     at = end;
   }
-  return [...parts, legend.slice(start)];
+  const key = legend.slice(start);
+  const [first, ...rest] = parts;
+  return first === undefined ? [key] : [first, ...rest, key];
 }
 
 /**
@@ -24,12 +26,25 @@ function spelledParts(legend: string): string[] {
  * own, then the key. For a shortcut held as data, use `keyLegendsFromShortcut`.
  */
 export function keyLegendsFromFormatted(legend: string): readonly KeyLegend[] {
-  const spelled = spelledParts(legend);
-  if (spelled.length > 1) return spelled.map((label) => ({ label }));
+  if (!legend) return [];
   const keys: KeyLegend[] = [];
-  const glyphs = [...legend];
-  let at = 0;
-  while (at < glyphs.length - 1 && MODIFIER_LABELS.has(glyphs[at]!)) keys.push({ label: glyphs[at++]! });
-  const key = glyphs.slice(at).join('');
-  return key === '' ? keys : [...keys, { label: key }];
+  let rest = legend;
+  while (true) {
+    const join = rest.indexOf('+');
+    if (join < 2 || join === rest.length - 1) break;
+    const label = rest.slice(0, join);
+    if (!MODIFIER_LABELS.has(label)) break;
+    keys.push({ label });
+    rest = rest.slice(join + 1);
+  }
+
+  const [first, ...tail] = spelledParts(rest);
+  let start = 0;
+  for (const end of graphemeEnds(first)) {
+    const label = first.slice(start, end);
+    if (end === first.length || !MODIFIER_LABELS.has(label)) break;
+    keys.push({ label });
+    start = end;
+  }
+  return [...keys, { label: first.slice(start) }, ...tail.map((label) => ({ label }))];
 }

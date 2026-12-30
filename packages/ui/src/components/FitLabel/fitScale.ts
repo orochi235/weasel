@@ -14,6 +14,8 @@ export interface ScaleMember<T extends ScaleFit> {
   /** An element whose size follows the member's type and not the shared scale: a change in it measures the member
    *  again, as one in `el`'s box does. */
   readonly probe?: HTMLElement;
+  /** Additional boxes that independently affect the fit. */
+  readonly probes?: readonly HTMLElement[];
   /** Reads the member's room and fits a form to it, or returns null where nothing can be measured. Runs beside
    *  every other waiting member's, before any of them hears its fit, so a pass lays the page out once. */
   readonly measure: () => T | null;
@@ -56,6 +58,7 @@ interface Watch {
 }
 
 interface Entry {
+  el: HTMLElement;
   watched: readonly Watch[];
   measure: () => ScaleFit | null;
   hear: (fit: ScaleFit) => void;
@@ -90,6 +93,7 @@ export class ScaleStage implements FitScale {
   private readonly members = new Map<string, Entry>();
   private readonly ids = new Map<Element, Set<string>>();
   private readonly dirty = new Set<string>();
+  private readonly external = new Set<HTMLElement>();
   private queued = false;
   private resize: ResizeObserver | null = null;
   private host: HTMLElement | null = null;
@@ -106,7 +110,7 @@ export class ScaleStage implements FitScale {
 
   configure(min: number, property: string): void {
     if (property !== this.property) {
-      this.host?.style.removeProperty(this.property);
+      this.clearPublishedScale();
       this.property = property;
       this.write();
     }
@@ -119,6 +123,9 @@ export class ScaleStage implements FitScale {
 
   attach(host: HTMLElement): void {
     this.host = host;
+    for (const { el } of this.members.values()) {
+      if (!host.contains(el)) this.external.add(el);
+    }
     if (typeof ResizeObserver !== 'undefined') {
       this.resize = new ResizeObserver(this.resized);
       for (const el of this.ids.keys()) observeLaidOut(this.resize, el);
@@ -133,16 +140,19 @@ export class ScaleStage implements FitScale {
     this.resize = null;
     this.fonts?.removeEventListener?.('loadingdone', this.fontsLoaded);
     this.fonts = undefined;
-    this.host?.style.removeProperty(this.property);
+    this.clearPublishedScale();
+    this.external.clear();
     this.host = null;
   }
 
-  join<T extends ScaleFit>(id: string, { el, probe, measure, onFit, same = sameFit }: ScaleMember<T>): void {
+  join<T extends ScaleFit>(id: string, { el, probe, probes = [], measure, onFit, same = sameFit }: ScaleMember<T>): void {
     const prev = this.members.get(id);
-    const watched = (probe ? [el, probe] : [el]).map((e) => prev?.watched.find((w) => w.el === e) ?? this.watch(id, e));
+    const elements = probe ? [el, probe, ...probes] : [el, ...probes];
+    const watched = elements.map((e) => prev?.watched.find((w) => w.el === e) ?? this.watch(id, e));
     for (const w of prev?.watched ?? []) if (!watched.includes(w)) this.releaseRoom(id, w.el);
     let last: T | null = null;
     const entry: Entry = {
+      el,
       watched,
       measure,
       fit: null,
@@ -158,6 +168,11 @@ export class ScaleStage implements FitScale {
       },
     };
     this.members.set(id, entry);
+    if (prev && prev.el !== el) this.releaseExternal(prev.el);
+    if (this.host && !this.host.contains(el) && !this.external.has(el)) {
+      this.external.add(el);
+      el.style.setProperty(this.property, String(this.scale ?? 1));
+    }
     this.dirty.add(id);
     this.queue();
   }
@@ -167,8 +182,16 @@ export class ScaleStage implements FitScale {
     if (!m) return;
     for (const w of m.watched) this.releaseRoom(id, w.el);
     this.members.delete(id);
+    this.releaseExternal(m.el);
     this.dirty.delete(id);
     this.resolve();
+  }
+
+  private releaseExternal(el: HTMLElement): void {
+    if (!this.external.has(el)) return;
+    for (const member of this.members.values()) if (member.el === el) return;
+    this.external.delete(el);
+    el.style.removeProperty(this.property);
   }
 
   private watch(id: string, el: HTMLElement): Watch {
@@ -231,6 +254,14 @@ export class ScaleStage implements FitScale {
     if (!el) return;
     if (this.scale === null) el.style.removeProperty(this.property);
     else el.style.setProperty(this.property, String(this.scale));
+    // An external member can inherit a different scope's scale, even when this scope has nothing to shrink.
+    const value = String(this.scale ?? 1);
+    for (const member of this.external) member.style.setProperty(this.property, value);
+  }
+
+  private clearPublishedScale(): void {
+    this.host?.style.removeProperty(this.property);
+    for (const member of this.external) member.style.removeProperty(this.property);
   }
 
   private queue(): void {

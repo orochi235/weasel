@@ -13,8 +13,8 @@ export interface KeyLegend {
   optional?: boolean;
   /** Whether the key is a modifier, whatever its label: a key sequence draws
    *  modifiers first, with no separator between them. Set on every legend this
-   *  module makes for a modifier; left out, a reader goes by the label, which
-   *  knows only the built-in modifier legends. */
+   *  module makes for a modifier, and false for a key with a built-in modifier
+   *  label. When omitted, a reader infers the kind from the label. */
   modifier?: boolean;
   /** What a screen reader says for the key, where its glyph reads badly. Left
    *  out, a keycap names the symbols it knows and reads any other label as written.
@@ -242,5 +242,9 @@ export function keyLegendFromKey(
   const made = override === undefined && entry
     ? tableLegend(entry[platform][legend], platform)
     : { label: override ?? (single ? upperOne(key) : key) };
-  return opts.optional ? { ...made, optional: true } : made;
+  return {
+    ...made,
+    ...(MODIFIER_LABELS.has(made.label) && { modifier: false }),
+    ...(opts.optional && { optional: true }),
+  };
 }

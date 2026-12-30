@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { renderWithIcons } from '../../testing/withIcons';
 import { inferKeycapKind } from './Keycap';
 import meta, { CustomSeparator, FromShortcut } from './KeySequence.stories';
-import { relabel } from './keycapLegends.story';
+import { relabel, relabelKeys } from './keycapLegends.story';
 
 type Story = typeof FromShortcut;
 type Args = NonNullable<Story['args']>;
@@ -36,4 +36,16 @@ describe('KeySequence stories', () => {
     expect(kinds.length).toBeGreaterThan(1);
     expect(kinds).not.toContain('modifier');
   });
+});
+
+it('keeps explicitly regular modifier glyphs and unrecognized legends as supplied', () => {
+  const keys = [{ label: 'K', name: 'Custom' }, { label: '⌘', modifier: false, optional: true }];
+  expect(relabelKeys(keys, 'windows', 'text')).toEqual(keys);
+});
+
+it('uses the new platform’s default spoken name when its legend has no override', () => {
+  const { container } = renderWithIcons(
+    <>{meta.render!({ ...meta.args, keys: [{ label: '↵', name: 'Enter' }], platform: 'macos', legend: 'symbol' } as never, {} as never)}</>,
+  );
+  expect(container.querySelector('kbd svg')?.getAttribute('aria-label')).toBe('Return');
 });
