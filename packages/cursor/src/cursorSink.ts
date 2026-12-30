@@ -39,7 +39,7 @@ export interface CursorSinkTarget {
 
 /** What a sink has written to one painted state. */
 interface Attachment {
-  /** Whether the base there is the sink's, which makes the override slot its own too. */
+  /** Whether the base there is the sink's. */
   base: boolean;
   /** The override the sink wrote there, or null for none. */
   override: ResolvedCursor | null;
@@ -67,8 +67,7 @@ function paintedWriter(): (painted: PaintedCursorState | undefined, want: Painte
   const clearOverride = (store: PaintedCursorState, at: Attachment): void => {
     const owned = at.override;
     at.override = null;
-    if (at.base) store.clearOverrides();
-    else if (owned) store.setOverride(null, owner);
+    if (owned) store.setOverride(null, owner);
   };
   const clearBase = (store: PaintedCursorState, at: Attachment): void => {
     if (!at.base) return;

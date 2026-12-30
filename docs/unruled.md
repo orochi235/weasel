@@ -3791,10 +3791,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   question cannot be told from one that serializes it that way.
 - 2026-12-25 (the fixer's call, cursor scour fix 1845): a `PaintedCursorState` keeps one override entry per writer,
   in the order written: `setOverride(cursor, owner?)` sets or, with null, withdraws `owner`'s entry (any object; none
-  is the anonymous writer's), the entry written last shows, and `clearOverrides()` withdraws them all, for the sink
-  that owns the base and with it the slot. `getOverride()` answers the one showing, `getOverride(owner)` that
-  writer's. A cursor sink writes under an owner of its own and keeps no `prior`, so clearing its override never puts
-  back one withdrawn since, nor hides one written later. Since scour fix 2044 (2026-12-26) it writes its entry only
+  is the anonymous writer's), the entry written last shows, and `clearOverrides()` withdraws them all.
+  `getOverride()` answers the one showing, and `getOverride(owner)` answers that writer's. A cursor sink withdraws
+  only its own entry when clearing its override or detaching from the state, even when it owns the base. Since scour fix 2044 (2026-12-26) it writes its entry only
   for a `setOverride`, a new state, or a changed verdict, so a base change never moves it ahead of a later one. Rejected: a unique token per write, which still restores a
   withdrawn override when two sinks clear in the order they wrote.
 - 2026-12-26 (the ruling's direction, cursor scour fix 2044): a `PaintedCursorState` keeps its own copy of a cursor set

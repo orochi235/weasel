@@ -39,7 +39,7 @@ export interface PaintedCursorState {
    * shows the one written before it and never a withdrawn one.
    */
   setOverride(cursor: PaintedOverride | null, owner?: object): void;
-  /** Withdraws every writer's override, for whoever owns the base and with it the override slot. */
+  /** Withdraws every writer's override. */
   clearOverrides(): void;
   /** The override showing, or with `owner`, that writer's own entry: the cursor, `'none'`, or null. */
   getOverride(owner?: object): PaintedOverride | null;

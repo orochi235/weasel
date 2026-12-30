@@ -489,6 +489,18 @@ describe('overrides from more than one writer on one painted state', () => {
     expect(painted.active()).toBe(false);
   });
 
+  it.each(['clear', 'detach'])("preserves another writer's painted override on %s", (operation) => {
+    const store = createPaintedCursorState();
+    let attached: ReturnType<typeof createPaintedCursorState> | undefined = store;
+    const sink = createCursorSink({ element: () => undefined, painted: () => attached });
+    sink.setBase(ring);
+    sink.setOverride(grab);
+    store.setOverride(big);
+    if (operation === 'detach') attached = undefined;
+    sink.setOverride(null);
+    expect(store.getOverride()).toEqual(big);
+  });
+
   it.each([
     ['two CSS', grab, wait],
     ['two painted', big, { ...big, size: 100 } as const],
