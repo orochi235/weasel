@@ -283,7 +283,7 @@ export function shapeCoversPoint<TData, TPose>(
   if (sil === null) return true;
   const parts = derivedPartsOf(opts.derivedPath);
   if (parts !== undefined) return partsCover(node, parts, pose, x, y, opts);
-  const ink = findShapeInk(node, pose, { scale: opts.scale, inherited: opts.inherited, shapes }) ?? DEFAULT_INK;
+  const ink = findShapeInk(node, pose, { derivedPath: opts.derivedPath, scale: opts.scale, inherited: opts.inherited, shapes }) ?? DEFAULT_INK;
   const stroke = ink.stroke;
   if (stroke?.paint != null && stroke.dash?.length) {
     const local = localSilhouette(node, pose, { derivedPath: opts.derivedPath, scale: opts.scale, shapes });
