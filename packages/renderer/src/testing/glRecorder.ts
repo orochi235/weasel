@@ -247,7 +247,8 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
         framebuffers.remove(args[0]);
         break;
       default:
-        result = parameters.record(name, args) ?? fixedAnswer(name, args, options);
+        result = parameters.record(name, args);
+        if (result === undefined) result = fixedAnswer(name, args, options);
     }
     return result;
   };
