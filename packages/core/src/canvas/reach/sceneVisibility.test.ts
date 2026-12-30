@@ -268,6 +268,16 @@ describe('render visibility: a pruned walk paints what the full walk paints', ()
     }
   });
 
+  it('keeps full paint in the index when node LOD is cleared', () => {
+    const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'a' }, { id: 'b' }] });
+    for (let i = 0; i < 512; i++) scene.add({ kind: 'mark', layer: 'a', pose: { x: 9000 + i, y: 9000, width: 5, height: 5 }, data: { shape: 'rect' } });
+    const mark = scene.add({ kind: 'mark', layer: 'a', pose: { x: 10, y: 10, width: 20, height: 20 }, data: { shape: 'rect', stroke: STROKE } });
+    scene.setLod(mark, []);
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    expect(frame(scene, view).ids).toContain(mark);
+    expect(frame(scene, view).cmds).toBe(__withoutSubtreeCullForTest(() => frame(scene, view)).cmds);
+  });
+
   it('answers each built-in rung by what it paints: the pose box for box, no area for none', () => {
     const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'a' }, { id: 'b' }] });
     const n = scene.add({ kind: 'mark', layer: 'a', pose: { x: 10, y: 20, width: -30, height: 40 }, data: { shape: 'rect', stroke: STROKE } });
