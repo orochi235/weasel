@@ -133,10 +133,10 @@ export function useDragRect<TScratch>(
         modifiers,
         consumer: newDragScratch<TScratch>(optsRef.current),
       };
-      scratchRef.current = scratch;
       return scratch;
     },
     onStart: (ctx) => {
+      scratchRef.current = ctx.scratch;
       const opts = optsRef.current;
       dlog('drag-rect', 'start', ctx.scratch.start);
       writeOverlay();

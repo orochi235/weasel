@@ -114,36 +114,58 @@ export function useDragGesture<TScratch>(
 
   const buildCtx = useCallback((): DragGestureCtx<TScratch> => ctxOf(stateRef.current!), []);
 
+  const cancel = useCallback(() => {
+    const s = stateRef.current;
+    const opts = optsRef.current;
+    if (!s) return;
+    stateRef.current = null;
+    try {
+      opts.onCancel?.(ctxOf(s));
+    } finally {
+      if (!stateRef.current) bumpPhase();
+      opts.onGestureEnd?.(false);
+    }
+  }, [bumpPhase, optsRef]);
+
   const start = useCallback((point: DragGesturePoint, modifiers: ModifierState) => {
     if (closedRef.current) return;
     const opts = optsRef.current;
     const scratch = newDragScratch<TScratch>(opts);
+    if (closedRef.current) return;
     const initialPhase: 'pending' | 'active' = opts.thresholdReached ? 'pending' : 'active';
     const restart = stateRef.current !== null;
     const s: InternalState<TScratch> = { phase: initialPhase, start: point, current: point, modifiers, scratch };
     stateRef.current = s;
     bumpPhase();
-    if (!restart) opts.onGestureStart?.();
-    // An onGestureStart that cancels or restarts has closed this gesture.
-    if (stateRef.current !== s) return;
-    opts.onStart?.(buildCtx());
-  }, [buildCtx, bumpPhase, optsRef]);
+    try {
+      if (!restart) opts.onGestureStart?.();
+      if (!closedRef.current && stateRef.current === s && s.phase === initialPhase) opts.onStart?.(ctxOf(s));
+    } catch (error) {
+      if (stateRef.current === s) {
+        try {
+          cancel();
+        } catch {
+          // Preserve the opening error if a cancellation callback also fails.
+        }
+      }
+      throw error;
+    }
+  }, [bumpPhase, cancel, optsRef]);
 
   const move = useCallback((point: DragGesturePoint, modifiers: ModifierState): boolean => {
     const s = stateRef.current;
-    if (!s) return false;
+    if (closedRef.current || !s) return false;
     s.current = point;
     s.modifiers = modifiers;
     const opts = optsRef.current;
     if (s.phase === 'pending') {
       const reached = opts.thresholdReached?.(buildCtx()) ?? true;
-      // A thresholdReached that cancels or restarts has closed this gesture, reached or not.
-      if (stateRef.current !== s) return true;
+      if (closedRef.current || stateRef.current !== s || s.phase !== 'pending') return true;
       if (reached) {
         s.phase = 'active';
         bumpPhase();
         opts.onActivate?.(buildCtx());
-        if (stateRef.current !== s) return true;
+        if (closedRef.current || stateRef.current !== s) return true;
       }
     }
     opts.onMove?.(buildCtx());
@@ -165,19 +187,6 @@ export function useDragGesture<TScratch>(
     } finally {
       if (!stateRef.current) bumpPhase();
       opts.onGestureEnd?.(committed);
-    }
-  }, [bumpPhase, optsRef]);
-
-  const cancel = useCallback(() => {
-    const s = stateRef.current;
-    const opts = optsRef.current;
-    if (!s) return;
-    stateRef.current = null;
-    try {
-      opts.onCancel?.(ctxOf(s));
-    } finally {
-      if (!stateRef.current) bumpPhase();
-      opts.onGestureEnd?.(false);
     }
   }, [bumpPhase, optsRef]);
 

@@ -113,10 +113,10 @@ export function useDragRadial<TScratch>(
         modifiers,
         consumer: newDragScratch<TScratch>(optsRef.current),
       };
-      scratchRef.current = scratch;
       return scratch;
     },
     onStart: (ctx) => {
+      scratchRef.current = ctx.scratch;
       const opts = optsRef.current;
       writeOverlay();
       dlog('drag-radial', 'start', ctx.scratch.center);

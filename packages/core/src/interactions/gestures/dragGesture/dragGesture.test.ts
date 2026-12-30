@@ -378,3 +378,49 @@ it.each([undefined, false, true])('reports a pending release with onEnd returnin
   act(() => result.current.end());
   expect(onGestureEnd).toHaveBeenCalledWith(value === true);
 });
+
+it('cancels an opening gesture when its start callback throws', () => {
+  const error = new Error('preview failed');
+  const onCancel = vi.fn();
+  const onGestureEnd = vi.fn();
+  const { result } = renderHook(() => useDragGesture({
+    onStart: () => { throw error; },
+    onCancel,
+    onGestureEnd,
+  }));
+  act(() => expect(() => result.current.start(P(0, 0), NO_MODS)).toThrow(error));
+  expect(result.current.phase).toBe('idle');
+  expect(onCancel).toHaveBeenCalledOnce();
+  expect(onGestureEnd).toHaveBeenCalledExactlyOnceWith(false);
+});
+
+it('activates once when the threshold predicate feeds a newer move', () => {
+  const onActivate = vi.fn();
+  const onMove = vi.fn();
+  const { result } = renderHook(() => useDragGesture({
+    thresholdReached: ({ current }) => {
+      if (current.worldX === 1) result.current.move(P(2, 0), NO_MODS);
+      return true;
+    },
+    onActivate,
+    onMove,
+  }));
+  act(() => {
+    result.current.start(P(0, 0), NO_MODS);
+    result.current.move(P(1, 0), NO_MODS);
+  });
+  expect(onActivate).toHaveBeenCalledOnce();
+  expect(onMove).toHaveBeenCalledOnce();
+});
+
+it('stays closed when scratch initialization unmounts the hook', () => {
+  const onGestureStart = vi.fn();
+  const { result, unmount } = renderHook(() => useDragGesture({
+    initScratch: () => { unmount(); return {}; },
+    onGestureStart,
+  }));
+  const controller = result.current;
+  act(() => controller.start(P(0, 0), NO_MODS));
+  expect(controller.phase).toBe('idle');
+  expect(onGestureStart).not.toHaveBeenCalled();
+});
