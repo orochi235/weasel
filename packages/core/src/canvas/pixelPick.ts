@@ -72,7 +72,9 @@ function peelPixels(readIds: ReadIds, rect: Rect): number[][] | null {
     if (id === 0) return;
     stacks[at]!.push(id);
     const key = String(id);
-    open.set(key, [...(open.get(key) ?? []), at]);
+    const peers = open.get(key);
+    if (peers === undefined) open.set(key, [at]);
+    else peers.push(at);
   });
   let reads = 1;
   while (open.size > 0 && reads < MAX_PIXEL_PICK_PASSES) {
