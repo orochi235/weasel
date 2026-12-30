@@ -21,15 +21,21 @@ runs at the foot of `skulkr fix ls --tenant weasel` (eleven at the start: 2524, 
    **Not `skulkr fix land` for these:** it would take a branch whose tip moved, but skulkr counts a fix only from a batch whose verify passed, so the defects would reopen and be
    paid for again. A hand landing and `skulkr fix record` mark them `byHand`, which counts.
 
+**Landed:** 2562 (`0dd1c5d358`), 2561 (`dadbb8ce16`), and 2540 (`624d7a2329`). The fleet outage of 11:00 is over.
+
 **Left, in order:**
-- Fleet: an onto install about 11:00 left the agents of teitou, studio, and msb-uai crashing at start (nil scope in onto's `internal/tasknames/commands.go` `rebaseScope`, reading a
-  weasel package script). The work account's `~/src/onto` session is restoring them; don't also fix it. `onto status` shows them online.
-- Once they are back and route 1 has ended: relaunch any landing left out for a reason not its own (2540's second try failed on forge's `CssVarsPanel.test.tsx`, which also failed in the 10:01
-  promotion and passed on rerun).
-- Merge `main` into the batch, then run `batch.sh` in the state folder (typecheck, then `test:batch`; results in `batch.status`). Its first run stopped only because it lost msb-uai. Green:
-  fast-forward `main` to it if `main` has not moved, else merge and typecheck again. Then `skulkr fix record --dry --tenant weasel`, which should list those six, and again without `--dry`.
+- 2524 was refused over one test, `SceneCanvas.repaintOnCommit` (13 paints for 12), which its changes do not reach; it passed 3 of 3 on the merged branch, so it was relaunched about 11:45
+  (`lab2.pid`, `lab2.log`). A second refusal over that same test means look at the test, not the branch. 2541's conflict was repaired; its landing tests come after the repair's
+  verify (`first5.pid`).
+- When both have ended: merge `main` into the batch, then run `batch.sh` in the state folder, detached (typecheck, then `test:batch`; results in `batch.status`; delete the old one first). Its first
+  run stopped only because it lost msb-uai. Green: fast-forward `main` to it if `main` has not moved, else merge and typecheck again. Then `skulkr fix record --dry --tenant weasel`, which
+  should list those six, and again without `--dry`.
 - Typecheck `main` after everything is in, since route 1 has the same gap 2559 went through. `onto promote` pushes `stable`; push nothing by hand.
+- Settle kouhai t-1659, remove `.worktrees/batch-unwedge`, and cut this section.
 - Told to Mike, not ruled on: closing that gap in skulkr's single mode (`src/scourLandSingle.mjs`).
+
+**`CssVarsPanel.test.tsx` times out on loaded nodes** and got 2540 refused once. Mike, about 11:35: "yeah fix cssvarspanel in a new tab now". The session "Stop CssVarsPanel tests timing
+out" has it, on `cssvars-panel-timeouts` (`.worktrees/cssvars-panel`); it reports the branch ready and does not merge, so it goes in with a batch.
 
 **Also waiting: `prefs-looks`** (the prefs form as he had it mocked up, "build the prefs form as mocked up"), finished and committed on its branch, reported to him with pictures. It sits on
 `batch/2026-12-29-prefs`, another session's, and goes to `main` in a batch after that one. `SidebarPanes.seams.test.tsx` failed in its fleet run and was not rerun.
