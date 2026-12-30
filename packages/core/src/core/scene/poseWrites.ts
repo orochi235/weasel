@@ -91,7 +91,7 @@ export interface ScenePoseReports<TPose, TNode = unknown> {
 export interface PoseWriteEnv<TPose, TNode> {
   readonly composition: PoseComposition<TPose>;
   view(): RemovalView<TPose, TNode>;
-  stored(id: NodeId): { pose: TPose } | undefined;
+  stored(id: NodeId): { pose: TPose; parent: NodeId | null } | undefined;
   /** Whether the edit running now is inside `scene.untracked`. */
   untracked(): boolean;
   /** The scene's change notice. The log reports on it, subscribed before
@@ -192,8 +192,17 @@ export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPo
     }
   }
 
-  const seeOff = (roots: readonly Parented[], nodes: readonly (Posed<TPose> & Parented)[]): () => void =>
-    collecting() ? removals.seeOff(roots, nodes, stamp(), pending) : NOTHING;
+  function seeOff(nodes: readonly Posed<TPose>[]): () => void {
+    if (!collecting()) return NOTHING;
+    const live = new Map<NodeId, Posed<TPose> & Parented>();
+    for (const { id } of nodes) {
+      const stored = env.stored(id);
+      if (stored) live.set(id, { id, pose: stored.pose, parent: stored.parent });
+    }
+    const departures = [...live.values()];
+    const roots = departures.filter(({ parent }) => parent === null || !live.has(parent));
+    return removals.seeOff(roots, departures, stamp(), pending);
+  }
 
   function around<T>(fn: () => T, enter: () => void, leave: () => void): T {
     enter();
@@ -216,7 +225,7 @@ export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPo
   }
 
   type AddPayload = Posed<TPose> & Parented;
-  type RemovePayload = { nodes: readonly (Posed<TPose> & Parented)[]; detached: readonly Parented[] };
+  type RemovePayload = { nodes: readonly (Posed<TPose> & Parented)[] };
   const wrap: Record<string, (h: RegisteredOp<unknown>) => RegisteredOp<unknown>> = {
     'kit:setPose': (h) => ({
       ...h,
@@ -226,13 +235,13 @@ export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPo
     'kit:add': (h) => ({
       ...h,
       apply: (p) => { h.apply(p); if (collecting()) noteAdded([p as AddPayload]); },
-      revert: (p) => { const done = seeOff([p as AddPayload], [p as AddPayload]); h.revert(p); done(); },
+      revert: (p) => { const done = seeOff([p as AddPayload]); h.revert(p); done(); },
     }),
     'kit:remove': (h) => ({
       ...h,
       apply: (p) => {
         const r = p as RemovePayload;
-        const done = seeOff(r.detached, r.nodes);
+        const done = seeOff(r.nodes);
         h.apply(p);
         done();
       },

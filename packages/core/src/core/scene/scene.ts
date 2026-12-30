@@ -75,7 +75,7 @@ function removalView<TData, TLayer extends string, TPose>(
 
 function scenePoseWrites<TData, TLayer extends string, TPose>(
   scene: () => Scene<TData, TLayer, TPose>, sessions: SessionHost, changes: Notifier,
-  untracked: () => boolean, composition: PoseComposition<TPose>, stored: (id: NodeId) => { pose: TPose } | undefined,
+  untracked: () => boolean, composition: PoseComposition<TPose>, stored: (id: NodeId) => { pose: TPose; parent: NodeId | null } | undefined,
 ) {
   const views = new WeakMap<SessionState, RemovalView<TPose, Node<TData, TLayer, TPose>>>();
   return createPoseWriteLog({
