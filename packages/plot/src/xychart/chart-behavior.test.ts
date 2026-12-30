@@ -7,6 +7,7 @@ import { timelineSchema } from '../timeline/schema';
 import { compileRadar } from '../radar/compile';
 import { radarValueAt } from '../radar/edit';
 import { compileSankey } from '../sankey/compile';
+import { snapToDomain } from '../valueSnap';
 import { compileXyChart } from './compile';
 import { xyRows } from './edit';
 import { xyLineRuns } from './geometry';
@@ -17,6 +18,16 @@ import { xySummary } from './summary';
 
 const measure = (text: string) => ({ width: text.length * 7, height: 14 });
 const size = { width: 360, height: 160 };
+
+it('keeps a snapped value outside either open end in either domain order', () => {
+  for (const domain of [[-9.81, 9.81], [9.81, -9.81]] as const) {
+    const open = { lo: false, hi: false };
+    expect(snapToDomain(9.82, domain, 0.2, open)).toBe(10);
+    expect(snapToDomain(-9.82, domain, 0.2, open)).toBe(-10);
+    expect(snapToDomain(9.81, domain, 0.2, open)).toBe(9.8);
+    expect(snapToDomain(12, domain, 0.2, open)).toBe(12);
+  }
+});
 
 it('reserves a header row only for sections with periods', () => {
   const section = { periods: [{ label: 'First', events: [] }] };
