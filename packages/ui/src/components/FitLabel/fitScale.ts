@@ -18,6 +18,9 @@ export interface ScaleMember<T extends ScaleFit> {
   readonly probe?: HTMLElement;
   /** Additional boxes that independently affect the fit. */
   readonly probes?: readonly HTMLElement[];
+  /** `measure` reads offset and client sizes alone, so a resize that rounds to the same px measures nothing new.
+   *  Exact sizes cost a computed style for every element watched. */
+  readonly wholePx?: boolean;
   /** Reads the member's room and fits a form to it, or returns null where nothing can be measured. Runs beside
    *  every other waiting member's, before any of them hears its fit, so a pass lays the page out once. */
   readonly measure: () => T | null;
@@ -49,8 +52,10 @@ export interface FitScaleOptions {
 /** An element whose size a member's fit depends on. */
 interface Watch {
   readonly el: HTMLElement;
-  /** The size at the latest measurement or observation. */
-  size?: ContentSize;
+  /** The size at the latest measurement or observation; unset where a `wholePx` measurement read ahead of one. */
+  size?: ContentSize | undefined;
+  /** The whole-px size a `wholePx` member was last measured at. */
+  whole?: string;
   /** The shared scale in force when the size was read. */
   scale: number | null;
 }
@@ -59,6 +64,7 @@ interface Entry {
   id: string;
   el: HTMLElement;
   watched: readonly Watch[];
+  wholePx: boolean;
   measure: () => ScaleFit | null;
   hear: (fit: ScaleFit) => void;
   /** Makes the next fit heard even if it prints the same as the last. */
@@ -77,6 +83,9 @@ export function sharedScale(fits: Iterable<ScaleFit | null>, min: number): numbe
   }
   return least === null ? null : Math.max(min, Math.min(1, least));
 }
+
+const wholeSize = ({ offsetWidth, offsetHeight, clientWidth, clientHeight }: HTMLElement): string =>
+  `${offsetWidth}x${offsetHeight}/${clientWidth}x${clientHeight}`;
 
 const sameFit = (a: ScaleFit, b: ScaleFit) => a.shared === b.shared && Math.abs(a.scale - b.scale) < 0.001;
 
@@ -141,7 +150,7 @@ export class ScaleStage implements FitScale {
     this.host = null;
   }
 
-  join<T extends ScaleFit>(id: string, { el, probe, probes = [], measure, onFit, same = sameFit }: ScaleMember<T>): void {
+  join<T extends ScaleFit>(id: string, { el, probe, probes = [], wholePx = false, measure, onFit, same = sameFit }: ScaleMember<T>): void {
     const prev = this.members.get(id);
     const elements = probe ? [el, probe, ...probes] : [el, ...probes];
     const watched = elements.map((e) => prev?.watched.find((w) => w.el === e) ?? this.watch(id, e));
@@ -151,6 +160,7 @@ export class ScaleStage implements FitScale {
       id,
       el,
       watched,
+      wholePx,
       measure,
       fit: null,
       hear: (fit) => {
@@ -223,13 +233,19 @@ export class ScaleStage implements FitScale {
     for (const m of waiting) {
       m.faces = faces;
       for (const w of m.watched) {
+        w.scale = this.scale;
+        if (m.wholePx) {
+          const whole = wholeSize(w.el);
+          if (whole !== w.whole) w.size = undefined;
+          w.whole = whole;
+          continue;
+        }
         let size = sizes.get(w.el);
         if (!size) {
           size = fitContentSize(w.el);
           sizes.set(w.el, size);
         }
         w.size = size;
-        w.scale = this.scale;
       }
     }
     waiting.forEach((m, i) => {
@@ -302,6 +318,7 @@ export class ScaleStage implements FitScale {
       for (const w of m.watched) {
         this.resize?.unobserve(w.el);
         if (this.resize) observeLaidOut(this.resize, w.el);
+        if (m.wholePx) w.size = undefined;
       }
     }
     this.queue();
@@ -314,11 +331,13 @@ export class ScaleStage implements FitScale {
       if (!ids) continue;
       const size = entry.contentRect;
       for (const id of ids) {
-        const watched = this.members.get(id)?.watched;
+        const member = this.members.get(id);
+        const watched = member?.watched;
         const w = watched?.find(({ el }) => el === entry.target);
         if (!w) continue;
         // A first observation, or one after a font loads, usually reports a size already measured at.
-        if (!sameFitSize(w.size, size)) {
+        const covered = member!.wholePx && !w.size ? w.whole === wholeSize(w.el) : sameFitSize(w.size, size);
+        if (!covered) {
           this.dirty.add(id);
           now ||= w === watched![0] || w.scale === this.scale;
         }

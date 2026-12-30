@@ -212,10 +212,10 @@ describe('ScaleStage', () => {
       layout(el, width);
       deliver([{ target: el, contentRect: { width, height: 0 } } as unknown as ResizeObserverEntry]);
     };
-    const member = (id: string, measure: () => ScaleFit | null) => {
+    const member = (id: string, measure: () => ScaleFit | null, wholePx = false) => {
       const el = document.createElement('span');
       members.push(el);
-      stage.join(id, { el, measure, onFit: () => {} });
+      stage.join(id, { el, measure, wholePx, onFit: () => {} });
       return el;
     };
     return { stage, member, layout, resize, observe, unobserve, published: () => scope.style.getPropertyValue('--s') };
@@ -301,6 +301,21 @@ describe('ScaleStage', () => {
     expect(measure).toHaveBeenCalledTimes(2);
     resize(el, 100.2);
     expect(measure).toHaveBeenCalledTimes(3);
+  });
+
+  it('measures a whole-px member again only when a size it reads changed, reading no computed style', () => {
+    const { stage, member, layout, resize } = staged();
+    const measure = vi.fn(() => ({ scale: 0.8, shared: true }));
+    const el = member('m', measure, true);
+    layout(el, 100.4);
+    const styles = vi.spyOn(window, 'getComputedStyle');
+    onTestFinished(() => styles.mockRestore());
+    stage.flush();
+    expect(styles).not.toHaveBeenCalled();
+    resize(el, 100.2);
+    expect(measure).toHaveBeenCalledTimes(1);
+    resize(el, 90);
+    expect(measure).toHaveBeenCalledTimes(2);
   });
 
   it('remeasures when a newly loaded face replaces one already measured', async () => {
