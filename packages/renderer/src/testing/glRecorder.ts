@@ -6,6 +6,8 @@
  * (createShader/Program/Buffer/etc.); reports truthy for *Parameter status
  * queries (i.e. assumes shader/program compilation succeeded). NOT a renderer
  * correctness check: it sees the call sequence, never a pixel.
+ *
+ * @packageDocumentation
  */
 
 import { getOwn } from '@weasel-js/registry';
