@@ -7,7 +7,7 @@ import s from './Badge.module.css';
 import { SHAPES, type BadgeShapeParams } from './shapes';
 import { withDefaults } from './shapes/params';
 import type { BadgeBase, BadgeBaseParams } from './bases';
-import type { BadgeEffectSpec } from './effects';
+import { EFFECTS, type BadgeEffectSpec } from './effects';
 import { BadgeDeco } from './BadgeDeco';
 import { useCrawlPhase } from './useCrawlPhase';
 import { insetSource, resolveCompose } from './composeSpec';
@@ -215,7 +215,6 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
   const { shapeModule, resolvedShape, params } = resolveShape(shape, shapeParams);
 
   const rootRef = useObjectRef(ref);
-  const phase = useCrawlPhase(crawl, rootRef);
   // Unsplit, the root is the element that takes the action, so it carries what the label would.
   const own = split ? undefined : labelProps;
   const cls = [s.badge, className, own?.className].filter(Boolean).join(' ');
@@ -229,6 +228,8 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
   // `effects` and `baseParams` props add to.
   const compose = resolveCompose(shapeModule, params, { base, baseParams, effects });
   const { base: composeBase, baseParams: composeBaseParams, effects: resolvedEffects } = compose;
+  const crawls = composeBase && resolvedEffects?.some((effect) => registryEntry(EFFECTS, effect.type)?.crawls);
+  const phase = useCrawlPhase(crawls ? crawl : undefined, rootRef);
   // The SVG and the content are held as nodes, not refs, so a remount under them (a tooltip coming or going, a change
   // of root element) is watched in place of the node it replaced.
   const [deco, setDeco] = useState<SVGSVGElement | null>(null);

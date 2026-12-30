@@ -22,6 +22,7 @@ function puffCount(params: BadgePuffsEffectParams, totalCss: number): number {
 }
 
 const Puffs: EffectModule<BadgePuffsEffectParams> = {
+  crawls: true,
   offsetAt: (s, { params, phase, totalCss, perimeterAt }) => {
     const cfg = { ...DEFAULTS, ...params };
     const mask = rangeMask(s, totalCss, cfg.range);
