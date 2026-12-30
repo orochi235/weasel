@@ -267,9 +267,18 @@ describe('rivets', () => {
   const centers = (c: Element) => [...c.querySelectorAll('ellipse.badge-bevel-dark')].map((e) => [Number(e.getAttribute('cx')), Number(e.getAttribute('cy'))]);
 
   it('sit `inset` CSS px in from each corner of a rectangle', () => {
-    const [x, y] = centers(draw(Rivets, { inset: 7 }))[0];
-    expect(x).toBeCloseTo(7 * (100 / 200));
-    expect(y).toBeCloseTo(7 * (100 / 30));
+    const found = centers(draw(Rivets, { inset: 7 }));
+    expect(found).toHaveLength(4);
+    for (const [x, y] of found) {
+      expect(Math.min(x, 100 - x)).toBeCloseTo(7 * (100 / 200));
+      expect(Math.min(y, 100 - y)).toBeCloseTo(7 * (100 / 30));
+    }
+  });
+
+  it('passes a tangent vertex to reach the diagonal entry', () => {
+    const vertices: [number, number][] = [[15, 15], [10, 5], [90, 5], [90, 90], [50, 90], [50, 30], [30, 10]];
+    const found = centers(draw(Rivets, {}, 100, 100, polygonSampler(vertices, 100, 100)));
+    expect(found[0]).toEqual([57, 57]);
   });
 
   it('sit inside an outline that does not fill its box, clipped to it', () => {
