@@ -21,24 +21,41 @@ function scratchCanvas(): typeof scratch {
   return scratch;
 }
 
-/**
- * Hand `upload` a source whose upload honors `UNPACK_PREMULTIPLY_ALPHA_WEBGL`:
- * an `ImageBitmap` drawn into a scratch 2D canvas, anything else as it is. The
- * canvas is shrunk again once `upload` returns, so it holds no image's pixels
- * between uploads.
- */
-export function withFlagHonoringSource(source: GpuImageSource, upload: (source: TexImageSource) => void): void {
+// Keep the scratch allocation within browser canvas area limits.
+const TILE_SIDE = 4096;
+
+export function withFlagHonoringSource(
+  source: GpuImageSource, upload: (source: TexImageSource) => void,
+  allocate: (width: number, height: number) => void,
+  uploadTile: (source: Scratch, x: number, y: number) => void,
+): void {
   const s = Object.prototype.toString.call(source) === '[object ImageBitmap]' ? scratchCanvas() : null;
   if (!s) {
     upload(source);
     return;
   }
+  const bitmap = source as ImageBitmap;
   const { canvas, ctx } = s;
-  canvas.width = source.width;
-  canvas.height = source.height;
-  ctx.drawImage(source as ImageBitmap, 0, 0);
+  const { width, height } = bitmap;
   try {
-    upload(canvas);
+    if (width <= TILE_SIDE && height <= TILE_SIDE) {
+      canvas.width = width;
+      canvas.height = height;
+      ctx.drawImage(bitmap, 0, 0);
+      upload(canvas);
+      return;
+    }
+    for (let y = 0; y < height; y += TILE_SIDE) {
+      for (let x = 0; x < width; x += TILE_SIDE) {
+        const w = Math.min(TILE_SIDE, width - x);
+        const h = Math.min(TILE_SIDE, height - y);
+        canvas.width = w;
+        canvas.height = h;
+        ctx.drawImage(bitmap, x, y, w, h, 0, 0, w, h);
+        if (x === 0 && y === 0) allocate(width, height);
+        uploadTile(canvas, x, y);
+      }
+    }
   } finally {
     canvas.width = canvas.height = 1;
   }

@@ -4,6 +4,7 @@ import { createGLRecorder } from '../testing/glRecorder';
 import { fakeGpuDevice } from '../testing/fakeGpuDevice';
 import { WebGLDevice } from './webgl/WebGLDevice';
 import { WebGPUDevice } from './webgpu/WebGPUDevice';
+import type { WgpuProgram } from './webgpu/wgpuProgram';
 import type { GpuProgram, GpuTexture } from './types';
 
 const VERT = '#version 300 es\nin vec2 a_position;\nvoid main() { gl_Position = vec4(a_position, 0.0, 1.0); }\n';
@@ -35,6 +36,9 @@ function glProgram(linked = 2): { program: GpuProgram; bound: (t: GpuTexture) =>
         return (_: WebGLProgram, pname: number) => (pname === target.ACTIVE_UNIFORMS ? active.length : true);
       }
       if (name === 'getActiveUniform') return (_: WebGLProgram, i: number) => active[i];
+      if (name === 'getUniformLocation') {
+        return (program: WebGLProgram, uniform: string) => uniform === 'u_tex[0]' ? null : target.getUniformLocation(program, uniform);
+      }
       return Reflect.get(target, name);
     },
   });
@@ -86,11 +90,12 @@ describe('a sampler name', () => {
     [['u_layers'], 'u_layers[2]', false],
     [['u_layers[0]'], 'u_layers', true],
     [['u_layers[0]'], 'u_layers[0]', true],
-    [['u_layers[0]'], 'u_layers[1]', false],
+    [['u_layers[0]'], 'u_layers[1]', true],
     [['u_layers[1]'], 'u_layers[1]', true],
     [['u_layers[1]'], 'u_layers', false],
     [['u_tex'], 'u_tex', true],
     [['u_tex'], 'u_tex[0]', true],
+    [['u_tex[0]'], 'u_tex', true],
     [['u_tex'], 'u_tex[1]', false],
     [[], 'u_tex', false],
     [[], 'u_layers[1]', false],
@@ -103,6 +108,8 @@ describe('a sampler name', () => {
   it('looked up as slot zero, admits an indexed write through its base name on both backends', () => {
     for (const [backend, make] of backends) {
       expect([backend, binds(make, ['u_layers[0]'], 'u_layers', 1)]).toEqual([backend, true]);
+      expect([backend, binds(make, ['u_layers[1]'], 'u_layers', 1)]).toEqual([backend, true]);
+      expect([backend, binds(make, ['u_layers[1]'], 'u_layers', 0)]).toEqual([backend, false]);
     }
   });
 
@@ -112,6 +119,8 @@ describe('a sampler name', () => {
       program.lookupUniforms(['u_layers']);
       expect(() => program.setTexture('u_layers', texture, 2)).toThrow(RangeError);
       expect(() => program.setTexture('u_layers[1]', texture, 1)).toThrow(RangeError);
+      expect(program.has('u_layers[-1]')).toBe(false);
+      expect(() => program.setTexture('u_layers[-1]', texture)).toThrow(RangeError);
     }
   });
 
@@ -133,4 +142,48 @@ describe('a sampler name', () => {
     program.setTexture('u_layers[1]', texture);
     expect(bound(texture)).toBe(true);
   });
+});
+
+it.each([
+  ['colors', true, true],
+  ['colors[0]', true, true],
+  ['colors[1]', false, true],
+] as const)('uses lookup %s consistently for numeric array writes', (lookup, first, second) => {
+  const rec = createGLRecorder({ activeUniforms: [{ name: 'colors[0]', size: 2, type: 0x8B52 }] });
+  const gl = new Proxy(rec.gl, {
+    get(target, key) {
+      if (key === 'getUniformLocation') return (program: WebGLProgram, name: string) =>
+        /^colors(?:\[[01]\])?$/.test(name) ? target.getUniformLocation(program, name) : null;
+      return Reflect.get(target, key);
+    },
+  });
+  const glProgram = new WebGLDevice(gl).createProgram({ glsl: { vert: VERT, frag: `
+    #version 300 es
+    precision highp float;
+    uniform vec4 colors[2];
+    out vec4 o;
+    void main() { o = colors[0] + colors[1]; }
+  ` } }, { ids: false });
+  const fake = fakeGpuDevice();
+  const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+  const webgpu = gpu.createProgram({ wgsl: `
+    struct Params { colors: array<vec4f, 2> }
+    @group(1) @binding(0) var<uniform> params: Params;
+    @vertex fn vs(@location(0) pos: vec2f) -> @builtin(position) vec4f { return vec4f(pos, 0, 1); }
+    @fragment fn fs() -> @location(0) vec4f { return params.colors[0] + params.colors[1]; }
+  ` }) as WgpuProgram;
+  for (const program of [glProgram, webgpu]) {
+    program.lookupUniforms([lookup]);
+    expect(program.has('colors[0]')).toBe(first);
+    expect(program.has('colors[1]')).toBe(second);
+    expect(program.has('colors[2]')).toBe(false);
+    program.set('colors[0]', 'vec4', [1, 0, 0, 0]);
+    program.set('colors[1]', 'vec4', [2, 0, 0, 0]);
+    program.set('colors[2]', 'vec4', [3, 0, 0, 0]);
+  }
+  expect(rec.calls.filter((call) => call.name === 'uniform4fv').map((call) => call.args[1]))
+    .toEqual(first ? [[1, 0, 0, 0], [2, 0, 0, 0]] : [[2, 0, 0, 0]]);
+  const mirror = new Uint8Array(webgpu.uploadBytes(0, 16));
+  webgpu.upload(mirror, 0, 0, 16);
+  expect(Array.from(new Float32Array(mirror.buffer))).toEqual([first ? 1 : 0, 0, 0, 0, 2, 0, 0, 0]);
 });

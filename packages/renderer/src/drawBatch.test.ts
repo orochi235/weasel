@@ -734,9 +734,10 @@ describe('renderer — consecutive solid-fill batching', () => {
 
     it('writes the indices into the same set as the vertices', () => {
       r.render(alternating(2));
-      // The element binding rides the VAO, so an index upload that lands in the
-      // wrong set draws the previous flush's triangles.
+      // The element binding rides the VAO, so an index upload that lands in a buffer
+      // other than the one the flush's VAO holds draws the previous flush's triangles.
       const perFlush: Array<[unknown, unknown]> = [];
+      const elementsOf = new Map<unknown, unknown>();
       const byVbo = vaoByVbo();
       let vao: unknown = null;
       let vbo: unknown = null;
@@ -744,13 +745,18 @@ describe('renderer — consecutive solid-fill batching', () => {
       for (const c of recorder.calls) {
         if (c.name === 'bindVertexArray') vao = c.args[0];
         if (c.name === 'bindBuffer' && c.args[0] === ARRAY_BUFFER) vbo = c.args[1];
+        if (c.name === 'bindBuffer' && c.args[0] === ELEMENT_ARRAY_BUFFER) elementsOf.set(vao, c.args[1]);
         if (c.name === 'bufferSubData' && c.args[0] === ARRAY_BUFFER) pendingVao = byVbo.get(vbo);
         if (c.name === 'bufferSubData' && c.args[0] === ELEMENT_ARRAY_BUFFER) {
-          perFlush.push([pendingVao, vao]);
+          perFlush.push([elementsOf.get(pendingVao), elementsOf.get(vao)]);
         }
       }
       expect(perFlush).toHaveLength(2);
-      for (const [atVerts, atIdx] of perFlush) expect(atIdx).toBe(atVerts);
+      expect(new Set(perFlush.map(([drawn]) => drawn)).size).toBe(2);
+      for (const [drawn, written] of perFlush) {
+        expect(drawn).toBeTruthy();
+        expect(written).toBe(drawn);
+      }
     });
 
     it('cycles flushes past a slot\'s capacity through buffers of their own', () => {

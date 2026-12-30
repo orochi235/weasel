@@ -141,11 +141,11 @@ export function createUniformBlock(reflection: WgslReflection, structName: strin
     has: (name) => slotOf(name) !== undefined,
     declared(name) {
       const t = slotOf(name)?.type;
-      return t && { type: uniformElements(t, reflection.structs).type, array: t.kind === 'array' };
+      return t && { type: uniformElements(t, reflection.structs).type, array: uniformArray(t, reflection.structs) !== undefined };
     },
     array(name) {
       const t = name.endsWith(']') ? undefined : slotOf(name)?.type;
-      return t?.kind === 'array' ? uniformElements(t, reflection.structs) : undefined;
+      return t && uniformArray(t, reflection.structs);
     },
     set(name, value) {
       const slot = slotOf(name);
@@ -161,6 +161,13 @@ export function createUniformBlock(reflection: WgslReflection, structName: strin
       return true;
     },
   };
+}
+
+export function uniformArray(t: WgslType, structs: WgslReflection['structs']): GpuUniformArray | undefined {
+  if (t.kind === 'array') return uniformElements(t, structs);
+  if (t.kind !== 'struct') return undefined;
+  const members = structs.get(t.name)?.members;
+  return members?.length === 1 ? uniformArray(members[0].type, structs) : undefined;
 }
 
 /** A member's type as the flat array `GpuProgram.array` reports: its innermost element and how many of them. */

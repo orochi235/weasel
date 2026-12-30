@@ -133,6 +133,8 @@ export function recordVertexState(inputs: (program: unknown) => ReadonlySet<numb
   return {
     /** What `CURRENT_PROGRAM` reads: deleting the program leaves it current. */
     currentProgram: () => program,
+    currentVertexArray: arrays.bound,
+    bufferAt,
     clearLog: pending.clear,
     lose() {
       bound.clear();

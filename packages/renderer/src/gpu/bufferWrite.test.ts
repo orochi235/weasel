@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { createGLRecorder } from '../testing/glRecorder';
 import { fakeGpuDevice } from '../testing/fakeGpuDevice';
@@ -28,7 +29,10 @@ const devices: [string, () => GpuDevice][] = [
 describe.each(devices)('a 16-bit index of 65535, which WebGL2 takes for a primitive restart, on %s', (_, open) => {
   const last = Uint16Array.from([65533, 65534, 65535, 0]);
 
-  it('is refused by every call that sends an index buffer', () => {
+  it.each([
+    ['local', last],
+    ['foreign', runInNewContext('new Uint16Array([65533, 65534, 65535, 0])') as Uint16Array],
+  ])('refuses a %s view on every call that sends an index buffer', (_, last) => {
     const gpu = open();
     expect(() => gpu.createBuffer('index', last, 'static')).toThrow(RangeError);
     const buffer = gpu.createBuffer('index', 8, 'dynamic');

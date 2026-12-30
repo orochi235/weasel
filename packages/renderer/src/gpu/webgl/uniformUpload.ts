@@ -7,7 +7,7 @@ type UniformCall = Extract<keyof WebGL2RenderingContext, `uniform${string}v`>;
 const UPLOADS: Readonly<Record<GpuUniformType, { fn: UniformCall; matrix?: true }>> = {
   float: { fn: 'uniform1fv' }, vec2: { fn: 'uniform2fv' }, vec3: { fn: 'uniform3fv' }, vec4: { fn: 'uniform4fv' },
   int: { fn: 'uniform1iv' }, ivec2: { fn: 'uniform2iv' }, ivec3: { fn: 'uniform3iv' }, ivec4: { fn: 'uniform4iv' },
-  bool: { fn: 'uniform1iv' }, bvec2: { fn: 'uniform2iv' }, bvec3: { fn: 'uniform3iv' }, bvec4: { fn: 'uniform4iv' },
+  bool: { fn: 'uniform1fv' }, bvec2: { fn: 'uniform2fv' }, bvec3: { fn: 'uniform3fv' }, bvec4: { fn: 'uniform4fv' },
   uint: { fn: 'uniform1uiv' }, uvec2: { fn: 'uniform2uiv' }, uvec3: { fn: 'uniform3uiv' }, uvec4: { fn: 'uniform4uiv' },
   mat2: { fn: 'uniformMatrix2fv', matrix: true },
   mat3: { fn: 'uniformMatrix3fv', matrix: true },

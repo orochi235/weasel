@@ -18,8 +18,13 @@ describe('fragmentOutputNames', () => {
     expect(fragmentOutputNames(NONE)).toEqual([]);
   });
 
+  it.each(['// license\n', '/* license */\n'])('reads outputs after a leading comment', (comment) => {
+    expect(fragmentOutputNames(comment + COLOR)).toEqual(['o']);
+  });
+
   it('answers null for a shader it cannot read', () => {
     expect(fragmentOutputNames('precision highp float;\nvoid main() { gl_FragColor = vec4(1.0); }\n')).toBeNull();
+    expect(fragmentOutputNames('#version 100\nvoid main() {}')).toBeNull();
     expect(fragmentOutputNames(`${HEAD}#if\n#endif\n`)).toBeNull();
   });
 });
