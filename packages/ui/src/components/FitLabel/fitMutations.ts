@@ -1,16 +1,13 @@
 import { useLayoutEffect, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
+import { createPart } from '@weasel-js/registry';
 
-const published = new WeakMap<Element, Set<string>>();
+/** The style properties the fit itself writes on an element, whose changes do not call for a refit. */
+const publishedOf = createPart((_el: Element) => new Set<string>());
 const paintOnly = new Set(['transform', 'translate', 'rotate', 'scale', 'opacity']);
 
 export function noteFitProperty(el: Element, property: string): void {
-  let properties = published.get(el);
-  if (!properties) {
-    properties = new Set();
-    published.set(el, properties);
-  }
-  properties.add(property);
+  publishedOf(el).add(property);
 }
 
 function changesFitSize(record: MutationRecord): boolean {
@@ -22,11 +19,10 @@ function changesFitSize(record: MutationRecord): boolean {
   if (!after) return false;
   const properties = new Set([...Array.from(before), ...Array.from(after)]);
   return [...properties].some((name) =>
-    name !== '--fit-natural' && !paintOnly.has(name) && !published.get(el)?.has(name)
+    name !== '--fit-natural' && !paintOnly.has(name) && !publishedOf(el).has(name)
     && (before.getPropertyValue(name) !== after.getPropertyValue(name)
       || before.getPropertyPriority(name) !== after.getPropertyPriority(name)));
 }
-
 
 export function useFitMutations(
   el: HTMLElement | null,
