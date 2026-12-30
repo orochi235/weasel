@@ -1,10 +1,13 @@
-import { boundsOfPaths, pathIntersectsRect, type Path } from '@weasel-js/geom';
+import { boundsOfPaths, invert, meanScale, multiply, pathThroughPoseFrame, transformPath, type Affine, type Path } from '@weasel-js/geom';
+import { pathIntersect } from '@weasel-js/geom/booleans';
 import { pickWalk, type AdapterPickGates, type PickCandidate, type PickQuery, type PickSource } from 'canvas/pickWalk';
 import { adapterPickSource, type PickAdapter } from 'canvas/adapterPickSource';
-import { poseDescriptorForNode, visualBoundsViaDescriptor, type PoseDescriptor } from 'core/geometry/poseDescriptor';
-import { regionBoundsOf } from 'core/geometry/regionHit';
+import { framedBounds, poseDescriptorForNode, visualBoundsViaDescriptor, type PoseDescriptor } from 'core/geometry/poseDescriptor';
+import { isPolygonPathPose } from 'core/geometry/autoPoseDescriptor';
+import { poseOutline, regionBoundsOf } from 'core/geometry/regionHit';
 import { rectFromPlane, type PlaneMap } from 'core/viewport/parallax';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
+import { shapeRegion } from './deps/hitTestArea';
 
 /**
  * A range for the select tool over a bare adapter: every node a pick can reach, and its ancestors' clips leave
@@ -15,8 +18,9 @@ export function centersBetween<TPose>(
   adapter: PickAdapter<TPose>,
   descriptor: PoseDescriptor<TPose>,
   gates: AdapterPickGates = {},
+  scale?: number,
 ): (from: string, to: string) => string[] {
-  return centersAmong(() => adapterPickSource(adapter, gates), descriptor);
+  return centersAmong(() => adapterPickSource(adapter, gates), descriptor, scale);
 }
 
 /** {@link centersBetween} over any pick source, so a range passes over what that source's walk
@@ -25,10 +29,10 @@ export function centersBetween<TPose>(
 export function centersAmong<TPose>(
   source: () => PickSource<TPose>,
   descriptor: PoseDescriptor<TPose>,
+  scale?: number,
 ): (from: string, to: string) => string[] {
   return (from, to) => {
-    const boxes = new Map<string, Bounds>();
-    const ids = pickWalk<TPose>(source(), boxQuery(boxes, descriptor, null));
+    const { boxes, ids } = visibleBoxes(source(), descriptor, scale);
     const a = boxes.get(from);
     const b = boxes.get(to);
     if (!a || !b) return [];
@@ -42,28 +46,65 @@ export function centersAmong<TPose>(
   };
 }
 
-/** A query every node that draws and that its clips leave showing passes, recording each one's box into `boxes`, carried out of `plane`
- *  when it has one. */
-function boxQuery<TPose>(boxes: Map<string, Bounds>, descriptor: PoseDescriptor<TPose>, plane: PlaneMap | null): PickQuery<TPose> {
+function visibleBoxes<TPose>(source: PickSource<TPose>, descriptor: PoseDescriptor<TPose>, scale: number | undefined) {
+  const order = source.order();
+  const src = { ...source, order: () => order, overOf: undefined };
+  const boxes = new Map<string, Bounds>();
+  let ids = pickWalk(src, boxQuery(boxes, descriptor, { scale }));
+  const authored = new Set(ids);
+  for (const id of boxes.keys()) if (!authored.has(id)) boxes.delete(id);
+  if (src.copies?.() ?? order.some((node) => node.copiesFromPose !== undefined)) {
+    ids = pickWalk(src, boxQuery(boxes, descriptor, { scale, authored }));
+    const visible = new Set(ids);
+    for (const id of boxes.keys()) if (!visible.has(id)) boxes.delete(id);
+  }
+  return { boxes, ids };
+}
+
+interface QueryFrame {
+  scale?: number;
+  plane?: PlaneMap;
+  authored?: ReadonlySet<string>;
+  fromCopy?: Affine;
+}
+
+/** Collect candidate boxes during the walk. Only its returned ids can use those boxes. */
+function boxQuery<TPose>(boxes: Map<string, Bounds>, descriptor: PoseDescriptor<TPose>, frame: QueryFrame): PickQuery<TPose> {
+  const { scale, plane, authored, fromCopy } = frame;
   const boxOf = (node: PickCandidate<TPose>, pose: TPose, derived?: Path | null): Bounds | null => {
-    if (derived) return boundsOfPaths([derived]);
+    if (derived) return boundsOfPaths([pathThroughPoseFrame(derived, pose)]);
     const own = poseDescriptorForNode(descriptor, node);
-    // A path that draws nothing has no box, where `visualBoundsViaDescriptor` answers a point at the origin.
     return regionBoundsOf(node, pose, own as PoseDescriptor<unknown>) === null ? null : visualBoundsViaDescriptor(pose, own);
   };
   return {
+    scale,
     intersectClips: true,
     hits: (node, pose, derived) => {
+      if (authored?.has(node.id)) return fromCopy === undefined;
       const box = boxOf(node, pose, derived);
       if (box === null) return false;
-      boxes.set(node.id, plane === null ? box : rectFromPlane(plane, box));
+      const placed = fromCopy === undefined ? box : boundsOfPaths([transformPath({ kind: 'rect', ...box }, fromCopy)]);
+      if (placed === null) return false;
+      boxes.set(node.id, plane === undefined ? placed : rectFromPlane(plane, placed));
       return true;
     },
-    // A node its clips hide whole is one no press can reach, so no range takes it either.
-    clipAdmits: (clip, node, pose, derived) => {
+    clipAdmits: (clip, node, pose, derived, shapes, inherited) => {
       const box = boxOf(node, pose, derived);
-      return box !== null && pathIntersectsRect(clip, box);
+      if (box === null) return false;
+      const desc = poseDescriptorForNode(descriptor, node);
+      const ink = shapeRegion(node, pose, derived, inherited, shapes, scale, () =>
+        poseOutline(isPolygonPathPose(pose) ? pose : framedBounds(pose, desc), box));
+      const meets = (path: Path) => boundsOfPaths([pathIntersect(clip, path)]) !== null;
+      return (ink.filled() && meets(ink.outline())) || ink.stroke().some(meets);
     },
-    inPlane: (map) => boxQuery(boxes, descriptor, map),
+    inPlane: (map) => boxQuery(boxes, descriptor, { ...frame, plane: map, scale: scale === undefined ? undefined : scale / meanScale(map.scale) }),
+    ...(authored === undefined ? {} : {
+      inCopy: (map: Affine) => {
+        const out = invert(map);
+        if (out === null) return undefined;
+        const copyScale = (scale ?? 1) / Math.sqrt(Math.abs(map[0] * map[3] - map[1] * map[2]));
+        return boxQuery(boxes, descriptor, { ...frame, scale: copyScale, fromCopy: fromCopy ? multiply(fromCopy, out) : out });
+      },
+    }),
   };
 }

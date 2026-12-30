@@ -1,3 +1,4 @@
+import { meanScale } from '@weasel-js/geom';
 import type { WorldPoint } from '@weasel-js/routing';
 import { pickWalk, adapterPickSource, createLayerPlaneLookup, centersBetween } from '@weasel-js/core';
 import { AUTO_POSE_DESCRIPTOR } from '@weasel-js/core/engine';
@@ -47,7 +48,7 @@ function adapterBetween<TNode extends { id: string }, TPose>(
       ...(options.layerIsPainted ? { layerIsPainted: options.layerIsPainted } : {}),
       ...(options.layerRanks ? { layerRanks: options.layerRanks } : {}),
       ...(planeOf ? { planeOf } : {}),
-    })(from, to);
+    }, camera ? meanScale(camera.scale) : undefined)(from, to);
   };
 }
 
