@@ -1,4 +1,4 @@
-import { clampToBounds, endlessAllows, spinKey, type Endless } from '@weasel-js/quantity';
+import { clampToBounds, MINUS_SIGN, endlessAllows, spinKey, type Endless } from '@weasel-js/quantity';
 
 export type Bounds = Parameters<typeof clampToBounds>[1];
 
@@ -38,7 +38,7 @@ export function idleValue(typed: string | null, read: (text: string) => number, 
   return Number.isNaN(n) || settled(n, bounds) !== n ? null : n;
 }
 
-const OFFSET = /^\s*([+-])=\s*(.*)$/;
+const OFFSET = new RegExp(`^\\s*([+${MINUS_SIGN}-])=\\s*(.*)$`);
 
 /** What `typed` offsets by when it reads as `+=` or `-=` and a number: NaN
  *  when the number does not read, and null for text that is no offset. */
@@ -46,5 +46,5 @@ export function offsetIn(typed: string, read: (text: string) => number): number 
   const m = OFFSET.exec(typed);
   if (!m) return null;
   const n = read(m[2]);
-  return m[1] === '-' ? -n : n;
+  return m[1] === '+' ? n : -n;
 }

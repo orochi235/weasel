@@ -29,6 +29,10 @@ describe('UnitField offsets', () => {
     expect(onOffset).toHaveBeenCalledWith(3);
   });
 
+  it('subtracts an offset written with the display minus sign', () => {
+    expect(type('−=2').onChange).toHaveBeenCalledWith(3);
+  });
+
   it('adds an offset to the value without onOffset', () => {
     expect(type('+=3').onChange).toHaveBeenCalledWith(8);
   });
