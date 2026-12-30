@@ -10,7 +10,7 @@ const LOOK = { style: { fontFamily: 'sans-serif', fontSize: 10 }, fill: '#111111
 const STUBS = new PathBuilder().moveTo(100, 50).lineTo(124, 50).moveTo(400, 26).lineTo(400, 50).build();
 
 const edgeDep = (path: Path | null): DerivedDep<RectPose> => ({
-  node: { id: asNodeId('e'), kind: 'mark', layer: 'main', parent: null, pose: { x: 0, y: 0, width: 0, height: 0 }, data: {} } as never,
+  node: { id: asNodeId('e'), kind: 'mark', layer: 'main', parent: null, pose: { x: 0, y: 0, width: 0, height: 0 }, data: { diagram: { from: {}, to: {}, offPage: { ref: 'A', from: 'p1', to: 'p2' } } } } as never,
   pose: { x: 0, y: 0, width: 0, height: 0 },
   path,
 });

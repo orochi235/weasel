@@ -89,7 +89,7 @@ export function bodyAt<TPose>(
   return hit;
 }
 
-/** A refused end's marks: its shape's box outlined refused, turned as the shape is, and the reason at the pointer. */
+/** A refused end's marks: its painted box outlined refused, and the reason at the pointer. */
 function refusalMarks(shape: { box: Rect; map: Affine | null } | null, at: Vec2, reason: string): OngoingOverlay[] {
   const out: OngoingOverlay[] = [];
   if (shape !== null) {
@@ -270,7 +270,7 @@ function createResolver<TPose>(opts: TargetOptions<TPose>) {
       : route({ from: free, to: anchored, waypoints, toBox: fixedBox });
   }
 
-  /** The box of `nodeId`'s participant on the plane, unrotated, and the turn about its center it is drawn at; or `null`. */
+  /** The box of `nodeId`'s participant and its paint frame, or `null`. */
   function shapeOf(nodeId: string): { box: Rect; map: Affine | null } | null {
     const participant = participantOf(nodeId);
     return participant === undefined ? null

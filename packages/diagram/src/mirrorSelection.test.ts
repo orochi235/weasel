@@ -94,7 +94,7 @@ describe('useMirroredSelection', () => {
   });
 });
 
-it('retries a requested set as its members arrive without reporting a user pick', async () => {
+it.each([false, true])('retries a partial selection unless the user picks a node (%s)', async (userPicks) => {
   let current: readonly string[] = [];
   const reachable = new Set<string>();
   const listeners = new Set<() => void>();
@@ -106,12 +106,18 @@ it('retries a requested set as its members arrive without reporting a user pick'
   const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
   const onSelect = vi.fn();
   renderHook(() => useMirroredSelection(selection, ['a', 'b'], onSelect, subscribe));
-  for (const id of ['a', 'b']) {
-    reachable.add(id);
-    notify();
+  reachable.add('a');
+  notify();
+  await Promise.resolve();
+  expect(current).toEqual(['a']);
+  if (userPicks) {
+    reachable.add('c');
+    selection.set(['c']);
     await Promise.resolve();
-    expect(current).toContain(id);
   }
-  expect(current).toEqual(['a', 'b']);
-  expect(onSelect).not.toHaveBeenCalled();
+  reachable.add('b');
+  notify();
+  await Promise.resolve();
+  expect(current).toEqual(userPicks ? ['c'] : ['a', 'b']);
+  expect(onSelect.mock.calls).toEqual(userPicks ? [['c', ['c']]] : []);
 });

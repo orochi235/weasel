@@ -2,9 +2,8 @@
  * Where a node's ports are, on the diagram's plane (`LayoutFrame`): world
  * coordinates, unless the host says otherwise.
  *
- * A port is placed in the node's **unrotated** box, then carried through
- * the pose's rotation — the same pivot every other kit reader uses, the box's
- * center. The box comes from the frame rather than from `pose.width`
+ * A port is placed in the node's unturned box and carried through its paint
+ * frame. The box comes from the frame rather than from `pose.width`
  * and friends, so a node whose pose is a path, an ellipse or anything else a
  * consumer wired is connectable on the same terms as a rect.
  */

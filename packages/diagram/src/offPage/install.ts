@@ -67,8 +67,7 @@ function reached(scene: AnyScene, s: SceneEditSummary): Set<string> {
 /**
  * The ops that split, join, and tag the connectors `edges` names (every one,
  * for `'all'`), so each is split exactly when both its ends are present and
- * sit on different pages, and that delete every tag whose connector is gone
- * or no longer a diagram edge. Empty when nothing changes. The edit pass runs this; a host can run
+ * sit on different pages, and that delete stray tags. Empty when nothing changes. The edit pass runs this; a host can run
  * it once over a document saved before it had off-page markers.
  */
 export function offPageOps<TPose>(

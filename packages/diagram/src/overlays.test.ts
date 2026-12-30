@@ -31,14 +31,15 @@ describe('worldRectOf', () => {
 });
 
 it.each([
-  [false, Math.PI / 2, 40, 0],
-  [true, 0, 110, 200],
-  [true, Math.PI / 2, 140, 200],
-])('anchors a preview on its painted path (nested %s, turn %s)', (nested, rotation, x, y) => {
+  [false, 0, Math.PI / 2, 40, 0],
+  [true, 0, 0, 110, 200],
+  [true, 0, Math.PI / 2, 140, 200],
+  [true, Math.PI / 2, 0, 180, 210],
+])('anchors a preview on its painted path (nested %s, parent turn %s, edge turn %s)', (nested, parentTurn, rotation, x, y) => {
   const scene = createScene<DiagramSceneData, 'main', RectPose>({
     systemLayers: [{ id: 'main' }], composition: RIGID_POSE_COMPOSITION,
   });
-  const parent = nested ? scene.add({ kind: 'group', layer: 'main', pose: { x: 100, y: 200, width: 80, height: 80 } }) : null;
+  const parent = nested ? scene.add({ kind: 'group', layer: 'main', data: {}, pose: { x: 100, y: 200, width: 80, height: 80, rotation: parentTurn } }) : null;
   const edge = scene.add({
     id: asNodeId('edge'), kind: 'mark', layer: 'main', parent,
     pose: { x: 0, y: 0, width: 50, height: 30, rotation },
