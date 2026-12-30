@@ -271,11 +271,6 @@ a.badge:hover,
 .badge:has(> .content > .target:is(a, [role='button']):hover) {
   --badge-edge: color-mix(in oklab, var(--_s-accent, var(--badge-emphasis-edge)) 88%, white);
 }
-@media (prefers-reduced-motion: reduce) {
-  button.badge:hover,
-  a.badge:hover,
-  .badge:has(> .content > .target:is(a, [role='button']):hover) { --badge-edge: var(--_s-accent, var(--badge-emphasis-edge)); }
-}
 
 .badge { --_remove-size: 14px; --_remove-glyph: 10px; }
 .remove {
