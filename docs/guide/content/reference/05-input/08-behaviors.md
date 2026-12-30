@@ -100,7 +100,7 @@ Each action hands its behaviors a context of its own: what its gesture has, over
 | Context | Action | Adds |
 |---|---|---|
 | `GestureContext<TPose, TNode extends { id: string } = { id: string }>` | move, clone, rotate | A pose per dragged id (below). |
-| `ResizeGestureContext<TPose extends Bounds = Bounds>` | resize | The one box the resize shapes ("Resize"). |
+| `ResizeGestureContext` | resize | The one box the resize shapes ("Resize"). |
 | `InsertGestureContext<TPose>` | insert | The drag's two points, and an adapter only when there is a scene ("Insert"). |
 | `LassoSelectGestureContext` | lassoSelect | The start and live pose, and an adapter over the `lassoSelect` dep ("Lasso"). |
 
@@ -139,13 +139,13 @@ A factory building several behaviors that each keep state should give each its o
 |---|---|---|---|---|---|---|
 | `MoveBehavior<TPose>` | `move` | `GestureContext<TPose>` | `GroupTransform` | `BehaviorResult<TPose>` | `MoveEnd` | The binding's `opts.behaviors`; `MoveOptions.behaviors` (`<SceneCanvas selectTool.move>`, `selectionMoveBindings`); a `FeaturePreset`'s `moveBehaviors`, after the select tool's own. |
 | `CloneBehavior<TPose>` | `clone` | `GestureContext<TPose>` | `GroupTransform` | `CloneBehaviorResult<TPose>` | `CloneEnd<TPose>` | The binding's `opts.behaviors`. The select tool's Alt-drag bindings take each move behavior's `clone` member. |
-| `BoundsConstraint<TPose extends Bounds>` | `resize` | `ResizeGestureContext<TPose>` | `ResizeProposed<TPose>` | `ResizeMoveResult<TPose>` | `BehaviorEnd` | The `resizePolicy` dep's `constraints`: `ResizeOptions.behaviors` (`<SceneCanvas selectTool.resize>`, through `resizePolicyOptions`), a `FeaturePreset`'s `resizeBehaviors` after it, or `useResizePolicyDepSource({ constraints })`. Not the binding. |
+| `BoundsConstraint` | `resize` | `ResizeGestureContext` | `ResizeProposed` | `ResizeMoveResult` | `BehaviorEnd` | The `resizePolicy` dep's `constraints`: `ResizeOptions.behaviors` (`<SceneCanvas selectTool.resize>`, through `resizePolicyOptions`), a `FeaturePreset`'s `resizeBehaviors` after it, or `useResizePolicyDepSource({ constraints })`. Not the binding. |
 | `RotateBehavior<TPose>` | `rotate` | `GestureContext<TPose>` | `RotateProposed<TPose>` | `RotateMoveResult<TPose>` | `BehaviorEnd` | The binding's `opts.behaviors`; `RotateOptions.behaviors` (`<SceneCanvas selectTool.rotate>`, `selectionRotateBindings`). |
 | `InsertBehavior<TPose>` | `insert` | `InsertGestureContext<TPose>` | `InsertProposed<TPose>` | `InsertMoveResult` | `BehaviorEnd` | The binding's `opts.behaviors`; a drag-to-insert tool's `InsertToolOptions.behaviors` (`<SceneCanvas toolOptions.insert>`, `insertBindingBehaviors`). |
 | `LassoSelectBehavior` | `lassoSelect` | `LassoSelectGestureContext` | `LassoSelectProposed` | nothing | `BehaviorEnd` | The binding's `opts.behaviors`; `UseLassoSelectOptions.behaviors` (`useLassoTool`). |
 
 `ResizeOptions.behaviors`, the `resizePolicy` dep's `constraints` and `useResizePolicyDepSource`'s are
-`BoundsConstraint<Bounds>` whatever the pose: a resize hands each constraint the box it shapes, never a node's stored
+`BoundsConstraint` whatever the pose: a resize hands each constraint the box it shapes, never a node's stored
 pose, which a group or a shared box does not have. `RotateOptions.behaviors` is typed `never` for a `TPose` without a
 numeric `rotation` (`RotatedPose`).
 
@@ -201,9 +201,9 @@ these to drop the copies into a container. The clone's commit is labeled `'Clone
 
 ### Resize
 
-`ResizeProposed<TPose>` is `{ pose, anchor: ResizeAnchor, aspect? }`; `aspect` is true while `snap.constrain`
+`ResizeProposed` is `{ pose, anchor: ResizeAnchor, aspect? }`; `aspect` is true while `snap.constrain`
 (Shift) holds the box to its starting aspect, so a constraint that reshapes the box keeps the aspect too.
-`ResizeMoveResult<TPose>` is `{ pose? }`, which replaces the box's `x`, `y`, `width`, and `height`.
+`ResizeMoveResult` is `{ pose? }`, which replaces the box's `x`, `y`, `width`, and `height` and keeps its frame.
 
 - Constraints see the box as drawn (stroke included), in the frame it is drawn in, with its `rotation` and
   `transform`; the stroke's width comes back off what they leave.

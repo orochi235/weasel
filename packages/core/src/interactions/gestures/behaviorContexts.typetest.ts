@@ -21,7 +21,7 @@ export const insertReads: InsertBehavior<unknown> = {
 };
 
 // A resize shapes one box, which a constraint reads by name, not by an id.
-export const resizeReads: BoundsConstraint<Bounds> = {
+export const resizeReads: BoundsConstraint = {
   onMove(ctx, { pose }) {
     const start: Bounds = ctx.startBox;
     // @ts-expect-error the ids are the selection's own list, which a constraint only reads
@@ -73,4 +73,15 @@ export const lassoHistory: LassoSelectBehavior = {
 export const cloneHistory: CloneBehavior<unknown> = {
   // @ts-expect-error clone commits are always tracked
   defaultTransient: true,
+};
+
+export const narrowResize: BoundsConstraint = {
+  // @ts-expect-error the proposed box carries no consumer pose fields
+  onMove: (_ctx, proposed: { pose: Bounds & { limits: { minWidth: number } } }) => ({
+    pose: { ...proposed.pose, width: proposed.pose.limits.minWidth },
+  }),
+};
+
+export const resizedBox: BoundsConstraint = {
+  onMove: (_ctx, { pose }) => ({ pose: { ...pose, width: 42 } }),
 };

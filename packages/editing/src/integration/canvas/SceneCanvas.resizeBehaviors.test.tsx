@@ -22,9 +22,9 @@ const A = asNodeId('a');
 
 interface Given {
   presets?: readonly FeaturePreset[];
-  own?: readonly BoundsConstraint<Bounds>[];
+  own?: readonly BoundsConstraint[];
   /** Constraints an ambient entry publishes in a `resizePolicy` dep of its own. */
-  published?: readonly BoundsConstraint<Bounds>[];
+  published?: readonly BoundsConstraint[];
 }
 
 /** A canvas over one selected 50 by 50 box, and the box's size after its corner is dragged to 10, 10. */
@@ -74,7 +74,7 @@ describe("a preset's resizeBehaviors", () => {
 
   it("run after the canvas's own, in preset order", () => {
     const ran: string[] = [];
-    const saying = (name: string): BoundsConstraint<Bounds> => ({ onStart: () => { ran.push(name); } });
+    const saying = (name: string): BoundsConstraint => ({ onStart: () => { ran.push(name); } });
     const { resize } = mount({
       own: [saying('canvas')],
       presets: [{ id: 'a', resizeBehaviors: [saying('a')] }, { id: 'b', resizeBehaviors: [saying('b')] }],

@@ -19,7 +19,6 @@ import { toolIdsOf, type Action, type ToolEntry } from '@weasel-js/routing';
 import { never } from 'domains/chrome-caps/conditions';
 import type { ChromeId, VisibilityRules } from 'domains/chrome-caps/types';
 import type { BoundsConstraint, MoveBehavior } from 'interactions/gestures/types';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { MoveOptions } from 'interactions/actions/moveOptions';
 import type { RotateOptions } from 'interactions/actions/rotateOptions';
 import type { Contribution, Tool } from 'tools/overlayBinding';
@@ -111,7 +110,7 @@ export interface FeaturePreset {
    *  the presets before it: a smallest size, a fixed ratio. Each sees the box the drag shapes, whatever the pose.
    *  They travel in the `resizePolicy` dep editing's `resize` preset publishes, so a source covering that dep drops
    *  them. */
-  readonly resizeBehaviors?: readonly BoundsConstraint<Bounds>[];
+  readonly resizeBehaviors?: readonly BoundsConstraint[];
   /** Snap sources every snap session on the canvas asks, after
    *  `<SceneCanvas snap.sources>` and the presets before it. */
   readonly snapSources?: readonly SnapSource[];
@@ -347,7 +346,7 @@ export function presetAmbient(enabled: EnabledPresets, options: FeatureBindingOp
 }
 
 /** The given presets' resize constraints, in preset order. */
-export function presetResizeBehaviors(enabled: Pick<EnabledPresets, 'presets'>): BoundsConstraint<Bounds>[] {
+export function presetResizeBehaviors(enabled: Pick<EnabledPresets, 'presets'>): BoundsConstraint[] {
   return enabled.presets.flatMap((p) => p.resizeBehaviors ?? []);
 }
 

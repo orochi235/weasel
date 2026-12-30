@@ -102,7 +102,7 @@ export interface ViewApi {
 export interface ResizePolicy extends RunLifecycleOptions {
   /** Bounds-frame constraints: each reads and rewrites the box the drag shapes, `{x,y,width,height}`, whatever
    *  the pose, and is handed that box, never a node's stored pose. */
-  constraints: readonly BoundsConstraint<Bounds>[];
+  constraints: readonly BoundsConstraint[];
   /** Group-expansion at gesture start. Identity (`ids => ids`) when group
    *  resize isn't wanted. */
   expandIds: (ids: string[]) => string[];

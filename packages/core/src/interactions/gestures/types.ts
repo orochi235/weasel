@@ -1,3 +1,4 @@
+import type { Rect } from '@weasel-js/geom';
 import type { Op } from 'core/ops/types';
 import type { SnapTarget } from 'core/adapters/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
@@ -171,8 +172,8 @@ import type { ResizeAnchor } from '@weasel-js/routing';
 export type { ResizeAnchor };
 
 /** Per-frame proposed resize: pose plus the anchor pinning the opposite corner. */
-export interface ResizeProposed<TPose extends Bounds> {
-  pose: TPose;
+export interface ResizeProposed {
+  pose: Bounds;
   anchor: ResizeAnchor;
   /** Whether the drag holds the box to its starting aspect (`snap.constrain`, Shift), so a
    *  constraint that reshapes the box keeps the aspect too. */
@@ -180,21 +181,22 @@ export interface ResizeProposed<TPose extends Bounds> {
 }
 
 /** Per-frame result a `BoundsConstraint.onMove` can return to override the proposed pose. */
-export interface ResizeMoveResult<TPose extends Bounds> {
-  pose?: TPose;
+export interface ResizeMoveResult {
+  /** Replaces the four bounds fields and keeps the box frame. */
+  pose?: Rect;
 }
 
 /** A bounds-frame constraint plugged into `resizeAction`.
  *  Reads/writes `{x,y,width,height}` and can override the proposed pose
  *  on each frame (e.g. lock-aspect, clamp-min-size, snap-to-grid). Its
  *  context holds the one box the resize shapes (`startBox`, `currentBox`). */
-export type BoundsConstraint<TPose extends Bounds> = ActionBehavior<
-  TPose,
-  ResizeProposed<TPose>,
-  ResizeMoveResult<TPose>,
-  BehaviorEnd,
-  ResizeGestureContext<TPose>
-> & TransientBehavior;
+export interface BoundsConstraint extends TransientBehavior {
+  onStart?: (ctx: ResizeGestureContext) => void;
+  onMove?: (ctx: ResizeGestureContext, proposed: ResizeProposed) => ResizeMoveResult | void;
+  onEnd?: (ctx: ResizeGestureContext, end: BehaviorEnd) => Op[] | null | void;
+  onCancel?: (ctx: ResizeGestureContext) => void;
+  onSettled?: (ctx: ResizeGestureContext, committed: boolean) => void;
+}
 
 /** Live overlay state for rendering the in-flight resize ghost. */
 export interface ResizeOverlay<TPose> {
