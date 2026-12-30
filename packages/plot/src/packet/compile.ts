@@ -111,7 +111,7 @@ function fieldMarks(field: PacketField, i: number, layout: PacketLayout, theme: 
     const x1 = bits.start(String(hi % bitsPerRow)) + bits.bandwidth;
     const y = layout.boxTop(row);
     const box = spanMark({ key: `field:${i}:${row}`, x0, x1, y, height: boxHeight, color: seriesColor(theme, i), opacity: 0.3, datum: { field: i } });
-    box.data.stroke = { paint: { color: theme.axis }, width: 1 };
+    box.data.stroke = { paint: { color: theme.axis }, width: rowScale };
     marks.push(box);
     if (widest === null || x1 - x0 > widest.x1 - widest.x0) widest = { x0, x1, y };
     const numberAt = { y: y - INSET * rowScale, baseline: 'bottom' } as const;
