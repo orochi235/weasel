@@ -52,7 +52,6 @@ describe('rack', () => {
   });
 
   it('draws a collapsed skip in the warning color where a wire it replaces was flagged', () => {
-    const withQ = (q: Partial<EffectStage>) => ({ ...SKIP, stages: SKIP.stages.map((s) => (s.id === 'q' ? { ...s, ...q } : s)) });
     const strokes = (p: EffectPipeline) => {
       expect(skipDecisions(p, mainChain(p)).map((s) => s.decision.id)).toEqual(['q']);
       const { data, scene } = rack(p);
@@ -63,8 +62,19 @@ describe('rack', () => {
     expect(strokes(flagWire(2)).map((c) => c === PROBLEM_COLOR)).toEqual([false, true]);
     expect(strokes(flagWire(1)).map((c) => c === PROBLEM_COLOR)).toEqual([true, false]);
     expect(strokes(flagWire(0)).map((c) => c === PROBLEM_COLOR)).toEqual([true, true]);
+  });
+
+  it('keeps the decision with a flagged input wire', () => {
+    const withQ = (q: Partial<EffectStage>) => ({ ...SKIP, stages: SKIP.stages.map((s) => (s.id === 'q' ? { ...s, ...q } : s)) });
     const intoFlagged = withQ({ inputs: [{ id: 'in', type: 'mask' }] });
-    expect(strokes(intoFlagged).map((c) => c === PROBLEM_COLOR)).toEqual([true, true]);
+    const { data, scene } = rack(intoFlagged);
+    expect(data.nodes.map((n) => n.id)).toContain('q');
+    expect(scene.edgeStyle!(data.edges.find((e) => e.to === 'q')!)!.stroke).toBe(PROBLEM_COLOR);
+  });
+
+  it('keeps the decision with an authored label on its incoming wire', () => {
+    const { data } = rack({ ...SKIP, wires: SKIP.wires.map((wire) => wire.to.stage === 'q' ? { ...wire, label: 'original image' } : wire) });
+    expect(data.edges.find((e) => e.to === 'q')?.label).toBe('original image');
   });
 
   it('keeps the decision as its symbol when told not to collapse', () => {

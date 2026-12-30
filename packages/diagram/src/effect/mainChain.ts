@@ -105,9 +105,8 @@ export interface Skip {
 /** The decisions on `line` that only choose between going on and skipping ahead,
  *  and sit between ordinary stages: one next to another decision stays a symbol.
  *  A decision only passes its input on when its two exits leave from different
- *  outputs, are data wires, carry the type that came in, and the skip lands on
- *  an input of that type; any other keeps its symbol, since an arc standing for
- *  it would show a choice, a type, or a port it does not have. */
+ *  outputs and carry one unchanged data type at every end. An authored label
+ *  on the incoming wire also keeps the symbol so that label stays visible. */
 export function skipDecisions(pipeline: EffectPipeline, line: readonly string[]): Skip[] {
   const wires = drawableWires(pipeline);
   const stages = new Map(uniqueStages(pipeline).map((s) => [s.id, s]));
@@ -120,13 +119,14 @@ export function skipDecisions(pipeline: EffectPipeline, line: readonly string[])
     const leaving = wires.filter((d) => d.wire.from.stage === id);
     if (entering.length !== 1 || leaving.length !== 2 || entering[0]!.wire.from.stage !== line[i - 1]) return;
     const into = entering[0]!;
+    if (into.wire.label !== undefined || decision.inputs?.[0]?.type !== into.type) return;
     const through = leaving.find((d) => d.wire.to.stage === line[i + 1]);
     const skip = leaving.find((d) => d !== through && line.indexOf(d.wire.to.stage) > i + 1);
     const ordinary = (s: EffectStage | undefined) => s !== undefined && kindOf(s) !== 'decision';
     if (!ordinary(stages.get(line[i - 1]!)) || !ordinary(through?.toStage) || !ordinary(skip?.toStage)) return;
     if (through === undefined || skip === undefined || through.wire.from.port === skip.wire.from.port) return;
     const passes = (d: DrawableWire) => d.type === into.type && !isControl(pipeline, d.type);
-    if (!passes(through) || !passes(skip) || portOn(skip.toStage, skip.wire.to.port)?.type !== into.type) return;
+    if (![through, skip].every((d) => passes(d) && portOn(d.toStage, d.wire.to.port)?.type === into.type)) return;
     out.push({ decision, into, through, skip });
   });
   return out;

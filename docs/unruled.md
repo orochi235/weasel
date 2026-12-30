@@ -11869,3 +11869,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   Otherwise it measures the topmost visible copy (core.canvas.part1_2 D24).
 - 2026-12-30 (scour fix 2552): fit and selection export include the default label's painted bounds. Selection chrome,
   resize, rotation, and alignment use the node's geometric and stroke bounds (core.canvas.part1_2 D23).
+
+## Audit scour fix 2560 (2026-12-30): effect diagrams
+
+- 2026-12-30 (the ruling's direction): a rack decision keeps its symbol when any of its three connections changes
+  type or its incoming wire has an authored label. Copying the label onto a replacement edge would change what it names.
