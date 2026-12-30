@@ -356,7 +356,11 @@ describe('damage under copies computed from a child list', () => {
 it('keeps the original copy transform for old damage', () => {
   const matrix: [number, number, number, number, number, number] = [1, 0, 0, 1, 1000, 0];
   const setup = movableSource(1000);
-  setup.source.imagesOf = (id) => id === 'g' ? [affineImage(matrix)] : null;
+  setup.source.imagesOf = (id) => {
+    if (id !== 'g') return null;
+    matrix[4] = 1000;
+    return [affineImage(matrix)];
+  };
   const { tree, seen } = damaged(setup);
   matrix[4] = 2000;
   setup.moveChild(50);
