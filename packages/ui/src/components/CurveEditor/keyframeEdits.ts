@@ -17,8 +17,8 @@ export interface KeyframeDragTarget {
 
 /** A gesture in flight. The committed keys hold still underneath it. */
 export type KeyframeDrag =
-  | ({ kind: 'key'; index: number; t: number; value: number } & KeyframeDragTarget)
-  | ({ kind: 'handle'; segment: number; bezier: readonly [number, number, number, number] } & KeyframeDragTarget);
+  | ({ kind: 'key'; index: number; t: number; value: number; travelX?: boolean; travelY?: boolean } & KeyframeDragTarget)
+  | ({ kind: 'handle'; segment: number; moved?: boolean; bezier: readonly [number, number, number, number] } & KeyframeDragTarget);
 
 /**
  * The state a keyframe layer owns, held by the consumer and round-tripped
@@ -75,12 +75,17 @@ export function resolvedDrag(state: KeyframeLayerState): KeyframeLayerState {
   if (at === null || (d.kind === 'handle' && at < 1)) return lostDrag(state);
   const count = state.keys.length;
   if (d.kind === 'key') {
-    if (at === d.index && state.selectedKey === at && d.count === count) return state;
-    return { ...state, selectedKey: at, drag: { ...d, index: at, count } };
+    const key = state.keys[at];
+    const t = d.travelX === false ? key.t : d.t;
+    const value = d.travelY === false ? key.value : d.value;
+    if (at === d.index && state.selectedKey === at && d.count === count && t === d.t && value === d.value) return state;
+    return { ...state, selectedKey: at, drag: { ...d, index: at, count, t, value } };
   }
-  if (bezierOf(state.keys[at]) === null) return { ...state, selectedSegment: at, drag: null };
-  if (at === d.segment && state.selectedSegment === at && d.count === count) return state;
-  return { ...state, selectedSegment: at, drag: { ...d, segment: at, count } };
+  const current = bezierOf(state.keys[at]);
+  if (current === null) return { ...state, selectedSegment: at, drag: null };
+  const bezier = d.moved === false ? current : d.bezier;
+  if (at === d.segment && state.selectedSegment === at && d.count === count && bezier === d.bezier) return state;
+  return { ...state, selectedSegment: at, drag: { ...d, segment: at, count, bezier } };
 }
 
 /** Where the key at `index` sits after the key at `from` moved to `to`. */

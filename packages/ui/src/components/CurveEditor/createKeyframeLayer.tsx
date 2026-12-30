@@ -137,6 +137,7 @@ function FocusFollow(): null {
 function handleGesture(pressed: KeyframeLayerState, segment: number, handle: 0 | 1, press: ModelPoint): LayerGesture<KeyframeLayerState> {
   const track = trackGestureTarget(pressed.keys, segment, (key, index) => index >= 1 && bezierOf(key) !== null);
   const from = (pressed.drag as Extract<KeyframeDrag, { kind: 'handle' }>).bezier;
+  let moved = false;
   const end = (state: KeyframeLayerState): KeyframeLayerState => {
     const settled = lostDrag(state);
     const selected = state.selectedSegment;
@@ -146,6 +147,9 @@ function handleGesture(pressed: KeyframeLayerState, segment: number, handle: 0 |
     onMove(state, model, _, ctx) {
       const i = track.find(state.keys);
       if (i === null) return end(state);
+      const range = ctx.modelRange;
+      moved ||= (range.xMin !== range.xMax && model.x !== press.x) || (range.yMin !== range.yMax && model.y !== press.y);
+      if (!moved) return state;
       // An owner's refresh may have replaced the drag the last move placed; the gesture carries on and places it again.
       return withHandleAt(state, i, handle, from, { x: model.x - press.x, y: model.y - press.y }, ctx.modelRange, { pressed: state.keys[i], count: state.keys.length });
     },
@@ -173,6 +177,8 @@ function keyGesture(
   const track = trackGestureTarget(pressed.keys, index);
   const pressedKey = pressed.keys[index];
   const start = keyPoint(pressedKey);
+  let travelX = false;
+  let travelY = false;
   return {
     onMove(state, pointer, _, ctx) {
       const i = track.find(state.keys);
@@ -180,6 +186,8 @@ function keyGesture(
       const model = draggedTo(start, press, pointer);
       const { xMin, xMax, yMin, yMax } = ctx.modelRange;
       const { xClamp, yClamp, snapX, snapRadiusPx: radius } = live();
+      travelX ||= xMax !== xMin && pointer.x !== press.x;
+      travelY ||= yMax !== yMin && pointer.y !== press.y;
       // An axis the pointer has not traveled on since the press keeps the key's starting place, unsnapped and
       // unclamped, so a vertical drag never retimes a key and a drop at the press leaves it untouched.
       let t = start.x;
@@ -195,7 +203,7 @@ function keyGesture(
       const held = state.drag?.kind === 'key' ? state.drag : { t: start.x, value: start.y };
       if (xMax === xMin) t = held.t;
       if (yMax === yMin) value = held.value;
-      return { ...state, selectedKey: i, drag: { kind: 'key', index: i, t, value, pressed: state.keys[i], count: state.keys.length } };
+      return { ...state, selectedKey: i, drag: { kind: 'key', index: i, t, value, travelX, travelY, pressed: state.keys[i], count: state.keys.length } };
     },
     onCommit(state) { return settleDrag(state, track.find(state.keys)); },
   };
@@ -231,7 +239,7 @@ export function buildKeyframeLayer(
       const segment = state.selectedSegment;
       if (!bezier || segment === null) return;
       const { handle } = hit.payload as { handle: 0 | 1 };
-      const next = { ...state, drag: { kind: 'handle' as const, segment, bezier, pressed: state.keys[segment], count: state.keys.length } };
+      const next = { ...state, drag: { kind: 'handle' as const, segment, bezier, moved: false, pressed: state.keys[segment], count: state.keys.length } };
       extra.commit(next);
       return handleGesture(next, segment, handle, extra.model);
     }
@@ -239,7 +247,7 @@ export function buildKeyframeLayer(
       const { index } = hit.payload as { index: number };
       const k = state.keys[index];
       const next = {
-        ...state, selectedKey: index, drag: { kind: 'key' as const, index, t: k.t, value: k.value, pressed: k, count: state.keys.length },
+        ...state, selectedKey: index, drag: { kind: 'key' as const, index, t: k.t, value: k.value, travelX: false, travelY: false, pressed: k, count: state.keys.length },
       };
       extra.commit(next);
       return keyGesture(next, index, extra.model, live);
