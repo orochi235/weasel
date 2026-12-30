@@ -1,3 +1,4 @@
+import { allocateBuffers } from './gpu/allocateBuffers';
 /**
  * The GPU buffers a `DrawBatch` flush uploads into: rings of vertex and index
  * buffer pairs, cycled per flush and tiered by size, each wrapped in the
@@ -179,10 +180,9 @@ export class BatchBuffers {
   private createSet(vertices: number, indices: number): BufferSet {
     const gpu = this.gpu;
     const stride = FLOATS_PER_VERTEX * 4;
-    const vbo = gpu.createBuffer('vertex', vertices * stride, 'dynamic');
-    let ibo: GpuBuffer<'index'> | undefined;
-    try {
-      ibo = gpu.createBuffer('index', indices * 4, 'dynamic');
+    return allocateBuffers(gpu, (allocate) => {
+      const vbo = allocate('vertex', vertices * stride, 'dynamic');
+      const ibo = allocate('index', indices * 4, 'dynamic');
       const geometry = gpu.createGeometry({
         vertexBuffers: [{
           buffer: vbo, stride, attributes: [
@@ -197,11 +197,7 @@ export class BatchBuffers {
         indexFormat: 'uint32',
       });
       return { geometry, vbo, ibo, vertexCapacity: vertices, indexCapacity: indices, canonicalQuads: 0 };
-    } catch (error) {
-      if (ibo) gpu.deleteBuffer(ibo);
-      gpu.deleteBuffer(vbo);
-      throw error;
-    }
+    });
   }
 
   private deleteSet(set: BufferSet): void {

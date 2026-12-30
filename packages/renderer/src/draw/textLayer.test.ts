@@ -232,3 +232,19 @@ it('evicts a text layer omitted by the next color frame even if a bake reused it
   layers.dispose();
   expect(live.size).toBe(0);
 });
+
+it('releases partial uploads when a later text span fails and can retry', () => {
+  const { gpu, live } = countingGpu();
+  const create = gpu.createGeometry;
+  const make = vi.spyOn(gpu, 'createGeometry').mockImplementationOnce(create).mockImplementationOnce(() => {
+    throw new Error('geometry allocation failed');
+  });
+  const layers = new TextLayers(gpu);
+  const texts = Array.from({ length: 20 }, (_, i) => text(`f${i}`));
+  expect(() => layers.layerFor({} as DrawContext, texts)).toThrow('geometry allocation failed');
+  expect(live.size).toBe(2);
+  make.mockRestore();
+  expect(layers.layerFor({} as DrawContext, texts).spans.length).toBeGreaterThan(1);
+  layers.dispose();
+  expect(live.size).toBe(0);
+});

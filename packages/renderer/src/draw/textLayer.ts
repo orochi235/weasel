@@ -1,3 +1,4 @@
+import { allocateBuffers } from '../gpu/allocateBuffers';
 import {
   cachedPaintRuns, glyphTurn, QUAD_STRIDE, SYNTHETIC_ITALIC_RADIANS, textEngineGeneration,
   type LaidOutGroup, type LaidOutRuns, type PaintRunsOptions,
@@ -102,6 +103,7 @@ export class TextLayers {
     let layer = this.layers.get(texts);
     if (layer !== undefined && (layer.generation !== generation || layer.refill !== refill || !layer.complete)) {
       this.free(layer);
+      this.layers.delete(texts);
       layer = undefined;
     }
     if (layer === undefined) {
@@ -187,6 +189,15 @@ export class TextLayers {
       generation, refill, complete: true, fallback: false,
       spans: [], probes: [], outlineSize: -Infinity, touched: -1,
     };
+    try {
+      return this.buildSpans(ctx, texts, layer);
+    } catch (error) {
+      this.free(layer);
+      throw error;
+    }
+  }
+
+  private buildSpans(ctx: DrawContext, texts: readonly TextDrawCommand[], layer: Layer): Layer {
     const out = new InstanceWriter();
     let atlases: AtlasUse[] = [];
     let origin: readonly [number, number] | null = null;
@@ -249,19 +260,22 @@ export class TextLayers {
     const gpu = this.gpu;
     this.corners ??= gpu.createBuffer('vertex', new Float32Array([0, 1, 2, 3]), 'static');
     this.indices ??= gpu.createBuffer('index', new Uint16Array([0, 1, 2, 0, 2, 3]), 'static');
-    const buffer = gpu.createBuffer('vertex', out.data.subarray(0, out.count * GLYPH_INSTANCE_FLOATS), 'static');
-    const vec4 = (location: number, at: number) => ({ location, components: 4 as const, offset: at * 16 });
-    const geometry = gpu.createGeometry({
-      vertexBuffers: [
-        { buffer: this.corners, stride: 4, attributes: [{ location: L.a_corner, components: 1, offset: 0 }] },
-        {
-          buffer, stride: GLYPH_INSTANCE_FLOATS * 4, step: 'instance',
-          attributes: [vec4(L.a_rect, 0), vec4(L.a_uvRect, 1), vec4(L.a_pen, 2), vec4(L.a_color, 3), vec4(L.a_glyph, 4)],
-        },
-      ],
-      indexBuffer: this.indices, indexFormat: 'uint16',
+    const { corners, indices } = this;
+    return allocateBuffers(gpu, (allocate) => {
+      const buffer = allocate('vertex', out.data.subarray(0, out.count * GLYPH_INSTANCE_FLOATS), 'static');
+      const vec4 = (location: number, at: number) => ({ location, components: 4 as const, offset: at * 16 });
+      const geometry = gpu.createGeometry({
+        vertexBuffers: [
+          { buffer: corners, stride: 4, attributes: [{ location: L.a_corner, components: 1, offset: 0 }] },
+          {
+            buffer, stride: GLYPH_INSTANCE_FLOATS * 4, step: 'instance',
+            attributes: [vec4(L.a_rect, 0), vec4(L.a_uvRect, 1), vec4(L.a_pen, 2), vec4(L.a_color, 3), vec4(L.a_glyph, 4)],
+          },
+        ],
+        indexBuffer: indices, indexFormat: 'uint16',
+      });
+      return { origin, buffer, geometry, count: out.count, atlases };
     });
-    return { origin, buffer, geometry, count: out.count, atlases };
   }
 }
 
