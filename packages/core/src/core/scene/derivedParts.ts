@@ -10,7 +10,7 @@
  */
 import type { InheritedPaint } from './inheritedPaint';
 import {
-  PATH_Z, cubicContoursToPath, fillsOpenSubpaths, joinPaths, pathSignedArea, pathToCubicContours, reversePath, splitSubpaths,
+  PATH_Z, cubicContoursToPath, fillsOpenSubpaths, hasCrossingContour, joinPaths, pathSignedArea, pathToCubicContours, reversePath, splitSubpaths,
   type Path, type PolygonPath,
 } from '@weasel-js/geom';
 import { pathUnion } from '@weasel-js/geom/booleans';
@@ -93,9 +93,9 @@ function openFillsAgree(polys: readonly PolygonPath[]): boolean {
   return true;
 }
 
-/** The sign of the way every contour of `path` that encloses area winds, 0
- *  for none, or `null` where they disagree, as a hole does. */
+/** The fast join needs simple contours wound alike within each part. */
 function windingOf(path: PolygonPath): number | null {
+  if (hasCrossingContour(path)) return null;
   let sign = 0;
   for (const sub of splitSubpaths(path)) {
     const s = Math.sign(pathSignedArea(sub));

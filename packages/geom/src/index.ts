@@ -44,6 +44,7 @@ export {
 } from './flatten';
 export { polygonContainsPoint, ringSignedArea, segmentsCross } from './polyline';
 export { flatSubpaths, type FlatSubpaths } from './pathSubpaths';
+export { hasCrossingContour } from './contourCrossings';
 export { distance, distance2, lerpPoint, pointSegmentDistance, pointSegmentDistance2, segmentT } from './points2';
 export {
   anchorAtLength, closingAnchor, lengthAtAnchor, lengthAtSegmentFraction, lengthAtSubpath, lengthTable,
