@@ -186,7 +186,7 @@ it('refreshes a loaded face while another face is still loading', async () => {
   const fonts = Object.assign(new EventTarget(), {
     forEach: (visit: (face: typeof first) => void) => [first, second].forEach(visit),
   });
-  vi.stubGlobal('document', { fonts });
+  Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
   try {
     let advance = 22;
     __setGlyphRasterizerForTests({
@@ -207,6 +207,6 @@ it('refreshes a loaded face while another face is still loading', async () => {
     expect(face.requestGlyph(65)).toBe(glyph);
   } finally {
     _resetDynamicFontsForTests();
-    vi.unstubAllGlobals();
+    delete (document as { fonts?: unknown }).fonts;
   }
 });
