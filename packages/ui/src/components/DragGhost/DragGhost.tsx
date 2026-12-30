@@ -41,11 +41,12 @@ export function DragGhost({ at, from, children, centered, bare }: DragGhostProps
     }
     const place = () => {
       const { width, height } = shownLayoutOf(el);
-      const x = Math.min(0, xx * width) + Math.min(0, yx * height);
-      const y = Math.min(0, xy * width) + Math.min(0, yy * height);
       const { left, top, toLocal } = committedSeat.current;
-      const offset = toLocal(left - x, top - y);
-      el.style.translate = `${offset.x}px ${offset.y}px`;
+      // How far each unit of the ghost's width and of its height moves it. An axis takes its own size as a percentage,
+      // which the browser resolves exactly, where a measured one comes rounded.
+      const perWidth = toLocal(left - Math.min(0, xx), top - Math.min(0, xy));
+      const perHeight = toLocal(left - Math.min(0, yx), top - Math.min(0, yy));
+      el.style.translate = `calc(${perWidth.x * 100}% + ${perHeight.x * height}px) calc(${perHeight.y * 100}% + ${perWidth.y * width}px)`;
     };
     place();
     return watchResize(el, place, { box: 'border-box' });
