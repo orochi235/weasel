@@ -23,21 +23,18 @@ function members(declaration: string): Member[] {
   });
 }
 
-function readShape(stages: readonly string[]): Shape {
+function readShape(source: string): Shape {
   const uniforms = new Map<string, string>();
   const structs = new Map<string, readonly Member[]>();
-  for (const source of stages) {
-    if (!/\bstruct\b/.test(source)) continue;
-    const code = scanGlsl(source)?.tokens.map((token) => token.text).join(' ');
-    if (!code) continue;
-    for (const [, name, body] of code.matchAll(/\bstruct (\w+) \{ ([^{}]*)\}/g)) {
-      const fields = body.split(';').filter((field) => field.trim());
-      const parsed = fields.map(members);
-      structs.set(name, parsed.every((field) => field.length > 0) ? parsed.flat() : []);
-    }
-    for (const [, declaration] of code.matchAll(/\buniform ([^;{}]+);/g)) {
-      for (const { name, type } of members(declaration)) uniforms.set(name, type);
-    }
+  const code = /\bstruct\b/.test(source) && scanGlsl(source)?.tokens.map((token) => token.text).join(' ');
+  if (!code) return { uniforms, structs };
+  for (const [, name, body] of code.matchAll(/\bstruct (\w+) \{ ([^{}]*)\}/g)) {
+    const fields = body.split(';').filter((field) => field.trim());
+    const parsed = fields.map(members);
+    structs.set(name, parsed.every((field) => field.length > 0) ? parsed.flat() : []);
+  }
+  for (const [, declaration] of code.matchAll(/\buniform ([^;{}]+);/g)) {
+    for (const { name, type } of members(declaration)) uniforms.set(name, type);
   }
   return { uniforms, structs };
 }
@@ -56,7 +53,7 @@ function addAliases(shape: Shape, path: string, location: WebGLUniformLocation, 
   const parts = path.split('.');
   const names = parts.map((part) => part.replace(/\[.*$/, ''));
   let type = shape.uniforms.get(names[0]);
-  let first = parts.length - 1;
+  let first = 0;
   for (let i = 1; i < parts.length && type; i++) {
     const fields = shape.structs.get(type);
     if (fields?.length !== 1) first = i;
@@ -89,12 +86,15 @@ export function uniformWrappers(
   stages: readonly string[], linked: readonly WebGLActiveInfo[], types: ReadonlyMap<number, string>,
   locate: (path: string) => WebGLUniformLocation | null,
 ): Map<string, UniformWrapper> {
-  const shape = readShape(stages);
+  const shapes = stages.map(readShape);
   const groups = new Map<string, { type: string; slots: Slot[] }>();
-  if (shape.structs.size === 0) return new Map();
+  if (!shapes.some((shape) => shape.structs.size > 0)) return new Map();
   for (const { name, size, type: enumType } of linked) {
     const type = types.get(enumType);
-    if (!name.includes('.') || !type || type.startsWith('sampler')) continue;
+    const root = /^(\w+)(?:\[\d+\])*\./.exec(name)?.[1];
+    if (!root || !type || type.startsWith('sampler')) continue;
+    const shape = shapes.find(({ uniforms }) => uniforms.has(root));
+    if (!shape) continue;
     for (let i = 0; i < size; i++) {
       const path = i === 0 ? name : name.replace(/\[0\]$/, `[${i}]`);
       const location = locate(path);
