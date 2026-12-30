@@ -67,7 +67,7 @@ export function bindPaintKind(
   if (!binding) return null;
   const prog = ctx.ensureProgram?.(binding.program) ?? ctx.programRegistry.get(binding.program) ?? null;
   if (!prog) return null;
-  resetOmittedUniforms(ctx, prog, binding.uniforms);
+  resetOmittedUniforms(ctx, prog, binding.uniforms, 'paint');
   setProjAndModel(ctx, prog, model, proj);
   setFragmentOrigin(ctx, prog, origin);
   // The kind maps its own colors: the wrap its program has as a shader command stays at identity.

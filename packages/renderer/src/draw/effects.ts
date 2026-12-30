@@ -37,7 +37,7 @@ export function drawFullscreenQuad(
 ): boolean {
   const geometry = quadGeometry(ctx, program);
   if (!geometry) return false;
-  resetOmittedUniforms(ctx, program, pass.uniforms);
+  resetOmittedUniforms(ctx, program, pass.uniforms, pass.composite ? 'composite' : 'effect');
   program.setTexture('u_source', texture);
   program.set2f('u_resolution', width, height);
   program.set2f('u_texel', 1 / width, 1 / height);

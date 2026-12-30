@@ -99,3 +99,17 @@ describe('a paint kind drawing after a shader command on its program', () => {
     expect(proj.at(-1)).toEqual(proj[0]);
   });
 });
+
+it('zeros a paint color bias when the same shader program leaves it out', () => {
+  const calls = render([
+    { kind: 'group', colorMatrix: [
+      1, 0, 0, 0, 0.5,
+      0, 1, 0, 0, 0,
+      0, 0, 1, 0, 0,
+      0, 0, 0, 1, 0,
+    ], children: [path] } as DrawCommand,
+    shader({ u_model: SHADER_MODEL }),
+  ]);
+  const bias = uploadsAt(calls, sibling(calls, shaderModelLocation(calls), 'u_colorBias'));
+  expect(bias).toEqual([[0.5, 0, 0, 0], [0, 0, 0, 0]]);
+});

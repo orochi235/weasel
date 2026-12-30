@@ -195,11 +195,50 @@ function zeroUniform(value: UniformValue): UniformValue | null {
   return null;
 }
 
+const roleUniforms = {
+  paint: ['u_proj', 'u_model', 'u_origin', 'u_colorMatrix', 'u_colorBias', 'u_fragOrigin', 'u_fragOriginTop'],
+  effect: ['u_source', 'u_resolution', 'u_texel', 'u_windowOrigin'],
+  composite: ['u_source', 'u_resolution', 'u_texel', 'u_windowOrigin', 'u_alpha', 'u_colorMatrix', 'u_colorBias'],
+  shader: ['u_proj', 'u_bounds', 'u_view', 'u_screenToLocal', 'u_worldOrigin', 'u_fragOrigin', 'u_fragOriginTop'],
+} satisfies Record<string, readonly string[]>;
+
+type UniformRole = keyof typeof roleUniforms;
+const roles = new WeakMap<ShaderProgram, UniformRole>();
+
+function resetRoleUniforms(
+  ctx: DrawContext, program: ShaderProgram, role: UniformRole, uniforms?: Readonly<Record<string, UniformValue>>,
+): readonly string[] {
+  const writes = roleUniforms[role];
+  const last = roles.get(program);
+  if (last === role) return writes;
+  roles.set(program, role);
+  if (last === undefined) return writes;
+  for (const name of roleUniforms[last]) {
+    if (writes.includes(name) || getOwn(uniforms, name) !== undefined || !program.has(name)) continue;
+    const type = program.uniformType?.(name);
+    if (type !== undefined && isUniformType(type)) program.set(name, type, zeroByWidth[UNIFORM_COMPONENTS[type]]!);
+    else if (name === 'u_source') program.setTexture(name, null);
+    else if (name === 'u_alpha') program.set1f(name, 0);
+    else if (name === 'u_colorMatrix') program.set(name, 'mat4', zeroByWidth[16]!);
+    else if (name === 'u_proj' || name === 'u_model' || name === 'u_view' || name === 'u_screenToLocal') {
+      program.set(name, 'mat3', zeroByWidth[9]!);
+    } else if (name === 'u_bounds' || name === 'u_colorBias') program.set4f(name, 0, 0, 0, 0);
+    else program.set2f(name, 0, 0);
+    forgetUniform(ctx, program, name);
+  }
+  return writes;
+}
+
 export function resetOmittedUniforms(
-  ctx: DrawContext, program: ShaderProgram, uniforms?: Readonly<Record<string, UniformValue>>,
+  ctx: DrawContext, program: ShaderProgram, uniforms?: Readonly<Record<string, UniformValue>>, role: UniformRole = 'shader',
 ): void {
+  const writes = resetRoleUniforms(ctx, program, role, uniforms);
   const previous = uniformDefaults(program);
   for (const [name, zero] of previous) {
+    if (writes.includes(name)) {
+      previous.delete(name);
+      continue;
+    }
     const next = uniforms && getOwn(uniforms, name);
     const array = program.array(name);
     const numeric = array !== undefined && isUniformType(array.type);
