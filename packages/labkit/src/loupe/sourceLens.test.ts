@@ -10,6 +10,15 @@ function canvas(width = 200, height = 100): HTMLCanvasElement {
   return c;
 }
 
+/** A borderless frame filling the page from its top left, since a frame with no area shows nothing. */
+function framed(): HTMLIFrameElement {
+  const frame = document.createElement('iframe');
+  frame.style.border = '0';
+  document.body.append(frame);
+  frame.getBoundingClientRect = () => new DOMRect(0, 0, 400, 300);
+  return frame;
+}
+
 describe('resolveLoupeSource', () => {
   it('passes a CanvasSource through', () => {
     const s = createCanvasSource(canvas());
@@ -78,8 +87,7 @@ describe('sourceBoxIn', () => {
   });
 
   it('measures a laid-out canvas from another document, such as an iframe', () => {
-    const frame = document.createElement('iframe');
-    document.body.append(frame);
+    const frame = framed();
     const doc = frame.contentDocument as Document;
     const c = doc.createElement('canvas');
     c.width = 200;
@@ -171,8 +179,7 @@ describe('sourceBoxIn for a canvas the page does not draw', () => {
   });
 
   it('gives a canvas in a hidden iframe no area', () => {
-    const frame = document.createElement('iframe');
-    document.body.append(frame);
+    const frame = framed();
     const c = laidOut((frame.contentDocument as Document).body);
     expect(hasArea(sourceBoxIn(createCanvasSource(c), null))).toBe(true);
     frame.style.visibility = 'hidden';
