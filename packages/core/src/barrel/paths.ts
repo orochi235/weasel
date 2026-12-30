@@ -42,7 +42,7 @@ export {
   poseLinearOf,
   pathThroughPoseFrame,
   rotatePathAbout,
-  createPathLayer,
+  createPathLayer, pathLayerIndexKey,
   flattenCubic,
   flattenQuadratic,
   flattenCubicWithArcLen,
@@ -136,7 +136,7 @@ export {
 } from '../domains/paths';
 export { hasEditablePath } from '../domains/paths/editablePath';
 export { pathEditTarget } from '../domains/paths/pathEditExtension';
-export { pathNode, type PathNodePlacement, type PathNodeSpec } from '../domains/paths/pathNode';
+export { pathNode, type PathNodeArgs, type PathNodePlacement, type PathNodeSpec } from '../domains/paths/pathNode';
 export type {
   Path,
   PolygonPath,

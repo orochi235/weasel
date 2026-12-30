@@ -7,6 +7,7 @@ import { hasCorners, type PolygonPath } from '@weasel-js/geom';
 import { enumerateAnchors } from 'interactions/actions/edit-anchors/geometry';
 import { representationOf } from 'domains/paths/pathRepresentation';
 import { drawnSegmentAt, drawnSegmentOutline } from 'interactions/actions/defaults/drawnSegments';
+import { fromPlane, viewInPlane, type PlaneMap } from 'core/viewport/parallax';
 import type { View } from 'core/viewport/view';
 import { pathEditTarget, type PathEditExtension } from 'domains/paths/pathEditExtension';
 import { ANCHOR_HIT_BASE_PX } from 'core/device/targets';
@@ -44,6 +45,8 @@ export interface AnchorStateBase {
   /** The editable path as the `editAnchors` dep gives it, before `getPose` carries it into the asking camera's
    *  world: what an anchor press records, so the drag that follows can tell whether the path changed under it. */
   getEditablePath?(id: string): unknown;
+  /** How the camera's world maps into the path's plane. */
+  planeOf?(id: string): PlaneMap | null;
 }
 
 /** Options for the path-anchor affordances. */
@@ -249,7 +252,7 @@ function extensionParts(
   cursor: CursorSpec,
 ): Affordance {
   let warned = false;
-  const partRegions = (state: ChromeState, scale: { x: number; y: number }): readonly AffordanceRegion[] => {
+  const partRegions = (state: ChromeState, view: View): readonly AffordanceRegion[] => {
     const anchorState = getAnchorState();
     const editingId = visibleEditingId(state, anchorState);
     const extensions = anchorState?.extensions?.filter((e) => e.parts) ?? [];
@@ -261,27 +264,33 @@ function extensionParts(
       }
       return [];
     }
-    const pose = anchorState!.getPose(editingId);
+    const plane = anchorState!.planeOf?.(editingId) ?? null;
+    const pose = plane ? anchorState!.getEditablePath?.(editingId) : anchorState!.getPose(editingId);
     const node = anchorState!.getNode(editingId);
     if (!node || !pose || (pose as { kind?: string }).kind !== 'polygon') return [];
+    const scale = plane ? viewInPlane(view, plane).scale : view.scale;
     const target = pathEditTarget(editingId, node, pose as PolygonPath, { scale, anchorHitPx: hitRadius });
-    return extensions.flatMap((ext) => ext.parts!(target).map((part): AffordanceRegion => ({
-      id: `${editingId}:${part.hitKind}`,
-      targetId: null,
-      shape: {
-        kind: 'point', x: part.x, y: part.y, hitRadiusPx: part.hitRadiusPx ?? hitRadius,
-        ...(part.standoff ? { standoff: part.standoff } : {}),
-      },
-      hitKind: part.hitKind,
-      ...(part.chromeId ? { chromeId: part.chromeId } : {}),
-      cursor,
-      bind: (): AffordanceBinding => ({ initialScratch: pathPress(getAnchorState, editingId) }),
-    })));
+    return extensions.flatMap((ext) => ext.parts!(target).map((part): AffordanceRegion => {
+      const at = plane ? fromPlane(plane, part) : part;
+      const standoff = plane && part.standoff ? {
+        px: part.standoff.px,
+        normal: { x: part.standoff.normal.x * plane.scale.x, y: part.standoff.normal.y * plane.scale.y },
+      } : part.standoff;
+      return {
+        id: `${editingId}:${part.hitKind}`,
+        targetId: null,
+        shape: {
+          kind: 'point', x: at.x, y: at.y, hitRadiusPx: part.hitRadiusPx ?? hitRadius,
+          ...(standoff ? { standoff } : {}),
+        },
+        hitKind: part.hitKind,
+        ...(part.chromeId ? { chromeId: part.chromeId } : {}),
+        cursor,
+        bind: (): AffordanceBinding => ({ initialScratch: pathPress(getAnchorState, editingId) }),
+      };
+    }));
   };
-  return {
-    id: PATH_ANCHOR_CHROME_ID,
-    regions: (state, view) => partRegions(state, view.scale),
-  };
+  return { id: PATH_ANCHOR_CHROME_ID, regions: partRegions };
 }
 
 /** `selection`, and the path being edited after it when the selection does not hold it: a path edited through the

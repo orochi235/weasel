@@ -49,9 +49,9 @@ names the roles it matches in `roles` and is never offered a probe of another. `
 | `resize` | `pointer` at the dragged corner or edge midpoint, and `'box'` probes at the dragged corner or at both ends of the dragged edge. With no box to resize, `pointer` at the press. |
 | `rotate`, `handle` | None: an angle has its own path (see [Angles](#angles)). |
 
-The `geometry` probe is the point of the subject's own outline nearest the press, within reach, and is looked
-for only when a source answering the gesture matches `'geometry'`; otherwise, or when nothing is in reach, it
-sits at the press.
+When a source answering the gesture matches `'geometry'`, the probe uses the subject's own snap target
+nearest the press within reach, such as an anchor, midpoint, or crossing. If no target qualifies, it uses
+the nearest outline point within reach. If neither qualifies or no source matches, it sits at the press.
 
 A **locus** (`Locus<P>`, `{ at, dirs, span? }`) is where a target lets a probe be: `at` plus any combination of
 `dirs`. No dirs is a point, one a line, two a plane. `span` gives one interval per dir, in multiples of it, for a

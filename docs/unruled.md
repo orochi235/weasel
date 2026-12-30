@@ -1488,7 +1488,7 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   the drag onto the new path was the alternative; it is not well defined, since the drag's indices, origins,
   symmetries and snap targets number the pressed path.
 - 2026-12-24 (the ruling's direction, scour fix 1706): a selected extension mark (a constraint, say) whose list
-  changed under it, by an undo, a redo or another writer, is dropped rather than followed: it keeps what its owner's
+  changed under it, by an undo, a redo or another writer, is permanently dropped: it keeps what its owner's
   `markIdentity` answered when it was selected, and once the value at its index no longer equals that, it reads as no
   mark, so Delete acts on nothing. An extension that gives no identity keeps the index alone.
 ## Audit scour fix 1714 (2026-12-24): theme engine
@@ -12207,3 +12207,40 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction, scour fix 2595): The snapshot codec preserves signed and unsigned 64-bit typed
   arrays with decimal strings under the `i64` and `u64` tags. Malformed entries read as zero. Bare and boxed bigint
   values remain outside the JSON codec's scalar types (core.core~b2 D41).
+
+## Path node placement
+
+- 2026-12-30 (the ruling's direction, scour fix 2597): `pathNode` may use its implicit default layer only when the
+  declared layer type includes `'default'`. Callers targeting another layer must supply it in placement
+  (`core.domains.paths.snap D15`).
+
+## Path edit host anchor selection
+
+- 2026-12-30 (the ruling's direction, scour fix 2597): a `PathEditHost` supplies both anchor-selection methods
+  when it owns the selection. When both are omitted, the canvas owns it (`core.canvas.SceneCanvas.props D18`).
+
+## Anonymous path-layer animation keys
+
+- 2026-12-30 (the ruling's direction, scour fix 2597): anonymous tokens in `createPathLayer` use
+  `pathLayerIndexKey(index)` for color and trim overrides. Its prefix is reserved for anonymous tokens, so
+  numeric node IDs and positional keys can coexist (`core.domains.paths.snap D30`).
+
+## Path edit extensions on parallax planes
+
+- 2026-12-30 (the ruling's direction, scour fix 2597): extension marks and their pointer targets read geometry
+  in the edited path's plane. A camera zoom can move the marks on screen without changing the path lengths
+  the extensions measure (`core.domains.paths.snap D25`).
+
+## Click notification coordinates
+
+- 2026-12-30 (the ruling's direction, scour fix 2597): SceneCanvas click observers pick in the receiving view.
+  A hit from a secondary view includes its `viewId` alongside that view's world coordinates
+  (`core.canvas.SceneCanvas.props D21`).
+
+## Drawn geometry in the path snap index
+
+- 2026-12-30 (the ruling's direction, scour fix 2597): a path snap indexes computed outlines and painted group
+  boxes in their drawn frames. A moving operand or dependency takes its dependent snap targets out of reach.
+- 2026-12-30 (the ruling's direction, scour fix 2597): a path target must be inside every ancestor clip, with
+  both paths tested at a crossing. Copies offer targets under their original owner's ID, with the clips above
+  each copy staying in place and the clips it encloses following it.

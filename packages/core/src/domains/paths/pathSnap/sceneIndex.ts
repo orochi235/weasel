@@ -2,15 +2,20 @@ import { nodeAsShown, shownGateSource } from 'core/scene/nodeAsShown';
 import { createPart } from '@weasel-js/registry';
 import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
 import {
-  createPathSnapIndex, type Path, type PathSnapIndex, type PathSnapTarget,
+  createPathSnapIndex, pathContainsPoint, transformPath, transformPoint, type Path, type PathSnapIndex, type PathSnapQuery, type PathSnapTarget,
 } from '@weasel-js/geom';
-import type { Scene } from 'core/scene/types';
+import type { Node, NodeId, Scene } from 'core/scene/types';
 import { isAnnotationLayer } from 'core/scene/annotation';
 import { nodeGates } from 'core/scene/nodeGates';
 import { DRAWS_SELF } from 'core/scene/drawnParts';
 import { drawnNodeOf, nodeFramesOf, shownIn } from '../nodeFrame';
 import type { SnapGeometry } from 'interactions/actions/snapDep';
-import { nodeSnapGeometry } from './snapGeometry';
+import { drawnBoundsScene, scenePaintPathOf, showsComputedPath } from 'canvas/derivedPath';
+import { paintsOwn } from 'canvas/drawnBounds';
+import { derivesPath } from 'core/scene/builtInOutlines';
+import { dependencyIdsOf } from 'core/scene/dependents';
+import { snapPlacementsOf, type SnapPlacement } from './snapPlacements';
+import { nodeSnapGeometry, type NodeSnapGeometry } from './snapGeometry';
 import { geometryGenerationOf } from 'canvas/nodeOutline';
 import { nodeMemoGeneration } from 'core/scene/nodeMemo';
 
@@ -21,9 +26,11 @@ type SnapScene = Scene<unknown, string, unknown>;
 export interface SceneSnapIndex {
   ids: (string | null)[];
   index: PathSnapIndex;
+  admits?: NonNullable<PathSnapQuery['admits']>;
+  dependents?: ReadonlyMap<string, readonly string[]>;
 }
 
-/** Indexes every leaf of `scene` with geometry (`nodeSnapGeometry`) that draws itself (`nodeGates` `parts`:
+/** Indexes every node of `scene` with geometry (`nodeSnapGeometry`) that draws itself (`nodeGates` `parts`:
  *  not hidden, nor consumed by a Boolean group above it) and is on no annotation layer, each at the
  *  pose it is drawn at, once per scene version and override write, and again when a query brings geometry of its own. The scene
  *  alone and the scene with the last `also` are cached apart, so a query
@@ -49,30 +56,80 @@ export function createSceneSnapIndexer(scene: SnapScene): (also?: SnapGeometry) 
       && cached.geometry === geometry
       && cached.layers === layers && cached.also === also
     ) return cached.built;
-    const notes = new Set(layers.filter(isAnnotationLayer).map((l) => l.id));
-    const gates = nodeGates(shownGateSource({ layers, overrides: scene.overrides, get: (id) => scene.nodes.get(id) }));
-    const ids: (string | null)[] = [];
-    const paths: Path[] = [];
-    const extra: PathSnapTarget[] = [];
-    const frameOf = nodeFramesOf(scene);
-    const painters = nodeShapesOf(scene);
-    for (const node of scene.nodes.values()) {
-      if (node.kind !== 'mark' || notes.has(node.layer) || (gates.parts(node.id) & DRAWS_SELF) === 0) continue;
-      const g = nodeSnapGeometry(nodeAsShown(scene.overrides, node), shownIn(frameOf(node), drawnNodeOf(scene, node)).pose, painters);
-      if (!g) continue;
-      for (const p of g.points) extra.push({ ...p, paths: [paths.length] });
-      ids.push(node.id);
-      paths.push(g.path);
-    }
-    for (const path of also?.paths ?? []) { ids.push(null); paths.push(path); }
-    if (also?.anchors) {
-      ids.push(null);
-      for (const p of also.anchors) extra.push({ kind: 'anchor', x: p.x, y: p.y, paths: [paths.length] });
-      paths.push({ kind: 'polygon', commands: new Uint8Array(), coords: new Float32Array(), fillRule: 'nonzero' });
-    }
-    const built = { ids, index: createPathSnapIndex(paths, extra) };
+    const built = buildSceneIndex(scene, also);
     slots[key] = { version, overrides, scroll, shapes, geometry, layers, also, built };
     return built;
+  };
+}
+
+function buildSceneIndex(scene: SnapScene, also?: SnapGeometry): SceneSnapIndex {
+  const layers = scene.layers;
+  const notes = new Set(layers.filter(isAnnotationLayer).map((l) => l.id));
+  const gates = nodeGates(shownGateSource({ layers, overrides: scene.overrides, get: (id) => scene.nodes.get(id) }));
+  const ids: (string | null)[] = [];
+  const paths: Path[] = [];
+  const extra: PathSnapTarget[] = [];
+  let clips: Map<number, readonly Path[]> | undefined;
+  let dependents: Map<string, string[]> | undefined;
+  const frameOf = nodeFramesOf(scene);
+  const shapes = nodeShapesOf(scene);
+  const base = { shapes };
+  const poseOf = (node: Node<unknown, string, unknown>): unknown =>
+    shownIn(frameOf(node), drawnNodeOf(scene, node)).pose;
+  const derivedOf = (node: Node<unknown, string, unknown>, pose: unknown): Path | null =>
+    drawnBoundsScene(scene).derivedPathOf?.(node.id, pose) ?? null;
+  let clipPathOf: ReturnType<typeof scenePaintPathOf<unknown, string, unknown>> | undefined;
+  const placementsOf = snapPlacementsOf(scene, poseOf, (node, pose) =>
+    showsComputedPath(scene, node) ? (clipPathOf ??= scenePaintPathOf(scene))(node, pose) : null, shapes);
+
+  const add = (id: NodeId, g: NodeSnapGeometry, placement?: SnapPlacement): void => {
+    const n = paths.length;
+    const map = placement?.map;
+    if (placement?.clips.length) (clips ??= new Map()).set(n, placement.clips);
+    for (const p of g.points) {
+      if (map) {
+        const [x, y] = transformPoint(map, p.x, p.y);
+        extra.push({ kind: p.kind, x, y, paths: [n] });
+      } else extra.push({ ...p, paths: [n] });
+    }
+    ids.push(id);
+    paths.push(map ? transformPath(g.path, map, { expandCorners: true }) : g.path);
+  };
+
+  for (const stored of scene.nodes.values()) {
+    if (stored.dependsOn !== undefined && (stored.derivePath !== undefined || stored.derivePose !== undefined)) {
+      for (const source of dependencyIdsOf(stored, (id) => scene.childrenOf(id))) {
+        const index = dependents ??= new Map();
+        const linked = index.get(source);
+        if (linked) linked.push(stored.id);
+        else index.set(source, [stored.id]);
+      }
+    }
+    if (notes.has(stored.layer) || (gates.parts(stored.id) & DRAWS_SELF) === 0) continue;
+    const node = nodeAsShown(scene.overrides, stored);
+    const pose = poseOf(node);
+    const derives = derivesPath(node);
+    const overridden = scene.overrides.read(node.id)?.path !== undefined;
+    const path = derives || overridden ? derivedOf(node, pose) : null;
+    if (path === null && (derives || !paintsOwn(node, pose))) continue;
+    const placed = path === null ? pose : drawnBoundsScene(scene).derivedFrameOf?.(node.id, pose) ?? pose;
+    const g = nodeSnapGeometry(node, placed, path === null ? base : { shapes, derivedPath: path });
+    if (!g) continue;
+    if (node.parent == null) add(node.id, g);
+    else for (const placement of placementsOf(node.parent)) add(node.id, g, placement);
+  }
+
+  for (const path of also?.paths ?? []) { ids.push(null); paths.push(path); }
+  if (also?.anchors) {
+    ids.push(null);
+    for (const p of also.anchors) extra.push({ kind: 'anchor', x: p.x, y: p.y, paths: [paths.length] });
+    paths.push({ kind: 'polygon', commands: new Uint8Array(), coords: new Float32Array(), fillRule: 'nonzero' });
+  }
+  const held = clips;
+  return {
+    ids, index: createPathSnapIndex(paths, extra),
+    ...(held ? { admits: (i: number, x: number, y: number) => held.get(i)?.every((p) => pathContainsPoint(p, x, y)) ?? true } : {}),
+    ...(dependents ? { dependents } : {}),
   };
 }
 

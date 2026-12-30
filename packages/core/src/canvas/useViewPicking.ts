@@ -7,7 +7,6 @@ import { useDeviceProfile } from 'core/device/useDeviceProfile';
 import type { DepRegistry, SelectionApi } from '@weasel-js/routing';
 import { anchorStateFrom, buildAffordanceAt, buildClassifyTarget } from './affordanceAt';
 import { useChromeAffordances } from './SceneCanvas/useChromeAffordances';
-import { pathFromPlane } from './planeClips';
 import { viewEnvelope } from './drawEnvelope';
 import { gateSnapshot } from './sceneLayerPaint';
 import { nodeAtPointOf } from './deps/nodeAtPoint';
@@ -39,7 +38,7 @@ export function useViewPicking({
   // Anchors are hit in this view's camera world, where its plane draws them.
   const getAnchorState = useMemo(() => anchorStateFrom(
     () => depRegistryRef.current,
-    (id, path) => pathFromPlane(path, inputsRef.current?.planeOfNode?.(id, camera()) ?? null),
+    (id) => inputsRef.current?.planeOfNode?.(id, camera()) ?? null,
   ), [camera, depRegistryRef, inputsRef]);
 
   const { targetScale } = useDeviceProfile();
