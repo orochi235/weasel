@@ -99,5 +99,6 @@ export function clusterSlotsFor(source: ReorderSource, held: string): ReorderSlo
     const carries = [...inside.clusters, ...inside.stages, ...[...inside.clusters].map(clusterLabelIdOf)];
     return { id, bounds, grip: clusterGripOf(doc, id, boxOf) ?? null, carries };
   });
-  return items.length < 2 || !items.some((i) => i.id === held && i.grip != null) ? null : { ...slotsAlong(order.axis, items), picked: held };
+  return items.length < 2 || !items.some((i) => i.id === held && i.grip != null) ? null
+    : { ...slotsAlong(order.axis, items), picked: held, ...(up === undefined ? {} : { sequence: up }) };
 }

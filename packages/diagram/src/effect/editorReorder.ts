@@ -134,7 +134,10 @@ function orderStands(now: () => ReorderSource, key: 'order' | 'laneOrder', press
 const pressedOrder = (move: ReorderMove) => unitsBefore(move).map((id) => ({ id }));
 
 function clusterReorder(now: () => ReorderSource): Contribution {
-  const stands = (id: string, pressed: readonly { id: string }[]) => sameOrder(pressed, clusterSlotsFor(now(), id)?.items);
+  const stands = (id: string, pressed: readonly { id: string }[], parent?: string) => {
+    const current = clusterSlotsFor(now(), id);
+    return current?.sequence === parent && sameOrder(pressed, current?.items);
+  };
   const moved = (move: ReorderMove) => {
     const { doc, order, boxOf } = now();
     const drawn = drawnOrder(order, boxOf);
@@ -144,8 +147,8 @@ function clusterReorder(now: () => ReorderSource): Contribution {
     id: REORDER_CLUSTERS_ACTION_ID,
     label: 'Reorder group',
     slots: (_, at) => clusterSlotsAt(now(), at),
-    stands: (_, item, slots) => stands(item.id, slots.items),
-    canDrop: (move) => stands(move.id, pressedOrder(move)) && moved(move) !== null,
+    stands: (_, item, slots) => stands(item.id, slots.items, slots.sequence),
+    canDrop: (move) => stands(move.id, pressedOrder(move), move.sequence) && moved(move) !== null,
     commit: (move) => {
       const next = moved(move);
       if (next !== null) now().onChange(next, 'Reorder group');

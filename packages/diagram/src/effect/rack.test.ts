@@ -454,3 +454,9 @@ it('gives two skip arcs landing at one stage their own typed inputs', () => {
   expect(ports.map((port) => port?.type)).toEqual(['image', 'mask']);
   expect(ports[0]?.at).not.toEqual(ports[1]?.at);
 });
+
+it('reserves room from the corners for a single vertical side port', () => {
+  const { data, scene } = rack(SKIP, { direction: 'down' });
+  const blur = diagramScene(data, scene).find((spec) => spec.id === 'blur')!;
+  expect(blur.pose.height).toBeGreaterThanOrEqual(2 * SIDE_PORT_GAP);
+});
