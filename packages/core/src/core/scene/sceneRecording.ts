@@ -10,7 +10,7 @@ import { createAppliedLog, RestoreAppliedPayload } from './appliedLog';
 import type { ArrivalWindow } from './arrivalWindow';
 import type { EditMode } from './editMode';
 import { createEditPasses, type EditPasses } from './editPass';
-import { createSceneHistory, heldNodeIds, type SceneHistoryMethods } from './historyFacade';
+import { createSceneHistory, heldNodeIds, type SceneHistoryMethods, type SceneHistoryParts } from './historyFacade';
 import type { Notifier } from './notifier';
 import type { OpMemoryEnv } from './opMemory';
 import type { PoseWriteLog } from './poseWrites';
@@ -129,8 +129,10 @@ function createListenerGate(outside: (fn: () => void) => void) {
   };
 }
 
-export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
-  const gate = createListenerGate((fn) => (env.outside ? env.outside(fn) : fn()));
+function createRecordingCore(
+  env: SceneRecordingEnv, gate: ReturnType<typeof createListenerGate>,
+  historyParts: () => SceneHistoryParts, replay: (step: () => void) => void,
+) {
   const { notifier, mode, stale, lifted, selection, arrivals, config, poseWrites, memory: { lineage } } = env;
   const { notify } = notifier;
   const passes = createEditPasses({
@@ -155,9 +157,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     asRegistered: (run) => recorder.asOwnOp(run),
     replayAlone: (step) => { replay(step); notify(); },
     skips: (memory, forward) => stale.skips(memory, forward, log.logSkip), memory: env.memory, touched: env.touched, touching: env.touching,
-    // Only a replay is logged: a first apply is recorded by the entry it
-    // creates, and reverting it would leave that entry describing nothing. A replay that is logged reads what it
-    // replaces first, so a refused one goes back to what this scene held, not to its payload's other half.
+    // A replay captures what the receiver held. A recording removal must also retain the original node objects.
     preimage(kind, payload, forward, handler) {
       if (!log.open()) return undefined;
       if (mode.records() && kind !== 'kit:remove') return undefined;
@@ -181,7 +181,9 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
         if (env.contentVersion() === version && stack.getVersion() !== stackVersion) notify();
       });
     },
-    getActiveJournal: config.getActiveJournal ?? null, openJournal: () => openJournal(), adoptJournal: () => adoptJournal(),
+    getActiveJournal: config.getActiveJournal ?? null,
+    openJournal: () => historyParts().openJournal(),
+    adoptJournal: () => historyParts().adoptJournal(),
   });
 
   // The scene's undo/redo engine. Its recorded ops close over their payloads,
@@ -222,7 +224,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     contentVersion: env.contentVersion,
     mode,
     engine,
-    journal: () => targetJournal(),
+    journal: () => historyParts().targetJournal(),
     runOp: ops.runRemembered,
     captureRemoval: (kind, payload) => kind === 'kit:remove' && log.open() ? env.preimage(kind, payload, true) : undefined,
     makeOp: ops.op,
@@ -240,9 +242,16 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     writePose: env.writePose,
     labeled: poseWrites.labeled, label: poseWrites.label, unlabel: poseWrites.unlabel,
   });
-  const { record } = recorder;
+  return { engine, log, ops, outer, passes, recorder, runEdit };
+}
 
-  const atomicEngineStep = (step: () => void): void => mode.during('engine', () => atomically(step, () => true));
+export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
+  const gate = createListenerGate((fn) => (env.outside ? env.outside(fn) : fn()));
+  const { notifier, mode, stale, lifted, poseWrites, memory: { lineage } } = env;
+  const { notify } = notifier;
+  const { engine, log, ops, outer, passes, recorder, runEdit } = createRecordingCore(env, gate, () => facade, replay);
+  const { record } = recorder;
+  const atomicEngineStep = (step: () => void): void => mode.during('engine', () => log.atomically(step, () => true));
   const engineStep = (step: () => void): void => notifier.muted(() => gate.bracket(() => atomicEngineStep(step)));
 
   /** Replay with the notification hold outside the replay, lock, and recording scopes. */
@@ -258,7 +267,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     if (recorder.collecting()) throw new Error(`Scene: cannot ${verb} inside scene.batch — the batch's entry is still collecting`);
   };
 
-  const { history, methods, openJournal, targetJournal, namesNode, clear, adoptJournal } = createSceneHistory({
+  const facade = createSceneHistory({
     engine,
     applying: engineStep,
     stackChange: gate.bracket,
@@ -276,6 +285,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     deliver: gate.deliver,
   });
 
+  const { history, methods, namesNode, clear } = facade;
   return {
     ops,
     recorder,
