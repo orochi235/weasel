@@ -7,6 +7,7 @@ import { ensureWireIds } from './edit';
 import { lanes, type LanesOptions } from './lanes';
 import { nodeGraph, type NodeGraphOptions } from './nodeGraph';
 import { rack, type RackOptions } from './rack';
+import { withEditorPorts } from './symbolParts';
 import type { EffectDoc } from './types';
 
 /** The looks an editor draws a doc in. */
@@ -89,13 +90,13 @@ export function editorScene<L extends EditorLook = 'nodeGraph'>(
 }
 
 function drawLook(doc: EffectDoc, look: EditorLook, options: EditorLookOptions[EditorLook] | undefined): EffectLookResult {
-  if (look === 'rack') return rack(doc.pipeline, options as EditorLookOptions['rack'] | undefined);
+  if (look === 'rack') return rack(doc.pipeline, withEditorPorts((options as EditorLookOptions['rack'] | undefined) ?? {}));
   if (look === 'lanes') {
     const opts = options as LanesOptions | undefined;
     const order = doc.laneOrder ?? opts?.lanes;
-    return lanes(doc.pipeline, { ...opts, ...(order !== undefined ? { lanes: order } : {}) });
+    return lanes(doc.pipeline, withEditorPorts({ ...opts, ...(order !== undefined ? { lanes: order } : {}) }));
   }
-  const drawn = nodeGraph(doc.pipeline, options as NodeGraphOptions | undefined);
+  const drawn = nodeGraph(doc.pipeline, withEditorPorts((options as NodeGraphOptions | undefined) ?? {}));
   const nodes = drawn.data.nodes.map((n) => {
     const at = getOwn(doc.places, n.id);
     return at === undefined ? n : { ...n, at: { x: at.x, y: at.y }, pinned: true };

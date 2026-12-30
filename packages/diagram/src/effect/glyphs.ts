@@ -7,7 +7,7 @@ import type { Outline } from '../outline';
 import type { PortSpec } from '../types';
 import { flowing } from './symbolFlow';
 import {
-  bandExits, bandLayout, canBand, centeredCut, diamond, dot, fitCutLabels, inputs, isTurned, placeAlong, styleOf, tintsOf, title, twoExits, type BranchSymbol,
+  bandExits, bandLayout, canBand, centeredCut, diamond, dot, fitCutLabels, hasEditorPorts, inputs, isTurned, placeAlong, spread, styleOf, tintsOf, title, twoExits, type BranchSymbol,
 } from './symbolParts';
 import type { EffectPort } from './types';
 
@@ -165,12 +165,19 @@ const FORK = 12;
 
 /** A bare fork: a dot every exit leaves from, the title beside it, and the
  *  conditions left to the labels on its wires. */
-export const fork: BranchSymbol = (stage, pipeline, options) => ({
-  outline: 'stadium',
-  lines: [],
-  padding: 0,
-  width: FORK,
-  height: FORK,
-  ports: [...inputs(stage, pipeline, options, undefined, onDot), ...onDot(stage.outputs ?? [], 'right')],
-  marks: [{ d: dot(0.5, 0.5, 0.5), fill: styleOf(stage, options).text }, title(stage, options)],
-});
+export const fork: BranchSymbol = (stage, pipeline, options) => {
+  const editing = hasEditorPorts(options);
+  const place = editing ? spread : onDot;
+  const ports = [...inputs(stage, pipeline, options, undefined, place), ...place(stage.outputs ?? [], 'right')];
+  const count = Math.max(stage.inputs?.length ?? 0, stage.outputs?.length ?? 0);
+  const size = editing ? Math.max(FORK, 24 * (count + 1)) : FORK;
+  return {
+    outline: editing ? 'rect' : 'stadium',
+    lines: [],
+    padding: 0,
+    width: size,
+    height: size,
+    ports,
+    marks: [{ d: dot(0.5, 0.5, FORK / (2 * size)), fill: styleOf(stage, options).text }, title(stage, options)],
+  };
+};

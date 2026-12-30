@@ -1339,7 +1339,7 @@ A decision stage draws as a branch symbol, chosen by `branch`:
 | `'step'` | A staircase rising a step at each cut, the cut values under the risers. |
 | `'comparator'` | A triangle pointing right, its two exits leaving by its slanted edges. With a sound one-cut `split` the high band leaves by the upper edge and the cut is written inside; otherwise the first exit leaves by the upper edge, and two inputs on its flat side are marked `+` and `−`. |
 | `'crossover'` | One filter curve per band, lowest at the bottom, overlapping at each cut. |
-| `'fork'` | A bare dot every exit leaves from, the conditions left to the labels on its wires. |
+| `'fork'` | Charts draw a bare dot every exit leaves from. The editor separates the ports so each can be wired independently. |
 
 `'bar'`, `'step'` and `'crossover'` draw as a diamond for a stage with no `split` or a bad one, and
 `'switch'` and `'comparator'` for a stage that does not have exactly two outputs.

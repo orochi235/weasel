@@ -6,6 +6,7 @@ import {
 } from './draw';
 import { chainLinks } from './chainEdit';
 import { mainChain, skipDecisions, type Skip } from './mainChain';
+import { hasEditorPorts, withEditorPorts } from './symbolParts';
 import { branchNode, type BranchChoice } from './symbols';
 import type { EffectPipeline, EffectPort, EffectStage } from './types';
 
@@ -195,6 +196,7 @@ function portsOf(stage: EffectStage, line: Line, wires: readonly RackWire[], fra
  *  order, and whatever feeds a stage from the side hung beside it. */
 export const rack: EffectLook<RackOptions> = (pipeline, options = {}) => {
   assertNoReservedIds(pipeline, 'rack');
+  const branchOptions = hasEditorPorts(options) ? withEditorPorts : <T extends object>(value: T) => value;
   const theme = options.theme ?? LOOK_THEME;
   const color = typeColors(pipeline, options.colors, theme.series);
   const down = options.direction === 'down';
@@ -216,7 +218,7 @@ export const rack: EffectLook<RackOptions> = (pipeline, options = {}) => {
   const kept = stages.filter((s) => !gone.has(s.id));
   const flow = { direction: down ? 'down' : 'right', controlSide: down ? (below ? 'right' : 'left') : (below ? 'bottom' : 'top') } as const;
   const nodes = kept.map((stage) => {
-    if (kindOf(stage) === 'decision') return { id: stage.id, ...branchNode(stage, pipeline, options.branch, { ...flow, style: stageStyle(stage, theme) }) };
+    if (kindOf(stage) === 'decision') return { id: stage.id, ...branchNode(stage, pipeline, options.branch, branchOptions({ ...flow, style: stageStyle(stage, theme) })) };
     const ports = portsOf(stage, line, wires, frame, near, far);
     const node = boxNode(stage, { showParams: options.showParams !== false, rowPorts: false, ports, run: options });
     const room = roomFor(frame, ports);

@@ -11,6 +11,12 @@ import { estimatedLineHeight, estimatedWidth } from '../rowMeasure';
 
 /** What a branch symbol draws: a data node without its id or style, which the look adds. */
 export type BranchNode = Pick<DataNode, 'outline' | 'lines' | 'rows' | 'ports' | 'marks' | 'width' | 'height' | 'padding'>;
+const EDITOR_PORTS = Symbol('editor ports');
+
+export const withEditorPorts = <T extends object>(options: T) => ({ ...options, [EDITOR_PORTS]: true as const });
+export const hasEditorPorts = (options: object | undefined): boolean =>
+  options !== undefined && EDITOR_PORTS in options && options[EDITOR_PORTS] === true;
+
 /** How a look wants a branch symbol drawn. */
 export interface BranchOptions {
   /** Which way the signal runs through the symbol: in on the left and out on
