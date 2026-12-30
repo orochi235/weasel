@@ -9,6 +9,14 @@ describe('chartTitle', () => {
     expect(chartTitle('   ', 400, PLOT_THEME, measure)).toEqual({ marks: [], top: CHART_PAD });
   });
 
+  it('fits a title up to the boundary of a rounded measurement', () => {
+    const rounded = (text: string, font: PlotFont) => ({ width: Math.ceil(text.length * font.fontSize), height: 14 });
+    const theme = { ...PLOT_THEME, font: { ...PLOT_THEME.font, fontSize: 11 } };
+    const [mark] = chartTitle('1234567890', 2 * CHART_PAD + 100.5, theme, rounded).marks;
+    expect(mark!.data.style?.fontSize).toBeCloseTo(10);
+    expect(mark!.pose.width).toBe(100);
+  });
+
   it('draws a title and starts the chart below it', () => {
     const { marks, top } = chartTitle('Sales', 400, PLOT_THEME, measure);
     expect(marks.map((m) => m.data.text)).toEqual(['Sales']);
