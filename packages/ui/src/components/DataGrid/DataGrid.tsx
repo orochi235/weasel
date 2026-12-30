@@ -122,7 +122,7 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
   // Without it a disabled row leaves its keys to the page.
   const onRowClick = hold.disabled ? undefined : calls.onRowClick;
   const [sort, setSort] = useSort(defaultSort ?? null, columns);
-  const [expanded, toggleExpanded] = useExpanded(expandedIds, defaultExpandedIds, onExpandedChange, rows);
+  const [expanded, setExpanded] = useExpanded(expandedIds, defaultExpandedIds, onExpandedChange, rows);
   const detailIdBase = useId();
   const [table, setTable] = useState<HTMLTableElement | null>(null);
 
@@ -214,7 +214,7 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
                     expanded: expanded.has(row.id),
                     id: `${detailIdBase}-detail-${idTokenFor(row.id)}`,
                     render: renderDetail,
-                    onToggle: () => toggleExpanded(row.id),
+                    onOpenChange: (open) => setExpanded(row.id, open),
                   }}
                 />
               );
@@ -280,14 +280,14 @@ function useGridRows<Row extends { id: string }>(
   }, [rows, columns, sort, locale, groupOf]);
 }
 
-/** The expanded rows, held here unless `given` is, and a toggle of one that reports the next set either way. A row
+/** The expanded rows, held here unless `given` is, and a setter that reports changes to the set. A row
  *  that leaves `rows` leaves the set it holds, so an id that comes back starts closed. */
 function useExpanded(
   given: ReadonlySet<string> | undefined,
   initial: Iterable<string> | undefined,
   onChange: ((ids: ReadonlySet<string>) => void) | undefined,
   rows: readonly { id: string }[],
-): [ReadonlySet<string>, (id: string) => void] {
+): [ReadonlySet<string>, (id: string, open: boolean) => void] {
   const [own, setOwn] = useState<ReadonlySet<string>>(() => new Set(initial));
   const [rowsSeen, setRowsSeen] = useState(rows);
   let held = own;
@@ -297,14 +297,15 @@ function useExpanded(
     if (held !== own) setOwn(held);
   }
   const expanded = given ?? held;
-  const toggle = (id: string) => {
+  const setExpanded = (id: string, open: boolean) => {
+    if (expanded.has(id) === open) return;
     const next = new Set(expanded);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
+    if (open) next.add(id);
+    else next.delete(id);
     if (!given) setOwn(next);
     onChange?.(next);
   };
-  return [expanded, toggle];
+  return [expanded, setExpanded];
 }
 
 /** `ids` without those that were rows in `before` and are not in `after`; an id no row has held yet, such as an

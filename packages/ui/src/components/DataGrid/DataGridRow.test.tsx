@@ -279,3 +279,19 @@ describe('DataGridRow while dragging', () => {
     expect(ghost?.textContent).toBe('Alpha');
   });
 });
+
+it.each([false, true])('keeps a pending open request until detail arrives (controlled: %s)', (controlled) => {
+  const onExpandedChange = vi.fn();
+  const view = (ready: boolean) => (
+    <DataGrid rows={ROWS} columns={[{ id: 'name', header: 'Name' }]}
+      {...(controlled ? { expandedIds: new Set(['a']) } : { defaultExpandedIds: ['a'] })}
+      rowExpandable={(r) => r.id === 'a'} pressExpands
+      renderDetail={() => ready ? 'Loaded details' : null} onExpandedChange={onExpandedChange} />
+  );
+  const { rerender } = render(view(false));
+  fireEvent.click(screen.getByRole('button', { name: 'Show details' }));
+  fireEvent.click(screen.getByText('Alpha'));
+  expect(onExpandedChange).not.toHaveBeenCalled();
+  rerender(view(true));
+  expect(screen.getByText('Loaded details')).toBeInTheDocument();
+});

@@ -33,7 +33,7 @@ export interface RowDetail<Row> {
   /** The detail row's id, which the disclosure controls. */
   id: string;
   render: (row: Row) => ReactNode;
-  onToggle: () => void;
+  onOpenChange: (open: boolean) => void;
 }
 
 interface DataGridRowProps<Row> {
@@ -69,8 +69,7 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
   // What React draws as nothing, so `cond && <X/>` opens no empty row.
   const draws = content != null && typeof content !== 'boolean' && content !== '';
   const expandable = detail?.expandable ?? draws;
-  // Open is what the row reports, and only a detail row that is there makes it so: an expanded row whose detail draws
-  // nothing says "Show details", as a press then still toggles it.
+  // The disclosure reports what is drawn, even while an open request is waiting for content.
   const hasDetail = expandable && !!detail?.expanded && draws;
   const pressToggles = props.pressExpands && expandable;
   const activates = props.clickable || pressToggles;
@@ -80,7 +79,7 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
   const focusAttrs = activates ? hold.focus : {};
   const describedBy = [focusAttrs['aria-describedby'], pressToggles ? toggleId : undefined].filter(Boolean).join(' ') || undefined;
   const press = hold.disabled || !activates ? undefined : () => {
-    if (pressToggles) detail?.onToggle();
+    if (pressToggles) detail?.onOpenChange(!hasDetail);
     onRowClick?.(row);
   };
   // A row lands after its own detail row, so a drop past the last row is drawn under that.
@@ -123,7 +122,7 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
                 id={toggleId}
                 open={hasDetail}
                 disabled={hold.disabled}
-                onOpenChange={detail.onToggle}
+                onOpenChange={detail.onOpenChange}
                 label={hasDetail ? 'Hide details' : 'Show details'}
                 aria-controls={hasDetail ? detail.id : undefined}
               />

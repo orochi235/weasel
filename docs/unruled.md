@@ -11868,3 +11868,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   Otherwise it measures the topmost visible copy (core.canvas.part1_2 D24).
 - 2026-12-30 (scour fix 2552): fit and selection export include the default label's painted bounds. Selection chrome,
   resize, rotation, and alignment use the node's geometric and stroke bounds (core.canvas.part1_2 D23).
+
+## Audit scour fix 2559 (2026-12-30): DataGrid detail requests
+
+- 2026-12-30 (the ruling's direction): a disclosure or row press asks for the opposite of the detail's displayed
+  state. A row already requested open whose detail has yet to appear keeps that request, without firing
+  `onExpandedChange` again (D74).
