@@ -80,7 +80,7 @@
 /* Actions given a basis take a share of the bar that has to line up with the body under it, so a top or bottom
    bar takes the body's inline insets from the same slot; the shorthand sets them, then the bar's own block
    padding is put back. */
-@container style(--wzl-prop-panel-actions-basis) {
+@container style(--wzl-prop-panel-actions-basis) and (not style(--wzl-prop-panel-actions-basis: auto)) {
   .stereo:where([data-side='top'], [data-side='bottom']) > .bar {
     padding: var(--_s-pad);
     padding-block: var(--wzl-space-1);
