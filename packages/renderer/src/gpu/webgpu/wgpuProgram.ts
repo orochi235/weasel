@@ -85,7 +85,7 @@ export class WgpuProgram implements GpuProgram {
   private readonly textures = new Map<string, WgpuTexture | null>();
   private readonly blocks: BlockSlot[] = [];
 
-  constructor(private readonly host: WgpuProgramHost, readonly code: string) {
+  constructor(host: WgpuProgramHost, readonly code: string) {
     const device = host.device;
     this.module = device.createShaderModule({ code });
     this.compilation = this.module.getCompilationInfo().then((info) => {
