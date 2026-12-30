@@ -9,7 +9,7 @@ export interface DragGhostProps {
    *  width it is as wide as what it holds. */
   at: { left: number; top: number; width?: number };
   /** An element inside the list being dragged from. The ghost portals to its nearest themed ancestor, so it resolves
-   *  the list's tokens without being clipped by the list's panel, and draws in this element's font family. */
+   *  the list's tokens without being clipped by the list's panel, and uses this element's font family and direction. */
   from: Element;
   /** What to draw: copies of the dragged items, or any stand-in for them. */
   children: ReactNode;
@@ -30,18 +30,17 @@ export function DragGhost({ at, from, children, centered, bare }: DragGhostProps
   const reflectedY = !centered && seat.scale.y < 0;
   const left = at.left + (reflectedX ? at.width ?? 0 : 0);
   const shiftX = reflectedX && at.width === undefined;
-  // Pixel positioning: the point is the pointer's, known only at runtime. So is the face: the host is an ancestor of
-  // whatever set the list's font, and would hand the ghost its own.
   const local = seat.toLocal(left, at.top);
+  const { direction, fontFamily } = getComputedStyle(from);
   const style: CSSProperties = {
     left: local.x,
     top: local.y,
     width: at.width === undefined ? undefined : at.width / Math.abs(seat.scale.x),
     translate: shiftX || reflectedY ? `${shiftX ? '-100%' : '0'} ${reflectedY ? '-100%' : '0'}` : undefined,
-    fontFamily: getComputedStyle(from).fontFamily,
+    fontFamily,
   };
   return createPortal(
-    <div className={[s.ghost, centered && s.centered, bare && s.bare].filter(Boolean).join(' ')} style={style} aria-hidden="true" inert>
+    <div className={[s.ghost, centered && s.centered, bare && s.bare].filter(Boolean).join(' ')} style={style} dir={direction} aria-hidden="true" inert>
       {children}
     </div>,
     seat.host,

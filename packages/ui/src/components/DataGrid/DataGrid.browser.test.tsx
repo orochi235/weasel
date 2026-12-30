@@ -162,6 +162,34 @@ test('the sorted header uses the active foreground color', () => {
   expect(getComputedStyle(screen.getByRole('columnheader', { name: 'Id' })).color).toBe('rgb(4, 5, 6)');
 });
 
+test.each([['rtl', 'ltr'], ['ltr', 'rtl']])('keeps %s ghost column order in a %s portal host', (direction, hostDirection) => {
+  const { container } = render(
+    <div data-wzl-portal-host dir={hostDirection}>
+      <div dir={direction}>
+        <DataGrid rows={ROWS} columns={[{ id: 'id', header: 'Id' }, { id: 'name', header: 'Name' }]} onReorder={() => {}} />
+      </div>
+    </div>,
+  );
+  const table = container.querySelector('table')!;
+  const handle = screen.getAllByRole('button', { name: /^Drag to reorder / })[0]!;
+  const at = handle.getBoundingClientRect();
+  const press = { pointerId: 1, button: 0, buttons: 1, clientX: at.left + 4, clientY: at.top + 4 };
+  const move = { ...press, clientY: press.clientY + 18 };
+  fireEvent.pointerDown(handle, press);
+  fireEvent.pointerMove(table, move);
+  const ghost = container.querySelector<HTMLTableElement>('[inert] table')!;
+  expect(ghost).toBeInTheDocument();
+  const columnOrder = (cells: HTMLCollectionOf<HTMLTableCellElement>) => {
+    const first = cells.item(cells.length - 2)!.getBoundingClientRect();
+    const second = cells.item(cells.length - 1)!.getBoundingClientRect();
+    return Math.sign(second.left - first.left);
+  };
+  const expectedOrder = direction === 'rtl' ? -1 : 1;
+  expect(columnOrder(table.tHead!.rows[0]!.cells)).toBe(expectedOrder);
+  expect(columnOrder(ghost.tBodies[0]!.rows[0]!.cells)).toBe(expectedOrder);
+  fireEvent.pointerUp(table, { ...move, buttons: 0 });
+});
+
 test.each([1, 1.5])('the ghost columns follow table resizes under a host scaled by %s', async (scale) => {
   const view = (width: number) => (
     <div data-wzl-portal-host style={{ transform: `scale(${scale})`, transformOrigin: 'top left' }}>
