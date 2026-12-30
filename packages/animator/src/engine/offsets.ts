@@ -20,7 +20,7 @@ export function axesFor<T>(axes: TargetAxes<T>, value: T, what: string): number[
 }
 
 /** `a`, refused where it does not hold the target's count of axes, each finite. */
-export function requireShape(axes: TargetAxes<unknown>, a: number[], what: string): number[] {
+function requireShape(axes: TargetAxes<unknown>, a: number[], what: string): number[] {
   if (a.length !== axes.count || !allFinite(a)) {
     throw new Error(`animator: \`${what}\` is not the target's shape, in finite numbers`);
   }
