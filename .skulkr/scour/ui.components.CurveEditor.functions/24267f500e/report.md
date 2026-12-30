@@ -4,8 +4,8 @@ Repeated blind reviews of the area `ui.components.CurveEditor.functions` (10 fil
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D22 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.16. `skulkr scour report ui.components.CurveEditor.functions` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D38 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.24. `skulkr ledger report ui.components.CurveEditor.functions` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,6 +25,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | codex  |        6 |   3 |       31 |  14 |   7 |       43.3 |   12.3 |    20.1% | $0.31 |    $0.07 |     1.0 |
 |   9 | codex  |        7 |   1 |       32 |  14 |   5 |       49.4 |   17.4 |    18.9% | $0.32 |    $0.07 |     1.2 |
 |  10 | codex  |        8 |   2 |       34 |  14 |   7 |       46.6 |   12.6 |    16.6% | $0.33 |    $0.08 |     1.3 |
+|  11 | codex  |        8 |   8 |       42 |  22 |   7 |       73.4 |   31.4 |    24.6% | $0.46 |    $0.07 |     2.0 |
+|  12 | codex  |        7 |   1 |       43 |  17 |  13 |       53.2 |   10.2 |    16.4% | $0.48 |    $0.08 |     2.5 |
+|  13 | codex  |        8 |   2 |       45 |  18 |   9 |       61.6 |   16.6 |    16.8% | $0.42 |    $0.09 |     2.1 |
+|  14 | codex  |        9 |   2 |       47 |  18 |  11 |       60.7 |   13.7 |    15.2% | $0.43 |    $0.10 |     2.0 |
+|  15 | codex  |        5 |   1 |       48 |  18 |  12 |       60.6 |   12.6 |    14.5% | $0.42 |    $0.10 |     1.8 |
 
 ## Estimates
 
@@ -33,8 +38,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       13 |       16.3 |    3.3 |    12.0% |       – |
-| all sources | Chao2     |        11 |       34 |       10.0 |   12.7 |    16.7% |       – |
+| codex       | Chao2     |         5 |       14 |       15.3 |    1.3 |     6.7% |       – |
+| all sources | Chao2     |        16 |       48 |       15.0 |   12.7 |    14.6% |       – |
 
 ## Defects
 
@@ -76,3 +81,17 @@ Each source's column counts the occasions that found the defect.
 | D32 | A 1D curve press can insert an anchor whose x duplicates that of a segment endpoint.                                              | packages/ui/src/components/CurveEditor/functionAnchorEdits.ts:132 (crowdedNeighbor)     |     9 |     1 | low      |
 | D33 | A clipped keyframe curve still selects segments when pressed in the hidden area outside the clip.                                 | packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx:269 (buildKeyframeLayer) |    10 |     1 | medium   |
 | D34 | A second arrow press before the next frame edits the wrong key after a reorder, because focus has not yet followed the moved key. | packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx:104 (followFocus)        |    10 |     1 | medium   |
+| D35 | Dragging an anchor on a strict curve can leave two anchors at the same x.                                                         | packages/ui/src/components/CurveEditor/functionAnchorEdits.ts:96 (orderedX)             |    11 |     4 | medium   |
+| D36 | Negligible horizontal pointer travel during a vertical drag can change an anchor's x.                                             | packages/ui/src/components/CurveEditor/createFunctionLayer.tsx:63 (dragAnchor)          |    11 |     4 | medium   |
+| D37 | Making a function layer noninteractive mid-drag still commits the drag.                                                           | packages/ui/src/components/CurveEditor/createFunctionLayer.tsx:60 (dragAnchor)          |    11 |     2 | medium   |
+| D38 | A keyframe gesture loses a copied key after it has already followed a list resize.                                                | packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx:68 (keyTracker)          |    11 |     5 | medium   |
+| D39 | A click without pointer travel can overwrite a live keyframe update.                                                              | packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx:78 (settleDrag)          |    11 |     2 | medium   |
+| D40 | A declined key nudge can transfer focus to another key on a later render.                                                         | packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx:122 (settleFocus)        |    11 |     5 | medium   |
+| D41 | A drag whose function anchor went missing can resume on a different anchor.                                                       | packages/ui/src/components/CurveEditor/createFunctionLayer.tsx:62 (dragAnchor)          |    11 |     5 | medium   |
+| D42 | Descending 1D anchors cannot be dragged in x, and new anchors are inserted in the wrong order.                                    | packages/ui/src/components/CurveEditor/functionAnchorEdits.ts:94 (orderedX)             |    11 |     2 | medium   |
+| D43 | An unsettled focus request retains an unmounted editor's SVG                                                                      | packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx:135 (FocusFollow)        |    12 |     2 | low      |
+| D44 | ArrowLeft can move a function anchor right after its bounds change.                                                               | packages/ui/src/components/CurveEditor/functionAnchorEdits.ts:236 (withAnchorNudged)    |    13 |     1 | medium   |
+| D45 | A declined reorder can move focus to a different key that already sits at the proposed position.                                  | packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx:125 (settleFocus)        |    13 |     2 | medium   |
+| D46 | A blocked nearest curve segment can mask a nearby segment where an anchor could be inserted.                                      | packages/ui/src/components/CurveEditor/createFunctionLayer.tsx:112 (hitTest)            |    14 |     1 | low      |
+| D47 | A held Bézier handle drag can overwrite a replacement easing that has no handles.                                                 | packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx:156 (handleGesture)      |    14 |     1 | medium   |
+| D48 | Dragging a function anchor on a collapsed plot axis overwrites its hidden coordinate.                                             | packages/ui/src/components/CurveEditor/createFunctionLayer.tsx:63 (dragAnchor)          |    15 |     1 | medium   |
