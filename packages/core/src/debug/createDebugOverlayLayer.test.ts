@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import * as fc from 'fast-check';
 import type { DrawCommand, PathDrawCommand, TextDrawCommand } from '@weasel-js/renderer';
 import { buildDebugOverlayCommands, createDebugOverlayLayer } from './createDebugOverlayLayer';
 import { createDebugSink } from './createDebugSink';
-import { DEBUG_FONT } from './overlayPanels';
+import { measureTextBounds } from '@weasel-js/text';
+import { DEBUG_FONT, holdDebugFont } from './overlayPanels';
 import { isCanvasFont, unregisterCanvasFont } from '@weasel-js/font';
 import type { CreateDebugOverlayLayerOptions } from './index';
 import { DEFAULT_DEBUG_STROKES, DEFAULT_DEBUG_THEME } from './defaultTheme';
@@ -52,16 +54,22 @@ describe('createDebugOverlayLayer', () => {
     expect(r.x).toBeGreaterThan(800);
   });
 
-  describe('with every feature on, on a 240 px canvas and a 40-character layer id', () => {
-    const id = 'a-layer-whose-id-runs-to-forty-chars-xyz';
+  describe('with every feature on, on a 240 px canvas and a long layer id', () => {
+    const id = 'a-layer-whose-id-runs-to-forty-chars-xyz'.repeat(4);
     const dims = { width: 240, height: 300, dpr: 1 };
     const all = { hitboxes: true, handles: true, bounds: true, origins: true, snap: true, layers: true, ids: true, fps: true, viewport: true };
     /** Each text panel as its box and its rows, in the order emitted. */
     const panels = (cmds: readonly DrawCommand[]) => {
-      const out: { box: { x: number; y: number; width: number; height: number }; rows: string[] }[] = [];
+      const out: { box: { x: number; y: number; width: number; height: number }; rows: string[]; lastY?: number }[] = [];
       for (const c of cmds) {
         if (c.kind === 'path' && c.path.kind === 'rect' && c.fill) out.push({ box: c.path, rows: [] });
-        else if (c.kind === 'text' && out.length) out[out.length - 1]!.rows.push(c.runs.map((r) => r.text).join(''));
+        else if (c.kind === 'text' && out.length) {
+          const p = out[out.length - 1]!;
+          const text = c.runs.map((r) => r.text).join('');
+          if (p.lastY === c.y) p.rows.push(p.rows.pop() + ' ' + text);
+          else p.rows.push(text);
+          p.lastY = c.y;
+        }
       }
       return out.filter((p) => p.rows.length > 0);
     };
@@ -90,7 +98,7 @@ describe('createDebugOverlayLayer', () => {
       const result = panels(buildDebugOverlayCommands(sink.snapshot(), all, to, { width, height }, [0, 16]));
       const readout = result.at(-1)!;
       expect(readout.rows.join(' ')).toMatch(/x .*1\.000 → 2\.000.*y .*2\.000 → 4\.000/);
-      expect(result.some(({ rows }) => rows.some((row) => row.includes(' more')))).toBe(true);
+      if (height < 400) expect(result.some(({ rows }) => rows.some((row) => / more| rows hidden/.test(row)))).toBe(true);
       for (const [index, panel] of result.entries()) {
         expect(panel.box.y).toBeGreaterThanOrEqual(8);
         expect(panel.box.y + panel.box.height).toBeLessThanOrEqual(height - 8);
@@ -119,6 +127,59 @@ describe('createDebugOverlayLayer', () => {
       expect(ps[ps.length - 1]).toBe(readout);
       expect(readout.box.y + readout.box.height).toBeLessThanOrEqual(300 - 8 + 0.001);
     });
+  });
+
+  it('fits measured panel text across canvas sizes, flags, and layer IDs', async () => {
+    const release = holdDebugFont();
+    try {
+      await fc.assert(fc.property(
+        fc.integer({ min: 36, max: 550 }), fc.integer({ min: 36, max: 400 }),
+        fc.boolean(), fc.boolean(), fc.boolean(), fc.integer({ min: 1, max: 18 }),
+        (width, height, fps, layers, viewport, count) => {
+          const flags = { fps, layers, viewport };
+          const sink = createDebugSink(flags);
+          const dims = { width, height, dpr: 1 };
+          const ids = Array.from({ length: count }, (_, i) => i % 2 ? `地形道路建物境界-${i}` : `a-long-layer-name-${i}`);
+          ids.forEach((id, index) => sink.recordLayer(id, id, 'world', index));
+          sink.recordViewport('pan', VIEW, { ...VIEW, x: 40, y: 100 });
+          const build = () => buildDebugOverlayCommands(sink.snapshot(), flags, VIEW, dims, [0, 16]);
+          const before = texts(build()).includes('fps');
+          sink.recordFrame({ drawCalls: count, paintMs: 5, layers: ids.map((id) => ({ id, drawCalls: 1, ms: 1 })) });
+          const commands = build();
+          if (before) expect(texts(commands)).toContain('fps');
+          const boxes: { x: number; y: number; width: number; height: number }[] = [];
+          for (const c of commands) {
+            if (c.kind === 'path' && c.path.kind === 'rect' && c.fill) {
+              const box = c.path;
+              expect(box.x).toBeGreaterThanOrEqual(8 - 1e-6);
+              expect(box.y).toBeGreaterThanOrEqual(8);
+              expect(box.x + box.width).toBeLessThanOrEqual(width - 8 + 1e-6);
+              expect(box.y + box.height).toBeLessThanOrEqual(height - 8);
+              for (const other of boxes) {
+                expect(box.x < other.x + other.width && other.x < box.x + box.width
+                  && box.y < other.y + other.height && other.y < box.y + box.height).toBe(false);
+              }
+              boxes.push(box);
+            } else if (c.kind === 'text') {
+              const box = boxes.at(-1)!;
+              const advance = measureTextBounds(c.runs[0]!.text, c.style).width;
+              expect(c.x + advance).toBeLessThanOrEqual(box.x + box.width - 6 + 1e-6);
+            }
+          }
+        },
+      ), { seed: 2541 });
+    } finally {
+      release();
+    }
+  });
+
+  it('keeps both deltas and complete zoom values on a narrow canvas', () => {
+    const sink = createDebugSink({ viewport: true });
+    const draw = () => texts(buildDebugOverlayCommands(sink.snapshot(), { viewport: true }, VIEW, { width: 180, height: 120 }));
+    sink.recordViewport('pan', VIEW, { ...VIEW, x: 40, y: 100 });
+    expect(draw().join(' ')).toMatch(/−40\.0.*−100\.0/);
+    sink.recordViewport('zoom', VIEW, { ...VIEW, scale: { x: 2, y: 2 } });
+    expect(draw().join(' ')).toMatch(/×2\.000.*1\.000 → 2\.000/);
   });
 
   it('keeps the layer list beside the frame panel on a canvas wide enough for both', () => {
@@ -208,7 +269,7 @@ describe('createDebugOverlayLayer', () => {
     expect(texts(tree).some((t) => t.includes('×2.000') && t.includes('1.000 → 2.000'))).toBe(true);
   });
 
-  it('prints frame stats with every number in a fixed-width, decimal-aligned column', () => {
+  it('aligns frame statistics in measured columns', () => {
     const debug = {
       ...createDebugSink({ fps: true }).snapshot(),
       frame: {
@@ -220,15 +281,11 @@ describe('createDebugOverlayLayer', () => {
         ],
       },
     };
-    const lines = texts(buildDebugOverlayCommands(debug, { fps: true }, VIEW, DIMS, [0, 16, 32, 48]));
-    expect(lines[0]).toMatch(/^fps +62\.50 +$/);
-    const msLines = lines.filter((l) => l.endsWith(' ms'));
-    // frame, paint, and one per layer.
-    expect(msLines).toHaveLength(4);
-    const dotColumns = new Set(msLines.map((l) => l.lastIndexOf('.')));
-    expect(dotColumns.size).toBe(1);
-    expect(new Set(lines.map((l) => l.length)).size).toBe(1);
-    expect(lines.find((l) => l.startsWith('scene'))).toMatch(/ 110 +11\.50 ms$/);
+    const commands = buildDebugOverlayCommands(debug, { fps: true }, VIEW, DIMS, [0, 16, 32, 48]);
+    const numeric = commands.filter((c): c is TextDrawCommand => c.kind === 'text' && /^\d+\.\d+$/.test(c.runs[0]!.text));
+    expect(numeric.map((c) => c.runs[0]!.text)).toEqual(['62.50', '16.00', '12.25', '11.50', '0.75']);
+    expect(numeric.map((c) => c.x)).toEqual([numeric[0]!.x, numeric[0]!.x, numeric[0]!.x, numeric[0]!.x, expect.any(Number)]);
+    expect(numeric[4]!.x).toBeGreaterThan(numeric[0]!.x);
   });
 });
 
@@ -328,7 +385,7 @@ describe('theme and stroke overrides', () => {
 describe('the frame-rate readout', () => {
   afterEach(() => { vi.restoreAllMocks(); });
 
-  const fpsLine = (cmds: DrawCommand[]) => (cmds.find((c) => c.kind === 'text') as TextDrawCommand).runs[0]!.text;
+  const fpsLine = (cmds: DrawCommand[]) => texts(cmds).slice(0, 2).join(' ');
 
   /** A sink and its layer, painted as a canvas paints them: the sink's frame opened, the layer drawn, the frame closed. */
   const painted = () => {
@@ -360,8 +417,8 @@ describe('the frame-rate readout', () => {
     let cmds: DrawCommand[] = [];
     for (let i = 0; i < 4; i++) { now = i * 2000; cmds = paint(); }
     const lines = texts(cmds);
-    expect(lines[0]).toMatch(/^fps +0\.50/);
-    expect(lines[1]).toMatch(/^frame +2000\.00 ms/);
+    expect(lines.slice(0, 2)).toEqual(['fps', '0.50']);
+    expect(lines.slice(2, 5)).toEqual(['frame', '2000.00', 'ms']);
   });
 
   it('counts paints the sink saw open, not draws of the layer outside one', () => {

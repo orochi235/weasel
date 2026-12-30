@@ -84,18 +84,18 @@ nothing when its flag in `config` is off. Nothing a sink does affects behavior.
 
 A paint runs from `beginFrame` to `endFrame`. What is recorded inside one is shown by it and dropped by the
 next `beginFrame`. What is recorded between paints, as an action reports its hit math through the `debug` dep
-on input, is held and shown by the next paint, then dropped. The held set keeps the latest record per id and
-kind, so pointer moves with no repaint cannot grow it.
+on input, is held and shown by the next paint, then dropped. The held set keeps the latest record per id, kind, and
+region, so pointer moves with no repaint cannot grow it.
 
 | `DebugSink` | Records | Kept when |
 |---|---|---|
-| `recordHitbox(id, kind, shape)` | A hit region tested. `kind` is `'body'`, `'handle'`, `'rotation'`, or `'anchor'`; `shape` is a `HitShape`. | `hitboxes` |
-| `recordHandle(id, position, kind)` | A handle drawn, at a world point. `kind` is a `HandleKind`: `'corner'`, `'rotation'`, or `'anchor'`. | `handles` |
+| `recordHitbox(id, kind, shape, region?)` | A hit region tested. `kind` is `'body'`, `'handle'`, `'rotation'`, or `'anchor'`; `shape` is a `HitShape`. | `hitboxes` |
+| `recordHandle(id, position, kind, region?)` | A handle drawn, at a world point. `kind` is a `HandleKind`: `'corner'`, `'rotation'`, or `'anchor'`. | `handles` |
 | `recordBounds(id, bounds)` | A node's bounds as computed this frame. | `bounds`, `ids`, or `id` is in `highlight` |
 | `recordOrigin(id, point)` | A node's transform origin. | `origins` |
 | `recordSnapCandidate(point, accepted)` | A snap candidate, and whether it won. | `snap` |
 | `recordLayer(id, label, space, index)` | A render layer that drew, with its place in the stack. | `layers` |
-| `recordViewport(kind, from, to, anchor?)` | A viewport change a gesture made. `kind` is a `ViewportMoveKind`: `'pan'` or `'zoom'`. The record carries the canvas's size at the last `beginFrame`, kept from the first record made from the same `from`, so the outline keeps the viewport that was there after a resize. | `viewport` |
+| `recordViewport(kind, from, to, anchor?, gesture?)` | A viewport change a gesture made. `kind` is a `ViewportMoveKind`: `'pan'` or `'zoom'`. Record before applying the view. Pass the same gesture object for successive samples of one gesture to preserve its first recorded canvas size while `from` stays unchanged. A call without a gesture object uses the current recorded canvas size. | `viewport` |
 | `beginFrame()` | Opens a paint: drops the hitboxes, handles, bounds, origins, and layers the previous paint showed, keeping those recorded since. The canvas calls it at the start of each paint. | |
 | `clearSnap()` | Clears the snap candidates. Called when a gesture ends. | |
 
@@ -109,7 +109,7 @@ kind, so pointer moves with no repaint cannot grow it.
 | `snapshot()` | Everything collected, as a `DebugSnapshot`. Its optional `paints` are the `performance.now()` stamps of the recent paints opened while `fps` is on, oldest first. |
 
 - **What outlives a frame.** Snap candidates last until `clearSnap`. The viewport record and the frame stats
-  last until the next one replaces them. Each is dropped at the next `beginFrame` once its feature is off.
+  last until the next one replaces them. A feature’s held records and history are discarded when the canvas commits a configuration that disables it. The sink also checks its live flags at `beginFrame`.
 - **`snapshot()` answers live arrays, not a copy.** Read it and draw; do not hold it across a frame.
 - **`highlight` is read on every call**, so an owner may replace `config.highlight` or change its entries in place.
 
@@ -146,7 +146,7 @@ coordinates; the layer projects them through the view it is drawn with. A canvas
 calling the function is for a host that composes its own stack. Overlay text is set in a monospace face (`ui-monospace, Menlo, monospace`),
 which the canvas font registry counts holds on: a canvas holds it while debugging is on, the layer while a
 stack is subscribed to it, and a still while it is drawn. It leaves the registry with the last hold, unless the
-app registered it itself. Building commands holds nothing. The frame panel's rate comes from the
+app registered it itself. Building commands holds the face only while measuring if needed. The frame panel’s rate comes from the
 snapshot's `paints`; a snapshot without them has the layer count its own draws.
 
 ```ts
@@ -165,11 +165,14 @@ its rate from them and shows none without two. Features are emitted in a fixed o
 viewport record's outline, hitboxes, bounds, highlights, handles, origins, snap candidates, ids, and then the
 text panels.
 
-The text panels are laid out together against `dims`. The frame panel takes the top-left corner and the layer
-list the top-right while both fit side by side; when they would meet, the layer list goes below the frame
-panel. No panel starts left of the margin: a layer row too wide for the canvas keeps its start and loses its
-tail to an ellipsis, and in the frame panel a long layer id is cut before the numbers are. The viewport readout takes
-the bottom-left and is emitted last, so no panel covers it.
+The text panels use the debug font’s measured widths to fit within `dims`. The frame panel starts at the top
+left, and the layer list moves below it when the two would meet. The viewport readout sits at the bottom left
+and wraps when there is room. Narrow rows shorten names and can omit the draw-count column and units. Whole
+numbers stay visible whenever their rows fit. The frame panel gives priority to repaint rate and interval,
+and overflow rows count hidden entries when there is room.
+
+Records from a `CanvasView` use that view’s camera, size, and clip. A node shown in several views has
+an independent record in each pane.
 
 ### A still of the canvas and its overlay
 

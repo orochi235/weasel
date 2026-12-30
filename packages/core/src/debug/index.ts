@@ -27,3 +27,4 @@ export type {
   LayerFrameStats,
   CanvasDebugSink,
 } from './types';
+export type { DebugViewPlacement, DebugViewSnapshot } from './debugViews';

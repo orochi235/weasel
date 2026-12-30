@@ -112,7 +112,7 @@ export function createCornerResizeAffordance(
           cursor: resizeCursor(c, xf),
           bind: (): AffordanceBinding => ({
             initialScratch: {
-              anchor: c.anchor,
+              anchor: { ...c.anchor },
               targetId: target.id,
               fixedPoint,
             } satisfies CornerResizeScratch,

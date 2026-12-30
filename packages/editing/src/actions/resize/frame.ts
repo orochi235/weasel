@@ -24,8 +24,8 @@ function draggedInk({ ink, anchor }: ResizeBox, worldDx: number, worldDy: number
 /** `proposed` as the constraints rewrite it, each seeing the one before's in
  *  the frame `box` is drawn in, as `ctx.startBox` and `ctx.currentBox` carry it. */
 function constrain(
-  constraints: readonly BoundsConstraint<Bounds>[],
-  gctx: ResizeGestureContext<Bounds>,
+  constraints: readonly BoundsConstraint[],
+  gctx: ResizeGestureContext,
   box: Pick<ResizeBox, 'anchor' | 'rotation' | 'transform'>,
   proposed: Bounds,
   aspect: boolean,

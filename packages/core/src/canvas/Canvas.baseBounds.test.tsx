@@ -5,9 +5,10 @@ import { Canvas } from '@weasel-js/core/testing/BareCanvas';
 import type { RenderLayer } from 'core/layers/render';
 import type { CanvasDebugSink } from '../debug/types';
 import type { CanvasExtensionApi } from './canvasExtension';
-import { stubCanvasContext, waitForFrame } from './testing/stubCanvasContext';
+import { waitForFrame } from './testing/stubCanvasContext';
+import { stubPaintingContext } from './testing/stubPaintingContext';
 
-beforeAll(stubCanvasContext);
+beforeAll(stubPaintingContext);
 
 describe('Canvas baseBoundsOf synthesis', () => {
   it('synthesized boundsOf folds rotation from the default descriptor', () => {
@@ -160,9 +161,7 @@ describe('Canvas baseBoundsOf synthesis', () => {
   });
 
   it('registerLayer adds a layer to the active stack and detach removes it', async () => {
-    // Under jsdom the GL path bails before layer.draw runs, so we observe
-    // draw-pass participation indirectly via debugSink.beginFrame (same proxy
-    // the requestRedraw test uses).
+    // The debug sink opens a frame for each paint and lists the stack it painted.
     const sinkRef: { current: CanvasDebugSink | null } = { current: null };
     const extra: RenderLayer<unknown> = {
       id: 'extra', label: 'extra', space: 'screen',

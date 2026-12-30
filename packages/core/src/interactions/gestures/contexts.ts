@@ -134,7 +134,7 @@ export interface GestureContext<TPose, TNode extends { id: string } = { id: stri
  * The context a resize's constraints receive. A resize shapes one box for the
  * whole selection, so the context holds that box, not a pose per id.
  */
-export interface ResizeGestureContext<TPose extends Bounds = Bounds> extends GestureContextBase<TPose> {
+export interface ResizeGestureContext extends GestureContextBase<Bounds> {
   /** The selection the resize was pressed on, not the ids it writes. */
   draggedIds: readonly string[];
   /**
@@ -142,9 +142,9 @@ export interface ResizeGestureContext<TPose extends Bounds = Bounds> extends Ges
    * frame it is drawn in, or the box around every target, either outset by the
    * stroke as drawn. One box for the whole selection.
    */
-  startBox: TPose;
+  startBox: Bounds;
   /** The box as the last frame landed it, after the constraints, in the frame of `startBox`. */
-  currentBox: TPose;
+  currentBox: Bounds;
   /** Frame math over the scene, read in the nodes' stored poses, not in boxes. */
   frames: GestureFrames<unknown>;
   /** Reads the scene. Its poses are the nodes' stored ones, whatever they are. */
