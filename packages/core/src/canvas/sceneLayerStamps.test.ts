@@ -4,6 +4,7 @@ import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/composePose';
 import { depsUnchanged } from 'core/layers/render';
 import { buildSceneLayers } from './buildSceneLayer';
+import { nodeShapesOf } from './NodeShape';
 import { sceneToAdapter } from './sceneAdapter';
 import { createSceneLayerStamps } from './sceneLayerStamps';
 import { wireSceneSlotToScene } from './sceneSlotWiring';
@@ -22,6 +23,18 @@ const twoLayers = () => {
 };
 
 describe("a cached scene layer's stamp", () => {
+  it('moves a kept layer stamp when a painter registers after the first frame', () => {
+    const { scene } = twoLayers();
+    const stampOf = createSceneLayerStamps(scene);
+    const first = stampOf('front');
+    const release = nodeShapesOf(scene).register({ id: 'late-test', matches: () => true, paint: () => [] });
+    try {
+      expect(same(stampOf('front'), first)).toBe(false);
+    } finally {
+      release();
+    }
+  });
+
   it('holds while nothing changes, and moves only for the layer an edit reaches', () => {
     const { scene, front } = twoLayers();
     const stampOf = createSceneLayerStamps(scene);

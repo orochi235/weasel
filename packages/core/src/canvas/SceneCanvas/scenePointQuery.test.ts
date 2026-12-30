@@ -7,6 +7,13 @@ const node = { id: 'n', kind: 'node', data: {} } as never;
 const pose = { x: 0, y: 0, width: 10, height: 10 };
 const queryAt = (x: number, y: number) => scenePointQuery(AUTO_POSE_DESCRIPTOR, false, 4)(x, y, { x: 1, y: 1 });
 
+it.each([false, true])('admits a derived path through the node rotation (shape picking: %s)', (shapePicking) => {
+  const query = scenePointQuery(AUTO_POSE_DESCRIPTOR, shapePicking, 4)(0, 60, { x: 1, y: 1 });
+  const path = linePath({ x: 20, y: 0 }, { x: 100, y: 0 });
+  const pose = { x: 0, y: 0, width: 0, height: 0, rotation: Math.PI / 2 };
+  expect(query.hits(node, pose, path, undefined, undefined)).toBe(true);
+});
+
 describe('scenePointQuery in a copy', () => {
   it('measures the grab band on screen along each axis of a stretched copy', () => {
     // The copy is drawn 4 times wider: world x 0..40, y 0..10. A point 3 px under it is inside the 4 px band.

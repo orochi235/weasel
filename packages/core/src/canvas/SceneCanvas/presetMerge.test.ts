@@ -3,6 +3,13 @@ import { resolveFeatures } from './features';
 import { mergeByKey } from './presetMerge';
 
 describe('resolveFeatures refinement cycles', () => {
+  it.each([false, true])('rejects a cycle closed by an include (reversed: %s)', (reverse) => {
+    const p = { id: 'p' };
+    const q = { id: 'q', includes: [p] };
+    const r = { id: 'r', includes: [q], refines: ['p'] };
+    expect(() => resolveFeatures(reverse ? [r, p] : [p, r])).toThrow(/refinement|refines/);
+  });
+
   it('throws naming the presets when two refine each other', () => {
     expect(() => resolveFeatures([
       { id: 'a', refines: ['b'], layers: { grid: { layer: {} } as never } },

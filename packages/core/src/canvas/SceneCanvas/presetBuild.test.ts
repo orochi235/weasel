@@ -86,6 +86,15 @@ describe('usePresetBuilds with preset tools of their own', () => {
     return resolveToolRegistry({ builtins: {} as BuiltinTools, offered: result.current.tools, enabled, patch: null });
   };
 
+  it.each([false, true])('finds a conflict across shared build owners (reversed: %s)', (reverse) => {
+    const build = () => ({ tools: { x: tool('x') } });
+    const a = { id: 'a', build };
+    const b = { id: 'b', build };
+    const c = { id: 'c', refines: ['a'], tools: [tool('x')] };
+    const enabled = resolveFeatures(reverse ? [b, a, c] : [a, b, c]);
+    expect(() => mounted(enabled)).toThrow(/"b" and "c"|"c" and "b"/);
+  });
+
   it("mounts a refining preset's built tool over the tool of its own the refined preset lists", () => {
     const own = tool('x');
     const built = tool('x');

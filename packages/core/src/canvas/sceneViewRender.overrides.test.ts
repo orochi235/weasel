@@ -34,7 +34,7 @@ describe('buildSceneViewCommands — overrides', () => {
     const { scene } = setup();
     const hold = scene.overrides.hold();
     const path = linePath({ x: 10, y: 0 }, { x: 50, y: 0 });
-    hold.publish([], [
+    hold.show([], [
       { id: 'a', kind: 'mark', layer: 'main', pose: { ...POSE, x: 10 }, data: { label: 'a' } },
       { id: 'b', kind: 'mark', layer: 'main', pose: { ...POSE, x: 50 }, data: { label: 'b' } },
       { id: 'edge', kind: 'mark', layer: 'main', pose: POSE, data: { label: 'edge' },

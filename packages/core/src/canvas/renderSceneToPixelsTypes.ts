@@ -1,5 +1,5 @@
-import type { RenderDiagnosticSink } from './renderDiagnostics';
 /** The types `renderSceneToPixels` and its siblings take and answer. */
+import type { RenderDiagnosticSink } from './renderDiagnostics';
 import type { GlMat3, Rect } from '@weasel-js/geom';
 import type { DrawCommand, FlattenTolerance, ImageMinification, ShaderProgramHandle } from '@weasel-js/renderer';
 import type { PaintOverrides } from './paintOverrides';

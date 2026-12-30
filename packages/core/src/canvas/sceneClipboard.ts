@@ -305,7 +305,7 @@ export function pasteSceneSnapshot<TData, TLayer extends string, TPose>(
     const shift = paged?.get(root.id)!.shift ?? namedShifts?.get(root.id) ?? { dx: 0, dy: 0 };
     const moved = env.translate(copyField(item.pose), dx + shift.dx, dy + shift.dy, item);
     const site = landing(root);
-    return site ? (site.pageFit ?? site).local(moved) as TPose : moved;
+    return (site?.pageFit ?? site)?.local(moved) as TPose ?? moved;
   };
   // `src` is parents-before-children, so children re-attach
   // to freshly inserted parents when the caller's InsertOps apply in order.
