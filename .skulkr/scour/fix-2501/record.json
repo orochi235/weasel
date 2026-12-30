@@ -1,0 +1,407 @@
+{
+ "run": 2501,
+ "areas": [
+  {
+   "area": "hud.widgets.list",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "02110edccab34737ab2d7d63bc3c2a0c82976cd2",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/widgets/list/list.ts",
+        "packages/hud/src/widgets/list/listNav.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/widgets/list/listNav.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": true,
+       "files": [
+        "packages/hud/src/widgets/list/listCuts.ts",
+        "packages/ui-logic/src/cutDrag.ts",
+        "packages/hud/src/widgets/list/cutDragSlot.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/widgets/list/list.ts",
+        "packages/hud/src/widgets/list/listView.ts",
+        "packages/hud/src/widgets/list/cutDragSlot.ts",
+        "packages/ui-logic/src/cutDrag.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/widgets/list/list.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/widgets/list/listCuts.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/widgets/list/list.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/widgets/list/listNav.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/widgets/list/listCuts.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/widgets/list/list.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/widgets/list/list.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/widgets/list/list.ts",
+        "packages/hud/src/widgets/list/listNav.ts",
+        "packages/hud/src/widgets/list/listCuts.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/widgets/list/listNav.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/widgets/list/list.ts",
+        "packages/hud/src/widgets/list/listNav.ts",
+        "packages/hud/src/widgets/list/listReveal.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/widget.ts",
+        "packages/hud/src/accessibleMirror.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/widgets/list/ListWidget.stories.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Hidden button revives a press (scour) — fixed `f987d847df`",
+       "sha": "17c10f5188"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Hidden list revives a row press (scour) — fixed `f987d847df`",
+       "sha": "17c10f5188"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Cut release discards a preview after a reversal (scour) — fixed `00e986264e`",
+       "sha": "a56eeb7e27"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Wrapped headings shift cut drop targets (scour) — fixed `00e986264e`",
+       "sha": "a56eeb7e27"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Row and group accessibility keys collide (scour) — fixed `1247ec4205`",
+       "sha": "78a43af389"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Cut accessibility keys change when slots shift (scour) — fixed `1247ec4205`",
+       "sha": "78a43af389"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Empty-list message is absent from the accessibility tree (scour) — fixed `75ff26185f`",
+       "sha": "8c842a6a2f"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Clicking a cut retains the keyboard focus ring (scour) — fixed `02e8be92cc`",
+       "sha": "934f0ca65b"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Removing the preview destination drops cut focus (scour) — fixed `b9e2e17514`",
+       "sha": "936faa5ea5"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Tabbing out from a cut scrolls back to a row (scour) — fixed `6056146e15`",
+       "sha": "4a220cb3fc"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] A cut keeps hover after moving away from the pointer (scour) — fixed `e9cc6b37cc`",
+       "sha": "650cfc3d14"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Keyboard scrolling leaves hover on the old row (scour) — fixed `e9cc6b37cc`",
+       "sha": "650cfc3d14"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Leading whitespace prevents typeahead matches (scour) — fixed `bcffb3d939`",
+       "sha": "74b5efdb0a"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Home and End leave the target row offscreen (scour) — fixed `0e956447ec`",
+       "sha": "070e711b92"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Busy cuts are announced as idle (scour) — fixed `4038ff7ff4`",
+       "sha": "2c843c2e0a"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Multiple-selection story selects only one row (scour) — fixed `a8ee3f3e71`",
+       "sha": "20b378b577"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour2501-hud.widgets.list-b1",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2244,
+       "total": 2244
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.8754846000000001,
+     "minutes": 9.820033333333333
+    },
+    {
+     "n": 2,
+     "on": "27aa4de9446cf64f25cea080057a573ce33d0fc3",
+     "defects": [
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/widgets/button.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/measureEnv.ts",
+        "packages/hud/src/widgets/list/drawList.ts",
+        "packages/hud/src/widgets/list/drawCuts.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/widgets/list/drawCuts.ts",
+        "packages/hud/src/measureEnv.ts",
+        "packages/hud/src/widgets/button.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/measureEnv.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/widgets/button.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/widgets/list/drawCuts.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/widgets/list/drawList.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": true,
+       "files": [
+        "packages/hud/src/widgets/list/drawList.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/hud/src/widgets/list/drawList.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Button parts overflow narrow bounds (scour) | fixed `9dea0b547e`",
+       "sha": "bb953395df"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Button labels ignore the HUD’s paragraph direction (scour) | fixed `507da29e30`",
+       "sha": "e56c2f8c2d"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] List text ignores the HUD’s paragraph direction (scour) | fixed `507da29e30`",
+       "sha": "e56c2f8c2d"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Button labels ignore cap-height centering (scour) | fixed `0296cc6f66`",
+       "sha": "2de5b8042e"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Holding Space leaves the button visually idle (scour) | fixed `38c831b0da`",
+       "sha": "ca4781d1fd"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Cut paint receives unresolved `currentColor` (scour) | fixed `bf16cd89c8`",
+       "sha": "faf64c30e1"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Rows reserve space for unsupported decorations (scour) | fixed `2e434c2a6a`. `HudListRow` drops `leadingWidth` and `trailingWidth`.",
+       "sha": "ca3143a749"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Swatches paint outside narrow lists (scour) | fixed `4dffee428d`",
+       "sha": "085aa5e432"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Hovered rows use the page surface color (scour) | fixed `df79f8fc66`",
+       "sha": "3c25cd5c62"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour2501-hud.widgets.list-b2",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2244,
+       "total": 2244
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.3306608,
+     "minutes": 10.953133333333334
+    }
+   ]
+  }
+ ],
+ "commit": "02110edccab34737ab2d7d63bc3c2a0c82976cd2",
+ "on": "main",
+ "started": "2026-12-29T21:30:04.127Z",
+ "finished": "2026-12-29T22:53:40.432Z",
+ "stopped": true,
+ "landing": "main merged f626bbf6fb by hand",
+ "landedAt": "2026-12-29T22:57:06.000Z"
+}

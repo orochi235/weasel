@@ -286,6 +286,30 @@
    "at": "2026-12-27T10:23:46.391Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.43989580000000006,
+   "minutes": 2.38315,
+   "at": "2026-12-30T01:00:12.542Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.5568184999999999,
+   "minutes": 3.33325,
+   "at": "2026-12-30T01:03:44.687Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -1719,19 +1743,22 @@
     19,
     20,
     21,
-    24
+    24,
+    26
    ],
    "sources": {
     "codex": [
      19,
      20,
      21,
-     24
+     24,
+     26
     ]
    },
    "fix": [
     "packages/ui/src/components/Slider/stackAlong.ts",
-    "packages/ui/src/components/Slider/SliderBody.tsx"
+    "packages/ui/src/components/Slider/SliderBody.tsx",
+    "packages/ui/src/components/Slider/sliderGeometry.ts"
    ]
   },
   {
@@ -1749,7 +1776,8 @@
     21,
     22,
     23,
-    24
+    24,
+    25
    ],
    "sources": {
     "codex": [
@@ -1757,7 +1785,8 @@
      21,
      22,
      23,
-     24
+     24,
+     25
     ]
    },
    "fix": [
@@ -1778,13 +1807,15 @@
    "sightings": [
     19,
     23,
-    24
+    24,
+    25
    ],
    "sources": {
     "codex": [
      19,
      23,
-     24
+     24,
+     25
     ]
    }
   },
@@ -2103,13 +2134,141 @@
      24
     ]
    }
+  },
+  {
+   "id": "D80",
+   "claim": "A horizontal slider's below-thumb readout row loses alignment with its thumbs in vertical writing mode",
+   "where": "packages/ui/src/components/Slider/Slider.module.css:184 (.readoutsBelow)",
+   "severity": "low",
+   "scenario": "Put a straight slider with below-thumb values in a vertical-writing panel. The rail remains inset on the physical left and right, and the thumb fractions are still physical left percentages. The readout row instead applies its inset at the physical top and bottom, so a value away from the midpoint uses a different horizontal span than its thumb.",
+   "size": "line",
+   "cause": "logical margins paired with physical rail insets",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "A curved readout can stay on the wrong side of the band after a CSS-only change to the band thickness",
+   "where": "packages/ui/src/components/Slider/ReadoutsAlong.tsx:85 (ReadoutsAlong)",
+   "severity": "medium",
+   "scenario": "On an inward-reading ring, use a readout wide enough that its corners just clear the inner edge with a 4px band. Change the inherited CSS track height to 12px while the tick length stays at 14px and the slider does not render. The readout should switch outside once the inner edge intersects it. The probe, readout and thumb boxes keep their sizes because clearance still comes from the 14px tick length, so the inside-band test never runs again.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.module.css"
+   ],
+   "size": "function",
+   "cause": "observer tracks clearance but the placement test also depends on band thickness",
+   "confidence": "sure",
+   "recurs": "D25",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "An inward readout can overlap the curved track's border",
+   "where": "packages/ui/src/components/Slider/ReadoutsAlong.tsx:22 (insideBand)",
+   "severity": "low",
+   "scenario": "Use a narrow ring and a custom readout with a visible rectangular background. Size the readout so its farthest corner enters the inner border but clears the band face. The interior test accepts that placement and the readout paints over the border. The edge stroke extends 1px farther into the ring than the face stroke used by the test.",
+   "fix": [
+    "packages/ui/src/components/Slider/SliderBody.tsx",
+    "packages/ui/src/components/Slider/Slider.module.css",
+    "packages/ui/src/components/Slider/SliderBand.tsx",
+    "packages/ui/src/components/Slider/SliderMarks.tsx"
+   ],
+   "size": "function",
+   "cause": "interior test measures the face stroke instead of the visible edge",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "ThumbFit loses its end-thumb comparison when the domain expands",
+   "where": "packages/ui/src/components/Slider/Slider.stories.tsx:269 (ThumbFit)",
+   "severity": "low",
+   "scenario": "Open ThumbFit and change Max from 1 to 2. Both upper thumbs stay at value 1 in the middle of their tracks. The story no longer shows the flush versus overhanging thumb at the right edge of the ramp.",
+   "size": "function",
+   "cause": "the comparison seeds its thumbs with fixed values",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Playground adds a thumb outside the domain used by evenly spaced stops",
+   "where": "packages/ui/src/components/Slider/Slider.stories.tsx:446 (PlaygroundView)",
+   "severity": "low",
+   "scenario": "Render Playground with its default 0–1 bounds and three thumbs, with evenly spaced stops at 0.4, 0.5 and 0.6. The thumbs are kept to the stop span, but Add still considers gaps out to 0 and 1. It picks a midpoint outside the stop span, which the next render clamps onto an existing end thumb although there are free gaps inside the track.",
+   "size": "function",
+   "cause": "thumb insertion uses the raw bounds instead of the effective stop span",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "The log-scale story normalizes strict stops by linear value distance instead of distance on the log scale",
+   "where": "packages/ui/src/components/Slider/Slider.stories.tsx:74 (keptTo)",
+   "severity": "low",
+   "scenario": "Render RegionsOnALogScale with stops at 1, 25, 100 and 1000, initially magnetic. The first thumb starts at 10. Switch to strict. The story moves that thumb to 1 since its numeric distance is 9 versus 15 for 25. A press at the same place on the strict log track would choose 25, which is closer along the track.",
+   "size": "function",
+   "cause": "story normalization uses the even-stop mapping when enabled and otherwise ignores the scale",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
   }
  ],
  "target": 1000,
  "parent": "ui.components.Slider",
  "lines": 961,
  "firstArea": "ui.components.Slider_1",
- "reviewAt": "856b3d85979f70c5884fc2165f796881a5454217",
+ "reviewAt": "37c5bb2798075a3676ff830d85c84962c0bade85",
  "fixMoves": [
   {
    "run": 375,
@@ -2130,6 +2289,13 @@
    "after": 8,
    "from": "ea601d2074427055dc393e101959079a10713968",
    "to": "a746021177754f604e980e5eb0ef5475f557fd8b",
+   "changed": true
+  },
+  {
+   "run": 2399,
+   "after": 24,
+   "from": "856b3d85979f70c5884fc2165f796881a5454217",
+   "to": "9aa28bae0b2edb0e96d9187b8d6207c5bc309621",
    "changed": true
   }
  ],
@@ -2190,6 +2356,12 @@
    "from": "ff51b1b2c557bd81c9f1142a8d8be1138bde7f60",
    "to": "856b3d85979f70c5884fc2165f796881a5454217",
    "kept": 1
+  },
+  {
+   "after": 24,
+   "from": "9aa28bae0b2edb0e96d9187b8d6207c5bc309621",
+   "to": "37c5bb2798075a3676ff830d85c84962c0bade85",
+   "kept": 0.969
   }
  ]
 }

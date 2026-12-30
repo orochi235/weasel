@@ -1,11 +1,11 @@
 # ui.components.GradientEditor: saturation
 
-Repeated blind reviews of the area `ui.components.GradientEditor` (19 files, 1198 lines) at the frozen commit
+Repeated blind reviews of the area `ui.components.GradientEditor` (20 files, 1198 lines) at the frozen commit
 `568f19b0a5`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.53, or 40 occasions have run.
-Stopped: D61 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $1.89. `skulkr scour report ui.components.GradientEditor` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D82 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.23. `skulkr ledger report ui.components.GradientEditor` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -39,15 +39,20 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  22 | codex  |        6 |   4 |       48 |  26 |  18 |       65.9 |   17.9 |    31.3% | $0.40 |    $0.43 |     1.9 |
 |  23 | codex  |        6 |   3 |       51 |  26 |  21 |       66.4 |   15.4 |    28.8% | $0.43 |    $0.42 |     2.0 |
 |  24 | codex  |        5 |   2 |       53 |  25 |  24 |       65.5 |   12.5 |    25.9% | $0.41 |    $0.41 |     1.7 |
-|  25 | codex  |        8 |   1 |       54 |  24 |  21 |       67.2 |   13.2 |    23.1% | $0.43 |    $0.41 |     1.6 |
-|  26 | codex  |        5 |   3 |       57 |  26 |  21 |       72.5 |   15.5 |    23.9% | $0.39 |    $0.39 |     1.5 |
-|  27 | codex  |        8 |   2 |       59 |  26 |  21 |       74.5 |   15.5 |    22.3% | $0.39 |    $0.39 |     2.3 |
-|  28 | codex  |        6 |   1 |       60 |  27 |  20 |       77.6 |   17.6 |    22.1% | $0.40 |    $0.39 |     1.5 |
-|  29 | claude |        7 |   7 |       67 |  34 |  20 |       94.9 |   27.9 |    26.5% | $2.76 |    $0.39 |     4.7 |
-|  30 | claude |       12 |   7 |       74 |  36 |  25 |       99.1 |   25.1 |    25.4% | $2.38 |    $0.38 |     4.5 |
-|  31 | claude |        9 |   3 |       77 |  36 |  24 |      103.1 |   26.1 |    23.8% | $2.73 |    $0.40 |     4.6 |
-|  32 | claude |        9 |   0 |       77 |  34 |  23 |      101.3 |   24.3 |    21.2% | $2.30 |    $0.43 |     4.1 |
-|  33 | claude |       10 |   1 |       78 |  31 |  27 |       95.3 |   17.3 |    17.9% | $1.93 |    $0.45 |     3.7 |
+|  25 | codex  |        8 |   1 |       53 |  23 |  21 |       65.1 |   12.1 |    22.3% | $0.43 |    $0.42 |     1.6 |
+|  26 | codex  |        5 |   3 |       56 |  25 |  21 |       70.3 |   14.3 |    23.2% | $0.39 |    $0.40 |     1.5 |
+|  27 | codex  |        8 |   2 |       58 |  26 |  20 |       74.3 |   16.3 |    22.7% | $0.39 |    $0.39 |     2.3 |
+|  28 | codex  |        6 |   1 |       59 |  27 |  19 |       77.5 |   18.5 |    22.5% | $0.40 |    $0.39 |     1.5 |
+|  29 | claude |        7 |   7 |       66 |  34 |  19 |       95.4 |   29.4 |    27.0% | $2.76 |    $0.39 |     4.7 |
+|  30 | claude |       12 |   7 |       73 |  36 |  24 |       99.1 |   26.1 |    25.9% | $2.38 |    $0.39 |     4.5 |
+|  31 | claude |        9 |   3 |       76 |  36 |  23 |      103.3 |   27.3 |    24.1% | $2.73 |    $0.41 |     4.6 |
+|  32 | claude |        9 |   0 |       76 |  34 |  22 |      101.5 |   25.5 |    21.5% | $2.30 |    $0.44 |     4.1 |
+|  33 | claude |       10 |   1 |       77 |  31 |  26 |       94.9 |   17.9 |    18.2% | $1.93 |    $0.46 |     3.7 |
+|  34 | codex  |        7 |   7 |       84 |  38 |  26 |      111.0 |   27.0 |    21.6% | $0.58 |    $0.43 |     3.3 |
+|  35 | codex  |        5 |   3 |       87 |  39 |  28 |      113.4 |   26.4 |    21.5% | $0.54 |    $0.42 |     3.6 |
+|  36 | codex  |        6 |   3 |       90 |  41 |  27 |      120.3 |   30.3 |    22.0% | $0.45 |    $0.41 |     2.4 |
+|  37 | codex  |        6 |   1 |       91 |  41 |  27 |      121.3 |   30.3 |    21.4% | $0.52 |    $0.41 |     2.5 |
+|  38 | codex  |        8 |   3 |       94 |  42 |  28 |      124.7 |   30.7 |    21.0% | $0.60 |    $0.40 |     2.9 |
 
 ## Estimates
 
@@ -56,9 +61,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| claude         | Chao2     |         5 |       18 |       18.9 |    0.9 |     4.4% |       – |
-| all sources    | Chao2     |        33 |       78 |       33.0 |  735.0 |    90.4% |       – |
-| codex × claude | Chapman   |         – |       78 |      813.0 |  735.0 |        – |       1 |
+| codex          | Chao2     |         5 |       17 |       41.2 |   24.2 |    32.5% |       – |
+| all sources    | Chao2     |        38 |       94 |       38.0 | 1015.0 |    91.5% |       – |
+| codex × claude | Chapman   |         – |       94 |     1109.0 | 1015.0 |        – |       1 |
 
 ## Defects
 
@@ -119,7 +124,7 @@ Each source's column counts the occasions that found the defect.
 | D51 | A curved track misreads checker sizes expressed in rem                                                                                                             | packages/ui/src/components/GradientEditor/stopTrack.tsx:14 (sizeToTheme)                                                               |    23 |     2 |      0 | low      |
 | D52 | A delayed deletion can steal focus after the user picks another stop                                                                                               | packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts:58 (useFocusAfterCommit)                                              |    24 |     3 |      0 | medium   |
 | D53 | A same-length replacement can inherit an unrelated removal's selection and focus                                                                                   | packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts:51 (useFocusAfterCommit)                                              |    24 |     1 |      0 | low      |
-| D54 | Zooming during an endpoint drag makes the handle slip away from the pointer                                                                                        | packages/ui/src/components/GradientEditor/handleOverlay.tsx:144 (DragPoint)                                                            |    25 |     2 |      0 | medium   |
+| D54 | Zooming during an endpoint drag makes the handle slip away from the pointer                                                                                        | packages/ui/src/components/GradientEditor/handleOverlay.tsx:144 (DragPoint)                                                            |    25 |     3 |      0 | medium   |
 | D55 | A radial radius drag jumps when it crosses the center's vertical line                                                                                              | packages/ui/src/components/GradientEditor/GradientHandles.tsx:157 (renderForKind)                                                      |    26 |     1 |      0 | medium   |
 | D56 | A delayed unrelated edit can satisfy an earlier declined insertion's focus request                                                                                 | packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts:66 (useFocusAfterCommit)                                              |    26 |     1 |      0 | low      |
 | D57 | Changing the target to another gradient of the same kind leaves the old drag open                                                                                  | packages/ui/src/components/GradientEditor/GradientHandles.tsx:59 (GradientHandles)                                                     |    26 |     1 |      0 | medium   |
@@ -144,3 +149,20 @@ Each source's column counts the occasions that found the defect.
 | D76 | A stop with a non-finite offset takes the drags of the stops after it                                                                                              | packages/ui/src/components/GradientEditor/useTrackEdit.ts:28 (send)                                                                    |    31 |     0 |      2 | low      |
 | D77 | An added stop is not selected or focused when a typed position commits just before it and the caller applies the two separately                                    | packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts:57 (landing layout effect)                                            |    31 |     0 |      2 | low      |
 | D78 | Dragging the conic angle handle onto the center throws the drag back to its starting angle                                                                         | packages/ui/src/components/GradientEditor/GradientHandles.tsx:210 (angleAt)                                                            |    33 |     0 |      1 | low      |
+| D79 | Stop faces and the ramp disagree on CSS colors that cannot be resolved, so a stop shows a different color from the ramp under it                                   | packages/ui/src/components/GradientEditor/GradientStops.tsx:32 (StopFace)                                                              |    34 |     1 |      0 | low      |
+| D80 | A stop drag can begin editing a replacement paint after the owner changes                                                                                          | packages/ui/src/components/GradientEditor/useTrackEdit.ts:23 (useTrackEdit)                                                            |    34 |     2 |      0 | medium   |
+| D81 | Mesh gradients show OKLab as the selected blend space while rendering in sRGB                                                                                      | packages/ui/src/components/GradientEditor/GradientEditor.tsx:93 (GradientEditor)                                                       |    34 |     1 |      0 | medium   |
+| D82 | Inserting a stop from the track can overwrite the applied result of an open color pick                                                                             | packages/ui/src/components/GradientEditor/GradientStops.tsx:122 (GradientStops)                                                        |    34 |     5 |      0 | medium   |
+| D83 | A deferred stop selection can land in a different paint owner                                                                                                      | packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts:53 (useFocusAfterCommit)                                              |    34 |     5 |      0 | medium   |
+| D84 | An auto-placed stop (one with no offset of its own) can be assigned another stop's offset                                                                          | packages/ui/src/components/GradientEditor/useStopSelection.ts:9 (stopOffsets)                                                          |    34 |     3 |      0 | medium   |
+| D85 | Stop insertion loses its focus landing when the caller canonicalizes every color                                                                                   | packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts:39 (correspondingStops)                                               |    34 |     3 |      0 | medium   |
+| D86 | A blend switch can overwrite the paint the caller returned from a color commit                                                                                     | packages/ui/src/components/GradientEditor/GradientStops.tsx:82 (GradientStops)                                                         |    35 |     1 |      0 | medium   |
+| D87 | A registered gradient's blend switch can emit a paint with no kind or geometry                                                                                     | packages/ui/src/components/GradientEditor/GradientEditor.tsx:147 (renderBody)                                                          |    35 |     1 |      0 | medium   |
+| D88 | A stop with an implicit position breaks the nearest-color fallback for an added stop                                                                               | packages/ui/src/components/GradientEditor/stopColors.ts:24 (addedStopColor)                                                            |    35 |     2 |      0 | low      |
+| D89 | A continuous conic handle drag jumps back a full turn when it passes the side opposite its start                                                                   | packages/ui/src/components/GradientEditor/GradientHandles.tsx:199 (angleAt)                                                            |    36 |     1 |      0 | low      |
+| D90 | A press on a mesh handle can move a different control, one whose circle the pointer did not hit                                                                    | packages/ui/src/components/GradientEditor/handleOverlay.tsx:66 (nearestHandle)                                                         |    36 |     1 |      0 | medium   |
+| D91 | Gradient stops with out-of-range offsets expose invalid slider values                                                                                              | packages/ui/src/components/GradientEditor/GradientStops.tsx:42 (stopThumbs)                                                            |    36 |     1 |      0 | low      |
+| D92 | The Add stop button cannot repair a one-stop gradient                                                                                                              | packages/ui/src/components/GradientEditor/GradientStops.tsx:172 (GradientStops)                                                        |    37 |     1 |      0 | low      |
+| D93 | An unreadable stop elsewhere in the gradient changes the color of a stop inserted in a span whose two ends are both readable                                       | packages/ui/src/components/GradientEditor/stopColors.ts:23 (addedStopColor)                                                            |    38 |     1 |      0 | medium   |
+| D94 | A delayed removal can overwrite a newer controlled selection                                                                                                       | packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts:57 (useFocusAfterCommit)                                              |    38 |     1 |      0 | medium   |
+| D95 | Matching stops by color alone can focus the wrong stop after the caller rounds and sorts the stops                                                                 | packages/ui/src/components/GradientEditor/useFocusAfterCommit.ts:27 (correspondingStops)                                               |    38 |     1 |      0 | medium   |

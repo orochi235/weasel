@@ -1,0 +1,228 @@
+{
+ "run": 2413,
+ "areas": [
+  {
+   "area": "prefs-kernel_1",
+   "ledgerCommit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "467d662f3fcf7e52222addc47284f8a230ad12f3",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/build.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/build.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/alias.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": true,
+       "files": [
+        "packages/prefs-kernel/src/alias.test.ts",
+        "packages/prefs-kernel/src/alias.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/prefField.tsx",
+        "packages/routing/src/menus/valueRows.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/unit.ts",
+        "packages/ui/src/components/Prefs/prefField.tsx",
+        "packages/routing/src/menus/valueRows.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Prefs/ActionLeaf.tsx",
+        "packages/ui/src/components/Prefs/useLeafAction.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/action.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/paths.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/groups.test.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/action.typetest.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/condition.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/judge.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/displayBounds.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Valueless leaves accept storage options (scour) — fixed `a7de5a7b13`.",
+       "sha": "6d9b27e4ee"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Undefined builder options erase defaults (scour) — fixed `25a56b3f51`.",
+       "sha": "98330bb7cf"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Aliases ignore their own row width (scour) — fixed `543946e794`.",
+       "sha": "bdc57b75b0"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Renamed action aliases retain the target’s button label (scour) — fixed `543946e794`.",
+       "sha": "bdc57b75b0"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Unit conversion loses infinity stops (scour) — fixed `6cdbc3981e`.",
+       "sha": "29bcfc37e3"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Nonlinear units can produce NaN slider stops (scour) — fixed `2d52cc3261`.",
+       "sha": "374743f0c1"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Standalone actions receive unusable value accessors (scour) — fixed `7a255c003b`.",
+       "sha": "ae7e4db178"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Action documentation omits the menu dispatch requirement (scour) — fixed `8282608abe`.",
+       "sha": "7f36f443fb"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Optional storage options lose their inferred value types (scour) — fixed `5d9312047f`.",
+       "sha": "4ab53d67d3"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Branch options can overwrite the node shape (scour) — fixed `83c2b3dd83`.",
+       "sha": "d59ba3791e"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Registered action builders accept an unused callback (scour) — fixed `5fcd1ff339`.",
+       "sha": "aad69f0781"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Cyclic conditions overflow the stack (scour) — fixed `244cf5df01`.",
+       "sha": "d01f852361"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Group-aware readers get a spurious warning (scour) — fixed `a254b17a62`.",
+       "sha": "055bcfd8cd"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Nonlinear steps can probe beyond the upper bound (scour) — fixed `539fca2441`.",
+       "sha": "681a9cda49"
+      }
+     ],
+     "commits": 22,
+     "branch": "scour2413-prefs-kernel_1-b1",
+     "verify": {
+      "ok": false,
+      "why": "timed out",
+      "timedOut": true,
+      "files": 50,
+      "repairs": 1,
+      "tip": "3e5b9abfba13479b7a02f777cc685bc2cf4c5059"
+     },
+     "repairs": 1,
+     "costUsd": 2.2686979000000003,
+     "minutes": 29.509533333333334
+    }
+   ]
+  }
+ ],
+ "commit": "467d662f3fcf7e52222addc47284f8a230ad12f3",
+ "on": "main",
+ "started": "2026-12-28T21:05:40.740Z",
+ "finished": "2026-12-29T22:54:55.610Z",
+ "relanded": "2026-12-29T21:40:11.579Z",
+ "stopped": true,
+ "landing": "main merged 825d7c6bb7 by hand",
+ "landedAt": "2026-12-29T23:01:19.000Z"
+}

@@ -1,0 +1,560 @@
+{
+ "run": 2491,
+ "areas": [
+  {
+   "area": "renderer.images",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "711b9aca114d46c157097c89bd70d45939c28ae9",
+     "defects": [
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/imageCache.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/imageCache.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/cache/GLImageCache.ts",
+        "packages/renderer/src/images/imageCache.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/imageCache.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/failedImages.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/imageCache.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/imageCache.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/cache/GLImageCache.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/vectorRaster.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/vectorRaster.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/vectorRaster.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/vectorRaster.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/vectorRaster.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/vectorRaster.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/tileHosts.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] Closed bitmap retirement leaks GPU textures, scour | fixed `42c548c6e2`",
+       "sha": "350809c23d"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Idle renderer prevents failure pruning, scour | fixed `f82396a562`",
+       "sha": "3c6b6659f5"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] Busy renderer evicts failures still displayed elsewhere, scour | fixed `f82396a562`",
+       "sha": "3c6b6659f5"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Texture subscriber rescues an alias mid-eviction, scour | fixed `6e3f95bb2b`",
+       "sha": "3d79edfa8f"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] Failure eviction discards a newly adopted bitmap, scour | fixed `6e3f95bb2b`",
+       "sha": "3d79edfa8f"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Releasing a failed image leaves stale tiles, scour | fixed `1431eea664`",
+       "sha": "78ad430c86"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] Releasing a displayed image leaves stale pixels, scour | fixed `1431eea664`",
+       "sha": "78ad430c86"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] Releasing a runtime name erases shared draw history, scour | fixed `b6f3558a0e`",
+       "sha": "524047009a"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] One matching dimension qualifies an SVG answer as exact, scour | fixed `735e09fdcf`",
+       "sha": "04834ba78b"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Wrong-size SVG answers bypass the cap and repeat, scour | fixed `735e09fdcf`",
+       "sha": "04834ba78b"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] Exact SVG answer ignores a newly lowered cap, scour | fixed `735e09fdcf`",
+       "sha": "04834ba78b"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Rejected SVG resize repeats on every read, scour | fixed `735e09fdcf`",
+       "sha": "04834ba78b"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Oversized SVG answer becomes the next request, scour | fixed `735e09fdcf`",
+       "sha": "04834ba78b"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] Rejected SVG shrink stays suppressed after the cap drops, scour | fixed `735e09fdcf`",
+       "sha": "04834ba78b"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Closed bitmap survives the next tiled frame, scour | fixed `0f0f352143`",
+       "sha": "f56372a0c8"
+      }
+     ],
+     "commits": 29,
+     "branch": "scour2491-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "14 of 41895 tests failed, in 3 of 4189 test files",
+      "files": 75,
+      "testFiles": {
+       "failed": 3,
+       "passed": 4186,
+       "total": 4189
+      },
+      "failedFiles": [
+       "packages/pdf/src/images.test.ts",
+       "packages/pdf/src/writePdf.shrunk.test.ts",
+       "scripts/ci-checks.gate.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 1.6220886,
+     "minutes": 30.6205
+    }
+   ]
+  },
+  {
+   "area": "renderer.batch",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "711b9aca114d46c157097c89bd70d45939c28ae9",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/batchHull.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/clip.ts",
+        "packages/renderer/src/batchHull.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/batchClip.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Snapping gives a collinear clip visible area, scour | fixed `29b9048352`",
+       "sha": "74f343427d"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Hull clipping loses visible edges beyond device pixel 16384, scour | fixed `3f20b5e737`",
+       "sha": "036e229c1a"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Boundary-only polygon intersection is reported as nonempty, scour | fixed `a864f84aef`",
+       "sha": "e4d58a5413"
+      }
+     ],
+     "commits": 29,
+     "branch": "scour2491-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "14 of 41895 tests failed, in 3 of 4189 test files",
+      "files": 75,
+      "testFiles": {
+       "failed": 3,
+       "passed": 4186,
+       "total": 4189
+      },
+      "failedFiles": [
+       "packages/pdf/src/images.test.ts",
+       "packages/pdf/src/writePdf.shrunk.test.ts",
+       "scripts/ci-checks.gate.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.3244177200000001,
+     "minutes": 6.124100000000001
+    }
+   ]
+  },
+  {
+   "area": "renderer.cache",
+   "ledgerCommit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "711b9aca114d46c157097c89bd70d45939c28ae9",
+     "defects": [
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/patternBatch.ts",
+        "packages/renderer/src/draw/paintBind.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/uploadTexture.ts",
+        "packages/renderer/src/retain/RetainedSources.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/contextResources.ts",
+        "packages/renderer/src/draw/patternBatch.ts",
+        "packages/renderer/src/draw/uploadTexture.ts",
+        "packages/renderer/src/retain/RetainedSources.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/paintBind.ts",
+        "packages/renderer/src/paintKindTypes.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/cache/GLTextureCache.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/textures/registerTexture.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Failed reload loses the previous pattern’s tile dimensions, scour | fixed `c035a7ba5a`",
+       "sha": "3d4a644e82"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Fallback draws report the replacement source, scour | fixed `c035a7ba5a`",
+       "sha": "3d4a644e82"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Small SVG pattern tiles preserve an oversized raster floor, scour | fixed `4fbe3a7c8b`",
+       "sha": "2227036a23"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Second ramp lookup invalidates the first coordinate, scour | fixed `6dc041eb05`",
+       "sha": "a009854130"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Pending registered image misses its load redraw, scour | fixed `10617cf0b4`",
+       "sha": "dd37d25adf"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Hidden pattern retains a superseded GPU texture, scour | fixed `a09af08cd1`",
+       "sha": "420dde6529"
+      }
+     ],
+     "commits": 29,
+     "branch": "scour2491-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "14 of 41895 tests failed, in 3 of 4189 test files",
+      "files": 75,
+      "testFiles": {
+       "failed": 3,
+       "passed": 4186,
+       "total": 4189
+      },
+      "failedFiles": [
+       "packages/pdf/src/images.test.ts",
+       "packages/pdf/src/writePdf.shrunk.test.ts",
+       "scripts/ci-checks.gate.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.6488354400000002,
+     "minutes": 12.248200000000002
+    }
+   ]
+  },
+  {
+   "area": "renderer.draw.batching",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "711b9aca114d46c157097c89bd70d45939c28ae9",
+     "defects": [
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/dynamic/dynamicPages.ts",
+        "packages/renderer/src/cache/GLTextureCache.ts",
+        "packages/renderer/src/shaders/batchFill.ts",
+        "packages/renderer/src/gpu/webgpu/wgsl/batchFill.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/batch.ts",
+        "packages/renderer/src/draw/batchRun.ts",
+        "packages/renderer/src/draw/flushBatch.ts",
+        "packages/renderer/src/gpu/types.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/clippedTrim.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/stroke/src/trim/clipWindow.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/colorGlyphs.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/coversTwice.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Stretched sharp emoji sample neighboring glyphs, scour | fixed `5bcd378c72`",
+       "sha": "23842f8eae"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Isotropic mipmaps discard stretched emoji detail, scour | fixed `5bcd378c72`",
+       "sha": "23842f8eae"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Closed colored stroke counts both ribbon variants against the batch cap, scour | fixed `28e5312c85`",
+       "sha": "b734ab6db1"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Trimmed stroke paints the later segment at a crossing, scour | fixed `0eaf3a8d80`",
+       "sha": "9261b68145"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Sharpening changes an alpha-biased emoji’s visible bounds, scour | fixed `6ee4fe14bf`",
+       "sha": "ef11b68eac"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Distant subpath masks a local translucent stroke overlap, scour | fixed `3de10ac7db`",
+       "sha": "f0788bc0e9"
+      }
+     ],
+     "commits": 29,
+     "branch": "scour2491-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "14 of 41895 tests failed, in 3 of 4189 test files",
+      "files": 75,
+      "testFiles": {
+       "failed": 3,
+       "passed": 4186,
+       "total": 4189
+      },
+      "failedFiles": [
+       "packages/pdf/src/images.test.ts",
+       "packages/pdf/src/writePdf.shrunk.test.ts",
+       "scripts/ci-checks.gate.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.6488354400000002,
+     "minutes": 12.248200000000002
+    }
+   ]
+  }
+ ],
+ "commit": "711b9aca114d46c157097c89bd70d45939c28ae9",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T17:16:24.090Z",
+ "finished": "2026-12-29T19:05:30.800Z",
+ "landing": "main merged ec830e5194 by hand",
+ "landedAt": "2026-12-29T21:36:42.000Z"
+}

@@ -1,0 +1,539 @@
+{
+ "run": 2495,
+ "areas": [
+  {
+   "area": "editing.presets",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "711b9aca114d46c157097c89bd70d45939c28ae9",
+     "defects": [
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/deps/presetDeps.tsx",
+        "packages/editing/src/deps/booleans.ts",
+        "packages/core/src/canvas/SceneCanvas/PresetComponents.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/deps/presetDeps.tsx",
+        "packages/editing/src/deps/insert.ts",
+        "packages/core/src/canvas/SceneCanvas/PresetComponents.tsx"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/deps/presetDeps.tsx",
+        "packages/editing/src/deps/areaSelect.ts",
+        "packages/editing/src/deps/lassoSelect.ts",
+        "packages/core/src/canvas/SceneCanvas/PresetComponents.tsx"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": true,
+       "files": [
+        "packages/editing/src/actions/group/enterGroup.ts",
+        "packages/editing/src/tools/select/pressRecords.ts",
+        "packages/editing/src/tools/select/selectPick.ts",
+        "packages/editing/src/tools/select/selectDeep.ts",
+        "packages/editing/src/tools/select/groupEntry.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/tools/select/usePickerSelectTool.ts",
+        "packages/editing/src/tools/select/selectPick.ts",
+        "packages/editing/src/tools/select/selectDeep.ts",
+        "packages/core/src/canvas/SceneCanvas/presetBuild.ts",
+        "packages/core/src/canvas/SceneCanvas/useScenePickers.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Pathfinder reads the previous document (scour) | fixed a0a7517956",
+       "sha": "a0a7517956"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Insert writes to the previous scene (scour) | fixed a0a7517956",
+       "sha": "a0a7517956"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Marquee and lasso use the previous scene or selection (scour) | fixed a0a7517956",
+       "sha": "a0a7517956"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Group entry reuses a press from before a tool switch (scour) | fixed 22243fd445",
+       "sha": "22243fd445"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Range selection includes nodes hidden in the routed view (scour) | fixed fc56ad3b98",
+       "sha": "fc56ad3b98"
+      }
+     ],
+     "commits": 32,
+     "branch": "scour2495-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "8 of 92 tests failed, in 4 of 4 test files",
+      "files": 92,
+      "testFiles": {
+       "failed": 4,
+       "passed": 0,
+       "total": 4
+      },
+      "failedFiles": [
+       "packages/diagram/src/contribution.test.ts",
+       "packages/editing/src/presets/select.test.ts",
+       "packages/gestures/src/recognizer/pointerRecognizer.test.ts",
+       "packages/editing/src/actions/insert/insert.ends.test.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.7090497962962964,
+     "minutes": 7.346558641975309
+    }
+   ]
+  },
+  {
+   "area": "editing.actions.insert",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "711b9aca114d46c157097c89bd70d45939c28ae9",
+     "defects": [
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/frame.ts",
+        "packages/editing/src/actions/insert/repositionAction.ts",
+        "packages/editing/src/actions/insert/live.ts",
+        "packages/editing/src/actions/insert/action.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/commit.ts",
+        "packages/editing/src/actions/insert/session.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/action.ts",
+        "packages/editing/src/deps/insert.ts",
+        "packages/editing/src/actions/insert/commit.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/frame.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/frame.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/frame.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/frame.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/action.ts",
+        "packages/editing/src/actions/insert/session.ts",
+        "packages/editing/src/actions/insert/frame.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/spanSnap.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/session.ts",
+        "packages/editing/src/actions/insert/lands.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/session.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/gestureFacts.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] A stationary release resizes a carried shape (scour) | fixed b5b3610e07",
+       "sha": "b5b3610e07"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Adjusting the last insert restores the cleared selection (scour) | fixed 4bb3f8dfc3",
+       "sha": "4bb3f8dfc3"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Replaying an insert after a camera move shifts its landing (scour) | fixed a37576331f",
+       "sha": "a37576331f"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Behavior proposals omit exact snap landings (scour) | fixed 30a1f5d55f",
+       "sha": "30a1f5d55f"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] A behavior can override an endpoint held by a re-snap (scour) | fixed 30a1f5d55f",
+       "sha": "30a1f5d55f"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Restoring the original start loses the end’s snap landing (scour) | fixed 30a1f5d55f",
+       "sha": "30a1f5d55f"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Carrying a shape leaves its explicit radial center behind (scour) | fixed eaf689f75b",
+       "sha": "eaf689f75b"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] A rejected move leaks pointer and modifier state (scour) | fixed 1d29a33077",
+       "sha": "1d29a33077"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] A rejected move leaves discarded snap guides visible (scour) | fixed 1d29a33077",
+       "sha": "1d29a33077"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Landing previews use destination coordinates in the gesture plane (scour) | fixed 2373e661a9",
+       "sha": "2373e661a9"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] A failed initial frame leaves the insert half-started (scour) | fixed 755ebff129",
+       "sha": "755ebff129"
+      },
+      {
+       "id": "D57",
+       "verdict": "not a defect",
+       "line": "[D57] A missed pointer-up extends the insert to the reentry point (scour) | not a defect (no longer applies). The dispatcher already excludes the reentry sample, and insert commits at the last observed drag point.",
+       "sha": null
+      }
+     ],
+     "commits": 32,
+     "branch": "scour2495-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "8 of 92 tests failed, in 4 of 4 test files",
+      "files": 92,
+      "testFiles": {
+       "failed": 4,
+       "passed": 0,
+       "total": 4
+      },
+      "failedFiles": [
+       "packages/diagram/src/contribution.test.ts",
+       "packages/editing/src/presets/select.test.ts",
+       "packages/gestures/src/recognizer/pointerRecognizer.test.ts",
+       "packages/editing/src/actions/insert/insert.ends.test.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 1.7017195111111112,
+     "minutes": 17.63174074074074
+    }
+   ]
+  },
+  {
+   "area": "editing.actions.move.behaviors",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "711b9aca114d46c157097c89bd70d45939c28ae9",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/commit/index.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Release preparation can skip behavior cancellation (scour) | fixed f258430519",
+       "sha": "f258430519"
+      }
+     ],
+     "commits": 32,
+     "branch": "scour2495-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "8 of 92 tests failed, in 4 of 4 test files",
+      "files": 92,
+      "testFiles": {
+       "failed": 4,
+       "passed": 0,
+       "total": 4
+      },
+      "failedFiles": [
+       "packages/diagram/src/contribution.test.ts",
+       "packages/editing/src/presets/select.test.ts",
+       "packages/gestures/src/recognizer/pointerRecognizer.test.ts",
+       "packages/editing/src/actions/insert/insert.ends.test.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.14180995925925927,
+     "minutes": 1.4693117283950616
+    }
+   ]
+  },
+  {
+   "area": "editing.booleans",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "711b9aca114d46c157097c89bd70d45939c28ae9",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/booleans/booleans.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/applyOps.ts",
+        "packages/editing/src/booleans/booleans.ts",
+        "packages/editing/src/booleans/custom.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/applyOps.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/clipboard/materializePaste.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/clipboard/clipboardOps.ts",
+        "packages/editing/src/ingest/weaselJsonHandler.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/activePaints/ActivePaintsProvider.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/activePaints/activePaints.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/clipboard/useClipboard.ts",
+        "packages/editing/src/clipboard/pasteRun.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/deps/insert.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Merge stretches separate bounds-relative fills across one box (scour) | fixed 78f50d515a",
+       "sha": "78f50d515a"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] A refused Boolean batch reports success (scour) | fixed 2a985f5e9e",
+       "sha": "2a985f5e9e"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] A refused paste advances the cascade and reports new IDs (scour) | fixed 2a985f5e9e",
+       "sha": "2a985f5e9e"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] An empty paste skips its omission callback (scour) | fixed 2a985f5e9e",
+       "sha": "2a985f5e9e"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] The omission callback runs before the paste batch (scour) | fixed 2a985f5e9e",
+       "sha": "2a985f5e9e"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] The none toggle restores paint superseded by an external edit (scour) | fixed a406607d45",
+       "sha": "a406607d45"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] A replacement paint store seeds from the previous defaults (scour) | fixed fcb2b29135",
+       "sha": "fcb2b29135"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Changing JSON options splits a single paste cascade (scour) | fixed aa7ac018d2",
+       "sha": "aa7ac018d2"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Polygons and stars disappear when carried across parallax planes (scour) | fixed 5912476fe3",
+       "sha": "5912476fe3"
+      }
+     ],
+     "commits": 32,
+     "branch": "scour2495-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "8 of 92 tests failed, in 4 of 4 test files",
+      "files": 92,
+      "testFiles": {
+       "failed": 4,
+       "passed": 0,
+       "total": 4
+      },
+      "failedFiles": [
+       "packages/diagram/src/contribution.test.ts",
+       "packages/editing/src/presets/select.test.ts",
+       "packages/gestures/src/recognizer/pointerRecognizer.test.ts",
+       "packages/editing/src/actions/insert/insert.ends.test.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 1.2762896333333333,
+     "minutes": 13.223805555555554
+    }
+   ]
+  }
+ ],
+ "commit": "711b9aca114d46c157097c89bd70d45939c28ae9",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T19:41:17.059Z",
+ "finished": "2026-12-29T20:34:04.271Z",
+ "landing": "main merged c1f26ed9f0 by hand",
+ "landedAt": "2026-12-29T21:37:26.000Z"
+}

@@ -2,29 +2,17 @@
  "area": "ui.components.Transport",
  "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
  "files": [
-  "packages/ui/src/components/Tooltip/Tooltip.tsx",
-  "packages/ui/src/components/Tooltip/buttonTooltip.tsx",
-  "packages/ui/src/components/Tooltip/index.ts",
   "packages/ui/src/components/Transport/AnimatedTransport.tsx",
   "packages/ui/src/components/Transport/Transport.module.css",
   "packages/ui/src/components/Transport/Transport.stories.module.css",
   "packages/ui/src/components/Transport/Transport.stories.tsx",
   "packages/ui/src/components/Transport/Transport.tsx",
+  "packages/ui/src/components/Transport/TransportRate.tsx",
   "packages/ui/src/components/Transport/index.ts",
+  "packages/ui/src/components/Transport/readoutBounds.ts",
   "packages/ui/src/components/Transport/timeText.ts",
   "packages/ui/src/components/Transport/timelineHandle.fixtures.ts",
-  "packages/ui/src/components/Transport/useTimelinePlayback.ts",
-  "packages/ui/src/components/ZoomControl/ZoomControl.module.css",
-  "packages/ui/src/components/ZoomControl/ZoomControl.stories.tsx",
-  "packages/ui/src/components/ZoomControl/ZoomControl.tsx",
-  "packages/ui/src/components/ZoomControl/index.ts",
-  "packages/ui/src/components/appearance.ts",
-  "packages/ui/src/components/appearanceIcons.ts",
-  "packages/ui/src/components/checker.module.css",
-  "packages/ui/src/components/heldItem.ts",
-  "packages/ui/src/components/listOption.ts",
-  "packages/ui/src/components/toggleLabel.module.css",
-  "packages/ui/src/components/toggleModifiers.ts"
+  "packages/ui/src/components/Transport/useTimelinePlayback.ts"
  ],
  "occasions": [
   {
@@ -113,6 +101,132 @@
    "minutes": 3.2379,
    "at": "2026-12-08T00:39:37.284Z",
    "matcher": "claude-opus-5-5",
+   "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.6329138000000001,
+   "minutes": 3.1712333333333333,
+   "at": "2026-12-11T22:23:14.081Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3850966,
+   "minutes": 1.8548833333333334,
+   "at": "2026-12-20T04:27:09.164Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3939239,
+   "minutes": 1.3954666666666669,
+   "at": "2026-12-20T04:28:34.300Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3260197,
+   "minutes": 1.1666333333333334,
+   "at": "2026-12-20T04:29:45.619Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3206635,
+   "minutes": 1.27085,
+   "at": "2026-12-20T04:31:03.650Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.28125730000000004,
+   "minutes": 0.9834,
+   "at": "2026-12-24T08:55:01.523Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 15,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/15-claude.md",
+   "costUsd": 1.689499,
+   "minutes": 2.476766666666667,
+   "at": "2026-12-25T17:53:02.363Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4664657,
+   "minutes": 2.147466666666667,
+   "at": "2026-12-26T09:28:35.867Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.43867639999999997,
+   "minutes": 2.3467,
+   "at": "2026-12-26T18:30:33.119Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.41555549999999997,
+   "minutes": 2.6724666666666668,
+   "at": "2026-12-26T21:45:35.417Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.389842,
+   "minutes": 2.4013833333333334,
+   "at": "2026-12-28T03:00:10.681Z",
+   "matcher": "claude-opus-5-6",
    "findings": 9
   }
  ],
@@ -288,21 +402,21 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2,
-    6,
-    7,
-    8
+    2
    ],
    "sources": {
     "codex": [
-     2,
-     6,
-     7,
-     8
+     2
     ]
    },
    "fix": [
     "packages/ui/src/components/Transport/readoutBounds.ts"
+   ],
+   "late": [
+    6,
+    7,
+    8,
+    9
    ]
   },
   {
@@ -364,16 +478,17 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3,
-    7
+    3
    ],
    "sources": {
     "codex": [
      2,
-     3,
-     7
+     3
     ]
-   }
+   },
+   "late": [
+    7
+   ]
   },
   {
    "id": "D11",
@@ -560,16 +675,17 @@
    "firstOccasion": 4,
    "sightings": [
     4,
-    5,
-    7
+    5
    ],
    "sources": {
     "codex": [
      4,
-     5,
-     7
+     5
     ]
-   }
+   },
+   "late": [
+    7
+   ]
   },
   {
    "id": "D20",
@@ -642,15 +758,16 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5,
-    6
+    5
    ],
    "sources": {
     "codex": [
-     5,
-     6
+     5
     ]
-   }
+   },
+   "late": [
+    6
+   ]
   },
   {
    "id": "D24",
@@ -902,7 +1019,7 @@
    "scenario": "Tab to a tooltip trigger with the pointer elsewhere, then toggle isDisabled while the button retains focus. The wrapper forwards isDisabled, which disables React Aria's focus and hover handling, but leaves its open state alone. The focus-opened tooltip remains visible even though the trigger has been disabled.",
    "size": "function",
    "cause": "disable flag gates input without closing state",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 7,
    "sightings": [
     7
@@ -911,7 +1028,10 @@
     "codex": [
      7
     ]
-   }
+   },
+   "late": [
+    9
+   ]
   },
   {
    "id": "D36",
@@ -974,19 +1094,484 @@
      8
     ]
    }
+  },
+  {
+   "id": "D39",
+   "claim": "A scrub already in progress keeps seeking a timeline after its handle is canceled",
+   "where": "packages/ui/src/components/Transport/useTimelinePlayback.ts:78 (useTimelinePlayback)",
+   "severity": "medium",
+   "scenario": "Drag Position away from its starting value and then cancel the timeline from the host while the pointer is down. Disabling the slider cancels its edit and sends the original value through onInput. The transport forwards that value to handle.seek, which updates the canceled handle's time even though it no longer samples tracks. The disabled transport should leave the canceled handle at the point where it was canceled.",
+   "size": "line",
+   "cause": "seek callback does not check live cancellation state",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    13,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     13,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "On an endless timeline, the fixture handle turns a finite seek into NaN",
+   "where": "packages/ui/src/components/Transport/timelineHandle.fixtures.ts:37 (fakeHandle)",
+   "severity": "low",
+   "scenario": "Use the existing endless fixture pattern, fakeHandle({ duration: () => Infinity }), then seek to 500. The fake subtracts zero times Infinity and stores NaN. The real timeline lands at 500 because its landing helper bypasses the lap subtraction when there are no laps.",
+   "size": "line",
+   "cause": "zero-lap seek still multiplies by the duration",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    13,
+    14,
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     9,
+     13,
+     14,
+     16,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "The fake handle reports a different loop policy once its final repeat is spent",
+   "where": "packages/ui/src/components/Transport/timelineHandle.fixtures.ts:48 (fakeHandle)",
+   "severity": "low",
+   "scenario": "On a 1000 ms timeline, setLoop(2) and seek to 1500. Both handles land halfway through the final pass, but the fixture returns 1 from loop() and the real handle returns false. Tests using the fake can accept the wrong value when checking the loop readback. The same discrepancy begins immediately if setLoop(1) is called.",
+   "size": "function",
+   "cause": "the fixture exposes a raw pass count where the live handle normalizes its policy",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A zoom slider given only a commit callback announces the old zoom value during a drag",
+   "where": "packages/ui/src/components/ZoomControl/ZoomControl.tsx:71 (ZoomControl)",
+   "severity": "medium",
+   "scenario": "Supply onZoomChange alone, which ZoomControl explicitly supports, and drag from 100% to 200%. Slider's local draft updates the thumb position and aria-valuenow, but it copies the initial valueText along with the thumb. The accessible value text still says 100% until release. It should describe the position shown during the edit.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.tsx",
+    "packages/ui/src/components/Slider/SliderBody.tsx",
+    "packages/ui/src/components/Slider/types.ts"
+   ],
+   "size": "design",
+   "cause": "accessible text is computed from the committed prop and stored on the thumb",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Held transport sliders lose the held explanation that the held buttons announce",
+   "where": "packages/ui/src/components/Transport/Transport.tsx:126 (Transport)",
+   "severity": "medium",
+   "scenario": "Render a transport with onSeek, readOnly, and readOnlyReason=\"This clip is locked\". Keyboard focus on Loop gets the reason through aria-describedby. Focus on Rate or Position encounters a read-only slider without that description. The parent scope suppresses the children's duplicate reason text, but the transport shares its existing description ID only with the buttons.",
+   "fix": [
+    "packages/ui/src/components/Transport/TransportRate.tsx"
+   ],
+   "size": "function",
+   "cause": "the parent description ID is missing from the nested sliders",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "The readout drops the widest text as soon as the playhead moves away, so its reserved width is not kept",
+   "where": "packages/ui/src/components/Transport/readoutBounds.ts:13 (useReadoutBounds)",
+   "severity": "medium",
+   "scenario": "Give the documented custom formatter a long cue name only over a narrow interval between sample points. Scrubbing into the cue widens the row, then leaving it shrinks the row immediately. The readout promises to retain the width of readings it has actually shown while mounted. Even previously sampled widths can be evicted after 64 distinct samples across duration changes.",
+   "fix": [
+    "packages/ui/src/components/Transport/Transport.tsx",
+    "packages/ui/src/components/Transport/readoutBounds.ts",
+    "packages/ui/src/components/Transport/Transport.module.css"
+   ],
+   "size": "design",
+   "cause": "bounded history stores only sampled strings",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14,
+     16,
+     17,
+     18,
+     19
+    ],
+    "claude": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Making the transport read-only mid-drag leaves the previewed rate applied",
+   "where": "packages/ui/src/components/Transport/Transport.tsx:120 (Transport)",
+   "severity": "medium",
+   "scenario": "Start at 1×, drag Rate to 2×, and have the host set readOnly before pointer-up. The nested slider cancels the edit and passes the original rate back through TransportRate, but the transport's outer callback gate refuses that onRateChange call. Once unlocked, the rate is still 2×. The scrub path already lets the nested slider deliver its putback.",
+   "fix": [
+    "packages/ui/src/components/Transport/TransportRate.tsx",
+    "packages/ui/src/components/Transport/Transport.tsx"
+   ],
+   "size": "function",
+   "cause": "outer rate callback gate blocks the nested edit's putback",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     14,
+     16,
+     17,
+     18,
+     19
+    ],
+    "claude": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "An external off-list rate change moves the rate slider's detents during a drag",
+   "where": "packages/ui/src/components/Transport/TransportRate.tsx:30 (TransportRate)",
+   "severity": "medium",
+   "scenario": "Drag from 1× toward 2× with offered rates [0.5, 1, 2]. While the pointer is down, call setTimeScale(0.75) on the bound handle. The rendered rates switch from [0.5, 1, 2] to [0.5, 0.75, 1, 2]. The active slider continues using detent indices, so index 2 now means 1× instead of 2×. The mapping should stay stable throughout the edit or the external update should end the edit.",
+   "size": "design",
+   "cause": "held detents are conditional on the current rate",
+   "confidence": "sure",
+   "recurs": "D22",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "The Reverse switch stays stale when the animator reverses a paused timeline",
+   "where": "packages/ui/src/components/Transport/useTimelinePlayback.ts:32 (useTimelinePlayback)",
+   "severity": "medium",
+   "scenario": "Mount AnimatedTransport on a paused timeline and call animator.setTimeScale(-1) from a separate control. The handle's playsBackward() flips through the animator's direction getter, but neither handle subscription fires and the transport has no pending frame while paused. The switch still reads off. Clicking it asks for reverse=true, which the handler ignores because the handle is already reversed.",
+   "fix": [
+    "packages/animator/src/timeline/createTimeline.ts",
+    "packages/animator/src/engine/animatorApi.ts",
+    "packages/ui/src/components/Transport/useTimelinePlayback.ts",
+    "packages/animator/src/engine/table.ts",
+    "packages/animator/src/timeline/entry.ts"
+   ],
+   "size": "design",
+   "cause": "timeline snapshot depends on animator direction without observing its changes",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     16,
+     17,
+     18,
+     19
+    ],
+    "claude": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "The fixture handle reports a reverse seam as stopped on later laps",
+   "where": "packages/ui/src/components/Transport/timelineHandle.fixtures.ts:51 (fakeHandle)",
+   "severity": "low",
+   "scenario": "Give the fixture three passes, seek to 1250 ms on its 1000 ms timeline to enter lap two, reverse, seek to 0 in that lap, and resume. The fixture reports stopped, whereas the real handle is still advancing because it can cross the seam into the preceding lap. The existing playback test has to override advancing() to simulate this state.",
+   "size": "function",
+   "cause": "fixture spends remaining passes without retaining the current lap",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14,
+    16,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14,
+     16,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Repeated duration edits can shrink a readout that promises to retain its width",
+   "where": "packages/ui/src/components/Transport/readoutBounds.ts:18 (useReadoutBounds)",
+   "severity": "low",
+   "scenario": "Open a timeline with a 100-second span, then shorten and adjust its duration through six distinct spans of around 2 seconds. Each span contributes up to 11 new strings, evicting the widest original reading once the history reaches 64. The readout can shrink despite staying mounted.",
+   "size": "design",
+   "cause": "FIFO eviction discards the widest sample",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     16,
+     17,
+     18,
+     19
+    ],
+    "claude": [
+     15
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Transport/Transport.module.css",
+    "packages/ui/src/components/Transport/Transport.tsx"
+   ]
+  },
+  {
+   "id": "D50",
+   "claim": "An endless timeline calls `formatTime` with an infinite playhead that is never shown",
+   "where": "packages/ui/src/components/Transport/readoutBounds.ts:14 (useReadoutBounds)",
+   "severity": "low",
+   "scenario": "with `duration: Infinity`, the tenths are skipped but `read(start + duration)` still runs, so `formatTime` is handed `playhead: Infinity`, a time an endless timeline never reaches. A formatter correct for every real playhead, such as `({ playhead }) => new Date(playhead).toISOString().slice(14, 19)`, throws a RangeError and takes the transport down at mount. An mm:ss formatter built on division and remainder returns `Infinity:NaN`, which permanently sizes the cell too wide. Only the finite end should be sampled.",
+   "size": "line",
+   "cause": "end sample taken outside the `Number.isFinite(duration)` check",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "claude": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "The rate readout rounds to two decimals, so it names a rate the timeline is not running at",
+   "where": "packages/ui/src/components/Transport/TransportRate.tsx:8 (RATE)",
+   "severity": "low",
+   "scenario": "`rates={[0.125, 0.25, 0.5, 1]}`, or a handle whose `timeScale()` is 0.125, reads `0.13x` and is spoken `0.13 times`; a rate of 0.004 reads `0x`, as if stopped, and 0.999 reads `1x` beside the real `1x` detent. `multiplier({ symbol: 'x' })` defaults to at most two decimals. `detentRates` gives an off-list rate its own detent precisely so the thumb is not labeled with a rate the timeline is not running at, and the rounding brings that back.",
+   "size": "line",
+   "cause": "multiplier display left at its default of two places",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "claude": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "The timeline fixture throws on the declared checkpoint operation",
+   "where": "packages/ui/src/components/Transport/timelineHandle.fixtures.ts:54 (fakeHandle)",
+   "severity": "low",
+   "scenario": "Take a playback checkpoint from the fixture before seeking to another pass, as the TimelineHandle contract documents. The call typechecks but throws because the asserted TimelineHandle lacks checkpoint entirely.",
+   "size": "function",
+   "cause": "type assertion hides a missing method",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "The full transport overflows a narrow panel",
+   "where": "packages/ui/src/components/Transport/Transport.module.css:1 (.transport)",
+   "severity": "low",
+   "scenario": "Put the standard transport with reverse and scrubbing in a 260px-wide inspector column. Three minimum-width buttons, the Rate label and 88px slider, a scrub bar with an 80px minimum, the readouts, padding, and gaps exceed the available width. The single flex row spills out of the panel and can clip controls when the panel clips its contents.",
+   "size": "design",
+   "cause": "The row has no wrapping or narrow layout once its children reach their minimum sizes.",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "The scrub thumb can announce the old time while displaying a new position",
+   "where": "packages/ui/src/components/Transport/Transport.tsx:174 (Transport)",
+   "severity": "medium",
+   "scenario": "Start a scrub at 1 second and drag to 3 seconds with a caller that batches its onSeek updates to the next frame. Slider immediately shows its 3-second draft, but Transport passes a fixed valueText from the 1-second prop, so the thumb still announces 1 second. Slider supports a valueText function evaluated against the displayed draft.",
+   "size": "line",
+   "cause": "spoken text captured from the controlled prop",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
   }
  ],
  "target": 1600,
  "parent": "ui.components.part10",
  "lines": 1249,
  "firstArea": "ui.components.part10_2",
- "reviewAt": "74c267747c182e4080eb8fbfbee024b945811c2a",
+ "reviewAt": "b1d5bf600c1a4c55db7892eab343f5ecf3c5c5f6",
  "fixMoves": [
   {
    "run": 332,
    "after": 5,
    "from": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
    "to": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+   "changed": true
+  },
+  {
+   "run": 428,
+   "after": 8,
+   "from": "74c267747c182e4080eb8fbfbee024b945811c2a",
+   "to": "91fd63891e61921fc5fabf524616d55f556b7ef6",
    "changed": true
   }
  ],
@@ -999,6 +1584,52 @@
    "from": "652223b240e3fd6122ddf45244e1dade3369d5bf",
    "to": "74c267747c182e4080eb8fbfbee024b945811c2a",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 9,
+   "from": "91fd63891e61921fc5fabf524616d55f556b7ef6",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.984,
+   "gained": 2,
+   "lost": 14
+  },
+  {
+   "after": 13,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 1
+  },
+  {
+   "after": 14,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+   "kept": 1
+  },
+  {
+   "after": 15,
+   "from": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+   "to": "3cb50c085952f215859e996fea26bdb891c69990",
+   "kept": 1
+  },
+  {
+   "after": 16,
+   "from": "3cb50c085952f215859e996fea26bdb891c69990",
+   "to": "50a29938aa801d2bb906ff1d9744820cf323a544",
+   "kept": 1
+  },
+  {
+   "after": 17,
+   "from": "50a29938aa801d2bb906ff1d9744820cf323a544",
+   "to": "d92e71e6e1145bbf6ce28894eab0ff8a0ce9ff21",
+   "kept": 1
+  },
+  {
+   "after": 18,
+   "from": "d92e71e6e1145bbf6ce28894eab0ff8a0ce9ff21",
+   "to": "b1d5bf600c1a4c55db7892eab343f5ecf3c5c5f6",
+   "kept": 1
   }
  ]
 }

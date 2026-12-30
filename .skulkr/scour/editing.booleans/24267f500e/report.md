@@ -1,11 +1,11 @@
 # editing.booleans: saturation
 
-Repeated blind reviews of the area `editing.booleans` (26 files, 1541 lines) at the frozen commit
+Repeated blind reviews of the area `editing.booleans` (28 files, 1541 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.30, or 40 occasions have run.
-Stopped: D7 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.12. `skulkr scour report editing.booleans` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.14. `skulkr ledger report editing.booleans` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -21,6 +21,8 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   4 | codex  |       10 |   5 |       16 |   8 |   5 |       20.8 |    4.8 |    20.9% | $0.47 |    $0.09 |     2.3 |
 |   5 | codex  |        9 |   5 |       21 |  12 |   5 |       32.5 |   11.5 |    27.6% | $0.39 |    $0.08 |     1.6 |
 |   6 | codex  |        7 |   1 |       22 |  10 |   6 |       28.9 |    6.9 |    18.8% | $0.34 |    $0.10 |     1.3 |
+|   7 | codex  |       10 |   9 |       31 |  19 |   6 |       56.8 |   25.8 |    32.4% | $0.58 |    $0.09 |     3.8 |
+|   8 | codex  |        8 |   1 |       32 |  14 |  12 |       39.1 |    7.1 |    18.4% | $0.48 |    $0.10 |     3.6 |
 
 ## Estimates
 
@@ -29,8 +31,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       20 |       24.3 |    4.3 |    14.2% |       – |
-| all sources | Chao2     |         7 |       22 |        6.0 |    5.0 |    16.2% |       – |
+| codex       | Chao2     |         2 |       11 |       11.6 |    0.6 |     4.9% |       – |
+| all sources | Chao2     |         9 |       32 |        8.0 |    5.8 |    16.8% |       – |
 
 ## Defects
 
@@ -48,7 +50,7 @@ Each source's column counts the occasions that found the defect.
 | D8  | Short pencil strokes are closed on commit                                                                                                                                     | packages/editing/src/deps/insert.ts:131 (kitData)                                              |     2 |     4 | medium   |
 | D9  | A provider rerender can discard the paint saved by the none toggle                                                                                                            | packages/editing/src/activePaints/ActivePaintsProvider.tsx:34 (ActivePaintsProvider)           |     2 |     3 | medium   |
 | D10 | A none toggle after an explicit reset can resurrect the paint saved before the reset                                                                                          | packages/editing/src/activePaints/activePaints.ts:144 (toggleNone)                             |     2 |     3 | medium   |
-| D11 | Stroked Boolean modes can drop operands whose only visible ink is markers                                                                                                     | packages/editing/src/booleans/operands.ts:52 (inkOf)                                           |     2 |     3 | medium   |
+| D11 | Stroked Boolean modes can drop operands whose only visible ink is markers                                                                                                     | packages/editing/src/booleans/operands.ts:52 (inkOf)                                           |     2 |     5 | medium   |
 | D12 | Custom Boolean commit records the selection from operand capture for undo instead of the selection at commit                                                                  | packages/editing/src/booleans/custom.ts:67 (commitBooleanPieces)                               |     2 |     2 | medium   |
 | D13 | SVG clipboard extraction repeatedly scans the remaining payload                                                                                                               | packages/editing/src/clipboard/wireFormat.ts:80 (extractWeaselClipboardFromSvg)                |     2 |     1 | low      |
 | D14 | A rejected paste can discard the world-space form of the clipboard needed for a retry                                                                                         | packages/editing/src/clipboard/clipboardOps.ts:72 (useClipboardOps)                            |     2 |     2 | medium   |
@@ -64,3 +66,13 @@ Each source's column counts the occasions that found the defect.
 | D24 | Insertions that are declined still advance the palette                                                                                                                        | packages/editing/src/deps/insert.ts:210 (make)                                                 |     5 |     2 | low      |
 | D25 | A deferred clipboard snapshot can replace the copied geometry with edits made after the copy                                                                                  | packages/editing/src/clipboard/clipboardOps.ts:107 (flushedSnapshot)                           |     5 |     1 | medium   |
 | D26 | Repeated paste can lose items that were temporarily omitted from an earlier paste                                                                                             | packages/editing/src/clipboard/clipboardOps.ts:84 (useClipboardOps)                            |     6 |     1 | medium   |
+| D27 | The none toggle can restore an obsolete paint after external tool-option edits                                                                                                | packages/editing/src/activePaints/activePaints.ts:195 (createActivePaints)                     |     7 |     2 | medium   |
+| D28 | Saved Boolean operands accept a source paint change in the default mode                                                                                                       | packages/editing/src/booleans/custom.ts:83 (commitBooleanPieces)                               |     7 |     2 | medium   |
+| D29 | A paste that creates nothing can skip the omission callback                                                                                                                   | packages/editing/src/clipboard/materializePaste.ts:50 (materializePaste)                       |     7 |     1 | low      |
+| D30 | Polygon and star inserts disappear when carried across parallax planes                                                                                                        | packages/editing/src/deps/insert.ts:134 (kitData)                                              |     7 |     2 | medium   |
+| D31 | Swapping the paint store and defaults together seeds the old colors                                                                                                           | packages/editing/src/activePaints/ActivePaintsProvider.tsx:45 (ActivePaintsProvider)           |     7 |     1 | low      |
+| D32 | Merge combines separate bounds-relative gradients into one gradient                                                                                                           | packages/editing/src/booleans/booleans.ts:181 (planBooleanOp)                                  |     7 |     1 | medium   |
+| D33 | A refused clipboard paste advances the cascade and reports new IDs                                                                                                            | packages/editing/src/clipboard/clipboardOps.ts:102 (useClipboardOps)                           |     7 |     2 | medium   |
+| D34 | A refused Boolean batch reports an applied result                                                                                                                             | packages/editing/src/booleans/commit.ts:71 (commitPieces)                                      |     7 |     2 | medium   |
+| D35 | Clipboard serialization changes can split the cascade for the same copy                                                                                                       | packages/editing/src/clipboard/clipboardOps.ts:83 (useClipboardOps)                            |     7 |     2 | low      |
+| D36 | Paste omission callback can invalidate the selection snapshot used for undo                                                                                                   | packages/editing/src/clipboard/materializePaste.ts:50 (materializePaste)                       |     8 |     1 | low      |

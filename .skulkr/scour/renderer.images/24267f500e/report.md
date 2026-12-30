@@ -1,11 +1,11 @@
 # renderer.images: saturation
 
-Repeated blind reviews of the area `renderer.images` (10 files, 994 lines) at the frozen commit
+Repeated blind reviews of the area `renderer.images` (12 files, 994 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Stopped: D55 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.19. `skulkr ledger report renderer.images` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D78 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.33. `skulkr ledger report renderer.images` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -31,11 +31,18 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  14 | codex  |        5 |   1 |       43 |  26 |   5 |      105.8 |   62.8 |    29.7% | $0.41 |    $0.11 |     1.9 |
 |  15 | codex  |        6 |   1 |       44 |  26 |   4 |      122.9 |   78.9 |    28.0% | $0.41 |    $0.12 |     2.1 |
 |  16 | codex  |        7 |   2 |       46 |  27 |   4 |      131.4 |   85.4 |    27.0% | $0.41 |    $0.12 |     2.0 |
-|  17 | codex  |        7 |   7 |       53 |  34 |   4 |      189.0 |  136.0 |    31.9% | $0.43 |    $0.11 |     2.5 |
-|  18 | codex  |        6 |   4 |       57 |  36 |   6 |      159.0 |  102.0 |    31.8% | $0.45 |    $0.11 |     3.2 |
-|  19 | codex  |        9 |   5 |       62 |  38 |   8 |      147.5 |   85.5 |    30.9% | $0.41 |    $0.11 |     2.6 |
-|  20 | codex  |        7 |   2 |       64 |  37 |  10 |      129.0 |   65.0 |    28.3% | $0.45 |    $0.11 |     2.8 |
-|  21 | codex  |        6 |   0 |       64 |  34 |  12 |      109.9 |   45.9 |    24.7% | $0.41 |    $0.12 |     2.5 |
+|  17 | codex  |        7 |   7 |       52 |  33 |   4 |      180.1 |  128.1 |    31.3% | $0.43 |    $0.11 |     2.5 |
+|  18 | codex  |        6 |   4 |       56 |  35 |   6 |      152.4 |   96.4 |    31.2% | $0.45 |    $0.11 |     3.2 |
+|  19 | codex  |        9 |   5 |       61 |  38 |   7 |      158.7 |   97.7 |    31.6% | $0.41 |    $0.11 |     2.6 |
+|  20 | codex  |        7 |   2 |       63 |  37 |  10 |      128.0 |   65.0 |    29.0% | $0.45 |    $0.11 |     2.8 |
+|  21 | codex  |        6 |   0 |       63 |  34 |  12 |      108.9 |   45.9 |    25.5% | $0.41 |    $0.12 |     2.5 |
+|  22 | codex  |        5 |   5 |       68 |  39 |  12 |      128.5 |   60.5 |    28.3% | $0.44 |    $0.12 |     2.8 |
+|  23 | codex  |        7 |   4 |       72 |  40 |  15 |      123.0 |   51.0 |    27.4% | $0.49 |    $0.12 |     3.5 |
+|  24 | codex  |        4 |   2 |       74 |  40 |  17 |      119.1 |   45.1 |    26.6% | $0.44 |    $0.12 |     2.9 |
+|  25 | codex  |        4 |   2 |       76 |  42 |  15 |      132.4 |   56.4 |    27.4% | $0.38 |    $0.12 |     2.2 |
+|  26 | codex  |        6 |   0 |       76 |  39 |  17 |      119.0 |   43.0 |    24.5% | $0.38 |    $0.13 |     2.8 |
+|  27 | codex  |        5 |   2 |       78 |  40 |  17 |      123.3 |   45.3 |    24.4% | $0.43 |    $0.13 |     2.7 |
+|  28 | codex  |        6 |   1 |       79 |  39 |  17 |      122.1 |   43.1 |    22.9% | $0.41 |    $0.13 |     2.6 |
 
 ## Estimates
 
@@ -44,8 +51,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       18 |       20.4 |    2.5 |    12.7% |       – |
-| all sources | Chao2     |        22 |       66 |       21.0 |   51.5 |    25.8% |       – |
+| codex       | Chao2     |         7 |       16 |       18.1 |    2.1 |    10.4% |       – |
+| all sources | Chao2     |        29 |       81 |       28.0 |   47.7 |    23.8% |       – |
 
 ## Defects
 
@@ -109,7 +116,7 @@ Each source's column counts the occasions that found the defect.
 | D54 | When a bitmap is garbage-collected and its name forgotten, retained surfaces that drew it are still treated as valid                                                               | packages/renderer/src/images/bitmapNames.ts:16 (forget)                                                                         |     – |     0 | medium   |
 | D55 | Landing a mismatched SVG raster can replace the current one with a raster farther from the requested size                                                                          | packages/renderer/src/images/vectorRaster.ts:79 (landVectorRaster)                                                              |    17 |     5 | medium   |
 | D56 | A scene with more than 256 broken images repeatedly reloads them                                                                                                                   | packages/renderer/src/images/imageCache.ts:154 (startLoad)                                                                      |    17 |     2 | medium   |
-| D57 | A later load can install a shared bitmap after its deferred close                                                                                                                  | packages/renderer/src/images/bitmapHolds.ts:37 (closeAfterSettled)                                                              |    17 |     4 | medium   |
+| D57 | A later load can install a shared bitmap after its deferred close                                                                                                                  | packages/renderer/src/images/bitmapHolds.ts:37 (closeAfterSettled)                                                              |    17 |     5 | medium   |
 | D58 | Adopting a bitmap under an ordinary SVG URL silently disables vector sizing for it                                                                                                 | packages/renderer/src/images/imageCache.ts:235 (adoptBitmapSrc)                                                                 |    17 |     2 | low      |
 | D59 | A re-entrant SVG loader can make the current read return a bitmap that is already closed                                                                                           | packages/renderer/src/images/imageCache.ts:224 (getImageBitmap)                                                                 |    17 |     3 | low      |
 | D60 | Budget eviction drops an alias even when another protected alias retains all its bytes, so nothing is freed                                                                        | packages/renderer/src/images/imageBudget.ts:30 (nextToDrop)                                                                     |    17 |     2 | low      |
@@ -125,3 +132,19 @@ Each source's column counts the occasions that found the defect.
 | D70 | Resetting the image cache drops decoded bitmaps without releasing their resources                                                                                                  | packages/renderer/src/images/imageCache.ts:377 (_resetImageCacheForTests)                                                       |    19 |     1 | low      |
 | D71 | Releasing a ready URL image leaves image-node tiles valid with the old pixels                                                                                                      | packages/renderer/src/images/imageCache.ts:329 (releaseImage)                                                                   |    20 |     2 | medium   |
 | D72 | A custom loader's first SVG raster can stay above the per-bitmap pixel ceiling                                                                                                     | packages/renderer/src/images/vectorRaster.ts:157 (rasterTarget)                                                                 |    20 |     1 | medium   |
+| D73 | An idle renderer prevents the failed-image cache from pruning, so failed image entries accumulate                                                                                  | packages/renderer/src/images/failedImages.ts:31 (addFailure)                                                                    |    22 |     3 | medium   |
+| D74 | A re-entrant texture lookup can win back an alias during its eviction                                                                                                              | packages/renderer/src/images/imageBudget.ts:39 (nextToDrop)                                                                     |    22 |     1 | low      |
+| D75 | A closed named bitmap can survive the next tiled frame                                                                                                                             | packages/renderer/src/images/bitmapNames.ts:21 (bitmapNameGeneration)                                                           |    22 |     2 | medium   |
+| D76 | A wrong-size SVG response can bypass the texture cap and repeat forever                                                                                                            | packages/renderer/src/images/vectorRaster.ts:94 (landVectorRaster)                                                              |    22 |     4 | medium   |
+| D77 | A previously rejected SVG raster request becomes eligible again on every read                                                                                                      | packages/renderer/src/images/vectorRaster.ts:149 (missedTarget)                                                                 |    22 |     1 | low      |
+| D78 | An oversized SVG loader answer can become the next raster request and replace a usable raster                                                                                      | packages/renderer/src/images/vectorRaster.ts:149 (missedTarget)                                                                 |    23 |     5 | medium   |
+| D79 | Reaping a closed runtime bitmap name loses the handle needed to free its GPU texture                                                                                               | packages/renderer/src/images/bitmapNames.ts:65 (namedBitmap)                                                                    |    23 |     3 | medium   |
+| D80 | Releasing a failed image leaves its cached tile stuck on the error placeholder                                                                                                     | packages/renderer/src/images/imageCache.ts:323 (releaseImage)                                                                   |    23 |     2 | medium   |
+| D81 | Failure eviction can discard a bitmap adopted during an earlier eviction's notification                                                                                            | packages/renderer/src/images/imageCache.ts:151 (startLoad)                                                                      |    23 |     2 | low      |
+| D82 | An unrelated renderer's activity can evict failed-image entries that another renderer still has on screen                                                                          | packages/renderer/src/images/failedImages.ts:37 (addFailure)                                                                    |    24 |     3 | medium   |
+| D83 | Failed-image entries stay above the cache target after the last broken scene is gone, since nothing prunes them without a new failure                                              | packages/renderer/src/images/failedImages.ts:31 (addFailure)                                                                    |    24 |     2 | medium   |
+| D84 | A smaller texture cap cannot recover from a previously rejected shrink target, so the SVG raster stays over the cap                                                                | packages/renderer/src/images/vectorRaster.ts:175 (rasterTarget)                                                                 |    25 |     3 | medium   |
+| D85 | Releasing a displayed image leaves an idle canvas showing its old pixels                                                                                                           | packages/renderer/src/images/imageCache.ts:323 (releaseImage)                                                                   |    25 |     1 | medium   |
+| D86 | Releasing a runtime name can remove budget protection from another source using its bitmap                                                                                         | packages/renderer/src/images/imageCache.ts:330 (forget)                                                                         |    27 |     1 | low      |
+| D87 | A renderer that opens while an SVG re-rasterization is in flight can receive a bitmap too large for it to upload                                                                   | packages/renderer/src/images/vectorRaster.ts:94 (landVectorRaster)                                                              |    27 |     2 | medium   |
+| D88 | A mismatched SVG raster is treated as exact when only one dimension matches                                                                                                        | packages/renderer/src/images/vectorRaster.ts:56 (landedScale)                                                                   |    28 |     1 | medium   |

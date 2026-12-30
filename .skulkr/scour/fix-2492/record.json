@@ -1,0 +1,371 @@
+{
+ "run": 2492,
+ "areas": [
+  {
+   "area": "core.debug",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "711b9aca114d46c157097c89bd70d45939c28ae9",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/debug/createDebugSink.ts",
+        "packages/core/src/debug/useDebugSink.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/debug/createDebugOverlayLayer.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/buildSceneLayer.ts",
+        "packages/routing/src/vocabulary.ts",
+        "packages/core/src/debug/types.ts",
+        "packages/core/src/debug/createDebugSink.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/vocabulary.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/vocabulary.ts",
+        "packages/core/src/interactions/actions/defaults/viewportDragPan.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/workerStack.ts",
+        "packages/core/src/debug/overlayPanels.ts",
+        "packages/core/src/debug/useDebugSink.ts",
+        "packages/core/src/canvas/useCanvasPaint.ts",
+        "packages/core/src/debug/types.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/layers/render.ts",
+        "packages/core/src/debug/overlayPanels.ts",
+        "packages/core/src/debug/types.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/debug/overlayPanels.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/debug/overlayPanels.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/debug/createDebugOverlayLayer.ts",
+        "packages/core/src/debug/overlayPanels.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/debug/override.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Synchronous viewport overlay lag (scour) | fixed d750184daa",
+       "sha": "d750184daa"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Rounded hitbox projection (scour) | fixed 35c4533cc7",
+       "sha": "35c4533cc7"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Parallax origin marker drift (scour) | fixed bc8db08510",
+       "sha": "bc8db08510"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Between-paint regions overwrite one another (scour) | fixed b2a5e42472. The region identity rule is recorded in `docs/unruled.md`.",
+       "sha": "b2a5e42472"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] New gestures inherit stale canvas dimensions (scour) | fixed d750184daa",
+       "sha": "d750184daa"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Worker draw costs missing from frame totals (scour) | fixed 2bdbc83c19, 6d6a35af66, and 167538972b. The worker timing rule is recorded in `docs/unruled.md`.",
+       "sha": "2bdbc83c19"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Compositing groups hide member build times (scour) | fixed c00727f3fa and 3bea1d88f1. The group timing rule is recorded in `docs/unruled.md`.",
+       "sha": "c00727f3fa"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Clipping splits emoji (scour) | fixed 94fa364372",
+       "sha": "94fa364372"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Stacked panels hide layer rows (scour) | fixed 8610f21624 and c1c659b52d",
+       "sha": "8610f21624"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Narrow canvases clip the Y zoom readout (scour) | fixed a209aa8e78",
+       "sha": "a209aa8e78"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Inspector override freezes base flags (scour) | fixed e713463259",
+       "sha": "e713463259"
+      }
+     ],
+     "commits": 30,
+     "branch": "scour2492-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "1 of 57827 tests failed, in 1 of 5629 test files",
+      "files": 60,
+      "testFiles": {
+       "failed": 1,
+       "passed": 5628,
+       "total": 5629
+      },
+      "failedFiles": [
+       "scripts/ci-checks.gate.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.9207835476190476,
+     "minutes": 14.94894761904762
+    }
+   ]
+  },
+  {
+   "area": "core.affordances",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "711b9aca114d46c157097c89bd70d45939c28ae9",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/affordances/composeAffordanceLayer.ts",
+        "packages/core/src/affordances/hitAffordanceRegions.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/affordances/composeAffordanceLayer.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/affordances/hitAffordanceRegions.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/affordances/hitAffordanceRegions.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/affordances/hitAffordanceRegions.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/affordances/composeAffordanceLayer.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/affordances/annulusPaint.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/affordances/annulusPaint.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/affordanceAt.ts",
+        "packages/core/src/canvas/useViewPicking.ts",
+        "packages/core/src/canvas/SceneCanvas/useSceneGestureDispatcher.ts",
+        "packages/core/src/canvas/deps/editAnchors.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/affordanceAt.ts",
+        "packages/core/src/interactions/actions/defaults/segmentUnder.ts",
+        "packages/core/src/canvas/SceneCanvas/useChromeAffordances.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Large annulus paint falls short of its hit edge (scour) | fixed d2b3257daa",
+       "sha": "d2b3257daa"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Outline debug box omits hit reach (scour) | fixed 882c6bcab2",
+       "sha": "882c6bcab2"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Standoff displaces the corner clip (scour) | fixed 772d210bdf",
+       "sha": "772d210bdf"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Zero-radius handles take distant presses (scour) | fixed 15d75036e3 and c0d3e67a1d. Verified with a throwaway probe.",
+       "sha": "15d75036e3"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Zoomed outline hits drift from visible curves (scour) | fixed 5b4afc2cd3",
+       "sha": "5b4afc2cd3"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Shared claims accept gesture restrictions (scour) | fixed 5cf35a72fe and 2bcf17797a. The exclusive-claim rule is recorded in `docs/unruled.md`.",
+       "sha": "5cf35a72fe"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Annulus inset expands the cutout (scour) | fixed c6b5dc1879. The outer-edge inset rule is recorded in `docs/unruled.md`.",
+       "sha": "c6b5dc1879"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Annulus cutout winding misaligns strokes (scour) | fixed 47826d0654",
+       "sha": "47826d0654"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Hidden path layers retain edit hits (scour) | fixed 13ca3571c0",
+       "sha": "13ca3571c0"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Bend Segment uses anchor reach (scour) | fixed c2131949b2 and ad01ee360f. The unscaled segment reach rule is recorded in `docs/unruled.md`.",
+       "sha": "c2131949b2"
+      }
+     ],
+     "commits": 30,
+     "branch": "scour2492-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "1 of 57827 tests failed, in 1 of 5629 test files",
+      "files": 60,
+      "testFiles": {
+       "failed": 1,
+       "passed": 5628,
+       "total": 5629
+      },
+      "failedFiles": [
+       "scripts/ci-checks.gate.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.8370759523809523,
+     "minutes": 13.589952380952381
+    }
+   ]
+  }
+ ],
+ "commit": "711b9aca114d46c157097c89bd70d45939c28ae9",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T18:41:53.820Z",
+ "finished": "2026-12-29T19:40:10.811Z",
+ "landing": "main merged 142a36761e by hand",
+ "landedAt": "2026-12-29T21:36:44.000Z"
+}
