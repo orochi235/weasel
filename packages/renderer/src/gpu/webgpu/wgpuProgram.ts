@@ -8,7 +8,7 @@ import type {
   GpuProgram, GpuSampling, GpuTexture, GpuUniformArray, GpuUniformData, GpuUniformType,
 } from '../types';
 import { reflectWgsl } from './wgslReflect';
-import { createUniformBlock, uniformElements } from './wgslUniforms';
+import { createUniformBlock, uniformArray } from './wgslUniforms';
 import { isNdcBinding, layoutEntry, type Binding, type BlockSlot } from './wgpuBindings';
 import { reflectEntries, type WgslEntries } from './wgslEntries';
 import { declaredTextureName, KIT_WGSL_ALIASES as ALIASES, wgslTextureArrays } from './wgslNames';
@@ -121,7 +121,7 @@ export class WgpuProgram implements GpuProgram {
         const slot: BlockSlot = { group: b.group, binding: b.binding, block, dirty: true, offset: 0, lap: -1 };
         this.blocks.push(slot);
         for (const m of reflection.structs.get(b.struct!)!.members) {
-          const array = m.type.kind === 'array' ? uniformElements(m.type, reflection.structs) : undefined;
+          const array = uniformArray(m.type, reflection.structs);
           const named = this.members.get(m.name) ?? [];
           named.push({ slot, member: m.name, array });
           this.members.set(m.name, named);
