@@ -119,6 +119,7 @@ export { createNodeMemoScope, nodeMemo } from '../core/scene/nodeMemo';
 export type { NodeMemoScope } from '../core/scene/nodeMemo';
 export type { AddNodeSpec, GroupNode, MarkNode, Node as SceneNode, NodeBase as SceneNodeBase, NodeClip } from '../core/scene/nodeTypes';
 export { OUTPUT_GRID_KEY, outputGridOf, quantizeSize, quantizedNodePose, quantizedPreview, quantizedShape } from '../core/scene/outputGrid';
+export type { QuantizePreviewScene } from '../core/scene/outputGrid';
 export { PATH_EFFECT, createPathEffectDerivations, pathEffectNode, pathEffectOf, pathEffectParts, registeredPathEffects } from '../core/scene/pathEffects/derive';
 export type { PathEffectDerivations } from '../core/scene/pathEffects/derive';
 export { PATH_EFFECT_KINDS, isPathEffectKind, pathEffectFault } from '../core/scene/pathEffects/effects';
@@ -163,7 +164,6 @@ export type { DefaultLayer, UseSceneTrivialOptions } from '../core/scene/trivial
 export { asNodeId } from '../core/scene/types';
 export type { RemoveOptions, Scene, SceneHistory } from '../core/scene/types';
 export { useEditingSession } from '../core/scene/useEditingSession';
-export type { QuantizePreviewScene } from '../core/scene/outputGrid';
 export type { FoldsRigidly, QuantizeRule, SceneOptions, SceneQuantize, UseSceneOptions } from '../core/scene/useSceneOptions';
 export { localizeInScene, localizeWorldPoses, worldPosesOf } from '../core/scene/worldSave';
 export type { PlacedSpec } from '../core/scene/worldSave';
