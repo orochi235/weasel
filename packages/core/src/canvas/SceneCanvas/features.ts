@@ -207,7 +207,7 @@ export interface EnabledPresets {
   /** Their `build`s, in order, each once. */
   readonly builds: readonly NonNullable<FeaturePreset['build']>[];
   /** The id of the preset each of `builds` came from, by index. */
-  readonly buildOwners: readonly string[];
+  readonly buildOwners: readonly (readonly string[])[];
   /** Whether preset `a` refines preset `b`, directly or through presets between them. */
   readonly refines: (a: string, b: string) => boolean;
   /** The one selection factory they give, if any. */
@@ -251,8 +251,13 @@ export function resolveFeatures(
 
   const { ordered, refines } = orderPresets(listed);
   const presets = opts.selectRotates === false ? ordered.map(withoutSelectRotate) : ordered;
-  const builds = new Map<NonNullable<FeaturePreset['build']>, string>();
-  for (const p of presets) if (p.build && !builds.has(p.build)) builds.set(p.build, p.id);
+  const builds = new Map<NonNullable<FeaturePreset['build']>, string[]>();
+  for (const p of presets) {
+    if (!p.build) continue;
+    const owners = builds.get(p.build);
+    if (owners) owners.push(p.id);
+    else builds.set(p.build, [p.id]);
+  }
   return {
     presets,
     pathEdit: presets.flatMap((p) => p.pathEdit ?? []),

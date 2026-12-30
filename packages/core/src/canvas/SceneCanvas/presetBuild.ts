@@ -135,7 +135,7 @@ export function usePresetBuilds(
     builds.forEach((build, i) => {
       let out = made.get(build);
       if (!out) made.set(build, (out = build(ctx)));
-      offered.push({ preset: buildOwners[i]!, values: out.tools });
+      for (const preset of buildOwners[i]!) offered.push({ preset, values: out.tools });
       contributions.push(...(out.contributions ?? []));
     });
     return { tools: mergeByKey([...offered, ...presetOwnToolPools(presets)], refines, 'tool'), contributions, ctx };
