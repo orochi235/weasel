@@ -61,7 +61,8 @@ export function fieldHolding(fields: [key: string, leaf: PrefLeaf][], path: stri
   return found;
 }
 
-interface HoldingContext {
+/** What a walk asks of the values held, to follow only the entries and objects that are there. */
+export interface HoldingContext {
   hasEntry: (at: string, key: string) => boolean;
   readsObject: (at: string, leaf: PrefObject) => boolean;
 }
