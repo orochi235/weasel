@@ -71,6 +71,17 @@ describe('RetainedSurfaces', () => {
     expect(store.bytes).toBe(0);
   });
 
+  it('releases an empty group when retention is disabled', () => {
+    const store = new RetainedSurfaces(webglDevice(createGLRecorder().gl), Infinity);
+    const k = key();
+    const empty = { x: 0, y: 0, width: 0, height: 0 };
+    store.beginFrame([]);
+    store.reserve('empty', W, H, empty)!.commit(k);
+    store.setBudget(0);
+    expect(store.lookup('empty', W, H, k).kind).toBe('redraw');
+    expect(store.reserve('empty', W, H, empty)).toBeNull();
+  });
+
   it('counts the surfaces it keeps against the budget, not the scratch buffer they are drawn in', () => {
     const store = new RetainedSurfaces(webglDevice(createGLRecorder().gl), 40 * 30 * 4 + 10 * 10 * 4);
     store.beginFrame([]);
@@ -203,6 +214,20 @@ describe('RetainedSurfaces, scratch buffers of each sample count', () => {
 });
 
 describe('RetainedSurfaces, the device\'s largest texture', () => {
+  it('tiles scratch separately when a retained texture is larger than the renderbuffer limit', () => {
+    const gpu = webglDevice(createGLRecorder().gl);
+    Object.defineProperties(gpu.limits, {
+      maxTextureSize: { value: 8192 },
+      maxRenderTargetSize: { value: 512 },
+    });
+    const store = new RetainedSurfaces(gpu, Infinity);
+    store.beginFrame([]);
+    const draw = store.reserve('strip', 5000, 300, { x: 0, y: 0, width: 5000, height: 300 });
+    expect(draw?.rect.width).toBe(5000);
+    expect(draw?.target?.width).toBe(512);
+    expect(draw?.tiles.every((tile) => tile.width <= 512)).toBe(true);
+  });
+
   it('cuts a panning surface back to the buffer when its margin is past the largest texture side', () => {
     const made: { width: number; height: number }[] = [];
     const gpu = {

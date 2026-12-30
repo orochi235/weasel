@@ -6,8 +6,7 @@
  * reached it.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { WeaselRenderer, registerProgram } from '@weasel-js/renderer';
-import { _resetProgramRegistryForTests } from '@weasel-js/renderer/test-seams';
+import { WeaselRenderer, blur, registerProgram } from '@weasel-js/renderer';
 import type { DrawCommand, GroupDrawCommand } from '../DrawCommand';
 
 const W = 48;
@@ -36,15 +35,14 @@ let gl: WebGL2RenderingContext;
 afterEach(() => {
   renderer?.dispose();
   renderer = undefined;
-  _resetProgramRegistryForTests();
 });
 
-function open(width = DW, height = DH): WeaselRenderer {
+function open(width = DW, height = DH, cssWidth = W): WeaselRenderer {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   gl = canvas.getContext('webgl2', { stencil: true })!;
-  renderer = new WeaselRenderer({ gl, width: W, height: H, dpr: DPR });
+  renderer = new WeaselRenderer({ gl, width: cssWidth, height: H, dpr: DPR });
   return renderer;
 }
 
@@ -110,6 +108,26 @@ describe('a retained custom shader, in a real context', () => {
     expect(stats.composited).toBe(0);
     expect(stats.declined).toBe(1);
     expect(stats.bytes).toBe(0);
+    expect(maxDiff(direct, kept)).toBeLessThanOrEqual(1);
+  });
+
+  it('draws one clip-space quad under a blur on a surface spanning multiple tiles', () => {
+    const width = 2048;
+    const r = open(width, DH, width / DPR);
+    const program = registerProgram('retained-clip-space', { glsl: {
+      vert: `#version 300 es
+in vec2 a_position;
+void main() { gl_Position = vec4(a_position * 0.5, 0.0, 1.0); }`,
+      frag: '#version 300 es\nprecision highp float;\nout vec4 o;\nvoid main() { o = vec4(1.0); }',
+    } });
+    const children: DrawCommand[] = [
+      { kind: 'shader', program, uniforms: {}, bounds: { x: 0, y: 0, width: 1, height: 1 } },
+    ];
+    const { direct, kept, stats } = compare(r, (retain) => ({
+      kind: 'group', effects: blur({ radius: 3 }), retain, children,
+    }), width, DH);
+    expect(atGl(direct, width / 2, DH / 2, width)[0]).toBeGreaterThan(200);
+    expect(stats.declined).toBe(1);
     expect(maxDiff(direct, kept)).toBeLessThanOrEqual(1);
   });
 

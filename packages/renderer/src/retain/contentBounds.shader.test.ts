@@ -71,6 +71,23 @@ describe('holdsRawFragShader', () => {
   });
 });
 
+it('declines retention when a custom vertex shader is nested in an isolated buffer', () => {
+  const r = new WeaselRenderer({ gl: createGLRecorder().gl, width: 2048, height: 64, dpr: 1 });
+  const program = shader('viewport-vertex', 'void main() {}', FILL);
+  try {
+    r.render([{ kind: 'group', retain: 'plain', children: [program] }]);
+    expect(r.lastFrameStats().retained.redrawn).toBe(1);
+    r.render([{ kind: 'group', retain: 'isolated', isolate: true, children: [program] }]);
+    expect(r.lastFrameStats().retained.declined).toBe(1);
+    r.render([{ kind: 'group', retain: 'nested', children: [
+      { kind: 'group', children: [{ kind: 'group', isolate: true, children: [program] }] },
+    ] }]);
+    expect(r.lastFrameStats().retained.declined).toBe(1);
+  } finally {
+    r.dispose();
+  }
+});
+
 it('recognizes a renamed fragment position in a WGSL module', () => {
   const cmd = shader('wgsl-position-base', '', FILL);
   const program = registerProgram('wgsl-position', { wgsl: { frag: `

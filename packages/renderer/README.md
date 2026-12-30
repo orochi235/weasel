@@ -85,7 +85,7 @@ fn fragment(in: Varyings) -> vec4f {
 | Program | Supplies | Reads |
 |---|---|---|
 | shader (`registerProgram`) | `fn fragment(in: Varyings) -> vec4f`; optional `vert`: `fn vertex(v: KitVertex) -> Varyings` | `in.position`, `uv`, `screen`, `world`, `worldLocal`; `kit.proj`, `bounds`, `view`, `screenToLocal`, `worldOrigin`, `fragOrigin` |
-| effect (`registerEffect`) | `fn effect(in: EffectVaryings) -> vec4f` | `in.position`, `uv`; `source` / `source_sampler`; `kit.resolution`, `texel`, `windowOrigin` |
+| effect (`registerEffect`) | `fn effect(in: EffectVaryings) -> vec4f` | `in.position`, `uv`; `source` / `source_sampler`; `kit.resolution`, `texel`, `windowOrigin`, `canvasSize` |
 | paint kind (`registerPaintDrawKind`) | `fn fragment(in: PaintVaryings) -> vec4f`; optional `vert`: `fn vertex(v: PaintVertex) -> PaintVaryings` | `in.position`, `screen`, `world` (the screen point through `u_worldInv`); `kit.proj`, `model`, `worldInv`, `origin` |
 
 - The program's own uniforms are one struct at `@group(1) @binding(0)`, and
@@ -95,7 +95,8 @@ fn fragment(in: Varyings) -> vec4f {
 - Output is premultiplied, as in GLSL.
 - Every coordinate is top-left origin in WGSL, `fragOrigin` and an effect's
   `uv` included; GLSL keeps its bottom-left ones.
-- A module that declares its own `@vertex` entry point is compiled as it is.
+- Shader programs and paint kinds compile modules with their own `@vertex` entry point as written.
+  Effects supply `fn effect(in: EffectVaryings) -> vec4f` and use the kit’s entry points.
 
 ## Text and images
 

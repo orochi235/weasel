@@ -3,6 +3,19 @@ import { mat3 } from '@weasel-js/geom';
 import { keepKey, keyShift, sameKey, type RetainedKey } from './retainedKey';
 
 describe('keepKey', () => {
+  it('keeps the sampler id even when its owner rewrites the handle', () => {
+    const texture = { id: 'first' };
+    const key: RetainedKey = {
+      children: [], transform: mat3.identity(), alpha: 1, colorMatrix: new Float32Array(20),
+      viewMatrix: undefined, clips: [],
+      effects: [{ program: { id: 'sample', effect: true }, uniforms: { u_texture: texture } }],
+    };
+    const kept = keepKey(key);
+    expect(sameKey(kept, key)).toBe(true);
+    texture.id = 'second';
+    expect(sameKey(kept, key)).toBe(false);
+  });
+
   it('keeps an effect uniform array that its owner rewrites in place, so the next key differs', () => {
     const tint = new Float32Array([0, 0, 0, 1]);
     const program = { id: 'tint', effect: true as const };

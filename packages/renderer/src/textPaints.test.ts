@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Paint } from '@weasel-js/paint';
 import type { TextDrawCommand } from './DrawCommand';
-import { registerPaintDrawKindLoader, warmPaintKinds, type PaintDrawKind } from './paintKinds';
+import { registerPaintDrawKind, registerPaintDrawKindLoader, warmPaintKinds, type PaintDrawKind } from './paintKinds';
 import { textCommandFromPose, textCommandFromRuns } from './textCommand';
 import { laidOutText } from './textLayout';
+import { movesWithView } from './retain/movesWithView';
+import { holdsRawFragShader } from './paintedBounds';
 
 const ID = 'text-test-lazy-wash';
 const wash = { kind: ID, units: 'bounds' } as unknown as Paint;
@@ -48,4 +50,29 @@ describe('text in a paint whose kind loads on first use', () => {
     laidOutText(cmd);
     expect(cmd.runs).toEqual(authored);
   });
+});
+
+it('refreshes converted text paints before classifying retained movement and fragment coordinates', async () => {
+  const anchor = 'text-test-screen-anchor';
+  await warmPaintKinds([ID]);
+  const cmd = textCommandFromRuns(3, 4, RUNS, {}, 200, 50, undefined, paints[0]);
+  const commands = [cmd];
+  expect(movesWithView(commands, true)).toBe(true);
+  expect(holdsRawFragShader(commands)).toBe(false);
+  const stopAnchor = registerPaintDrawKind({
+    id: anchor, screenAnchored: true,
+    programs: { raw: { glsl: { vert: 'void main() {}', frag: 'void main() { vec4 p = gl_FragCoord; }' } } },
+  });
+  const stopConverter = registerPaintDrawKind({
+    id: ID,
+    toLocalUnits: (paint: Paint) => ({ ...paint, kind: anchor, units: 'local' }) as unknown as Paint,
+    toBoundsUnits: (paint: Paint) => ({ ...paint, units: 'bounds' }) as Paint,
+  });
+  try {
+    expect(movesWithView(commands, true)).toBe(false);
+    expect(holdsRawFragShader(commands)).toBe(true);
+  } finally {
+    stopConverter();
+    stopAnchor();
+  }
 });

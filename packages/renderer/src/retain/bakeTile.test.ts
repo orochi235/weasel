@@ -12,6 +12,17 @@ vi.mock('../drawStream', async (importOriginal) => ({
 }));
 
 describe('BakedTiles.begin', () => {
+  it('restores the canvas when allocating scratch throws', () => {
+    const gpu = webglDevice(createGLRecorder().gl);
+    const textures = new TileTextures(gpu);
+    const restore = vi.fn();
+    const noop = (): void => {};
+    const tiles = new BakedTiles(textures, gpu, () => true, noop, () => ({}) as never, noop, restore);
+    vi.spyOn(gpu, 'createTarget').mockImplementation(() => { throw new Error('out of memory'); });
+    expect(() => tiles.begin(8)).toThrow('out of memory');
+    expect(restore).toHaveBeenCalledOnce();
+  });
+
   it('frees its own scratch buffer when the opening clear throws', () => {
     const gpu = webglDevice(createGLRecorder().gl);
     const textures = new TileTextures(gpu);
@@ -30,6 +41,27 @@ describe('BakedTiles.begin', () => {
     textures.keep = () => { throw new Error('out of memory'); };
     expect(() => bake.finish()).toThrow('out of memory');
     expect(tiles.bytes).toBe(0);
+  });
+});
+
+describe('a bake interrupted by context loss', () => {
+  it.each(['bake', 'begin', 'draw'] as const)('reports loss during %s', (operation) => {
+    const gpu = webglDevice(createGLRecorder().gl);
+    const noop = (): void => {};
+    let usable = true;
+    let loseOnDraw = operation !== 'draw';
+    const tiles = new BakedTiles(new TileTextures(gpu), gpu, () => usable, noop, () => {
+      if (loseOnDraw) usable = false;
+      return {} as never;
+    }, noop, noop);
+    if (operation === 'bake') expect(tiles.bake([], 8)).toBeNull();
+    else if (operation === 'begin') expect(tiles.begin(8)).toBeNull();
+    else {
+      const bake = tiles.begin(8)!;
+      loseOnDraw = true;
+      expect(bake.draw([])).toBe(false);
+      expect(bake.finish()).toBeNull();
+    }
   });
 });
 

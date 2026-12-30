@@ -12061,3 +12061,18 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-29 (the ruling's direction, scour fix 2524): `LabContextProvider` derives the command context from its lab
   value. The command context keeps its identity as long as the fields other than trials are Object.is-equal. Hosts
   supply one value so both hooks agree on mode and trial operations (labkit.lab.page D58).
+
+## Effect input margins and output coverage
+
+- 2026-12-30 (the ruling's direction, scour fix 2582): `Effect.reach` gives the local input margin. A pass that also
+  covers the window or needs its coordinate space sets `fills: true`. Its output bounds span the window, including
+  when the group's children are empty. A vignette reads the drawing buffer dimensions so that margin pixels keep
+  their position relative to the visible frame.
+- 2026-12-30 (the ruling's direction, scour fix 2582): dither covers the window when a transparent input can quantize
+  to a visible ink or blank. The usual transparent blank and white background still allow content-sized buffers.
+
+## Effect handles on shader commands
+
+- 2026-12-30 (the ruling's direction, scour fix 2582): a shader draw command accepts a regular shader program.
+  Effect handles belong in effect passes, whose vertex stage and source texture the renderer supplies. Program
+  precompilation accepts both kinds of handle.

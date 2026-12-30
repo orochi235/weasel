@@ -5,11 +5,11 @@
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { mat3, pathFromD, type GlMat3 } from '@weasel-js/geom';
-import { blur, registerProgram } from '@weasel-js/renderer';
+import { blur, registerProgram, vignette } from '@weasel-js/renderer';
 import type { DrawCommand } from '../../DrawCommand';
 import type { RetainedSurfaces } from '../../retain/RetainedSurfaces';
 import type { WeaselRenderer } from '../../WeaselRenderer';
-import { closeBackends, openBackends, parityDevice, releaseDevice, renderBoth, report, requireGpu } from '@weasel-js/renderer/testing/parityHarness';
+import { closeBackends, openBackends, parityDevice, releaseDevice, renderBoth, renderEach, report, requireGpu } from '@weasel-js/renderer/testing/parityHarness';
 
 const W = 64;
 const H = 48;
@@ -77,6 +77,17 @@ describe('WebGL and WebGPU draw the same passes', () => {
       children: [rect(12, 10, 16, 20, '#202060'), rect(30, 18, 24, 8, 'rgba(220, 40, 40, 0.8)')],
     }]);
     expect(d.over, report('group effect (blur)', d)).toBe(0);
+  });
+
+  it.each([0, 0.01])('keeps offscreen blur input after a vignette at amount %s', async (amount) => {
+    const b = await openBackends({ width: W, height: H, dpr: 1 });
+    const { gl, gpu } = await renderEach(b, [{
+      kind: 'group', effects: [...vignette({ amount }), ...blur({ radius: 6 })],
+      children: [rect(10, -5, 20, 4, '#ff0000')],
+    }]);
+    const top = 20 * 4;
+    expect(gl[top]).toBeGreaterThan(0);
+    expect(gpu[top]).toBeCloseTo(gl[top], -1);
   });
 
   it('a custom shader with WGSL', async () => {

@@ -67,11 +67,11 @@ afterEach(() => {
   renderer = undefined;
 });
 
-function open(opts: Partial<WeaselRendererOptions> = {}): WeaselRenderer {
+function open(opts: Partial<WeaselRendererOptions> = {}, antialias = true): WeaselRenderer {
   const canvas = document.createElement('canvas');
   canvas.width = DW;
   canvas.height = DH;
-  gl = canvas.getContext('webgl2', { stencil: true })!;
+  gl = canvas.getContext('webgl2', { stencil: true, antialias })!;
   renderer = new WeaselRenderer({ gl, width: W, height: H, dpr: DPR, ...opts });
   return renderer;
 }
@@ -275,5 +275,25 @@ describe('a retained group, in a real context', () => {
     const declined = frame(r, stack({ kind: 'group', retain: 'layer', children }));
     expect(r.lastFrameStats().retained.declined).toBe(1);
     expect(maxDiff(direct, declined)).toBe(0);
+  });
+});
+
+describe('retaining clips on a single-sampled framebuffer', () => {
+  it.each([false, true])('preserves the snapped clip through a pan (own clip: %s)', (ownClip) => {
+    const r = open({}, false);
+    const clip = { kind: 'rect', x: 5.24, y: 4, width: 15, height: 17 } as const;
+    const children: DrawCommand[] = [{ ...BELOW[0], fill: { paint: { color: '#f00' } } } as DrawCommand];
+    const draw = (x: number, retain?: string): GroupDrawCommand => {
+      const transform = mat3.fromAffine([1, 0.018, -0.001, 1, x, 0]);
+      const group: GroupDrawCommand = { kind: 'group', retain, children };
+      return ownClip
+        ? { ...group, clip, transform }
+        : { kind: 'group', clip, transform, children: [group] };
+    };
+    for (const x of [0, 0.5, 1]) {
+      const direct = frame(r, [draw(x)]);
+      const kept = frame(r, [draw(x, 'snapped')]);
+      expect(maxDiff(kept, direct)).toBeLessThanOrEqual(1);
+    }
   });
 });
