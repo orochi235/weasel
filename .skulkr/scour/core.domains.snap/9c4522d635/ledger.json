@@ -107,6 +107,66 @@
    "at": "2026-12-24T03:40:34.130Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.39548110000000003,
+   "minutes": 2.6643666666666665,
+   "at": "2026-12-29T04:52:00.114Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5431272,
+   "minutes": 3.0611666666666664,
+   "at": "2026-12-29T04:55:29.757Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4763575,
+   "minutes": 4.004183333333334,
+   "at": "2026-12-29T05:00:34.321Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5683603,
+   "minutes": 3.659116666666667,
+   "at": "2026-12-29T05:05:46.984Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4843552,
+   "minutes": 2.8674666666666666,
+   "at": "2026-12-29T05:09:15.357Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -452,10 +512,404 @@
      7
     ]
    }
+  },
+  {
+   "id": "D16",
+   "claim": "Ending a writer from its first notification leaves its outcome claimed",
+   "where": "packages/core/src/domains/snap/outcomeStore.ts:57 (createSnapOutcomeStore)",
+   "severity": "medium",
+   "scenario": "An overlay subscribes to the store and ends its writer when a snap first becomes held. The claim synchronously notifies before the assignment to mine, so end sees no claim. The released overlay's marks and held state remain visible after the write returns.",
+   "size": "design",
+   "cause": "first notification precedes publishing the claim handle",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/core/src/domains/snap/outcomeStore.ts",
+    "packages/registry/src/claims.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "A temporary span end can hide all later marks from the regular end",
+   "where": "packages/core/src/domains/snap/spanSnap.ts:102 (createSpanSnap.end)",
+   "severity": "medium",
+   "scenario": "Snap an end about the start, then about a different point using about, then about the start again. The temporary session's newer claim stays above the regular session in the outcome store, so the regular end returns its new point while the readout and held state still show the temporary outcome. Insert's resizeFrame uses this sequence when a behavior moves the start on one frame and stops moving it on the next.",
+   "size": "design",
+   "cause": "cached leg sessions keep their original claim priority",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/core/src/domains/snap/spanSnap.ts",
+    "packages/core/src/domains/snap/outcomeStore.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "A failed pair can discard a snap that would still hold on its own",
+   "where": "packages/core/src/domains/snap/gather.ts:131 (farthestAlone)",
+   "severity": "medium",
+   "scenario": "Two line candidates move an unconstrained box from (0, 0) to x=5 and y=2. The x offer remains valid when y=0, while the y offer fails its final box check both alone and with x=5. At (5, 2) both holds checks fail. The retry drops x first because its bare resolver correction is larger, then drops y and loses both. It should discard the offer that cannot hold alone first, preserving x=5.",
+   "size": "function",
+   "cause": "the retry ranks solo resolver membership without evaluating solo holds",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Aspect-locked edge snapping reports a single side rate at the flip",
+   "where": "packages/core/src/domains/snap/resizeBox.ts:142 (rateStep)",
+   "severity": "low",
+   "scenario": "Drag the right edge of a 100 by 50 box onto its pinned left edge with Shift held. At zero width, the height is proportional to the absolute width, so moving either way expands it. No nonzero unit step has the current sign of zero. The fallback positive sample reports linear y-side rates that predict the opposite y motion for a negative correction. Spacing can consequently miss an offer on the other branch or generate one the final box cannot meet. A side with no single rate at the kink should be omitted from the linear offers.",
+   "size": "function",
+   "cause": "one-sided derivative used where the extent has two branches",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Identical marks can be drawn twice when sources construct them in different property order",
+   "where": "packages/core/src/domains/snap/marks.ts:11 (distinct)",
+   "severity": "low",
+   "scenario": "Two sources meeting the same anchor return point marks with the same coordinates, glyph and color, but construct the first point with x then y and the second with y then x. JSON.stringify produces different keys, so the readout draws both copies of the glyph and its label. The mark collector promises one copy when several candidates meet the same mark.",
+   "size": "function",
+   "cause": "serialization keys depend on property insertion order",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "An end positioned at the start can inherit the start's exact host landing",
+   "where": "packages/core/src/domains/snap/spanSnap.ts:115 (createSpanSnap.landingAt)",
+   "severity": "medium",
+   "scenario": "A host returns the same projected point for the start and end but supplies distinct exact landings, such as two 3D positions on one camera ray. The coordinate-only lookup always returns the start landing for both ends. An insert asking for each endpoint's landing can therefore commit the end at the start's exact world position.",
+   "fix": [
+    "packages/editing/src/actions/insert/frame.ts",
+    "packages/editing/src/actions/insert/session.ts"
+   ],
+   "size": "design",
+   "cause": "endpoint identity is discarded when exact host landings are looked up",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Shift prevents a zero-height resize box from gaining height",
+   "where": "packages/core/src/domains/snap/inputSubspace.ts:25 (inputFlat)",
+   "severity": "medium",
+   "scenario": "Resize a stroke-free horizontal line or another zero-height subject from a corner with Shift held. The resize action's onDiagonal returns null for a box with no area and passes the free pointer through. The snap session then constrains the delta to the horizontal diagonal anyway, discarding its vertical component and preventing the subject from gaining height. This also happens with snapping suspended.",
+   "fix": [
+    "packages/core/src/domains/snap/inputSubspace.ts",
+    "packages/core/src/domains/snap/session2d.ts"
+   ],
+   "size": "function",
+   "cause": "snap aspect eligibility differs from resize aspect eligibility",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Small invertible resize frames report a stationary box to snap sources",
+   "where": "packages/core/src/domains/snap/resizeBox.ts:70 (draggedBox)",
+   "severity": "low",
+   "scenario": "Resize a shape in a frame uniformly scaled by 0.00001, for example artwork with large local coordinates scaled down to a normal visible size. The matrix is well-conditioned, so the action maps the world drag into local space and moves the box. The snap calculation sees determinant 1e-10 and substitutes a zero local drag. A spacing source receives the press box and no moving sides, so it cannot snap the actual moving extent.",
+   "size": "function",
+   "cause": "absolute determinant cutoff disagrees with the action's affine inverse",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Debug dots can mark a point the snap never reaches",
+   "where": "packages/core/src/domains/snap/debugCandidates.ts:23 (recordSnapCandidates)",
+   "severity": "low",
+   "scenario": "On a view scaled by (4, 1), snap a pointer at (2, 0) to a diagonal target line y = x. The resolver minimizes displacement in pixels and lands near (1.88, 1.88). The debug sink instead records the unscaled nearest point (1, 1) as accepted. The accepted dot should show where the probe landed.",
+   "fix": [
+    "packages/core/src/domains/snap/session2d.ts"
+   ],
+   "size": "function",
+   "cause": "debug renderer projects in world distance independently of the resolver",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Finishing a point placement erases the debug candidates of a live trail",
+   "where": "packages/core/src/domains/snap/session2d.ts:99 (createSession2d.end)",
+   "severity": "low",
+   "scenario": "While pointSnap.trail is visibly snapped, call pointSnap.place with the same dep. The placement claims the outcome temporarily, then its end restores the trail's marks and held flag. Both sessions share the canvas debug sink, and the placement has overwritten and then cleared the records, so the restored trail shows no debug candidates until another trail frame.",
+   "fix": [
+    "packages/core/src/domains/snap/session2d.ts",
+    "packages/core/src/domains/snap/debugCandidates.ts",
+    "packages/core/src/canvas/deps/snap.ts"
+   ],
+   "size": "design",
+   "cause": "session debug records share an unowned slot",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A stretched view gives rotation the wrong screen reach",
+   "where": "packages/core/src/domains/snap/angle2d.ts:26 (snapAngle)",
+   "severity": "medium",
+   "scenario": "With a view scaled 4× horizontally and 1× vertically, press 100 world units to the right of the pivot and rotate 4° off a quarter-turn target at the press angle. At 8px reach, the projected arc back to the target is about 7px. The resolver charges about 28px using the fixed 400px press radius and misses the target.",
+   "size": "function",
+   "cause": "constant radial screen scale used for angular travel",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Shift rotation advertises a target hold with snapping disabled",
+   "where": "packages/core/src/domains/snap/angle2d.ts:51 (snapAngle)",
+   "severity": "medium",
+   "scenario": "Rotate with Shift and Ctrl, or Shift on a canvas with snap.enabled=false. The required 15° constraint is the only candidate and still sets the outcome store's held flag. The same store reports false for a constrained point with snapping suspended, and its held flag is documented as indicating a snap.",
+   "size": "function",
+   "cause": "required input constraint counted as a snap target",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "An angle source at the Shift landing can lose its mark because reach is measured from the raw angle",
+   "where": "packages/core/src/domains/snap/angle2d.ts:37 (snapAngle)",
+   "severity": "low",
+   "scenario": "At a 100px press radius and 8px reach, drag to 22° while Shift constrains to 15° and a custom angle source offers a labeled 15° target. The result lands exactly on the target, but its source mark is discarded because the 7° from the unconstrained angle costs over 12px. Point snapping measures source reach from where the constraint puts the input.",
+   "size": "function",
+   "cause": "Shift implemented as a candidate instead of the resolver's constrained input",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Shift drops the end probes of a zero-area edge resize even when its edge does not spread",
+   "where": "packages/core/src/domains/snap/resizeBox.ts:47 (lockedResizeProbes)",
+   "severity": "low",
+   "scenario": "Drag the top or bottom handle of a horizontal zero-height path box with stroke excluded from bounds. Both ends of the dragged edge still move by the same delta because edgeAspect leaves zero-area boxes alone. Holding Shift replaces those end probes with a midpoint, so a box-role point target near a real edge end can stop snapping.",
+   "size": "line",
+   "cause": "aspect probe substitution applies where aspect shaping does nothing",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Rotation snaps to nodes hidden by presentation overrides",
+   "where": "packages/core/src/domains/snap/rotationSource.ts:21 (nodeAngles)",
+   "severity": "medium",
+   "scenario": "A second node at 30° is hidden with a documented scene pose override while its stored hidden flag stays false. Rotating near 30° still snaps to that invisible node. Scene.isHidden reads the document flag, and a hidden node skipped by the draw walk has no rung, which drawnAsIn treats as full.",
+   "size": "function",
+   "cause": "target visibility uses document flags instead of effective presentation",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The default rotation source retains the last rotated scene after teardown",
+   "where": "packages/core/src/domains/snap/rotationSource.ts:25 (nodeAngles)",
+   "severity": "medium",
+   "scenario": "Rotate a node in a canvas and then unmount the canvas or close its document. The module-level default source in canvas/deps/snap.ts still holds the scene and its scene-bound rotation reader through cached.key. The whole scene remains reachable until another rotation replaces the cache.",
+   "size": "function",
+   "cause": "process-lived default source strongly retains scene-scoped cache keys",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The debug overlay omits angle candidates",
+   "where": "packages/core/src/domains/snap/session2d.ts:96 (createSession2d)",
+   "severity": "low",
+   "scenario": "With the snap debug overlay enabled, rotate a shape near 90°. The default source supplies quarter turns and the resolver accepts 90°, but the debug sink gets no candidate records from the angle path, so the overlay cannot show the winning candidate or the alternatives.",
+   "fix": [
+    "packages/core/src/domains/snap/angle2d.ts"
+   ],
+   "size": "function",
+   "cause": "only the point-resolution path writes debug candidates",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "lines": 1689,
- "reviewAt": "84f7958d009981f01ed27b2b0da3e2dfb2a32a8f",
+ "reviewAt": "f1ea8fd3986b74824e80ce2279f3c287308172a9",
  "fixMoves": [
   {
    "run": 574,
@@ -472,6 +926,41 @@
    "to": "84f7958d009981f01ed27b2b0da3e2dfb2a32a8f",
    "kept": 0.888,
    "gained": 3
+  },
+  {
+   "after": 7,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "f1ea8fd3986b74824e80ce2279f3c287308172a9",
+   "kept": 0.983
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "84f7958d009981f01ed27b2b0da3e2dfb2a32a8f",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": true
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": false
   }
  ]
 }
