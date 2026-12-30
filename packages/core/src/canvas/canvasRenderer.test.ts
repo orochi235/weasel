@@ -54,3 +54,40 @@ it('can bind a WebGL tile after the whole canvas cannot open WebGPU', async () =
   expect(lease.bind(canvas, size, tile)?.backend).toBe('webgl2');
   lease.release();
 });
+
+it('cancels restoration when the lease moves to a refused canvas', async () => {
+  const { leaseCanvasRenderer } = await import('./canvasRenderer');
+  vi.stubGlobal('WebGL2RenderingContext', class {});
+  const lost = canvasWith(() => ({ ...gl, isContextLost: () => true }));
+  const refused = canvasWith(() => null);
+  const lease = leaseCanvasRenderer();
+  const restored = vi.fn();
+  const remove = vi.spyOn(lost, 'removeEventListener');
+  lease.subscribeRestored(restored);
+  expect(lease.bind(lost, size)).toBeNull();
+  expect(lease.bind(refused, size)).toBeNull();
+  lost.dispatchEvent(new Event('webglcontextrestored'));
+  expect(restored).not.toHaveBeenCalled();
+  expect(remove).toHaveBeenCalledWith('webglcontextrestored', expect.any(Function));
+  lease.release();
+});
+
+it.each(['release', 'move'] as const)('cancels a device notification on %s', async (end) => {
+  vi.resetModules();
+  const { leaseCanvasRenderer } = await import('./canvasRenderer');
+  const device = Promise.withResolvers<GPUDevice | null>();
+  vi.mocked(requestRendererDevice).mockReturnValue(device.promise);
+  const canvas = canvasWith(() => null);
+  const lease = leaseCanvasRenderer();
+  const restored = vi.fn();
+  lease.subscribeRestored(restored);
+  expect(lease.bind(canvas, size, webgpu)).toBeNull();
+  expect(lease.bind(canvas, size, webgpu)).toBeNull();
+  if (end === 'release') lease.release();
+  else expect(lease.bind(canvasWith(() => gl), size)?.backend).toBe('webgl2');
+  device.resolve(null);
+  await device.promise;
+  await Promise.resolve();
+  expect(restored).not.toHaveBeenCalled();
+  lease.release();
+});
