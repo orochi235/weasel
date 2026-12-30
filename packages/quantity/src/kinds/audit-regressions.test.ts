@@ -181,3 +181,10 @@ it('keeps native digits in unit names and reads native digits in numeric terms',
     expect(parseAs(five + name + three + cm, display, { locale })).toBe(35);
   }
 });
+
+it('reads magnitude suffixes on each term of a compound amount', () => {
+  const display = quantity.unit('mm', { accepts: { cm: 10 } });
+  expect(parseAs('1.2kmm 5cm', display)).toBe(1250);
+  expect(parseAs('-5cm 1.2 K mm', display)).toBe(-1250);
+  expect(parseAs('5cm 1.2e-1kmm', display)).toBe(170);
+});

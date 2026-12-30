@@ -1,3 +1,4 @@
+import { getOwn } from '@weasel-js/registry';
 import { addDecimals, entryScale, scaledBy, withSpellings, type UnitEntry, type UnitTable } from './units';
 import { roundToPlaces } from './places';
 import { remembered } from './memo';
@@ -48,6 +49,7 @@ const DECIMAL_NUMBER = /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?$/i;
 
 /** Powers of ten a typed magnitude suffix stands for. */
 const EXPONENTS: Record<string, number> = { k: 3, m: 6, b: 9, t: 12 };
+const magnitudeOf = (suffix: string): number | undefined => getOwn(EXPONENTS, suffix.toLowerCase());
 
 /** {@link formatCompact} in a given locale. */
 export function formatCompactIn(value: number, places: number, locale: string): string {
@@ -129,8 +131,7 @@ function readNumber(text: string, units: Readonly<UnitTable> | undefined, shape:
  */
 function numberIn(text: string, shape: NumberShape): number {
   let t = hyphenated(text.trim());
-  const suffix = t.slice(-1).toLowerCase();
-  const magnitude = Object.hasOwn(EXPONENTS, suffix) ? EXPONENTS[suffix] : undefined;
+  const magnitude = magnitudeOf(t.slice(-1));
   if (magnitude !== undefined) t = t.slice(0, -1).trimEnd();
   const sign = t[0] === '-' || t[0] === '+' ? t[0] : '';
   t = t.slice(sign.length);
@@ -293,6 +294,12 @@ function digitsBefore(text: string, end: number, digits: NumberShape['digits']):
 
 /** Where an unsigned number of the same form as {@link numberIn} can start, longest first. */
 function numberStartsEndingAt(text: string, end: number, shape: NumberShape, native: NumberShape['digits']): number[] {
+  const plain = exponentStartsEndingAt(text, end, shape, native);
+  if (magnitudeOf(text.charAt(end - 1)) === undefined) return plain;
+  return [...exponentStartsEndingAt(text, blankBefore(text, end - 1), shape, native), ...plain];
+}
+
+function exponentStartsEndingAt(text: string, end: number, shape: NumberShape, native: NumberShape['digits']): number[] {
   const digits = digitsBefore(text, end, native);
   let mark = digits.at(-1) ?? end;
   if (mark < end && (text[mark - 1] === '-' || text[mark - 1] === '+' || text[mark - 1] === MINUS_SIGN)) mark--;
