@@ -7,13 +7,18 @@
 import { checkDistinctEnds, freshName, insertAt, moveAt, removeAt, updateAt, withOptional } from '../editing/lists';
 import type { RadarAxis, RadarCurve, RadarData } from './types';
 
+function curveReach(values: readonly (number | undefined)[]): number {
+  let length = values.length;
+  while (length > 0 && !Number.isFinite(values[length - 1])) length--;
+  return length;
+}
+
 /** A curve's values with axis `from` moved to index `to`: a short curve padded only as far as the move needs, a gap
  *  the move opens missing (`NaN`), and no padding left trailing. */
 function movedValues(values: readonly number[], from: number, to: number, who: string): number[] {
   const padded: (number | undefined)[] = Array.from({ length: Math.max(values.length, from + 1, to + 1) }, (_, i) => values[i]);
   const moved = moveAt(padded, from, to, who);
-  while (moved.length > 0 && moved[moved.length - 1] === undefined) moved.pop();
-  return moved.map((v) => v ?? Number.NaN);
+  return moved.slice(0, curveReach(moved)).map((v) => v ?? Number.NaN);
 }
 
 export const isRadarId = (id: string): boolean => /^[\w-]+$/.test(id);
@@ -23,7 +28,7 @@ export const isRadarId = (id: string): boolean => /^[\w-]+$/.test(id);
 export function insertRadarAxis(data: RadarData, at: number, axis?: RadarAxis): RadarData {
   const next = axis ?? { id: freshName('axis', data.axes.map((a) => a.id), data.axes.length + 1, '') };
   const axes = insertAt(data.axes, at, next, 'insertRadarAxis');
-  const curves = data.curves.map((c) => (at > c.values.length ? c : { ...c, values: insertAt(c.values, at, 0, 'insertRadarAxis') }));
+  const curves = data.curves.map((c) => (at > curveReach(c.values) ? c : { ...c, values: insertAt(c.values, at, 0, 'insertRadarAxis') }));
   return { ...data, axes, curves };
 }
 
