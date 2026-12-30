@@ -6,12 +6,10 @@ import type { NodeLod } from './nodeLod';
 /** One layer as it appears in a snapshot. A snapshot written before layer
  *  kind was serialized carries neither field, and loads as a system layer —
  *  which is what every layer in such a snapshot was. */
-export interface SerializedLayer<TLayer extends string>
-  extends SystemLayerSpec<TLayer> {
-  kind?: 'system' | 'user';
-  /** Present on a user layer, absent on a system one. */
-  name?: string;
-}
+export type SerializedLayer<TLayer extends string> = SystemLayerSpec<TLayer> & (
+  | { kind?: 'system'; name?: never }
+  | { kind: 'user'; name?: string }
+);
 
 /** JSON-serializable shape of a Scene's current state. Produced by
  *  `scene.toJSON()`; consumed by `loadScene()`. Function fields

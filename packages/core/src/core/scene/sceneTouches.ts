@@ -23,7 +23,8 @@ export interface SceneTouches {
    * outside the nodes changed: start over from the whole scene.
    */
   readonly ids: ReadonlySet<NodeId> | 'unknown';
-  /** Containers whose children changed, `null` standing for the roots. Empty under `'unknown'`. */
+  /** Containers whose children changed, including removed containers. `null` stands for the roots.
+   *  Empty under `'unknown'`. */
   readonly parents: ReadonlySet<NodeId | null>;
   /** Whether the render order can have moved. Always true under `'unknown'`. */
   readonly structural: boolean;
@@ -84,7 +85,7 @@ export function createSceneTouches(env: SceneTouchesEnv): SceneTouchesFeed {
   function noteOp(kind: string, payload: unknown): void {
     const p = (payload ?? {}) as {
       id?: unknown; parent?: NodeId | null; fromParent?: NodeId | null; toParent?: NodeId | null;
-      nodes?: readonly { id: NodeId }[]; detached?: readonly { parent: NodeId | null }[];
+      nodes?: readonly { id: NodeId; children?: readonly NodeId[] }[]; detached?: readonly { parent: NodeId | null }[];
     };
     if (!kind.startsWith('kit:')) {
       // A consumer's op says nothing of what it reaches.
@@ -97,7 +98,10 @@ export function createSceneTouches(env: SceneTouchesEnv): SceneTouchesFeed {
         journal.note(p.parent ?? null, TOUCH_CHILDREN);
         return;
       case 'kit:remove':
-        for (const n of p.nodes ?? []) journal.note(n.id, TOUCH_CONTENT | TOUCH_MEMBERSHIP);
+        for (const n of p.nodes ?? []) {
+          const touched = TOUCH_CONTENT | TOUCH_MEMBERSHIP;
+          journal.note(n.id, n.children?.length ? touched | TOUCH_CHILDREN : touched);
+        }
         for (const d of p.detached ?? []) journal.note(d.parent, TOUCH_CHILDREN);
         return;
       case 'kit:move':

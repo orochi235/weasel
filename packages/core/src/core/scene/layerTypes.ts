@@ -83,7 +83,7 @@ export interface SceneLayerMembers<TLayer extends string> {
   addLayer(spec: AddLayerSpec<TLayer>): void;
   /** Drop a user layer and every node tagged to it, as one undoable step.
    *  Removal cascades, so this also deletes nodes **on other layers** that
-   *  derive from a node on this one. */
+   *  derive from a node on this one. Throws if this is the last layer. */
   removeLayer(layer: TLayer): void;
   /** Rename a user layer, as one undoable step. Throws on a system layer. */
   renameLayer(layer: TLayer, name: string): void;

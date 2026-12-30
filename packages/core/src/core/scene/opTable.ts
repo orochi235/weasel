@@ -81,7 +81,10 @@ export function createOpTable(env: OpTableEnv): OpTable {
     let token: string | undefined;
     if (kind.startsWith('kit:')) {
       if (payload === null || typeof payload !== 'object') return undefined;
-      const p = payload as { id?: unknown; layer?: unknown };
+      const p = payload as { id?: unknown; layer?: unknown; fromParent?: unknown; toParent?: unknown };
+      if (kind === 'kit:move' && typeof p.id === 'string') {
+        return JSON.stringify([kind, p.id, p.fromParent, p.toParent]);
+      }
       token =
         typeof p.id === 'string' ? p.id
         : typeof p.layer === 'string' ? p.layer

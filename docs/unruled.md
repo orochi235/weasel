@@ -11880,3 +11880,17 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction): scene history prefixes names of ops recorded through an adapter with
   `adapter:` and reserves that prefix for adapter factories. Older unprefixed names still resolve through
   scene handlers first (D33).
+## Scene snapshot layer names
+
+- 2026-12-30: Only user layers may declare a name in a snapshot. A layer without a kind is a legacy system layer.
+  Loading refuses names on system layers.
+
+## Minimum scene layer stack
+
+- 2026-12-30: A scene always holds at least one layer. Removing the last layer is refused, and loading refuses an
+  empty stack.
+
+## Scroll for nodes without a frame
+
+- 2026-12-30: A scene refuses a nonzero scroll offset on a live node that derives its frame from its children.
+  Clearing is always allowed. If a node loses its frame, its offset is hidden while it has no frame.

@@ -30,7 +30,10 @@ export interface Notifier {
 }
 
 /** `around` runs each call out to a subscriber or a settled callback: a scene runs them with no session acting. */
-export function createNotifier(around: (fn: () => void) => void = (fn) => fn()): Notifier {
+export function createNotifier(
+  around: (fn: () => void) => void = (fn) => fn(),
+  beforeNotice?: () => void,
+): Notifier {
   const changed = createEmitter();
   let version = 1;
   let held = 0;
@@ -63,6 +66,14 @@ export function createNotifier(around: (fn: () => void) => void = (fn) => fn()):
     }
   };
 
+  const release = (): void => {
+    try {
+      if (held === 1) beforeNotice?.();
+    } finally {
+      held--;
+    }
+  };
+
   return {
     notify() {
       version++;
@@ -70,6 +81,8 @@ export function createNotifier(around: (fn: () => void) => void = (fn) => fn()):
         pending = true;
         return;
       }
+      held++;
+      release();
       emit();
       flush();
     },
@@ -83,7 +96,7 @@ export function createNotifier(around: (fn: () => void) => void = (fn) => fn()):
         try {
           settle?.();
         } finally {
-          held--;
+          release();
           if (held === 0 && pending) {
             pending = false;
             emit();
@@ -99,7 +112,7 @@ export function createNotifier(around: (fn: () => void) => void = (fn) => fn()):
       try {
         result = fn();
       } catch (err) {
-        held--;
+        release();
         // A caller whose `fn` threw may never notify: what it changed, a rollback included, is told now.
         if (held === 0 && pending) {
           pending = false;
@@ -108,7 +121,7 @@ export function createNotifier(around: (fn: () => void) => void = (fn) => fn()):
         flush();
         throw err;
       }
-      held--;
+      release();
       pending = was;
       return result;
     },

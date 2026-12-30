@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { runs, timeoutFor } from '../pbt.fixture';
-import { effectivePose } from './effectivePose';
+import { definesFrame, effectivePose } from './effectivePose';
 import { unionOfChildren } from './kitRegistry';
 import { createScene } from './scene';
 import type { NodeId, RectPose } from './types';
@@ -67,12 +67,13 @@ function apply({ scene, ids }: Built, e: Edit): void {
   if (e.op === 'undo') { scene.undo(); return; }
   if (e.op === 'redo') { scene.redo(); return; }
   const id = ids[e.at % ids.length]!;
-  if (scene.get(id) === undefined) return;
+  const node = scene.get(id);
+  if (node === undefined) return;
   if (e.op === 'pose') scene.setPose(id, box(e.x, e.x));
   else if (e.op === 'data') scene.update(id, { data: { n: e.x } });
   else if (e.op === 'preview') scene.overrides.set(id, { pose: box(e.x, e.x) });
   else if (e.op === 'clear') scene.overrides.clear(id);
-  else if (e.op === 'scroll') scene.scroll.set(id, e.x === 0 ? null : { x: e.x, y: 0 });
+  else if (e.op === 'scroll' && (e.x === 0 || definesFrame(node))) scene.scroll.set(id, e.x === 0 ? null : { x: e.x, y: 0 });
   else if (e.op === 'remove') scene.remove(id);
   else if (e.op === 'move') {
     const to = ids[e.to % ids.length]!;
