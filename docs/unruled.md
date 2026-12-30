@@ -1204,6 +1204,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-25 (the ruling's direction, scour fix 1774): `LensRegionProps` is a union in which `render` and `sceneView`
   exclude each other (`?: never` on the other arm), so passing both no longer types; `source` stays allowed beside
   either. No precedence between the two was picked, and both are never drawn.
+- 2026-12-30 (the ruling's direction, scour fix 2555): `LensRegionProps.mode` belongs to the implicit stack
+  source. Region declarations using `render`, `sceneView`, or `source` omit `mode`.
+
 ## Audit scour fix 1775 (2026-12-25): momentum's bounds
 
 - 2026-12-25 (the ruling's direction, scour fix 1775): a flick released with its corner outside `MomentumOptions.bounds`

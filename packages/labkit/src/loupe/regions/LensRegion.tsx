@@ -18,25 +18,33 @@ import { useLensRegion } from './lensRegionContext';
 
 /** Props for `<LensRegion>`. It draws a lens through one renderer at most: `render` or `sceneView`, never both. */
 export type LensRegionProps<TData = unknown, TLayer extends string = string, TPose = unknown> = {
-  /** A canvas whose pixels a lens enlarges. Beside `render` or `sceneView`, it is what the eyedropper samples. */
-  source?: LoupeSource;
-  /** With none of `render`, `sceneView` or `source`, inside a `<CanvasStack>`: `pixel` has a Live lens enlarge the
-   *  stack's pixels rather than re-run its layers. */
-  mode?: LoupeMode;
   /** The camera `render` composes its magnification onto. Defaults to the stack's or camera's around it. */
   view?: ViewTransform2D;
   className?: string;
   children?: ReactNode;
 } & (
-  | {
-      /** Draws the region's DOM content again at a magnified camera: a lens over it shows that. */
-      render?: (args: LoupeRenderArgs) => ReactNode;
-      sceneView?: never;
-    }
+  | ({
+      /** A canvas whose pixels a lens enlarges. Beside `render` or `sceneView`, it is what the eyedropper samples. */
+      source?: LoupeSource;
+      mode?: never;
+    } & (
+      | {
+          /** Draws the region's DOM content again at a magnified camera: a lens over it shows that. */
+          render?: (args: LoupeRenderArgs) => ReactNode;
+          sceneView?: never;
+        }
+      | {
+          render?: never;
+          /** A bare `@weasel-js/core` scene, re-rendered through a zoomed view. */
+          sceneView?: SceneViewSource<TData, TLayer, TPose>;
+        }
+    ))
   | {
       render?: never;
-      /** A bare `@weasel-js/core` scene, re-rendered through a zoomed view. */
-      sceneView?: SceneViewSource<TData, TLayer, TPose>;
+      sceneView?: never;
+      source?: never;
+      /** Inside a `<CanvasStack>`, `pixel` enlarges the stack's pixels in a Live lens. */
+      mode?: LoupeMode;
     }
 );
 
