@@ -294,12 +294,12 @@
   margin-inline-start: -1px;
 }
 
-.variant_flat > .segment:first-of-type {
+.variant_flat > .segment:nth-child(1 of .segment) {
   border-start-start-radius: var(--wzl-radius-sm);
   border-end-start-radius: var(--wzl-radius-sm);
 }
 
-.variant_flat > .segment:last-of-type {
+.variant_flat > .segment:nth-last-child(1 of .segment) {
   border-start-end-radius: var(--wzl-radius-sm);
   border-end-end-radius: var(--wzl-radius-sm);
 }
