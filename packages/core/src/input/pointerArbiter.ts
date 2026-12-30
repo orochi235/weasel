@@ -96,6 +96,30 @@ function createPointerOwnership(store: PointerContextValue) {
   return { owned, clearOwner, publish };
 }
 
+function withinClosedRoot(el: HTMLElement): boolean {
+  let root = el.getRootNode() as Partial<ShadowRoot>;
+  while (root.host) {
+    if (root.mode === 'closed') return true;
+    root = root.host.getRootNode() as Partial<ShadowRoot>;
+  }
+  return false;
+}
+
+function hiddenHover(
+  publishers: Iterable<Publisher>, e: PointerEvent, doc: Document | null, path: EventTarget[],
+): Publisher | null {
+  const target = path[0] as Node | undefined;
+  if (!target || target.nodeType !== 1) return null;
+  let inner: Publisher | null = null;
+  for (const p of publishers) {
+    if (p.doc !== doc || path.includes(p.el) || !containsComposed(target, p.el)) continue;
+    if (!withinClosedRoot(p.el) || !over(p.el, e.clientX, e.clientY, () => false)) continue;
+    if (!inner || containsComposed(inner.el, p.el)) inner = p;
+  }
+  return inner;
+}
+
+
 /**
  * Decides, for every publisher into one store, which of them speaks for a pointer, and which publisher set what the
  * store holds. A held pointer is published by the innermost surface holding it, wherever it is: that surface's camera
@@ -105,19 +129,6 @@ function createArbiter(store: PointerContextValue) {
   const publishers = new Set<Publisher>();
   const byElement = new Map<EventTarget, Publisher>();
   const { owned, clearOwner, publish } = createPointerOwnership(store);
-
-  const hiddenHover = (e: PointerEvent, doc: Document | null, path: EventTarget[]): Publisher | null => {
-    const target = path[0] as Node | undefined;
-    if (!target || target.nodeType !== 1) return null;
-    let inner: Publisher | null = null;
-    for (const p of publishers) {
-      if (p.doc !== doc || path.includes(p.el) || !containsComposed(target, p.el)) continue;
-      const root = p.el.getRootNode() as Partial<ShadowRoot>;
-      if (root.mode !== 'closed' || !over(p.el, e.clientX, e.clientY, () => false)) continue;
-      if (!inner || containsComposed(inner.el, p.el)) inner = p;
-    }
-    return inner;
-  };
 
   const speaker = (e: PointerEvent): Publisher | null => {
     const doc = eventDocument(e);
@@ -131,7 +142,7 @@ function createArbiter(store: PointerContextValue) {
     }
     if (holder) return holder;
     const path = e.composedPath();
-    const hidden = hiddenHover(e, doc, path);
+    const hidden = hiddenHover(publishers, e, doc, path);
     if (hidden) return hidden;
     for (const node of path) {
       const p = byElement.get(node);

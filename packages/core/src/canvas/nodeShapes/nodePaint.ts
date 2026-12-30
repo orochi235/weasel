@@ -63,7 +63,7 @@ function snappedStroke(stroke: Stroke, scale: number): Stroke {
   const snap = (px: number): number => px * scale / quantizeStrokeScale(px, scale);
   const marker = (ref: MarkerRef | undefined): MarkerRef | undefined =>
     typeof ref === 'object' && typeof ref.size === 'object' ? { ...ref, size: { px: snap(ref.size.px) } } : ref;
-  if (!(scale > 0)) return stroke;
+  if (!(scale > 0) || !Number.isFinite(scale)) return stroke;
   return {
     ...stroke,
     ...(typeof stroke.width === 'object' ? { width: { px: snap(stroke.width.px) } } : {}),
