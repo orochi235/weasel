@@ -69,12 +69,36 @@ function restOfEdge(points: readonly MeshPoint[], index: number): [MeshPoint, Me
   return index % 3 === 1 ? [points[start], points[index + 1], end] : [end, points[index - 1], points[start]];
 }
 
+type Edge = [MeshPoint, MeshPoint, MeshPoint, MeshPoint];
+
+function controlEdge(points: readonly MeshPoint[], index: number): Edge {
+  const [near, farControl, far] = restOfEdge(points, index);
+  return [near, points[index], farControl, far];
+}
+
+function straightEdge([a, b, c, d]: Edge, tolerance: number): boolean {
+  const dx = d.x - a.x, dy = d.y - a.y;
+  const length = Math.hypot(dx, dy);
+  if (length <= tolerance) return false;
+  return [b, c].every(({ x, y }) => {
+    const along = ((x - a.x) * dx + (y - a.y) * dy) / length;
+    const away = ((x - a.x) * dy - (y - a.y) * dx) / length;
+    return along >= -tolerance && along <= length + tolerance && Math.abs(away) <= tolerance;
+  });
+}
+
+function edgeMatch(a: Edge, b: Edge, tolerance: number): 'controls' | 'straight' | undefined {
+  if (!pointsMatch(a[0], b[0], tolerance) || !pointsMatch(a[3], b[3], tolerance)) return undefined;
+  if (pointsMatch(a[1], b[1], tolerance) && pointsMatch(a[2], b[2], tolerance)) return 'controls';
+  if (straightEdge(a, tolerance) && straightEdge(b, tolerance)) return 'straight';
+}
+
 interface Gathered {
   id: string;
   kind: MeshHandleKind;
   at: MeshPoint;
   refs: MeshPointRef[];
-  edge?: [MeshPoint, MeshPoint, MeshPoint];
+  edge?: Edge;
 }
 
 /**
@@ -92,10 +116,10 @@ export function meshHandles(mesh: MeshGradientPaint): MeshHandle[] {
     if (!isValidPatch(patch)) return;
     patch.points.forEach((at, index) => {
       const kind = kindOf(index);
-      const edge = kind === 'control' ? restOfEdge(patch.points, index) : undefined;
+      const edge = kind === 'control' ? controlEdge(patch.points, index) : undefined;
       // Two points of one patch are never copies of each other, however close they sit.
-      const twin = kind === 'interior' ? undefined : handles.find((h) => h.kind === kind && same(h.at, at) && !h.refs.some((r) => r.patch === p)
-        && (!edge || (!!h.edge && same(h.edge[0], edge[0]) && same(h.edge[1], edge[1]) && same(h.edge[2], edge[2]))));
+      const twin = kind === 'interior' ? undefined : handles.find((h) => h.kind === kind && !h.refs.some((r) => r.patch === p)
+        && (edge ? h.edge && edgeMatch(h.edge, edge, tol) : same(h.at, at)));
       if (twin) twin.refs.push({ patch: p, index });
       else handles.push({ id: `${p}:${index}`, kind, at, refs: [{ patch: p, index }], edge });
     });
@@ -123,11 +147,42 @@ function cornerOf(patches: readonly MeshPatch[], { patch, index }: MeshPointRef)
  * copy carries. A patch `mesh` does not have contributes only the handle's own refs.
  */
 export function meshHandlePoints(mesh: MeshGradientPaint, handle: MeshHandle): MeshPointRef[] {
-  if (handle.kind !== 'corner') return [...handle.refs];
   const patches = patchesOf(mesh);
-  return [...handle.refs, ...handle.refs.flatMap(({ patch, index }) => {
-    return cornerOf(patches, { patch, index })?.carried.map((carried) => ({ patch, index: carried })) ?? [];
-  })];
+  const carried = carriedRefs(patches, handle);
+  const normalized = normalizedControls(patches, handle, carried);
+  const refs = [...handle.refs, ...carried, ...normalized.map(({ patch, index }) => ({ patch, index }))];
+  return [...new Map(refs.map((r) => [pointKey(r), r])).values()];
+}
+
+function carriedRefs(patches: readonly MeshPatch[], handle: MeshHandle): MeshPointRef[] {
+  if (handle.kind !== 'corner') return [];
+  return handle.refs.flatMap((ref) => cornerOf(patches, ref)?.carried.map((index) => ({ patch: ref.patch, index })) ?? []);
+}
+
+const pointKey = ({ patch, index }: MeshPointRef): string => `${patch}:${index}`;
+
+function normalizedControls(
+  patches: readonly MeshPatch[], handle: MeshHandle, carried: readonly MeshPointRef[], tolerance?: number,
+): (MeshPointRef & { at: MeshPoint })[] {
+  const refs = handle.kind === 'control' ? handle.refs : carried.filter(({ index }) => index < 12);
+  if (refs.length < 2) return [];
+  const tol = tolerance ?? toleranceOf(patches.filter(isValidPatch));
+  const canonical: (MeshPointRef & { edge: Edge })[] = [];
+  const normalized: (MeshPointRef & { at: MeshPoint })[] = [];
+  for (const ref of refs) {
+    const patch = patches[ref.patch];
+    if (!isValidPatch(patch) || kindOf(ref.index) !== 'control' || !patch.points[ref.index]) continue;
+    const edge = controlEdge(patch.points, ref.index);
+    let match: ReturnType<typeof edgeMatch>;
+    const first = canonical.find((candidate) => candidate.patch !== ref.patch && (match = edgeMatch(candidate.edge, edge, tol)));
+    if (!first) canonical.push({ ...ref, edge });
+    else if (match === 'straight') {
+      const far = ref.index + (ref.index % 3 === 1 ? 1 : -1);
+      if (handle.kind === 'corner') normalized.push({ ...ref, at: first.edge[1] });
+      if (!pointsMatch(first.edge[2], edge[2], tol)) normalized.push({ patch: ref.patch, index: far, at: first.edge[2] });
+    }
+  }
+  return normalized;
 }
 
 /**
@@ -140,12 +195,14 @@ export function moveMeshHandle(
   mesh: MeshGradientPaint, handle: MeshHandle, to: MeshPoint,
 ): MeshGradientPaint {
   const patches = patchesOf(mesh);
+  const tolerance = handle.kind === 'corner' ? toleranceOf(patches.filter(isValidPatch)) : undefined;
+  const normalized = normalizedControls(patches, handle, carriedRefs(patches, handle), tolerance);
+  const aligned = new Map(normalized.map((ref) => [pointKey(ref), ref.at]));
   const placed = new Map<string, MeshPoint>();
   for (const { patch, index } of handle.refs) {
     placed.set(`${patch}:${index}`, to);
   }
-  if (handle.kind === 'corner') {
-    const tolerance = toleranceOf(patches.filter(isValidPatch));
+  if (tolerance !== undefined) {
     let first: MeshPoint | undefined;
     for (const { patch, index } of handle.refs) {
       // Measured from the corner as `mesh` has it, not `handle.at`: a handle kept across moves is where it was found.
@@ -160,11 +217,12 @@ export function moveMeshHandle(
       for (const i of carried) {
         const key = `${patch}:${i}`;
         if (placed.has(key)) continue;
-        const from = points[i];
+        const from = aligned.get(key) ?? points[i];
         placed.set(key, { x: from.x + dx, y: from.y + dy });
       }
     }
   }
+  for (const [key, at] of aligned) if (!placed.has(key)) placed.set(key, at);
   return {
     ...mesh,
     patches: patches.map((patch, p) => (isValidPatch(patch) ? {

@@ -12139,3 +12139,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (scour fix 2588): Fragment wrappers emit the active GLSL expansion before inserting layout
   qualifiers and renaming the entry point. Emitting the expansion keeps shader macros from changing the kit’s
   declarations while preserving the source line count.
+
+## Straight mesh seam handles
+
+- 2026-12-30 (scour fix 2588): Straight patch edges with the same endpoints share handles even when their controls
+  sit at different points on the segment. Moving a shared endpoint or control aligns the edge copies to the first
+  patch’s controls before applying the move.
