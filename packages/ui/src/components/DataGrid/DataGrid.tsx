@@ -227,7 +227,8 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
           ghost={drag.state.ghost}
           from={table}
           rows={() => draggedRowsIn(table, shownRows, drag.state.ghost?.ids ?? [])}
-          layout={`${colCount}\n${columns.map((c) => c.id).join('\n')}`}
+          columns={columns}
+          colCount={colCount}
         />
       )}
     </div>,
