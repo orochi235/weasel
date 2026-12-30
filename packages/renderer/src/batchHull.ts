@@ -163,21 +163,11 @@ function sameMap(a: WindowMap, b: WindowMap): boolean {
     && a.halfWidth === b.halfWidth && a.halfHeight === b.halfHeight;
 }
 
-function collinear(points: readonly number[]): boolean {
-  let next = 2;
-  while (next < points.length && points[next] === points[0] && points[next + 1] === points[1]) next += 2;
-  if (next === points.length) return true;
-  const dx = points[next] - points[0], dy = points[next + 1] - points[1];
-  for (let i = next + 2; i < points.length; i += 2) {
-    if (dx * (points[i + 1] - points[1]) !== dy * (points[i] - points[0])) return false;
-  }
-  return true;
-}
-
 function buildHull(path: Path, m: GlMat3, map: WindowMap): Hull | null {
   const local = cornersOf(path);
   if (local === null || local.length < 3 * 2) return null;
-  if (m[0] * m[4] === m[1] * m[3] || collinear(local)) return { set: EMPTY, path: polygonFromPoints([]) };
+  reduceRing(local);
+  if (m[0] * m[4] === m[1] * m[3] || local.length < 6) return { set: EMPTY, path: polygonFromPoints([]) };
   const pts: number[] = [];
   for (let i = 0; i < local.length; i += 2) {
     const sx = m[0] * local[i] + m[3] * local[i + 1] + m[6];
@@ -285,6 +275,31 @@ export function reverse(p: number[]): void {
 
 function cross(p: number[], i: number, j: number, k: number): number {
   return (p[j] - p[i]) * (p[k + 1] - p[j + 1]) - (p[j + 1] - p[i + 1]) * (p[k] - p[j]);
+}
+
+/** Remove exact straight-through corners and retraces in place before snapping can bend them. */
+export function reduceRing(points: number[]): void {
+  let end = 0;
+  for (let i = 0; i < points.length; i += 2) {
+    const x = points[i], y = points[i + 1];
+    while (end >= 4) {
+      const ax = points[end - 2] - points[end - 4], ay = points[end - 1] - points[end - 3];
+      if (ax * (y - points[end - 1]) !== ay * (x - points[end - 2])) break;
+      end -= 2;
+    }
+    if (end >= 2 && points[end - 2] === x && points[end - 1] === y) continue;
+    points[end++] = x;
+    points[end++] = y;
+  }
+
+  let start = 0;
+  while (end - start >= 6) {
+    if (cross(points, end - 4, end - 2, start) === 0) end -= 2;
+    else if (cross(points, end - 2, start, start + 2) === 0) start += 2;
+    else break;
+  }
+  if (start !== 0) points.copyWithin(0, start, end);
+  points.length = end - start;
 }
 
 /** The corners where the outline actually turns. */

@@ -96,6 +96,18 @@ describe('hullOf', () => {
     },
   );
 
+  it('removes retraced edges before snapping, regardless of the starting corner or winding', () => {
+    const map = { ...windowMap(ID, [-32, -32], 64, 64), ax: 1, by: 1 };
+    const ring = ['0 0', '30 29.94140625', '60 59.875', '30 29.94140625', '10 9.98046875'];
+    for (const order of [ring, [...ring].reverse()]) {
+      for (let i = 0; i < ring.length; i++) {
+        const points = [...order.slice(i), ...order.slice(0, i)];
+        const hull = hullOf(pathFromD(`M ${points.join(' L ')} Z`), ID, map)!;
+        expect(hull.path.coords).toHaveLength(0);
+      }
+    }
+  });
+
   it('keeps nothing for a clip that snaps to a line', () => {
     const hull = hullOf(pathFromD('M 10 10 L 90 10.01 L 10 10.02 Z'), ID, MAP)!;
     expect(inside(hull.set, 10, 590)).toBe(false);
