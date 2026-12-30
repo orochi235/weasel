@@ -80,6 +80,66 @@
    "at": "2026-12-23T22:43:28.433Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3564134,
+   "minutes": 2.2967166666666667,
+   "at": "2026-12-27T23:01:47.580Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3601804,
+   "minutes": 2.7215333333333334,
+   "at": "2026-12-27T23:05:33.754Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3854667,
+   "minutes": 2.951433333333333,
+   "at": "2026-12-27T23:09:33.374Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3405527,
+   "minutes": 2.2689666666666666,
+   "at": "2026-12-27T23:12:42.271Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.37623019999999996,
+   "minutes": 2.763633333333333,
+   "at": "2026-12-27T23:16:38.383Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -375,11 +435,13 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    7
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     7
     ]
    }
   },
@@ -426,6 +488,281 @@
      6
     ]
    }
+  },
+  {
+   "id": "D16",
+   "claim": "Bevel2's lightFrom doc describes the light origin as the CSS gradient angle, which it is not",
+   "where": "packages/ui/src/components/Badge/effects/Bevel2.tsx:11 (BadgeBevel2EffectParams.lightFrom)",
+   "severity": "low",
+   "scenario": "A caller reuses 90° from a CSS gradient whose light stop is at 0% and dark stop at 100%. The gradient lights the left edge, since the CSS angle points from the start toward the end. Bevel2 lights the right edge because the angle points toward the source. The documented correspondence needs a 180° conversion for that stop order.",
+   "size": "line",
+   "cause": "gradient direction conflated with source direction",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Perforations on opposite sides of a narrow neck overlap each other",
+   "where": "packages/ui/src/components/Badge/effects/Perforations.tsx:73 (holeCount)",
+   "severity": "medium",
+   "scenario": "Take a 120 × 64 px polygon badge with opposed rectangular notches from x=40 to x=80, each 30 px deep. With holeRadius=4 and holeSpacing=12, the 488 px perimeter takes 40 holes with a 12.2 px step. All adjacent pairs clear 8 px, even at right-angle corners. At a crawl phase that places a hole at the midpoint of one notch's inner edge, another lands half a perimeter away at the midpoint of the other inner edge. They are only 4 px apart and punch through the neck together, despite the spacing rule.",
+   "size": "function",
+   "cause": "clearance checks consecutive holes only",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Badge/effects/Perforations.tsx"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "Bevel2 can change a face's shade after the light angle turns one full rotation",
+   "where": "packages/ui/src/components/Badge/effects/Bevel2.tsx:45 (Bevel2.Component)",
+   "severity": "medium",
+   "scenario": "Compare the badge lab's 0° and 360° light settings on a rectangle. At 0° both vertical faces have zero dot product and take the medium-dark class. At 360°, the sine is slightly negative. The left normal then has a slightly positive dot product, putting it below the midpoint bucket boundary and changing that face to medium-light. Both settings name the same direction.",
+   "size": "line",
+   "cause": "unnormalized angle at a shade threshold",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Badge/effects/Bevel2.tsx"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "Puffs can disappear when outline samples land between the peaks",
+   "where": "packages/ui/src/components/Badge/effects/Puffs.tsx:38 (Puffs.breaksAt)",
+   "severity": "medium",
+   "scenario": "On a full-width 1770 × 30 px rectangular badge with bumpWidth=6 and no crawl, the 3600 px perimeter fits 600 puffs. The composed outline's 600 uniform stations land 6 px apart at the valleys. Puffs adds only those valleys as breaks, plus the outline walk's tiny samples just past them. The result is essentially flat even at the default 10 px puffiness.",
+   "size": "function",
+   "cause": "sampling forces valleys but skips peaks",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Badge/effects/Puffs.tsx"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Rivets draws multiple layers of rivets when corner placements coincide",
+   "where": "packages/ui/src/components/Badge/effects/Rivets.tsx:60 (Rivets.Component)",
+   "severity": "low",
+   "scenario": "Use inset=15 on a 60 × 30 px square-cornered badge. The top and bottom diagonals on each side produce the same center. Each coincident rivet is painted twice with translucent classes, so the two visible rivets become darker and brighter than single rivets at nearby inset settings.",
+   "size": "function",
+   "cause": "coincident rivet positions are rendered independently",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Ranged bumps start deforming the badge outline before the range begins",
+   "where": "packages/ui/src/components/Badge/effects/Bites.tsx:30 (Bites.offsetAt)",
+   "severity": "low",
+   "scenario": "On a 600 px perimeter, set the range start to 0.1015 (60.9 px into a straight side), and crawl until a bite peaks there. The sample at 60 px remains on the base outline. The sample at 60.9 px already has the full inward offset because the range includes its start. The SVG joins these with a slanted segment that begins the bite 0.9 px early. Scallops and Puffs have the same issue with outward offsets. The hard range boundary needs samples on both sides of the jump.",
+   "fix": [
+    "packages/ui/src/components/Badge/effects/rangeMask.ts"
+   ],
+   "size": "function",
+   "cause": "range start samples only the displaced side",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Metal lets the backdrop show through a translucent accent",
+   "where": "packages/ui/src/components/Badge/effects/Metal.tsx:72 (Metal.Component)",
+   "severity": "low",
+   "scenario": "Use variant=\"outline\" and a brass accent made with cssColorLiteral('#c8a65780'). The documented opaque treatment shows the backdrop through the badge interior. The color-mix stops retain part of the accent's transparency, and outline badges have no flat fill behind the metal gradient.",
+   "size": "design",
+   "cause": "opaque treatment accepts and mixes alpha-bearing colors",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A tangent vertex steals the rivet from the true diagonal entry",
+   "where": "packages/ui/src/components/Badge/effects/Rivets.tsx:43 (cornerEntry)",
+   "severity": "low",
+   "scenario": "On a 100 × 100 px solid polygon badge with clockwise vertices [[15,15],[10,5],[90,5],[90,90],[50,90],[50,30],[30,10]], the top-left diagonal touches [15,15] and first enters the body at [50,50]. The half-open segment test treats the sampled tangent vertex as the entry, so the default inset puts the rivet at [22,22], where the clip hides it. The rivet belongs at [57,57], inside the first crossing.",
+   "size": "function",
+   "cause": "tangencies counted as boundary crossings",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Badge/effects/Rivets.tsx"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "Small scallops render as triangles when the sampling grid misses their shoulders",
+   "where": "packages/ui/src/components/Badge/effects/Scallops.tsx:44 (Scallops.breaksAt)",
+   "severity": "low",
+   "scenario": "On a 580 × 20 px square-cornered badge with scallopRadius 1, scallopSpacing 10 and crawl off, each scallop on a straight side has its endpoints and peak sampled but essentially no samples between them. The 2 px uniform grid goes through the peaks, and the path joins the endpoints and peaks with straight lines. The rounded scallop profile therefore appears as sharp little teeth.",
+   "size": "function",
+   "cause": "semicircle sampling relies on global station spacing",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Aqua and Metal lose the top gloss highlight on inset silhouettes",
+   "where": "packages/ui/src/components/Badge/effects/Aqua.tsx:91 (Aqua.Component), packages/ui/src/components/Badge/effects/Metal.tsx:95 (Metal.Component)",
+   "severity": "low",
+   "scenario": "Give a polygon badge a flat top at viewBox y=30 and set glossExtent to 50. The gloss starts its fade at y=0 because outlineRegion includes the entire viewBox even when the outline starts inside it. Aqua has already faded to glossMidAlpha at the first painted row and Metal has already lost 60% of its top gloss alpha. The first painted row should get the top gloss stop, with the fade still ending at y=50.",
+   "fix": [
+    "packages/ui/src/components/Badge/effects/Aqua.tsx",
+    "packages/ui/src/components/Badge/effects/Metal.tsx"
+   ],
+   "size": "function",
+   "cause": "viewport-inclusive bounds used for the gloss origin",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Perforations reduce hole density for corners excluded by the range",
+   "where": "packages/ui/src/components/Badge/effects/Perforations.tsx:99 (Perforations.Component)",
+   "severity": "low",
+   "scenario": "On a square-cornered 60 × 30 px badge with `holeRadius: 5`, `holeSpacing: 10`, and `range: [0.05, 0.28]`, only centers on the straight top edge can be drawn. A 10 px pitch keeps every visible pair a diameter apart at every phase. The count still drops from 18 to 12 because the validator checks pairs around all four hidden corners, yielding 15 px pitch in the selected range.",
+   "fix": [
+    "packages/ui/src/components/Badge/effects/Perforations.tsx"
+   ],
+   "size": "function",
+   "cause": "clearance check ignores the visibility range",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Rivet inset is measured from chords that cut across outline corners",
+   "where": "packages/ui/src/components/Badge/effects/Rivets.tsx:26 (cornerEntry)",
+   "severity": "low",
+   "scenario": "On a square-cornered 200 × 30 px badge, the top-right diagonal enters the body at (200, 0). The 240-point grid samples (199.333, 0) and (200, 1.25) on either side and intersects their chord about 0.435 px in along each axis. The top-right rivet is placed that much farther in than the declared inset, while a corner on the grid gets the exact inset. The sampler already supplies the actual corner as a break.",
+   "fix": [
+    "packages/ui/src/components/Badge/effects/Rivets.tsx"
+   ],
+   "size": "function",
+   "cause": "corner-entry walk skips sampler breaks",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -448,7 +785,7 @@
   ],
   "lines": 1419
  },
- "reviewAt": "d87912975a3f84d7b8f798ad3fad840d27f620e5",
+ "reviewAt": "e85fbc55396446c2cd0c6867f4326cbb80255b63",
  "fixMoves": [
   {
    "run": 517,
@@ -464,7 +801,33 @@
    "from": "cd1ba7f77201a0d4bd3df9647c9dff0e6c758a47",
    "to": "d87912975a3f84d7b8f798ad3fad840d27f620e5",
    "kept": 0.991
+  },
+  {
+   "after": 6,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "e85fbc55396446c2cd0c6867f4326cbb80255b63",
+   "kept": 0.99
   }
  ],
- "lines": 698
+ "lines": 698,
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "d87912975a3f84d7b8f798ad3fad840d27f620e5",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": true
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
+  }
+ ]
 }
