@@ -168,12 +168,12 @@ function TrialA11y({ trialId }: { trialId: string }) {
     start(audit);
   }, [audit, start]);
 
-  const send = frame.send;
+  const claim = frame.claimHighlight;
   const outcome = frame.a11y;
   // The pointer and focus sources belong to one connection: a replaced one (a reloaded frame under the same trial)
   // starts with neither, so nothing pointed at in the old story is sent to the new.
-  const [pointedState, setPointedState] = useState<{ send: typeof send; pointed: Pointed }>({ send, pointed: NOTHING_POINTED });
-  let pointed = pointedState.send === send ? pointedState.pointed : NOTHING_POINTED;
+  const [pointedState, setPointedState] = useState<{ claim: typeof claim; pointed: Pointed }>({ claim, pointed: NOTHING_POINTED });
+  let pointed = pointedState.claim === claim ? pointedState.pointed : NOTHING_POINTED;
   // An item the current report no longer lists is dropped from its source, so a later report listing it again does
   // not light it up under a pointer that never came back.
   const hoverGone = pointed.hover !== null && resolveItem(outcome, pointed.hover) === null;
@@ -181,20 +181,20 @@ function TrialA11y({ trialId }: { trialId: string }) {
   if (hoverGone || focusGone) {
     pointed = { ...pointed, hover: hoverGone ? null : pointed.hover, focus: focusGone ? null : pointed.focus };
   }
-  if (pointedState.send !== send || pointedState.pointed !== pointed) setPointedState({ send, pointed });
+  if (pointedState.claim !== claim || pointedState.pointed !== pointed) setPointedState({ claim, pointed });
 
   const point = useCallback<Point>(
     (source, item) =>
       setPointedState((prev) => {
-        const base = prev.send === send ? prev.pointed : NOTHING_POINTED;
+        const base = prev.claim === claim ? prev.pointed : NOTHING_POINTED;
         if (source === 'hover' && sameItem(base.hover, item)) return prev;
         const next: Pointed =
           source === 'hover'
             ? { ...base, hover: item, latest: item ? 'hover' : base.latest }
             : { ...base, focus: item, latest: item ? 'focus' : base.latest };
-        return { send, pointed: next };
+        return { claim, pointed: next };
       }),
-    [send],
+    [claim],
   );
 
   // The most recently entered source wins while both stand; either alone stands for itself.
@@ -203,10 +203,9 @@ function TrialA11y({ trialId }: { trialId: string }) {
   const nodes = resolveItem(outcome, shown);
   const targetsKey = nodes ? JSON.stringify(nodes.map((node) => node.target)) : null;
   useEffect(() => {
-    if (!send || targetsKey === null) return;
-    send({ type: 'a11y.highlight', targets: JSON.parse(targetsKey) as string[][] });
-    return () => send({ type: 'a11y.highlight', targets: [] });
-  }, [send, targetsKey]);
+    if (!claim || targetsKey === null) return;
+    return claim(JSON.parse(targetsKey) as string[][]);
+  }, [claim, shown, targetsKey]);
 
   const rerun = () => {
     if (audit && !running) start(audit);

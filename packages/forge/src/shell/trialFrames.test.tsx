@@ -1,6 +1,6 @@
 import { Lab, useLabContext, type LabContextValue, TrialIdContext } from '@weasel-js/labkit';
 import { f } from '@weasel-js/labkit/config';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type Channel, openChannel } from '../protocol/channel';
 import type { A11yReport, FromFrame, ToFrame } from '../protocol/messages';
@@ -59,7 +59,7 @@ afterEach(() => {
 describe('createTrialFrames', () => {
   it('reports nothing for a trial with no frame', () => {
     const frames = createTrialFrames();
-    expect(frames.get('t1')).toEqual({ send: null, vars: [], audit: null, a11y: null });
+    expect(frames.get('t1')).toEqual({ send: null, claimHighlight: null, vars: [], audit: null, a11y: null });
   });
 
   it('keeps the last audit outcome beside the frame, and drops it on disconnect', () => {
@@ -371,6 +371,28 @@ describe('A11yPanel', () => {
       const highlights = () => send.mock.calls.map(([msg]) => msg).filter((msg) => msg.type === 'a11y.highlight');
       return { frames, send, highlights };
     }
+
+    it.each([false, true])('shares highlight ownership across two panels (clear older first: %s)', async (olderFirst) => {
+      const { frames, highlights } = await pointable();
+      const second = panel(frames);
+      await flush();
+      const [firstButton, secondButton] = screen.getAllByRole('button', { name: 'Highlight #b' });
+      act(() => firstButton!.focus());
+      const hovered = within(second.view.container).getByText('#no-alt');
+      fireEvent.mouseOver(hovered);
+      expect(highlights().at(-1)?.targets).toEqual([['#no-alt']]);
+      if (olderFirst) {
+        const count = highlights().length;
+        act(() => firstButton!.blur());
+        expect(highlights()).toHaveLength(count);
+        fireEvent.mouseLeave(secondButton!.closest('.fg-a11y__finding')!);
+      } else {
+        fireEvent.mouseLeave(secondButton!.closest('.fg-a11y__finding')!);
+        expect(highlights().at(-1)?.targets).toEqual([['#b']]);
+        act(() => firstButton!.blur());
+      }
+      expect(highlights().at(-1)?.targets).toEqual([]);
+    });
 
     it('keeps the newer keyboard highlight when the pointer moves within a row', async () => {
       const { highlights } = await pointable();

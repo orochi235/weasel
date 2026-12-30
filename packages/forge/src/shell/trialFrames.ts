@@ -10,10 +10,15 @@ export interface TrialFrameCalls {
   audit: () => Promise<A11yOutcome>;
 }
 
+type HighlightTargets = Extract<ToFrame, { type: 'a11y.highlight' }>['targets'];
+type ClaimHighlight = (targets: HighlightTargets) => () => void;
+
 /** What trial chrome can reach of the frame its trial shows. */
 export interface TrialFrame {
   /** Null while no frame is connected. */
   send: ((msg: ToFrame) => void) | null;
+  /** Highlights targets until released, then restores the latest remaining claim. */
+  claimHighlight: ClaimHighlight | null;
   /** The frame's latest `vars` report. */
   vars: readonly CssVarReport[];
   /** Runs axe over the story and records the answer as `a11y`. Null while no frame is connected. */
@@ -39,11 +44,11 @@ const UNREPORTED: readonly CssVarReport[] = [];
 /** Whether `frame` has sent a `vars` report since it connected, though the report may list none. */
 export const varsReported = (frame: TrialFrame): boolean => frame.vars !== UNREPORTED;
 
-const NO_FRAME: TrialFrame = { send: null, vars: UNREPORTED, audit: null, a11y: null };
+const NO_FRAME: TrialFrame = { send: null, claimHighlight: null, vars: UNREPORTED, audit: null, a11y: null };
 
 export function createTrialFrames(): TrialFrames {
   const frames = new Map<string, TrialFrame>();
-  const connections = new Map<string, object>();
+  const connections = new Map<string, () => void>();
   const changes = createEmitter();
   const changed = changes.emit;
   const patch = (trialId: string, next: Partial<TrialFrame>) => {
@@ -54,13 +59,32 @@ export function createTrialFrames(): TrialFrames {
   };
   return {
     connect(trialId, calls) {
-      // Its own token, not its calls, which a newer connection may reuse.
-      const connection = {};
-      connections.set(trialId, connection);
-      frames.set(trialId, { send: calls.send, vars: UNREPORTED, audit: calls.audit, a11y: null });
+      connections.get(trialId)?.();
+      const claims: { targets: HighlightTargets }[] = [];
+      const highlight = (targets: HighlightTargets) => calls.send({ type: 'a11y.highlight', targets });
+      const retire = () => {
+        if (claims.length === 0) return;
+        claims.length = 0;
+        highlight([]);
+      };
+      const claimHighlight: ClaimHighlight = (targets) => {
+        if (connections.get(trialId) !== retire) return () => {};
+        const claim = { targets };
+        claims.push(claim);
+        highlight(targets);
+        return () => {
+          const index = claims.indexOf(claim);
+          if (index < 0) return;
+          claims.splice(index, 1);
+          if (index === claims.length) highlight(claims.at(-1)?.targets ?? []);
+        };
+      };
+      connections.set(trialId, retire);
+      frames.set(trialId, { send: calls.send, claimHighlight, vars: UNREPORTED, audit: calls.audit, a11y: null });
       changed();
       return () => {
-        if (connections.get(trialId) !== connection) return;
+        if (connections.get(trialId) !== retire) return;
+        retire();
         connections.delete(trialId);
         frames.delete(trialId);
         changed();
