@@ -21,7 +21,7 @@ export function createRecent(ms: number): Recent {
     },
     add: (name) => {
       names.get(name)?.forget();
-      names.set(name, { at: Date.now(), forget: after(ms, () => names.delete(name)) });
+      names.set(name, { at: Date.now(), forget: after(ms, () => names.delete(name), false) });
     },
     clear: () => {
       for (const { forget } of names.values()) forget();

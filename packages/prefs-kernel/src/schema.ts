@@ -95,6 +95,10 @@ export interface PrefBase<K extends string, Value> {
   /** Opts the leaf into being auto: unpinned, reading what its owner computes (`prefAutoValue`), never its
    *  `default`. Unset, the leaf can never be auto. A store and every surface honor it alike. */
   auto?: PrefAuto<Value>;
+  /** The names of the store's layers that may hold this leaf: the rest are never read or written for it. A write that
+   *  names no layer goes to the first listed here that can be written, and is refused where none can. Unset, any layer may
+   *  hold it, and such a write goes to the one the store's `writes` names. */
+  layers?: readonly string[];
   /** The name of the type this leaf was made from, set by `namedPrefType`. A
    *  schema editor shows such a leaf as one closed thing and prints the name
    *  in place of its literal. */
@@ -208,6 +212,17 @@ export interface PrefEnumOption<T extends string = string> {
   disabled?: boolean;
   /** Why it is disabled, read in its tooltip. */
   disabledReason?: string;
+  /** The option or {@link PrefEnumBase.groups | group} whose value a pref split by this enum reads under this option,
+   *  while it holds none of the option's own. Unset, it reads the shared value next. */
+  parent?: string;
+}
+
+/** A parent for an enum's options that is no option itself: see {@link PrefEnumBase.groups}. */
+export interface PrefEnumGroup {
+  value: string;
+  label: string;
+  /** The option or group this one reads next, as an option's `parent` is. */
+  parent?: string;
 }
 
 /** What every enum leaf carries; {@link PrefEnum} adds `clearable`. */
@@ -225,6 +240,9 @@ export interface PrefEnumBase<T extends string = string>
    *  claiming the field is unset. `disabledReason` says why, in the option's
    *  tooltip, and `description` is that tooltip while it is choosable. */
   options: readonly PrefEnumOption<T>[];
+  /** What options may name as their `parent` besides each other. A pref split by this enum can hold a value for a group,
+   *  but the enum itself is never set to one, and no control offers it. */
+  groups?: readonly PrefEnumGroup[];
   control?: PrefEnumControl;
   encoding?: PrefEnumEncoding<T>;
 }

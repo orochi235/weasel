@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { useIdleSettle } from './useIdleSettle';
+import { useEditTarget } from './editTarget';
 
 /** What {@link useTextDraft} edits: the committed text and where an edit to it lands. */
 export interface TextDraftTarget {
@@ -57,6 +58,12 @@ export function useTextDraft(p: TextDraftTarget) {
   useLayoutEffect(() => {
     if (held) release.current();
   }, [held, release]);
+  const settle = (): void => {
+    if (draft !== null && draft !== (from.current ?? value) && !canceled.current) p.onChange(draft);
+    canceled.current = false;
+    drop();
+  };
+  useEditTarget(settle);
   return {
     draft,
     shown: draft ?? value,
@@ -71,11 +78,7 @@ export function useTextDraft(p: TextDraftTarget) {
       idle.typed();
       p.onInput?.(next);
     },
-    settle: () => {
-      if (draft !== null && draft !== (from.current ?? value) && !canceled.current) p.onChange(draft);
-      canceled.current = false;
-      drop();
-    },
+    settle,
     drop,
     keyDown: (e: { key: string; target: EventTarget }) => {
       if (e.key !== 'Escape') return;

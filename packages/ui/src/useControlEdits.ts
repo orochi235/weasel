@@ -1,5 +1,6 @@
 import { useInsertionEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { createControlEdits, type ControlEdits, type EditCallbacks, type HostCallbacks } from '@weasel-js/ui-input';
+import { useEditTarget } from './editTarget';
 
 /** Options for {@link useControlEdits}. */
 export interface ControlEditsOptions {
@@ -45,6 +46,7 @@ export function useControlEdits<V>(value: V, cb: HostCallbacks<V>, opts: Control
     edits.sync();
   });
   useLayoutEffect(() => () => edits.end(), [edits]);
+  useEditTarget(edits.commit);
   // Until the new owner's render commits, the open draft is the old one's.
   const ours = Object.is(live.current.owner, owner);
   return { shown: ours ? edits.shown(value) : value, edits, callbacks };

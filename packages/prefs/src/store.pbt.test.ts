@@ -56,6 +56,8 @@ describe('a store, properties', () => {
       fc.property(leaf(), stored, (l, s) => {
         // A bare record shaped like a stamp is read as one: a build from before stamps wrote no such value.
         if (isStampedRecord(s)) return;
+        // `undefined` is no bare record, so the default, where a stamped one reads as a clearable leaf cleared. No store writes it.
+        if (s === undefined && (l as { clearable?: boolean }).clearable) return;
         const schema = schemaOf(l, l);
         const { cache, store } = open(schema, [['g.l', s], ['m', { $at: 1, value: s }]]);
         const read = store.get('g.l' as never);

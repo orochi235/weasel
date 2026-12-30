@@ -5,7 +5,8 @@ import { Disclosure } from '../Disclosure';
 import { PropertyRow } from '../Properties/PropertyRow';
 import type { RowWidth } from './compound';
 import type { LeafContext } from './PrefsRow';
-import { splitMember, splitName, splitShape, type SplitCtx, type SplitLevel, type SplitMember, type SplitShape } from './splitRows';
+import { freedLeaf, heldLeaf } from './readout';
+import { scopeOn, splitMember, splitName, splitShape, type SplitCtx, type SplitLevel, type SplitMember, type SplitShape } from './splitRows';
 import s from './Prefs.module.css';
 import c from './Split.module.css';
 
@@ -29,10 +30,10 @@ export interface SplitRowState {
  * several (`mixed`) has no one scope to draw the members of.
  */
 export function splitRowState(
-  split: SplitCtx | undefined, values: unknown, pref: PrefLeaf, own: string, from: string, aliased: boolean, mixed: boolean,
+  split: SplitCtx | undefined, pref: PrefLeaf, own: string, from: string, aliased: boolean, mixed: boolean,
 ): SplitRowState | null {
   if (split === undefined) return null;
-  const shape = splitShape(pref, split.scopes?.get(from), (path) => split.selectorAt(path, aliased), values, split.othersLabel);
+  const shape = splitShape(pref, split.scopes?.get(from), (path) => split.selectorAt(path, aliased), split.current, split.othersLabel, split.chainOf, split.on);
   if (shape === null) return null;
   const { levels } = shape;
   const members = shape.scope !== undefined && split.onChangeAt !== undefined && !mixed;
@@ -49,8 +50,8 @@ export function SplitMarks({ levels }: { levels: readonly SplitLevel[] }) {
 }
 
 /** The marks alone, for a leaf drawn where there is no row to open: a heading's control, a bar's cell. */
-export function splitMarks(split: SplitCtx | undefined, values: unknown, ctx: LeafContext, aliased: boolean): ReactNode {
-  const state = splitRowState(split, values, ctx.pref, ctx.path, ctx.path, aliased, true);
+export function splitMarks(split: SplitCtx | undefined, ctx: LeafContext, aliased: boolean): ReactNode {
+  const state = splitRowState(split, ctx.pref, ctx.path, ctx.path, aliased, true);
   return state && state.shape.levels.length > 0 ? <SplitMarks levels={state.shape.levels} /> : null;
 }
 
@@ -63,13 +64,14 @@ export function SplitToggle({ state, onToggle }: { state: SplitRowState; onToggl
 /**
  * The marks and the toggle on a line of their own, for a leaf with no label line: a `block` leaf, or an action's
  * row. A row with a label line carries the marks in its hint and the toggle after its control, where the button
- * comes after the control the row's `<label>` names.
+ * comes after the control the row's `<label>` names. `children`, the row's note, ends the line.
  */
-export function SplitHead({ state, onToggle }: { state: SplitRowState; onToggle: () => void }) {
+export function SplitHead({ state, onToggle, children }: { state: SplitRowState | null; onToggle: () => void; children?: ReactNode }) {
   return (
     <span className={c.lead}>
-      <SplitMarks levels={state.shape.levels} />
-      <SplitToggle state={state} onToggle={onToggle} />
+      {state && <SplitMarks levels={state.shape.levels} />}
+      {state && <SplitToggle state={state} onToggle={onToggle} />}
+      {children}
     </span>
   );
 }
@@ -87,7 +89,8 @@ export interface SplitMemberParts {
 /**
  * What a row opens to, under it: a scoped value's values. The values
  * are each option of the outermost selector, holding the leaf's own control over that member, or the next
- * selector's options where the value is split again.
+ * selector's options where the value is split again. In a form on one option of a selector, a member that an edit couldn't stay
+ * at is a readout, and any other is edited though the row itself be held.
  */
 export function SplitBody({ ctx, state, split, parts }: {
   /** The leaf's own render context: its row's. */
@@ -97,13 +100,14 @@ export function SplitBody({ ctx, state, split, parts }: {
   parts: SplitMemberParts;
 }) {
   const { levels, scope } = state.shape;
-  const { onChangeAt } = split;
+  const { onChangeAt, chainOf, on } = split;
   const { pref, path } = ctx;
   const stacked = parts.width !== 'column' || pref.block === true;
   const row = (member: SplitMember, key: string): ReactNode => {
+    const leaf = !on?.canEditAt ? pref : on.canEditAt(path, member.at) ? freedLeaf(pref) : heldLeaf(pref);
     const of: LeafContext = {
       ...ctx,
-      pref: { ...pref, name: [pref.name, ...member.labels].join(', ') },
+      pref: { ...leaf, name: [pref.name, ...member.labels].join(', ') },
       value: member.value,
       mixed: false,
       each: [member.value],
@@ -135,8 +139,8 @@ export function SplitBody({ ctx, state, split, parts }: {
   /** The rows under `here`, the part of `held` that `outer` names. */
   const under = (held: PrefScope, here: unknown, depth: number, outer: SplitMember | undefined): ReactNode[] =>
     levels[depth]!.options.map((option) => {
-      const member = splitMember(held, outer, levels[depth]!, option, pref.default, overridesOf);
-      const inner = isPrefScope(here) && here.$by === levels[depth]!.by ? prefScopeOptionValue(here, option.value, undefined, overridesOf) : here;
+      const member = splitMember(held, outer, levels[depth]!, option, pref.default, overridesOf, chainOf, on);
+      const inner = isPrefScope(here) && here.$by === levels[depth]!.by ? prefScopeOptionValue(here, option.value, undefined, overridesOf, chainOf) : here;
       // An option's own value is not split by the selectors inside it, so it has one row.
       if (depth === levels.length - 1 || !isPrefScope(inner)) return row(member, option.value);
       const rows = under(held, inner, depth + 1, member);
@@ -150,7 +154,7 @@ export function SplitBody({ ctx, state, split, parts }: {
     });
   return (
     <div id={state.bodyId} role="group" aria-label={state.name} className={c.body}>
-      {state.members && scope !== undefined && under(scope, scope, 0, undefined)}
+      {state.members && scope !== undefined && under(scope, on ? scopeOn(scope, on, overridesOf, chainOf) : scope, 0, undefined)}
     </div>
   );
 }

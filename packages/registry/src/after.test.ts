@@ -27,6 +27,19 @@ describe('after', () => {
     vi.advanceTimersByTime(2 ** 40);
     expect(fn).not.toHaveBeenCalled();
   });
+
+  it('keeps no process alive where it is asked not to', () => {
+    const made: { isHeld: boolean; unref(): void }[] = [];
+    vi.stubGlobal('setTimeout', () => {
+      const timer = { isHeld: true, unref: () => { timer.isHeld = false; } };
+      made.push(timer);
+      return timer;
+    });
+    after(5, () => {});
+    after(5, () => {}, false);
+    vi.unstubAllGlobals();
+    expect(made.map(({ isHeld }) => isHeld)).toEqual([true, false]);
+  });
 });
 
 describe('after, past one timer', () => {

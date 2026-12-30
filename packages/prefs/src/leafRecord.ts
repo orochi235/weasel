@@ -2,7 +2,7 @@ import { isPlainObject } from '@weasel-js/registry';
 import { isPrefScope, prefValueAbsent, repairPrefValue, type PrefLeaf, type PrefValidator } from '@weasel-js/prefs-schema';
 import { prefIsClearable, prefOverridesLookup, prefStoredDefault, repairScope } from '@weasel-js/prefs-schema/internal';
 import { prefCanAuto } from './autoReset';
-import { knownSelectorsOf, optionsOf, type SelectorSource } from './selectors';
+import { holdersOf, knownSelectorsOf, type SelectorSource } from './selectors';
 import { isAutoRecord, isEmptyRecord, recordValue } from './stamp';
 
 /** What a leaf's record says of it: nothing stored, auto, pinned empty, or pinned at `value`, unrepaired, a scope
@@ -41,9 +41,9 @@ export const repairMember = (leaf: PrefLeaf, member: unknown, validators?: Reado
   isEmptyMember(leaf, member) ? undefined : repairPrefValue(leaf, member, validators);
 
 /** `scope` as the leaf reads it, its values as they are: `undefined` for one split by a selector `source` lacks, or by
- *  one twice, and without a member of an option its selector lacks or its closed list leaves out. */
+ *  one twice, and without a member of an option or a group its selector lacks or its closed list leaves out. */
 export const readableScope = (source: SelectorSource, leaf: PrefLeaf, scope: unknown): unknown =>
-  repairScope(scope, knownSelectorsOf(source), (path) => optionsOf(source, path), (member) => member, prefOverridesLookup(leaf));
+  repairScope(scope, knownSelectorsOf(source), (path) => holdersOf(source, path), (member) => member, prefOverridesLookup(leaf));
 
 /** What `record` says of the leaf it is stored for, `undefined` being no record. A mark the leaf cannot hold, auto on
  *  one that does not opt in or empty on one that must hold a value, is nothing stored, and so is a scope it cannot read. */

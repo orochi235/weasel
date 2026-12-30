@@ -12,6 +12,7 @@ import { InsideRow, useRowState } from './rowScope';
 import s from './Properties.module.css';
 import { holdScope, useControlAccess, useDisabled, type DisableableProps } from '../Disabled';
 import { ReasonTold } from '../Disabled/Disabled';
+import { describedBy as joined } from '../Disabled/HoldReason';
 import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import { watchResize } from '@weasel-js/react';
 
@@ -102,7 +103,7 @@ export function PropertyRow(props: PropertyRowProps) {
     mixed = false, holds = true,
   } = props;
   const state = useRowState();
-  const { auto, onAutoChange, onReset, changed = false, autoValue, error } = state;
+  const { auto, onAutoChange, onReset, changed = false, autoValue, error, note } = state;
   // A disabled row disables its control, and its help reads the reason.
   const { disabled, reason: why } = useDisabled(props);
   const variantClass = variant === 'color' ? s.rowColor : variant === 'checkbox' ? s.rowCheckbox : '';
@@ -160,25 +161,27 @@ export function PropertyRow(props: PropertyRowProps) {
   );
   const head = (
     <span className={s.rowLabel} ref={labelRef}>
-      {description || why || drawn(autoValue) ? (
-        <RowPropertyHelp textId={helpId} label={label} description={description} autoValue={autoValue} disabledReason={why} within={`[${ROW_ATTR}]`}>
+      {description || why || drawn(autoValue) || note !== undefined ? (
+        <RowPropertyHelp textId={helpId} label={label} description={description} autoValue={autoValue} disabledReason={why} note={note} within={`[${ROW_ATTR}]`}>
           {name}
         </RowPropertyHelp>
       ) : (
         name
       )}
-      {onReset && <ResetControl name={typeof label === 'string' ? label : 'this setting'} onReset={onReset} disabled={disabled} />}
+      {onReset && <ResetControl name={typeof label === 'string' ? label : 'this setting'} label={state.resetLabel} onReset={onReset} disabled={disabled} />}
       {drawn(readout) && !trailing && <em className={s.readout} {...{ [ROW_READOUT_ATTR]: '' }}>{hold(readout)}</em>}
     </span>
   );
   const scope = useMemo(() => ({ ...state, label }), [state, label]);
   const tail = trailing ? <em className={`${s.readout} ${s.readoutAfter}`} {...{ [ROW_READOUT_ATTR]: '' }}>{hold(readout)}</em> : null;
   const { invalid, describedBy, message } = useRowError(error);
+  const told = joined(note ? helpId : undefined, describedBy);
   const multi = { [ROW_ATTR]: '', ...(multiline ? { 'data-multiline': '' } : {}), ...(changed ? { 'data-changed': '' } : {}), ...(mixed ? { 'data-mixed': '' } : {}), ...(disabled ? { 'data-disabled': '' } : {}), ...(invalid ? { 'data-invalid': '' } : {}) };
   const { target, claim, arrived } = useRowLabelTarget(rowEl, group ? undefined : htmlFor);
   const field = useMemo(
-    () => ({ id: group ? undefined : htmlFor, labelId, label, describedBy, invalid, claim, arrived }),
-    [group, htmlFor, labelId, label, describedBy, invalid, claim, arrived],
+    // The help finds the row's control for itself; a value with no control to find, a readout's, takes it from here.
+    () => ({ id: group ? undefined : htmlFor, labelId, label, describedBy: told, invalid, claim, arrived }),
+    [group, htmlFor, labelId, label, told, invalid, claim, arrived],
   );
   // The readout in the head is the row's too: a slider's names itself after the label as its track does.
   const control = <InsideRow scope={scope}>{hold(children)}</InsideRow>;

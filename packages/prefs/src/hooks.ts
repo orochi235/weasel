@@ -1,10 +1,15 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import {
-  prefLeaves, prefValueAt,
-  type PrefGroup, type PrefGroupAt, type PrefGroupPath, type PrefPath, type PrefScope, type PrefSelection,
+  prefLeaves, PREF_ELSE, prefValueAt,
+  type PrefChainOf, type PrefGroup, type PrefGroupAt, type PrefGroupPath, type PrefPath, type PrefScope, type PrefSelection,
   type PrefValueAt, type PrefValuesOf,
 } from '@weasel-js/prefs-schema';
+import { useLatest } from '@weasel-js/react';
 import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
+import { createFormReader, type FormReader, type FormShown } from './formReader';
+import type { PrefsFormLayer } from './formLayer';
+import { schemaLeaves } from './formPlace';
+import { optionsNamed, type PrefsFormScope, type PrefsScopeOptions, scopeLabel, withoutHidden } from './formScope';
 import type { PrefsStore } from './store';
 
 /** One leaf of `store`, as React state. */
@@ -76,7 +81,8 @@ export type PrefGroupPatch<V> = {
   [K in keyof V]?: V[K] extends Record<string, unknown> ? PrefGroupPatch<V[K]> | V[K] : V[K];
 };
 
-/** Everything a `PrefsForm` or `PrefsDialog` takes from a store, under the props' own names. */
+/** Everything a `PrefsForm` or `PrefsDialog` takes from a store, under the props' own names. Bound to a scope or a layer,
+ *  what it reads and writes is theirs alone: see `usePrefsState`. */
 export interface PrefsFormBinding<S extends PrefGroup = PrefGroup> {
   schema: S;
   values: Record<string, unknown>;
@@ -87,13 +93,64 @@ export interface PrefsFormBinding<S extends PrefGroup = PrefGroup> {
   isAtReset: (path: string) => boolean;
   scopes: ReadonlyMap<string, PrefScope>;
   onChangeAt: (path: string, value: unknown, at: PrefSelection) => void;
+  chainOf?: PrefChainOf;
+  /** The scope it is bound to, where it is to one. */
+  scope?: PrefsFormScope;
+  /** The layer it is bound to, in a store of several. */
+  layer?: PrefsFormLayer;
+}
+
+/** Which scope and which layer the `form` of `usePrefsState` reads and writes. */
+export interface PrefsStateOptions {
+  scope?: PrefsScopeOptions;
+  /** By name. Left out, or one the store lacks, the layer a plain write goes to. Ignored for a store with one layer. */
+  layer?: string;
+}
+
+const NOTHING: Partial<FormShown> = {};
+const NO_FORM = { subscribe: () => () => {}, shown: () => undefined };
+
+type ScopeName = readonly [option: string, name: string | null];
+/** What `options` calls each option `rows` name, the form's own, and the shared value, as JSON: `null` for one it leaves out. */
+const namesIn = (schema: PrefGroup, options: PrefsScopeOptions, rows: NonNullable<FormShown['rows']>): string =>
+  JSON.stringify([...new Set([PREF_ELSE, options.option ?? PREF_ELSE, ...optionsNamed(rows)])].map((id): ScopeName => [id, scopeLabel(schemaLeaves(schema), options, id) ?? null]));
+const hiddenIn = (names: string): string => JSON.stringify((JSON.parse(names) as ScopeName[]).filter(([, name]) => name === null).map(([id]) => id));
+
+/** The rows of `form` under the names `options` gives their options. The same object until a row changes, or an answer of
+ *  `label`, or what `canEditAt` answers by. */
+function useFormScope(schema: PrefGroup, options: PrefsScopeOptions | undefined, { rows, grounds }: Partial<FormShown>, reader: FormReader | undefined): PrefsFormScope | undefined {
+  const { selector, option } = options ?? {};
+  const latest = useLatest(options);
+  // As text, since an inline `label` is another function at each render and may answer as it did.
+  const answers = options && rows ? namesIn(schema, options, rows) : '[]';
+  const hidden = hiddenIn(answers);
+  const shown = useMemo(() => {
+    const left = new Set(JSON.parse(hidden) as string[]);
+    return rows && withoutHidden(rows, (id) => left.has(id));
+  }, [rows, hidden]);
+  return useMemo(() => {
+    if (selector === undefined || !shown || !reader) return undefined;
+    const names = new Map(JSON.parse(answers) as ScopeName[]);
+    const label = (id: string): string | undefined => (names.has(id) ? names.get(id) ?? undefined : scopeLabel(schemaLeaves(schema), latest.current ?? { selector }, id));
+    // Another function each time, so that what is drawn by its answers is drawn again.
+    return { selector, option, rows: shown, label, canEditAt: (path, at) => reader.canEditAt(path, at) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `grounds` is what the answers turn on
+  }, [schema, selector, option, shown, answers, latest, reader, grounds]);
 }
 
 /** The whole of `store` as React state: `values`, `set`, `auto` (the leaves now unpinned) and `setAuto`,
  *  `reset`, which puts a leaf or a group back as its schema says, and `unset` (the leaves nothing is stored
  *  for); for its scoped values, `scopes` and `setAt`. `stored` is `store.stored()`. `form` is all of it under
- *  `PrefsForm`'s prop names, to spread on: `<PrefsForm {...form} />`. */
-export function usePrefsState<S extends PrefGroup>(store: PrefsStore<S>): {
+ *  `PrefsForm`'s prop names, to spread on: `<PrefsForm {...form} />`.
+ *
+ *  `scope` binds `form` to one option of a selector, and in a store of several layers it is always bound to one of them,
+ *  `layer`: its `values`, `auto`, and `scopes` are what that reads, itself and what lies behind it, and its writes go there
+ *  alone. A leaf another layer locks shows the value in force. Each selector shows the option the layer itself has, whatever
+ *  scope the form is on. Below the shared value, `onReset` passes over a leaf the scope's selector does not split. `onChange`
+ *  writes nothing to a row that is `held`, and `onChangeAt` nothing where the scope's `canEditAt` says no. An edit of a leaf
+ *  that is auto turns that off, and each other option keeps the auto value it has of its own. The other fields stay the whole
+ *  store's. `form` is the same object until something it shows changes. */
+export function usePrefsState<S extends PrefGroup>(store: PrefsStore<S>, options?: PrefsStateOptions): {
   values: Record<string, unknown>;
   set: (path: string, value: unknown) => void;
   unset: ReadonlySet<string>;
@@ -122,9 +179,25 @@ export function usePrefsState<S extends PrefGroup>(store: PrefsStore<S>): {
     [store],
   );
   const isAtReset = useCallback((path: string) => store.isAtReset(path), [store]);
-  const form = useMemo<PrefsFormBinding<S>>(
-    () => ({ schema: store.schema, values, onChange: set, auto, onAutoChange: setAuto, onReset: reset, isAtReset, scopes, onChangeAt: setAt }),
+  const isLayered = useMemo(() => store.layers().length > 1, [store]);
+  const { selector, option } = options?.scope ?? {};
+  const layer = isLayered ? options?.layer : undefined;
+  const reader = useMemo(
+    () => (selector === undefined && !isLayered ? undefined : createFormReader(store as unknown as PrefsStore<PrefGroup>, { selector, option, layer })),
+    [store, selector, option, layer, isLayered],
+  );
+  const read = reader ?? NO_FORM;
+  const shown = useSyncExternalStore<FormShown | undefined>(read.subscribe, read.shown, read.shown);
+  const scope = useFormScope(store.schema, options?.scope, shown ?? NOTHING, reader);
+  const whole = useMemo<PrefsFormBinding<S>>(
+    () => ({ schema: store.schema, values, onChange: set, auto, onAutoChange: setAuto, onReset: reset, isAtReset, scopes, onChangeAt: setAt, chainOf: store.chainOf }),
     [store, values, set, auto, setAuto, reset, isAtReset, scopes, setAt],
   );
+  const bound = useMemo<PrefsFormBinding<S> | undefined>(() => (reader && shown ? {
+    schema: store.schema, values: shown.values, onChange: reader.onChange, auto: shown.auto, onAutoChange: reader.onAutoChange, onReset: reader.onReset,
+    isAtReset: reader.isAtReset, scopes: shown.scopes, onChangeAt: reader.onChangeAt, chainOf: store.chainOf,
+    ...(scope ? { scope } : {}), ...(shown.layer ? { layer: shown.layer } : {}),
+  } : undefined), [store, reader, shown, scope]);
+  const form = bound ?? whole;
   return { values, set, unset, auto, stored, reset, setAuto, scopes, setAt, form };
 }

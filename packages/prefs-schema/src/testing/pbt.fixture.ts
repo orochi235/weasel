@@ -13,6 +13,7 @@ import type { PrefMap } from '../index';
 import type { PrefBoolean, PrefColor, PrefEnum, PrefField, PrefLeaf, PrefNumber, PrefObject, PrefPaint, PrefString } from '../index';
 import { prefObjectField, prefObjectWithField, prefStringHeld, prefTaggedAs, prefVariantOf } from '../index';
 import type { PrefUnion } from '../index';
+import { prefIsClearable } from '../internal';
 
 export { runs, tally, timeoutFor } from '@weasel-js/prefs-kernel/testing/pbt.fixture';
 
@@ -141,7 +142,7 @@ export function leaf(depth = 2): fc.Arbitrary<PrefLeaf> {
 
 /** Whether `value` is one `leaf` admits as what it reads: what a repaired value must be. */
 export function admits(leaf: PrefLeaf, value: unknown): boolean {
-  if (Object.is(value, leaf.default) || (value === undefined && leaf.default === undefined)) return true;
+  if (Object.is(value, leaf.default) || (value === undefined && prefIsClearable(leaf))) return true;
   switch (leaf.kind) {
     case 'number': {
       const n = leaf as PrefNumber;

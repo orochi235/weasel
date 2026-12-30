@@ -31,6 +31,8 @@ export type PrefChoiceValue<L> =
 /** A boolean leaf's props for an on/off control: spread onto a `Checkbox` or a `Switch`. */
 export interface PrefToggleBinding {
   isSelected: boolean;
+  /** A write would not be kept, as where a layer locks the leaf. Absent, never `false`, where one would. */
+  disabled?: boolean;
   onChange: (isSelected: boolean) => void;
 }
 
@@ -40,6 +42,8 @@ export interface PrefToggleBinding {
  *  closed `overrides` list leaves out does. */
 export interface PrefChoiceBinding<V> {
   value: V;
+  /** As {@link PrefToggleBinding.disabled}. */
+  disabled?: boolean;
   onChange(next: NonNullable<V>): void;
   onChange(next: V | null): void;
 }
@@ -55,6 +59,14 @@ function useShown<S extends PrefGroup, P extends PrefPath<S>>(store: PrefsStore<
   if (!leaf) return held;
   // An encoding reads holding nothing as the leaf's default, which is no stored form to hand it.
   return prefIsEncoded(leaf) ? prefDecodedValue(leaf, held) : prefValueOrDefault(leaf, held);
+}
+
+/** Whether the store refuses a write to the leaf at `path`, as props: none where it takes one, so that a control keeps a
+ *  `disabled` of its own. */
+function useHeld<S extends PrefGroup>(store: PrefsStore<S>, path: PrefPath<S>): { disabled?: true } {
+  const subscribe = useCallback((onChange: () => void) => store.subscribe(onChange), [store]);
+  const getSnapshot = () => store.layers().length > 1 && store.blocked(path) !== undefined;
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot) ? { disabled: true } : {};
 }
 
 /** What the store holds for a control's `value` at the leaf at `path`: the leaf's `encoding` of it, where it has one.
@@ -79,7 +91,7 @@ export function usePrefToggle<S extends PrefGroup, P extends PrefControlPath<S, 
     (next: boolean) => store.set(path, storedFor(prefLeafAt(store.schema, path), next) as PrefValueAt<S, P>),
     [store, path],
   );
-  return { isSelected, onChange };
+  return { isSelected, onChange, ...useHeld(store, path) };
 }
 
 /** Binds a pick-one control to a leaf of `store` holding a string or a number, an `enum` most often, so its
@@ -99,5 +111,5 @@ export function usePrefChoice<S extends PrefGroup, P extends PrefControlPath<S, 
     },
     [store, path],
   );
-  return { value, onChange };
+  return { value, onChange, ...useHeld(store, path) };
 }

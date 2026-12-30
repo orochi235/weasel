@@ -36,6 +36,8 @@ import { autoTracked, rowReset } from './reset';
 import { selectionAttrs } from './selection';
 import { SplitBody, SplitHead, SplitMarks, SplitToggle, splitRowState } from './SplitRow';
 import type { SplitCtx } from './splitRows';
+import { Described, noteText, RowNote } from './RowNote';
+import { followsAttrs, type FormNotes } from './useFormNotes';
 import s from './Prefs.module.css';
 
 import type { LeafContext, LeafRenderer } from './renderContext';
@@ -95,6 +97,8 @@ export interface WalkCtx {
   textWaitMs?: number;
   /** What the form was given to split values with, and which rows are open. */
   split?: SplitCtx;
+  /** What each row says of the scope and the layer the form edits, in a form that edits one. */
+  notes?: FormNotes;
   /** A surface that draws its leaves itself and its groups as the form does: a standalone `Bar`'s opened
    *  group. A leaf's row and a nested bar's cells are its, and a `heading` leaf stays a row. */
   leaves?: {
@@ -212,33 +216,40 @@ function LeafRow({ ctx, path: own, pref, at }: { ctx: WalkCtx; path: string; pre
 
   const width = rowWidthOf(pref, ctx.renderers, renderCtx);
   const stacked = width !== 'column';
-  const split = splitRowState(ctx.split, ctx.values, pref, own, path, at !== undefined, renderCtx.mixedAt?.(path, true) === true);
+  const split = splitRowState(ctx.split, pref, own, path, at !== undefined, renderCtx.mixedAt?.(path, true) === true);
   const toggleSplit = (): void => ctx.split!.setOpen(own, !split!.open);
   const members = split?.open && (
     <SplitBody ctx={renderCtx} state={split} split={ctx.split!}
       parts={{ renderControl: (of) => renderPrefControl(of, ctx.renderers), isGroup: (of) => rowIsGroup(of, ctx.renderers), width }} />
   );
 
+  const note = ctx.notes?.at(path, pref);
+  const said = note !== undefined && noteText(note) !== '';
+  const noteEl = said ? <RowNote note={note} id={ctx.notes!.idOf(own)} go={ctx.notes!.goFrom(own)} /> : null;
+
   // `block` leaves own their chrome (embedded editors with their own
   // header), and an action's button reads its own label — no label/tooltip row.
   if (pref.block || (!custom && prefDrawsActionRow(pref))) {
     const error = ctx.errors?.get(path);
     return (
-      <div className={s.rowSlot} data-wide="" data-invalid={drawn(error) ? '' : undefined} {...selectionAttrs(own, ctx, true)}>
+      <div className={s.rowSlot} data-wide="" data-invalid={drawn(error) ? '' : undefined} {...selectionAttrs(own, ctx, true)} {...followsAttrs(note)}>
         {marked && <HiddenBadge lead />}
-        {split && <SplitHead state={split} onToggle={toggleSplit} />}
-        <BareRow error={error}>{control}</BareRow>
+        {(split || noteEl) && <SplitHead state={split} onToggle={toggleSplit}>{noteEl}</SplitHead>}
+        {note
+          ? <div data-pref-described=""><Described text={custom ? noteText(note) : note.text} within="[data-pref-described]"><BareRow error={error}>{control}</BareRow></Described></div>
+          : <BareRow error={error}>{control}</BareRow>}
         {members}
       </div>
     );
   }
   const inheritHint = inherited ? ctx.inheritHint?.(path) : undefined;
+  const drawsFields = custom === undefined && (pref.kind === 'object' || pref.kind === 'union');
 
   return (
-    <div className={s.rowSlot} data-wide={pref.kind === 'object' || stacked || Array.isArray(pref.default) ? '' : undefined} {...selectionAttrs(own, ctx, true)}>
+    <div className={s.rowSlot} data-wide={pref.kind === 'object' || stacked || Array.isArray(pref.default) ? '' : undefined} data-noted={note ? '' : undefined} {...selectionAttrs(own, ctx, true)} {...followsAttrs(note)}>
     {/* An inherited leaf's value comes already resolved, so the control keeps drawing it; an edit pins. */}
     <RowScope changed={ctx.changed?.has(path)} error={ctx.errors?.get(path)} auto={inherited}
-      onAutoChange={toggles ? setAuto : undefined} onReset={renderCtx.reset}>
+      onAutoChange={toggles ? setAuto : undefined} onReset={renderCtx.reset} {...(note ? { note: note.text, resetLabel: note.reset } : {})}>
     <PropertyRow
       label={pref.name}
       mixed={renderCtx.mixedAt?.(path, true)}
@@ -250,14 +261,17 @@ function LeafRow({ ctx, path: own, pref, at }: { ctx: WalkCtx; path: string; pre
       disabled={renderCtx.disabled}
       disabledReason={pref.disabledReason}
       // An object's fields and a union's tag each answer by their own path, so a switch among them stays live.
-      holds={custom !== undefined || (pref.kind !== 'object' && pref.kind !== 'union')}
+      holds={!drawsFields}
     >
-      <span className={width === 'filled' ? `${s.rowControl} ${s.rowControlFilled}` : s.rowControl}>
+      <span className={width === 'filled' ? `${s.rowControl} ${s.rowControlFilled}` : s.rowControl}
+        // Each field in it has a row of its own, so the note is the whole's to be described by.
+        {...(said && drawsFields ? { role: 'group', 'aria-label': pref.name, 'aria-describedby': ctx.notes!.idOf(own) } : {})}>
         {control}
         {split && <SplitToggle state={split} onToggle={toggleSplit} />}
       </span>
     </PropertyRow>
     </RowScope>
+    {note && (noteEl ?? <span className={s.noNote} />)}
     {members}
     </div>
   );

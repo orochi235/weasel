@@ -7,6 +7,7 @@ export {
   createRecordCache,
   openRecords,
   openRecordsSync,
+  openRecordsUnread,
   type CreateRecordCacheOptions,
   type OwnedRecordCache,
   type RecordCache, type RecordFlushOptions,
@@ -19,5 +20,5 @@ export { isStorageAbsent, StorageAbsentError } from './absent';
 export { decodeUrlHash, encodeUrlHash } from './urlHash';
 export { onLeave, type OnLeaveOptions } from './onLeave';
 export { downloadBlob, pickFile } from './fileIO';
-export { sameStored } from './json';
+export { sameStored, toJson } from './json';
 export { cloneEqual, cloneEqualNow } from './cloneEqual';

@@ -25,13 +25,16 @@ export interface LocalWritesOptions {
   /** Whether `a` and `b` are the same as storage keeps them. */
   same(a: unknown, b: unknown): boolean;
   emit(changes: RecordChange[]): void;
+  /** Called when a write is queued before the first read lands, which it waits for. */
+  held(): void;
 }
 
 /** A cache's own sets and deletes: each lands in memory at once and is queued for storage. */
 export interface LocalWrites {
   set(name: string, value: unknown): void;
   remove(name: string): void;
-  /** `set`, or `remove` for `undefined`, by a write that `edit` can make again on the record a late first read finds. */
+  /** `set`, or `remove` for `undefined`, by a write that `edit` can make again on the record a late first read finds. One
+   *  given the very record held changes nothing, but is still made again on what that read finds. */
   edit(name: string, value: unknown, edit: RecordEdit): void;
   /** Make the writes a first read held up again, in order, on the `records` it found (`undefined` for one deleted since
    *  it was listed), each record then queued in place of what it was queued as. Returns the changes, none of them told yet. */
@@ -50,8 +53,12 @@ export function createLocalWrites(o: LocalWritesOptions): LocalWrites {
   let lost = false;
   const enqueue = (name: string, value: unknown): void => {
     remote.supersede(name);
-    if (o.done()) lost = true;
-    else queue.add(name, value);
+    if (o.done()) {
+      lost = true;
+      return;
+    }
+    queue.add(name, value);
+    if (o.unread()) o.held();
   };
 
   const log = createWriteLog();
@@ -102,7 +109,15 @@ export function createLocalWrites(o: LocalWritesOptions): LocalWrites {
       remove(name);
     },
     edit: (name, value, edit) => {
-      if (remembering()) log.edit(name, edit);
+      const isHeld = Object.is(values.get(name), value);
+      if (remembering()) {
+        log.edit(name, edit);
+        if (isHeld) {
+          enqueue(name, value === undefined ? DELETED : value);
+          queue.schedule();
+          return;
+        }
+      } else if (isHeld && value !== undefined) return;
       set(name, value);
     },
     land,

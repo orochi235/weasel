@@ -37,6 +37,30 @@ describe('writes made before the first read lands, made again on what it finds',
     expect(backing.get('p:b')).toEqual({ n: 1, title: 'first' });
   });
 
+  it('makes one that changed nothing at first on what the read finds, telling no one till then', async () => {
+    const { backing, cache } = await open({ a: { title: 'old', n: 1 } });
+    const heard = vi.fn();
+    cache.subscribe(heard);
+    const untitled = (records: ReadonlyMap<string, unknown>): unknown => {
+      const { title, ...rest } = (records.get('a') ?? {}) as Record<string, unknown>;
+      return title === undefined ? records.get('a') : rest;
+    };
+    edit(cache, 'a', 'title', untitled);
+    expect([heard.mock.calls.length, cache.has('a')]).toEqual([0, false]);
+    await cache.read();
+    await cache.close();
+    expect([cache.get('a'), backing.get('p:a')]).toEqual([{ n: 1 }, { n: 1 }]);
+  });
+
+  it('writes nothing for one given the record held, once read', async () => {
+    const { cache, storage } = await open({ a: { n: 1 } }, false);
+    const [set, heard] = [vi.spyOn(storage, 'set'), vi.fn()];
+    cache.subscribe(heard);
+    cache.edit('a', cache.get('a'), { key: 'n', onto: (records) => records.get('a') });
+    await cache.close();
+    expect([set.mock.calls.length, heard.mock.calls.length]).toEqual([0, 0]);
+  });
+
   it('shows an edit the whole-record writes made before it', async () => {
     const { backing, cache } = await open({ style: { color: 'red' }, doc: { n: 1 } });
     cache.set('style', { color: 'blue' });

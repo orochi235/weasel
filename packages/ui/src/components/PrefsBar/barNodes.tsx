@@ -50,6 +50,16 @@ export function shownBarNodes(nodes: readonly BarNode[], shown: (node: BarLeafNo
   });
 }
 
+/** The leaf at `path` in `nodes`, in any run of them. */
+export function barLeafAt(nodes: readonly BarNode[], path: string): BarLeafNode | undefined {
+  for (const node of nodes) {
+    if (node.kind === 'leaf' && node.path === path) return node;
+    const inside = node.kind === 'run' ? barLeafAt(node.nodes, path) : undefined;
+    if (inside) return inside;
+  }
+  return undefined;
+}
+
 /**
  * A group's children as a bar holds them. A leaf is a cell. A `section`, a nested `bar`, a `fragment`, and a group
  * that says nothing are runs. A `page`, a `tab`, and a `panel` are too much for a line, and open from a button

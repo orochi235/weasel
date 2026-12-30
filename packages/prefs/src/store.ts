@@ -1,30 +1,34 @@
-import { createChangeBatch, createKeyedEmitter, deepEqual, getOwn } from '@weasel-js/registry';
-import type { OwnedRecordCache, RecordChange } from '@weasel-js/storage';
-import { changesBetween, heldWrites, holdsOver } from './hold';
+import { getOwn } from '@weasel-js/registry';
+import type { OwnedRecordCache } from '@weasel-js/storage';
+import { storeHolds } from './hold';
+import type { PrefsMigration } from './migrated';
 import type { PrefBlend } from './blend';
 import { checkPrefConditions } from './conditionCheck';
 import { isAutoRecord, isEmptyRecord, recordValue } from './stamp';
-import { prefStartsAuto } from './autoReset';
-import { prefHoldsValue, prefLeaves, VERSION_RECORD, isPrefScope, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs-schema';
-import { assignPrefValueAt, setOwnPrefValue, selectionWeights } from '@weasel-js/prefs-schema/internal';
-import { readSelectorsOf } from './selectors';
-import { createSnapshots, resolveSelection, unsetHeldOf, valueUnder, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
+import { LOCKS_RECORD, prefHoldsValue, prefLeaves, VERSION_RECORD, isPrefScope, type PrefChainOf, type PrefLineage, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs-schema';
+import { setOwnPrefValue } from '@weasel-js/prefs-schema/internal';
+import { createSnapshots, resolveSelection, type SnapshotSource } from './snapshot';
+import { lineageSource } from './lineageSource';
+import { readValue, valuesAt } from './readAt';
+import { createLayerSnapshots, openLayers } from './layeredSource';
+import { answerHeldIn } from './layerHeld';
+import { layerQueries } from './layerQueries';
+import type { LayerCache, PrefBlock, PrefCacheLayers, PrefLayerInfo, PrefLayerSource, StoreCache } from './layers';
+import { layerWrites } from './layerWrites';
+import { layerReplacing } from './setLayer';
+import { storeLocks } from './locks';
+import type { PrefOrigin } from './scopeQueries';
 import { lackingLeaves } from './lackingLeaves';
-import { checkPrefScopes, prefReadSelectors, prefSelectors, admittedSelectors } from './splitCheck';
+import { checkPrefScopes, prefReadSelectors, prefSelectorGroups, prefSelectors, admittedSelectors } from './splitCheck';
 import type { PrefPath, PrefValueAt } from '@weasel-js/prefs-schema';
-import type { PrefsMigration } from './migrate';
-import { autoWrite, prefWrites } from './storeWrites';
-import { sameLeafValue } from './sameLeafValue';
+import { createStoreTelling, type PrefChange } from './storeTelling';
+import { layerEdits, type LeafEdits, storeResets } from './storeResets';
+import { prefWrites } from './storeWrites';
 
-/** One leaf changing, as a store subscriber hears it: the value readers now
- *  see, and whether this store or another writer made the change. */
-export interface PrefChange {
-  path: string;
-  value: unknown;
-  origin: 'local' | 'remote';
-}
+export type { PrefChange };
 
-/** Values for one schema, held in memory and persisted behind. */
+/** Values for one schema, held in memory and persisted behind. A store may read several layers, each a set of records of
+ *  its own: a leaf reads the nearest that holds a value for it, and the schema where none does. */
 export interface PrefsStore<S extends PrefGroup> {
   readonly schema: S;
   /**
@@ -37,80 +41,196 @@ export interface PrefsStore<S extends PrefGroup> {
    * own value, or with `at` the option given there, and one it names splits by
    * those weights whatever option it reads itself. An admitted selector, a path a
    * `scopes` entry names that is no leaf, has an option only where `at` or
-   * `weights` gives it one, and reads its shared member elsewhere.
+   * `weights` gives it one, and reads its shared member elsewhere. An option
+   * holding no value of its own reads its nearest ancestor's, then the shared
+   * one, which `PREF_ELSE` in `at` names, as it may one of an enum's groups.
+   *
+   * Each layer is asked all of that before the next one is. `layer` reads as if the layers nearer than it weren't
+   * there, under the options every layer together selects; a selector itself then reads what those layers hold for it.
    */
-  get<P extends PrefPath<S>>(path: P, read?: { weights?: PrefWeights; at?: PrefSelection }): PrefValueAt<S, P>;
+  get<P extends PrefPath<S>>(path: P, read?: { weights?: PrefWeights; at?: PrefSelection; layer?: string }): PrefValueAt<S, P>;
   /** On a scoped pref, writes the value the selectors' own values name, or
    *  with `at` the one named with each selector there set to the option given,
-   *  making what is stored the shape its `scopes` declare on the way. A
+   *  which may be one of an enum's groups, or `PREF_ELSE` for the shared value.
+   *  An option a closed list leaves out writes at its nearest ancestor the list
+   *  names, else the shared value. What is stored is made the shape its `scopes`
+   *  declare on the way. A
    *  {@link PrefScope} given as the value replaces the whole of what is held. `undefined` on a leaf that may
    *  read nothing, a clearable one, one with an `encoding`, or one whose default is `undefined`, pins it empty; only
    *  `reset` stores nothing for it. On a scoped one it clears the value it names, and clearing the last pins the leaf empty, unless it reads
-   *  nothing with nothing stored. */
-  set<P extends PrefPath<S>>(path: P, value: PrefValueAt<S, P> | PrefScope, write?: { at?: PrefSelection }): void;
+   *  nothing with nothing stored. With `cascade`, every option below the one written, of the selectors `at` names, is
+   *  reset too, in the same change: at the shared value, every option. A list cascades along the selectors in it alone,
+   *  and of any other `at` names reaches only the option named. Each option below is put back whole, whatever splits it
+   *  by a selector `at` does not name. Where `at` names a second selector, at an option of its own, what one below holds
+   *  for that selector's options out of reach stays.
+   *
+   *  It goes to the layer `layer` names; else to the first the leaf's `layers` lists that can be written, or the one the
+   *  store's `writes` names where it lists none. One `blocked` gives a reason against changes nothing and warns, once for
+   *  each path, layer, and reason. A nearer layer may hide what it writes: `get` reads as before, and where `layer` was
+   *  not given it warns once a path.
+   *
+   *  Writing one option of a leaf pinned empty leaves every other empty, stored as `null`, or as a mark of its own where
+   *  `null` is a value of the leaf's. In a store of
+   *  one layer, where a split shares nothing, a write that makes what it shares leaves each option a list proposes a value
+   *  for at what it read until then, as a value of its own.
+   *
+   *  In a store of several layers only the option written is stored, on top of what the layer's own record holds: nothing
+   *  of `defaultScope`, of an auto value, or of another layer. So writing one option of a leaf that is auto leaves the
+   *  others to the layers behind. `undefined` pins the leaf empty in that layer, hiding those behind it. It pins
+   *  one option of a scoped leaf empty too, where the leaf may read nothing. For any other scoped leaf what the option held is dropped, so it reads what lies behind, and a record left holding
+   *  nothing goes.
+   *
+   *  A record split in another order than the schema's is made over in the schema's, in a store of one layer too: it keeps
+   *  only what it reads under the current options, at every other option, and loses the rest. */
+  set<P extends PrefPath<S>>(path: P, value: PrefValueAt<S, P> | PrefScope, write?: { at?: PrefSelection; cascade?: boolean | readonly string[]; layer?: string }): void;
   /** Runs `write`, telling subscribers once, when it ends, of every leaf it changed, at the value each is left at.
    *  Reads inside it see each write at once. Nests, the outermost telling; a throw keeps and tells of the writes
    *  before it. Returns what `write` does. */
   batch<T>(write: () => T): T;
-  /** What the leaf holds where its value is split, each member repaired. */
-  scope(path: PrefPath<S>): PrefScope | undefined;
-  /** What every split leaf holds, by its path. The same map until something changes. */
-  scopes(): ReadonlyMap<string, PrefScope>;
+  /** What the leaf holds where its value is split, each member repaired: of several layers, what they amount to
+   *  together. */
+  scope(path: PrefPath<S>, read?: { layer?: string }): PrefScope | undefined;
+  /** What every split leaf holds, by its path. The same map until something changes, for each `layer` too. */
+  scopes(read?: { layer?: string }): ReadonlyMap<string, PrefScope>;
   /** Put every leaf at or under `path` back as its schema says (`prefResetOf`), storing nothing for it: auto
-   *  where it says `auto.on`, else at its default. With no path, or `''`, the root's, all. */
-  reset(path?: string): void;
+   *  where it says `auto.on`, else at its default. With no path, or `''`, the root's, all.
+   *
+   *  With `at`, only the option it names is put back: following its parent again, or at the value `defaultScope` gives
+   *  it. Every other option keeps its value, and with `cascade` those below the one named are put back too, as `set`
+   *  has it. It passes over a leaf not split by a selector `at` names, a leaf that is auto, an option a closed list
+   *  leaves out, a value that also stands for options `at` does not name of a selector it does, and one held by the
+   *  current option of a selector it does not name. A leaf left as nothing stored would hold it
+   *  is stored as nothing, except that one starting auto stays pinned. Stored values for options the schema no longer
+   *  has are kept, unless they are all that is left of an option's own split, which goes so that the option follows. The
+   *  other options of a leaf pinned empty, or of a split that shared nothing, are left as `set` leaves them.
+   *
+   *  In a store of several layers it takes away what one of them holds, the one `set` would write each leaf in, and gives
+   *  nothing back: the leaf reads what lies behind. An option's own split, or a record, left holding nothing goes whole.
+   *  A leaf a write to is `blocked` keeps its value: with a warning where `path` is its own, and without under a group's. */
+  reset(path?: string, write?: { at?: PrefSelection; cascade?: boolean | readonly string[]; layer?: string }): void;
   /** Whether every leaf at or under `path` already is as `reset` leaves it, whatever selection it is read under:
    *  auto or pinned as its schema starts it, and pinned at exactly what holding nothing reads, every scope member
-   *  included. With no path, or `''`, the root's, all. */
-  isAtReset(path?: string): boolean;
+   *  included. With no path, or `''`, the root's, all. With `at`, whether `reset` there, with
+   *  the same `cascade`, would change nothing.
+   *
+   *  In a store of several layers, whether the layer a reset would go to holds nothing that it would take away: a value
+   *  equal to the one behind it is still the layer's own, and one that does not fit the leaf is nothing. A leaf a write to
+   *  is `blocked` counts as at its reset. */
+  isAtReset(path?: string, read?: { at?: PrefSelection; cascade?: boolean | readonly string[]; layer?: string }): boolean;
+  /** What the leaf would read after `reset`, of all it holds or, with `at`, there and with the same `cascade`, and where
+   *  that would come from: what `get` and `origin` would then answer for the same `read`, or at `readAt` where it is
+   *  given, which changes nothing of the reset. What it reads now, where a write to it is `blocked`. */
+  resetReading(path: PrefPath<S>, read?: { at?: PrefSelection; cascade?: boolean | readonly string[]; layer?: string; readAt?: PrefSelection }): { value: unknown; origin: PrefOrigin };
+  /** Where the value `get` reads comes from. */
+  origin(path: PrefPath<S>, read?: { at?: PrefSelection; layer?: string }): PrefOrigin;
+  /** The options of `selector` below the one it is read at that hold a value of their own for the leaf, stored or given
+   *  by the schema: the stored ones first. At the shared value, every such option. None while the leaf is auto, or
+   *  where an option of another selector supplies a value `selector` does not split. An option only a layer hidden there
+   *  holds a value for is left out. */
+  overrides(path: PrefPath<S>, selector: string, read?: { at?: PrefSelection; layer?: string }): readonly string[];
+  /** The names of the layers with a value for the leaf, or a mark that it is auto or pinned empty, nearest first: each
+   *  asked what `get` asks, whatever hides it or locks it out. */
+  holding(path: PrefPath<S>, read?: { at?: PrefSelection }): readonly string[];
+  /** The store's layers, nearest first. One over a lone cache has one, `user`. */
+  layers(): readonly PrefLayerInfo[];
+  /** Give the layer called `name` other storage or values, or with `undefined` none: a document opened, or closed. It keeps
+   *  its place, name, label, and `canLock`, and is read-only or not as the new source is. Subscribers hear once, of each leaf
+   *  whose current value changed, which may be none. Writes made to the storage it had are sent there now, and again until
+   *  they land or the store closes; none goes to the new. Storage that can't be read at once says nothing until it is.
+   *
+   *  Called inside a `batch`, it leaves the writes made before it in the storage the layer had, and those after go to the
+   *  new. A reset under way, whose first leaf a subscriber calls it on hearing of, goes on in the storage the layer had.
+   *
+   *  Writes that would go to a layer with none, or with fixed values, are refused, but for a leaf whose own `layers` lists
+   *  another that can be written. Given the storage, prefix, and `readOnly` the layer has, it does nothing. What throws leaves
+   *  the layer as it was. Ignored, with a warning, for a layer the store lacks, a closed store, and one made by
+   *  neither `openPrefs`, `openPrefsSync`, nor `usePrefsStore`. */
+  setLayer(name: string, source: PrefLayerSource | undefined): void;
+  /** Why a write to the leaf in the layer `layer` names, or in the one a write naming none goes to, would be refused.
+   *  `undefined` where it would not be, and for a path that is no leaf. */
+  blocked(path: PrefPath<S>, read?: { layer?: string }): PrefBlock | undefined;
+  /** Lock each leaf at or under `paths`, `''` being every one, against every layer but `layer`: they are read from that
+   *  layer and those behind it, and written in it alone. What other layers hold stays stored, and is read again once the
+   *  lock goes. A leaf the layer may not hold is not reached, and of two layers that lock one leaf the farther holds the
+   *  lock. Ignored, with a warning, for a layer not opened with `canLock`, only read, or without storage, and for a path with no
+   *  leaf the layer may hold. In a layer not read yet, a lock is added to those its storage turns out to hold, and `unlock`
+   *  takes from them.
+   *
+   *  A lock is a rule the store keeps, not security: whoever can write the layer's records can remove it. */
+  lock(paths: string | readonly string[], write: { layer: string }): void;
+  /** Take back the locks `layer` holds on exactly `paths`. A leaf under a group still locked stays locked, with a warning. */
+  unlock(paths: string | readonly string[], write: { layer: string }): void;
   /** Whether anything is stored for the leaf: a value it is pinned at, a mark that it is pinned
    *  empty, or a mark that it is auto where its schema starts it pinned. A mark for a leaf that does not opt into
-   *  auto, or an empty one for a leaf that is not clearable and has a default, is read as nothing stored. */
-  isSet(path: PrefPath<S>): boolean;
+   *  auto, or an empty one for a leaf that is not clearable and has a default, is read as nothing stored. With `layer`,
+   *  whether that layer itself has anything stored for it, whatever lies in front or behind. */
+  isSet(path: PrefPath<S>, read?: { layer?: string }): boolean;
   /** The leaves now auto: unpinned, each reading its `auto.value` (`prefAutoValue`; a store computes nothing
-   *  else), never its default. The same set until something changes. */
-  auto(): ReadonlySet<string>;
-  /** Whether the leaf is auto now. */
-  isAuto(path: PrefPath<S>): boolean;
+   *  else), never its default. The nearest layer with anything stored for a leaf decides. The same set until something
+   *  changes, for each `layer` too. */
+  auto(read?: { layer?: string }): ReadonlySet<string>;
+  /** Whether the leaf is auto now: with `layer`, read as if the layers nearer than it weren't there. */
+  isAuto(path: PrefPath<S>, read?: { layer?: string }): boolean;
   /** Unpin the leaf, given true; given false, pin it at the value it reads now. One reading nothing is
    *  pinned empty where it is clearable, has an `encoding`, or its default is `undefined`, else at its default. A leaf
-   *  whose schema does not declare `auto` is always pinned, and turning it auto warns and does nothing. */
-  setAuto(path: PrefPath<S>, next: boolean): void;
+   *  whose schema does not declare `auto` is always pinned, and turning it auto warns and does nothing.
+   *
+   *  It goes to one layer, as `set` does. Among several, it does nothing where the leaf read from that layer on already is
+   *  as asked; true stores a mark even for a leaf that starts auto, since a layer behind may pin it, and false stores what
+   *  was read from that layer on, for every option, one that read nothing as empty. */
+  setAuto(path: PrefPath<S>, next: boolean, write?: { layer?: string }): void;
   /** Every leaf's value as a nested tree. The same object until something
-   *  changes. With `at`, the tree as it would read with each selector named
-   *  there set to the option given, built for the call. */
-  values(read?: { at?: PrefSelection }): Record<string, unknown>;
+   *  changes, for each choice of options `at` names, and each `layer`, too: with `at`, the tree as
+   *  it would read with each selector named there set to the option given. A
+   *  selector named at a group or at `PREF_ELSE`, which it is never set to,
+   *  itself reads its current option. */
+  values(read?: { at?: PrefSelection; layer?: string }): Record<string, unknown>;
   /** The leaves nothing is stored for, each as its schema starts it. The same set until something changes. */
   unset(): ReadonlySet<string>;
   /** Every stored record as a nested tree, unrepaired, including records no
    *  leaf describes. A mark that a leaf is auto holds no value and is left
-   *  out, as is one that a leaf is pinned empty; `auto` names the first. The same object until
-   *  something changes. */
+   *  out, as is one that a leaf is pinned empty; `auto` names the first. Of several layers, the nearest's record of each
+   *  name. The same object until something changes. */
   stored(): Record<string, unknown>;
   /** `changes` is empty when only records no leaf describes changed. A
-   *  selector changing is a change to every leaf split by it. */
+   *  selector changing is a change to every leaf split by it. Also called, with the leaves whose current value that
+   *  changed or with none, when the parents a `lineage` gives change, since a value read with `at` may have. Of several
+   *  layers, a change to any is told, without the leaves it leaves reading as they did because a nearer one hides it.
+   *
+   *  Each notice gives the values the store reads as it goes out, the same to every subscriber. A change made while
+   *  subscribers are being told is told after, once all of them have heard: `batch` is told of before a write made by one
+   *  hearing it. Where such changes hide one another a notice may give a value that is gone when the last has been told;
+   *  one more, of origin `local`, then names the leaf again, so what a subscriber last heard of it is what the store reads. */
   subscribe(listener: (changes: PrefChange[]) => void): () => void;
-  /** False while the store cannot persist: storage has not been read yet, or
+  /** The options each option of a selector follows, itself first and then nearest first; absent where none of the
+   *  store's selectors has parents. */
+  readonly chainOf?: PrefChainOf;
+  /** Of the layer a write goes to that nothing names another for. False while the store cannot persist: storage has not been read yet, or
    *  was written by a newer schema. Changes still apply for this session, and
    *  ones made before a late read lands are persisted when it does, one to a
-   *  single option of a scoped pref beside the other options found. False for
+   *  single option of a scoped pref, a reset of one too, beside the other options found. False for
    *  good once the store is closed. False during a `hold`, since nothing written
-   *  then persists, however storage stands. */
+   *  then persists, however storage stands, and so is every layer's in `layers`. */
   readonly writable: boolean;
+  /** The name of the layer a write goes to that names none, where the leaf's own `layers` lists no other: `user` for a store
+   *  over one set of records. The same while `setLayer` leaves that layer empty or read-only, which refuses such writes.
+   *  `undefined` where no layer can be written, until `setLayer` makes one that can. */
+  readonly writes: string | undefined;
   /** True once `close` was called. A write after that changes what this store
    *  reads and reaches neither storage nor its subscribers, and the first one
    *  warns. */
   readonly closed: boolean;
   /** Try again now to read storage that could not be read at open, ahead of
-   *  the store's own retries. Resolves whether storage has been read, false
+   *  the store's own retries. Resolves whether storage has been read, every layer's, false
    *  for good for a store closed before it was. */
   read(): Promise<boolean>;
-  /** Resolves once storage has been read: at once for a store that opened
-   *  with its values, and when a later read lands for one that could not.
+  /** Resolves once storage has been read, every layer's: at once for a store that opened
+   *  with its values, and when a later read lands for one that could not. A layer replaced before then is not waited for.
    *  Never resolves for a store closed before that. */
   whenRead(): Promise<void>;
-  /** Resolves true when every queued write reached storage. During a `hold` it sends those queued before it; what the
-   *  hold writes is never queued, and does not make it false. */
+  /** Resolves true when every queued write reached storage, those to a layer's storage before `setLayer` replaced it
+   *  included. During a `hold` it sends those queued before it; what the hold writes is never queued, and does not make
+   *  it false. */
   flush(): Promise<boolean>;
   /** Resolves as `flush` does, with the writes it sends before closing. */
   close(): Promise<boolean>;
@@ -120,16 +240,21 @@ export interface PrefsStore<S extends PrefGroup> {
    * storage holds it, telling subscribers of each that reads differently. A path that names no leaf is left out.
    * The values are set together, a scoped one for the options the held selectors name, whatever order they come in.
    * Holding again replaces the hold, whose release then does nothing; a closed store holds nothing.
+   *
+   * Every layer is kept so, its locks too, and each value is read whatever the layers hold: it is set in the layer a
+   * write naming none goes to, or in a nearer one that would hide it there, or in the one that locks the leaf. What
+   * `blocked` gives a reason against still is, but for these values. A layer `setLayer` replaces meanwhile is read once
+   * the hold ends.
    */
   hold(values: Readonly<Record<string, unknown>>): () => void;
 }
 
-/** Every record of `cache` but the version's, as a nested tree of unrepaired values. */
-function storedRecords(cache: OwnedRecordCache): Record<string, unknown> {
+/** Every record of `cache` but the version's and the locks', as a nested tree of unrepaired values. */
+function storedRecords(cache: StoreCache): Record<string, unknown> {
   const tree: Record<string, unknown> = {};
   const branches = new WeakSet<object>([tree]);
   for (const [name, record] of cache.entries()) {
-    if (name === VERSION_RECORD || isAutoRecord(record) || isEmptyRecord(record)) continue;
+    if (name === VERSION_RECORD || name === LOCKS_RECORD || isAutoRecord(record) || isEmptyRecord(record)) continue;
     const value = recordValue(record);
     const parts = name.split('.');
     let cursor = tree;
@@ -152,33 +277,6 @@ function storedRecords(cache: OwnedRecordCache): Record<string, unknown> {
   return tree;
 }
 
-/** What tells a store's subscribers of changed leaves, at once or at the end of a batch, each at the value
- *  `valueOf` gives then. Once closed it tells no one. */
-function createTeller(valueOf: (path: string) => unknown) {
-  const told = createKeyedEmitter<undefined, [PrefChange[]]>();
-  let closed = false;
-  let untold = new Map<string, PrefChange['origin']>();
-  const changes = createChangeBatch(() => {
-    const paths = untold;
-    untold = new Map();
-    if (!closed) told.emit(undefined, [...paths].map(([path, origin]): PrefChange => ({ path, value: valueOf(path), origin })));
-  });
-  return {
-    changed(origins: ReadonlyMap<string, PrefChange['origin']>): void {
-      for (const [path, origin] of origins) untold.set(path, origin);
-      changes.changed();
-    },
-    batch: changes.batch,
-    subscribe(listener: (changes: PrefChange[]) => void): () => void {
-      return closed ? () => {} : told.subscribe(undefined, listener);
-    },
-    close(): void {
-      closed = true;
-      told.clear(undefined);
-    },
-  };
-}
-
 /** Warns of what is wrong with `schema`, whose leaves holding a value are `leaves`. */
 function warnOfSchema(schema: PrefGroup, leaves: ReadonlyMap<string, PrefLeaf>): void {
   for (const { field, at, problem } of checkPrefConditions(schema)) {
@@ -188,46 +286,52 @@ function warnOfSchema(schema: PrefGroup, leaves: ReadonlyMap<string, PrefLeaf>):
     if ((leaf.kind === 'list' || leaf.kind === 'map') && !(leaf as { item?: unknown }).item) console.warn(`[prefs] "${path}" is a ${leaf.kind} with no \`item\`; its entries are stored as given`);
   }
   for (const { at, kind, lacks } of lackingLeaves(schema)) console.warn(`[prefs] "${at}" is a leaf of kind "${kind}" with no \`${lacks}\`; its value is kept as stored and it is not drawn`);
-  for (const { at, problem } of checkPrefScopes(schema)) console.warn(`[prefs] ${at === '' ? 'the schema' : `scopes of "${at}"`}: ${problem}`);
+  for (const { code, at, problem } of checkPrefScopes(schema)) {
+    const of = code === 'parent' || code === 'group' || code === 'reserved' ? 'options' : 'scopes';
+    console.warn(`[prefs] ${at === '' ? 'the schema' : `${of} of "${at}"`}: ${problem}`);
+  }
 }
 
-/** A store over an open cache. `openPrefs` / `openPrefsSync` are the usual
+/** A store over an open cache, or over several as layers. `openPrefs` / `openPrefsSync` are the usual
  *  way in; they run migrations first. */
 export function createPrefsStore<S extends PrefGroup>(
   schema: S,
-  persistent: OwnedRecordCache,
+  given: OwnedRecordCache | PrefCacheLayers,
   validators?: Readonly<Record<string, PrefValidator>>,
   onClose?: () => void,
   /** The schema version a value set here is in, stamped on its record. */
   version = 0,
   blends?: Readonly<Record<string, PrefBlend>>,
+  /** The parents of the admitted selectors' options. */
+  lineage?: PrefLineage,
   /** The migrations that bring a record to `version`: what an edit made before a late first read is made again over. */
   migrations: readonly PrefsMigration[] = [],
 ): PrefsStore<S> {
-  let cache = persistent;
-  // Both snapshot reads and writes follow the store's cache after it closes.
-  const records = new Proxy(persistent, { get: (_, key) => Reflect.get(cache, key) });
   const leaves = new Map([...prefLeaves(schema)].filter(([, leaf]) => prefHoldsValue(leaf)));
+  const opened = openLayers(given, leaves);
+  let own: StoreCache | undefined;
+  const cacheNow = (): StoreCache => own ?? opened.cacheNow();
+  // Both snapshot reads and writes follow the store's caches after it closes.
+  const following = <C extends StoreCache>(cacheNow: () => C): C => new Proxy(cacheNow(), { get: (_, key) => Reflect.get(cacheNow(), key) });
+  const records = following(cacheNow);
+  const layersNow = () => opened.layersOf(cacheNow());
   warnOfSchema(schema, leaves);
-  const source: SnapshotSource = { leaves, cache: records, selectors: prefSelectors(leaves), readSelectors: prefReadSelectors(leaves), admitted: admittedSelectors(schema), validators, blends };
-  const { current, advance } = createSnapshots(source);
+  const admitted = admittedSelectors(schema);
+  const parents = lineageSource(leaves, admitted, lineage);
+  const source: SnapshotSource = {
+    leaves, cache: records, selectors: prefSelectors(leaves), readSelectors: prefReadSelectors(leaves), admitted,
+    groups: prefSelectorGroups(leaves), chainOf: parents.chainOf, validators, blends,
+  };
+  const several = layersNow().length > 1 ? createLayerSnapshots(source, layersNow) : undefined;
+  const snapshots = several ?? createSnapshots(source);
+  const { current } = snapshots;
+  const layered = layerQueries(source, snapshots, layersNow);
+  const seenBy = (read: { layer?: string } | undefined) => (read?.layer === undefined ? current() : layered.from(read.layer));
 
   let stored: { tree: Record<string, unknown>; revision: number } | null = null;
 
-  const telling = createTeller((path) => current().byPath.get(path));
-  const heard = (changes: readonly RecordChange[]): void => {
-    const records = changes.filter((c) => c.name !== VERSION_RECORD);
-    if (records.length === 0) return;
-    const { before, now } = advance();
-    telling.changed(reachedOrigins(records.filter((c) => leaves.has(c.name)), before, now));
-  };
-  // While a hold reads its own copy, storage's changes reach the leaves only when it lets go.
-  const stopCache = cache.subscribe((changes) => { if (cache === persistent) heard(changes); });
-  const holds = holdsOver(persistent, heard, (next) => {
-    const was = cache;
-    cache = next;
-    heard(changesBetween(was, next));
-  });
+  const telling = createStoreTelling(opened, (path) => leaves.has(path) && opened.holds(path), snapshots, parents.subscribe,
+    !!several || layersNow()[0]!.canLock);
 
   let closed = false;
   let warned = false;
@@ -236,129 +340,81 @@ export function createPrefsStore<S extends PrefGroup>(
     warned = true;
     console.warn(`[prefs] write to a closed store${path === undefined ? '' : ` at "${path}"`}; it will not persist`);
   };
-  const writes = prefWrites({ source, version, migrations, selection: (at) => at ? resolveSelection(source, current().held, at) : current().selection, warnIfClosed });
+  // A lone layer's own cache is the store's, and needs no list of layers made to reach it.
+  const cacheOf = (index: number): LayerCache => (opened.isPlain ? records as LayerCache : following(() => layersNow()[index]!.cache));
+  const editsOfOne = (cache: LayerCache): LeafEdits => storeResets({
+    source, cache, current, version, migrations, writes: prefWrites({
+      source, cache, version, migrations, selection: (at) => at ? resolveSelection(source, current().held, at) : current().selection,
+    }),
+  });
+  const caches = layersNow().map((_, index) => cacheOf(index));
+  const editsOf = (cache: LayerCache, index: number): LeafEdits => (several ? layerEdits({ source, cache, current, version, migrations, index, snapshots: several, layered }) : editsOfOne(cache));
+  const edits = caches.map(editsOf);
+  const written = layerWrites({ source, layered, opened, layersNow, edits, caches, batch: telling.batch, warnIfClosed, isClosed: () => closed });
+  const locks = storeLocks({ leaves, layersNow, version, warnIfClosed });
+  const sources = layerReplacing({ opened, open: 'layers' in given ? given.open : undefined, snapshots, tell: telling.tellReplaced, isClosed: () => closed });
+  const holds = storeHolds({ source, opened, snapshots, write: written.hold, batch: telling.batch, tell: telling.tellReplaced, isClosed: () => closed });
   let closing: Promise<boolean> | undefined;
-  /** The records reading storage goes by: a hold's copy never reads it. */
-  const ownRecords = (): OwnedRecordCache => (closed ? cache : persistent);
-  return {
+  const store: PrefsStore<S> = {
     schema,
-    set: writes.set,
+    set: written.set,
     batch: telling.batch,
-    auto: () => current().auto,
-    isAuto: (path) => current().auto.has(path),
-    setAuto: autoWrite({ source, version, current, pin: writes.pin, warnIfClosed }),
-    get: (path, read) => readValue(source, current(), path, read) as never,
-    scope: (path) => {
-      const held = current().held.get(path);
+    auto: (read) => seenBy(read).auto,
+    isAuto: (path, read) => seenBy(read).auto.has(path),
+    setAuto: written.setAuto,
+    get: (path, read) => readValue(source, seenBy(read), path, read) as never,
+    scope: (path, read) => {
+      const held = seenBy(read).held.get(path);
       return isPrefScope(held) ? held : undefined;
     },
-    scopes: () => current().scopes,
-    reset: (path) => {
-      warnIfClosed(path);
-      const under = leavesUnder(leaves.keys(), path);
-      if (path !== undefined && under.length === 0) console.warn(`[prefs] no leaf at or under "${path}"; ignoring the reset`);
-      for (const p of under) cache.delete(p);
-    },
-    isAtReset: (path) => {
-      const now = current();
-      return leavesUnder(leaves.keys(), path).every((p) => {
-        const leaf = leaves.get(p)!;
-        const auto = now.auto.has(p);
-        return auto === prefStartsAuto(leaf) && (auto || heldAtReset(leaf, now.held.get(p), unsetHeldOf(source, leaf)));
-      });
-    },
-    isSet: (path) => (leaves.has(path) ? !current().unset.has(path) : cache.has(path)),
-    values: (read) => (read?.at ? valuesAt(source, current(), read.at) : current().tree),
+    scopes: (read) => seenBy(read).scopes,
+    reset: written.reset,
+    isAtReset: written.isAtReset,
+    resetReading: written.resetReading,
+    origin: layered.origin,
+    overrides: layered.overrides,
+    holding: layered.holding,
+    layers: layered.layers,
+    setLayer: sources.setLayer,
+    blocked: written.blocked,
+    lock: locks.lock,
+    unlock: locks.unlock,
+    isSet: (path, read) => layered.isSet(path, read?.layer),
+    values: (read) => (read?.at ? valuesAt(source, seenBy(read), read.at) : seenBy(read).tree),
     unset: () => current().unset,
     stored: () => {
-      if (stored?.revision !== cache.revision) stored = { tree: storedRecords(cache), revision: cache.revision };
+      if (stored?.revision !== records.revision) stored = { tree: storedRecords(records), revision: records.revision };
       return stored.tree;
     },
     subscribe: telling.subscribe,
+    chainOf: source.chainOf,
     get writable() {
-      return !closed && cache.writable;
+      return !closed && records.writable;
+    },
+    get writes() {
+      return opened.layers[opened.writes()]?.name;
     },
     get closed() {
       return closed;
     },
-    read: () => ownRecords().read(),
-    whenRead: () => ownRecords().whenRead(),
-    flush: async () => {
-      if (!closing) return persistent.flush();
-      return (await closing) && (await cache.flush());
-    },
-    hold: (values) => {
-      if (closed) return () => {};
-      return holds.hold((take) => telling.batch(() => {
-        take();
-        for (const [path, value, at] of heldWrites(source, values)) writes.set(path, value, { at });
-      }), () => closed);
-    },
+    read: () => (own ? own.read() : sources.read()),
+    whenRead: () => (own ? own.whenRead() : sources.whenRead()),
+    flush: async () => (closing ? (await closing) && own!.flush() : sources.flush()),
+    hold: holds.hold,
     close: () => {
       if (closing) return closing;
-      // Set before anything reaches the storage adapter, which may close the store again.
+      // Set before anything reaches a storage adapter, which may close the store again.
       let finish = (_sent: Promise<boolean>): void => {};
       closing = new Promise((resolve) => { finish = resolve; });
       closed = true;
-      holds.drop();
-      stopCache();
       telling.close();
-      cache = persistent.detached();
-      finish(persistent.close());
+      holds.drop();
+      own = opened.cacheNow().detached();
+      finish(sources.close());
       onClose?.();
       return closing;
     },
   };
-}
-
-/** Whether what a pinned leaf holds is what holding nothing reads: a split value member for member. */
-const heldAtReset = (leaf: PrefLeaf, held: unknown, unset: unknown): boolean =>
-  isPrefScope(held) || isPrefScope(unset) ? deepEqual(held, unset) : sameLeafValue(leaf, held, unset);
-
-function readValue(
-  source: SnapshotSource,
-  now: Snapshot,
-  path: string,
-  read?: { at?: PrefSelection; weights?: PrefWeights },
-): unknown {
-  if (!read?.weights && !read?.at) return now.byPath.get(path);
-  const leaf = source.leaves.get(path);
-  if (!leaf) return undefined;
-  const { at, weights = {} } = read;
-  const selection = resolveSelection(source, now.held, at, weights);
-  return valueUnder(source, path, leaf, now.held.get(path), selection, weightsUnder(readSelectorsOf(source), selection, weights, source.admitted));
-}
-
-function reachedOrigins(
-  changes: readonly { name: string; origin: PrefChange['origin'] }[],
-  before: Snapshot,
-  now: Snapshot,
-): Map<string, PrefChange['origin']> {
-  const origins = new Map(changes.map((c) => [c.name, c.origin]));
-  // A selector holding a scope by another changes whatever it splits too, so follow each path a change reaches.
-  const reach = (name: string, origin: PrefChange['origin']): void => {
-    for (const path of [...(before.splitUnder.get(name) ?? []), ...(now.splitUnder.get(name) ?? [])]) {
-      if (origins.has(path)) continue;
-      origins.set(path, origin);
-      reach(path, origin);
-    }
-  };
-  for (const c of changes) reach(c.name, c.origin);
-  return origins;
-}
-
-/** The tree as `now` reads with each selector `at` names set to the option it gives. */
-function valuesAt(source: SnapshotSource, now: Snapshot, at: PrefSelection): Record<string, unknown> {
-  const selection = resolveSelection(source, now.held, at);
-  const weights = selectionWeights(selection);
-  const tree: Record<string, unknown> = {};
-  for (const [path, leaf] of source.leaves) {
-    assignPrefValueAt(tree, path, valueUnder(source, path, leaf, now.held.get(path), selection, weights));
-  }
-  return tree;
-}
-
-/** The leaf paths at or under `path`; every one with no path, or the root's, `''`. */
-function leavesUnder(paths: Iterable<string>, path: string | undefined): string[] {
-  return [...paths].filter((p) => path === undefined || path === '' || p === path || p.startsWith(`${path}.`));
+  answerHeldIn(store, { source, caches, layersNow, from: layered.from, several, editsOf });
+  return store;
 }

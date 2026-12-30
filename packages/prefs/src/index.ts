@@ -16,6 +16,7 @@ export {
   isPrefLinearUnit,
   isPrefScope,
   isPrefSection,
+  LOCKS_RECORD,
   mapPrefConditionPaths,
   nestPrefValues,
   prefPairRows,
@@ -112,6 +113,7 @@ export {
   type PrefBoundReader,
   type PrefBranchOptions,
   type PrefBuiltLeaf,
+  type PrefChainOf,
   type PrefColor,
   type PrefCondition,
   type PrefConditionField,
@@ -129,6 +131,7 @@ export {
   type PrefEnumBase,
   type PrefEnumControl,
   type PrefEnumEncoding,
+  type PrefEnumGroup,
   type PrefEnumOption,
   type PrefField,
   type PrefFunctionUnit,
@@ -142,9 +145,11 @@ export {
   type PrefLeafRest,
   type PrefPinnedRest,
   type PrefPlainRest,
+  type PrefLineage,
   type PrefLinearUnit,
   type PrefList,
   type PrefListControl,
+  type PrefLiveParents,
   type PrefMap,
   type PrefNumber,
   type PrefNumberBase,
@@ -157,6 +162,7 @@ export {
   type PrefOwner,
   type PrefPaint,
   type PrefPair,
+  type PrefParentOf,
   type PrefQuantity,
   type PrefQuantityShown,
   type PrefScope,
@@ -238,8 +244,13 @@ export {
   type ParamValues,
 } from '@weasel-js/prefs-schema';
 export type { PrefsMigration } from './migrate';
-export { openPrefs, openPrefsSync, type PrefsOptions } from './open';
+export { prefLayerRows, type PrefLayerRow } from './formLayer';
+export { prefScopeRows, type PrefScopeHeld, type PrefScopeRow, type PrefsScopeOptions } from './formScope';
+export { openPrefs, openPrefsSync } from './open';
+export type { PrefsLayersOptions, PrefsOptions } from './openLayers';
+export type { PrefOrigin } from './scopeQueries';
 export type { PrefChange, PrefsStore } from './store';
+export type { PrefBlock, PrefLayer, PrefLayerInfo, PrefLayerSource } from './layers';
 export { prefLeafInUnitScopes, unitScopedPrefUnit } from './scopedUnit';
 export { pairRuns, type PairRun } from './pair';
 export { PREF_KIND_TRAITS, prefDrawsSeveral, prefIsCompound, type PrefKindTraits } from './kinds';

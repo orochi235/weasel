@@ -29,6 +29,10 @@ export interface StorageAdapter {
   /** Reports writes under `prefix` made by anyone but this adapter — another
    *  tab, another instance, a server. Omit when the substrate cannot tell. */
   subscribe?(prefix: string, on: (changes: StorageChange[]) => void): () => void;
+  /** Whether each change is reported in the order the store took it in: one reported once a write through this adapter
+   *  has resolved was made after that write. A record cache then takes it as it comes. Without this, one to a record the
+   *  cache wrote lately may be older than what it wrote, and is read back. */
+  readonly tellsInOrder?: boolean;
 }
 
 /** An adapter `openRecordsSync` can open. */

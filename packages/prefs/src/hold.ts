@@ -1,8 +1,10 @@
+// Keeping a store in memory for a while, over values set for that while.
+
 import { setOwn } from '@weasel-js/registry';
 import { isPrefScope, repairPrefValue, type PrefSelection } from '@weasel-js/prefs-schema';
-import type { OwnedRecordCache, RecordChange } from '@weasel-js/storage';
+import type { OpenedLayers } from './layeredSource';
 import { readSelectorsOf, writtenSelectorsOf } from './selectors';
-import type { SnapshotSource } from './snapshot';
+import type { Snapshot, Snapshots, SnapshotSource } from './snapshot';
 
 /** The writes setting `values`, by leaf path, over what a store holds: each lands where a read under the selectors
  *  among them finds it, whatever order they come in. A path that names no leaf is left out. */
@@ -22,39 +24,51 @@ export function heldWrites(source: SnapshotSource, values: Readonly<Record<strin
   return writes.sort((a, b) => a.rank - b.rank).map(({ path, value }) => [path, value, at]);
 }
 
-/** A change for every record that differs between `was` and `next`, as `next` holds it. */
-export function changesBetween(was: OwnedRecordCache, next: OwnedRecordCache): RecordChange[] {
-  const names = new Set([...was.entries().map(([n]) => n), ...next.entries().map(([n]) => n)]);
-  return [...names].filter((n) => !next.sameStored(was.get(n), next.get(n)))
-    .map((name): RecordChange => ({ name, value: next.get(name), origin: 'local' }));
+/** What a store's holds are made over. */
+export interface HoldsSource {
+  source: SnapshotSource;
+  opened: Pick<OpenedLayers, 'layers' | 'hold' | 'release'>;
+  snapshots: Snapshots;
+  write: (path: string, value: unknown, at: PrefSelection) => void;
+  batch: (write: () => void) => void;
+  /** Tell subscribers of the leaves at `paths`, `before` being what the store held until then. */
+  tell: (paths: readonly string[], before: Snapshot) => void;
+  isClosed: () => boolean;
 }
 
 /**
- * A store's holds over `persistent`, one at a time: each reads a detached copy, heard through `heard`, and `swap` puts
- * the store onto the records it is handed. `hold`'s `start` runs `take`, which swaps to the copy, beside whatever it
- * writes; its release swaps back unless `done` (the store closed) or a later hold replaced it.
+ * A store's holds, one at a time. Each has every layer read and written in a copy in memory, whatever its storage does and
+ * whatever source `setLayer` gives it meanwhile, both of which are read once it ends.
  */
-export function holdsOver(
-  persistent: OwnedRecordCache, heard: (changes: readonly RecordChange[]) => void, swap: (next: OwnedRecordCache) => void,
-) {
-  let holding: { off: () => void } | null = null;
+export function storeHolds({ source, opened, snapshots, write, batch, tell, isClosed }: HoldsSource) {
+  let holding: object | undefined;
+  /** Runs `swap`, which gives every layer another cache, and tells of what that changed. */
+  const swapped = (swap: () => void): void => {
+    // Nothing may have been read yet, and what changes is told by comparing with this.
+    const before = snapshots.current();
+    swap();
+    // All of them are in place by now, so no leaf is told of for a value between two layers.
+    tell([...new Set(opened.layers.flatMap((_, index) => snapshots.replaced(index)))], before);
+  };
   return {
-    hold(start: (take: () => void) => void, done: () => boolean): () => void {
-      holding?.off();
-      const copy = persistent.detached();
-      const mine = { off: copy.subscribe(heard) };
-      holding = mine;
-      start(() => swap(copy));
+    hold(values: Readonly<Record<string, unknown>>): () => void {
+      if (isClosed()) return () => {};
+      const mine = {};
+      batch(() => {
+        holding = mine;
+        swapped(opened.hold);
+        for (const [path, value, at] of heldWrites(source, values)) write(path, value, at);
+      });
       return () => {
         if (holding !== mine) return;
-        mine.off();
-        holding = null;
-        if (!done()) swap(persistent);
+        holding = undefined;
+        if (!isClosed()) swapped(opened.release);
       };
     },
+    /** End the hold there is, telling no one. */
     drop(): void {
-      holding?.off();
-      holding = null;
+      holding = undefined;
+      opened.release();
     },
   };
 }

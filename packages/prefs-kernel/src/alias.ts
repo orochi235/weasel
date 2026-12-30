@@ -54,6 +54,7 @@ const aliasField = {
   absentIsDefault: 'target',
   scopes: 'target',
   defaultScope: 'target',
+  layers: 'target',
   type: 'target',
   showIf: 'target',
   enableIf: 'target',

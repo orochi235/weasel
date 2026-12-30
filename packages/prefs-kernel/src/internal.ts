@@ -16,6 +16,7 @@ export {
   repairScope,
   prefScopeMember,
   prefScopeOptionValue,
+  prefScopeSupplier,
   PREF_NO_MEMBER,
   prefStoredSelectors,
   selectionWeights,
@@ -23,6 +24,7 @@ export {
   weighScope,
   writeDeclared,
 } from './scope';
+export { prefChainOf, prefEnumParents } from './lineage';
 export { prefOverridesLookup, declaredSelectorsOf } from './scopeSpec';
 export { prefIsClearable, prefIsEncoded, prefStoredDefault } from './leafValue';
 export { prefNumberConversion, prefNumberDisplay, type PrefNumberConversionInput } from './displayBounds';

@@ -1,24 +1,9 @@
-import { createRecordCache, noneAdapter, type OwnedRecordCache } from '@weasel-js/storage';
-import { VERSION_RECORD } from '@weasel-js/prefs-schema';
-import { autoRecord, emptyRecord, isAutoRecord, isEmptyRecord, readRecord, stampRecord } from './stamp';
+import type { OwnedRecordCache } from '@weasel-js/storage';
+import { LOCKS_RECORD, VERSION_RECORD } from '@weasel-js/prefs-schema';
+import { foundLateLocks, settleLateLocks } from './lateLocks';
+import { findRecords, isVersion, migrateFound, type PrefsMigration } from './migrated';
 
-const isVersion = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
-
-/** The marks a record may be that hold no value, so a migration sees only their paths, and how each is written. */
-const MARKS = { auto: autoRecord, empty: emptyRecord } as const;
-type Mark = keyof typeof MARKS;
-const markOf = (record: unknown): Mark | undefined => (isAutoRecord(record) ? 'auto' : isEmptyRecord(record) ? 'empty' : undefined);
-const byMark = <T>(make: (mark: Mark) => T): Record<Mark, T> => ({ auto: make('auto'), empty: make('empty') });
-
-/** Takes stored values from one version to the next: rename, transform or
- *  delete entries in `records`, keyed by leaf path. It sees the values, not
- *  the stamps they are stored under, and only those at its own version.
- *  `auto` holds the paths of the leaves marked auto at its version, and
- *  `empty` those of the clearable leaves pinned empty; a migration renaming a
- *  leaf renames it there too. A path left in `records` is written as its value
- *  there, and one left in both sets as auto. `runPrefsMigrations` always passes
- *  both sets; they are optional so a migration can be run on values alone. */
-export type PrefsMigration = (records: Map<string, unknown>, auto?: Set<string>, empty?: Set<string>) => void;
+export type { PrefsMigration };
 
 /**
  * Bring `cache` up to `migrations.length`, the current version. Each record
@@ -49,100 +34,29 @@ export function runPrefsMigrations(
     return false;
   }
   const stored = cache.has(VERSION_RECORD) ? (raw as number) : 0;
-  const entries = cache.entries().filter(([name]) => name !== VERSION_RECORD);
-  const marked = byMark((mark) => new Map(entries.flatMap(([name, record]) => (markOf(record) === mark ? [[name, (record as { $at: number }).$at] as const] : []))));
-  const marks = [...marked.auto.values(), ...marked.empty.values()];
-  const held = entries
-    .filter(([, record]) => !markOf(record))
-    .map(([name, record]) => ({ name, ...readRecord(record, Math.min(stored, target)) }));
-  const newest = [...held.map((r) => r.at), ...marks].reduce((most, a) => Math.max(most, a), stored);
-  if (newest > target) {
+  const found = findRecords(cache.entries(), stored, target);
+  if (found.newest > target) {
     console.warn(
-      `[prefs] "${cache.prefix}" was written at version ${newest}, newer than this build's ${target}; opening read-only`,
+      `[prefs] "${cache.prefix}" was written at version ${found.newest}, newer than this build's ${target}; opening read-only`,
     );
     cache.stopWriting();
     return false;
   }
   if (!cache.writable) return false;
 
-  // Where each record now stands, and the records that are behind.
-  const at = new Map(held.filter((r) => r.at < target).map((r) => [r.name, r.at]));
-  const current = new Set(held.filter((r) => r.at >= target).map((r) => r.name));
-  const records = new Map(held.filter((r) => at.has(r.name)).map((r): [string, unknown] => [r.name, structuredClone(r.value)]));
-  const markAt = byMark((mark) => new Map([...marked[mark]].filter(([, a]) => a < target)));
-  for (let v = [...at.values(), ...markAt.auto.values(), ...markAt.empty.values()].reduce((least, a) => Math.min(least, a), target); v < target; v++) {
-    const due = new Map([...records].filter(([name]) => at.get(name)! <= v));
-    const before = [...due.keys()];
-    const dueMarks = byMark((mark) => new Set([...markAt[mark]].filter(([, a]) => a <= v).map(([name]) => name)));
-    const marksBefore = byMark((mark) => [...dueMarks[mark]]);
-    try {
-      migrations[v]!(due, dueMarks.auto, dueMarks.empty);
-    } catch (error) {
-      console.warn(
-        `[prefs] migration ${v} → ${v + 1} for "${cache.prefix}" threw; opening read-only on the unmigrated records`,
-        error,
-      );
-      cache.stopWriting();
-      return false;
-    }
-    for (const name of before) if (!due.has(name)) records.delete(name);
-    for (const [name, value] of due) {
-      records.set(name, value);
-      at.set(name, v + 1);
-    }
-    for (const mark of Object.keys(MARKS) as Mark[]) {
-      for (const name of marksBefore[mark]) if (!dueMarks[mark].has(name)) markAt[mark].delete(name);
-      for (const name of dueMarks[mark]) markAt[mark].set(name, v + 1);
-    }
+  const result = migrateFound(found, migrations, stampAll);
+  if ('threw' in result) {
+    console.warn(
+      `[prefs] migration ${result.threw} → ${result.threw + 1} for "${cache.prefix}" threw; opening read-only on the unmigrated records`,
+      result.error,
+    );
+    cache.stopWriting();
+    return false;
   }
-  let wrote = false;
-  for (const r of held) {
-    if (!current.has(r.name)) {
-      if (!records.has(r.name)) cache.delete(r.name);
-      wrote = true;
-    } else if (stampAll && !r.stamped) {
-      cache.set(r.name, stampRecord(r.value, target));
-      wrote = true;
-    }
-  }
-  for (const mark of Object.keys(MARKS) as Mark[]) {
-    for (const [name, was] of marked[mark]) {
-      if (was < target && !markAt[mark].has(name)) {
-        cache.delete(name);
-        wrote = true;
-      }
-    }
-  }
-  for (const mark of Object.keys(MARKS) as Mark[]) {
-    for (const name of markAt[mark].keys()) {
-      if (records.has(name) || current.has(name) || (mark === 'empty' && markAt.auto.has(name))) continue;
-      cache.set(name, MARKS[mark](target));
-      wrote = true;
-    }
-  }
-  for (const [name, value] of records) {
-    // A record already at this version is newer than anything a migration carried onto its path.
-    if (current.has(name)) continue;
-    if (value === undefined) cache.delete(name);
-    else cache.set(name, stampRecord(value, target));
-    wrote = true;
-  }
-  if (stored !== target) {
-    cache.set(VERSION_RECORD, target);
-    wrote = true;
-  }
-  return wrote;
-}
-
-/** `records` as `migrations` leave them; `null` where they are left alone, being newer than this build or one it
- *  could not migrate. */
-export function migratedRecords(records: ReadonlyMap<string, unknown>, migrations: readonly PrefsMigration[]): ReadonlyMap<string, unknown> | null {
-  if (migrations.length === 0) return records;
-  const cache = createRecordCache({ storage: noneAdapter, prefix: '', initial: records });
-  runPrefsMigrations(cache, migrations);
-  const read = cache.writable ? new Map(cache.entries()) : null;
-  void cache.close();
-  return read;
+  const changes = stored === target ? result.changes : [...result.changes, [VERSION_RECORD, target] as const];
+  // One changed to `undefined` is deleted.
+  for (const [name, record] of changes) cache.set(name, record);
+  return changes.length > 0;
 }
 
 /**
@@ -152,7 +66,9 @@ export function migratedRecords(records: ReadonlyMap<string, unknown>, migration
  * another writer leaves is migrated from the version it is stamped with, as
  * soon as it arrives; one with no stamp, from a build that wrote none, from
  * the version record that writer leaves with it. A version record another
- * writer deleted, a cleared store, is written back. Returns the unsubscribe.
+ * writer deleted, a cleared store, is written back. Locks this session made in
+ * a layer before it was read are put together with those its storage held.
+ * Returns the unsubscribe.
  */
 export function watchPrefsVersion(
   cache: OwnedRecordCache,
@@ -171,8 +87,11 @@ export function watchPrefsVersion(
     void cache.flush();
   };
   // A late first read that finds nothing reports no change to migrate on.
-  void cache.whenRead().then(() => {
-    if (!stopped && cache.writable) migrate();
+  void cache.whenRead({ isIdle: true }).then(() => {
+    if (stopped || !cache.writable) return;
+    migrate();
+    // Sent at once: a list without the stored ones may be on its way.
+    if (settleLateLocks(cache, target)) void cache.flush();
   });
   const heard = (version: unknown): void => {
     if (!isVersion(version)) {
@@ -189,7 +108,11 @@ export function watchPrefsVersion(
   };
   // A newer version counts even where this cache kept its own write over it.
   const stopOverruled = cache.onOverruled((changes) => {
-    for (const [name, value] of changes) if (name === VERSION_RECORD && value !== undefined) heard(value);
+    for (const [name, value] of changes) {
+      if (value === undefined) continue;
+      if (name === VERSION_RECORD) heard(value);
+      else if (name === LOCKS_RECORD) foundLateLocks(cache, value, migrations);
+    }
   });
   const stopChanges = cache.subscribe((changes) => {
     const remote = changes.filter((change) => change.origin === 'remote');

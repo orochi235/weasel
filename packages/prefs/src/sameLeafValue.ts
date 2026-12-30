@@ -1,5 +1,5 @@
 import { paintsEqual, type Paint } from '@weasel-js/paint';
-import type { PrefLeaf, PrefList, PrefObject, PrefQuantity } from '@weasel-js/prefs-schema';
+import { isPrefScope, PREF_ELSE, type PrefLeaf, type PrefList, type PrefObject, type PrefQuantity } from '@weasel-js/prefs-schema';
 import { sectionLeavesUnchecked } from '@weasel-js/prefs-schema/internal';
 import { deepEqual, getOwn, isPlainObject } from '@weasel-js/registry';
 
@@ -30,6 +30,14 @@ export function sameLeafValue(leaf: PrefLeaf, a: unknown, b: unknown): boolean {
     default:
       return false;
   }
+}
+
+/** {@link sameLeafValue} for what a pref holds: two split values are the same split alike, with the same setting at each option. */
+export function sameHeld(leaf: PrefLeaf, a: unknown, b: unknown): boolean {
+  if (!isPrefScope(a) || !isPrefScope(b)) return !isPrefScope(a) && !isPrefScope(b) && sameLeafValue(leaf, a, b);
+  const options = Object.keys(a.$in);
+  return a.$by === b.$by && options.length === Object.keys(b.$in).length && Object.hasOwn(a, PREF_ELSE) === Object.hasOwn(b, PREF_ELSE)
+    && options.every((option) => Object.hasOwn(b.$in, option) && sameHeld(leaf, a.$in[option], b.$in[option])) && sameHeld(leaf, a[PREF_ELSE], b[PREF_ELSE]);
 }
 
 /** Whether every field two objects hold is the same setting, one `leaf` declares no child for compared as it is. */

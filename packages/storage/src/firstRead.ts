@@ -15,8 +15,11 @@ export interface FirstRead {
   /** Take what the cache's subscription heard while the records are being read, to read back once they are; false
    *  when no read is under way, and the change is the cache's to apply. */
   hear(changes: StorageChange[]): boolean;
-  /** Resolves once a read lands; at once when the cache started read. */
-  whenRead(): Promise<void>;
+  /** Resolves once a read lands; at once when the cache started read. Until then a Node process is kept running to try
+   *  again, but not for a caller that `isIdle`. */
+  whenRead(options?: { isIdle?: boolean }): Promise<void>;
+  /** Say that something now waits on a read, as `hasWaiting` answers: a retry under way keeps a Node process running. */
+  awaited(): void;
   stopRetrying(): void;
 }
 
@@ -28,6 +31,8 @@ export interface FirstReadOptions {
   startUnread: boolean;
   retryMs: number | false;
   retryMaxMs: number;
+  /** Whether a write waits for the read to land. */
+  hasWaiting(): boolean;
   /** False once the cache is closed or has stopped writing: no read is tried, and none lands. */
   live(): boolean;
   /** Start the cache's one subscription to other writers, which outlives the read that lands. */
@@ -43,7 +48,8 @@ export interface FirstReadOptions {
 export function createFirstRead(opts: FirstReadOptions): FirstRead {
   const { storage, prefix, retryMs, retryMaxMs } = opts;
   let unread = opts.startUnread;
-  let cancelRetry: (() => void) | null = null;
+  let isAwaited = false;
+  const retry = createRetry(() => void read(), () => isAwaited || opts.hasWaiting());
   // The keys heard changing since the attempt under way began, null with none under way. A notice's value cannot be
   // ordered against what the attempt reads, so only its key is kept.
   let heard: Set<string> | null = null;
@@ -56,10 +62,6 @@ export function createFirstRead(opts: FirstReadOptions): FirstRead {
     else resolve();
   });
 
-  const cancelTimer = (): void => {
-    cancelRetry?.();
-    cancelRetry = null;
-  };
   const failed = (error: unknown): void => {
     if (!warned) {
       warned = true;
@@ -70,15 +72,12 @@ export function createFirstRead(opts: FirstReadOptions): FirstRead {
     }
     // No wait brings storage that does not exist here into being; an explicit `read()` still tries.
     if (retryMs === false || !opts.live() || isStorageAbsent(error)) return;
-    cancelRetry = after(waits.next(), () => {
-      cancelRetry = null;
-      void read();
-    });
+    retry.start(waits.next());
   };
 
   /** Listen before listing, so a change landing between the two is not lost. */
   function begin(): Set<string> {
-    cancelTimer();
+    retry.cancel();
     heard = new Set();
     opts.listen();
     return heard;
@@ -151,9 +150,42 @@ export function createFirstRead(opts: FirstReadOptions): FirstRead {
       for (const [key] of changes) if (key.startsWith(prefix)) heard.add(key);
       return true;
     },
-    whenRead: () => hasRead,
-    stopRetrying: cancelTimer,
+    whenRead: ({ isIdle = false } = {}) => {
+      if (!isIdle && unread && !isAwaited) {
+        isAwaited = true;
+        retry.recheck();
+      }
+      return hasRead;
+    },
+    awaited: retry.recheck,
+    stopRetrying: retry.cancel,
   };
+}
+
+/** The timer of the next try, `run`. A Node process with nothing else to do ends before then, unless one `isNeeded`, which is
+ *  asked as it starts and at each `recheck`. */
+function createRetry(run: () => void, isNeeded: () => boolean) {
+  let next: { due: number; cancel: () => void } | null = null;
+  const cancel = (): void => {
+    next?.cancel();
+    next = null;
+  };
+  const start = (ms: number, due = Date.now() + ms): void => {
+    next = {
+      due,
+      cancel: after(ms, () => {
+        next = null;
+        run();
+      }, isNeeded()),
+    };
+  };
+  const recheck = (): void => {
+    if (!next) return;
+    const { due } = next;
+    cancel();
+    start(Math.max(0, due - Date.now()), due);
+  };
+  return { start, cancel, recheck };
 }
 
 /** `listed`, with each key heard changing while it was listed read again from storage. A key heard again during that

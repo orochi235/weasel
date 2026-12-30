@@ -1,5 +1,5 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { isPrefLeaf, isPrefSection, prefHoldsValue, VERSION_RECORD } from '../index';
+import { isPrefLeaf, isPrefSection, LOCKS_RECORD, prefHoldsValue, VERSION_RECORD } from '../index';
 import { branchUnder, childrenOf, joinPath, nodeAt, parentPath, type ChildMap, type SchemaNode, type SchemaRoot } from './schemaTree';
 
 const KEY = /^[\p{ID_Start}_$][\p{ID_Continue}$‌‍]*$/u;
@@ -66,8 +66,8 @@ export function uniqueKey(kids: Readonly<Record<string, unknown>>, base: string)
 const taken = (key: string): string => `"${key}" is taken here.`;
 const nested = (inner: string, outer: string): string => `"${inner}" would hold its value inside "${outer}"'s.`;
 
-/** What {@link keysTakenAt} holds a key no node may take with: the stored version record's, at a preferences root. */
-const RESERVED: SchemaNode = { name: VERSION_RECORD, children: {} };
+/** What {@link keysTakenAt} holds a key no node may take with: a record the store keeps for itself, at a preferences root. */
+const RESERVED: SchemaNode = { name: 'reserved', children: {} };
 
 /** Whether `node` keeps a value of its own, at the path its key names. */
 export const holdsValue = (node: SchemaNode): boolean => isPrefLeaf(node) && prefHoldsValue(node);
@@ -195,12 +195,12 @@ export function panelScopeAt(root: SchemaRoot, parent: string | null): boolean {
  *
  * Under a section root a leaf may not take a section's key either, nor a section a leaf's: a properties panel is
  * told what to mark in one list, a leaf by its key and a section by its own. At a preferences root no node may take
- * the version record's key.
+ * the key of the version record or the locks record.
  */
 export function keysTakenAt(root: SchemaRoot, parent: string | null, leaf: boolean): ChildMap {
   const host = nodeAt(root, parent) ?? root;
   const kids = childrenOf(host) ?? {};
-  if (branchUnder(host) !== 'section') return parent === null ? { ...kids, [VERSION_RECORD]: RESERVED } : kids;
+  if (branchUnder(host) !== 'section') return parent === null ? { ...kids, [VERSION_RECORD]: RESERVED, [LOCKS_RECORD]: RESERVED } : kids;
   const top = scopeTopAt(root, parent);
   const panelNames = top === null;
   if (!leaf && !panelNames) return kids;

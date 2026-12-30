@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { activeNear } from '../../focusNear';
+import { useEditTarget } from '../../editTarget';
 
 /** What {@link useTokenDraft} reads. */
 export interface TokenDraftArgs<T> {
@@ -131,6 +132,12 @@ export function useTokenDraft<T>({ value, append, create, maxItems, maxLength = 
     if (composing.current) blurred.current = true;
     else commit(draft, false);
   };
+
+  useEditTarget(() => {
+    if (!composing.current) commit(draft, false);
+    blurred.current = false;
+    setDraft('');
+  });
 
   return { draft, full, commit: (focused: boolean) => commit(draft, focused), type, blur, composition };
 }

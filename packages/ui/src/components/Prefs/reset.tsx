@@ -13,7 +13,7 @@ export function autoTracked(ctx: WalkCtx, path: string): boolean {
 
 /** A row's reset, where its leaf is not already as a reset leaves it. */
 export function rowReset(ctx: WalkCtx, path: string, leaf: PrefLeaf): (() => void) | undefined {
-  return sourceLeafIsAtReset(ctx.source, path, leaf) ? undefined : () => ctx.source.reset([{ path, leaf }]);
+  return ctx.notes?.offersReset === false || sourceLeafIsAtReset(ctx.source, path, leaf) ? undefined : () => ctx.source.reset([{ path, leaf }]);
 }
 
 /** The reset in a `resettable` group's heading, disabled while every leaf it reaches is as a reset leaves it. */

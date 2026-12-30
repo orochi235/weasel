@@ -8,6 +8,8 @@ import { prefRenderContext, renderPrefControl, shownLeaf, type WalkCtx } from '.
 import { groupReset } from './reset';
 import { selectionAttrs } from './selection';
 import { splitMarks } from './SplitRow';
+import { Described, noteText } from './RowNote';
+import { followsAttrs } from './useFormNotes';
 import s from './Prefs.module.css';
 
 type Entry = [key: string, child: PrefLeaf | PrefGroup];
@@ -50,14 +52,16 @@ export function groupHeading(ctx: WalkCtx, group: PrefGroup, path: string): Grou
   const place = shown?.at === undefined ? { path: own } : { path: shown.at, rowPath: own };
   if (!shown || leafRendererOf(ctx.renderers, place, shown.pref.kind)) return { off, name, className: undefined, control: reset, entries };
   const { renderCtx } = prefRenderContext(ctx, own, { ...shown.pref, name: group.name }, shown.at);
+  const control = renderPrefControl(renderCtx, ctx.renderers);
+  const note = ctx.notes?.at(renderCtx.path, shown.pref);
   return {
     off,
     name,
     className: s.headed,
     control: (
-      <span className={s.headingControl} {...selectionAttrs(own, ctx, true)}>
-        {renderPrefControl(renderCtx, ctx.renderers)}
-        {splitMarks(ctx.split, ctx.values, renderCtx, shown.at !== undefined)}
+      <span className={s.headingControl} {...selectionAttrs(own, ctx, true)} {...followsAttrs(note)} title={note && noteText(note) !== '' ? noteText(note) : undefined}>
+        {note ? <Described text={note.text} within="[data-pref-leaf]">{control}</Described> : control}
+        {splitMarks(ctx.split, renderCtx, shown.at !== undefined)}
         {marksHidden(ctx.hidden, own) && <HiddenBadge />}
         {reset}
       </span>

@@ -35,6 +35,7 @@ export {
   flattenPrefValues,
   isPrefLeaf,
   isPrefSection,
+  LOCKS_RECORD,
   nestPrefValues,
   prefHoldsValue,
   prefLeafAt,
@@ -104,6 +105,7 @@ export {
   type PrefWeighted,
   type PrefWeights,
 } from './scope';
+export type { PrefChainOf, PrefLineage, PrefLiveParents, PrefParentOf } from './lineage';
 export { prefOverridesOf, prefScopedDefault, prefScopesOf, type PrefScopeSpec } from './scopeSpec';
 export { prefDisplayBounds, type PrefDisplayBounds } from './displayBounds';
 export {
@@ -159,6 +161,7 @@ export {
   type PrefCustom,
   type PrefEnum,
   type PrefEnumBase,
+  type PrefEnumGroup,
   type PrefEnumOption,
   type PrefNumberBase,
   type PrefEnumControl,

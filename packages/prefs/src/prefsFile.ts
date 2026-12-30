@@ -1,0 +1,164 @@
+import { resolve } from 'node:path';
+import { after } from '@weasel-js/registry';
+import { sameStored, type SyncStorageAdapter } from '@weasel-js/storage';
+import { type FileRead, isMarkedSame, linkedFrom, parsed, readFile } from './prefsFileDisk';
+import { createLastSeen, type LastSeen } from './prefsFileSeen';
+import type { FileText } from './prefsFileText';
+import { type PathsWatch, watchPaths } from './prefsFileWatch';
+import { type AmendedLayer, createWrites, pause, SETTLE_MS, writeFile } from './prefsFileWrites';
+
+/** What {@link prefsFile} opens. */
+export interface PrefsFileAdapter extends SyncStorageAdapter {
+  /** A person edits what it stores. So a store over it takes a file with no `$version` to be at the current one, writes nothing
+   *  as it opens or because of an edit, and sends migrated records with the app's next write. */
+  readonly handEdited: true;
+  /** This storage, for writes that also bring the records under `prefix` up to date. As each is made, `amend` is given the
+   *  records there at that moment and those being written, by their names after the prefix, and answers what to change,
+   *  `undefined` deleting one. What it answers for one being written is stored in its place. All of it lands together or
+   *  not at all: where it throws, nothing is written, and the write is refused. What else it changes is told of as
+   *  another's change is. */
+  amending(prefix: string, amend: (found: ReadonlyMap<string, unknown>, written: ReadonlyMap<string, unknown>) => Iterable<readonly [name: string, record: unknown]>): SyncStorageAdapter;
+  /** Stop watching the file, for good. Reading and writing it still work, and a write still tells of the changes it finds. */
+  close(): void;
+}
+
+/** How often a watched file is looked at though nothing was heard. A watch misses changes made as it opens, and on a busy Mac
+ *  later ones too: 3 of 30 went untold for 5 s on one (measured 2026-12-26). */
+const UNASKED_MS = 2000;
+
+const readText = (path: string): FileText | undefined => parsed(readFile(path));
+
+/** Reads the file `path` leads to for `seen` when something happens to it, until stopped. It never keeps the process alive. */
+function lookWhenChanged(path: string, seen: LastSeen): () => void {
+  let cancelSoon: (() => void) | undefined;
+  let cancelUnasked: (() => void) | undefined;
+  let goneAt: number | undefined;
+  /** The last read made here, and what `seen` held after it. */
+  let last: { read: FileRead; records: LastSeen['records'] } | undefined;
+  const look = (): void => {
+    let text: FileText | undefined;
+    try {
+      const read = readFile(path);
+      last = { read, records: seen.records };
+      text = parsed(read);
+    } catch {
+      // Half saved, or being edited: what was read last stands, and the next save is heard of too.
+      return;
+    }
+    if (!text && seen.isThere) {
+      goneAt ??= Date.now();
+      if (Date.now() - goneAt < SETTLE_MS) return lookSoon();
+    }
+    goneAt = undefined;
+    const tell = seen.now(text);
+    last.records = seen.records;
+    tell();
+  };
+  const lookSoon = (): void => {
+    cancelSoon ??= after(SETTLE_MS, () => {
+      cancelSoon = undefined;
+      watched.follow();
+      look();
+    }, false);
+  };
+  const lookUnasked = (): void => {
+    cancelUnasked = after(UNASKED_MS, () => {
+      lookUnasked();
+      watched.follow();
+      // A read or write made elsewhere has taken another file into account since.
+      if (!last || last.records !== seen.records || !isMarkedSame(last.read)) look();
+    }, false);
+  };
+  const watched: PathsWatch = watchPaths(() => linkedFrom(path), lookSoon);
+  lookUnasked();
+  return () => {
+    cancelSoon?.();
+    cancelUnasked?.();
+    watched.stop();
+  };
+}
+
+/**
+ * Keeps records in the JSON file at `path`, one a person can edit: flat keys, each with its plain value. A value typed there is
+ * at the version the file's `$version` gives, and one written at that version is stored as plainly. Any other is stored
+ * with its version beside it.
+ *
+ * Each write reads the file again, changes its own keys, and puts a new file in its place, under a lock file beside it, so
+ * two processes lose none of each other's keys, nor any a person saves meanwhile. Keys it doesn't know stay, as do the order
+ * and the layout. A linked file stays a link. The first write makes a missing one, and its directory. A read-only one is left
+ * alone, and the write refused.
+ *
+ * It is watched while anything subscribes, which never keeps the process alive. With `watch: false`, a change others made is
+ * told of only when a read or a write finds it. A file that does not parse can't be read: listing it throws, and a write is
+ * refused rather than go over it. While it is watched, what it last said stands until it parses again.
+ *
+ * A store over it sends a refused write again until it lands, and that does keep the process alive: over a file nobody mends, for
+ * good. So a command-line tool calls the store's `close` once it is done, which tries a last time and gives up. One that only
+ * reads need not: it ends by itself, whatever the file holds.
+ */
+export function prefsFile(path: string, options: { watch?: boolean } = {}): PrefsFileAdapter {
+  const at = resolve(path);
+  const seen = createLastSeen();
+  let isWatching = options.watch ?? true;
+  let stopLooking: (() => void) | undefined;
+  const stop = (): void => {
+    stopLooking?.();
+    stopLooking = undefined;
+  };
+
+  const under = (prefix: string, records: Iterable<[string, unknown]>): [string, unknown][] => structuredClone([...records].filter(([key]) => key.startsWith(prefix)));
+  const listSync = (prefix: string): [string, unknown][] => {
+    const text = readText(at);
+    // One that is gone may be being saved. Where it is watched, that tells whether it is.
+    if (text || !seen.isThere || !stopLooking) seen.now(text)();
+    return under(prefix, seen.records);
+  };
+  const list = async (prefix: string): Promise<[string, unknown][]> => {
+    let text = readText(at);
+    if (!text && seen.isThere) {
+      await pause(SETTLE_MS);
+      text = readText(at);
+    }
+    seen.now(text)();
+    return under(prefix, seen.records);
+  };
+  const set = createWrites((writes) => writeFile(at, writes, seen));
+  /** Its methods, for writes made for `layer`. */
+  const storageFor = (layer?: AmendedLayer): SyncStorageAdapter => ({
+    listSync,
+    list,
+    get: async (key) => (await list(key)).find(([each]) => each === key)?.[1],
+    set: (key, value) => set(key, value, layer),
+    delete: (key) => set(key, undefined, layer),
+    sameStored,
+    // Whatever is found in the file once a write is in it was put there after.
+    tellsInOrder: true,
+    subscribe: (prefix, on) => {
+      if (!seen.isHeard) {
+        // Watched first: a change made in between is found by reading.
+        if (isWatching) stopLooking = lookWhenChanged(at, seen);
+        try {
+          seen.now(readText(at));
+        } catch { /* what a read of it that follows says */ }
+      }
+      const unsubscribe = seen.subscribe((changes) => {
+        const own = under(prefix, changes);
+        if (own.length > 0) on(own);
+      });
+      return () => {
+        unsubscribe();
+        if (!seen.isHeard) stop();
+      };
+    },
+  });
+
+  return {
+    ...storageFor(),
+    handEdited: true,
+    amending: (prefix, amend) => storageFor({ prefix, amend }),
+    close: () => {
+      isWatching = false;
+      stop();
+    },
+  };
+}

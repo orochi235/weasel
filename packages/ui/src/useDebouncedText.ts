@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { after } from '@weasel-js/registry';
+import { useEditTarget } from './editTarget';
 
 /**
  * Live text held locally between debounced commits, so typing into a control that writes as it changes does
@@ -48,6 +49,7 @@ export function useDebouncedText(
   // A row that unmounts inside the debounce window (a closing popover, a tab
   // switch) still owes its last keystrokes.
   useEffect(() => () => settle(true), [settle]);
+  useEditTarget(() => settle(true));
 
   return {
     local,

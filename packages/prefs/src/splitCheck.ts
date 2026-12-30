@@ -1,20 +1,27 @@
 // Which leaves a schema lets a value be split by, and what is wrong with a
 // `scopes` that names something else: what a store warns of.
 
-import { isPrefScope, PREF_ELSE, type PrefGroup, prefHoldsValue, prefLeafLacks, prefLeaves, prefOverridesOf, type PrefEnum, type PrefLeaf } from '@weasel-js/prefs-schema';
+import { isPrefScope, PREF_ELSE, type PrefEnumGroup, type PrefEnumOption, type PrefGroup, prefHoldsValue, prefLeafLacks, prefLeaves, prefOverridesOf, type PrefEnum, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { prefCanAuto } from './autoReset';
 import { prefOverrideOptions, declaredSelectorsOf } from '@weasel-js/prefs-schema/internal';
 import { proposes, selectorsThrough } from './repairedOverrides';
 
-/** One thing wrong with a pref's scopes, or with what the schema admits. */
+/** One thing wrong with a pref's scopes, with the parents and groups an enum declares, or with what the schema admits. */
 export interface PrefScopeProblem {
-  code: 'valueless' | 'no-leaf' | 'not-enum' | 'encoded' | 'clearable' | 'auto' | 'split' | 'twice' | 'default' | 'per' | 'admits';
-  /** The path of the pref whose `scopes` it is; `''` for the schema. */
+  code: 'valueless' | 'no-leaf' | 'not-enum' | 'encoded' | 'clearable' | 'auto' | 'split' | 'twice' | 'default' | 'per' | 'admits' | 'parent' | 'group' | 'reserved';
+  /** The path of the pref whose `scopes` it is; the enum's own for a `parent`, `group`, or `reserved` one; `''` for
+   *  the schema. */
   at: string;
   /** The selector the problem is with, where it is with one. */
   path?: string;
   problem: string;
 }
+
+/** The entries of a list a schema declared as data may lack or fill wrongly. */
+const entriesOf = <T>(list: readonly T[] | undefined): readonly T[] =>
+  Array.isArray(list) ? list.filter((entry) => typeof entry === 'object' && entry !== null) : [];
+const optionsIn = (leaf: PrefLeaf): string[] => entriesOf((leaf as PrefEnum).options).map((option) => option.value);
+const groupsIn = (leaf: PrefLeaf): string[] => entriesOf((leaf as PrefEnum).groups).map((group) => group.value);
 
 const refusal = (leaf: PrefLeaf | undefined): [PrefScopeProblem['code'], string] | undefined => {
   if (!leaf) return ['no-leaf', 'names no leaf'];
@@ -23,12 +30,15 @@ const refusal = (leaf: PrefLeaf | undefined): [PrefScopeProblem['code'], string]
   const selector = leaf as PrefEnum;
   if (selector.encoding) return ['encoded', 'names an enum with an encoding, whose stored value is not its option'];
   if (selector.clearable) return ['clearable', 'names a clearable enum, which may hold none of its options'];
-  if (prefCanAuto(selector) && !selector.options.some((option) => option.value === selector.auto!.value)) {
+  if (prefCanAuto(selector) && !optionsIn(selector).includes(selector.auto!.value as string)) {
     return ['auto', 'names an enum that can be auto with no option as its auto value, which may hold none of its options'];
   }
   if (declaredSelectorsOf(selector)?.length) return ['split', 'names a leaf that may itself be split'];
   return undefined;
 };
+
+/** Whether a value may be split by `leaf`. */
+export const isPrefSelector = (leaf: PrefLeaf): boolean => refusal(leaf) === undefined;
 
 /** The options of the leaf at each path some leaf of `leaves` may be split by, for the paths that can be. */
 export function prefSelectors(leaves: ReadonlyMap<string, PrefLeaf>): Map<string, readonly string[]> {
@@ -37,7 +47,7 @@ export function prefSelectors(leaves: ReadonlyMap<string, PrefLeaf>): Map<string
     for (const path of declaredSelectorsOf(leaf) ?? []) {
       const selector = leaves.get(path);
       if (out.has(path) || refusal(selector)) continue;
-      out.set(path, (selector as PrefEnum).options.map((option) => option.value));
+      out.set(path, optionsIn(selector!));
     }
   }
   return out;
@@ -51,7 +61,20 @@ export function prefSelectors(leaves: ReadonlyMap<string, PrefLeaf>): Map<string
 export function prefReadSelectors(leaves: ReadonlyMap<string, PrefLeaf>): Map<string, readonly string[]> {
   const out = prefSelectors(leaves);
   for (const [path, leaf] of leaves) {
-    if (!out.has(path) && !refusal(leaf)) out.set(path, (leaf as PrefEnum).options.map((option) => option.value));
+    if (!out.has(path) && !refusal(leaf)) out.set(path, optionsIn(leaf));
+  }
+  return out;
+}
+
+/** The groups of each leaf of `leaves` a value may be split by, for those with any. One with an option's name is that
+ *  option. */
+export function prefSelectorGroups(leaves: ReadonlyMap<string, PrefLeaf>): Map<string, readonly string[]> {
+  const out = new Map<string, readonly string[]>();
+  for (const [path, leaf] of leaves) {
+    if (!isPrefSelector(leaf)) continue;
+    const options = optionsIn(leaf);
+    const groups = groupsIn(leaf).filter((group) => !options.includes(group));
+    if (groups.length > 0) out.set(path, groups);
   }
   return out;
 }
@@ -64,6 +87,24 @@ export function admittedSelectors(schema: PrefGroup): Set<string> {
 
 const notAdmitted = (path: string, admitted: ReadonlySet<string>): string =>
   `selector "${path}" is not admitted by this schema (${admitted.size ? `it admits: ${[...admitted].join(', ')}` : 'it admits none'})`;
+
+/** What is wrong with the parents and groups the enum `leaf` at `at` declares. */
+function enumProblems(at: string, leaf: PrefEnum): PrefScopeProblem[] {
+  const out: PrefScopeProblem[] = [];
+  const options = optionsIn(leaf);
+  const groups = groupsIn(leaf);
+  for (const group of groups) {
+    if (options.includes(group)) out.push({ code: 'group', at, problem: `its group "${group}" has the name of an option, which stands for both` });
+  }
+  const nodes: readonly (PrefEnumOption | PrefEnumGroup)[] = [...entriesOf(leaf.options), ...entriesOf(leaf.groups)];
+  for (const { value, parent } of nodes) {
+    if (value === PREF_ELSE) out.push({ code: 'reserved', at, problem: `"${PREF_ELSE}" names the value the options share, so none can hold one of its own under it` });
+    if (parent !== undefined && !options.includes(parent) && !groups.includes(parent)) {
+      out.push({ code: 'parent', at, problem: `the parent of "${value}" is "${parent}", which is neither an option nor a group, so it has none` });
+    }
+  }
+  return out;
+}
 
 /** What is wrong with the `scopes` of the leaf at `at`. */
 function perProblems(at: string, leaf: PrefLeaf, leaves: ReadonlyMap<string, PrefLeaf>, admitted: ReadonlySet<string>): PrefScopeProblem[] {
@@ -83,10 +124,10 @@ function perProblems(at: string, leaf: PrefLeaf, leaves: ReadonlyMap<string, Pre
       out.push({ code: why[0], at, path, problem: `"${path}" ${why[1]}` });
       return;
     }
-    const options = new Set((leaves.get(path) as PrefEnum).options.map((option) => option.value));
+    const holders = new Set([...optionsIn(leaves.get(path)!), ...groupsIn(leaves.get(path)!)]);
     const overrides = prefOverridesOf(leaf, path);
     for (const option of overrides ? prefOverrideOptions(overrides) : []) {
-      if (!options.has(option)) out.push({ code: 'per', at, path, problem: `its closed list names "${option}", which is no option of "${path}"` });
+      if (!holders.has(option)) out.push({ code: 'per', at, path, problem: `its closed list names "${option}", which is no option of "${path}"` });
     }
   });
   return out;
@@ -132,8 +173,8 @@ function writtenScopeProblems(at: string, leaf: PrefLeaf): PrefScopeProblem[] {
   return out;
 }
 
-/** Everything wrong with the `scopes` lists of `schema`'s prefs, with the split values it writes for them, and with what
- *  it admits, in schema order. */
+/** Everything wrong with the `scopes` lists of `schema`'s prefs, with the split values it writes for them, with the parents
+ *  and groups its enums declare, and with what it admits, in schema order. */
 export function checkPrefScopes(schema: PrefGroup): PrefScopeProblem[] {
   const leaves = prefLeaves(schema);
   const admitted = admittedSelectors(schema);
@@ -142,6 +183,7 @@ export function checkPrefScopes(schema: PrefGroup): PrefScopeProblem[] {
     if (leaves.has(path)) out.push({ code: 'admits', at: '', path, problem: `the schema admits "${path}", which is a pref` });
   }
   for (const [at, leaf] of leaves) {
+    if (leaf.kind === 'enum') out.push(...enumProblems(at, leaf as PrefEnum));
     out.push(...writtenScopeProblems(at, leaf));
     if (!leaf.scopes?.length) continue;
     if (!prefHoldsValue(leaf)) {

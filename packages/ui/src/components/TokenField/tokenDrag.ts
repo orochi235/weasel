@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { moveItems, movedIndex } from '@weasel-js/ui-input';
 import { useReorderDragList, type ReorderItem } from '../../useReorderDragList';
 import { wrapLine } from '../../wrapLine';
+import { useEditTarget } from '../../editTarget';
 
 /** The rows of a token field: its chips, which are the container's children marked `data-token`. */
 export const TOKEN_ROW = '[data-token]';
@@ -34,6 +35,8 @@ export function useTokenDrag<T>(
   const [line] = useState(() => wrapLine(() => [...(container.current?.querySelectorAll(`:scope > ${TOKEN_ROW}`) ?? [])]));
   const [seen, setSeen] = useState({ value, generation: 0 });
   if (seen.value !== value && !sameTokens(seen.value, value)) setSeen({ value, generation: seen.generation + 1 });
+  // A drag of the list this one takes the place of drops nothing, though the two hold the same tokens.
+  useEditTarget(() => setSeen((was) => ({ ...was, generation: was.generation + 1 })));
   const { generation } = seen;
   const idOf = (at: number): string => `${generation}:${at}`;
   const items = useMemo(
