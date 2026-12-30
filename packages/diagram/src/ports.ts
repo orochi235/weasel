@@ -118,19 +118,20 @@ export function siteToward<P extends PlacedPort>(sites: readonly P[], toward: Ve
 /** The port pointing at `toward` most directly, tie-broken toward the closer. */
 export function facing<P extends PlacedPort>(ports: readonly P[], toward: Vec2): P | undefined {
   let best: P | undefined;
-  let bestScore = -Infinity;
-  for (const port of ports) {
+  let bestDistance = Infinity;
+  let bestAim = -Infinity;
+  const candidates = ports.map((port) => {
     const dx = toward.x - port.point.x;
     const dy = toward.y - port.point.y;
-    const len = Math.hypot(dx, dy) || 1;
-    // Alignment with the port's own facing, tie-broken toward the closer port.
-    const aim = port.normal === null
-      ? 0
-      : (port.normal.x * dx + port.normal.y * dy) / len;
-    const score = aim - len / 1e6;
-    if (score > bestScore) {
-      bestScore = score;
+    const distance = Math.hypot(dx, dy);
+    const aim = port.normal === null ? 0 : (port.normal.x * dx + port.normal.y * dy) / (distance || 1);
+    bestAim = Math.max(bestAim, aim);
+    return { port, aim, distance };
+  });
+  for (const { port, aim, distance } of candidates) {
+    if (bestAim - aim <= 1e-9 && distance < bestDistance) {
       best = port;
+      bestDistance = distance;
     }
   }
   return best;

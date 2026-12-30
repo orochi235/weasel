@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '@weasel-js/core';
-import { COMPASS, DEFAULT_PORTS, portOf, portSitesOf, portsOf } from './ports';
+import { COMPASS, DEFAULT_PORTS, facing, portOf, portSitesOf, portsOf } from './ports';
 import { createDiagramNodes } from './trait';
 import type { DiagramNodeLike } from './trait';
 
@@ -197,4 +197,12 @@ describe('DEFAULT_PORTS', () => {
   it('is frozen — it is shared by every node that declares nothing', () => {
     expect(Object.isFrozen(DEFAULT_PORTS)).toBe(true);
   });
+});
+
+it.each([1, 1e6])('ranks port alignment before distance at scale %s', (scale) => {
+  const aligned = { point: { x: -1000 * scale, y: 0 }, normal: { x: 1, y: 0 } };
+  const close = { point: { x: -100 * scale, y: 0 }, normal: { x: 0.9995, y: Math.sqrt(1 - 0.9995 ** 2) } };
+  expect(facing([close, aligned], { x: 0, y: 0 })).toBe(aligned);
+  const tied = { ...close, normal: aligned.normal };
+  expect(facing([aligned, tied], { x: 0, y: 0 })).toBe(tied);
 });
