@@ -57,239 +57,262 @@ const isShadowRoot = (node: Node): node is ShadowRoot => node.nodeType === Node.
 
 /** The open edit and the press of one input. */
 export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<number>, now: () => RangeNow): RangeSession {
-  let edit: Edit<number> | null = null;
-  let press: Press | null = null;
-  let released: Press | null = null;
-  let releaseEcho = false;
-  const held = () => now().held || el.matches(':disabled');
-  const inPlace = createInPlace(el, edits, now, () => edit === null, held);
-  const swallowed = new WeakSet<Event>();
-  let stopWatching: (() => void) | undefined;
-  const syncWatch = (): void => {
-    if (press !== null || edit !== null || inPlace.pending()) {
-      stopWatching ??= watchStyled(el, hold);
+  return new NativeRangeSession(el, edits, now);
+}
+
+class NativeRangeSession implements RangeSession {
+  private edit: Edit<number> | null = null;
+  private press: Press | null = null;
+  private released: Press | null = null;
+  private releaseEcho = false;
+  private readonly swallowed = new WeakSet<Event>();
+  private readonly hosts = new Set<Element>();
+  private stopWatching: (() => void) | undefined;
+  private readonly inPlace: ReturnType<typeof createInPlace>;
+
+  constructor(
+    readonly el: HTMLInputElement,
+    private readonly edits: ControlEdits<number>,
+    private readonly now: () => RangeNow,
+  ) {
+    this.inPlace = createInPlace(el, edits, now, () => this.edit === null, () => this.held());
+  }
+
+  private held(): boolean {
+    return this.now().held || this.el.matches(':disabled');
+  }
+
+  private syncWatch(): void {
+    if (this.press !== null || this.edit !== null || this.inPlace.pending()) {
+      this.stopWatching ??= watchStyled(this.el, () => this.hold());
     } else {
-      stopWatching?.();
-      stopWatching = undefined;
+      this.stopWatching?.();
+      this.stopWatching = undefined;
     }
-  };
-  // The shadow hosts the range sits in, as `listen` last found them.
-  const hosts = new Set<Element>();
-  const swallows = (type: string) => {
+  }
+  private swallows(type: string) {
     if (type === 'input' || type === 'change') {
-      return held() || press?.kind === 'dead' || (releaseEcho && released?.kind === 'dead' && (type === 'change' || !released.sawValue));
+      return this.held() || this.press?.kind === 'dead' || (this.releaseEcho && this.released?.kind === 'dead' && (type === 'change' || !this.released.sawValue));
     }
-    return (press ?? released)?.startedHeld === true;
-  };
-  const start = () => {
-    const { drawn, mixed } = now();
+    return (this.press ?? this.released)?.startedHeld === true;
+  }
+  private start() {
+    const { drawn, mixed } = this.now();
     return { drawn, mixed };
-  };
+  }
 
   // The edit is let go of before the caller hears of it, so a caller that unmounts the range from its callback finds
   // nothing left to end.
-  const commit = (): void => {
-    const open = edit;
-    edit = null;
-    if (held()) { open?.cancel(); return; }
+  private commit(): void {
+    const open = this.edit;
+    this.edit = null;
+    if (this.held()) { open?.cancel(); return; }
     if (open?.open) {
       const value = open.now();
-      const final = now().thumb(value);
+      const final = this.now().thumb(value);
       if (Object.is(final, value)) open.commit();
       else open.commit(final);
     }
-  };
-  const cancel = (): void => {
-    const open = edit;
-    edit = null;
+  }
+  private cancel(): void {
+    const open = this.edit;
+    this.edit = null;
     open?.cancel();
-  };
-  const onInput = (ev: Event): void => {
-    inPlace.disarm();
-    if (swallows(ev.type)) { swallowed.add(ev); return; }
-    released = null;
-    if (press !== null) press.sawValue = true;
-    if (press?.kind === 'plain') return;
-    if (edit?.open === false && press === null) edit = null;
-    edit ??= edits.begin(undefined, start());
-    edit?.input(Number(el.value));
-  };
-  const onChange = (ev: Event): void => {
-    if (swallows(ev.type)) {
-      swallowed.add(ev);
-      if (press === null) releaseEcho = false;
+  }
+  private onInput(ev: Event): void {
+    this.inPlace.disarm();
+    if (this.swallows(ev.type)) { this.swallowed.add(ev); return; }
+    this.released = null;
+    if (this.press !== null) this.press.sawValue = true;
+    if (this.press?.kind === 'plain') return;
+    if (this.edit?.open === false && this.press === null) this.edit = null;
+    this.edit ??= this.edits.begin(undefined, this.start());
+    this.edit?.input(Number(this.el.value));
+  }
+  private onChange(ev: Event): void {
+    if (this.swallows(ev.type)) {
+      this.swallowed.add(ev);
+      if (this.press === null) this.releaseEcho = false;
       return;
     }
-    if (press !== null) {
-      press.sawValue = true;
-      if (press.kind === 'plain') return;
+    if (this.press !== null) {
+      this.press.sawValue = true;
+      if (this.press.kind === 'plain') return;
     }
-    if (edit === null) {
-      const echo = releaseEcho && released?.sawValue;
-      releaseEcho = false;
-      if (echo || Number(el.value) === now().drawn) return;
-      onInput(ev);
-    } else if (!edit.open && press !== null) return;
-    commit();
-  };
+    if (this.edit === null) {
+      const echo = this.releaseEcho && this.released?.sawValue;
+      this.releaseEcho = false;
+      if (echo || Number(this.el.value) === this.now().drawn) return;
+      this.onInput(ev);
+    } else if (!this.edit.open && this.press !== null) return;
+    this.commit();
+  }
 
   /** The press is over: at its release, where `kept`, or lost. */
-  const letGo = (kept: boolean): void => {
-    const was = press;
-    press = null;
+  private letGo(kept: boolean): void {
+    const was = this.press;
+    this.press = null;
     was?.session.cancel();
-    markPressed(el, false);
+    markPressed(this.el, false);
     if (was === null) return;
     const live = was.kind === 'live';
-    kept &&= !held();
+    kept &&= !this.held();
     if (!kept && live) was.kind = 'dead';
-    released = was;
-    releaseEcho = true;
-    if (kept && live && !was.sawValue) inPlace.armClick(was.down, was.mouse);
-    if (kept && was.kind === 'live') commit();
-    else cancel();
-    syncWatch();
-  };
+    this.released = was;
+    this.releaseEcho = true;
+    if (kept && live && !was.sawValue) this.inPlace.armClick(was.down, was.mouse);
+    if (kept && was.kind === 'live') this.commit();
+    else this.cancel();
+    this.syncWatch();
+  }
   /** The press, which could edit, is dead from now to its release: Escape, a window blur, or a hold. It moves to its
    *  next state, session and mark, before the edit is canceled, so an unmount from `onValueCancel` tears that down. */
-  const deaden = (known: boolean): void => {
-    const was = press;
+  private deaden(known: boolean): void {
+    const was = this.press;
     if (was === null) return;
-    press = null;
+    this.press = null;
     was.session.cancel();
-    released = null;
-    const open = edit;
-    edit = null;
-    track(was.down, 'dead', known, was);
+    this.released = null;
+    const open = this.edit;
+    this.edit = null;
+    this.track(was.down, 'dead', known, was);
     open?.cancel();
-  };
+  }
   /** Follows the press `down` to its release, as `kind`. Uncaptured, as the browser runs the drag and holds the pointer. */
-  const track = (down: PointerEvent, kind: Press['kind'], known: boolean, previous?: Press): void => {
+  private track(down: PointerEvent, kind: Press['kind'], known: boolean, previous?: Press): void {
     const self = {
       kind, known, down, mouse: previous?.mouse ?? null,
       startedHeld: previous?.startedHeld ?? kind === 'dead',
       sawValue: previous?.sawValue ?? false,
     } as Press;
-    const mine = (fn: () => void) => () => { if (press === self) fn(); };
-    self.session = openPointerSession(el, down, {
-      onEnd: mine(() => letGo(kind === 'live')),
+    const mine = (fn: () => void) => () => { if (this.press === self) fn(); };
+    self.session = openPointerSession(this.el, down, {
+      onEnd: mine(() => this.letGo(kind === 'live')),
       onCancel: (reason) => mine(() => {
         // Its release is what makes the range live again; after a blur the button may already be up.
-        if (reason === 'escape' && kind === 'live') deaden(true);
-        else if (reason === 'blur' && kind !== 'plain') deaden(false);
-        else letGo(false);
+        if (reason === 'escape' && kind === 'live') this.deaden(true);
+        else if (reason === 'blur' && kind !== 'plain') this.deaden(false);
+        else this.letGo(false);
       })(),
     }, { capture: false, escape: kind === 'live' && (() => self.sawValue || !vetoed(self)), blur: known });
-    press = self;
-    mark();
-  };
+    this.press = self;
+    this.mark();
+  }
   /** The pressed mark: a press whose button is known to be down, on a range not held now. */
-  const mark = (): void => {
-    markPressed(el, press !== null && press.known && !held());
-  };
+  private mark(): void {
+    markPressed(this.el, this.press !== null && this.press.known && !this.held());
+  }
 
   /** A press whose button may be up, after a window blur, is let go of as canceled by the next press or value key,
    *  which then takes its normal path. A known press stays in charge. */
-  const recover = (): void => {
-    if (press === null || press.known) return;
-    letGo(false);
-    released = null;
-  };
-  const onPress = (ev: PointerEvent): void => {
+  private recover(): void {
+    if (this.press === null || this.press.known) return;
+    this.letGo(false);
+    this.released = null;
+  }
+  private onPress(ev: PointerEvent): void {
     // A press that opens the context menu drags nothing, and a second pointer leaves a known first in charge.
     if (!isPrimaryPress(ev) || isContextPress(ev)) return;
-    recover();
-    if (press !== null) return;
-    inPlace.disarm();
-    released = null;
-    const { reports } = now();
-    track(ev, held() ? 'dead' : reports ? 'live' : 'plain', true);
-  };
+    this.recover();
+    if (this.press !== null) return;
+    this.inPlace.disarm();
+    this.released = null;
+    const { reports } = this.now();
+    this.track(ev, this.held() ? 'dead' : reports ? 'live' : 'plain', true);
+  }
   // Capture taken by another element ends the browser's drag; the native thumb's own, inside the input, does not. Heard
   // on every root from the range's own out to the document, since a closed shadow root hides the range from the
   // paths outside it: where the capture's target is a host the range sits in, that root cannot tell, and leaves it to
   // the roots inside unless the host itself holds the capture.
-  const onTaken = (ev: PointerEvent): void => {
-    if (press?.session.pointerId !== ev.pointerId || ev.composedPath().includes(el)) return;
+  private onTaken(ev: PointerEvent): void {
+    if (this.press?.session.pointerId !== ev.pointerId || ev.composedPath().includes(this.el)) return;
     const at = ev.target as Element | null;
-    if (at !== null && hosts.has(at) && at.hasPointerCapture?.(ev.pointerId) !== true) return;
-    letGo(false);
-  };
-  const onKey = (ev: KeyboardEvent): void => {
+    if (at !== null && this.hosts.has(at) && at.hasPointerCapture?.(ev.pointerId) !== true) return;
+    this.letGo(false);
+  }
+  private onKey(ev: KeyboardEvent): void {
     // A key after a release is not that release's click.
-    inPlace.dropClick();
+    this.inPlace.dropClick();
     if (!VALUE_KEYS.has(ev.key)) return;
-    released = null;
-    recover();
-    if (press === null || (!press.sawValue && vetoed(press))) inPlace.keyDown(ev);
+    this.released = null;
+    this.recover();
+    if (this.press === null || (!this.press.sawValue && vetoed(this.press))) this.inPlace.keyDown(ev);
     // The browser would step the value under the drag.
     else ev.preventDefault();
-  };
-  const onMouseDown = (ev: MouseEvent): void => {
-    if (press !== null && press.mouse === null) press.mouse = ev;
-  };
+  }
+  private onMouseDown(ev: MouseEvent): void {
+    if (this.press !== null && this.press.mouse === null) this.press.mouse = ev;
+  }
   // A blur through a pointer drag (focus moved by a script) leaves the drag to end at its release; a key step
   // waiting on its keyup is left unfinished.
-  const onBlur = (): void => {
-    inPlace.dropKey();
-    released = null;
-    if (press === null) commit();
-  };
-  const onClick = (ev: MouseEvent): void => {
-    const was = released;
+  private onBlur(): void {
+    this.inPlace.dropKey();
+    this.released = null;
+    if (this.press === null) this.commit();
+  }
+  private onClick(ev: MouseEvent): void {
+    const was = this.released;
     if (was !== null && ev.detail !== 0) {
-      if (swallows(ev.type)) swallowed.add(ev);
+      if (this.swallows(ev.type)) this.swallowed.add(ev);
       // The browser may deliver the tap's value events after its click.
       was.startedHeld = false;
     }
-    inPlace.onClick(ev);
-  };
-  const listeners = {
-    input: onInput, change: onChange, pointerdown: onPress, mousedown: onMouseDown, click: onClick, keydown: onKey,
-    keyup: inPlace.onKeyUp, blur: onBlur,
-  } as const;
-  const listen = () => {
+    this.inPlace.onClick(ev);
+  }
+  listen(): () => void {
+    const listeners = {
+      input: (ev: Event) => this.onInput(ev),
+      change: (ev: Event) => this.onChange(ev),
+      pointerdown: (ev: PointerEvent) => this.onPress(ev),
+      mousedown: (ev: MouseEvent) => this.onMouseDown(ev),
+      click: (ev: MouseEvent) => this.onClick(ev),
+      keydown: (ev: KeyboardEvent) => this.onKey(ev),
+      keyup: this.inPlace.onKeyUp,
+      blur: () => this.onBlur(),
+    } as const;
     // The shadow roots the range sits in, innermost first, then its document.
     const roots: Node[] = [];
-    hosts.clear();
-    for (let root = el.getRootNode(); isShadowRoot(root); root = root.host.getRootNode()) {
+    this.hosts.clear();
+    for (let root = this.el.getRootNode(); isShadowRoot(root); root = root.host.getRootNode()) {
       roots.push(root);
-      hosts.add(root.host);
+      this.hosts.add(root.host);
     }
-    roots.push(el.ownerDocument);
+    roots.push(this.el.ownerDocument);
     const bound = Object.entries(listeners).map(([type, fn]) => {
       const listen: EventListener = (ev) => {
         (fn as EventListener)(ev);
-        syncWatch();
+        this.syncWatch();
       };
-      el.addEventListener(type, listen);
+      this.el.addEventListener(type, listen);
       return { type, listen };
     });
-    for (const root of roots) root.addEventListener('gotpointercapture', onTaken as EventListener, true);
-    syncWatch();
+    const onTaken: EventListener = (ev) => this.onTaken(ev as PointerEvent);
+    for (const root of roots) root.addEventListener('gotpointercapture', onTaken, true);
+    this.syncWatch();
     return () => {
-      stopWatching?.();
-      stopWatching = undefined;
-      for (const { type, listen } of bound) el.removeEventListener(type, listen);
-      for (const root of roots) root.removeEventListener('gotpointercapture', onTaken as EventListener, true);
+      this.stopWatching?.();
+      this.stopWatching = undefined;
+      for (const { type, listen } of bound) this.el.removeEventListener(type, listen);
+      for (const root of roots) root.removeEventListener('gotpointercapture', onTaken, true);
     };
-  };
-  const end = (): void => {
-    letGo(false);
-    cancel();
-    inPlace.disarm();
-  };
-  const hold = (): void => {
-    if (held()) {
-      inPlace.disarm();
-      if (press !== null && press.kind !== 'dead') deaden(press.known);
-      else cancel();
+  }
+  end(): void {
+    this.letGo(false);
+    this.cancel();
+    this.inPlace.disarm();
+  }
+  hold(): void {
+    if (this.held()) {
+      this.inPlace.disarm();
+      if (this.press !== null && this.press.kind !== 'dead') this.deaden(this.press.known);
+      else this.cancel();
     }
-    mark();
-    syncWatch();
-  };
-  const mutes = (ev: Event) => swallowed.has(ev) || swallows(ev.type);
-  return { el, listen, end, hold, mutes };
+    this.mark();
+    this.syncWatch();
+  }
+  mutes(ev: Event): boolean {
+    return this.swallowed.has(ev) || this.swallows(ev.type);
+  }
 }
 
 /**

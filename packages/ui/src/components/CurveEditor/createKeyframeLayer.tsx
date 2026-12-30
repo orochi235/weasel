@@ -119,7 +119,7 @@ function FocusFollow({ state, children }: { state: KeyframeLayerState; children:
       pendingFocus.delete(group);
       return;
     }
-    if (deepEqual(state.keys, request.before)) return;
+    if (state.keys === request.before) return;
     pendingFocus.delete(group);
     const at = acceptedIndex(request, state);
     if (at >= 0) group.querySelector<SVGElement>(`[data-keyframe-index="${at}"]`)?.focus();

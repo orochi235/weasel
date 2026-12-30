@@ -82,7 +82,8 @@ function insertPoint(model: ModelPoint, range: ModelRange, room: readonly [numbe
 }
 
 function orderDirection(points: readonly ControlPoint[]): 1 | -1 {
-  return points.length > 1 && points[points.length - 1].x < points[0].x ? -1 : 1;
+  if (points.length < 2 || points[points.length - 1].x >= points[0].x) return 1;
+  return points.every((point, i) => i === 0 || point.x <= points[i - 1].x) ? -1 : 1;
 }
 
 /**
