@@ -11,6 +11,7 @@
 import { describe, expect, it } from 'vitest';
 import { findShapeBounds, findNodeShape } from './NodeShape';
 import { defaultDrawOne, defaultPaintBounds } from './defaultDrawOne';
+import { splitOverChildren } from './overChildren';
 import { cullDrawCommands } from '@weasel-js/renderer';
 import { mat3, PATH_C, PATH_L, PATH_M, PATH_Z, boundsOfPath } from '@weasel-js/geom';
 import { solid, solidStroke } from '@weasel-js/paint';
@@ -88,7 +89,7 @@ describe('defaultPaintBounds', () => {
 
   it('has none for a node whose label overlay defaultDrawOne adds', () => {
     const n = node({ shape: 'rect', label: 'Zone A' });
-    expect(defaultDrawOne(n, POSE, VIEW).some((c) => c.kind === 'text')).toBe(true);
+    expect(splitOverChildren(defaultDrawOne(n, POSE, VIEW)).over.some((c) => c.kind === 'text')).toBe(true);
     expect(defaultPaintBounds(n, POSE, VIEW)).toBeNull();
   });
 

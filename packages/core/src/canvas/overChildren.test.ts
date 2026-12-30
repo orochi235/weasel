@@ -95,9 +95,11 @@ describe('defaultDrawOne', () => {
     expect(splitOverChildren(cmds).over.map((c) => c.kind)).toEqual(['text']);
   });
 
-  it('draws a leaf\'s label with the leaf', () => {
+  it('draws a mark\'s label over the mark and any children it holds', () => {
     const cmds = defaultDrawOne(node('mark'), POSE, VIEW);
-    expect(cmds.some(isOverChildren)).toBe(false);
-    expect(cmds.map((c) => c.kind)).toContain('text');
+    expect(cmds.filter(isOverChildren)).toHaveLength(1);
+    const { under, over } = splitOverChildren(cmds);
+    expect(under.map((c) => c.kind)).not.toContain('text');
+    expect(over.map((c) => c.kind)).toEqual(['text']);
   });
 });
