@@ -189,9 +189,11 @@ interface ApplyEnv<TPose> {
 function createApply<TPose>(env: ApplyEnv<TPose>) {
   const { source, frame, pa, world, poseOf, storedPose, write } = env;
   const { compose, decompose } = source.composition;
-  /** Moves `id`'s descendants by however far its write just moved it from `before`. */
-  const carry = (id: NodeId, before: ContainerBounds | null): void => {
-    const after = frame.bounds(world(id), id);
+  /** Where `id` is in the world when its own pose is `local`. */
+  const worldAt = (id: NodeId, local: TPose): TPose =>
+    composeWorldPose({ ...pa, getPose: (at: string) => at === id ? local : pa.getPose(at) }, id, compose);
+  /** Moves `id`'s descendants by however far placing it at `after` took it from `before`. */
+  const carry = (id: NodeId, before: ContainerBounds | null, after: ContainerBounds | null): void => {
     if (before === null || after === null) return;
     const dx = after.x - before.x;
     const dy = after.y - before.y;
@@ -210,10 +212,7 @@ function createApply<TPose>(env: ApplyEnv<TPose>) {
   const resize = (containerId: NodeId, at: StrategyView<TPose> & { container: LayoutContainer }, bounds: ContainerBounds, posed: ReadonlyMap<string, unknown>): void => {
     const node = source.get(containerId)!;
     const omitted = definesFrame(node) ? heldInFrame(source, containerId, (id) => posed.has(id)) : [];
-    const kept = omitted.map((id) => {
-      const adapter = { ...pa, getPose: (at: string) => at === id ? storedPose(id) : pa.getPose(at) };
-      return [id, composeWorldPose(adapter, id, compose)] as const;
-    });
+    const kept = omitted.map((id) => [id, worldAt(id, storedPose(id))] as const);
     const was = world(containerId);
     const sized = at.toWorld(frame.remap(at.upright, at.container.bounds, bounds, containerId));
     write(containerId, rebaseLocalPose(pa, sized, node.parent, compose, decompose));
@@ -226,8 +225,12 @@ function createApply<TPose>(env: ApplyEnv<TPose>) {
       const id = cid as NodeId;
       if (source.get(id)?.parent !== containerId) continue;
       const before = frame.bounds(world(id), id);
-      write(id, rebaseLocalPose(pa, at.toWorld(pose), containerId, compose, decompose));
-      carry(id, before);
+      const local = rebaseLocalPose(pa, at.toWorld(pose), containerId, compose, decompose);
+      if (local === null) continue;
+      // Measured where it is placed: a derived node reads where its descendants are, and they have yet to follow.
+      const after = frame.bounds(worldAt(id, local), id);
+      write(id, local);
+      carry(id, before, after);
     }
     env.arrangedAt.set(containerId, poseOf(containerId));
   };
