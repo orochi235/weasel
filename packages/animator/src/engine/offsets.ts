@@ -235,10 +235,43 @@ export interface TargetBook {
 
 const committedOf = (s: TargetState): unknown => s.get();
 
-export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBook {
-  /** The targets whose `adjust` holds something. A frame walks these and not every moving target. */
+/** Tracks the targets whose offsets changed since the codec's last reading. */
+function targetAdjustments(owner: Omit<TargetOwner, 'adjusted'>) {
   const adjusted = new Set<TargetState>();
   const token: TargetOwner = { ...owner, adjusted: (s) => { adjusted.add(s); } };
+  const release = (s: TargetState, swept: boolean): void => {
+    if (s.slot?.refs === 0) {
+      s.slot = null;
+      if (swept) clearOffset(s.axes, s.adjust);
+    }
+    for (const b of s.behind) {
+      if (b.slot?.refs !== 0) continue;
+      b.slot = null;
+      b.adjust = null;
+    }
+  };
+  return {
+    token,
+    remove: (s: TargetState) => adjusted.delete(s),
+    settle() {
+      for (const s of adjusted) {
+        if (!s.stale || s.owner !== token) continue;
+        release(s, false);
+        clearOffset(s.axes, s.adjust);
+        for (const b of s.behind) b.adjust = null;
+        s.stale = false;
+      }
+      adjusted.clear();
+    },
+    releaseDeparted() {
+      for (const s of adjusted) release(s, true);
+    },
+  };
+}
+
+export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBook {
+  const adjustments = targetAdjustments(owner);
+  const { token } = adjustments;
   /** The moving targets with a `show`: the ones a frame has to call. */
   const showing = new Set<TargetState>();
   const rested = new Set<TargetState>();
@@ -324,34 +357,15 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
       s.dimmed = false;
       clearOffset(s.axes, s.adjust);
       s.stale = false;
-      adjusted.delete(s);
+      adjustments.remove(s);
       if (s.show && showing.delete(s)) rested.add(s);
     },
     settle() {
-      for (const s of adjusted) {
-        // One that came to rest since is cleared already, and may be another animator's now.
-        if (!s.stale || s.owner !== token) continue;
-        clearOffset(s.axes, s.adjust);
-        for (const b of s.behind) b.adjust = null;
-        s.stale = false;
-      }
-      adjusted.clear();
+      adjustments.settle();
       for (const store of stores.keys()) store.frame();
       for (const t of tables.keys()) t.settle(token);
     },
-    releaseDeparted() {
-      for (const s of adjusted) {
-        if (s.slot?.refs === 0) {
-          s.slot = null;
-          clearOffset(s.axes, s.adjust);
-        }
-        for (const b of s.behind) {
-          if (b.slot?.refs !== 0) continue;
-          b.slot = null;
-          b.adjust = null;
-        }
-      }
-    },
+    releaseDeparted: adjustments.releaseDeparted,
     holding(store, by) {
       const count = (stores.get(store) ?? 0) + by;
       if (count > 0) stores.set(store, count);
