@@ -22,7 +22,7 @@ describe('useEditAnchorsDepSource', () => {
   it('selects marks from document data and drops a mark when undo removes its identity', () => {
     const scene = createScene<{ mark?: string }, 'default', RectPose>({ systemLayers: [{ id: 'default' }] });
     const id = scene.add({ kind: 'mark', layer: 'default', pose: { x: 0, y: 0, width: 10, height: 10 }, data: {} });
-    scene.select([id]);
+    scene.setSelection([id]);
     const selection = viewerSelection(scene);
     let reg!: DepRegistry;
     function Wire() {
