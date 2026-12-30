@@ -11789,6 +11789,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-29 (the ruling's direction): frame debugging sums available worker and page draw calls. The paint time
   measures the page thread, while each worker reports its own CPU time on a separate row. Missing worker timing
   leaves the draw count partial (core.debug D21).
+- 2026-12-30 (scour fix 2541): worker timing contributes only to the page paint that requested that
+  worker frame, while that paint remains the latest. A missing or late answer leaves the paint partial,
+  and a timing answer does not request a repaint (core.debug D38).
 
 ## Affordance gesture restrictions
 

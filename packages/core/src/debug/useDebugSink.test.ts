@@ -6,6 +6,7 @@ import { act, render, renderHook } from '@testing-library/react';
 import type { RenderLayer } from 'core/layers/render';
 import { createDebugSink } from './createDebugSink';
 import { beginDebugFrame, useDebugSink } from './useDebugSink';
+import { storeWorkerTiming, type TimedWorkerRun } from './frameStats';
 import type { DebugFlags } from './types';
 
 const layer = (id: string): RenderLayer<unknown> => ({ id, label: id, draw: () => [] });
@@ -34,6 +35,28 @@ describe('DebugFrame', () => {
     const recorded = sink.snapshot().frame!;
     expect(recorded.drawCalls).toBe(4);
     expect(recorded.layers.map((l) => [l.id, l.drawCalls])).toEqual([['grid', 1], ['chrome', 3]]);
+  });
+
+  it('adds matching worker results only while their paint is the latest', () => {
+    const sink = createDebugSink({ fps: true });
+    const first = beginDebugFrame(sink, true, [], {}, undefined)!;
+    const a: TimedWorkerRun = { worker: 'a' };
+    const b: TimedWorkerRun = { worker: 'b' };
+    const missing: TimedWorkerRun = { worker: 'c' };
+    const workerTiming = { drawCalls: 7, buildMs: 1, dispatchMs: 2 };
+    first.time();
+    first.end([a, b, missing]);
+    expect(sink.snapshot().frame).toMatchObject({ drawCalls: 0, partial: true });
+    storeWorkerTiming(b, workerTiming);
+    storeWorkerTiming(a, workerTiming);
+    expect(sink.snapshot().frame).toMatchObject({ drawCalls: 14, partial: true });
+
+    const next = beginDebugFrame(sink, true, [], {}, undefined)!;
+    next.time();
+    next.end([]);
+    storeWorkerTiming(missing, workerTiming);
+    expect(sink.snapshot().frame).toMatchObject({ drawCalls: 0 });
+    expect(sink.snapshot().frame?.partial).toBeUndefined();
   });
 
   it('records nothing for an untimed paint', () => {

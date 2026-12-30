@@ -113,7 +113,18 @@ export function beginDebugFrame(
       return spans;
     },
     end: (runs) => {
-      if (spans) sink.recordFrame(frameStatsOf(runs, performance.now() - startedAt));
+      if (!spans) return;
+      const paintMs = performance.now() - startedAt;
+      let recorded = frameStatsOf(runs, paintMs);
+      sink.recordFrame(recorded);
+      const update = () => {
+        if (sink.snapshot().frame !== recorded) return;
+        recorded = frameStatsOf(runs, paintMs);
+        sink.recordFrame(recorded);
+      };
+      for (const run of runs) {
+        if ('worker' in run && run.timing === undefined) run.onTiming = update;
+      }
     },
     close: () => { sink.endFrame?.(); },
   };
