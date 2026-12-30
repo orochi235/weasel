@@ -99,6 +99,10 @@ function useEditorLayerGesture(
     ctxFor,
   });
   const { cancel } = gesture;
+  useEffect(() => {
+    const view = plotRef.current?.svg?.ownerDocument.defaultView;
+    return view ? watchMenuKeys(view) : undefined;
+  }, []);
   useLayoutEffect(() => { onLeaveRef.current = cancel; }, [onLeaveRef, cancel]);
   useLayoutEffect(() => { if (held) cancel(); }, [held, presses, cancel]);
   const arrived = useCallback((entry: LayerEntry, prev: unknown) => {
@@ -133,10 +137,6 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
   const { ctxFor: makeCtx, base: renderCtxBase } = usePlotLayerCtx(xRange, yRange, width, height);
   const { register, layers, onLeaveRef } = useLayerRegistry();
   const plotRef = useRef<Plot2DHandle | null>(null);
-  useEffect(() => {
-    const view = plotRef.current?.svg?.ownerDocument.defaultView;
-    return view ? watchMenuKeys(view) : undefined;
-  }, []);
 
   const { track, report, begin, settle, committing, arrived: recordArrival, undo, redo } = useLayerHistory(layers);
 
