@@ -61,6 +61,7 @@ export function createSceneTileSources<TData, TLayer extends string, TPose>(
   toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
   paintOverrides?: () => PaintOverrides | undefined,
 ): SceneTileSources {
+  const made = new Map<string, SceneTileSource>();
   const queues = new Map<string, (Float64Array | 'all')[]>();
   // Layers sharing the last bit take each other's damage.
   const bitOf = createLayerTags(scene.layers);
@@ -74,7 +75,21 @@ export function createSceneTileSources<TData, TLayer extends string, TPose>(
   const crossings = createPlaneCrossings(scene);
   const asked = withAsked(withCrossings(reach.source, crossings));
   const animated = createAnimatedPaintChanges();
-  const tree = createReachTree(asked.source, undefined, (box, id, tags, grow = 1) => {
+  const tree = createReachTree({
+    ...asked.source,
+    changesSince(token) {
+      const changed = asked.source.changesSince(token);
+      if (changed.ids === 'unknown' && queues.size > 0) {
+        const layers = new Set(scene.layers.map((layer) => layer.id));
+        for (const id of queues.keys()) {
+          if (layers.has(id)) continue;
+          queues.delete(id);
+          made.delete(id);
+        }
+      }
+      return changed;
+    },
+  }, undefined, (box, id, tags, grow = 1) => {
     // A box with no id is a copying container's whole reach, which reaches as far as any node it holds. A copy
     // that magnifies what it paints widens a screen-sized stroke by as much.
     if (box !== 'all') reachOfBox.set(box, (id === undefined ? reach.widest() : reach.of(id)) * Math.max(1, grow));
@@ -95,6 +110,7 @@ export function createSceneTileSources<TData, TLayer extends string, TPose>(
         since: () => {
           asked.add(animated(paintOverrides?.()));
           tree.ensure();
+          if (queues.get(layer) !== queue) return 'all';
           const boxes = queue.splice(0);
           return boxes[0] === 'all' ? 'all' : (boxes as Float64Array[]);
         },
@@ -107,7 +123,6 @@ export function createSceneTileSources<TData, TLayer extends string, TPose>(
     };
   };
   // One source per layer: a second queue for it would collect damage beside the first, which nothing drains.
-  const made = new Map<string, SceneTileSource>();
   return Object.assign((layer: string) => made.get(layer) ?? made.set(layer, sourceFor(layer)).get(layer)!, { repaint: asked.add });
 }
 
