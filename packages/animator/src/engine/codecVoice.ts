@@ -81,7 +81,7 @@ export function ownOf(v: Voice, rewound: boolean): Own {
     return { value: rewound ? v.from : v.last ?? v.from, velocity: still ? zeros(v.from.length) : slopeAt(v.path!, u) };
   }
   return (!v.queued && motionOf(v))
-    || { value: v.queued?.atEnd ? v.queued.to : v.from, velocity: zeros(v.from.length) };
+    || { value: !rewound && v.tween?.atEnd ? v.tween.to : v.from, velocity: zeros(v.from.length) };
 }
 
 /** Takes `v` out of blits: its voice, and its share of its subject. */

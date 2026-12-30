@@ -55,3 +55,13 @@ it.each([false, true])('uses target coordinates for quaternion velocity (steered
   expect(target.read()[1]! * 1e5).toBeCloseTo(d, 3);
   expect(target.read()[2]! * 1e5).toBeCloseTo(-d, 3);
 });
+
+it.each([false, true])('composes a tween and spring in start order (spring first: %s)', (springFirst) => {
+  const h = clocked();
+  const target = box(identity, undefined, rotation);
+  const spring = () => h.animator.spring({ target, to: yTurn });
+  const tween = () => h.animator.tween({ target, to: xTurn, ms: 100 });
+  if (springFirst) { spring(); tween(); } else { tween(); spring(); }
+  h.at(0);
+  target.read().forEach((x, i) => expect(x).toBeCloseTo(identity[i]!, 8));
+});
