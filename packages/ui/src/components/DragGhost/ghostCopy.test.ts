@@ -38,3 +38,14 @@ it('preserves a single select with no selected option', () => {
   select.selectedIndex = -1;
   expect(ghostCopy(select).selectedIndex).toBe(-1);
 });
+
+it('copies locally referenced SVG targets with fresh IDs', () => {
+  const live = document.createElement('div');
+  live.innerHTML = '<svg><linearGradient id="ramp"/><rect fill="url(#ramp)"/><use href="#ramp"/></svg>';
+  const copy = ghostCopy(live);
+  const id = copy.querySelector('linearGradient')!.id;
+  expect(id).toBeTruthy();
+  expect(id).not.toBe('ramp');
+  expect(copy.querySelector('rect')).toHaveAttribute('fill', `url(#${id})`);
+  expect(copy.querySelector('use')).toHaveAttribute('href', `#${id}`);
+});
