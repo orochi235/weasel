@@ -4,16 +4,19 @@
  "files": [
   "packages/labkit/src/loupe/Loupe.less",
   "packages/labkit/src/loupe/canvasLens.ts",
+  "packages/labkit/src/loupe/elementMap.ts",
   "packages/labkit/src/loupe/index.ts",
   "packages/labkit/src/loupe/loupe.stories.less",
   "packages/labkit/src/loupe/loupeStories.fixture.tsx",
+  "packages/labkit/src/loupe/placement.ts",
   "packages/labkit/src/loupe/presets.tsx",
   "packages/labkit/src/loupe/regions/LensRegion.stories.tsx",
   "packages/labkit/src/loupe/regions/LensRegion.tsx",
   "packages/labkit/src/loupe/regions/lensRegionContext.ts",
   "packages/labkit/src/loupe/regions/lensRegions.ts",
   "packages/labkit/src/loupe/regions/probeUnderLens.ts",
-  "packages/labkit/src/loupe/regions/routedSource.ts"
+  "packages/labkit/src/loupe/regions/routedSource.ts",
+  "packages/labkit/src/loupe/shadowScrolls.ts"
  ],
  "occasions": [
   {
@@ -80,6 +83,66 @@
    "costUsd": 0.3619373,
    "minutes": 1.5592833333333334,
    "at": "2026-12-23T22:37:07.462Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3733591,
+   "minutes": 4.334333333333333,
+   "at": "2026-12-28T01:07:41.223Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.397057,
+   "minutes": 3.3042666666666665,
+   "at": "2026-12-28T01:13:26.151Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5221988,
+   "minutes": 4.567983333333333,
+   "at": "2026-12-28T01:19:26.426Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4038665,
+   "minutes": 3.1372166666666668,
+   "at": "2026-12-28T01:24:17.706Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4566486,
+   "minutes": 3.145183333333333,
+   "at": "2026-12-28T01:28:11.326Z",
    "matcher": "claude-opus-5-6",
    "findings": 9
   }
@@ -647,6 +710,523 @@
      6
     ]
    }
+  },
+  {
+   "id": "D24",
+   "claim": "Removed shadow roots accumulate scroll listeners and observers",
+   "where": "packages/labkit/src/loupe/lens/shadowScrolls.ts:17 (watchShadowScrolls)",
+   "severity": "medium",
+   "scenario": "With the lab mounted, repeatedly add and remove a trial containing a custom element with an open shadow root. Each addition registers the root, while removal leaves it, its observer and its listener in the map until the whole lab stops watching.",
+   "size": "function",
+   "cause": "added-only shadow root tracking",
+   "confidence": "sure",
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "carried": {
+    "area": "labkit.loupe.lens.api",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D56",
+    "sightings": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "firstOccasion": 7
+  },
+  {
+   "id": "D25",
+   "claim": "Fill-mode placement ignores absolute object-position offsets",
+   "where": "packages/labkit/src/loupe/placement.ts:125 (fittedRect)",
+   "severity": "medium",
+   "scenario": "Pass a canvas styled with the default object-fit and object-position: 10px 0px to a pixel lens. The bitmap starts 10 CSS pixels into its content box and clips at the opposite edge. The lens draws and samples as though the bitmap filled the box from x=0.",
+   "size": "function",
+   "cause": "early return bypasses position and clipping",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Edge-offset object positions select the wrong bitmap patch",
+   "where": "packages/labkit/src/loupe/placement.ts:139 (fittedRect)",
+   "severity": "medium",
+   "scenario": "Use object-fit: none and object-position: right 10px bottom 20px on a canvas whose bitmap is smaller than its CSS box. When the computed style retains the four-token edge-offset form, placement reads right as a centered horizontal offset and 10px as the vertical offset. Both lens drawing and eyedropper sampling use the wrong origin.",
+   "size": "function",
+   "cause": "parser assumes two positional tokens",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A registered delegate's point-specific refusal is swallowed",
+   "where": "packages/labkit/src/loupe/regions/routedSource.ts:44 (chooseAt)",
+   "severity": "medium",
+   "scenario": "Register a LensSource whose status() is true and whose status(at) refuses a particular reticle, as permitted by LensSourceBase. The routed source reports availability and attaches or captures from that delegate at the refused point, even when an enclosing region could answer.",
+   "size": "function",
+   "cause": "route discards the per-lens status argument",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A region inside a same-origin frame is invisible to outer lens routing",
+   "where": "packages/labkit/src/loupe/regions/routedSource.ts:39 (chooseAt)",
+   "severity": "medium",
+   "scenario": "Render a LensRegion into a same-origin iframe via a React portal, so it registers with the outer lab's registry. Park the outer lens over that region. The outer document's hit test ends at the iframe element, and routing walks up from the iframe. It uses the outer fallback instead of the registered source even though the frame pointer tracker can place the reticle there.",
+   "fix": [
+    "packages/labkit/src/loupe/regions/probeUnderLens.ts"
+   ],
+   "size": "function",
+   "cause": "region hit testing never enters frame documents",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Fractional frame layout size is mistaken for a CSS scale",
+   "where": "packages/labkit/src/loupe/elementMap.ts:31 (elementMapOf)",
+   "severity": "low",
+   "scenario": "An untransformed iframe in a responsive split layout has an actual width of 300.4 CSS pixels. Its offsetWidth is 300, so the measured map stretches all inner x coordinates by 300.4/300. A pointer or source near the far edge is shifted by nearly 0.4 CSS pixels, enough to read the adjacent backing pixel at high device density.",
+   "fix": [
+    "packages/labkit/src/loupe/lens/intoFrames.ts",
+    "packages/labkit/src/loupe/placement.ts"
+   ],
+   "size": "function",
+   "cause": "fractional layout is inferred from integer offset metrics",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "LensRegion accepts pixel mode alongside a renderer that ignores it",
+   "where": "packages/labkit/src/loupe/regions/LensRegion.tsx:24 (LensRegionProps)",
+   "severity": "low",
+   "scenario": "Add mode=\"pixel\" to a sceneView region to inspect its rendered pixels. The declaration typechecks, but overStack is false and the Live source still reruns the scene. The prop is documented for the implicit stack source, so renderer and explicit source variants should reject it.",
+   "size": "design",
+   "cause": "stack-only mode is shared by the other prop variants",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A throwing delegate detach leaves registry and status watches installed",
+   "where": "packages/labkit/src/loupe/regions/routedSource.ts:250 (createRoutedSource)",
+   "severity": "low",
+   "scenario": "Attach the only lens cell to a custom source whose detach throws during renderer cleanup. The cell is removed from the set before cleanup, but the routed source never calls watch() to release its subscriptions. Retrying detach returns early, so the registry and offered sources keep the callbacks until another operation happens to reconcile them.",
+   "size": "line",
+   "cause": "watch cleanup depends on delegate success",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Removing a newer declaration leaves a still-mounted earlier declaration missing from the registry",
+   "where": "packages/labkit/src/loupe/regions/lensRegions.ts:34 (createLensRegions)",
+   "severity": "low",
+   "scenario": "Two mounted hooks declare sources for the same element, such as a base declaration and a conditional override using the same ref → when the override unmounts, the element has no declaration and routes to an ancestor or fallback. The earlier mounted declaration should resume answering, or duplicate registrations should be rejected by the registry.",
+   "size": "function",
+   "cause": "Each element stores only its most recent registration",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A probe started inside a shadow root cannot find its enclosing lens layer",
+   "where": "packages/labkit/src/loupe/regions/probeUnderLens.ts:14 (layerOf)",
+   "severity": "medium",
+   "scenario": "A host calls the exported probe with an element inside a web component rendered by a lens source and asks for an interior hit → closest stops at the shadow root and the probe runs with normal pointer rules, hitting the page or lens chrome instead of the source content. The layer containing the component should be marked for the probe.",
+   "size": "function",
+   "cause": "DOM ancestor lookup stops at a shadow boundary",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A rotated canvas with its whole bitmap clipped can still claim to show pixels",
+   "where": "packages/labkit/src/loupe/placement.ts:282 (placementOf)",
+   "severity": "medium",
+   "scenario": "A 100×100 bitmap in a 100×100 canvas uses `object-fit: none; object-position: 120px 0px; transform: rotate(45deg)` → the visible bitmap intersection is 0×100, but its rotated bounds have positive width and height. The pixel source reports itself available and can take the route from an ancestor even though it has no visible pixels.",
+   "size": "line",
+   "cause": "Axis-aligned bounds are taken before checking whether the clipped area is empty",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A canvas in a sibling iframe is placed in the wrong viewport",
+   "where": "packages/labkit/src/loupe/placement.ts:199 (outOfFrames)",
+   "severity": "low",
+   "scenario": "A loupe host in one same-origin iframe reads a canvas in another using the canvas source prop → the canvas maps up to the shared parent, then the host's iframe-local origin is subtracted as though it were in that parent. The same canvas pixel should be addressed whether the host is in the parent or in the sibling frame.",
+   "size": "design",
+   "cause": "Frame mapping only walks up from the source document",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Closing a lens during a source change can leave the replacement source attached",
+   "where": "packages/labkit/src/loupe/regions/routedSource.ts:106 (place)",
+   "severity": "medium",
+   "scenario": "A host subscribes to the routed source and closes its cell when the previous delegate emits during detach, as a render source does synchronously. Moving the reticle into a different region → the close removes the routed cell while its handle is null; the interrupted placement then attaches the replacement to the closed slot and retains that attachment without a live routed handle to clean it up.",
+   "size": "function",
+   "cause": "Placement assumes the cell stays attached across synchronous delegate notifications",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A shadow root attached to an existing host is never discovered from its later mutations",
+   "where": "packages/labkit/src/loupe/shadowScrolls.ts:18 (watchShadowScrolls)",
+   "severity": "medium",
+   "scenario": "The loupe starts watching a story containing an unupgraded custom element. Its lazy module later upgrades it, attaches an open shadow root and inserts a scrollable panel. Scrolling that panel → no listener hears the non-composed scroll, leaving a parked lens stale. The document observer sees neither attachShadow nor mutations inside the new root.",
+   "size": "design",
+   "cause": "Root discovery relies on observing insertion of a host that already has its root",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The LensRegion stories describe the F2 shortcut as a hover toggle",
+   "where": "packages/labkit/src/loupe/regions/LensRegion.stories.tsx:25 (story instructions)",
+   "severity": "low",
+   "scenario": "A reader presses and releases F2 before hovering the region, as the story comment suggests → F2 parks the lens at the release point, so hovering the region afterward does not aim it there. The keyboard instructions should say to hold F2 while moving over the region.",
+   "size": "line",
+   "cause": "Shortcut instructions conflate a held key with the toolbar toggle",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "One failed region attachment interrupts rerouting for every later lens",
+   "where": "packages/labkit/src/loupe/regions/routedSource.ts:162 (createRoutedSource)",
+   "severity": "medium",
+   "scenario": "Park two lenses and mount a region under the first whose custom source refuses its first attachment by throwing, as the routed source's existing retry test models. The registry callback starts with placeAll(), so the second lens is never placed and the subscriber refresh is skipped. The registry emitter catches the exception outside the entire callback, so the new source can remain unwatched and the second lens can stay stale until another routing event.",
+   "size": "function",
+   "cause": "batch routing lets one delegate exception abort the notification",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Updating a region's sources briefly unregisters the region and switches attached lenses away",
+   "where": "packages/labkit/src/loupe/regions/lensRegionContext.ts:30 (useLensRegion)",
+   "severity": "medium",
+   "scenario": "A trial passes a fresh { live: source } object on each render while keeping the same ref and source. The hook undeclares the old entry first. Registry notifications are synchronous, so a parked lens detaches its source, attaches the fallback, then detaches the fallback and starts the original source again. Ordinary trial updates can reset a stateful portal or churn its canvas even though the delegate never changed.",
+   "size": "function",
+   "cause": "replacing a declaration publishes an intermediate missing entry",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Mirrored and rotated canvases lose fractional content geometry",
+   "where": "packages/labkit/src/loupe/elementMap.ts:65 (contentOf)",
+   "severity": "low",
+   "scenario": "A canvas has a 0.5 px border and a fractional content width from a percentage layout, then receives scaleX(-1). The transformed placement uses integer clientLeft/clientWidth and an integer offsetWidth to infer the origin and scale, so its bitmap edge and pixel boundaries no longer coincide with the browser's. The upright same-document path uses the computed border widths and can give different results for the same box.",
+   "fix": [
+    "packages/labkit/src/loupe/placement.ts"
+   ],
+   "size": "function",
+   "cause": "integer CSSOM box dimensions used as exact transformed geometry",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A canvas clipped to a zero-width content box can still appear in the lens",
+   "where": "packages/labkit/src/loupe/placement.ts:261 (placementOf)",
+   "severity": "low",
+   "scenario": "A responsive canvas collapses to zero content width inside a narrow pane but keeps padding and a border, with scaleX(-1) and object-fit: none. The border-box map is still invertible. The fitted image keeps its natural width and the centered intersection can have zero width but nonzero height. With a rotated version of the same canvas, boundsThrough turns that zero-width line into a box with positive width and height, so source availability reports a visible canvas even though no bitmap area survives.",
+   "size": "function",
+   "cause": "area checked after taking the bounds of a degenerate rotated rectangle",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A nested routed fallback can check the reticle against the opener window instead of the popout",
+   "where": "packages/labkit/src/loupe/regions/routedSource.ts:193 (status)",
+   "severity": "medium",
+   "scenario": "A pixels-first routed lens in a popout currently has a pixels cell. Ask for status at a new point in the same popout with only a Live region, using lensId and reticle as allowed by the request contract. The outer route knows the document from its cell's slot, but calls its now-needed routed Live fallback with the original document-less sampler. The fallback has no cell yet and checks the opener, so status can say unavailable even though updating the cell would attach the Live region in the popout.",
+   "size": "function",
+   "cause": "resolved slot document is dropped when forwarding a request to a fallback",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Quarter-turn mapping applies the measured scale on the wrong axes",
+   "where": "packages/labkit/src/loupe/elementMap.ts:50 (elementMapOf)",
+   "severity": "low",
+   "scenario": "Rotate a canvas or iframe with a fractional layout width and an integral height by 90 degrees. Its client height retains the fractional width while offsetWidth rounds it. The correction inferred from the client height is then applied to the local height, which maps to client width. The mapped corners no longer match the visible rectangle, shifting the bitmap under the lens and eyedropper.",
+   "size": "function",
+   "cause": "output-axis scale applied as input-axis scale",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "The lens shows canvas pixels that are clipped by an iframe viewport",
+   "where": "packages/labkit/src/loupe/placement.ts:227 (placementOf)",
+   "severity": "medium",
+   "scenario": "Point a pixel lens near the right edge of a same-origin iframe containing a canvas wider than the iframe. The magnified patch includes canvas pixels past the iframe viewport, where the parent page actually shows the border or surrounding content. The frame chain maps coordinates but only the canvas's own content box clips the bitmap.",
+   "size": "design",
+   "cause": "frame viewport clips discarded during placement",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Removing a live region can attach its fallback twice and leak a routed cell",
+   "where": "packages/labkit/src/loupe/regions/routedSource.ts:164 (watch)",
+   "severity": "medium",
+   "scenario": "Park a default Lab lens over a conditional LensRegion with render, then unmount that region while the trial remains. The registry callback calls placeAll while the old render source's status listener is still subscribed. Detaching the render source emits synchronously, and the listener detects that the offered list changed and enters placeAll again while the outer placement has cleared cell.chosen. Both placements attach the routed Pixels fallback with the same slot. The outer placement overwrites the first handle, leaving a fallback cell and its subscriptions behind even after closing the lens.",
+   "size": "function",
+   "cause": "placement reenters through stale status subscriptions",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -669,7 +1249,7 @@
   "lines": 1958
  },
  "firstArea": "labkit.loupe_1",
- "reviewAt": "041f031c4c2418ffc4a976c5ad743c67f730fdec",
+ "reviewAt": "5cdac56837b471096add1589b893f356b2ea16a7",
  "fixMoves": [
   {
    "run": 697,
@@ -685,7 +1265,61 @@
    "from": "59910359be7938094ec62efdda4e223ab21bd5b4",
    "to": "041f031c4c2418ffc4a976c5ad743c67f730fdec",
    "kept": 0.901
+  },
+  {
+   "after": 6,
+   "from": "a21beab4ed6a7e2cb58d8fa650d11a7b7358dc32",
+   "to": "5cdac56837b471096add1589b893f356b2ea16a7",
+   "kept": 0.969,
+   "gained": 3
   }
  ],
- "lines": 1058
+ "lines": 1058,
+ "spotFixes": [
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "041f031c4c2418ffc4a976c5ad743c67f730fdec",
+   "to": "a21beab4ed6a7e2cb58d8fa650d11a7b7358dc32",
+   "changed": true
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "a21beab4ed6a7e2cb58d8fa650d11a7b7358dc32",
+   "to": "a21beab4ed6a7e2cb58d8fa650d11a7b7358dc32",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "a21beab4ed6a7e2cb58d8fa650d11a7b7358dc32",
+   "to": "a21beab4ed6a7e2cb58d8fa650d11a7b7358dc32",
+   "changed": false
+  },
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "a21beab4ed6a7e2cb58d8fa650d11a7b7358dc32",
+   "to": "a21beab4ed6a7e2cb58d8fa650d11a7b7358dc32",
+   "changed": false
+  },
+  {
+   "id": "D24",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 11,
+   "from": "5cdac56837b471096add1589b893f356b2ea16a7",
+   "to": "5cdac56837b471096add1589b893f356b2ea16a7",
+   "changed": false
+  }
+ ]
 }
