@@ -46,10 +46,13 @@ export function keepKey(key: RetainedKey): RetainedKey {
   };
 }
 
-/** `uniforms` with each array copied, as the matrices are, since `sameUniform` compares arrays by value. */
+/** Capture the uniform values used for the draw. */
 function keepUniforms(uniforms: Record<string, ShaderUniform>): Record<string, ShaderUniform> {
   const out: Record<string, ShaderUniform> = {};
-  for (const [k, u] of Object.entries(uniforms)) setOwn(out, k, typeof u === 'number' || 'id' in u ? u : u.slice());
+  for (const [k, u] of Object.entries(uniforms)) {
+    const value = typeof u === 'number' ? u : 'id' in u ? { id: u.id } : u.slice();
+    setOwn(out, k, value);
+  }
   return out;
 }
 
