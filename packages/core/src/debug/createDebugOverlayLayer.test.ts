@@ -129,10 +129,10 @@ describe('createDebugOverlayLayer', () => {
     });
   });
 
-  it('fits measured panel text across canvas sizes, flags, and layer IDs', () => {
+  it('fits measured panel text across canvas sizes, flags, and layer IDs', async () => {
     const release = holdDebugFont();
     try {
-      fc.assert(fc.property(
+      await fc.assert(fc.property(
         fc.integer({ min: 36, max: 550 }), fc.integer({ min: 36, max: 400 }),
         fc.boolean(), fc.boolean(), fc.boolean(), fc.integer({ min: 1, max: 18 }),
         (width, height, fps, layers, viewport, count) => {
