@@ -223,7 +223,10 @@ export function sceneReachSource(
       const kind = rungs === null ? writeBounds(boundsAt(undefined), poseFrameOf(drawn), out, at)
         : overRungs(rungs, poseFrameOf(drawn), out, at, boundsAt);
       // Bounds that read where the view is are unbounded here; the exact per-frame cull, handed the real view, judges them.
-      if (originRead) return BOX_ALL;
+      if (originRead) {
+        probes.delete(view);
+        return BOX_ALL;
+      }
       return kind === BOX_SOME && node.consumesChildren !== true ? withStandIns(ownCopiesOf(node as CopyBearing<unknown>, drawn), out, at) : kind;
     },
     tagsOf: (id) => {

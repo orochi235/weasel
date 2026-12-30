@@ -209,13 +209,22 @@ describe('render visibility: a pruned walk paints what the full walk paints', ()
     const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'a' }, { id: 'b' }] });
     for (let i = 0; i < 600; i++) scene.add({ kind: 'mark', layer: 'a', pose: { x: 5000 + i * 10, y: 5000, width: 5, height: 5 }, data: { shape: 'rect' } });
     const deco = scene.add({ kind: 'mark', layer: 'a', pose: { x: 0, y: 0, width: 5, height: 5 }, data: { shape: 'rect' } });
-    // A decoration kept 10 units in from the view's corner, wherever the view is.
-    const bounds = ((node: { id: string }, pose: never, view: { x: number; y: number }) =>
-      node.id === deco ? { x: view.x + 10, y: view.y + 10, width: 5, height: 5 } : defaultPaintBounds(node as never, pose, view as never)) as unknown as typeof defaultPaintBounds;
+    const second = scene.add({ kind: 'mark', layer: 'a', pose: { x: 0, y: 0, width: 5, height: 5 }, data: { shape: 'rect' } });
+    const anchors = new WeakMap<object, { x: number; y: number; width: number; height: number }>();
+    const bounds: typeof defaultPaintBounds = (node, pose, view, ctx) => {
+      if (node.id !== deco && node.id !== second) return defaultPaintBounds(node, pose, view, ctx);
+      let anchor = anchors.get(view);
+      if (anchor === undefined) {
+        anchor = { x: view.x + 10, y: view.y + 10, width: 5, height: 5 };
+        anchors.set(view, anchor);
+      }
+      return anchor;
+    };
     const cull = sceneSubtreeCull(scene, bounds, { x: 0, y: 0, width: 400, height: 300 })!;
     const viewAt = (x: number) => () => ({ x, y: x, scale: { x: 1, y: 1 } });
     expect(cull(viewAt(0), new Set(['a']))(null, scene.roots)).toContain(deco);
     expect(cull(viewAt(1000), new Set(['a']))(null, scene.roots)).toContain(deco);
+    expect(cull(viewAt(1000), new Set(['a']))(null, scene.roots)).toContain(second);
     // Bounds that read only the scale stay prunable: the far marks are not asked for at the origin.
     expect(cull(viewAt(0), new Set(['a']))(null, scene.roots).length).toBeLessThan(10);
   });
