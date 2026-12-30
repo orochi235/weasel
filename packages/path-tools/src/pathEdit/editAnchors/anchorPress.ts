@@ -2,7 +2,7 @@
  * What a press on an anchor or control handle grabbed, and what it did to the
  * anchor selection before the drag moved anything.
  */
-import type { AnchorScratch, EditAnchorsDep } from '@weasel-js/core';
+import type { PathEditScratch, EditAnchorsDep } from '@weasel-js/core';
 import { samePolygon, type PolygonPath } from '@weasel-js/geom';
 
 /** Which of an anchor's three grabbable points a press took. */
@@ -84,7 +84,7 @@ export function putBackSelection(dep: EditAnchorsDep, part: AnchorPart, held: He
  */
 export function pressStillHolds(payload: unknown, editingId: string, path: PolygonPath): boolean {
   if (!payload || typeof payload !== 'object' || !('targetId' in payload)) return true;
-  const press = payload as Partial<AnchorScratch>;
+  const press = payload as Partial<PathEditScratch>;
   if (press.targetId !== editingId) return false;
   return !press.pressedPath || samePolygon(press.pressedPath, path);
 }

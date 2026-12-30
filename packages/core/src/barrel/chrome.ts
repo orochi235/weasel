@@ -69,6 +69,7 @@ export {
   type RegionShape,
   type AffordanceRegionHit,
   type AnchorScratch,
+  type PathEditScratch,
   type AnchorState,
   type AnchorStateBase,
   type CommonAffordanceScratch,
