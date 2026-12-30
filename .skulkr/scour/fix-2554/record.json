@@ -1,0 +1,316 @@
+{
+ "run": 2554,
+ "areas": [
+  {
+   "area": "diagram.offPage",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c0d80d0e282bab5fa85dbc51e7890ae47b713208",
+     "defects": [
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/offPage/install.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/offPage/install.ts",
+        "packages/diagram/src/offPage/reconcile.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/offPage/reconcile.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/offPage/reconcile.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/dataPages.ts",
+        "packages/diagram/src/offPage/install.ts",
+        "packages/diagram/src/offPage/tag.ts",
+        "packages/diagram/src/fromData.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/offPage/tag.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/overlays.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/overlays.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/overlays.tsx"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/marks.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/clusterBox.ts",
+        "packages/diagram/src/marks.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/ports.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/layoutFrame.ts",
+        "packages/diagram/src/ports.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/mirrorSelection.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/moveLabelAction.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/offPage/follow.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Unlocking a connector’s parent leaves it unsplit (scour) — fixed `e98ef6e5f0`",
+       "sha": "50a08d4b01"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Unlocking a leftover tag leaves it in the scene (scour) — fixed `e98ef6e5f0`",
+       "sha": "50a08d4b01"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Tags stay visible when a locked connector’s ancestor is hidden (scour) — fixed `ebd640f535`",
+       "sha": "0cbc8f40c8"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Clearing a tag’s dependency leaves an orphan (scour) — fixed `02e80d21f8`",
+       "sha": "289199923c"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Renaming a page loses the tag’s text measurer (scour) — fixed `2c7b46f919`",
+       "sha": "65d19e863e"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] A retained tag moves when its connector rejoins (scour) — fixed `e2e0cc9926`",
+       "sha": "0efa0ab64e"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Edge overlays use preview paths in the wrong frame (scour) — fixed `5be0e567f2`",
+       "sha": "15030fa2d6"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Edge overlays ignore route rotation (scour) — fixed `5be0e567f2`",
+       "sha": "15030fa2d6"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Overlay placement misses padding and border changes (scour) — fixed `d086ffbe47`",
+       "sha": "72961c9506"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Hidden nodes leave their text marks visible (scour) — fixed `8d66b319d8`",
+       "sha": "b830f63c8d"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Text marks lose their attachment when a node turns (scour) — fixed `8d66b319d8`",
+       "sha": "b830f63c8d"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Distance overrides better port alignment (scour) — fixed `931ccb76fa`",
+       "sha": "5803b5ccdb"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Ports ignore affine transforms (scour) — fixed `d9507bf404`",
+       "sha": "2c3e19360a"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Controlled selection is lost when targets arrive later (scour) — fixed `eebf2a5f94`",
+       "sha": "05dcd72f6b"
+      },
+      {
+       "id": "D33",
+       "verdict": "not a defect",
+       "line": "[D33] Retargeting a label during a drag commits against the former edge (scour) — not a defect (no longer applies). `labelPlaceOf` already rejects changed dependencies, and the retargeting, clearing, and multiple-dependency reproductions passed on the frozen tree.",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Following a tag fits the destination’s old page (scour) — fixed `1561e0ac06`",
+       "sha": "76429fbd81"
+      }
+     ],
+     "commits": 14,
+     "branch": "scour2554-diagram.offPage-b1",
+     "verify": {
+      "ok": true,
+      "files": 45,
+      "testFiles": {
+       "failed": 0,
+       "passed": 483,
+       "total": 483
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.2088556000000001,
+     "minutes": 10.897066666666667
+    },
+    {
+     "n": 2,
+     "on": "0fb8efac69c8b9a898dedf4192f9f39048362f5c",
+     "defects": [
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/pageGraphs.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/portLabels.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/portLayer.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Cross-page cluster connectors in page layout (scour) | fixed `210c225c78`",
+       "sha": "6481f85470"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Diagonal wires cross port labels (scour) | fixed `41a1081b41`",
+       "sha": "d80775c1c5"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Consumed children still offer ports (scour) | fixed `39ddee5118`",
+       "sha": "c0e5275592"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour2554-diagram.offPage-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 45,
+      "testFiles": {
+       "failed": 0,
+       "passed": 483,
+       "total": 483
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 2.9168329,
+     "minutes": 5.928166666666667
+    }
+   ]
+  }
+ ],
+ "commit": "c0d80d0e282bab5fa85dbc51e7890ae47b713208",
+ "on": "main",
+ "started": "2026-12-30T09:34:41.674Z"
+}

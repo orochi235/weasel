@@ -9,6 +9,7 @@
   "packages/diagram/src/offPage/follow.ts",
   "packages/diagram/src/offPage/install.ts",
   "packages/diagram/src/offPage/pagedFixture.ts",
+  "packages/diagram/src/offPage/reconcile.ts",
   "packages/diagram/src/offPage/split.ts",
   "packages/diagram/src/offPage/tag.ts",
   "packages/diagram/src/offPage/trait.ts",
@@ -16,13 +17,16 @@
   "packages/diagram/src/onOutline.ts",
   "packages/diagram/src/outline.ts",
   "packages/diagram/src/overlays.tsx",
+  "packages/diagram/src/pageGraphs.ts",
   "packages/diagram/src/passOrder.ts",
   "packages/diagram/src/payload.ts",
   "packages/diagram/src/pbt.fixture.ts",
+  "packages/diagram/src/placedChildren.fixture.ts",
   "packages/diagram/src/polyline.ts",
   "packages/diagram/src/portAffordance.ts",
   "packages/diagram/src/portLabels.ts",
-  "packages/diagram/src/portLayer.ts"
+  "packages/diagram/src/portLayer.ts",
+  "packages/diagram/src/ports.ts"
  ],
  "occasions": [
   {
@@ -91,6 +95,66 @@
    "at": "2026-12-22T23:45:19.761Z",
    "matcher": "claude-opus-5-6",
    "findings": 11
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.536444,
+   "minutes": 3.8470500000000003,
+   "at": "2026-12-28T01:25:34.294Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.6350572,
+   "minutes": 4.324066666666667,
+   "at": "2026-12-28T01:30:44.673Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.7315206000000001,
+   "minutes": 4.745416666666667,
+   "at": "2026-12-28T01:36:53.269Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.6325468,
+   "minutes": 3.5515166666666667,
+   "at": "2026-12-28T01:41:14.817Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.49438760000000004,
+   "minutes": 3.8899833333333333,
+   "at": "2026-12-28T01:46:40.137Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -410,6 +474,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "diagram.routing",
+    "id": "D21"
    }
   },
   {
@@ -433,6 +501,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "diagram.routing",
+    "id": "D22"
    }
   },
   {
@@ -618,6 +690,748 @@
      6
     ]
    }
+  },
+  {
+   "id": "D24",
+   "claim": "Ports stay at their old screen positions when a container scrolls",
+   "where": "packages/diagram/src/portLayer.ts:80 (sceneParticipants)",
+   "severity": "medium",
+   "scenario": "Paint a child node's ports, then scroll its container without changing the document or an override. The child moves but both the painted ports and hit index reuse positions from before the scroll. The source reads scrolled world poses and must invalidate on the scroll generation.",
+   "size": "function",
+   "cause": "scroll generation missing from participant key",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.routing",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "diagram.offPage",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D13",
+     "sightings": [
+      3,
+      5,
+      6
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "diagram.routing",
+    "id": "D23"
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The documented minimal participant scene throws when iterated",
+   "where": "packages/diagram/src/portLayer.ts:69 (sceneParticipants)",
+   "severity": "medium",
+   "scenario": "Supply a stand-in implementing ParticipantScene with one root node, an overrides reader, get and childrenOf. Iterating the source calls scenePoseFrame's world method, which dereferences scene.composition.compose even though the stand-in interface does not require composition. The adapter should support the declared stand-in or require the missing input.",
+   "size": "design",
+   "cause": "cast assumes an undeclared composition strategy",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.routing",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "diagram.offPage",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D14",
+     "sightings": [
+      3,
+      5,
+      6
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "diagram.routing",
+    "id": "D24"
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Ports stay at their old screen positions when a container scrolls",
+   "where": "packages/diagram/src/portLayer.ts:80 (sceneParticipants)",
+   "severity": "medium",
+   "scenario": "Paint a child node's ports, then scroll its container without changing the document or an override. The child moves but both the painted ports and hit index reuse positions from before the scroll. The source reads scrolled world poses and must invalidate on the scroll generation.",
+   "size": "function",
+   "cause": "scroll generation missing from participant key",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.routing",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "diagram.offPage",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D24",
+     "sightings": [],
+     "from": {
+      "area": "diagram.routing",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D21",
+      "sightings": [],
+      "from": {
+       "area": "diagram.offPage",
+       "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+       "id": "D13",
+       "sightings": [
+        3,
+        5,
+        6
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "diagram.routing",
+    "id": "D25"
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The documented minimal participant scene throws when iterated",
+   "where": "packages/diagram/src/portLayer.ts:69 (sceneParticipants)",
+   "severity": "medium",
+   "scenario": "Supply a stand-in implementing ParticipantScene with one root node, an overrides reader, get and childrenOf. Iterating the source calls scenePoseFrame's world method, which dereferences scene.composition.compose even though the stand-in interface does not require composition. The adapter should support the declared stand-in or require the missing input.",
+   "size": "design",
+   "cause": "cast assumes an undeclared composition strategy",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.routing",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "diagram.offPage",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D25",
+     "sightings": [],
+     "from": {
+      "area": "diagram.routing",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D22",
+      "sightings": [],
+      "from": {
+       "area": "diagram.offPage",
+       "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+       "id": "D14",
+       "sightings": [
+        3,
+        5,
+        6
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "diagram.routing",
+    "id": "D26"
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Ports stay at their old screen positions when a container scrolls",
+   "where": "packages/diagram/src/portLayer.ts:80 (sceneParticipants)",
+   "severity": "medium",
+   "scenario": "Paint a child node's ports, then scroll its container without changing the document or an override. The child moves but both the painted ports and hit index reuse positions from before the scroll. The source reads scrolled world poses and must invalidate on the scroll generation.",
+   "size": "function",
+   "cause": "scroll generation missing from participant key",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.routing",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "diagram.offPage",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D26",
+     "sightings": [],
+     "from": {
+      "area": "diagram.routing",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D23",
+      "sightings": [],
+      "from": {
+       "area": "diagram.offPage",
+       "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+       "id": "D24",
+       "sightings": [],
+       "from": {
+        "area": "diagram.routing",
+        "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+        "id": "D21",
+        "sightings": [],
+        "from": {
+         "area": "diagram.offPage",
+         "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+         "id": "D13",
+         "sightings": [
+          3,
+          5,
+          6
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The documented minimal participant scene throws when iterated",
+   "where": "packages/diagram/src/portLayer.ts:69 (sceneParticipants)",
+   "severity": "medium",
+   "scenario": "Supply a stand-in implementing ParticipantScene with one root node, an overrides reader, get and childrenOf. Iterating the source calls scenePoseFrame's world method, which dereferences scene.composition.compose even though the stand-in interface does not require composition. The adapter should support the declared stand-in or require the missing input.",
+   "size": "design",
+   "cause": "cast assumes an undeclared composition strategy",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "diagram.routing",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "diagram.offPage",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D27",
+     "sightings": [],
+     "from": {
+      "area": "diagram.routing",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D24",
+      "sightings": [],
+      "from": {
+       "area": "diagram.offPage",
+       "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+       "id": "D25",
+       "sightings": [],
+       "from": {
+        "area": "diagram.routing",
+        "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+        "id": "D22",
+        "sightings": [],
+        "from": {
+         "area": "diagram.offPage",
+         "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+         "id": "D14",
+         "sightings": [
+          3,
+          5,
+          6
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Unlocking a connector's parent can leave a cross-page connector unsplit",
+   "where": "packages/diagram/src/offPage/install.ts:59 (reached)",
+   "severity": "medium",
+   "scenario": "Put a connector under a locked group separate from its endpoint shapes. Reparent one endpoint to another page while the group remains locked. The pass skips the locked connector. Unlock the group. The summary names the group, but the unsplit connector is only matched by its own id or its endpoints' ancestry, so unlocking never produces its two tags.",
+   "size": "function",
+   "cause": "eligibility ignores connector ancestors",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/offPage/install.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "Unlocking a leftover tag does not remove it after its connector rejoins",
+   "where": "packages/diagram/src/offPage/install.ts:59 (reached)",
+   "severity": "medium",
+   "scenario": "In the split fixture from reconcile.scene.test.ts, lock just the from tag and move the far endpoint back onto the near page. The edge rejoins and the locked tag is preserved. Now unlock that tag. Its id is in the edit summary, but the whole edge is skipped and the tag still has a valid owner, so neither reconciliation nor stray cleanup deletes it.",
+   "size": "function",
+   "cause": "tag edits do not reach their owning connector",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     11
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/offPage/install.ts",
+    "packages/diagram/src/offPage/reconcile.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "Following a tag can fit the old page after the far shape moves",
+   "where": "packages/diagram/src/offPage/follow.ts:43 (offPageTargetOf)",
+   "severity": "medium",
+   "scenario": "Split a connector from page 1 to page 2, lock the connector, and move its far shape to page 3. OffPageOps preserves the locked connector's split record. Following the near tag selects the shape now on page 3 but fits page 2, so the selected shape is outside the requested destination. Resolve navigation against the far shape's current page ancestry.",
+   "size": "function",
+   "cause": "navigation uses stored page instead of live page membership",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/offPage/follow.ts"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "Retargeting a label during its drag commits placement relative to its former edge",
+   "where": "packages/diagram/src/moveLabelAction.ts:93 (labelNow)",
+   "severity": "medium",
+   "scenario": "Start dragging a label on edge A, then change its scene dependency to a separate edge B while keeping A in the scene. The action keeps proposing a station from A and commits it to the label. Its derivation then applies that station to B, so the result jumps away from the preview. The drag should stop when the captured edge is no longer the label's dependency.",
+   "size": "function",
+   "cause": "current label validation omits its dependency",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/moveLabelAction.ts"
+   ]
+  },
+  {
+   "id": "D34",
+   "claim": "Overlays miss padding-only and border-only size changes",
+   "where": "packages/diagram/src/overlays.tsx:104 (useOverlayPlacement)",
+   "severity": "low",
+   "scenario": "After a centered overlay is placed, a CSS state change increases its padding while its content box stays the same and the canvas stays idle. Placement uses offsetWidth and offsetHeight, but watchResize observes the content box by default. The overlay stays off-center until another canvas frame.",
+   "size": "line",
+   "cause": "observed box differs from measured box",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A controlled selection is lost when its target arrives in a later render",
+   "where": "packages/diagram/src/mirrorSelection.ts:38 (useMirroredSelection)",
+   "severity": "medium",
+   "scenario": "Render DiagramView with selection set to a node id while its specs are loading. The scene rejects that id while it is missing. When the specs arrive with the node and the same selection prop, the hook has already recorded the prop as pushed and does not retry. The canvas remains deselected while the host is still requesting the node.",
+   "size": "function",
+   "cause": "unsuccessful selection is recorded as applied",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/mirrorSelection.ts"
+   ]
+  },
+  {
+   "id": "D36",
+   "claim": "Ports ignore a composed pose's affine transform",
+   "where": "packages/diagram/src/ports.ts:179 (placerOf)",
+   "severity": "medium",
+   "scenario": "Place a 100-wide participant in a frame that mirrors it horizontally using transform [-1, 0, 0, 1]. Its east port should follow the painted east anchor to the left edge and point left. Rigid composition carries the mirror in the world pose's transform. The port placement reads only rotation and returns an east-facing port on the right, which feeds the port chrome and connector routing.",
+   "fix": [
+    "packages/diagram/src/layoutFrame.ts",
+    "packages/diagram/src/ports.ts"
+   ],
+   "size": "design",
+   "cause": "port projection only handles rotation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Distance can override a strictly better port facing",
+   "where": "packages/diagram/src/ports.ts:130 (facing)",
+   "severity": "low",
+   "scenario": "Choose between two ports facing toward a destination on a large diagram. One is exactly aligned and 1,000 units away. The other is 100 units away with alignment 0.9995. The respective scores are 0.999 and 0.9994, so the less aligned port wins although the documented rule only uses distance to break a tie.",
+   "size": "function",
+   "cause": "weighted distance substitutes for tie-break",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/ports.ts"
+   ]
+  },
+  {
+   "id": "D38",
+   "claim": "Renaming a page can discard the measurement used to size its existing tag",
+   "where": "packages/diagram/src/offPage/reconcile.ts:80 (keptTagOps)",
+   "severity": "medium",
+   "scenario": "Build a paged diagram using diagramScene with a renderer-backed measure callback, then install the marker pass with default options. The initial tag is sized with the diagram's callback. Rename the far page. Reconciliation keeps the font and padding but sizes the new text using the default estimate, so a rename can leave the box too narrow for its text even with the same face.",
+   "fix": [
+    "packages/diagram/src/dataPages.ts",
+    "packages/diagram/src/offPage/install.ts",
+    "packages/diagram/src/offPage/tag.ts",
+    "packages/diagram/src/fromData.ts"
+   ],
+   "size": "design",
+   "cause": "initial and live tag measurement have separate sources",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "An overlay on a rotated edge uses the unturned route midpoint",
+   "where": "packages/diagram/src/overlays.tsx:50 (worldRectOf)",
+   "severity": "medium",
+   "scenario": "Give an edge mark its own rotation through the scene pose and pin an overlay to it. The drawn-bounds reader exposes the derived path and its paint frame separately. The overlay takes the midpoint directly from the path and returns before applying that frame. With a routed edge whose midpoint is away from the rotation pivot, the overlay appears away from the painted line.",
+   "size": "function",
+   "cause": "midpoint calculation skips the derived path's paint frame",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A tag survives when its dependency is cleared",
+   "where": "packages/diagram/src/offPage/reconcile.ts:30 (indexOffPageTags)",
+   "severity": "medium",
+   "scenario": "Call scene.setDependsOn(tagId, undefined) on the from tag of a cross-page connector. The pass skips the disconnected tag and inserts a replacement, leaving the old tag in the scene at its authored pose. The disconnected tag should be removed as a stray.",
+   "fix": [
+    "packages/diagram/src/offPage/reconcile.ts"
+   ],
+   "size": "function",
+   "cause": "missing dependency treated as absence of tag",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A diagonal port's wire runs through its label",
+   "where": "packages/diagram/src/portLabels.ts:43 (portLabelBox)",
+   "severity": "medium",
+   "scenario": "Give a southeast corner port a 20-by-10 label. Its inferred normal points diagonally down and right. The label starts four units down and right, so the wire enters at the near corner and crosses the label interior. The label should clear the wire as it does for a side port.",
+   "fix": [
+    "packages/diagram/src/portLabels.ts"
+   ],
+   "size": "function",
+   "cause": "diagonal placement offsets both axes along the wire",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "An edge overlay reads a preview path in its parent's coordinates",
+   "where": "packages/diagram/src/overlays.tsx:49 (worldRectOf)",
+   "severity": "medium",
+   "scenario": "Preview an edge's route under a translated container in a scene that composes frames. The painter gets the override path carried into the world box. The overlay asks derivedPathOf without passing a world pose, so core returns the same override path in local coordinates and the overlay appears offset by the container translation.",
+   "fix": [
+    "packages/diagram/src/overlays.tsx"
+   ],
+   "size": "line",
+   "cause": "world anchor lookup omits the pose needed to carry a preview path",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Ports remain interactive on children the renderer consumes",
+   "where": "packages/diagram/src/portLayer.ts:73 (sceneParticipants)",
+   "severity": "medium",
+   "scenario": "Place diagram participants under a group with consumesChildren enabled, as the Boolean group action does for its operands. The drawing walk suppresses those children, but sceneParticipants checks hidden(), which excludes consumption. The port layer still paints and hits the children's ports.",
+   "fix": [
+    "packages/diagram/src/portLayer.ts"
+   ],
+   "size": "function",
+   "cause": "visibility gate omits the drawn-parts walk",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Text marks lose their attachment when their node turns",
+   "where": "packages/diagram/src/marks.ts:198 (markSpecs)",
+   "severity": "medium",
+   "scenario": "Put a text mark at the top-left of a rectangular node and rotate the node 180 degrees in the scene. That point on the node moves to the bottom-right, but the separate text mark stays at the unturned top-left. The anchor derivation uses the dependency's box coordinates without carrying the attachment through its turn.",
+   "fix": [
+    "packages/diagram/src/clusterBox.ts",
+    "packages/diagram/src/marks.ts"
+   ],
+   "size": "function",
+   "cause": "the dependency anchor is evaluated in the unturned box and used as a world point",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A retained from-tag can jump to the other end of a joined connector",
+   "where": "packages/diagram/src/offPage/tag.ts:121 (offPageTagDerivePose)",
+   "severity": "medium",
+   "scenario": "Lock the from-tag and move the far node back to the same page. The pass joins the connector and leaves its locked tag. The derived pose treats the whole connector's first subpath as a from-stub and puts the tag past the far endpoint instead of recognizing that the stub is gone.",
+   "size": "function",
+   "cause": "subpath zero is treated as a stub without checking the connector's split state",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Hiding a node leaves its text marks visible",
+   "where": "packages/diagram/src/marks.ts:181 (markSpecs)",
+   "severity": "medium",
+   "scenario": "Build a diagram node with both an SVG mark and a text mark, then hide the node with scene.setHidden. The SVG child is hidden with it. The text mark is a separate follower, so its text remains visible at the hidden node's former outline.",
+   "size": "function",
+   "cause": "the text mark does not inherit the node's visibility",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A locked connector's off-page tags can stay visible when its ancestor is hidden",
+   "where": "packages/diagram/src/offPage/install.ts:90 (offPageOps)",
+   "severity": "medium",
+   "scenario": "Put a split connector inside a group on the page run. Its generated tags are siblings of that group under the run. Lock the connector, then hide the group. The pass skips the connector before reconciling its unlocked tags, so the stubs disappear and the tags remain visible. The tags should follow the connector's effective visibility.",
+   "fix": [
+    "packages/diagram/src/offPage/reconcile.ts"
+   ],
+   "size": "function",
+   "cause": "edge lock bypasses tag synchronization",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Page layout can include a connector already split across pages",
+   "where": "packages/diagram/src/pageGraphs.ts:36 (pagesOfItems)",
+   "severity": "medium",
+   "scenario": "Place a cluster node under page 2 and give it members on page 1. Connect the cluster to an ordinary shape on page 1. The off-page pass splits the connector using its endpoints' page ancestors. Page graph construction resolves the cluster through its members and puts the connector in page 1's graph, where layout can allocate route and label room for it. The page graph contract excludes cross-page connectors.",
+   "size": "function",
+   "cause": "layout partition substitutes the cluster members' page for the connector endpoint's page",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -641,7 +1455,7 @@
  },
  "lines": 2146,
  "firstArea": "diagram.part3_2",
- "reviewAt": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+ "reviewAt": "1aa9d3297cd9bb0eb9175a37df8a74b867d3f444",
  "fixMoves": [
   {
    "run": 617,
@@ -658,6 +1472,13 @@
    "to": "df6b1fc97fef205844448f9c909d51c3802be742",
    "kept": 0.947,
    "lost": 2
+  },
+  {
+   "after": 6,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "1aa9d3297cd9bb0eb9175a37df8a74b867d3f444",
+   "kept": 0.906,
+   "gained": 4
   }
  ],
  "spotFixes": [
