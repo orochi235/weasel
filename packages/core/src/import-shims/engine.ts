@@ -163,6 +163,7 @@ export type { DefaultLayer, UseSceneTrivialOptions } from '../core/scene/trivial
 export { asNodeId } from '../core/scene/types';
 export type { RemoveOptions, Scene, SceneHistory } from '../core/scene/types';
 export { useEditingSession } from '../core/scene/useEditingSession';
+export type { QuantizePreviewScene } from '../core/scene/outputGrid';
 export type { FoldsRigidly, QuantizeRule, SceneOptions, SceneQuantize, UseSceneOptions } from '../core/scene/useSceneOptions';
 export { localizeInScene, localizeWorldPoses, worldPosesOf } from '../core/scene/worldSave';
 export type { PlacedSpec } from '../core/scene/worldSave';

@@ -112,6 +112,7 @@ export function quantizedSpecs<TData, TLayer extends string, TPose>(
   });
 }
 
+/** What a live preview reads of its scene to show what a commit would store: a scene, or a host's part of one. */
 export interface QuantizePreviewScene<TPose> extends Partial<Pick<Scene<unknown, string, TPose>, 'doc' | 'quantize' | 'isLocked'>> {
   get(id: NodeId): { data?: unknown; pose: TPose } | undefined;
 }
@@ -143,7 +144,7 @@ export function quantizedPreview<TPose>(
  *  hold yet: an insert's, while it is dragged out. */
 export function quantizedNodePose<TData, TPose>(
   scene: Pick<Scene<TData, string, TPose>, 'doc' | 'quantize'>,
-  node: Quantized<TData, TPose>,
+  node: { data: TData; pose: TPose },
   anchor?: ResizeAnchor,
 ): TPose {
   return quantizedShape(scene, node, anchor).pose;
@@ -152,9 +153,9 @@ export function quantizedNodePose<TData, TPose>(
 /** `node` as its quantize rule would commit it. `anchor` is the side a resize holds. */
 export function quantizedShape<TData, TPose>(
   scene: Pick<Scene<TData, string, TPose>, 'doc' | 'quantize'>,
-  node: Quantized<TData, TPose>,
+  node: { data: TData; pose: TPose },
   anchor?: ResizeAnchor,
-): Quantized<TData, TPose> {
+): { data: TData; pose: TPose } {
   return quantizedWritableShape(scene, node, false, anchor);
 }
 
