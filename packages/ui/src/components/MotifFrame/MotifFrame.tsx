@@ -117,5 +117,5 @@ export function MotifFrame({
   const body = <Disabled when={disabled === true}>{children}</Disabled>;
   // An undrawn twisty stays undrawn, so a motif's `headed()` answers as before.
   const carried = twistyShown ? <CarriedFocus carryRef={carryRef}>{twisty}</CarriedFocus> : twisty;
-  return chosen.render({ heading: { title: shownTitle, titleId, inline, note, level, twisty: carried, twistyAt, leading, actions }, body, root });
+  return chosen.render({ heading: { title: shownTitle, titleId, inline, note: drawn(note) ? <div data-wzl-frame-note="">{note}</div> : note, level, twisty: carried, twistyAt, leading, actions }, body, root });
 }

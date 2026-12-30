@@ -106,6 +106,6 @@
 }
 
 /* A folded frame is its heading alone: a body holding nothing drawn goes, padding and all. */
-.titlebar[data-collapsed]:has(> .strip) > .body:not(:has(> :not([hidden]))) {
+.titlebar[data-collapsed]:has(> .strip) > .body:not(:has(> :not([hidden], [data-wzl-frame-note]:empty))) {
   display: none;
 }

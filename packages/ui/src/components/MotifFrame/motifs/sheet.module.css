@@ -57,7 +57,7 @@
 }
 
 /* A folded frame is its heading alone, so the gap under the title goes too, unless a note stays drawn under it. */
-.sheet[data-collapsed] > .head:not(:has(~ :not([hidden]))) {
+.sheet[data-collapsed] > .head:not(:has(~ :not([hidden], [data-wzl-frame-note]:empty))) {
   margin-block-end: 0;
 }
 
