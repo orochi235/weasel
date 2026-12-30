@@ -4208,7 +4208,8 @@ Calls the lanes made without a ruling:
   alias is omitted when its target has no shared placement.
 - 2026-12-23 (the fixer's call): canvases sharing an active tool and a mode registry follow a mode's `defaultTool` as
   one, so it is activated if any of them holds it, and the last of them to unmount restores the tool active before the
-  mode was entered; before, a canvas unmounting in the mode left its default tool active.
+  mode was entered; before, a canvas unmounting in the mode left its default tool active. The first exit or cancel from
+  another tool also returns to that shared default, even on a canvas that does not mount it (2026-12-30).
 - 2026-12-23 (the fixer's call): a tool's `keybinding` listing several keys is one binding of `tool.activate`,
   `tool.activate.<tool>`, rather than one per key, so an override of that id replaces every key at once.
 - A clearable pref set to `undefined` is pinned empty, stored as its own record, and reads `undefined` whatever its

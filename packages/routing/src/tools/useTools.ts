@@ -11,7 +11,7 @@ import { useContributions } from '../contributions/useContributions';
 import type { Contribution, Eligibility, OverlayPosition } from '../contributions/types';
 import type { KernelOverlay } from '../index';
 import { sameList, useLatest, useStableByContent } from '@weasel-js/react';
-import { modeReturnToolOf, useModeDefaultTool } from './useModeDefaultTool';
+import { activateSharedModeDefault, modeDefaultToolOf, modeReturnToolOf, useModeDefaultTool } from './useModeDefaultTool';
 import { useActionsRegistry } from '../interactions/actions/ActionsProvider';
 import type { ToolShortcuts } from './toolShortcuts';
 import { useToolShortcuts } from './useToolShortcuts';
@@ -87,6 +87,8 @@ export interface ToolsApi<TOverlay = KernelOverlay> {
    *  undefined when leaving it leaves the active tool as it is, in normal mode among others. A mode is entered
    *  remembering the tool active then, so making a tool active first sets what leaving returns to. */
   modeReturnTool(): string | null | undefined;
+  /** The mode’s default tool available in this active slot, if any. */
+  modeDefaultTool(modes?: ReadonlyModeRegistry): string | null;
   /** Overlay layers from currently-engaged tools that declare `position`.
    *  Order: active, then hotkey (if engaged), then ambient (registration order). */
   getActiveOverlays(position?: OverlayPosition): TOverlay[];
@@ -268,16 +270,22 @@ export function useTools<TOverlay = KernelOverlay>(
   const slottedRef = useLatest(slotted);
   const activeRef = useLatest(contributions.focused);
 
+  const { modes } = opts;
+  const activeNow = useCallback(() => (toolNode ? toolNode.snapshot().active : activeRef.current), [toolNode, activeRef]);
+  const slot = useCallback((): object => toolNode?.owner() ?? activeRef, [toolNode, activeRef]);
+  const localHas = useCallback((id: string): boolean => Object.hasOwn(slottedRef.current.registry, id), [slottedRef]);
+
   const setFocused = contributions.setFocused;
   const setActive = useCallback(
     (id: string | null) => {
-      if (id !== null && !Object.hasOwn(slottedRef.current.registry, id)) {
+      if (id !== null && !localHas(id)) {
+        if (modes && activateSharedModeDefault(slot(), modes, id)) return;
         throw new Error(`setActive: "${id}" not in registry`);
       }
       dlog('tools', 'active:', activeRef.current, '→', id);
       setFocused(id);
     },
-    [setFocused, slottedRef, activeRef],
+    [setFocused, localHas, activeRef, modes, slot],
   );
 
   const { engageHotkey, disengageHotkey } = useHotkeyHolds(slotted.registry, ctx);
@@ -292,10 +300,11 @@ export function useTools<TOverlay = KernelOverlay>(
 
   // Only a registry tool can be made active; an ambient one is always on.
   const activatable = useCallback((id: string): boolean => Object.hasOwn(slotted.registry, id), [slotted]);
-  const activeNow = useCallback(() => (toolNode ? toolNode.snapshot().active : activeRef.current), [toolNode, activeRef]);
-  const slot = useCallback((): object => toolNode?.owner() ?? activeRef, [toolNode, activeRef]);
-  useModeDefaultTool(opts.modes, { current: activeNow, slot, initial: initialActive, setActive, has: activatable });
-  const { modes } = opts;
+  useModeDefaultTool(modes, { current: activeNow, slot, initial: initialActive, setActive, has: activatable });
+  const modeDefaultTool = useCallback(
+    (registry = modes) => registry ? modeDefaultToolOf(slot(), registry, localHas) : null,
+    [modes, slot, localHas],
+  );
   const modeReturnTool = useCallback(() => (modes ? modeReturnToolOf(slot(), modes) : undefined), [modes, slot]);
   const shortcuts = useToolShortcuts(useActionsRegistry(), slotted.registry);
 
@@ -320,8 +329,9 @@ export function useTools<TOverlay = KernelOverlay>(
       shortcuts,
       has,
       modeReturnTool,
+      modeDefaultTool,
       getActiveOverlays,
     }),
-    [active, activeNow, setActive, routed, routedNow, hotkeyEngaged, ctx.hotkeyStack, engageHotkey, disengageHotkey, has, modeReturnTool, getActiveOverlays, slotted, shortcuts],
+    [active, activeNow, setActive, routed, routedNow, hotkeyEngaged, ctx.hotkeyStack, engageHotkey, disengageHotkey, has, modeReturnTool, modeDefaultTool, getActiveOverlays, slotted, shortcuts],
   );
 }

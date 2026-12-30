@@ -46,13 +46,33 @@ const followingsOf = createPart((_slot: object) => createPart(
   (_modes: ReadonlyModeRegistry): Following => ({ entered: null, left: null, canvases: new Set() }),
 ));
 
-/** Make `id` active through a canvas that holds it. */
-function activate({ canvases }: Following, id: string | null, now: string | null): void {
-  if (id === now) return;
-  for (const { current: tools } of canvases) if (id === null || tools.has(id)) return tools.setActive(id);
+function holderOf({ canvases }: Following, id: string | null): ModeDefaultToolTarget | undefined {
+  for (const { current: tools } of canvases) if (id === null || tools.has(id)) return tools;
+  return undefined;
 }
 
-const heldBy = ({ canvases }: Following) => (id: string): boolean => [...canvases].some((c) => c.current.has(id));
+function activate(following: Following, id: string | null, now: string | null): void {
+  if (id !== now) holderOf(following, id)?.setActive(id);
+}
+
+const heldBy = (following: Following) => (id: string): boolean => holderOf(following, id) !== undefined;
+
+/** The active mode's default across the slot, including the caller before its effect joins. */
+export function modeDefaultToolOf(
+  slot: object, modes: ReadonlyModeRegistry, localHas: (id: string) => boolean,
+): string | null {
+  const following = followingsOf(slot)(modes);
+  return defaultToolOf(modes.current(), (id) => localHas(id) || holderOf(following, id) !== undefined);
+}
+
+/** Activate the default through a canvas that holds it. */
+export function activateSharedModeDefault(slot: object, modes: ReadonlyModeRegistry, id: string): boolean {
+  if (modes.current().defaultTool !== id) return false;
+  const holder = holderOf(followingsOf(slot)(modes), id);
+  if (!holder) return false;
+  holder.setActive(id);
+  return true;
+}
 
 /** The tool leaving the mode `following` is in goes back to, or undefined to leave the slot as it is. */
 function restoreOf(following: Following): string | null | undefined {
