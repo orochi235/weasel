@@ -12,7 +12,7 @@ import { useFieldControl } from '../Field/fieldSemantics';
 /** Props for {@link InlineRange} — a range input's, with `value` required and so no `defaultValue`. */
 export type InlineRangeProps = Omit<
   InputHTMLAttributes<HTMLInputElement>,
-  'type' | 'value' | 'defaultValue' | 'min' | 'max' | 'disabled' | 'readOnly'
+  'type' | 'value' | 'defaultValue' | 'min' | 'max' | 'disabled' | 'readOnly' | 'children' | 'dangerouslySetInnerHTML'
 > & HoldProps & RangeEditProps & {
   value: number;
   min?: number;
