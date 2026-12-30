@@ -236,13 +236,13 @@ function drawTextGroup(
   const batch = ctx.drawBatch;
   const m = ctx.state.transform;
   const quads = group.quadData;
-  const growth = textGrowth.begin(quads, m, deviceScaleOf(ctx), tanItalic, fieldScale);
-  let area = growth.at(0) > 0;
+  const growth = textGrowth.begin(m, deviceScaleOf(ctx), tanItalic, fieldScale);
+  let area = growth.at(quads, 0) > 0;
   let slot = stageGlyphs(ctx, atlasId, fieldScale, area);
   const rgba = foldColorInto(ctx, color[0], color[1], color[2], color[3] * opacity, glyphRgba);
 
   for (let at = 0; at < quads.length; at += QUAD_STRIDE) {
-    const grow = growth.at(at);
+    const grow = growth.at(quads, at);
     if ((grow > 0) !== area) {
       area = grow > 0;
       slot = stageGlyphs(ctx, atlasId, fieldScale, area);
@@ -305,7 +305,7 @@ function drawPaintedGlyphs(
   flushForOwnDraw(ctx);
   const fill = group.fill!.paint!;
   const m = ctx.state.transform;
-  const growth = paintedGrowth.begin(group.quadData, m, deviceScaleOf(ctx), tanItalic, fieldScale);
+  const growth = paintedGrowth.begin(m, deviceScaleOf(ctx), tanItalic, fieldScale);
   const draw = (bound: ShaderProgram): void => {
     bound.setTexture('u_atlas', ctx.textureCache.texture(atlasId));
     bound.set1f('u_synthBold', bold);
@@ -340,7 +340,7 @@ function drawPaintedGlyphQuads(
   const quads = group.quadData;
   for (let at = 0; at < quads.length; at += QUAD_STRIDE) {
     if (batch.wouldOverflow(4)) drawStagedGlyphs(ctx, bound, stencil);
-    batch.pushGlyph(quads, at, dx, dy, tanItalic, m, OPAQUE_WHITE, GLYPH_PAINT_SLOT, mode, 0, growth.at(at), growth.scale);
+    batch.pushGlyph(quads, at, dx, dy, tanItalic, m, OPAQUE_WHITE, GLYPH_PAINT_SLOT, mode, 0, growth.at(quads, at), growth.scale);
   }
   drawStagedGlyphs(ctx, bound, stencil);
   batch.clip = cut;
@@ -363,7 +363,7 @@ function glyphScreenBounds(
   const q = group.quadData;
   const placed: PlacedGlyph = { xy: [], uv: [] };
   for (let at = 0; at < q.length; at += QUAD_STRIDE) {
-    placeGlyph(q, at, dx, dy, tanItalic, m, growth.at(at), growth.scale, placed);
+    placeGlyph(q, at, dx, dy, tanItalic, m, growth.at(q, at), growth.scale, placed);
     const c = placed.xy;
     for (let k = 0; k < 8; k += 2) {
       b.minX = Math.min(b.minX, c[k]); b.maxX = Math.max(b.maxX, c[k]);
