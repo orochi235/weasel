@@ -1,5 +1,5 @@
 import '@weasel-js/theme/tokens.css';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, expect, test } from 'vitest';
@@ -145,4 +145,19 @@ test('sorting a column squeezed to its header keeps the header on one line', asy
   await userEvent.click(button);
   expect(button.closest('th')!.getAttribute('aria-sort')).toBe('ascending');
   expect(oneLine()).toBe(true);
+});
+
+test('the sorted header uses the active foreground color', () => {
+  const { container } = render(
+    <div>
+      <DataGrid rows={ROWS} columns={[{ id: 'id', header: 'Id' }, { id: 'name', header: 'Name' }]} />
+    </div>,
+  );
+  const table = container.querySelector('table')!;
+  table.style.setProperty('--wzl-fg', 'rgb(1, 2, 3)');
+  table.style.setProperty('--wzl-fg-muted', 'rgb(4, 5, 6)');
+  screen.getByRole('button', { name: 'Name' }).focus();
+  fireEvent.click(screen.getByRole('button', { name: 'Name' }));
+  expect(getComputedStyle(screen.getByRole('columnheader', { name: /^Name/ })).color).toBe('rgb(1, 2, 3)');
+  expect(getComputedStyle(screen.getByRole('columnheader', { name: 'Id' })).color).toBe('rgb(4, 5, 6)');
 });
