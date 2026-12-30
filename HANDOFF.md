@@ -4,7 +4,43 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Single-branch landing (2026-12-29, msb account), start here
+## Landing the eleven refused fix runs (2026-12-30, msb account), start here
+
+Mike, word for word, 2026-12-30 about 10:20: "what's going on with the wedged landings?", then about 10:50 "go" to landing them. The number it moves: the unlanded
+runs at the foot of `skulkr fix ls --tenant weasel` (eleven at the start: 2524, 2540, 2541, 2561, 2562, 2564 to 2567, 2569, 2570). Kouhai t-1659.
+
+**Why they were refused.** Fix 2559 deleted `useLabelledByResolves` as unused two minutes after fix 2557 put it in `NumberField`; `main` was broken from 07:49 until `d00734a43e`
+(09:17). 2559 got in because single mode merges onto a `main` that moved and does not test again (`main moved; … not testing again` in its log). 2524, 2540, and 2541 failed on
+`fleet-triggers.test.ts` (fixed on `main` at 09:39) and `Transport.browser.test.tsx` (0.4px, looks flaky).
+
+**Two routes, both begun.** State and logs: `~/.local/state/weasel-land-unwedge/`; skulkr's own logs are `land-<area>.log` in `~/.local/state/weasel-skulkr/scour/`.
+1. `skulkr fix land` on the five whose own verify passed: `labkit.lab.page` (2524), `core.domains.snap` (2540), `core.interactions.gestures.shared` (2541, a conflict in
+   `editing/src/actions/clone/action.ts` that skulkr repairs), `quantity.kinds` (2561), and `ui.components.CurveEditor.functions` (2562, landed at `0dd1c5d358`). `first5.pid` is the
+   process; `launch.py <name> <area>…` starts one again, detached.
+2. 2564 to 2567, 2569, and 2570 are merged in **`batch/2026-12-30-unwedge`** (`.worktrees/batch-unwedge`). Their verifies failed only on the broken `main`, by their repair jobs' reports.
+   **Not `skulkr fix land` for these:** it would take a branch whose tip moved, but skulkr counts a fix only from a batch whose verify passed, so the defects would reopen and be
+   paid for again. A hand landing and `skulkr fix record` mark them `byHand`, which counts.
+
+**Landed:** 2562 (`0dd1c5d358`), 2561 (`dadbb8ce16`), and 2540 (`624d7a2329`). The fleet outage of 11:00 is over.
+
+**Left, in order:**
+- 2524 was refused over one test, `SceneCanvas.repaintOnCommit` (13 paints for 12), which its changes do not reach; it passed 3 of 3 on the merged branch, so it was relaunched about 11:45
+  (`lab2.pid`, `lab2.log`). A second refusal over that same test means look at the test, not the branch. 2541's conflict was repaired; its landing tests come after the repair's
+  verify (`first5.pid`).
+- When both have ended: merge `main` into the batch, then run `batch.sh` in the state folder, detached (typecheck, then `test:batch`; results in `batch.status`; delete the old one first). Its first
+  run stopped only because it lost msb-uai. Green: fast-forward `main` to it if `main` has not moved, else merge and typecheck again. Then `skulkr fix record --dry --tenant weasel`, which
+  should list those six, and again without `--dry`.
+- Typecheck `main` after everything is in, since route 1 has the same gap 2559 went through. `onto promote` pushes `stable`; push nothing by hand.
+- Settle kouhai t-1659, remove `.worktrees/batch-unwedge`, and cut this section.
+- Told to Mike, not ruled on: closing that gap in skulkr's single mode (`src/scourLandSingle.mjs`).
+
+**`CssVarsPanel.test.tsx` times out on loaded nodes** and got 2540 refused once. Mike, about 11:35: "yeah fix cssvarspanel in a new tab now". The session "Stop CssVarsPanel tests timing
+out" has it, on `cssvars-panel-timeouts` (`.worktrees/cssvars-panel`); it reports the branch ready and does not merge, so it goes in with a batch.
+
+**Also waiting: `prefs-looks`** (the prefs form as he had it mocked up, "build the prefs form as mocked up"), finished and committed on its branch, reported to him with pictures. It sits on
+`batch/2026-12-29-prefs`, another session's, and goes to `main` in a batch after that one. `SidebarPanes.seams.test.tsx` failed in its fleet run and was not rerun.
+
+## Single-branch landing (2026-12-29, msb account)
 
 Mike, word for word, 2026-12-29: "switch it" (to skulkr landing weasel's fixes one branch at a time), then "i'm ok with auto pushing in weasel on the
 stable gate". It replaces batch landing for scour fixes. The number it moves: fix branches waiting to land, `skulkr fix ls --tenant weasel`,

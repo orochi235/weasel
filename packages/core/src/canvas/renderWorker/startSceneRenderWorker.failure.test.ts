@@ -84,6 +84,35 @@ describe('a render worker that errs after it started', () => {
     expect(w.lastFrame().scene).toBeUndefined();
   });
 
+  it('delivers timing only to the call that sent the acknowledged frame', () => {
+    vi.useFakeTimers();
+    const w = start();
+    w.answer({ type: 'ready' });
+    w.client.update({ timed: true });
+    const late = vi.fn();
+    const held = vi.fn();
+    const matched = vi.fn();
+    const timing = { drawCalls: 10, buildMs: 1, dispatchMs: 2 };
+    w.client.sync(late);
+    const first = w.lastFrame().id;
+    w.client.sync(held);
+    expect(w.lastFrame().id).toBe(first);
+    vi.advanceTimersByTime(1000);
+    w.client.sync(matched);
+    const second = w.lastFrame().id;
+    w.answer({ type: 'drawn', id: first, timing });
+    expect(late).not.toHaveBeenCalled();
+    expect(held).not.toHaveBeenCalled();
+    expect(matched).not.toHaveBeenCalled();
+    w.answer({ type: 'drawn', id: second, timing });
+    expect(matched).toHaveBeenCalledExactlyOnceWith(timing);
+
+    const lost = vi.fn();
+    w.client.sync(lost);
+    w.answer({ type: 'drawn', id: w.lastFrame().id, lost: true, timing });
+    expect(lost).not.toHaveBeenCalled();
+  });
+
   it('remembers a bounded number of the warnings it gave', () => {
     const w = start();
     w.answer({ type: 'ready' });

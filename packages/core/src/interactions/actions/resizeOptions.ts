@@ -1,7 +1,6 @@
 /** Option surface for the `resize` action. */
 
 import type { BoundsConstraint } from 'interactions/gestures/types';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 
 /** Options for the `resize` action: the constraints applied to the dragged
  *  bounding box, how a gesture expands a group into its leaves, and its
@@ -12,7 +11,7 @@ export interface ResizeOptions {
    *  `{x,y,width,height}`, whatever the pose, and is handed that box, never a
    *  node's stored pose (a group or shared box has none). The pose descriptor
    *  comes from `<SceneCanvas poseDescriptor>`. */
-  behaviors?: readonly BoundsConstraint<Bounds>[];
+  behaviors?: readonly BoundsConstraint[];
   /** History label for the committed resize. Default `'Resize'`. */
   resizeLabel?: string;
   /** Commit without an undo entry (`scene.untracked`), bypassing the

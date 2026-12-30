@@ -8,18 +8,18 @@ import type { RulersOption } from '../rulers/types';
 import { useOfferedRulers } from '../rulers/useTrialRulers';
 
 /** What a scene canvas installs for its trial's rulers, beside the props it was given. */
-export interface SceneRulers<TLayers> {
+export interface SceneRulers<TLayers, TPose = unknown> {
   ambient: readonly SurfaceContribution[] | undefined;
   layers: TLayers;
-  snap: SceneCanvasSnap | undefined;
+  snap: SceneCanvasSnap<TPose> | undefined;
   layerOrder: string[] | undefined;
   chrome: ReactNode;
 }
 
-interface Given<TLayers> {
+interface Given<TLayers, TPose> {
   ambient?: readonly SurfaceContribution[];
   layers?: TLayers;
-  snap?: SceneCanvasSnap;
+  snap?: SceneCanvasSnap<TPose>;
   layerOrder?: string[];
 }
 
@@ -41,10 +41,10 @@ function orderedAfterScene(order: readonly string[], name: string): string[] {
  * drawn over the scene, and the guides among the snap sources while the trial snaps to them. Guide edits are the
  * trial's guides steps, on the scene's history, which the trial's Undo steps. Outside a trial, or with no `option`, the props pass through.
  */
-export function useSceneRulers<TLayers extends object | undefined>(
+export function useSceneRulers<TLayers extends object | undefined, TPose>(
   option: RulersOption | undefined,
-  given: Given<TLayers>,
-): SceneRulers<TLayers | undefined> {
+  given: Given<TLayers, TPose>,
+): SceneRulers<TLayers | undefined, TPose> {
   const guides = useContext(TrialGuidesContext);
   const rulers = useOfferedRulers(option, 'down', guides);
   const shown = guides?.shown;

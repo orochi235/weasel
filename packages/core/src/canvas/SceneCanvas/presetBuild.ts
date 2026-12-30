@@ -56,7 +56,7 @@ export interface PresetBuildContext {
   /** `<SceneCanvas selectTool>`, with `extendClickLocked` set while a path's anchors are edited. */
   selectTool(): SceneCanvasSelectTool<unknown> & { extendClickLocked?: () => boolean };
   /** The enabled presets' `resizeBehaviors`, in preset order. */
-  resizeBehaviors(): readonly BoundsConstraint<Bounds>[];
+  resizeBehaviors(): readonly BoundsConstraint[];
   /** Ask for a frame: for a tool whose preview changes between pointer events, as a polygon's side count does. */
   requestRedraw(): void;
   /** The insert factories the canvas builds with: its presets', then its `insertNodeFactories` prop by kind. */

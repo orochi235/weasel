@@ -205,7 +205,7 @@ export function beginInsert(
 }
 
 function initialFrame(session: InsertSession, ctx: InvocationCtx, startPoint: InsertPoint): InsertFrame {
-  const startLanding = session.snap.landingAt(startPoint);
+  const startLanding = session.snap.landingAt('start', startPoint);
   return {
     pointer: { x: ctx.world.x, y: ctx.world.y },
     points: ctx.drag?.points ?? null,

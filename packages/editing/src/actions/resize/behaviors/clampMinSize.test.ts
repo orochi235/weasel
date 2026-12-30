@@ -9,7 +9,7 @@ import type { Bounds } from '@weasel-js/core';
 
 type P = Bounds;
 
-function ctx(): ResizeGestureContext<P> {
+function ctx(): ResizeGestureContext {
   const box = { x: 0, y: 0, width: 10, height: 10 };
   return {
     draggedIds: ['a', 'b'],
@@ -25,7 +25,7 @@ function ctx(): ResizeGestureContext<P> {
   };
 }
 
-function proposed(pose: P, anchor: ResizeAnchor): ResizeProposed<P> {
+function proposed(pose: P, anchor: ResizeAnchor): ResizeProposed {
   return { pose, anchor };
 }
 

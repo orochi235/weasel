@@ -47,7 +47,6 @@ export interface SelectFromLassoOptions {
 export function selectFromLasso(opts?: SelectFromLassoOptions): LassoSelectBehavior {
   const mode: LassoHitMode = opts?.mode ?? 'intersect';
   return {
-    defaultTransient: true,
     onEnd(ctx) {
       const adapter = ctx.adapter;
       if (!adapter.getSelection) return undefined;

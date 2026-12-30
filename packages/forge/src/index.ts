@@ -1,5 +1,5 @@
 export { f } from '@weasel-js/labkit/config';
-export { defineFrameConfig, defineShellConfig, type ShellConfig } from './config';
+export { defineFrameConfig, defineShellConfig, type LabLook, type ShellConfig } from './config';
 export type { ArgCondition, ArgShape, ArgType } from './csf/argsToSchema';
 export type {
   ArgsOf,

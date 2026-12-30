@@ -1,5 +1,6 @@
 import { stepLine, type Flat } from '@weasel-js/geom/nd';
 import type { SnapBegin, SnapMods } from 'interactions/actions/snapDep';
+import { canLockAspect } from 'interactions/gestures/resizeHandles';
 import { diagonal, edgeAxis, type ResizeSubject } from './resizeBox';
 import { SNAP_AXIS_STEP } from './roles';
 import type { Point } from '@weasel-js/geom';
@@ -21,7 +22,7 @@ export function inputFlat(req: SnapBegin, mods: SnapMods, delta0: Point, resize?
   if (!mods.constrain || c === undefined) return PLANE;
   if (c === 'axis') return stepLine([0, 0], [delta0.x, delta0.y], AXES, SNAP_AXIS_STEP);
   if (c === 'aspect') {
-    if (!resize || !h) return PLANE;
+    if (!resize || !h || !canLockAspect(resize.bounds)) return PLANE;
     const d = diagonal(resize);
     return { at: [0, 0], dirs: [[d.x, d.y]] };
   }

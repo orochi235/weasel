@@ -2,7 +2,7 @@ import { getOwn } from '@weasel-js/registry';
 import { catalogUnit } from '../catalog';
 import { signed, textOf, type DisplayKind, type Part } from '../kind';
 import { parseSignedNumber } from '../number';
-import { timesWhole } from '../places';
+import { shiftedDecimal, timesWhole } from '../places';
 import type { Unit } from '../units';
 import { searchedChange } from '../searchedChange';
 import { instantChangeMs, wallStepOf } from './instantChange';
@@ -55,13 +55,18 @@ export function secondsPer(unit: Unit | undefined): number {
  * in (1900, or the origin's year if earlier, to forty years past now); outside
  * them it is NaN, so that form does not read back far from the origin.
  */
-export type InstantDisplay = {
-  kind: 'instant';
-  /** Which fields show, as `Intl.DateTimeFormat` takes them: `{ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }`.
-   *  Default `{ dateStyle: 'medium', timeStyle: 'short' }`. Ignored with `iso`. */
+export type InstantDisplay = { kind: 'instant' } & InstantOptions;
+
+/** Formatting options for an instant in localized fields or ISO form. */
+export type InstantOptions = ({
+  /** Which fields show, as `Intl.DateTimeFormat` takes them. Default `{ dateStyle: 'medium', timeStyle: 'short' }`. */
   fields?: InstantFields;
-  /** Written as ISO 8601 with a space, to the date, the minute or the second: `2026-11-26 14:32`. */
-  iso?: 'date' | 'minute' | 'second';
+  iso?: never;
+} | {
+  fields?: never;
+  /** Written as ISO 8601 with a space, to the date, minute, or second: `2026-11-26 14:32`. */
+  iso: 'date' | 'minute' | 'second';
+}) & {
   /** IANA time zone. Default the viewer's. */
   timeZone?: string;
   /** Where the value counts from, in Unix epoch milliseconds. Default 0, the epoch itself. */
@@ -94,13 +99,30 @@ export type InstantComponentFields = InstantSharedFields
 export type InstantFields = InstantStyleFields | InstantComponentFields;
 
 /** An {@link InstantDisplay}. */
-export function instant(options: Omit<InstantDisplay, 'kind'> = {}): InstantDisplay {
+export function instant(options: InstantOptions = {}): InstantDisplay {
   return { kind: 'instant', ...options };
 }
 
 const DEFAULT_FIELDS: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' };
 function epochMs(value: number, d: InstantDisplay, unit: Unit | undefined): number {
   return (d.origin ?? 0) + timesWhole(value, msPer(unit));
+}
+
+/** Convert into tagged units while preserving the millisecond bucket Date reads. */
+function valueAtEpoch(ms: number, d: InstantDisplay, unit: Unit | undefined): number {
+  const origin = d.origin ?? 0;
+  const per = msPer(unit);
+  const value = (ms - origin) / per;
+  const bucket = Math.trunc(ms);
+  const actual = epochMs(value, d, unit);
+  if (Math.trunc(actual) === bucket) return value;
+  // TimeClip truncates toward zero. Correct the inverse in tagged units before trying the bucket's midpoint.
+  const middle = bucket + Math.sign(bucket) * 0.5;
+  const direction = Math.sign(middle - actual);
+  const corrected = value + (ms - actual) / per + direction * Math.abs(value) * Number.EPSILON;
+  if (Math.trunc(epochMs(corrected, d, unit)) === bucket) return corrected;
+  const inside = (bucket - origin + Math.sign(bucket) * 0.5) / per;
+  return Math.trunc(epochMs(inside, d, unit)) === bucket ? inside : value;
 }
 
 /** A proleptic Gregorian year as ISO 8601 writes it: 1 BC is `0000`, and past 0–9999 a sign and six digits, as `Date` does. */
@@ -171,7 +193,9 @@ export const instantKind: DisplayKind<InstantDisplay> = {
     const dir = rate > 0 ? 1 : -1;
     const textAt = instantTextAt(d, ctx.locale);
     const scan = instantChangeMs(ms, dir, textAt, d.timeZone ?? viewerZone(), wallStep(ms, d, ctx.locale));
-    const waited = Math.abs(scan.at - ms) / (Math.abs(rate) * per);
+    const travel = Math.abs(scan.at - ms) / per;
+    const slack = scan.changed ? 4 * Number.EPSILON * Math.max(Math.abs(value), travel) : 0;
+    const waited = (travel + slack) / Math.abs(rate);
     // Text that held for the whole scan, such as an era's or a fixed zone name, turns at most rarely and holds once
     // it turns, which a search finds.
     return scan.changed ? waited : waited + searchedChange(textOfValue, value + (scan.at - ms) / per, rate);
@@ -179,7 +203,7 @@ export const instantKind: DisplayKind<InstantDisplay> = {
   parse: (text, d, ctx) => {
     const reading = { fields: d.fields ?? DEFAULT_FIELDS, iso: d.iso !== undefined, timeZone: d.timeZone ?? viewerZone(), origin: d.origin ?? 0 };
     const ms = instantMsOf(text, reading, ctx.locale);
-    return Number.isNaN(ms) ? beyondDates(text, d, ctx.unit) : (ms - reading.origin) / msPer(ctx.unit);
+    return Number.isNaN(ms) ? beyondDates(text, d, ctx.unit) : valueAtEpoch(ms, d, ctx.unit);
   },
 };
 
@@ -210,8 +234,9 @@ export type RelativeDisplay = {
   style?: Intl.RelativeTimeFormatStyle;
   /** `'auto'` writes `now`, `yesterday`, `next week` where the locale has a word. Default `'always'`. */
   numeric?: Intl.RelativeTimeFormatNumeric;
-  /** How many of each unit show before the next unit up takes over. Default 60 s, 60 min, 24 h, 7 d, 5 wk, 12 mo. */
-  thresholds?: Partial<Record<RelativeUnit, number>>;
+  /** How many of each unit show before the next takes over. Default 60 s, 60 min, 24 h, 7 d, 5 wk, 12 mo.
+   *  Year is the final unit and takes no threshold. */
+  thresholds?: Partial<Record<Exclude<RelativeUnit, 'year'>, number>> & { year?: never };
   /** The smallest unit counted. Default `'second'`. */
   smallest?: RelativeUnit;
 };
@@ -242,8 +267,11 @@ function counted(seconds: number, d: RelativeDisplay): Counted {
   throw new Error('unreachable');
 }
 
+const relativeSeconds = (value: number, unit: Unit | undefined): number =>
+  shiftedDecimal(timesWhole(value, msPer(unit)), -3);
+
 function relativeParts(value: number, d: RelativeDisplay, locale: string, unit: Unit | undefined, style?: Intl.RelativeTimeFormatStyle): Part[] {
-  const seconds = value * secondsPer(unit);
+  const seconds = relativeSeconds(value, unit);
   if (!Number.isFinite(seconds)) return [{ type: 'number', value: String(value) }];
   const { unit: shown, count } = counted(Math.abs(seconds), d);
   const f = new Intl.RelativeTimeFormat(locale, { style: style ?? d.style ?? 'short', numeric: d.numeric ?? 'always' });
@@ -273,7 +301,7 @@ export const relativeKind: DisplayKind<RelativeDisplay> = {
   parse: () => NaN,
   nextChange: (value, rate, d, ctx) => {
     const per = secondsPer(ctx.unit);
-    const seconds = value * per;
+    const seconds = relativeSeconds(value, ctx.unit);
     const speed = Math.abs(rate) * per;
     if (speed === 0 || !Number.isFinite(seconds)) return Infinity;
     const away = Math.abs(seconds);

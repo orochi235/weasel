@@ -29,15 +29,16 @@ export function withInfinity<D extends Display>(display: D, text: InfinityText):
 }
 
 /**
- * What {@link withInfinity} hands back for a `D`: `D` itself where its `infinity` can hold any word or it declares
- * none, and otherwise `D` with `infinity` widened to {@link InfinityText}, since the new word need not be the old
- * one's literal. Mapped key by key rather than through `Omit`, which would lose `kind` to `Display`'s index signature.
+ * Each display variant with its infinity word available as {@link InfinityText}.
+ * Existing keys are mapped directly because `Omit` loses `kind` with an index signature.
  */
-export type WithInfinity<D extends Display> = 'infinity' extends keyof D
-  ? InfinityText extends NonNullable<D['infinity']>
-    ? D
-    : { [K in keyof D]: K extends 'infinity' ? InfinityText : D[K] }
-  : D;
+export type WithInfinity<D extends Display> = D extends Display
+  ? 'infinity' extends keyof D
+    ? InfinityText extends NonNullable<D['infinity']>
+      ? D
+      : { [K in keyof D]: K extends 'infinity' ? InfinityText : D[K] }
+    : D & { readonly infinity: InfinityText }
+  : never;
 
 /** A number that carries its unit, its display, or both. */
 export interface Tagged {
@@ -66,11 +67,17 @@ export function amount(q: Quantity): number {
  * handed, so the presentation survives the edit.
  */
 export function retag<Q extends Quantity>(q: Q, next: number): Retagged<Q> {
-  return (typeof q === 'number' ? next : { ...(q as Tagged), value: next }) as unknown as Retagged<Q>;
+  if (typeof q === 'number') return next as Retagged<Q>;
+  const tagged: Tagged = { ...(q as Tagged), value: next };
+  const unit = Object.hasOwn(tagged, 'unit') ? tagged.unit : q.unit;
+  const display = Object.hasOwn(tagged, 'display') ? tagged.display : q.display;
+  if (unit !== undefined) tagged.unit = unit;
+  if (display !== undefined) tagged.display = display;
+  return tagged as Retagged<Q>;
 }
 
 /**
- * What {@link retag} hands back for a `Q`: `number` for a number, and for a tagged one the plain data a spread copies,
+ * What {@link retag} hands back for a `Q`: `number` for a number, and for a tagged one the plain data a spread copies with the unit and display read from the tag,
  * its value widened to `number` (`{ value: 1 }` need not stay 1). Function-valued and private members are left out, so
  * a class instance's result is not typed as the class: the spread copies no prototype, and a {@link Tagged} is plain
  * data that survives JSON and `structuredClone`. A plain shape such as `Tagged` comes out as it went in.

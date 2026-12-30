@@ -20,7 +20,7 @@ export interface RangeEditProps {
 
 /**
  * The edit protocol over a native range. The value to draw, a ref callback for the input, and `mutes`, whether an
- * `input` or `change` event belongs to a canceled press, so the caller's own handlers skip it. `thumb` is where the
+ *  native event belongs to a canceled or held press, so the caller's own handlers skip it. `thumb` is where the
  * native thumb draws a value, so an edit that ends where the thumb began cancels rather than commits; one that began
  * while `unset` commits there, and puts nothing back, and a click or a value key that leaves the thumb where it is
  * commits it there too.
@@ -34,7 +34,7 @@ export function useRangeEdit(value: number, cb: RangeEditProps, refuses: boolean
   const { shown, edits } = useControlEdits<number>(
     value, { onInput: cb.onValueInput, onChange: cb.onValueChange, onCancel: cb.onValueCancel }, { refuses: refuses || !reports },
   );
-  const now = useLatest(() => ({ drawn: thumb(value), mixed: unset, held: refuses, reports }));
+  const now = useLatest(() => ({ drawn: thumb(value), thumb, mixed: unset, held: refuses, reports }));
   // The edit outlives the ref callback, which a new forwarded ref replaces on the same input mid-drag.
   const session = useRef<RangeSession | null>(null);
   const attach = useCallback((el: HTMLInputElement) => {
@@ -44,9 +44,9 @@ export function useRangeEdit(value: number, cb: RangeEditProps, refuses: boolean
     return session.current.listen();
   }, [edits, now]);
   useLayoutEffect(() => {
-    session.current?.hold(refuses);
+    session.current?.hold();
   }, [refuses]);
   useLayoutEffect(() => () => session.current?.end(), []);
   const mutes = useCallback((ev: Event) => session.current?.mutes(ev) ?? false, []);
-  return { shown, ref: useAttachRef(attach), mutes };
+  return { shown, drafting: edits.active && cb.onValueInput === undefined, ref: useAttachRef(attach), mutes };
 }

@@ -18,7 +18,7 @@ const IDENTITY_EXPAND = (ids: string[]) => ids;
 
 /** The `resizePolicy` dep's rules, or the defaults when it is unsourced. */
 export function resolvePolicy(dep: ResizePolicy | undefined): {
-  constraints: readonly BoundsConstraint<Bounds>[];
+  constraints: readonly BoundsConstraint[];
   expandIds: (ids: string[]) => string[];
 } {
   if (!dep) {
@@ -155,7 +155,7 @@ export function buildGestureContext(
   ruleOrigin: Bounds,
   startWorld: { x: number; y: number },
   readers: GestureReaders,
-): ResizeGestureContext<Bounds> {
+): ResizeGestureContext {
   return {
     draggedIds: ids,
     startBox: ruleOrigin,

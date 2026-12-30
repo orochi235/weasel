@@ -156,8 +156,4 @@ describe('selectFromLasso', () => {
     ops[0].apply({ setSelection: (ids: string[]) => { setTo = ids; } });
     expect(setTo).toEqual(['tiny']);
   });
-
-  it('defaultTransient: true', () => {
-    expect(selectFromLasso().defaultTransient).toBe(true);
-  });
 });

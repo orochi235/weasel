@@ -13,7 +13,7 @@ import { rectPath } from '@weasel-js/geom';
 
 const FREE: SnapMods = { suspend: false, constrain: false };
 const ONE = { x: 1, y: 1 };
-const NO_OVERRIDES = { read: () => undefined, getGeneration: () => 0 };
+const NO_OVERRIDES = { ids: () => [], read: () => undefined, getGeneration: () => 0 };
 
 function sceneOf(paths: Record<string, string>) {
   const nodes = new Map(Object.entries(paths).map(([id, d]) => [
@@ -230,6 +230,24 @@ describe('ownGeometryAt', () => {
 });
 
 describe('createSceneSnapIndexer', () => {
+  it('reindexes paths when presentation hides or shows them', () => {
+    const base = sceneOf({ a: 'M0 0L40 0', b: 'M0 10L40 10' });
+    const a = asNodeId('a'), b = asNodeId('b');
+    const hidden = { ...base.nodes.get(b)!, hidden: true };
+    const nodes = new Map(base.nodes).set(b, hidden);
+    let overridden = false;
+    const overrides = {
+      ...base.overrides,
+      ids: () => overridden ? [a, b] : [],
+      read: (id: string) => overridden ? { hidden: id === a } : undefined,
+      getGeneration: () => Number(overridden),
+    };
+    const index = createSceneSnapIndexer({ ...base, nodes, overrides });
+    expect(index().ids).toEqual([a]);
+    overridden = true;
+    expect(index().ids).toEqual([b]);
+  });
+
   it("keeps a gesture's index with its own geometry while a query without any reads the scene's", () => {
     const index = createSceneSnapIndexer(cross);
     const also = { anchors: [{ x: 5, y: 5 }] };

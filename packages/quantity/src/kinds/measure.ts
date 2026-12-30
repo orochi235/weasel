@@ -1,7 +1,7 @@
 import { getOwn } from '@weasel-js/registry';
 import { intlParts, numberPart, plural, spokenSign, textOf, type DisplayKind, type Part } from '../kind';
 import { catalogUnit, unitNamed, unitSymbol, type CatalogUnit } from '../catalog';
-import { roundToPlaces } from '../places';
+import { roundToPlaces, timesWhole } from '../places';
 import { remembered } from '../memo';
 import { latinDigits, parseNumberIn, type UnitTable } from '../number';
 
@@ -16,7 +16,8 @@ export function speakUnit(
   locale: string,
   options: SpeakOptions = {},
 ): string {
-  return speakAs(value, name === undefined ? undefined : catalogUnit(name), name, locale, options);
+  if (name === undefined) return speakAs(value, undefined, undefined, locale, options);
+  return speakAs(value, catalogUnit(name), unitSymbol(name).text, locale, options);
 }
 
 /** How {@link speakUnit} reads a value. */
@@ -196,12 +197,12 @@ export function bytes(options: Omit<BytesDisplay, 'kind'> = {}): BytesDisplay {
   return { kind: 'bytes', ...options };
 }
 
-function byteScale(d: BytesDisplay, value: number): { scaled: number; step: number; places: number } {
+function byteScale(d: BytesDisplay, value: number, unit: string | undefined): { scaled: number; step: number; places: number } {
   const base = d.base ?? 1000;
   const last = DECIMAL_BYTES.length - 1;
   const placesAt = (step: number): number => d.places ?? (step === 0 ? 0 : 1);
   let step = 0;
-  let scaled = value;
+  let scaled = timesWhole(value, bytesPer(unit));
   while (Math.abs(scaled) >= base && step < last) {
     scaled /= base;
     step++;
@@ -236,12 +237,24 @@ function bytesPer(unit: string | undefined): number {
   return (u && getOwn(BYTES_BY_NAME, u.name)) ?? 1;
 }
 
+function byteTerms(): UnitTable {
+  const terms = new Map(Object.entries(BYTE_UNITS));
+  for (const name of Object.keys(BYTES_BY_NAME)) {
+    const u = unitNamed(name);
+    if (u === undefined) continue;
+    for (const key of [u.name, u.symbol.text, u.compact?.text, ...u.symbol.aliases, ...(u.compact?.aliases ?? [])]) {
+      if (key !== undefined && catalogUnit(key) === u && !terms.has(key)) terms.set(key, bytesPer(key));
+    }
+  }
+  return Object.fromEntries(terms);
+}
+
 /** The built-in `bytes` kind, to spread into a `registerDisplayKind` replacement. */
 export const bytesKind: DisplayKind<BytesDisplay> = {
   kind: 'bytes',
   untaggedUnit: 'B',
   format: (tagged, d, ctx) => {
-    const { scaled, step, places } = byteScale(d, tagged * bytesPer(ctx.unit));
+    const { scaled, step, places } = byteScale(d, tagged, ctx.unit);
     const units = d.base === 1024 ? BINARY_BYTES : DECIMAL_BYTES;
     return [
       numberPart(scaled, ctx.locale, { maximumFractionDigits: places }),
@@ -250,9 +263,9 @@ export const bytesKind: DisplayKind<BytesDisplay> = {
     ];
   },
   speak: (tagged, d, ctx) => {
-    const { scaled, step, places } = byteScale(d, tagged * bytesPer(ctx.unit));
+    const { scaled, step, places } = byteScale(d, tagged, ctx.unit);
     const name = (d.base === 1024 ? BINARY_BYTE_NAMES : DECIMAL_BYTE_NAMES)[step]!;
     return speakAs(scaled, unitNamed(name), name, ctx.locale, { places, grouping: true });
   },
-  parse: (text, _d, ctx) => parseNumberIn(text, BYTE_UNITS, ctx.locale) / bytesPer(ctx.unit),
+  parse: (text, _d, ctx) => parseNumberIn(text, byteTerms(), ctx.locale, undefined, false) / bytesPer(ctx.unit),
 };

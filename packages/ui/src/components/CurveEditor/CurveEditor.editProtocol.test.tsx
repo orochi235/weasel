@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { fireEvent, render } from '@testing-library/react';
 import { describeEditProtocol } from '../../testing/describeEditProtocol.fixtures';
 import { CurveEditor, type ControlPoint } from './CurveEditor';
+import { functionLayerState } from './createFunctionLayer';
+import { FunctionLayer } from './FunctionLayer';
 import { CustomLayer } from './CustomLayer';
 import { LayeredCurveEditor } from './LayeredCurveEditor';
 import type { CurveLayer } from './layerTypes';
@@ -103,4 +105,27 @@ it('draws the value again once the consumer removes the anchor being dragged', (
   rerender(editor([POINTS[0]!, POINTS[2]!]));
   fireEvent.pointerMove(document, { clientX: 140, clientY: 30, pointerId: 1 });
   expect(document.querySelectorAll('[data-anchor-index]')).toHaveLength(2);
+});
+
+it.each([false, true])('cancels when a function layer becomes noninteractive (owner preview: %s)', (preview) => {
+  const onCancel = vi.fn();
+  const onChange = vi.fn();
+  function Editor({ interactive }: { interactive: boolean }) {
+    const [state, setState] = useState(() => functionLayerState(POINTS));
+    return (
+      <LayeredCurveEditor width={200} height={100} xRange={[0, 1]} yRange={[0, 1]} history={false}>
+        <FunctionLayer state={state} interactive={interactive} onInput={preview ? setState : undefined}
+          onCancel={onCancel} onChange={onChange} />
+      </LayeredCurveEditor>
+    );
+  }
+  const view = render(<Editor interactive />);
+  fireEvent.pointerDown(anchor(1), { clientX: 100, clientY: 50, pointerId: 1 });
+  fireEvent.pointerMove(document, { clientX: 120, clientY: 30, pointerId: 1 });
+  view.rerender(<Editor interactive={false} />);
+  fireEvent.pointerUp(document, { clientX: 120, clientY: 30, pointerId: 1 });
+  expect(onCancel).toHaveBeenCalledTimes(1);
+  expect(onChange).not.toHaveBeenCalled();
+  view.rerender(<Editor interactive />);
+  expect(placeOf(anchor(1))).toEqual(['100', '50']);
 });

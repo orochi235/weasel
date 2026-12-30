@@ -101,3 +101,24 @@ describe('focus on a key an owner normalizes as it moves past its neighbor', () 
     expect(document.activeElement).toBe(mark(0));
   });
 });
+
+it('keeps focus when a declined nudge proposes an occupied position', () => {
+  render(<Declining keys={[{ t: 0, value: 1 }, { t: 100, value: 1 }, { t: 200, value: 1 }]} onCommit={vi.fn()} />);
+  mark(0).focus();
+  fireEvent.keyDown(mark(0), { key: 'ArrowRight' });
+  expect(document.activeElement).toBe(mark(0));
+});
+
+it('keeps focus after a decline followed by an unrelated key update', () => {
+  const first = { t: 400, value: 1 };
+  const draw = (value: number) => (
+    <LayeredCurveEditor width={200} height={100} xRange={[0, 1000]} yRange={[0, 10]} history={false}>
+      <KeyframeLayer step={{ x: 200 }} state={{ ...keyframeLayerState([first, { t: 500, value }]), selectedKey: 1 }} onChange={() => {}} />
+    </LayeredCurveEditor>
+  );
+  const view = render(draw(2));
+  mark(0).focus();
+  fireEvent.keyDown(mark(0), { key: 'ArrowRight' });
+  view.rerender(draw(3));
+  expect(document.activeElement).toBe(mark(0));
+});

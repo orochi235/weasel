@@ -4,8 +4,8 @@ Repeated blind reviews of the area `quantity.kinds` (5 files, 921 lines) at the 
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.31, or 40 occasions have run.
-Stopped: D21 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.16. `skulkr scour report quantity.kinds` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D41 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.44. `skulkr ledger report quantity.kinds` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -27,6 +27,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  10 | codex  |        6 |   3 |       33 |  17 |   6 |       54.7 |   21.7 |    26.3% | $0.35 |    $0.11 |     2.0 |
 |  11 | codex  |        5 |   2 |       35 |  19 |   6 |       62.3 |   27.3 |    27.5% | $0.33 |    $0.11 |     1.6 |
 |  12 | codex  |        5 |   1 |       36 |  18 |   8 |       54.6 |   18.6 |    23.8% | $0.28 |    $0.12 |     1.2 |
+|  13 | codex  |        5 |   5 |       41 |  23 |   8 |       71.5 |   30.5 |    29.0% | $0.46 |    $0.11 |     3.1 |
+|  14 | codex  |        3 |   2 |       43 |  24 |   9 |       72.7 |   29.7 |    29.1% | $0.47 |    $0.12 |     2.9 |
+|  15 | codex  |        5 |   0 |       43 |  20 |  12 |       58.6 |   15.6 |    22.2% | $0.40 |    $0.13 |     2.1 |
+|  16 | codex  |        4 |   1 |       44 |  21 |  10 |       64.7 |   20.7 |    22.7% | $0.45 |    $0.14 |     3.0 |
+|  17 | codex  |        6 |   1 |       45 |  20 |  11 |       62.1 |   17.1 |    20.1% | $0.48 |    $0.14 |     3.1 |
 
 ## Estimates
 
@@ -35,8 +40,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         8 |       19 |       36.6 |   17.6 |    26.9% |       – |
-| all sources | Chao2     |        13 |       36 |       12.0 |   18.7 |    23.9% |       – |
+| codex       | Chao2     |         5 |        9 |        9.5 |    0.5 |     5.0% |       – |
+| all sources | Chao2     |        18 |       45 |       17.0 |   17.2 |    20.2% |       – |
 
 ## Defects
 
@@ -81,3 +86,12 @@ Each source's column counts the occasions that found the defect.
 | D35 | Duration parsing accepts meters as minutes                                                                                         | packages/quantity/src/kinds/measure.ts:164 (DURATION_UNITS)                                                                       |    11 |     2 | medium   |
 | D36 | A multiplier can drop its custom suffix before matching it                                                                         | packages/quantity/src/kinds/proportion.ts:335 (multiplierKind.parse)                                                              |    11 |     1 | low      |
 | D37 | Named fraction input can join digits on either side of the constant into one number                                                | packages/quantity/src/kinds/proportion.ts:246 (fractionKind.parse)                                                                |    12 |     1 | medium   |
+| D38 | A bare edit in a tagged byte field is interpreted in bytes                                                                         | packages/quantity/src/kinds/measure.ts:257 (bytesKind.parse)                                                                      |    13 |     2 | medium   |
+| D39 | Converting a tagged byte count can move a half-byte below the rounding tie                                                         | packages/quantity/src/kinds/measure.ts:244 (bytesKind.format), packages/quantity/src/kinds/measure.ts:253 (bytesKind.speak)       |    13 |     1 | medium   |
+| D40 | A registered unit without spoken names reads its lookup key instead of its symbol                                                  | packages/quantity/src/kinds/measure.ts:19 (speakUnit)                                                                             |    13 |     3 | low      |
+| D41 | A constant whose lowercase spelling expands can read its own fraction as a different number                                        | packages/quantity/src/kinds/proportion.ts:192 (constantIn)                                                                        |    13 |     5 | low      |
+| D42 | The Roman conversion helper documents a range check that happens after rounding                                                    | packages/quantity/src/kinds/numeral.ts:25 (toRoman)                                                                               |    13 |     2 | low      |
+| D43 | A replacement byte symbol works as a quantity tag but fails to parse as typed input                                                | packages/quantity/src/kinds/measure.ts:257 (bytesKind.parse)                                                                      |    14 |     3 | medium   |
+| D44 | Fractions counted in e reject a coefficient written in scientific notation                                                         | packages/quantity/src/kinds/proportion.ts:209 (parseConstantFraction)                                                             |    14 |     4 | low      |
+| D45 | Scientific notation parsing rejects an explicit positive (plus-signed) superscript exponent                                        | packages/quantity/src/kinds/scientific.ts:62 (takeExponent)                                                                       |    16 |     2 | low      |
+| D46 | Committing a percentage at an exact tone boundary can select the lower tone                                                        | packages/quantity/src/kinds/proportion.ts:38 (percentKind.parse)                                                                  |    17 |     1 | medium   |

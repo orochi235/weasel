@@ -186,7 +186,7 @@ committed render.
 
 A test that needs a real browser is a `*.browser.test.ts` or `*.browser.test.tsx` file. The `browser` vitest project
 collects them under `packages/` and `apps/` and runs them in headless Chromium through Playwright, launched with the
-GPU on; every other project skips them. Every other file runs in jsdom, each in its own realm (`pool: 'vmThreads'`).
+GPU on; every other project skips them. Every other file runs in jsdom, each in its own realm (`pool: 'vmForks'`).
 WebGPU files run in a second instance, `browser (webgpu)`, a Chromium of its own, because a WebGPU device lost there
 takes every tab of its process with it. The project raises the test timeout to 45 s and `expect.poll` to 5 s, and its
 setup raises Testing Library's async timeout to 5 s.

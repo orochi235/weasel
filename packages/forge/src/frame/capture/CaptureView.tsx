@@ -2,12 +2,12 @@ import { withStoryGlobals } from '../../shell/globals';
 import './capture.css';
 import { useLatest, useVisibleRaf } from '@weasel-js/core';
 import { interstellarTheme, LabRoot } from '@weasel-js/labkit';
-import { declaredAxisChoice, type Theme } from '@weasel-js/theme';
+import { declaredAxisChoice } from '@weasel-js/theme';
 import { ThemeProvider } from '@weasel-js/theme/react';
 import { OverlayPortalProvider } from '@weasel-js/ui/portal-host';
 import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useHostConditions } from '../../shell/hostConditions';
-import { LAB_DENSITY } from '../../shell/labDensity';
+import { type LookConfig, useLabLook } from '../../shell/labLook';
 import type { StoryGlobals } from '../../protocol/messages';
 import { standAt } from '../../standAt';
 import type { Loaded } from '../../story/indexBundle';
@@ -31,8 +31,8 @@ export interface CaptureViewProps {
   graph?: ComponentGraph | null | undefined;
   payload: CapturePayload;
   setup: FrameSetup;
-  /** The shell config's `labTheme`, which the workshop's lab is themed by. */
-  labTheme?: ((globals: StoryGlobals) => Theme) | undefined;
+  /** The parts of the shell config the workshop's lab takes its look from. */
+  look?: LookConfig | undefined;
   /** Called once the story has painted with its fonts, so a screenshot taken then shows it settled. */
   onRendered: () => void;
 }
@@ -87,7 +87,7 @@ function CapturedStory({ story, payload, globals, setup }: { story: LoadedStory;
  * sits under a lab root themed as the lab is, as it does there; an isolated one sits in the frame document's own
  * wrapper.
  */
-export function CaptureView({ subject, graph = null, payload, setup, labTheme, onRendered }: CaptureViewProps) {
+export function CaptureView({ subject, graph = null, payload, setup, look, onRendered }: CaptureViewProps) {
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const storyGlobals = subject.kind === 'story' ? subject.story.globals : undefined;
   // A story's own globals win over the payload's on its host, as a workshop trial's and an isolated frame's do.
@@ -161,10 +161,15 @@ export function CaptureView({ subject, graph = null, payload, setup, labTheme, o
     </div>
   );
   if (payload.isolate) return box;
-  const theme = labTheme?.(payload.lab.globals) ?? interstellarTheme;
+  return <LabLookRoot look={look} lab={payload.lab}>{box}</LabLookRoot>;
+}
+
+/** A lab root themed as the workshop's is. */
+function LabLookRoot({ look, lab, children }: { look: LookConfig | undefined; lab: CapturePayload['lab']; children: ReactNode }) {
+  const { theme = interstellarTheme, density } = useLabLook(look, lab.globals);
   return (
-    <ThemeProvider theme={theme} selection={declaredAxisChoice(theme, { mode: payload.lab.mode, density: LAB_DENSITY })}>
-      <LabRoot>{box}</LabRoot>
+    <ThemeProvider theme={theme} selection={declaredAxisChoice(theme, { mode: lab.mode, density })}>
+      <LabRoot>{children}</LabRoot>
     </ThemeProvider>
   );
 }

@@ -220,6 +220,7 @@ export type {
   BehaviorEnd,
   MoveEnd,
   MovedNode,
+  TransientBehavior,
 } from '../interactions/gestures/types';
 export type { ClipboardSnapshot, PasteCtx, PasteOmission } from '../core/adapters/types';
 

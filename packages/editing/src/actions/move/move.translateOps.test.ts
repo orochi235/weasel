@@ -74,6 +74,14 @@ describe('MoveEnd.translateOps', () => {
     expect(scene.get(b)!.pose).toEqual(box(50, 0));
   });
 
+  it('ignores an unselected ancestor of a dragged root', () => {
+    const { scene, group, child } = fixture();
+    let ops: Op[] | null = null;
+    commit(scene, [child], (end) => (ops = end.translateOps([group])));
+    expect(ops).toEqual([]);
+    expect(scene.get(child)!.pose).toEqual(box(10, 10));
+  });
+
   it('ignores an id that is not a dragged root', () => {
     const { scene, a, b, group, child } = fixture();
     let ops: Op[] | null = null;

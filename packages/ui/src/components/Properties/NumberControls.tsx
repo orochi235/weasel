@@ -141,6 +141,7 @@ function SliderTrack({ keyed: tabbable = false, ...p }: SliderProps & { keyed?: 
       step={place.step}
       value={place.toInput(value)}
       unset={!known}
+      aria-valuetext={p.mixed ? 'Mixed' : undefined}
       // A mixed value is no one value to move, so the track is held.
       disabled={p.mixed || p.disabled}
       disabledReason={p.disabledReason}

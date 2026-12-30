@@ -18,7 +18,6 @@ import type { RunLifecycleOptions } from './runLifecycle';
 import type { History } from '@weasel-js/history';
 import type { ActionsRegistry } from '@weasel-js/routing';
 import type { BoundsConstraint } from '../gestures/types';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { PoseDescriptor } from '../../core/geometry/poseDescriptor';
 import type { GeometryProjection } from './geometryProjection';
 import type { DebugSink, LongPressState } from '@weasel-js/routing';
@@ -102,7 +101,7 @@ export interface ViewApi {
 export interface ResizePolicy extends RunLifecycleOptions {
   /** Bounds-frame constraints: each reads and rewrites the box the drag shapes, `{x,y,width,height}`, whatever
    *  the pose, and is handed that box, never a node's stored pose. */
-  constraints: readonly BoundsConstraint<Bounds>[];
+  constraints: readonly BoundsConstraint[];
   /** Group-expansion at gesture start. Identity (`ids => ids`) when group
    *  resize isn't wanted. */
   expandIds: (ids: string[]) => string[];

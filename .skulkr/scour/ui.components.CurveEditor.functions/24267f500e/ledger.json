@@ -124,6 +124,66 @@
    "at": "2026-12-24T03:18:56.440Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4576015,
+   "minutes": 1.98815,
+   "at": "2026-12-27T22:10:02.889Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4825841,
+   "minutes": 2.5095833333333335,
+   "at": "2026-12-27T22:12:40.797Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4200311,
+   "minutes": 2.104566666666667,
+   "at": "2026-12-27T22:15:08.623Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.4329364,
+   "minutes": 2.01525,
+   "at": "2026-12-27T22:17:14.532Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.4190626,
+   "minutes": 1.8404,
+   "at": "2026-12-27T22:19:15.365Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -916,6 +976,360 @@
      10
     ]
    }
+  },
+  {
+   "id": "D35",
+   "claim": "Dragging an anchor on a strict curve can leave two anchors at the same x.",
+   "where": "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts:96 (orderedX)",
+   "severity": "medium",
+   "scenario": "Use a function-constrained layer with xClamp [0.5, 0.5], a plot spanning [0, 1], and anchors at x = 0, 0.4, 0.6, 1. Drag each inner anchor to x = 0.5 at different y values. The first can move there and the second can then land on it, creating a vertical segment. A function-constrained drag must retain distinct x positions, as insertion already does with this zero-width clamp.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts"
+   ],
+   "size": "function",
+   "cause": "zero-width layer bounds reduce the strict separation to zero",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Negligible horizontal pointer travel during a vertical drag can change an anchor's x.",
+   "where": "packages/ui/src/components/CurveEditor/createFunctionLayer.tsx:63 (dragAnchor)",
+   "severity": "medium",
+   "scenario": "In a strict layer with x range [0, 1], put an anchor at x = 0.0005 beside one at x = 0. Drag the x = 0.0005 anchor straight up without moving the pointer horizontally. Its x jumps to 0.001. ArrowUp on the same anchor preserves its x. Following the pointer's displacement should keep the untouched coordinate fixed.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts"
+   ],
+   "size": "function",
+   "cause": "drag reapplies bounds on an axis with zero travel",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Making a function layer noninteractive mid-drag still commits the drag.",
+   "where": "packages/ui/src/components/CurveEditor/createFunctionLayer.tsx:60 (dragAnchor)",
+   "severity": "medium",
+   "scenario": "Start dragging an anchor on a controlled FunctionLayer, then set interactive to false after the first preview. Further pointer moves leave the draft alone, but pointerup commits that draft. A change to read-only during the gesture should end the edit without saving its tentative move, as the editor's read-only hold does.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/FunctionLayer.tsx",
+    "packages/ui/src/components/CurveEditor/useLayerGesture.ts",
+    "packages/ui/src/components/CurveEditor/CustomLayer.tsx"
+   ],
+   "size": "design",
+   "cause": "live interactivity gates movement without canceling the edit",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A keyframe gesture loses a copied key after it has already followed a list resize.",
+   "where": "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx:68 (keyTracker)",
+   "severity": "medium",
+   "scenario": "Drag the middle of three keys without ids. Have the controlled owner remove the first key while preserving the dragged object. Move the pointer, so the gesture correctly follows the key to index 0 and writes a drag with count 2. Have the owner clone the two remaining key objects while round-tripping that drag. The renderer can still resolve the preview at index 0 using count 2, but the next move or release discards it using the original count of 3. The fallback should use the most recent confirmed index and count.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx",
+    "packages/ui/src/components/CurveEditor/keyframeEdits.ts"
+   ],
+   "size": "function",
+   "cause": "gesture tracker retains the press-time index and length",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A click without pointer travel can overwrite a live keyframe update.",
+   "where": "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx:78 (settleDrag)",
+   "severity": "medium",
+   "scenario": "Press the key at t = 500 and value = 2. While the pointer is held still, have the controlled owner update that key to value = 3, keeping its id and spreading the existing layer state to retain the drag. Release at the press. The terminal handler writes value = 2 from the press-time drag, overwriting the owner's update. A selection click with no travel should preserve the refreshed coordinates.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx",
+    "packages/ui/src/components/CurveEditor/keyframeEdits.ts"
+   ],
+   "size": "function",
+   "cause": "a selection press installs a coordinate edit that is applied even without motion",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A declined key nudge can transfer focus to another key on a later render.",
+   "where": "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx:122 (settleFocus)",
+   "severity": "medium",
+   "scenario": "Extend the declining-owner focus test with keys at t = 400 and 500, step.x = 200, selectedKey = 1 and focus on key 0. Decline ArrowRight, then update only key 1's value while keeping focus and selection unchanged. The pending request sees changed mark positions and aria-current on index 1, so it moves focus to the unrelated key. Focus should remain on key 0. If the editor unmounts following the declined edit, the same pending slot retains the detached mark and its parent subtree until another keyframe layer renders or overwrites the slot.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx",
+    "packages/ui/src/components/CurveEditor/keyframeMarks.tsx"
+   ],
+   "size": "design",
+   "cause": "a global focus request outlives its edit and treats any later geometry change as acceptance",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A drag whose function anchor went missing can resume on a different anchor.",
+   "where": "packages/ui/src/components/CurveEditor/createFunctionLayer.tsx:62 (dragAnchor)",
+   "severity": "medium",
+   "scenario": "Drag the middle anchor of three anchors without ids. The controlled owner removes it and a pointer move correctly clears activeIndex. Before release, the owner adds a new anchor so the list has three again. The next pointer move uses the old index by the same-length fallback, moving a different anchor even though the gesture had already observed its target disappear.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/createFunctionLayer.tsx",
+    "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx",
+    "packages/ui/src/components/CurveEditor/gestureTarget.ts"
+   ],
+   "size": "function",
+   "cause": "target loss clears the visual state without ending target tracking",
+   "confidence": "sure",
+   "recurs": "D23",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Descending 1D anchors cannot be dragged in x, and new anchors are inserted in the wrong order.",
+   "where": "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts:94 (orderedX)",
+   "severity": "medium",
+   "scenario": "Supply a 1D function layer with x values [1, 0.5, 0] in a plot spanning [0, 1]. The layer draws the descending curve. Drag the middle anchor to x = 0.6 and it stays at 0.5 because the allowable interval is computed as [1, 0]. With click-empty instead, adding x = 0.75 inserts ahead of x = 1. The documented 1D order rule should preserve descending order, or the layer should require and enforce ascending input.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts",
+    "packages/ui/src/components/CurveEditor/functionLayerTypes.ts"
+   ],
+   "size": "design",
+   "cause": "edit algorithms assume ascending coordinates without an ascending-input contract",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "An unsettled focus request retains an unmounted editor's SVG",
+   "where": "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx:135 (FocusFollow)",
+   "severity": "low",
+   "scenario": "In a standalone editor, focus a key and make a reordering nudge that the controlled owner declines. Unmount the editor while the focus request is pending. The module variable still references the detached key and its DOM subtree until another keyframe layer renders or another nudge replaces the request. Unmount should release the request even if no other editor ever renders.",
+   "size": "function",
+   "cause": "module-wide DOM reference has no unmount cleanup",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "ArrowLeft can move a function anchor right after its bounds change.",
+   "where": "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts:236 (withAnchorNudged)",
+   "severity": "medium",
+   "scenario": "Leave an anchor at x = 0.4 when xClamp changes to [0.5, 1] on a plot spanning [0, 1]. ArrowLeft proposes x = 0.395 but the drag clamp instead puts it at x = 0.5. An arrow pointing away from the permitted room should leave the anchor where it is, as the keyframe nudge does for a key already outside its bounds.",
+   "size": "function",
+   "cause": "drag clamp can reverse a nudge",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A declined reorder can move focus to a different key that already sits at the proposed position.",
+   "where": "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx:125 (settleFocus)",
+   "severity": "medium",
+   "scenario": "Focus the first of three keys at times 0, 4, and 10, all with the same value. Set the horizontal step to 10 and press ArrowRight. The proposal sorts the moved key after the existing key at time 10. If the owner declines it, index 2 still shows the original key at time 10, but the position check accepts that unchanged mark and moves focus to it. Focus should stay on the first key after the declined edit.",
+   "size": "function",
+   "cause": "matching coordinates treated as acceptance",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A blocked nearest curve segment can mask a nearby segment where an anchor could be inserted.",
+   "where": "packages/ui/src/components/CurveEditor/createFunctionLayer.tsx:112 (hitTest)",
+   "severity": "low",
+   "scenario": "On a 1000 px unit-width plot, draw a linear 1d curve with anchors at x = 0.3, 0.4 and 0.5 at the same y. Lock and hide the middle anchor and set xClamp to [0.405, 1]. A press directly on the line at x = 0.399 picks the first segment, which cannot accept an insertion. The next segment is one pixel away, within the default hit radius, and accepts an anchor at x = 0.405. The hit test rejects the press instead of considering that segment.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/functionCurve.ts",
+    "packages/ui/src/components/CurveEditor/hitTest.ts"
+   ],
+   "size": "function",
+   "cause": "eligibility is checked only after the nearest segment wins",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A held Bézier handle drag can overwrite a replacement easing that has no handles.",
+   "where": "packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx:156 (handleGesture)",
+   "severity": "medium",
+   "scenario": "Begin dragging a handle on a key with a stable id. Before release, the owner changes that key's easing to undefined, which has no Bézier handles. A further pointer move still finds the key by id and rebuilds the handle preview from the old controls. Release writes a Bézier easing over the owner's replacement. The gesture should stop editing when the handle disappears.",
+   "size": "function",
+   "cause": "the gesture validates key identity without validating handle availability",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Dragging a function anchor on a collapsed plot axis overwrites its hidden coordinate.",
+   "where": "packages/ui/src/components/CurveEditor/createFunctionLayer.tsx:63 (dragAnchor)",
+   "severity": "medium",
+   "scenario": "A FunctionLayer shows an anchor at (0.25, 0.5) with xRange=[0.5, 0.5] and yRange=[0, 1]. The plot projects all x values to its center, so the anchor remains visible and draggable. Drag it vertically and its stored x becomes 0.5, even though the plot supplies no horizontal information. Reopening the range reveals a horizontal move the user did not make.",
+   "fix": [
+    "packages/ui/src/components/CurveEditor/functionAnchorEdits.ts"
+   ],
+   "size": "function",
+   "cause": "drag clamps both coordinates even on an axis with no span",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -940,7 +1354,7 @@
  },
  "lines": 999,
  "firstArea": "ui.components.CurveEditor_2",
- "reviewAt": "6aaa862b3c93b12b52d1e28b90dbeff692a88515",
+ "reviewAt": "a865e4048e9c91fa24cbfd3159ad8600c0a8dd1d",
  "fixMoves": [
   {
    "run": 364,
@@ -957,6 +1371,32 @@
    "to": "6aaa862b3c93b12b52d1e28b90dbeff692a88515",
    "kept": 0.896,
    "gained": 1
+  },
+  {
+   "after": 10,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "a865e4048e9c91fa24cbfd3159ad8600c0a8dd1d",
+   "kept": 0.943
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D22",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "6aaa862b3c93b12b52d1e28b90dbeff692a88515",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": true
+  },
+  {
+   "id": "D23",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": false
   }
  ]
 }

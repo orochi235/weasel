@@ -11,6 +11,7 @@ import { prepareRecordAdoption, remoteState } from './labRecordReads';
 import { labPrefix, trialOrdersIn } from './labRecords';
 import { nextOrderIn, type PersistedState } from './labRecordWrites';
 import { holdRecords } from './labStorage';
+import { modeSetOf } from './modeSet';
 import { type ReadLab, readLab } from './readLab';
 import { createLabStore, type LabStore } from './store';
 import type { CreateLabStoreOptions, LabMode, UnreadableRecord } from './types';
@@ -157,7 +158,8 @@ function hearEarly(records: RecordCache): () => RecordChange[] {
 /**
  * Put a lab read late into the store, by id as another writer's records would
  * land: a stored trial or snapshot replaces one of the same id built while
- * storage was away, and the rest of what was built follows the stored ones.
+ * storage was away, and the rest of what was built follows the stored ones. A
+ * mode set meanwhile stands over the stored one.
  * Returns what to bind with, naming what the records do not hold yet.
  */
 function mergeLate(
@@ -168,6 +170,7 @@ function mergeLate(
 ): BindOptions {
   const { doc, orders, hasStoredMode } = late;
   const away = store.getState();
+  const takesStoredMode = hasStoredMode && !modeSetOf(store).set;
   const hooks = away.instrumentHooks();
   const storedTrials = new Set(doc.trials.map((t) => t.id));
   const storedSaves = new Set(doc.saves.map((s) => s.id));
@@ -184,7 +187,7 @@ function mergeLate(
     unreadable,
     layout: { ...away.layout, ...doc.layout },
     undockedPanels: { ...away.undockedPanels, ...doc.undockedPanels },
-    ...(hasStoredMode ? { mode: doc.mode } : {}),
+    ...(takesStoredMode ? { mode: doc.mode } : {}),
   };
   if (heard.length && builtTrials.length) {
     for (const [id, order] of trialOrdersIn(records.entries('trial:'))) orders.set(id, order);
@@ -210,7 +213,7 @@ function mergeLate(
       saves: builtSaves.filter((s) => liveSaves.has(s)).map((s) => s.id),
       layout: remote.layout === undefined && Object.keys(away.layout).length > 0,
       undock: remote.undockedPanels === undefined && Object.keys(away.undockedPanels).length > 0,
-      mode: remote.mode === undefined && !hasStoredMode && away.mode !== doc.mode,
+      mode: remote.mode === undefined && !takesStoredMode && away.mode !== doc.mode,
     },
   };
 }

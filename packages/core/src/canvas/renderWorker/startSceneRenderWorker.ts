@@ -11,10 +11,10 @@ import type { View } from '../../core/viewport/view';
 import type { CanvasIdReadOptions } from '../canvasExtension';
 import { resolveDpr } from '../canvasRenderer';
 import type { SceneViewLayers } from '../sceneViewRender';
-import type { FrameTime, FromWorker, ToWorker } from './protocol';
+import type { FrameTime, FromWorker, ToWorker, WorkerFrameTiming } from './protocol';
 import { stampOf } from './animationStamp';
 import { createFrameWriter } from './frameWriter';
-import { createFrameSync } from './frameSync';
+import { createFrameSync, type FrameAck } from './frameSync';
 import { createRequests } from './requests';
 import { createWorkerReads } from './workerReads';
 import {
@@ -73,7 +73,7 @@ export interface SceneRenderWorker<TData, TLayer extends string, TPose> {
    *  while nothing can see the canvas. With a frame still in flight it sends nothing, and the
    *  worker's answer asks for another; a frame unanswered for the timeout counts as lost, and
    *  the next one carries everything. Returns `false` once failed or disposed. */
-  sync(): boolean;
+  sync(onTiming?: (timing: WorkerFrameTiming) => void): boolean;
   /** Hear when a frame is due: the scene or its overrides changed, or the worker's own pixels
    *  did. Returns an unsubscribe. */
   subscribe(fn: () => void): () => void;
@@ -208,8 +208,8 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
   const warnOnce = onceEach();
   const post = (msg: ToWorker, transfer: Transferable[] = []) => worker.postMessage(msg, transfer);
   const overdue = () => health.overdue();
-  const frameAcks = createRequests<boolean>({
-    missing: () => false, timeout, onTimeout: () => { timing = undefined; overdue(); },
+  const frameAcks = createRequests<FrameAck>({
+    missing: () => null, timeout, onTimeout: () => { timing = undefined; overdue(); },
   });
   const reads = createWorkerReads({ post, timeout, onTimeout: overdue, stopped: () => stopped });
   /** Each image request still waiting on the page's cache hears this to stop. */
@@ -261,7 +261,7 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
       // Settled as landed, not lost: the worker asks for its own retry, and a frame refused
       // every time must not resend the whole scene each frame.
       if (msg.lost && frameAcks.waits(msg.id)) frames.lost();
-      frameAcks.settle(msg.id, true);
+      frameAcks.settle(msg.id, { timing: msg.lost ? undefined : msg.timing });
     }
     else if (msg.type === 'dirty') due.emit();
     else if (msg.type === 'image') answerFromPage(msg, post, disposing.subscribe);
@@ -296,9 +296,9 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
       // The last frame's time stands on the old clock's timeline, or the page's.
       if (clockMoved) frameSync.resume(stampOf(timeNow));
     },
-    sync() {
+    sync(onTiming) {
       if (stopped) return false;
-      frameSync.sync(() => frames.write(inputs as unknown as SceneRenderInputs<unknown, string, unknown>), timeNow());
+      frameSync.sync(() => frames.write(inputs as unknown as SceneRenderInputs<unknown, string, unknown>), timeNow(), onTiming);
       return true;
     },
     subscribe: due.subscribe,

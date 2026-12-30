@@ -5,12 +5,12 @@
 import { useDepSource } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
 import type { ResizePolicy, BoundsConstraint, RunLifecycleOptions } from '@weasel-js/core/engine';
-import type { Bounds, ResizeOptions } from '@weasel-js/core';
+import type { ResizeOptions } from '@weasel-js/core';
 
 /** Options for `useResizePolicyDepSource`. Each omitted field falls back to the kit
  *  default. */
 export interface UseResizePolicyDepSourceOptions extends RunLifecycleOptions {
-  constraints?: readonly BoundsConstraint<Bounds>[];
+  constraints?: readonly BoundsConstraint[];
   expandIds?: (ids: string[]) => string[];
 }
 
