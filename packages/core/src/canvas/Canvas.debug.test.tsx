@@ -132,7 +132,7 @@ describe('<Canvas> debug overlay', () => {
     expect(snapshot.bounds.map(({ id }) => id)).toEqual(['same-node']);
     expect(snapshot.views?.map(({ id, records }) => [id, records.bounds.map((record) => record.id)]))
       .toEqual([['inset', ['same-node']], ['nested', ['same-node']]]);
-    const commands = buildDebugOverlayCommands(snapshot, config, view, { width: 500, height: 240, dpr: 1 });
+    const commands = buildDebugOverlayCommands(snapshot, config, view, { width: 500, height: 240 });
     expect(commands[0]).toMatchObject({ kind: 'path', path: { x: 10, y: 10, width: 10, height: 10 } });
     const inset = commands[1];
     const nested = commands[2];

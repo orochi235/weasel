@@ -10,7 +10,8 @@ import {
 } from 'react';
 import type { Dims, RenderLayer } from 'core/layers/render';
 import { IDENTITY_VIEW, type View } from 'core/viewport/view';
-import { createViewportLayer, placeViewport, type ViewportPaint } from 'domains/viewports/viewportLayer';
+import { createViewportLayer, placeViewport } from 'domains/viewports/viewportLayer';
+import type { ResolvableView } from 'domains/viewports/viewResolver';
 import { NO_SELECTION } from 'core/selection/viewerSelection';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
@@ -70,10 +71,9 @@ function useCameraBounds(inputs: SurfaceViewInputs | null, camera: () => View) {
   return { boundsOf, boundsOfPose };
 }
 
-function debugPlacement(paint: ViewportPaint): DebugViewPlacement {
-  const { placement, dims } = paint;
+function debugPlacement(placement: ResolvableView): DebugViewPlacement {
   const { width, height } = placement.rect;
-  const local = { width, height, dpr: dims.dpr };
+  const local = { width, height };
   return {
     size: local,
     render: (draw) => placeViewport(placement, draw(placement.view, local)),

@@ -30,9 +30,7 @@ import { viewContains, type ResolvableView, type ViewRect, type ViewShape } from
  * When `TData` is not assignable to `TSource`, there is no `data` to fall back
  * on, so the options name the mapper.
  */
-export type ViewportPaint = { placement: ResolvableView; dims: Dims };
-
-type ViewportData<TData, TSource> = (outer: TData, paint?: ViewportPaint) => TSource;
+type ViewportData<TData, TSource> = (outer: TData, placement?: ResolvableView) => TSource;
 
 export type CreateViewportLayerOptions<TData, TSource = TData> = {
   id: string;
@@ -129,14 +127,14 @@ export function createViewportLayer<TData, TSource = TData>(
   };
   const sourceAt = typeof source === 'function' ? source : () => source;
   const sources = liveSources(sourceAt);
-  const contentAt = (data: TData, outer: View, dims: Dims, b: ViewRect, paint?: ViewportPaint): LayerStack<TSource> => ({
+  const contentAt = (data: TData, outer: View, dims: Dims, b: ViewRect, placement?: ResolvableView): LayerStack<TSource> => ({
     layers: sourceAt(),
     ...(layersArePainted ? { layersArePainted } : {}),
     layerVisibility: typeof layerVisibility === 'function' ? layerVisibility() : layerVisibility,
     layerOrder,
     // Sound because the options require `data` unless `TData` is assignable to `TSource`.
-    data: sourceData ? sourceData(data, paint) : (data as unknown as TSource),
-    view: paint?.placement.view ?? viewAt(outer, dims),
+    data: sourceData ? sourceData(data, placement) : (data as unknown as TSource),
+    view: placement?.view ?? viewAt(outer, dims),
     size: { width: b.width, height: b.height },
     background,
   });
@@ -156,7 +154,7 @@ export function createViewportLayer<TData, TSource = TData>(
     content: (data, outer, dims) => contentAt(data, outer, dims, bounds(outer, dims)),
     draw: (data, outerView, dims): DrawCommand[] => {
       const placement = { id, ...frame(outerView, dims), view: viewAt(outerView, dims) };
-      const content = contentAt(data, outerView, dims, placement.rect, { placement, dims });
+      const content = contentAt(data, outerView, dims, placement.rect, placement);
       sources.reconcile(content.layers);
       return placeViewport(placement, layerStackCommands(content, dims.dpr));
     },
