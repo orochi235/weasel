@@ -1,5 +1,5 @@
 /** The scene's claim on the poses and data handed to it. */
-import { isDev } from '@weasel-js/registry';
+import { getOwn, isDev, isPlainObject, setOwn } from '@weasel-js/registry';
 
 const DEV = isDev();
 
@@ -48,21 +48,13 @@ function detachIn(value: unknown, copies: Map<object, unknown>): unknown {
     for (let i = 0; i < value.length; i++) out[i] = detachIn(value[i], copies);
     return out;
   }
-  if (!isPlain(value)) return value;
+  if (!isPlainObject(value)) return value;
   const out: Record<string, unknown> = Object.getPrototypeOf(value) === null ? Object.create(null) as Record<string, unknown> : {};
   copies.set(value, out);
   for (const k of Object.keys(value)) {
-    const v = detachIn((value as Record<string, unknown>)[k], copies);
-    // Defined, so an own `__proto__` stays a key rather than setting the prototype.
-    if (k === '__proto__') Object.defineProperty(out, k, { value: v, enumerable: true, writable: true, configurable: true });
-    else out[k] = v;
+    setOwn(out, k, detachIn(getOwn(value, k), copies));
   }
   return out;
-}
-
-function isPlain(value: object): boolean {
-  const proto = Object.getPrototypeOf(value);
-  return proto === Object.prototype || proto === null;
 }
 
 /** Values whose whole subtree this module has frozen. `Object.isFrozen` is not enough to stop at: a caller's
@@ -72,11 +64,11 @@ const frozenDeep = new WeakSet<object>();
 function freezePlain(value: unknown): void {
   if (typeof value !== 'object' || value === null || frozenDeep.has(value)) return;
   const array = Array.isArray(value);
-  if (!array && !isPlain(value)) return;
+  if (!array && !isPlainObject(value)) return;
   frozenDeep.add(value);
   Object.freeze(value);
   if (array) for (const item of value) freezePlain(item);
-  else for (const key of Object.keys(value)) freezePlain((value as Record<string, unknown>)[key]);
+  else for (const key of Object.keys(value)) freezePlain(getOwn(value, key));
 }
 
 const sharedSnapshots = new WeakMap<object, { whole: () => unknown; node: (id: string) => unknown }>();
