@@ -141,6 +141,66 @@
    "at": "2026-12-24T01:52:52.748Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4601331000000001,
+   "minutes": 3.1464166666666666,
+   "at": "2026-12-27T22:12:02.339Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.4728937,
+   "minutes": 2.88765,
+   "at": "2026-12-27T22:14:59.216Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3954845,
+   "minutes": 2.1053333333333333,
+   "at": "2026-12-27T22:17:11.788Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4486297,
+   "minutes": 2.9698,
+   "at": "2026-12-27T22:20:14.886Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.47587349999999995,
+   "minutes": 3.12185,
+   "at": "2026-12-27T22:23:28.126Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -947,6 +1007,208 @@
      12
     ]
    }
+  },
+  {
+   "id": "D38",
+   "claim": "A bare edit in a tagged byte field is interpreted in bytes",
+   "where": "packages/quantity/src/kinds/measure.ts:257 (bytesKind.parse)",
+   "severity": "medium",
+   "scenario": "The tagged megabyte view in unitConversions.test.ts shows `1.5 MB` and parses `2 MB` as 2. Typing just `2` in that same view gives 0.000002 and displays `2 B`. A bare edit of the quantity's numeric value should use the tag's unit, as its stored value does.",
+   "fix": [
+    "packages/quantity/src/number.ts"
+   ],
+   "size": "function",
+   "cause": "byte conversion applied to suffixless input",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Converting a tagged byte count can move a half-byte below the rounding tie",
+   "where": "packages/quantity/src/kinds/measure.ts:244 (bytesKind.format), packages/quantity/src/kinds/measure.ts:253 (bytesKind.speak)",
+   "severity": "medium",
+   "scenario": "Present `tag(0.5005, bytes({ base: 1024 }), 'kB')`. That amount is 500.5 bytes and should round to 501 B, just as presenting untagged 500.5 does. The raw multiplication gives 500.49999999999994, so both the display and speech round down to 500 bytes.",
+   "size": "line",
+   "cause": "binary multiplication before decimal rounding",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A registered unit without spoken names reads its lookup key instead of its symbol",
+   "where": "packages/quantity/src/kinds/measure.ts:19 (speakUnit)",
+   "severity": "low",
+   "scenario": "Register `{ name: 'widget', symbol: 'wdg' }` and present 12 with `unit('widget')`. The text is `12wdg` and the spoken text is `12 widget`. The documented fallback for a unit without spoken names or an Intl unit is its symbol, so speaking the same unit by name or symbol should both give `12 wdg`.",
+   "size": "line",
+   "cause": "lookup key passed as spoken fallback",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A constant whose lowercase spelling expands can read its own fraction as a different number",
+   "where": "packages/quantity/src/kinds/proportion.ts:192 (constantIn)",
+   "severity": "low",
+   "scenario": "Use `fraction({ of: { symbol: 'İ', value: 6, spoken: 'I' } })` for 3. Its text is `İ/2`, but the parser returns 12. Lowercasing expands the symbol to `i` plus a combining dot, and the parser uses that two-code-unit match length against the original string. It eats the slash and treats 2 as a trailing coefficient.",
+   "size": "function",
+   "cause": "folded-string offsets used on original text",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "The Roman conversion helper documents a range check that happens after rounding",
+   "where": "packages/quantity/src/kinds/numeral.ts:25 (toRoman)",
+   "severity": "low",
+   "scenario": "A caller converting a decimal value of 3999.4 gets `MMMCMXCIX`, despite the helper promising undefined outside 1–3999. Likewise, 0.75 yields `I`. The whole-number display rounds before deciding how to write the value, so the helper's documentation should state that its range applies to the rounded value.",
+   "size": "line",
+   "cause": "documented range omits rounding",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A replacement byte symbol works as a quantity tag but fails to parse as typed input",
+   "where": "packages/quantity/src/kinds/measure.ts:257 (bytesKind.parse)",
+   "severity": "medium",
+   "scenario": "Register megabyte with the symbol Mo using the catalog's replacement API. The tag Mo displays 2 MB for a value of 2, but typing 2 Mo in a bytes field returns NaN instead of 2,000,000 bytes. The parse table starts from MB, which still resolves to the old catalog entry because registering Mo shadows the name megabyte while leaving the old MB key in place. Alias expansion from MB therefore never sees Mo.",
+   "size": "function",
+   "cause": "parsing expands aliases from legacy symbols instead of the live catalog names",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Fractions counted in e reject a coefficient written in scientific notation",
+   "where": "packages/quantity/src/kinds/proportion.ts:209 (parseConstantFraction)",
+   "severity": "low",
+   "scenario": "With fraction({ of: 'e' }), type 1e-3e for 0.001 times Euler's number. The parser takes the exponent marker as the constant, cannot parse the entire string as a number, and rejects the remaining text around the first e. The coefficient parser already accepts 1e-3 when given that substring.",
+   "size": "function",
+   "cause": "first constant match claims an exponent marker inside the coefficient",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Scientific notation parsing rejects an explicit positive (plus-signed) superscript exponent",
+   "where": "packages/quantity/src/kinds/scientific.ts:62 (takeExponent)",
+   "severity": "low",
+   "scenario": "Paste `1.23 × 10⁺⁶` into a scientific quantity field. The exponent reader leaves `⁺` attached to the base, so the base no longer ends in `10` and parsing returns NaN. The equivalent explicit sign is accepted as `1.23 × 10^+6`, and a superscript minus is also accepted.",
+   "size": "line",
+   "cause": "superscript sign handling recognizes only minus",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Committing a percentage at an exact tone boundary can select the lower tone",
+   "where": "packages/quantity/src/kinds/proportion.ts:38 (percentKind.parse)",
+   "severity": "medium",
+   "scenario": "A `percent({ places: 2 })` readout with an absolute tone stop at 0.0057 shows `0.57%` at that stop. Committing the same text divides the already rounded double 0.57 by 100, which lands one representable value below 0.0057. The tone index then falls below the stop although the field still shows `0.57%`.",
+   "size": "line",
+   "cause": "binary division instead of decimal scaling",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -969,7 +1231,7 @@
   "lines": 3048
  },
  "firstArea": "quantity_2",
- "reviewAt": "539c44262f15c6a7244f9db9dda916f08f9a120b",
+ "reviewAt": "a865e4048e9c91fa24cbfd3159ad8600c0a8dd1d",
  "drifts": [
   {
    "after": 0,
@@ -982,6 +1244,12 @@
    "from": "daa4d2be950aa7c9bbc1d7710688b58be365dba5",
    "to": "539c44262f15c6a7244f9db9dda916f08f9a120b",
    "kept": 1
+  },
+  {
+   "after": 12,
+   "from": "50392e2b53febe2fda61c91aaaf52d12c1a69e5c",
+   "to": "a865e4048e9c91fa24cbfd3159ad8600c0a8dd1d",
+   "kept": 0.943
   }
  ],
  "lines": 921,
@@ -992,6 +1260,24 @@
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "daa4d2be950aa7c9bbc1d7710688b58be365dba5",
    "changed": true
+  },
+  {
+   "run": 1339,
+   "after": 12,
+   "from": "539c44262f15c6a7244f9db9dda916f08f9a120b",
+   "to": "50392e2b53febe2fda61c91aaaf52d12c1a69e5c",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D21",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "50392e2b53febe2fda61c91aaaf52d12c1a69e5c",
+   "to": "50392e2b53febe2fda61c91aaaf52d12c1a69e5c",
+   "changed": false
   }
  ]
 }
