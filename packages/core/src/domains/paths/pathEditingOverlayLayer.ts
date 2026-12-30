@@ -8,7 +8,7 @@
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { RenderLayer } from 'core/layers/render';
 import {
-  type Path, type PolygonPath, type View, rectMarkerPath, viewRectToScreen, viewWorldToScreen, type Rect,
+  type Path, type PolygonPath, type View, asPolygonPath, rectMarkerPath, viewRectToScreen, viewWorldToScreen, type Rect,
 } from '@weasel-js/geom';
 import type { GesturePreviewSource } from 'canvas/gestureBounds';
 import { chromeStateFrom, previewSourcesFrom, isVisibleFrom } from 'canvas/drawEnvelope';
@@ -109,7 +109,7 @@ export function createPathEditingOverlayLayer(
         const drawnPath = (): PolygonPath => {
           if (drawn) return drawn;
           const own = opts.getDrawnPose?.(id, previews, view);
-          drawn = own?.kind === 'polygon' ? own : pose as PolygonPath;
+          drawn = own ? asPolygonPath(own) : pose;
           return drawn;
         };
         for (const ext of opts.getExtensions?.() ?? []) {

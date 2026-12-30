@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { polygonFromPoints } from '@weasel-js/geom';
+import { boundsOfPath, polygonFromPoints, rectPath } from '@weasel-js/geom';
+import { createPathEditingOverlayLayer } from './pathEditingOverlayLayer';
 import type { PathEditExtension } from './pathEditExtension';
 import { usePathEditOverlayLayer, usePathEditState } from './usePathEdit';
 
@@ -21,6 +22,25 @@ function overlayDraw(inverts: boolean, extensions: readonly PathEditExtension[] 
   });
   return result.current.draw(undefined, VIEW, { width: 100, height: 100, dpr: 1 });
 }
+
+it('gives extension marks a rectangular drawn pose as a polygon', () => {
+  const rect = rectPath(20, 30, 40, 50);
+  const layer = createPathEditingOverlayLayer({
+    getEditingId: () => 'p',
+    getNode: () => ({ pose: SQUARE, data: null }),
+    getPose: () => SQUARE,
+    getDrawnPose: () => rect,
+    getExtensions: () => [{
+      id: 'probe',
+      marks: ({ drawnPath }) => {
+        expect(drawnPath.kind).toBe('polygon');
+        expect(boundsOfPath(drawnPath)).toEqual(boundsOfPath(rect));
+        return [];
+      },
+    }],
+  });
+  layer.draw(undefined, VIEW, { width: 100, height: 100, dpr: 1 });
+});
 
 describe('usePathEditOverlayLayer', () => {
   it('draws no anchors for a path whose parent frame is singular, which takes no edit', () => {
