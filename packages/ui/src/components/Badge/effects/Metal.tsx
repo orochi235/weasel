@@ -16,6 +16,7 @@ import { mixPercent } from './mixPercent';
 /** What an effect of type `metal` takes as `params`. */
 export interface BadgeMetalEffectParams {
   /** Base metal color. Defaults to a neutral steel; pass e.g. `cssColorLiteral('#c8a657')` for brass. */
+  /** The accent color, with its alpha ignored for the opaque metal body. */
   accent?: ColorSource;
   /** 0 = matte, 1 = mirror. Multiplies the brightness of the equator, gloss,
    *  bezel, and rim simultaneously. */
@@ -60,7 +61,7 @@ const Metal: EffectModule<BadgeMetalEffectParams> = {
     const css = useColorCss();
     if (variant !== 'solid' && variant !== 'subtle' && variant !== 'outline') return null;
     const cfg = finiteParams({ ...DEFAULTS, ...params }, DEFAULTS);
-    const accent = css(cfg.accent);
+    const accent = `rgb(from ${css(cfg.accent)} r g b / 1)`;
     const region = outlineBounds(sampler);
     const spec = Math.max(0, Math.min(cfg.specularity, 1));
 
