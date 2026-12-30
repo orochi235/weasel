@@ -1,3 +1,4 @@
+import { isTypedArray } from '../gpu/typedArray';
 import type { ShaderDrawCommand } from '../DrawCommand';
 import { getTexture, type TextureHandle } from '../textures/registerTexture';
 import { uploadTexture } from './uploadTexture';
@@ -52,7 +53,7 @@ export function setUniform(ctx: DrawContext, program: ShaderProgram, name: strin
     program.setTexture(name, value);
     return;
   }
-  if (value !== null && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Float32Array)
+  if (value !== null && typeof value === 'object' && !Array.isArray(value) && !(isTypedArray(value, 'Float32Array'))
       && 'id' in value && typeof (value as TextureHandle).id === 'string') {
     const handle = value as TextureHandle;
     const entry = getTexture(handle.id);
@@ -66,9 +67,9 @@ export function setUniform(ctx: DrawContext, program: ShaderProgram, name: strin
   }
 
   // A kit matrix is in doubles; the GPU wants float32.
-  if (value instanceof Float64Array) value = Float32Array.from(value);
+  if (isTypedArray(value, 'Float64Array')) value = Float32Array.from(value);
 
-  if (value instanceof Float32Array) {
+  if (isTypedArray(value, 'Float32Array')) {
     if (value.length === 9) {
       setDeclared(program, name, 'mat3', value);
     } else if (value.length === 16) {
@@ -79,8 +80,8 @@ export function setUniform(ctx: DrawContext, program: ShaderProgram, name: strin
     return;
   }
 
-  if (value instanceof Int32Array || value instanceof Uint32Array) {
-    const type = INT_VECTORS[value instanceof Int32Array ? 'int' : 'uint'][value.length];
+  if (isTypedArray(value, 'Int32Array') || isTypedArray(value, 'Uint32Array')) {
+    const type = INT_VECTORS[isTypedArray(value, 'Int32Array') ? 'int' : 'uint'][value.length];
     if (type) setDeclared(program, name, type, value);
     else if (isDev()) throw new TypeError(`weasel setUniform: integer array length ${value.length} not supported`);
     return;
@@ -132,8 +133,8 @@ function setDeclared(program: ShaderProgram, name: string, type: GpuUniformType,
 type ArrayValue = readonly number[] | Float32Array | Float64Array | Int32Array | Uint32Array;
 
 function isArrayValue(value: UniformValue): value is ArrayValue {
-  return Array.isArray(value) || value instanceof Float32Array || value instanceof Float64Array
-    || value instanceof Int32Array || value instanceof Uint32Array;
+  return Array.isArray(value) || isTypedArray(value, 'Float32Array') || isTypedArray(value, 'Float64Array')
+    || isTypedArray(value, 'Int32Array') || isTypedArray(value, 'Uint32Array');
 }
 
 /** Fill an array uniform from slot 0 with one write. Throws in dev on a value
@@ -168,7 +169,7 @@ function setUniformArray(
     value = value.slice(0, capacity);
   }
   if (value.length === capacity) {
-    program.set(name, type, value instanceof Float64Array ? Float32Array.from(value) : value);
+    program.set(name, type, isTypedArray(value, 'Float64Array') ? Float32Array.from(value) : value);
     return;
   }
   const padded = type.startsWith('i') ? new Int32Array(n * arr.size)
@@ -183,9 +184,9 @@ const uniformDefaults = createPart((_program: ShaderProgram) => new Map<string, 
 
 function zeroUniform(value: UniformValue): UniformValue | null {
   if (typeof value === 'number') return 0;
-  if (value instanceof Int32Array) return new Int32Array(value.length);
-  if (value instanceof Uint32Array) return new Uint32Array(value.length);
-  if (value instanceof Float32Array || value instanceof Float64Array) return new Float32Array(value.length);
+  if (isTypedArray(value, 'Int32Array')) return new Int32Array(value.length);
+  if (isTypedArray(value, 'Uint32Array')) return new Uint32Array(value.length);
+  if (isTypedArray(value, 'Float32Array') || isTypedArray(value, 'Float64Array')) return new Float32Array(value.length);
   if (Array.isArray(value)) return value.map(() => 0);
   return null;
 }
