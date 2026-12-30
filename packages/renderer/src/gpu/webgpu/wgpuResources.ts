@@ -3,6 +3,7 @@ import type {
   GpuBuffer, GpuBufferUsage, GpuGeometry, GpuGeometryDesc, GpuSampling, GpuTexture,
   GpuTextureData, GpuTextureFormat,
 } from '../types';
+import { isVectorImageSrc, rasterizeImageElement } from '../../images/imageLoader';
 import { BufferUsage, TextureUsage } from './flags';
 import { packedStride } from '../vertexLayout';
 import { textureSize } from '../textureSize';
@@ -206,13 +207,28 @@ export function replaceTexture(host: ResourceHost, texture: WgpuTexture, gpu: GP
 function upload(host: ResourceHost, gpu: GPUTexture, format: GpuTextureFormat, width: number, height: number,
   data: GpuTextureData): void {
   if ('source' in data) {
-    host.device.queue.copyExternalImageToTexture(
-      { source: data.source as GPUCopyExternalImageSource },
-      { texture: gpu, premultipliedAlpha: data.premultiply },
-      [width, height],
-    );
+    copyImage(host.device.queue, gpu, data, width, height);
   } else if (data.data) {
     writeRegion(host, gpu, format, 0, 0, width, height, data.data);
+  }
+}
+
+function copyImage(queue: GPUQueue, texture: GPUTexture, data: Extract<GpuTextureData, { source: unknown }>,
+  width: number, height: number): void {
+  const { source, premultiply } = data;
+  const image = typeof HTMLImageElement !== 'undefined' && source instanceof HTMLImageElement ? source : null;
+  const destination = { texture, premultipliedAlpha: premultiply };
+  const size = [width, height];
+  const rasterize = () => rasterizeImageElement(image!, { width, height });
+  if (image && isVectorImageSrc(image.currentSrc || image.src)) {
+    queue.copyExternalImageToTexture({ source: rasterize() }, destination, size);
+    return;
+  }
+  try {
+    queue.copyExternalImageToTexture({ source }, destination, size);
+  } catch (error) {
+    if (!image || !(error instanceof DOMException) || error.name !== 'OperationError') throw error;
+    queue.copyExternalImageToTexture({ source: rasterize() }, destination, size);
   }
 }
 

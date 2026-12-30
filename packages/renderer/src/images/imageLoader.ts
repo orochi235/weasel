@@ -57,15 +57,19 @@ export async function decodeVector(src: string) {
   };
 }
 
-// Drawing the SVG into a canvas rasterizes it at the requested size.
-async function rasterizeVector(img: HTMLImageElement, { width, height }: ImageRasterSize): Promise<ImageBitmap> {
+async function rasterizeVector(img: HTMLImageElement, size: ImageRasterSize): Promise<ImageBitmap> {
+  return createImageBitmap(rasterizeImageElement(img, size));
+}
+
+/** Draw an image element into a pixel-backed source at the requested size. */
+export function rasterizeImageElement(img: HTMLImageElement, { width, height }: ImageRasterSize): OffscreenCanvas | HTMLCanvasElement {
   const canvas: OffscreenCanvas | HTMLCanvasElement = typeof OffscreenCanvas !== 'undefined'
     ? new OffscreenCanvas(width, height)
-    : Object.assign(document.createElement('canvas'), { width, height });
+    : Object.assign(img.ownerDocument.createElement('canvas'), { width, height });
   const c2d = canvas.getContext('2d') as CanvasDrawImage | null;
   if (!c2d) throw new Error('weasel imageCache: no 2D context to rasterize an SVG');
   c2d.drawImage(img, 0, 0, width, height);
-  return createImageBitmap(canvas);
+  return canvas;
 }
 
 /** `fetch` with CORS and no credentials, which is what `crossOrigin = 'anonymous'` asks of an `<img>`. */
