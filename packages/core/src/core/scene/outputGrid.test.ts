@@ -10,7 +10,7 @@ import { buildSceneViewCommands } from 'canvas/sceneViewRender';
 import { createScene, loadScene } from './scene';
 import { asNodeId, type RectPose, type Scene } from './types';
 import type { QuantizeRule } from './useSceneOptions';
-import { OUTPUT_GRID_KEY, drawnPoseOf, quantizeSize } from './outputGrid';
+import { OUTPUT_GRID_KEY, drawnPoseOf, quantizedPreview, quantizeSize } from './outputGrid';
 
 type Data = { kind: 'box' | 'stroke' | 'free'; strokeWidth?: number };
 type S = Scene<Data, 'main', RectPose>;
@@ -208,4 +208,15 @@ it('clears optional data through a stored rule and restores it on undo', () => {
   expect(scene.get(BOX)?.data).toBeUndefined();
   scene.undo();
   expect(scene.get(BOX)?.data).toEqual(data);
+});
+
+it('previews the committed pose of a node locked by its parent', () => {
+  const scene = makeScene();
+  const parent = scene.add({ kind: 'group', layer: 'main', pose: ODD, data: { kind: 'free' } });
+  scene.move(BOX, parent);
+  scene.setLocked(parent, true);
+  const pose = { ...ODD, width: 3.3 };
+  const preview = quantizedPreview(scene, BOX, pose);
+  scene.unlocked(() => scene.setPose(BOX, pose));
+  expect(preview).toEqual(scene.get(BOX)?.pose);
 });
