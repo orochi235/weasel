@@ -1,4 +1,4 @@
-import { useCallback, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { fixedSeatIn, nearestPortalHost, showInTopLayer, topLayerFrameStyle, topLayerSeatIn } from '@weasel-js/gestures';
 import s from './DragGhost.module.css';
@@ -25,7 +25,7 @@ export interface DragGhostProps {
  * inert, so a control copied into it never takes focus.
  */
 export function DragGhost({ at, from, children, centered, bare }: DragGhostProps) {
-  const host = nearestPortalHost(from) ?? from.ownerDocument.body;
+  const host = useMemo(() => nearestPortalHost(from) ?? from.ownerDocument.body, [from]);
   const [refused, setRefused] = useState<HTMLElement | null>(null);
   const topLayer = refused !== host && typeof host.showPopover === 'function';
   const show = useCallback((frame: HTMLDivElement | null) => {
