@@ -272,7 +272,13 @@ type Rgba = readonly [number, number, number, number];
 
 /** A mesh column's premultiplied color blend in OKLab or OKLCh, mapped to sRGB after both axes have blended. */
 export function perceptualColumnBlender(
-  corners: readonly [Rgba, Rgba, Rgba, Rgba], space: 'oklab' | 'oklch',
+  corners: readonly [
+    readonly [number, number, number, number],
+    readonly [number, number, number, number],
+    readonly [number, number, number, number],
+    readonly [number, number, number, number],
+  ],
+  space: 'oklab' | 'oklch',
 ): (u: number) => (v: number) => [number, number, number, number] {
   const rgb = (c: Rgba): Rgb => [c[0], c[1], c[2]];
   if (space === 'oklab') {
