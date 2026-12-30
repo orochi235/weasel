@@ -36,6 +36,17 @@ describe('openLayer', () => {
     }
   });
 
+  it('puts back the value the edit was rebased to', () => {
+    const entry = entryOf(1);
+    const edit = openLayer(entry)!;
+    edit.input(2);
+    edit.rebase(5);
+    expect(edit.from).toBe(5);
+    edit.cancel();
+    expect(entry.edits.shown()).toBe(5);
+    expect(entry.opened).toBeUndefined();
+  });
+
   it('keeps a newer edit when an older one closes again', () => {
     const entry = entryOf(1);
     const first = openLayer(entry)!;
