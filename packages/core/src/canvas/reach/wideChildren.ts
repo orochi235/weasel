@@ -61,6 +61,10 @@ export class WideChildren {
     this.always.delete(rec);
   }
 
+  get boundedCount(): number {
+    return this.bvh.size;
+  }
+
   /** Write a box holding every child's reach at `out[at…]`: false when none has one, `'all'` when one is unbounded. */
   bounds(out: Float64Array, at: number): boolean | 'all' {
     if (this.always.size > 0) return 'all';
