@@ -378,6 +378,40 @@ describe('a refused tile with no frame drawn since', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('publishes all due tiles before notifying registry subscribers', () => {
+    const refused = vi.spyOn(OffscreenCanvas.prototype, 'getContext').mockReturnValue(null);
+    const first = resolvePatternSpec(HATCH)!;
+    const second = resolvePatternSpec({ ...HATCH, size: 20 })!;
+    refused.mockRestore();
+    const changed = vi.fn(() => {
+      if (textureRegistry.has(first.id)) getTexture(second.id);
+    });
+    const unsub = textureRegistry.subscribe(changed);
+    try {
+      vi.advanceTimersByTime(200);
+      expect(changed).toHaveBeenCalledTimes(1);
+      expect(ready).toHaveBeenCalledTimes(1);
+      expect(textureRegistry.has(second.id)).toBe(true);
+    } finally {
+      unsub();
+    }
+  });
+
+  it('defers notification when a texture lookup revives a tile', async () => {
+    const refused = vi.spyOn(OffscreenCanvas.prototype, 'getContext').mockReturnValue(null);
+    const handle = resolvePatternSpec(HATCH)!;
+    refused.mockRestore();
+    installFakeOffscreenCanvas();
+    try {
+      expect(getTexture(handle.id)).not.toBeNull();
+      expect(ready).not.toHaveBeenCalled();
+      await Promise.resolve();
+      expect(ready).toHaveBeenCalledTimes(1);
+    } finally {
+      uninstallFakeOffscreenCanvas();
+    }
+  });
+
   it('is one whose bitmap could not be exported too', () => {
     const refused = vi.spyOn(OffscreenCanvas.prototype, 'transferToImageBitmap').mockImplementation(() => {
       throw new DOMException('out of memory', 'UnknownError');

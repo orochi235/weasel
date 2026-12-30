@@ -263,7 +263,6 @@ export class WeaselRenderer {
     const t0 = now();
     const counters = { drawCalls: 0 };
     const spanStats: RenderSpanStats[] = [];
-    this.stats = { drawCalls: 0, ms: 0, spans: spanStats, retained: NO_RETAINED };
     const gpu = this.gpu;
     this.beginFrame();
     this.retained.beginFrame(retainStampFor([this.programs.epoch, this.tileTextures.released, ...toleranceStamp(this.flattenTolerance),
@@ -287,12 +286,13 @@ export class WeaselRenderer {
       this.res.textLayers.endFrame();
       retained.endFrame();
     }
-    this.stats.retained = {
-      composited: retained.composited, redrawn: retained.redrawn,
-      declined: retained.declined, bytes: retained.bytes,
+    this.stats = {
+      spans: spanStats, drawCalls: counters.drawCalls, ms: now() - t0,
+      retained: {
+        composited: retained.composited, redrawn: retained.redrawn,
+        declined: retained.declined, bytes: retained.bytes,
+      },
     };
-    this.stats.drawCalls = counters.drawCalls;
-    this.stats.ms = now() - t0;
   }
 
   /**

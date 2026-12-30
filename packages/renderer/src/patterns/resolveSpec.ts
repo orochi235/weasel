@@ -16,7 +16,7 @@ import {
 } from '@weasel-js/paint';
 import { after, createEmitter, getOwn, setOwn } from '@weasel-js/registry';
 import {
-  ownTextureIds, registerTextureAs, unregisterTexture,
+  batchTextureChanges, ownTextureIds, registerTextureAs, unregisterTexture,
   type TextureHandle,
 } from '../textures/registerTexture';
 import { tryRasterizeTile } from './rasterizeTile';
@@ -47,6 +47,19 @@ const failed = new Map<string, { retryAt: number; delay: number; under: unknown;
 let retryTimer: { at: number; cancel: () => void } | undefined;
 
 const ready = createEmitter();
+let recovered = false;
+
+function announceRecovery(): void {
+  if (!recovered) return;
+  recovered = false;
+  ready.emit();
+}
+
+function tileRecovered(): void {
+  if (recovered) return;
+  recovered = true;
+  queueMicrotask(announceRecovery);
+}
 
 /** Subscribe to pattern tiles that were refused and have now rasterized, which a canvas that draws on demand has to
  *  draw again for. Returns an unsubscribe. */
@@ -91,6 +104,7 @@ function specOfId(id: string): unknown {
 export function _resetPatternSpecCacheForTests(): void {
   for (const id of [...cache.keys()]) evict(id);
   failed.clear();
+  recovered = false;
   settleRetryTimer();
 }
 
@@ -131,8 +145,9 @@ function failedHere(id: string): boolean {
 /** Try again every tile whose failure is due another try. */
 function retryFailedTiles(): void {
   if (failed.size === 0) return;
-  // Copied first: a build takes entries out and puts them back.
-  for (const id of [...failed.keys()]) if (!failedHere(id)) revive(id);
+  batchTextureChanges(() => {
+    for (const id of [...failed.keys()]) if (failed.has(id) && !failedHere(id)) revive(id);
+  });
 }
 
 /** Wake to retry at `at`, unless already waking sooner. */
@@ -149,6 +164,7 @@ function retryBy(at: number): void {
       let soonest = Infinity;
       for (const { retryAt } of failed.values()) soonest = Math.min(soonest, retryAt);
       if (soonest !== Infinity) retryBy(soonest);
+      announceRecovery();
     }),
   };
 }
@@ -193,7 +209,7 @@ function build(id: string, spec: TilePatternSpec): TextureHandle | null {
   const wasRefused = failed.delete(id);
   if (wasRefused) settleRetryTimer();
   publish(id, { handle, bitmap });
-  if (wasRefused) ready.emit();
+  if (wasRefused) tileRecovered();
   return handle;
 }
 
