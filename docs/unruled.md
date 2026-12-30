@@ -11874,3 +11874,5 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-30 (the ruling's direction): a rack decision keeps its symbol when any of its three connections changes
   type or its incoming wire has an authored label. Copying the label onto a replacement edge would change what it names.
+- 2026-12-30 (the ruling's direction): an image evaluator reports an error naming a required input declared with
+  `many`. Picking one value would discard the others, and the image evaluators define no reduction.

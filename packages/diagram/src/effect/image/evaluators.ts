@@ -12,6 +12,7 @@ function draw(width: number, height: number, paint: (ctx: OffscreenCanvasRenderi
 
 /** The value on input `port`, or a throw naming it. */
 function need<T>(ctx: EffectEvalContext, port: string): T {
+  if (ctx.stage.inputs?.some((p) => p.id === port && p.many)) throw new Error(`${port} takes one value on this stage`);
   const value = getOwn(ctx.inputs, port);
   if (value === undefined) throw new Error(`${port} is not connected`);
   return value as T;
@@ -75,9 +76,12 @@ export const imageEvaluators: EffectEvaluators = {
   decision: (ctx): EffectEvalResult => {
     const tested = ctx.stage.split?.input ?? ctx.stage.inputs?.find((p) => p.type === 'number')?.id ?? 'test';
     const taken = decide(ctx, need<number>(ctx, tested));
+    if (taken === undefined) return { outputs: {} };
     const type = ctx.stage.outputs?.find((p) => p.id === taken)?.type;
-    const from = ctx.stage.inputs?.find((p) => p.type === type && getOwn(ctx.inputs, p.id) !== undefined);
-    return { outputs: taken !== undefined && from !== undefined ? { [taken]: getOwn(ctx.inputs, from.id) } : {}, ...(taken !== undefined ? { taken } : {}) };
+    const inputs = ctx.stage.inputs?.filter((p) => p.type === type) ?? [];
+    const from = inputs.find((p) => getOwn(ctx.inputs, p.id) !== undefined) ?? inputs[0];
+    if (from === undefined) throw new Error(`${taken} has no input of type ${type}`);
+    return { outputs: { [taken]: need(ctx, from.id) }, taken };
   },
   out: () => ({ outputs: {} }),
 };
