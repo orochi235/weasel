@@ -8,8 +8,8 @@ import { bevelBands } from './bevelBands';
 export interface BadgeBevel2EffectParams {
   /** Bevel band width in CSS px. */
   bevelWidth?: number;
-  /** Compass angle the light originates from, in degrees. 0° = top, 90° =
-   *  right, 180° = bottom, 270° = left (CSS `linear-gradient` convention). */
+  /** Direction toward the light, in degrees clockwise from the top. A CSS linear
+   *  gradient running from light to dark at angle A corresponds to A + 180°. */
   lightFrom?: number;
 }
 
