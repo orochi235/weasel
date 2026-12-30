@@ -58,7 +58,10 @@ function* scan(css: string, end: { open: boolean } = { open: false }): Generator
     }
     if (string) yield { kind: 'string', value: string, spaced };
     else if (number) yield {
-      kind: unit ? 'dimension' : 'number', value: unit ? identifier(unit) : number, number: Number(number), spaced,
+      kind: unit === '%' ? 'percentage' : unit ? 'dimension' : 'number',
+      value: unit && unit !== '%' ? identifier(unit) : unit ?? number,
+      number: Number(number),
+      spaced,
     };
     else if (ident) {
       const value = identifier(ident);
