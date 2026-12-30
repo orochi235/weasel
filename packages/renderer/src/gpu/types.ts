@@ -191,8 +191,8 @@ export type GpuUniformData = Float32Array | Int32Array | Uint32Array | readonly 
  */
 export interface GpuProgram {
   readonly kind: 'program';
-  /** Whether the program supports pick IDs through `u_weaselId`. GLSL can have the output injected.
-   *  WGSL supplies its own uniform and second fragment output. */
+  /** True in GLSL when the pick output was injected or the linker reports `u_weaselId`, and in WGSL when
+   *  reflection finds `u_weaselId`. A WGSL module supplies its own pick output. */
   readonly writesIds: boolean;
   /** Authorize writes by name unless uniform reflection already covers them. A base name or its `[0]` spelling
    *  authorizes the whole uniform. A nonzero index authorizes only that element and its members. Sampler writes

@@ -229,6 +229,7 @@ function resolvesDirectly(source: GlTarget, dest: GlTarget, { sx, sy, dx, dy, wi
 /** Copy what `extent` names (`clipResolve`, never empty) of `source` into `dest`. A multisampled source's color is
  *  undefined afterwards. */
 export function resolve(gl: WebGL2RenderingContext, cache: GlCache, source: GlTarget, dest: GlTarget, extent: ResolveExtent): void {
+  if (!source.fbo || !dest.fbo) return;
   const { sx, sy, dx, dy, width, height } = extent;
   const indirect = source.samples > 0 && !resolvesDirectly(source, dest, extent);
   // Before anything else changes: it throws where the copy cannot be allocated, leaving the source's samples whole.

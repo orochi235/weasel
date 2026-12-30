@@ -12,7 +12,7 @@ import { withKitColor } from '../../shaders/kitColor';
 import type {
   GpuProgram, GpuProgramOptions, GpuTexture, GpuUniformArray, GpuUniformData, GpuUniformType,
 } from '../types';
-import { uniformWrappers, writeWrapper, type UniformWrapper } from './uniformWrappers';
+import { uniformWrappers, writeWrapper } from './uniformWrappers';
 import { setUniformData } from './uniformUpload';
 import { glUniformTypes } from './glUniformTypes';
 import { fragmentOutputNames, linkedOutputs, WRITES_BOTH, type FragmentOutputs } from './fragmentOutputs';
@@ -59,7 +59,6 @@ export class GlProgram implements GpuProgram {
   private outputs: FragmentOutputs = WRITES_BOTH;
   private readonly declarations = new LinkedDeclarations();
   private sources: readonly string[];
-  private wrappers = new Map<string, UniformWrapper>();
   private failure: ShaderCompileError | null = null;
 
   constructor(
@@ -198,7 +197,7 @@ export class GlProgram implements GpuProgram {
     if (unsupported !== null) return new ShaderCompileError('link', unsupported);
     this.linkedUniformCount = count;
     if (linked.some(({ name }) => name.includes('.'))) {
-      this.wrappers = uniformWrappers(this.sources, linked, glUniformTypes(gl), (name) => gl.getUniformLocation(this.handle!, name));
+      this.locations.wrappers = uniformWrappers(this.sources, linked, glUniformTypes(gl), (name) => gl.getUniformLocation(this.handle!, name));
     }
     this.sources = [];
     if (linked.some((info) => info.type === gl.SAMPLER_2D)) {
@@ -248,7 +247,7 @@ export class GlProgram implements GpuProgram {
   array(name: string): GpuUniformArray | undefined {
     this.settle();
     if (!this.locations.authorized(name)) return undefined;
-    const wrapper = this.wrappers.get(name);
+    const wrapper = this.locations.wrappers.get(name);
     return wrapper?.array ? { type: wrapper.type, size: wrapper.size } : this.locations.arrays.get(name);
   }
 
@@ -263,13 +262,8 @@ export class GlProgram implements GpuProgram {
   location(name: string): WebGLUniformLocation | undefined {
     this.settle();
     if (!this.locations.authorized(name)) return undefined;
-    return this.findLocation(name) ?? (name.endsWith('[0]') ? this.findLocation(name.slice(0, -3)) : undefined);
-  }
-
-  private findLocation(name: string): WebGLUniformLocation | undefined {
-    const wrapper = this.wrappers.get(name);
-    if (wrapper) return wrapper.locations.values().next().value;
-    return this.locations.find(this.host.gl, this.handle, name);
+    const location = this.locations.find(this.host.gl, this.handle, name);
+    return location ?? (name.endsWith('[0]') ? this.locations.find(this.host.gl, this.handle, name.slice(0, -3)) : undefined);
   }
 
   private at(name: string): WebGLUniformLocation | undefined {
@@ -306,7 +300,7 @@ export class GlProgram implements GpuProgram {
     const loc = this.at(name);
     if (loc === undefined) return;
     checkUniformType(name, type, this.declaration(name), length);
-    const wrapper = this.wrappers.get(name);
+    const wrapper = this.locations.wrappers.get(name);
     const gl = this.host.gl;
     if (wrapper) writeWrapper(gl, wrapper, type, data, offset ?? 0, length);
     else setUniformData(gl, loc, type, data, offset, length);
@@ -319,7 +313,7 @@ export class GlProgram implements GpuProgram {
   /** What the link reports for uniform `name`, or its array for an element (`u_a[2]`); none from a stub context. */
   private declaration(name: string): UniformDeclaration | undefined {
     this.settle();
-    return this.wrappers.get(name) ?? this.declarations.get(name);
+    return this.locations.wrappers.get(name) ?? this.declarations.get(name);
   }
 
   /** Every sampler the link reports gets a unit of its own, an array's as one block, so one nothing sets

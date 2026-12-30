@@ -1,11 +1,13 @@
 import { uniformLookedUp } from '../samplerIndex';
 import type { GpuUniformArray } from '../types';
+import type { UniformWrapper } from './uniformWrappers';
 
 interface GlArray extends GpuUniformArray {
   readonly location: WebGLUniformLocation;
 }
 
 export class UniformLocations {
+  wrappers = new Map<string, UniformWrapper>();
   readonly arrays = new Map<string, GlArray>();
   private readonly lookups = new Set<string>();
   private readonly locations = new Map<string, WebGLUniformLocation | null>();
@@ -32,6 +34,8 @@ export class UniformLocations {
   }
 
   find(gl: WebGL2RenderingContext, program: WebGLProgram | null, name: string): WebGLUniformLocation | undefined {
+    const wrapper = this.wrappers.get(name);
+    if (wrapper) return wrapper.locations.get(0) ?? wrapper.locations.values().next().value;
     const known = this.arrays.get(name)?.location ?? this.locations.get(name);
     if (known !== undefined || !program) return known ?? undefined;
     const queried = gl.getUniformLocation(program, name);

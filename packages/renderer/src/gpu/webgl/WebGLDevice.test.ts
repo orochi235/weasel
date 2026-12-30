@@ -75,6 +75,21 @@ describe('WebGLDevice draw state', () => {
     expect(gl.RASTERIZER_DISCARD).toBe(0x8C89);
   });
 
+  it('sets every generic vertex attribute to its default at frame start', () => {
+    const rec = createGLRecorder();
+    const gl = new Proxy(rec.gl, {
+      get(target, key) {
+        if (key === 'getParameter') return (name: number) => name === target.MAX_VERTEX_ATTRIBS ? 2 : target.getParameter(name);
+        return Reflect.get(target, key);
+      },
+    });
+    const gpu = new WebGLDevice(gl);
+    gl.vertexAttrib4f(1, 1, 2, 3, 4);
+    rec.reset();
+    gpu.beginFrame();
+    expect(argsOf(rec, 'vertexAttrib4f')).toEqual([[0, 0, 0, 0, 1], [1, 0, 0, 0, 1]]);
+  });
+
   it('puts back at frame start the stencil clear value another user of the context may have left set', () => {
     const { rec } = setup();
     expect(argsOf(rec, 'clearStencil')).toEqual([[0]]);
