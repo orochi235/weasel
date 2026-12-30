@@ -40,3 +40,16 @@ describe('createPeerTakes', () => {
     expect(takes.back(asNodeId('a'))).toBe(again);
   });
 });
+
+it('consumes collected slots above a retained removal in reverse order', () => {
+  vi.stubGlobal('WeakRef', CollectableRef);
+  const takes = createPeerTakes();
+  const id = asNodeId('reused');
+  const kept = {};
+  CollectableRef.live.add(kept);
+  takes.note(id, kept);
+  for (let i = 0; i < 300; i++) takes.note(id, {});
+  for (let i = 0; i < 300; i++) expect(takes.back(id)).toBeUndefined();
+  expect(takes.back(id)).toBe(kept);
+  expect(takes.size()).toBe(0);
+});

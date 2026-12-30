@@ -2,8 +2,7 @@
  * Which node a recorded add or removal is of, told apart from another later given the same id.
  *
  * A recorded op notes the node object it put in or took. Undoing a removal, or redoing an add, brings its node back as
- * a new object, so the one noted is linked to the one that took its place: following the links from a noted node ends
- * at the node it is now. A node an edit nobody recorded put under the id is at the end of no such trail.
+ * a new object with the same identity. A node an edit placed independently under the same id has its own identity.
  */
 import type { NodeId } from './types';
 
@@ -12,41 +11,33 @@ class Stamped {
   constructor(object: object) { return object; }
 }
 
-/** The object that took a departed node's place, in a private field added to the departed one: it goes with that
- *  object, nothing that reads or compares the object sees it, and it costs a fraction of the `WeakMap` entry that each
- *  undo of a removal would otherwise pay for. */
-class Successor extends Stamped {
-  #node: object;
-  private constructor(departed: object, node: object) {
-    super(departed);
-    this.#node = node;
+class LineageToken {}
+
+/** An identity shared by reincarnations, stamped only when a node first returns. */
+class Lineage extends Stamped {
+  #token: LineageToken;
+
+  private constructor(node: object, token: LineageToken) {
+    super(node);
+    this.#token = token;
   }
-  static set(departed: object, node: object): void {
-    if (#node in departed) departed.#node = node;
-    else new Successor(departed, node);
+
+  static of(node: object): object {
+    return #token in node ? node.#token : node;
   }
-  static of(node: object): object | undefined {
-    return #node in node ? node.#node : undefined;
+
+  static restore(noted: object, node: object): void {
+    if (noted === node) return;
+    const identity = Lineage.of(noted);
+    const token = identity instanceof LineageToken ? identity : new LineageToken();
+    if (token !== identity) new Lineage(noted, token);
+    if (#token in node) node.#token = token;
+    else new Lineage(node, token);
   }
 }
 
 /** What an op holds of a node: the object it was when the op first noted it. Undefined for one it could not see. */
 export type Noted = object | undefined;
-
-/** The node `noted` is now, or last was. */
-function latest(noted: object): object {
-  let at = noted;
-  for (let next = Successor.of(at); next !== undefined; next = Successor.of(at)) at = next;
-  return at;
-}
-
-/** `node` took the place of the node `noted`. Linked from where its trail ended, for any op that noted it on the way,
- *  and from `noted` itself, so a step walked back and forth lengthens no trail. */
-function follow(noted: object, node: object): void {
-  const last = latest(noted);
-  if (last !== noted) Successor.set(last, node);
-  Successor.set(noted, node);
-}
 
 /** The nodes of a saved op whose ids named other nodes, or none, by then, each with a number every op of that node
  *  shares. */
@@ -92,28 +83,88 @@ function standIn<K>(map: Map<K, object>, key: K): object {
   return held;
 }
 
-/** The nodes other scenes' ops removed, each for the op that restores it. Held weakly: one that some op here noted is
- *  held by that op, and no other needs finding. */
+type PeerSlot = WeakRef<object> | number;
+
+/** Keep only live references and counts of dead slots above them, in restore order. */
+function compact(slots: readonly PeerSlot[]): PeerSlot[] {
+  const live: PeerSlot[] = [];
+  let dead = 0;
+  for (const slot of slots) {
+    if (typeof slot === 'number') dead += slot;
+    else if (slot.deref() === undefined) dead++;
+    else {
+      if (live.length > 0 && dead > 0) live.push(dead);
+      live.push(slot);
+      dead = 0;
+    }
+  }
+  if (live.length > 0 && dead > 0) live.push(dead);
+  return live;
+}
+
+/** Peer removals wait in order, without keeping their departed nodes or identities alive. */
 export function createPeerTakes() {
-  const taken = new Map<NodeId, WeakRef<object>>();
-  // Entries whose node is gone are swept once the map doubles since the last sweep, holding it near twice the live.
+  const taken = new Map<NodeId, PeerSlot[]>();
+  let count = 0;
   let sweepAt = 64;
+  let saved: Map<NodeId, PeerSlot[] | undefined> | null = null;
+  const save = (id: NodeId): void => {
+    if (saved !== null && !saved.has(id)) saved.set(id, taken.get(id)?.slice());
+  };
   const sweep = (): void => {
-    for (const [id, ref] of taken) if (ref.deref() === undefined) taken.delete(id);
-    sweepAt = Math.max(64, taken.size * 2);
+    count = 0;
+    for (const [id, stack] of taken) {
+      const live = compact(stack);
+      if (live.length === 0) taken.delete(id);
+      else taken.set(id, live);
+      count += live.length;
+    }
+    sweepAt = Math.max(64, count * 2);
   };
   return {
-    note(id: NodeId, node: object): void {
-      taken.set(id, new WeakRef(node));
-      if (taken.size >= sweepAt) sweep();
+    note(id: NodeId, identity: object): void {
+      save(id);
+      const ref = new WeakRef(identity);
+      const stack = taken.get(id);
+      if (stack === undefined) taken.set(id, [ref]);
+      else stack.push(ref);
+      if (++count >= sweepAt && saved === null) sweep();
     },
     back(id: NodeId): object | undefined {
-      const node = taken.get(id)?.deref();
-      taken.delete(id);
-      return node;
+      const stack = taken.get(id);
+      if (stack === undefined) return undefined;
+      save(id);
+      const slot = stack.pop();
+      if (slot === undefined) return undefined;
+      if (typeof slot === 'number' && slot > 1) stack.push(slot - 1);
+      else count--;
+      if (stack.length === 0) taken.delete(id);
+      return typeof slot === 'number' ? undefined : slot.deref();
     },
-    clear: () => taken.clear(),
-    /** How many entries it holds, collected ones included. */
+    transaction<T>(run: () => T): T {
+      if (saved !== null) return run();
+      const before = count;
+      saved = new Map();
+      try {
+        const result = run();
+        if (count >= sweepAt) sweep();
+        return result;
+      } catch (error) {
+        for (const [id, stack] of saved) {
+          if (stack === undefined) taken.delete(id);
+          else taken.set(id, stack);
+        }
+        count = before;
+        throw error;
+      } finally {
+        saved = null;
+      }
+    },
+    clear(): void {
+      taken.clear();
+      count = 0;
+      sweepAt = 64;
+    },
     size: () => taken.size,
   };
 }
@@ -130,6 +181,13 @@ export function createNodeLineage(nodes: ReadonlyMap<NodeId, object>): NodeLinea
   const numbers = new WeakMap<object, number>();
   let lastNumber = 0;
   let current: Adoption | null = null;
+
+  function restoreIdentity(noted: object, node: object): void {
+    const before = Lineage.of(noted);
+    Lineage.restore(noted, node);
+    const number = numbers.get(before);
+    if (number !== undefined) numbers.set(Lineage.of(node), number);
+  }
 
   const adoption = (): Adoption => {
     const absent = new Map<NodeId, object>();
@@ -156,7 +214,7 @@ export function createNodeLineage(nodes: ReadonlyMap<NodeId, object>): NodeLinea
       noting = true;
       // Only a removal notes a node another op did, and then has to find this one from that.
       if (noted === undefined || noted === node || !removing) return node;
-      follow(noted, node);
+      restoreIdentity(noted, node);
       return noted;
     },
     unrecorded(removed) {
@@ -170,7 +228,7 @@ export function createNodeLineage(nodes: ReadonlyMap<NodeId, object>): NodeLinea
       const noted: Noted[] = [];
       for (const { id } of taken) {
         const node = nodes.get(id);
-        if (peer && node !== undefined) peerTakes.note(id, node);
+        if (peer && node !== undefined) peerTakes.note(id, Lineage.of(node));
         noted.push(node);
       }
       return noted;
@@ -178,7 +236,7 @@ export function createNodeLineage(nodes: ReadonlyMap<NodeId, object>): NodeLinea
     returned(taken, noted) {
       const only = taken.length === 1 ? noted?.[0] : undefined;
       if (only !== undefined) {
-        follow(only, nodes.get(taken[0]!.id)!);
+        restoreIdentity(only, nodes.get(taken[0]!.id)!);
         return noted!;
       }
       const out: Noted[] = [];
@@ -186,15 +244,15 @@ export function createNodeLineage(nodes: ReadonlyMap<NodeId, object>): NodeLinea
         const { id } = taken[i]!;
         const was = noted?.[i] ?? (peer ? peerTakes.back(id) : undefined);
         const node = nodes.get(id);
-        if (was !== undefined && node !== undefined && was !== node) follow(was, node);
+        if (was !== undefined && node !== undefined && was !== node) restoreIdentity(was, node);
         out.push(was ?? node);
       }
       return out;
     },
-    differs: (noted, live) => noted !== undefined && noted !== live && latest(noted) !== live,
+    differs: (noted, live) => noted !== undefined && noted !== live && Lineage.of(noted) !== Lineage.of(live),
     mixed: () => mixed,
     numberOf(noted) {
-      const node = latest(noted);
+      const node = Lineage.of(noted);
       const n = numbers.get(node) ?? ++lastNumber;
       numbers.set(node, n);
       return n;
@@ -212,7 +270,7 @@ export function createNodeLineage(nodes: ReadonlyMap<NodeId, object>): NodeLinea
       const outer = peer;
       peer = true;
       try {
-        return fn();
+        return peerTakes.transaction(fn);
       } finally {
         peer = outer;
       }
