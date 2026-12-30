@@ -82,6 +82,16 @@ it('insets the outer ellipse and keeps paint up to the cutout', () => {
   expect(pathContainsPoint(path, 37, 0)).toBe(false);
 });
 
+it('insets an eccentric ellipse by ten pixels along a diagonal normal', () => {
+  const shape = { kind: 'annulus' as const, cx: 0, cy: 0, rx: 100, ry: 20, innerX: 0, innerY: 0, innerWidth: 0, innerHeight: 0 };
+  const support = (inset: number) => {
+    const [cmd] = annulusCommands(shape, shape, inset, (x, y) => [x, y], PAINT, undefined);
+    const path = (cmd as { path: PolygonPath }).path;
+    return Math.max(...contoursOf(path).flatMap(({ pts }) => pts.map(([x, y]) => (x + y) / Math.SQRT2)));
+  };
+  expect(support(0) - support(10)).toBeGreaterThan(9.9);
+});
+
 it('keeps a zoomed ellipse within half a screen pixel of its analytic edge', () => {
   const shape = { kind: 'annulus' as const, cx: 0, cy: 0, rx: 40, ry: 40, innerX: -20, innerY: -20, innerWidth: 40, innerHeight: 40 };
   const [fill] = annulusCommands(shape, shape, 0, (x, y) => [100 * x, 100 * y], PAINT, undefined);
