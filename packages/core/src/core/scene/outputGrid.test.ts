@@ -78,6 +78,20 @@ describe('the quantize pass', () => {
     expect(scene.get(BOX)!.pose).toEqual(before);
   });
 
+  it('snaps geometry written by a later pass ordered at Infinity', () => {
+    const scene = makeScene();
+    const before = scene.get(BOX)!.pose;
+    scene.addEditPass(() => [createSetPoseOp({
+      id: BOX, from: scene.get(BOX)!.pose, to: { ...before, width: 3.3 },
+    })], { order: Infinity });
+
+    scene.setPose(BOX, { ...before, height: 2.1 });
+
+    expect(dots(scene.get(BOX)!.pose.width)).toBeCloseTo(8, 9);
+    scene.undo();
+    expect(scene.get(BOX)!.pose).toEqual(before);
+  });
+
   it('snaps a data edit: a stroke width', () => {
     const scene = makeScene();
     scene.update(STROKE, { data: { kind: 'stroke', strokeWidth: 1.7 } });

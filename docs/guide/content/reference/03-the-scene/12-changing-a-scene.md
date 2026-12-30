@@ -336,7 +336,7 @@ interface QuantizeRule<TData, TPose> {
 
 - **`stored`** answers the values the document holds on the grid, or `null` when none change. Omit `data` to leave
   it unchanged, or return an own `data` property to replace it, including with `undefined`. The scene runs
-  it as an edit pass at `order` `Infinity`, after every other pass, over each node the edit added, posed, or
+  it after every registered edit pass, over each node the edit added, posed, or
   changed the data of, and over every node when the edit set the grid. Locked nodes are passed over.
   Clearing the grid changes nothing.
 - **It also runs on construction and load:** the initial nodes and a loaded snapshot are put on the grid

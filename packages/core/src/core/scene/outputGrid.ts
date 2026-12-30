@@ -19,9 +19,6 @@ import type { QuantizeRule } from './useSceneOptions';
  *  re-snap inside it. */
 export const OUTPUT_GRID_KEY = 'kit:outputGrid';
 
-/** Where {@link quantizePass} runs: after every other pass, on what they wrote. */
-export const QUANTIZE_PASS_ORDER = Number.POSITIVE_INFINITY;
-
 type Quantized<TData, TPose> = { data: TData; pose: TPose };
 type SceneLike<TData, TPose> = Pick<Scene<TData, string, TPose>, 'doc' | 'quantize'>;
 
@@ -91,18 +88,6 @@ export function quantizePass<TData, TPose>(
     }
     return ops.length > 0 ? ops : null;
   };
-}
-
-/** Install {@link quantizePass} on `scene` when it has a rule, and answer the
- *  nodes it is built with, `initial`, on the grid its document values `doc` hold. */
-export function installQuantize<TData, TLayer extends string, TPose>(
-  scene: Scene<TData, TLayer, TPose>,
-  rule: QuantizeRule<TData, TPose> | undefined,
-  initial: readonly AddNodeSpec<TData, TLayer, TPose>[] | undefined,
-  doc: Readonly<Record<string, unknown>> | undefined,
-): readonly AddNodeSpec<TData, TLayer, TPose>[] | undefined {
-  if (rule) scene.addEditPass(quantizePass(scene, rule), { order: QUANTIZE_PASS_ORDER });
-  return quantizedSpecs(initial, rule, doc, scene.layers);
 }
 
 /** `specs` with `stored` run over each, for a document being constructed or

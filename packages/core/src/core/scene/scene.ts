@@ -29,7 +29,7 @@ import type { PoseComposition } from './composeFrame';
 import { RIGID_POSE_COMPOSITION } from './composePose';
 import { placingOnPageRunWrite } from '../pages/placeOnPages';
 import { initialPageSpecs } from '../pages/pageNodes';
-import { installQuantize, quantizedSpecs } from './outputGrid';
+import { quantizePass, quantizedSpecs } from './outputGrid';
 import type { SceneOptions } from './useSceneOptions';
 import { isTrivialOptions, trivialSceneOptions, type DefaultLayer, type UseSceneTrivialOptions } from './trivialScene';
 import {
@@ -324,7 +324,8 @@ function buildScene<TData, TLayer extends string, TPose>(
   registerLockGuard(scene, locks);
   registerOwnFrame(scene, layoutFrame as never);
 
-  const initial = installQuantize(scene, options.quantize, initialNodes(registry, scene), initialDoc);
+  if (options.quantize) recording.passes.setTerminal(quantizePass(scene, options.quantize));
+  const initial = quantizedSpecs(initialNodes(registry, scene), options.quantize, initialDoc, scene.layers);
   if (initial) {
     poseWrites.quiet(() => edits.construct(initial));
     notifier.notify();
