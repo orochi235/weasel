@@ -127,16 +127,7 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
   const [table, setTable] = useState<HTMLTableElement | null>(null);
 
   const locale = useFieldLocale();
-  const groups = useMemo(() => {
-    const grouped = groupedRows(sortedRows(rows, columns, sort, locale), rows, groupOf);
-    const out: (typeof grouped[number] & { start: number })[] = [];
-    for (const g of grouped) {
-      const prev = out[out.length - 1];
-      out.push({ ...g, start: prev ? prev.start + prev.rows.length : 0 });
-    }
-    return out;
-  }, [rows, columns, sort, groupOf, locale]);
-  const shownRows = useMemo(() => groups.flatMap((g) => g.rows), [groups]);
+  const { groups, shownRows, reorderItems } = useGridRows(rows, columns, sort, locale, groupOf);
 
   const cycleSort = (columnId: string) => {
     if (hold.disabled) return;
@@ -151,7 +142,7 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
   // `label` is unused: the hook only reads id, locked, and group.
   const drag = useReorderDragList({
     // Each group a wall to the others, so a drag, a nudge and an edge scroll all stay where `groupOf` draws the row.
-    items: groups.flatMap((g) => g.rows.map((r) => ({ id: r.id, label: '', group: g.key ?? undefined }))),
+    items: reorderItems,
     selectedIds: [],
     // The hook's gap counts shown rows; the callback's counts `rows`.
     onReorder: (ids, target) => {
@@ -267,6 +258,26 @@ function useSort<Row>(initial: SortState, columns: readonly DataGridColumn<Row>[
     if (sort === null && held !== null) setHeld(null);
   }
   return [sort, setHeld];
+}
+
+function useGridRows<Row extends { id: string }>(
+  rows: readonly Row[], columns: readonly DataGridColumn<Row>[], sort: SortState,
+  locale: ReturnType<typeof useFieldLocale>, groupOf: DataGridProps<Row>['groupOf'],
+) {
+  return useMemo(() => {
+    const grouped = groupedRows(sortedRows(rows, columns, sort, locale), rows, groupOf);
+    let start = 0;
+    const groups = grouped.map((group) => {
+      const located = { ...group, start };
+      start += group.rows.length;
+      return located;
+    });
+    return {
+      groups,
+      shownRows: groups.flatMap((group) => group.rows),
+      reorderItems: groups.flatMap((group) => group.rows.map((row) => ({ id: row.id, label: '', group: group.key ?? undefined }))),
+    };
+  }, [rows, columns, sort, locale, groupOf]);
 }
 
 /** The expanded rows, held here unless `given` is, and a toggle of one that reports the next set either way. A row

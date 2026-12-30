@@ -327,11 +327,12 @@ export function useReorderDragList(opts: UseReorderDragListOptions): ReorderDrag
   const [state, setState] = useState<ReorderDragState>(IDLE);
 
   useLayoutEffect(() => {
-    if (opts.reorderRefused && pressedRef.current) {
+    const departed = state.draggedIds?.some((id) => !opts.items.some((item) => item.id === id));
+    if (pressedRef.current && (opts.reorderRefused || departed)) {
       refusedRef.current = true;
       setState(IDLE);
     }
-  }, [opts.reorderRefused]);
+  }, [opts.reorderRefused, opts.items, state.draggedIds]);
 
   const refCb = useCallback<RefCallback<HTMLElement>>((el) => {
     containerRef.current = el;
