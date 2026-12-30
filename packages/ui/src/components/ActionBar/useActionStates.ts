@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useReducer, useSyncExternalStore } from 'react';
 import { checkActive, type ActionItem } from '@weasel-js/routing';
 import { actionScopeOf, useActionsRegistry, useOptionalDepRegistry } from '@weasel-js/routing/react';
-import { itemDepsFor, itemEligibleFor, itemEnabledFor, subscribeItemDeps } from './itemEnabled';
+import { itemDepsFor, itemRunState, subscribeItemDeps } from './itemEnabled';
 
 /** What chrome shows of one action: whether it can run, and whether it is on. */
 export interface ActionState {
@@ -33,8 +33,8 @@ export function useActionStates(items: readonly ActionItem[]): ActionState[] {
   const read = (item: ActionItem): ActionState => {
     const deps = itemDepsFor(item, scope, depReg);
     const active = checkActive(item.action, deps, item.params);
-    if (!itemEligibleFor(item, scope, depReg)) return { disabled: true, active, ineligible: true };
-    const { enabled, reason } = itemEnabledFor(item, deps);
+    const { enabled, reason, ineligible } = itemRunState(item, scope, depReg, deps);
+    if (ineligible) return { disabled: true, active, ineligible };
     return { disabled: !enabled, active, ...(reason !== undefined ? { disabledReason: reason } : {}) };
   };
   return useLiveActionStates(items, read);

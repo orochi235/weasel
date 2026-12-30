@@ -1,3 +1,4 @@
+import type { ActionEnabledResult } from './actionEnabled';
 import type { Action } from './action';
 import { actionsNodeOf } from './ActionsProvider';
 import type { ActionDeps } from './invoker';
@@ -10,6 +11,8 @@ export interface ActionScope {
   /** Whether `a`'s `eligible` rule lets it run there now, read through that scope's `ruleCtx` dep and asked about the
    *  view `viewId`, where given: the one a run would take, from `eligibleViewFor`. */
   eligibleNow(a: Action, viewId?: string | null): boolean;
+  /** Whether the action can run now with these params, including dispatcher availability for ongoing actions. */
+  runState?(a: Action, params?: Readonly<Record<string, unknown>>): ActionEnabledResult & { ineligible?: true };
   /** Which scope that is now, to compare by identity: another object once another scope turns active. */
   target(): object;
   /** Hear that what {@link ActionScope.depsOf} answers may have changed: the active scope's dep registry said so, or

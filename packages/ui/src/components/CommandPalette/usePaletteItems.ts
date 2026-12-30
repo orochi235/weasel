@@ -10,7 +10,7 @@ import {
   type DepRegistry,
 } from '@weasel-js/routing';
 import { useLiveActionStates } from '../ActionBar/useActionStates';
-import { itemDepsFor, itemEligibleFor, itemEnabledFor } from '../ActionBar/itemEnabled';
+import { itemRunState } from '../ActionBar/itemEnabled';
 
 export interface PaletteItems {
   registry: ActionsRegistry | null;
@@ -99,7 +99,5 @@ export function usePaletteItems(open: boolean, query: string): PaletteItems {
 /** Whether `item` can run now, asked where the registry runs it: its active scope, which can be a scope below the
  *  palette's. */
 function enabledNow(item: ActionItem, registry: ActionsRegistry | null, depReg: DepRegistry | null): ActionEnabledResult {
-  const scope = actionScopeOf(registry);
-  if (!itemEligibleFor(item, scope, depReg)) return { enabled: false };
-  return itemEnabledFor(item, itemDepsFor(item, scope, depReg));
+  return itemRunState(item, actionScopeOf(registry), depReg);
 }
