@@ -218,3 +218,32 @@ it('drags a panel from a slotted surface', () => {
     host.remove();
   }
 });
+
+it('claims movement only for the touch that starts a panel press and releases it on cancellation', () => {
+  const { getByText } = render(
+    <WithPortal onChange={() => {}}>
+      <span>Drag surface</span>
+      <a href="#guide">Guide</a>
+      <p data-no-drag="">Help</p>
+      <div style={{ overflowY: 'auto' }}>Scrollable text</div>
+    </WithPortal>,
+  );
+  const scroller = getByText('Scrollable text');
+  Object.defineProperties(scroller, { clientHeight: { value: 40 }, scrollHeight: { value: 100 } });
+
+  const press = (target: HTMLElement) => {
+    const touch = { identifier: 7, target };
+    fireEvent.pointerDown(target, { ...pointer, pointerType: 'touch', clientX: 30, clientY: 30 });
+    expect(fireEvent.touchStart(target, { changedTouches: [touch] })).toBe(true);
+    return (identifier = touch.identifier) =>
+      fireEvent.touchMove(target, { changedTouches: [{ ...touch, identifier }] });
+  };
+
+  for (const target of [getByText('Guide'), getByText('Help'), scroller]) expect(press(target)()).toBe(true);
+  const surface = getByText('Drag surface');
+  const move = press(surface);
+  expect(move(8)).toBe(true);
+  expect(move()).toBe(false);
+  fireEvent.pointerCancel(surface, { pointerId: 1, pointerType: 'touch' });
+  expect(move()).toBe(true);
+});

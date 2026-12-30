@@ -12,6 +12,7 @@ import {
 import { type Corner, DEFAULT_INSET, type FloatingPlacement } from 'windease';
 import { dragPlacement, floatingItem, ITEM_ID, shownPlacement, STRATEGY } from './dragPlacement';
 import { containerInBlock, floatingFrame, useFloatingBoxes } from './floatingBoxes';
+import { claimTouchMove, scrollsOnTouch } from './floatingTouch';
 import { clientToBlock, containingBlock } from '../../overlays/blockFrame';
 import { composedParentOf, isElement, isInControlWithin, isPrimaryPress, pressedElementOf } from '@weasel-js/gestures';
 
@@ -44,13 +45,12 @@ export interface FloatingPlacementResult {
   placed: boolean;
 }
 
-function canDragFrom(target: EventTarget | null, panel: Element): boolean {
-  let el = isElement(target) ? target : null;
-  while (el && el !== panel) {
-    if (el.hasAttribute('data-no-drag')) return false;
-    el = composedParentOf(el);
+function canDragFrom(target: EventTarget | null, panel: Element, touch: boolean): boolean {
+  for (let el = isElement(target) ? target : null; el; el = composedParentOf(el)) {
+    if (el.hasAttribute('data-no-drag') || (touch && scrollsOnTouch(el))) return false;
+    if (el === panel) return !isInControlWithin(target, panel);
   }
-  return el === panel && !panel.hasAttribute('data-no-drag') && !isInControlWithin(target, panel);
+  return false;
 }
 
 /** The panel hears no press itself: a drag starts from `startDrag`, wherever its caller puts it. */
@@ -111,10 +111,11 @@ export function useFloatingPlacement({
   // The press that has the panel. A later one takes it over, and the one before hears nothing more.
   const holder = useRef<object | null>(null);
 
-  const begin: ControlDrag['begin'] = ({ at: press }) => {
+  const begin: ControlDrag['begin'] = ({ at: press, element, event }) => {
     const mine = {};
     holder.current = mine;
     const held = (): boolean => holder.current === mine;
+    const stopTouch = event.pointerType === 'touch' ? claimTouchMove(element, held) : undefined;
     const el = panelRef.current;
     // The box stays where it is shown until the press drags it or ends; a cancel puts back what was shown here.
     const before = latest.current.live?.dragging ? null : latest.current.live;
@@ -147,6 +148,7 @@ export function useFloatingPlacement({
     return {
       move: follow,
       end(_, release, why) {
+        stopTouch?.();
         if (!held()) return;
         // The release places the drop, though no move reported where it came; a release the document missed ends at
         // a move made after the button came up, which says nothing of where it was let go.
@@ -176,7 +178,7 @@ export function useFloatingPlacement({
     const panel = e.currentTarget;
     const press = 'nativeEvent' in e ? e.nativeEvent : e;
     // React bubbles a press in a portal rendered from inside the panel to it, though it landed elsewhere on the page.
-    if (!isElement(panel) || !isPrimaryPress(press) || !canDragFrom(pressedElementOf(press), panel)) return;
+    if (!isElement(panel) || !isPrimaryPress(press) || !canDragFrom(pressedElementOf(press), panel, press.pointerType === 'touch')) return;
     // The canvas stack underneath owns pan/zoom on the same pointer events.
     e.stopPropagation();
     start(e, [{ id: 'panel.move', label: 'Move panel', opens: 'travel', begin }]);
