@@ -634,3 +634,29 @@ it.each(['payload', 'ghost'])('releases the press immediately when the %s factor
     target.remove();
   }
 });
+
+it('keeps Escape in the document where it was pressed', () => {
+  const { result: live } = renderHook(() => useDragHandle(() => ({ kind: 'item', ids: ['a'] })));
+  const { result: pending } = renderHook(() => useDragHandle(() => null));
+  const target = document.body.appendChild(document.createElement('div'));
+  const frame = document.body.appendChild(document.createElement('iframe'));
+  const otherDoc = frame.contentDocument!;
+  const otherTarget = otherDoc.body.appendChild(otherDoc.createElement('div'));
+  const press = (el: HTMLElement, pointerId: number) => ({
+    currentTarget: el, target: el, pointerType: 'mouse', pointerId, button: 0, clientX: 0, clientY: 0,
+  } as unknown as React.PointerEvent<HTMLElement>);
+  try {
+    live.current.onPointerDown(press(target, 1));
+    firePointer('pointermove', { clientX: 100 });
+    const ghost = document.querySelector('[inert]');
+    expect(ghost).not.toBeNull();
+    pending.current.onPointerDown(press(otherTarget, 2));
+    otherDoc.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(ghost?.isConnected).toBe(true);
+    expect(otherTarget.dispatchEvent(new Event('dragstart', { cancelable: true }))).toBe(true);
+  } finally {
+    firePointer('pointercancel');
+    target.remove();
+    frame.remove();
+  }
+});

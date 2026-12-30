@@ -14,6 +14,7 @@ export interface DragPayload {
 }
 
 interface ActiveDrag {
+  document: Document;
   ghost: HTMLElement;
   lastZone: DropZone | null;
   /** The press driving it. */
@@ -60,7 +61,7 @@ function beginPointerDrag(
     ghost.remove();
     throw error;
   }
-  const drag: ActiveDrag = { ghost, lastZone: null, session };
+  const drag: ActiveDrag = { document: doc, ghost, lastZone: null, session };
   activeDrag = drag;
 
   const teardown = () => {
@@ -214,7 +215,7 @@ export function useDragHandle(
         ghost?.cancel();
         if (ghost) swallowCanceled(reason);
         // Escape goes to the press opened last, and backs out of the drag on screen rather than a press under it.
-        else if (reason === 'escape') activeDrag?.session.cancel();
+        else if (reason === 'escape' && activeDrag?.document === target.ownerDocument) activeDrag.session.cancel();
       },
     }, { capture: false, missedRelease: 'cancel' });
   }, [getPayloadRef, optsRef, kitSettingsRef]);
