@@ -62,3 +62,13 @@ test('centers itself on the client point when asked, with no surface under a bar
   expect([Math.round(rect.left + rect.width / 2), Math.round(rect.top + rect.height / 2)]).toEqual([120, 90]);
   expect(shadow).toBe('none');
 });
+
+test('anchors the drawn bounds under rotation and skew', () => {
+  for (const transform of ['rotate(30deg)', 'rotate(-30deg)', 'skewX(-25deg)']) {
+    for (const width of [80, undefined]) {
+      const rect = ghostIn(`transform: ${transform};`, width);
+      expect(rect.left).toBeCloseTo(120, 1);
+      expect(rect.top).toBeCloseTo(90, 1);
+    }
+  }
+});
