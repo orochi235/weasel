@@ -12214,3 +12214,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   reports. An opening request can carry an initial anchor selection, which takes effect when the host opens the
   requested path. A refusal leaves the current path's state intact, and an intervening target change discards
   the pending request.
+
+## Origins from path-edit extensions
+
+- 2026-12-30 (the ruling's direction): A finishing extension numbers origins in the path it receives. Omitted
+  origins preserve point order. A new blend of earlier blends uses the dominant source of each endpoint, with
+  the first source winning ties, because a point origin describes at most two sources. A kept point retains its
+  full origin and follows the reversal parity through consecutive extensions.

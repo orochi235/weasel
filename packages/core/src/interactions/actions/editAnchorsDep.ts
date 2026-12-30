@@ -10,6 +10,10 @@ import type { NodeShapes } from 'canvas/nodeShapeRegistry';
  *  changes with it, as the extensions answered them: a new world path, data to set, or a removal. */
 export interface FinishedEditFrame {
   path: unknown;
+  /** The final points' origins in the document path, when tracked. */
+  origins?: readonly (PointOrigin | null)[];
+  /** The final points' origins in the input to finishing, when an extension changes point order. */
+  finishOrigins?: readonly (PointOrigin | null)[];
   others: readonly PathEditOther[];
   /** What the extensions set on the edited node's data beside the path, when they set any. */
   data?: Readonly<Record<string, unknown>> | null;

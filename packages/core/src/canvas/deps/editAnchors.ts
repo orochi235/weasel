@@ -18,7 +18,7 @@ import { createCommitSelectionOps } from 'interactions/actions/defaultCommitAdap
 import { locksOf, type EditAnchorsParams } from 'interactions/actions/edit-anchors/params';
 import type { Scene, NodeId } from 'core/scene/types';
 import type { SelectionApi } from '@weasel-js/routing';
-import { asPolygonPath, pathThroughPoseFrame, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
+import { asPolygonPath, pathThroughPoseFrame, remapAnchorSelection, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
 import { sceneOverridePathAt } from 'canvas/derivedPath';
 import { anchorDataPatch } from 'domains/paths/anchorData';
 import { anchorIndexUnder } from 'domains/paths/anchorUnder';
@@ -202,19 +202,19 @@ function pathAccess(
   // cannot finish the edit.
   const frameOps = (
     id: string, worldPath: unknown, label: string, origins?: readonly (PointOrigin | null)[],
-  ): { ops: Op[]; removed: string[] } | null => {
+  ) => {
     const node = shownNodeOf(sc, id, 'document') as EditableNode | undefined;
     if (!node) return null;
     const done = finishEdit(extensions, node, worldPath as PolygonPath, origins, finishCtx(sc, id, extensions));
     if (!done) return null;
     // A form's origins number the anchors of its edit path, not data.path's.
-    const before = origins && !formInUse(node, extensions, nodeShapesOf(sc)) ? resolveEditablePathOf(node, nodeShapesOf(sc)) : null;
-    const patch = { ...(before && origins ? anchorDataPatch(node.data, before, done.path, origins) : {}), ...done.data };
+    const before = done.origins && !formInUse(node, extensions, nodeShapesOf(sc)) ? resolveEditablePathOf(node, nodeShapesOf(sc)) : null;
+    const patch = { ...(before && done.origins ? anchorDataPatch(node.data, before, done.path, done.origins) : {}), ...done.data };
     const ops = [
-      ...reshapeOps(sc, id, done.path, label, Object.keys(patch).length > 0 ? patch : null, extensions, origins),
+      ...reshapeOps(sc, id, done.path, label, Object.keys(patch).length > 0 ? patch : null, extensions, done.origins),
       ...otherOps(sc, done.others, label, extensions),
     ];
-    return { ops, removed: [...done.others.values()].flatMap((o) => (o.remove ? [o.id] : [])) };
+    return { ops, done };
   };
   const editOps = (id: string, worldPath: unknown, label: string, origins?: readonly (PointOrigin | null)[]): Op[] =>
     frameOps(id, worldPath, label, origins)?.ops ?? [];
@@ -224,7 +224,9 @@ function pathAccess(
     if (!written?.has(id)) return null;
     const shapes = new Map<string, { pose: unknown; data: unknown; layer?: string } | null>();
     for (const [pid, w] of written) shapes.set(pid, { pose: w.pose, data: w.data });
-    for (const pid of frame!.removed) if (pid !== id && sc.get(pid as NodeId)) shapes.set(pid, null);
+    for (const other of frame!.done.others.values()) {
+      if (other.remove && other.id !== id && sc.get(other.id as NodeId)) shapes.set(other.id, null);
+    }
     return shapes;
   };
   return {
@@ -258,12 +260,15 @@ function pathAccess(
     },
     quantized: (_id, stored) => quantizedShape(sc, stored),
     applyEdit(id, worldPath, label, origins, select, anchors) {
-      const ops = editOps(id, worldPath, label, origins);
-      if (ops.length === 0) return false;
+      const frame = frameOps(id, worldPath, label, origins);
+      if (!frame?.ops.length) return false;
       const live = anchorSelection();
       const from = live.getEditingId() === id ? [...live.getSelectedAnchors()] : [];
-      const selectAnchors = createSetAnchorSelectionOp(anchorSelection, id, from, anchors ? [...anchors] : from, label);
-      ad.applyOps([...ops, ...createCommitSelectionOps(select, id, label), selectAnchors], label);
+      const requested = anchors ?? from;
+      const { path, finishOrigins } = frame.done;
+      const to = finishOrigins ? remapAnchorSelection(worldPath as PolygonPath, path, finishOrigins, requested) : [...requested];
+      const selectAnchors = createSetAnchorSelectionOp(anchorSelection, id, from, to, label);
+      ad.applyOps([...frame.ops, ...createCommitSelectionOps(select, id, label), selectAnchors], label);
       return true;
     },
     editOps,
@@ -273,7 +278,11 @@ function pathAccess(
       if (!node) return { path: worldPath, others: [] };
       const done = finishEdit(extensions, node, worldPath as PolygonPath, origins, finishCtx(sc, id, extensions));
       if (!done) return null;
-      return { path: done.path, others: [...done.others.values()], ...(done.data ? { data: done.data } : {}) };
+      return {
+        path: done.path, others: [...done.others.values()], ...(done.data ? { data: done.data } : {}),
+        ...(done.origins ? { origins: done.origins } : {}),
+        ...(done.finishOrigins ? { finishOrigins: done.finishOrigins } : {}),
+      };
     },
     store(id, worldPath, label, data) {
       const ops = reshapeOps(sc, id, worldPath as PolygonPath, label, data ?? null, extensions);

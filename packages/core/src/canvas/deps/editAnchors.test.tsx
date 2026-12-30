@@ -8,7 +8,9 @@ import type { SelectionApi } from '@weasel-js/routing';
 import { createPathEditState } from 'domains/paths/pathEditState';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/types';
-import { PathBuilder } from '@weasel-js/geom';
+import { PathBuilder, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
+import { defaultCommitAdapter } from 'interactions/actions/defaultCommitAdapter';
+import type { Op } from 'core/ops/types';
 
 function Capture({ onR }: { onR: (r: DepRegistry) => void }) {
   const r = useDepRegistry();
@@ -316,6 +318,48 @@ describe('useEditAnchorsDepSource', () => {
     expect([...state.getSelectedAnchors()]).toEqual([0]);
     for (const op of undo.map((o) => o.invert()).reverse()) op.apply(adapter);
     expect([...state.getSelectedAnchors()]).toEqual([1]);
+  });
+
+  it('carries point origins through finishing extensions, preview, commit, and undo', () => {
+    const path = new PathBuilder().moveTo(0, 0).lineTo(10, 0).lineTo(10, 10).close().build();
+    const rotated = new PathBuilder().moveTo(10, 0).lineTo(10, 10).lineTo(0, 0).close().build();
+    const colors = [1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1];
+    const scene = createScene<{ vertexColors: number[]; stroke: { vertexWidths: number[] } }, 'main', PolygonPath>({
+      systemLayers: [{ id: 'main' }],
+    });
+    const id = scene.add({ kind: 'mark', layer: 'main', pose: path, data: { vertexColors: colors, stroke: { vertexWidths: [1, 2, 3] } } });
+    const sel = { current: [id], set: () => {} } as unknown as SelectionApi;
+    const origins = [0, 1, 2].map((i) => ({ a: i, b: i, t: 0 }));
+    const reseated = [origins[1], origins[2], origins[0]];
+    const second = vi.fn((_node: unknown, current: PolygonPath, _origins: readonly (PointOrigin | null)[] | undefined) => ({ path: current }));
+    const state = createPathEditState({ extensions: [
+      { id: 'rotate', finishEdit: () => ({ path: rotated, origins: reseated }) },
+      { id: 'check', finishEdit: second },
+    ] });
+    const doc = scene as unknown as Scene<unknown, string, unknown>;
+    const adapter = defaultCommitAdapter(doc);
+    let written: Op[] = [];
+    let reg!: DepRegistry;
+    function Wire() {
+      useEditAnchorsDepSource(doc, sel, { applyOps: (ops) => {
+        written = [...ops];
+        for (const op of ops) op.apply(adapter);
+      } }, state);
+      return null;
+    }
+    render(<DepRegistryProvider><Wire /><Capture onR={(r) => { reg = r; }} /></DepRegistryProvider>);
+    const dep = (reg.get as any)('editAnchors');
+    state.setEditingId(id, { anchors: new Set([0]) });
+    const preview = dep.editedShapes(id, path, origins).get(id);
+    expect(second.mock.calls[0][2]).toEqual(reseated);
+    expect(preview.data.vertexColors).toEqual([...colors.slice(4), ...colors.slice(0, 4)]);
+    expect(preview.data.stroke.vertexWidths).toEqual([2, 3, 1]);
+    expect(dep.applyEdit(id, path, 'Rotate', origins, undefined, [0])).toBe(true);
+    expect(scene.get(id)?.data).toEqual(preview.data);
+    expect([...state.getSelectedAnchors()]).toEqual([2]);
+    for (const op of written.reverse()) op.invert().apply(adapter);
+    expect(scene.get(id)?.data.vertexColors).toEqual(colors);
+    expect([...state.getSelectedAnchors()]).toEqual([0]);
   });
 
   it.each(['data', 'path'])('outlines what a %s override shows, and hands edits the stored data', (kind) => {
