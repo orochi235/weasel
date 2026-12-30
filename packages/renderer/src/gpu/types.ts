@@ -243,10 +243,9 @@ export interface GpuProgram {
  *  Every texture here is a normalized 2D one (`GpuTextureFormat`), so a GLSL program samples only through `sampler2D`:
  *  one using an integer, shadow, 3D, cube or array sampler fails with a `ShaderCompileError` of stage `'link'`. A
  *  sampler declared and never used does not count. */
-export interface GpuProgramSource {
-  readonly glsl?: { readonly vert: string; readonly frag: string };
-  readonly wgsl?: string;
-}
+export type GpuProgramSource =
+  | { readonly glsl: { readonly vert: string; readonly frag: string }; readonly wgsl?: string }
+  | { readonly glsl?: { readonly vert: string; readonly frag: string }; readonly wgsl: string };
 
 /** What `createProgram` takes beside the source. */
 export interface GpuProgramOptions {
