@@ -35,6 +35,16 @@ describe('resolvePatternSpec', () => {
     expect(resolvePatternSpec(HATCH)).not.toBeNull();
   });
 
+  it('evicts inactive tile bitmaps when their byte budget fills', () => {
+    const tiles = Array.from({ length: 5 }, (_, i) => ({ ...HATCH, color: `#${i}00`, size: 2048 }));
+    const first = resolvePatternSpec(tiles[0])!;
+    const close = vi.spyOn(textureRegistry.get(first.id)!.source as ImageBitmap, 'close');
+    for (const tile of tiles.slice(1)) resolvePatternSpec(tile);
+    expect(close).toHaveBeenCalledOnce();
+    expect(textureRegistry.has(first.id)).toBe(false);
+    expect(textureRegistry.entries()).toHaveLength(4);
+  });
+
   it('keeps a tile that rasterized past any number of tiles that cannot', () => {
     const kept = resolvePatternSpec(HATCH)!;
     for (let i = 0; i <= PATTERN_TILE_CACHE_LIMIT; i++) {

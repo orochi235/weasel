@@ -11991,3 +11991,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction, renderer.patterns D58): absolute CSS colors with a readable alpha use the same
   pattern geometry in the rasterizer and SVG writer, even when the paint parser cannot convert their color space.
   Colors that require context keep their separate shapes.
+- 2026-12-30 (the ruling's direction, renderer.patterns D54): built-in tile bitmaps have a separate 64 MiB budget
+  alongside their entry limit and prefer to evict tiles unused in the latest frame under byte pressure.
+  A 256 MiB budget or sharing the image budget were the alternatives.

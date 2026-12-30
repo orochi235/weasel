@@ -25,6 +25,7 @@ import { ContextResources, startFrame } from './contextResources';
 import { deviceScaleFor, finestScale } from './deviceScale';
 import { watchContextLoss, type ContextLossWatch } from './contextLoss';
 import { canvasPassFor, deviceRectFor, sizeCanvas } from './targetRect';
+import { beginPatternFrame, endPatternFrame } from './patterns/resolveSpec';
 import { retainStampFor } from './retain/retainStamp';
 import {
   DEFAULT_RETAIN_BUDGET, type IdBuffer, type RenderIdsOptions, type RenderOptions, type RenderSpanStats,
@@ -256,7 +257,12 @@ export class WeaselRenderer {
   render(commands: DrawCommand[], viewMatrix?: GlMat3, opts?: RenderOptions): void {
     if (this.disposed || this.isContextLost()) return;
     this.res.imageCache.beginFrame();
-    this.res.imageCache.withFrameReads(() => this.renderFrame(commands, viewMatrix, opts));
+    const previousFrame = beginPatternFrame();
+    try {
+      this.res.imageCache.withFrameReads(() => this.renderFrame(commands, viewMatrix, opts));
+    } finally {
+      endPatternFrame(previousFrame);
+    }
   }
 
   private renderFrame(commands: DrawCommand[], viewMatrix?: GlMat3, opts?: RenderOptions): void {

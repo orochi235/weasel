@@ -28,10 +28,32 @@ import { drawTileShapes, drawnTileSpec, tileGeometry, tileSize } from './tileGeo
 export const PATTERN_TILE_CACHE_LIMIT = 256;
 
 const ID_PREFIX = 'pattern:';
+const TILE_BYTE_BUDGET = 64 * 1024 * 1024;
+
+interface CachedTile {
+  handle: TextureHandle;
+  bitmap: ImageBitmap;
+  bytes: number;
+  frame: number;
+}
+
+let bytes = 0;
+let latestFrame = 0;
+let drawingFrame = 0;
+
+export function beginPatternFrame(): number {
+  const previous = drawingFrame;
+  drawingFrame = ++latestFrame;
+  return previous;
+}
+
+export function endPatternFrame(previous: number): void {
+  drawingFrame = previous;
+}
 
 /** Texture id → handle and the bitmap this module made for it, least recently used first. The bitmap is
  *  kept here as well as in the registry, which a public `unregisterTexture` can empty under it. */
-const cache = new Map<string, { handle: TextureHandle; bitmap: ImageBitmap }>();
+const cache = new Map<string, CachedTile>();
 
 /** The tiles published since the pass running began, which it spares. */
 const landing = new Set<string>();
@@ -105,6 +127,8 @@ export function _resetPatternSpecCacheForTests(): void {
   for (const id of [...cache.keys()]) evict(id);
   failed.clear();
   recovered = false;
+  latestFrame = 0;
+  drawingFrame = 0;
   settleRetryTimer();
 }
 
@@ -182,6 +206,7 @@ function markUsed(id: string): void {
   if (hit === undefined) return;
   cache.delete(id);
   cache.set(id, hit);
+  if (drawingFrame !== 0) hit.frame = drawingFrame;
 }
 
 function build(id: string, spec: TilePatternSpec): TextureHandle | null {
@@ -208,16 +233,17 @@ function build(id: string, spec: TilePatternSpec): TextureHandle | null {
   const handle: TextureHandle = failed.get(id)?.handle ?? { id };
   const wasRefused = failed.delete(id);
   if (wasRefused) settleRetryTimer();
-  publish(id, { handle, bitmap });
+  publish(id, { handle, bitmap, bytes: bitmap.width * bitmap.height * 4, frame: drawingFrame });
   if (wasRefused) tileRecovered();
   return handle;
 }
 
 /** Register `tile` as the one most recently used, then evict down to the limit. */
-function publish(id: string, tile: { handle: TextureHandle; bitmap: ImageBitmap }): void {
+function publish(id: string, tile: CachedTile): void {
   // Kept before it is registered: a registry subscriber that resolves this spec has to find it.
-  cache.delete(id);
+  if (!cache.delete(id)) bytes += tile.bytes;
   cache.set(id, tile);
+  if (drawingFrame !== 0) tile.frame = drawingFrame;
   landing.add(id);
   // The registry tells its subscribers at once, who may look up or build another tile: the pass running spares it
   // and weighs it, since it looks at the cache afresh for each tile it evicts.
@@ -241,9 +267,15 @@ function publish(id: string, tile: { handle: TextureHandle; bitmap: ImageBitmap 
 
 /** The least recently used tile past the limit, or `undefined` where the cache fits or holds only tiles just published. */
 function nextToEvict(): string | undefined {
-  if (cache.size <= PATTERN_TILE_CACHE_LIMIT) return undefined;
-  for (const id of cache.keys()) if (!landing.has(id)) return id;
-  return undefined;
+  const overBytes = bytes > TILE_BYTE_BUDGET;
+  if (!overBytes && cache.size <= PATTERN_TILE_CACHE_LIMIT) return undefined;
+  let oldest: string | undefined;
+  for (const [id, tile] of cache) {
+    if (landing.has(id)) continue;
+    oldest ??= id;
+    if (!overBytes || latestFrame === 0 || tile.frame !== latestFrame) return id;
+  }
+  return oldest;
 }
 
 /** Forget the oldest failure that cannot pass, once there are more of those than the limit. */
@@ -262,6 +294,7 @@ function boundPermanentFailures(): void {
 function evict(id: string): void {
   const tile = cache.get(id);
   cache.delete(id);
+  if (tile) bytes -= tile.bytes;
   unregisterTexture({ id });
   tile?.bitmap.close();
 }
