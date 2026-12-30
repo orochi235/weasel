@@ -84,11 +84,14 @@ export function offPageOps<TPose>(
   const nodes = sc.renderOrderNodes();
   const inputs: (OffPageEdgeInput & { node: SceneNode; trait: DiagramEdge })[] = [];
   const used: string[] = [];
+  const locked: { node: SceneNode; split: OffPageSplit | null }[] = [];
   for (const node of nodes) {
     const trait = diagramEdgeOf(node);
     if (trait === null) continue;
-    if ((wanted !== null && !wanted.has(node.id)) || sc.isLocked(node.id as never)) {
+    const eligible = wanted === null || wanted.has(node.id);
+    if (!eligible || sc.isLocked(node.id as never)) {
       if (trait.offPage !== undefined) used.push(trait.offPage.ref);
+      if (eligible) locked.push({ node, split: trait.offPage ?? null });
       continue;
     }
     const deps = Array.isArray(node.dependsOn) ? node.dependsOn : [];
@@ -97,9 +100,10 @@ export function offPageOps<TPose>(
   }
   const tags = indexOffPageTags(sc, nodes);
   const ops = strayTagOps(sc, tags.stray);
-  if (inputs.length === 0) return ops;
+  if (inputs.length === 0 && locked.length === 0) return ops;
   let lookNow: OffPageTagLook | null = null;
   const run = { pages: placedPagesOf(sc), look: () => (lookNow ??= look()), tags, claimed: new Set<string>() };
+  for (const edge of locked) ops.push(...tagOps(sc, edge.node, edge.split, run));
   const splits = offPageSplits({ edges: inputs, used });
   for (const edge of inputs) {
     const split = splits.get(edge.id) ?? null;

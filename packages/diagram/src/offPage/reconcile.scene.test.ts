@@ -165,3 +165,21 @@ it('follows a locked connector’s tag to the far shape’s current page', () =>
   dragTo(scene, 'b', 120);
   expect(offPageTargetOf(scene as never, 'ab/offpage-from')).toMatchObject({ node: 'b', page: 'p1' });
 });
+
+it('hides and shows unlocked tags when a locked connector’s container changes visibility', () => {
+  const scene = pagedScene([
+    box('a', 20), box('b', 120), { ...box('group', 0), kind: 'group' },
+    { ...connector('ab', 'a', 'b'), parent: 'group' },
+  ]);
+  installOffPageMarkers(scene);
+  dragTo(scene, 'b', 300);
+  const data = get(scene, 'ab')!.data;
+  scene.setLocked('ab' as NodeId, true);
+  scene.setLocked('ab/offpage-to' as NodeId, true);
+  scene.setHidden('group' as NodeId, true);
+  expect(get(scene, 'ab/offpage-from')!.hidden).toBe(true);
+  expect(get(scene, 'ab/offpage-to')!.hidden).not.toBe(true);
+  scene.setHidden('group' as NodeId, false);
+  expect(get(scene, 'ab/offpage-from')!.hidden).not.toBe(true);
+  expect(get(scene, 'ab')!.data).toBe(data);
+});

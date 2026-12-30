@@ -2,7 +2,7 @@
  * The tags of an off-page pass as one set: which node is which connector's tag at which end, and the ops that bring
  * each in line with its connector.
  */
-import { followerHome, type AnyScene, type Op, type PlacedPage } from '@weasel-js/core';
+import { followerHome, pageIdOf, type AnyScene, type Op, type PlacedPage } from '@weasel-js/core';
 import * as coreOps from '@weasel-js/core/ops';
 import { diagramEdgeOf } from '../edgeTrait';
 import { offPageFarText, offPageTagSize, offPageTagSpec, type OffPageTagLook } from './tag';
@@ -103,14 +103,20 @@ export function tagOps(scene: AnyScene, edge: SceneNode, split: OffPageSplit | n
   const ops: Op[] = [];
   const found = run.tags.byEdge.get(edge.id) ?? {};
   const hidden = split !== null && hiddenInTree(scene, edge.id);
+  const [from, to] = Array.isArray(edge.dependsOn) ? edge.dependsOn : [];
+  const pages = split === null ? null : {
+    ref: split.ref,
+    from: (from === undefined ? null : pageIdOf(scene, from)) ?? split.from,
+    to: (to === undefined ? null : pageIdOf(scene, to)) ?? split.to,
+  };
   for (const end of ENDS) {
     const tag = found[end];
     if (tag !== undefined && scene.isLocked(tag.id as never)) continue;
-    if (split === null) {
+    if (pages === null) {
       if (tag !== undefined) ops.push(coreOps.delete({ node: tag as never, label: LABEL }));
       continue;
     }
-    const text = offPageFarText(run.pages, split, end);
+    const text = offPageFarText(run.pages, pages, end);
     if (tag !== undefined) {
       ops.push(...keptTagOps(tag, { edge, end, text, hidden }, run.look));
       continue;
