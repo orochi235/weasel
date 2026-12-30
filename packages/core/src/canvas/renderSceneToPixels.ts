@@ -23,7 +23,7 @@
  *   curve tessellation runs at an output-scale tolerance (`flattenTolerancePx`, default 0.25
  *   output px).
  */
-import { WeaselRenderer } from '@weasel-js/renderer';
+import { getProgramSource, readWebGlRgba, WeaselRenderer } from '@weasel-js/renderer';
 import { registerShaders } from './registerShaders';
 import { mat3, viewToMat3 } from '@weasel-js/geom';
 import type { DrawCommand, IdBuffer } from '@weasel-js/renderer';
@@ -32,7 +32,6 @@ import type { View } from '../core/viewport/view';
 import type { Node } from 'core/scene/types';
 import { buildSceneViewCommands, type SceneViewCull, type SceneViewDrawOne } from './sceneViewRender';
 import { defaultDrawOne, paintBoundsFor } from './defaultDrawOne';
-import { readWebGlRgba } from '@weasel-js/renderer';
 import { straightTopDown } from './rasterReadback';
 import { annotationLayerIds } from 'core/scene/annotation';
 import { sceneLayerKey } from './sceneLayerPaint';
@@ -227,6 +226,13 @@ export function createRasterSession(options: RasterSessionOptions = {}): RasterS
     throw new Error('raster session: `gl` and `createCanvas` are mutually exclusive');
   }
   const target = rasterTarget(options);
+  const report = options.report;
+  const onProgramUnavailable = report && ((id: string) => report({
+    kind: 'shader', subject: id,
+    message: getProgramSource(id)?.glsl
+      ? `the shader program "${id}" failed to compile; what it draws is left out`
+      : `the shader program "${id}" has no GLSL source; what it draws is left out`,
+  }));
   let renderer: WeaselRenderer | null = null;
   let disposed = false;
 
@@ -285,12 +291,12 @@ export function createRasterSession(options: RasterSessionOptions = {}): RasterS
   return {
     render(args) {
       const { plan, ctx, renderer: r } = prepare('render', args);
-      const draw = () => r.render(plan.commands, viewToMat3(plan.view), { screen: plan.screen });
+      const draw = () => r.render(plan.commands, viewToMat3(plan.view), { screen: plan.screen, onProgramUnavailable });
       return drawAndRead('render', ctx, draw, plan.width, plan.height);
     },
     renderPlan(plan, { screen, flattenTolerancePx } = {}) {
       const { ctx, renderer: r } = sized('renderPlan', plan.width, plan.height, flattenTolerancePx);
-      return drawAndRead('renderPlan', ctx, () => r.render(plan.commands, viewToMat3(plan.view), { screen: screen ?? plan.screen }), plan.width, plan.height);
+      return drawAndRead('renderPlan', ctx, () => r.render(plan.commands, viewToMat3(plan.view), { screen: screen ?? plan.screen, onProgramUnavailable }), plan.width, plan.height);
     },
     renderCommands(commands, { width, height }, options = {}) {
       const { ctx, renderer: r } = sized('renderCommands', width, height, options.flattenTolerancePx);
@@ -302,7 +308,7 @@ export function createRasterSession(options: RasterSessionOptions = {}): RasterS
         // The frame hangs off the buffer's edges, its window over the bottom-left corner the read takes.
         r.setTarget({ origin: { x: -x / dims.dpr, y: (ctx.drawingBufferHeight - height - y) / dims.dpr } });
       }
-      return drawAndRead('renderCommands', ctx, () => r.render(commands, options.view, { screen: options.screen }), width, height);
+      return drawAndRead('renderCommands', ctx, () => r.render(commands, options.view, { screen: options.screen, onProgramUnavailable }), width, height);
     },
     bufferSize(width, height) {
       if (disposed) throw new Error('raster session: bufferSize() on a disposed session');

@@ -1,3 +1,4 @@
+import type { RenderDiagnosticSink } from './renderDiagnostics';
 /** The types `renderSceneToPixels` and its siblings take and answer. */
 import type { GlMat3, Rect } from '@weasel-js/geom';
 import type { DrawCommand, FlattenTolerance, ImageMinification, ShaderProgramHandle } from '@weasel-js/renderer';
@@ -119,6 +120,8 @@ export interface RasterWindow {
 /** Where a `RasterSession` draws. Pass `gl` or `createCanvas`, or
  *  neither for the default canvas source. */
 export interface RasterSessionOptions {
+  /** Reports shader programs requested during rendering that could not be drawn. */
+  report?: RenderDiagnosticSink;
   /** Caller-owned WebGL2 context. The session never disposes it. Its drawing
    *  buffer must be at least as large as every render the session does. */
   gl?: WebGL2RenderingContext;

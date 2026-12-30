@@ -280,6 +280,16 @@ export class WeaselRenderer {
     const ctx = this.frameContext(this.programs.forRender(), viewMatrix, opts?.screen, counters, {
       retained: this.retained, renderTarget: null, fragOrigin: [own.x, own.y], canvasPass: canvas,
     });
+    const onProgramUnavailable = opts?.onProgramUnavailable;
+    const failed = onProgramUnavailable ? new Set<string>() : undefined;
+    if (failed) {
+      const ensure = ctx.ensureProgram!;
+      ctx.ensureProgram = (id) => {
+        const program = ensure(id);
+        if (!program) failed.add(id);
+        return program;
+      };
+    }
     const retained = this.retained;
     try {
       drawInPass(gpu, canvas, () => drawStream(ctx, commands, opts?.spans ?? [], spanStats, counters));
@@ -292,6 +302,7 @@ export class WeaselRenderer {
       composited: retained.composited, redrawn: retained.redrawn,
       declined: retained.declined, bytes: retained.bytes,
     };
+    if (failed && onProgramUnavailable) for (const id of failed) onProgramUnavailable(id);
     this.stats.drawCalls = counters.drawCalls;
     this.stats.ms = now() - t0;
   }

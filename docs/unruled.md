@@ -12179,3 +12179,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   onto the page by the amount needed to keep part of its own bounds on the page. Every pose in its subtree
   moves by the same amount, including poses outside a copied frame. Separate roots may land against the
   same page edge, as when pasting directly onto a page (core.canvas.viewHooks D113).
+
+## Shader failures during raster export
+
+- 2026-12-30 (the ruling's direction, scour fix 2596): `WeaselRenderer.render` can report unavailable
+  programs through `onProgramUnavailable`. Raster sessions turn each into a shader diagnostic through their
+  optional `report` sink. Strict PNG and PDF exports reject if a raster draw cannot compile a program it
+  needs (core.canvas.viewHooks D109).
