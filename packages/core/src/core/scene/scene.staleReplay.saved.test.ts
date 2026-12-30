@@ -67,13 +67,29 @@ describe('a skipped undo', () => {
     expect(next.get(A)!.parent).toBeNull();
   });
 
-  it('skips its redo when coalescing gave the two halves different payloads, and the undo after', () => {
+  function legacyCoalescedMoves(): S {
     const scene = empty(60_000);
     movedOut(scene);
     scene.history.seal();
     scene.move(A, H);
     scene.move(A, J);
-    expect(scene.historyEntries().at(-1)).toMatchObject({ label: expect.any(String) });
+    return reopened(scene, (history) => {
+      const { undoStack } = history;
+      const [first, last] = undoStack.slice(-2);
+      return {
+        ...history,
+        undoStack: [...undoStack.slice(0, -2), {
+          ...last!,
+          baseOps: first!.baseOps,
+          pushes: 2,
+          runs: [{ forward: 1, base: 1, pairs: [0] }],
+        }],
+      };
+    });
+  }
+
+  it('skips redo when a legacy coalesced move has different payloads in its two halves', () => {
+    const scene = legacyCoalescedMoves();
     const depth = scene.history.undoDepth();
     takeG(scene);
     for (let i = 0; i < 2; i++) {
@@ -89,12 +105,8 @@ describe('a skipped undo', () => {
     expect(next.get(A)!.parent).toBeNull();
   });
 
-  it('redoes as usual once the skipped step has been walked back', () => {
-    const scene = empty(60_000);
-    movedOut(scene);
-    scene.history.seal();
-    scene.move(A, H);
-    scene.move(A, J);
+  it('replays both halves of a legacy coalesced move while their parents exist', () => {
+    const scene = legacyCoalescedMoves();
     scene.undo();
     expect(scene.get(A)!.parent).toBe(G);
     scene.redo();

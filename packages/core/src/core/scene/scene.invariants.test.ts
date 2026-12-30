@@ -17,15 +17,35 @@ it('keeps the last user layer in a loaded scene', () => {
   const scene = loadScene({ version: 3, systemLayers: [{ id: layer, kind: 'user' }], nodes: [] });
   expect(() => scene.removeLayer(layer)).toThrow(/last layer/);
 });
-it('clears a removed node’s scroll before a subscriber reuses its id', () => {
+it('refuses an empty layer stack when loading a new or existing scene', () => {
+  const scene = make();
+  const empty = { ...scene.toJSON(), systemLayers: [] };
+  expect(() => loadScene(empty)).toThrow(/at least one layer/);
+  expect(() => scene.loadState(empty)).toThrow(/at least one layer/);
+  expect(scene.toJSON().systemLayers).toEqual([{ id: layer }]);
+});
+
+it.each(['batch', 'redo'] as const)('clears removed view state before a subscriber reuses an id during %s', (mode) => {
   const scene = make();
   const id = scene.add(spec);
+  if (mode === 'redo') {
+    scene.remove(id);
+    scene.undo();
+  }
   scene.scroll.set(id, { x: 1, y: 0 });
-  scene.subscribe(() => { if (!scene.get(id)) scene.add({ ...spec, id }); });
-  scene.batch('remove', () => scene.remove(id));
-  expect(scene.get(id)).toBeDefined();
-  expect(scene.scroll.get(id)).toBeUndefined();
+  const heard: unknown[] = [];
+  scene.subscribe(() => {
+    if (scene.get(id)) return;
+    scene.add({ ...spec, id });
+    heard.push(scene.scroll.get(id));
+    scene.scroll.set(id, { x: 2, y: 0 });
+  });
+  if (mode === 'batch') scene.batch('remove', () => scene.remove(id));
+  else scene.redo();
+  expect(heard).toEqual([undefined]);
+  expect(scene.scroll.get(id)).toEqual({ x: 2, y: 0 });
 });
+
 it('refuses to scroll a group that derives its frame from its children', () => {
   const scene = make();
   const id = scene.add({ ...spec, derivePose: () => pose });
@@ -224,3 +244,24 @@ it('does not apply stale pose writes on retry after a failed undo', () => {
   scene.undo();
   expect(scene.get(id)?.pose.x).toBe(10);
 });
+
+it.each(['kit:setPose', 'kit:setPage', 'kit:setPageRun'] as const)(
+  'refuses peer replay of %s in whichever direction would tilt page structure',
+  (name) => {
+    const tilted = { ...pose, rotation: 0.5 };
+    for (const forward of [true, false]) {
+      const scene = make();
+      const id = name === 'kit:setPose'
+        ? scene.add({ ...spec, page: {} })
+        : scene.add({ ...spec, pose: tilted });
+      const value = name === 'kit:setPose' ? tilted : {};
+      const previous = name === 'kit:setPose' ? pose : undefined;
+      const before = scene.toJSON();
+      expect(() => scene.replay([{
+        name: forward ? name : `revert:${name}`,
+        args: { id, from: forward ? previous : value, to: forward ? value : previous },
+      }])).toThrow(/upright/);
+      expect(scene.toJSON()).toEqual(before);
+    }
+  },
+);

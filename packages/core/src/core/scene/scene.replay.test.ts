@@ -239,7 +239,7 @@ describe('Scene.replay', () => {
     const ops: SerializedOp[] = [
       { name: 'kit:setData', args: { id: 'a', from: { fill: 'draft' }, to: { fill: 'ready' } } },
       { name: 'kit:setPose', args: { id: 'a', from: box(0), to: box(3) } },
-      { name: 'kit:move', args: { id: 'c', fromParent: null, fromIndex: 0, toParent: g, toIndex: 0 } },
+      { name: 'kit:move', args: { id: 'c', fromParent: g2, fromIndex: 0, toParent: g, toIndex: 0 } },
       { name: 'kit:remove', args: { nodes: [sent('old')], detached: [{ id: 'r', parent: null, index: 0 }] } },
       { name: 'kit:setDoc', args: { key: 'app:theme', from: 'day', to: 'night' } },
       { name: 'kit:setLayerVisible', args: { layer: 'top', from: false, to: false } },
