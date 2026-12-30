@@ -248,7 +248,7 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
   // A split pill or plain label's hit area maps the root's physical padding onto its logical sides.
   const hitArea = split && !compose.fromProp && (resolvedShape === 'pill' || resolvedShape === 'plain');
   const powerline = base === 'powerline';
-  const resolved = useResolvedPadding(rootRef, padding, own?.style, hitArea || powerline, styleOverride);
+  const resolved = useResolvedPadding(rootRef, padding, own?.style, hitArea || powerline || Boolean(onRemove), styleOverride);
   const style = {
     ...badgeStyle(appearance.style, insets, resolved.padding, brk, resolved.style, resolved.override, resolved.writingMode, resolved.direction),
     ...(hitArea && hitSides(resolved.writingMode, resolved.direction)),
@@ -261,6 +261,7 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
     role: split ? domProps.role : focusAttrs.role,
     className: cls,
     style,
+    'data-writing-mode': onRemove ? resolved.writingMode : undefined,
     'data-direction': powerline ? resolved.direction : undefined,
     'data-shape': compose.fromProp ? 'compose' : resolvedShape,
     'data-variant': variant,
