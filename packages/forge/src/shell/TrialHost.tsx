@@ -118,8 +118,8 @@ export function TrialHostContent({
 
   const varsRef = useRef<CssVarsWatch | null>(null);
   const onOverridden = useCallback((names: readonly string[]) => varsRef.current?.revise(names), []);
-  const onStyled = useScanSoon(varsRef);
-  const overridesRef = useHostConditions(host, { hostId, globals, overrides: persisted, setup, onOverridden, onStyled });
+  const scanSoon = useScanSoon(varsRef);
+  const overridesRef = useHostConditions(host, { hostId, globals, overrides: persisted, setup, onOverridden, onStyled: scanSoon });
 
   // The registry connection: the host's vars and audits, reported to the trial. A copy has none.
   useLayoutEffect(() => {
@@ -157,6 +157,7 @@ export function TrialHostContent({
       }
     };
     const disconnect = frames && trialId ? frames.connect(trialId, { send, audit }) : () => {};
+    scanSoon();
 
     return () => {
       connected = false;
@@ -167,7 +168,7 @@ export function TrialHostContent({
       varsRef.current = null;
     };
     // `cssVarsScope` replaces the overrides `useHostConditions` holds, so the connection follows it to the new rule.
-  }, [host, hostId, trialId, frames, copy, overridesRef, show, setup.cssVarsScope, whenRevealed, latest, storyFault]);
+  }, [host, hostId, trialId, frames, copy, overridesRef, show, setup.cssVarsScope, whenRevealed, latest, storyFault, scanSoon]);
 
   useStoryHost(trialId, copy ? null : host, show);
   // The host is hidden until its first commit has painted with its fonts, so a new trial never shows a jump.
