@@ -65,18 +65,24 @@ describe('MotifFrame', () => {
   });
 
   it('puts a bottom stereo bar after the body in the DOM, as it shows, and moves the body intact between sides', () => {
-    const frame = (side: 'top' | 'bottom') => (
-      <MotifFrame title="Jacks" motif={stereo({ side })} actions={<button type="button">Help</button>}>
+    const frame = (side: 'top' | 'right' | 'bottom' | 'left') => (
+      <MotifFrame title="Jacks" motif={stereo({ side })} actions={<input aria-label="Help" />}>
         <input aria-label="Gain" />
       </MotifFrame>
     );
     const { rerender } = render(frame('bottom'));
     const gain = screen.getByRole('textbox', { name: 'Gain' });
-    const help = screen.getByRole('button', { name: 'Help' });
+    const help = screen.getByRole('textbox', { name: 'Help' });
+    (help as HTMLInputElement).value = 'Preserved';
     expect(gain.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     rerender(frame('top'));
     expect(screen.getByRole('textbox', { name: 'Gain' })).toBe(gain);
     expect(help.compareDocumentPosition(gain) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    for (const side of ['left', 'right', 'bottom', 'top'] as const) {
+      rerender(frame(side));
+      expect(screen.getByRole('textbox', { name: 'Help' })).toBe(help);
+      expect(help).toHaveValue('Preserved');
+    }
   });
 
   it.each([...MOTIFS, ['sheet', sheet], ['well', () => well()], ['stereo top', () => stereo({ side: 'top' })]] as [string, () => Motif][])(

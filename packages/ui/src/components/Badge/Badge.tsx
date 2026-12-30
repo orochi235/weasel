@@ -2,7 +2,7 @@ import {
   forwardRef, useState,
   type CSSProperties, type FocusEvent, type HTMLAttributes, type MouseEvent, type ReactNode, type Ref,
 } from 'react';
-import { mergeProps } from 'react-aria/mergeProps';
+import { mergeProps } from 'react-aria';
 import s from './Badge.module.css';
 import { SHAPES, type BadgeShapeParams } from './shapes';
 import { withDefaults } from './shapes/params';
@@ -112,6 +112,10 @@ export type BadgeBaseProps =
 
 /** Props for {@link Badge}: its own, the DOM attributes it passes through, its shape and its base. */
 export type BadgeProps = BadgeOwnProps & BadgeDomProps & BadgeShapeProps & BadgeBaseProps;
+
+function handlersOf(props: HTMLAttributes<HTMLElement> | undefined): HTMLAttributes<HTMLElement> {
+  return Object.fromEntries(Object.entries(props ?? {}).filter(([name]) => /^on[A-Z]/.test(name)));
+}
 
 /** The break a badge's `style` sets, else its `breakStyle` prop. */
 const breakOf = (style: CSSProperties | undefined, breakStyle: 'slice' | 'clone' | undefined) =>
@@ -255,8 +259,9 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
   };
 
   const commonProps = {
-    ...mergeProps(own ?? {}, domProps),
-    ...Object.fromEntries(Object.entries(own ?? {}).filter(([key]) => !key.startsWith('on'))),
+    ...domProps,
+    ...own,
+    ...mergeProps(handlersOf(own), handlersOf(domProps)),
     ...appearance,
     role: split ? domProps.role : focusAttrs.role,
     className: cls,

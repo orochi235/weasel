@@ -47,7 +47,8 @@ export function BadgeTarget(props: BadgeTargetProps) {
   const spaceDown = useRef(false);
   const shared = {
     ...extra,
-    className: [s.target, element !== 'span' && s.actionTarget, extra?.className].filter(Boolean).join(' '),
+    className: [s.target, extra?.className].filter(Boolean).join(' '),
+    'data-action': element !== 'span' ? '' : undefined,
     'aria-label': focus['aria-label'],
     'aria-labelledby': focus['aria-labelledby'],
     onFocus: (e: FocusEvent<HTMLElement>) => { extra?.onFocus?.(e); onFocusChange(e.currentTarget); },

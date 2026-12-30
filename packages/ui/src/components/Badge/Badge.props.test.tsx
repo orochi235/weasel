@@ -277,3 +277,36 @@ describe('Badge with an empty href', () => {
     expect(container.querySelectorAll('a > button')).toHaveLength(0);
   });
 });
+
+it.each([false, true])('runs label and root key and pointer handlers in bubbling order (split: %s)', (split) => {
+  const calls: string[] = [];
+  const { getByRole } = render(
+    <Badge onClick={() => {}} onRemove={split ? () => {} : undefined}
+      onKeyDown={() => calls.push('root key')} onPointerDown={() => calls.push('root pointer')}
+      labelProps={{ onKeyDown: () => calls.push('label key'), onPointerDown: () => calls.push('label pointer') }}>
+      tag
+    </Badge>,
+  );
+  const target = getByRole('button', { name: 'tag' });
+  fireEvent.keyDown(target, { key: 'Escape' });
+  fireEvent.pointerDown(target);
+  expect(calls).toEqual(['label key', 'root key', 'label pointer', 'root pointer']);
+});
+
+it('keeps an actionable removable label’s authored role', () => {
+  const click = vi.fn();
+  const { getByRole } = render(
+    <Badge onClick={click} onRemove={() => {}} labelProps={{ role: 'switch', 'aria-checked': true }}>tag</Badge>,
+  );
+  const label = getByRole('switch', { name: 'tag', checked: true });
+  fireEvent.keyDown(label, { key: 'Enter' });
+  expect(click).toHaveBeenCalledOnce();
+});
+
+it('gives the root’s decoration break alias precedence over the label’s', () => {
+  const { getByTestId } = render(
+    <Badge data-testid="badge" style={{ WebkitBoxDecorationBreak: 'slice' }}
+      labelProps={{ style: { boxDecorationBreak: 'clone' } }}>tag</Badge>,
+  );
+  expect(getByTestId('badge')).toHaveAttribute('data-break', 'slice');
+});
