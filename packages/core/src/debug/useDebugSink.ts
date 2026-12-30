@@ -3,7 +3,7 @@ import { useLatest } from '@weasel-js/react';
 import { paintedLayers, type LayerDrawSpan, type RenderLayer } from 'core/layers/render';
 import type { CanvasDebugSink, DebugFlags } from './types';
 import { resolveDebugFlags } from './parseDebugFlags';
-import { createDebugSink } from './createDebugSink';
+import { createManagedDebugSink } from './createDebugSink';
 import { createDebugOverlayLayer, DEBUG_OVERLAY_ID } from './createDebugOverlayLayer';
 import { frameStatsOf, type TimedRun } from './frameStats';
 import { holdDebugFont } from './overlayPanels';
@@ -24,7 +24,7 @@ const OFF = { sink: null, overlay: null, frameStats: false };
 
 function debugState() {
   const live: DebugFlags = {};
-  const sink = createDebugSink(live);
+  const sink = createManagedDebugSink(live);
   return { live, sink, overlay: createDebugOverlayLayer({ sink, config: live }) };
 }
 

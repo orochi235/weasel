@@ -30,8 +30,6 @@ import { viewContains, type ResolvableView, type ViewRect, type ViewShape } from
  * When `TData` is not assignable to `TSource`, there is no `data` to fall back
  * on, so the options name the mapper.
  */
-type ViewportData<TData, TSource> = (outer: TData, placement?: ResolvableView) => TSource;
-
 export type CreateViewportLayerOptions<TData, TSource = TData> = {
   id: string;
   label: string;
@@ -50,7 +48,7 @@ export type CreateViewportLayerOptions<TData, TSource = TData> = {
    * here — selection, chrome state and gesture previews. The second argument
    * supplies the placement when the viewport is painting.
    */
-  data?: ViewportData<TData, TSource>;
+  data?: (outer: TData, placement?: ResolvableView) => TSource;
   /**
    * The inner view. Pass a thunk for a camera that moves — it is read fresh
    * on every `draw` and `resolvable`, so the two cannot
@@ -79,7 +77,7 @@ export type CreateViewportLayerOptions<TData, TSource = TData> = {
   layerOrder?: readonly string[];
   /** Optional opaque background painted before the source layers. */
   background?: string;
-} & ([TData] extends [TSource] ? unknown : { data: ViewportData<TData, TSource> });
+} & ([TData] extends [TSource] ? unknown : { data: (outer: TData, placement?: ResolvableView) => TSource });
 
 /**
  * A {@link RenderLayer} that can also describe itself as a routing target.

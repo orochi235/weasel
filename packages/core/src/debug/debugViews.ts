@@ -3,17 +3,22 @@ import type { Dims } from 'core/layers/render';
 import type { View } from 'core/viewport/view';
 import type { CanvasDebugSink, DebugSink, DebugSnapshot } from './types';
 
+/** Where an inset view paints, for the overlay to draw its records there. */
 export interface DebugViewPlacement {
+  /** The inset's size in CSS pixels. */
   size: { width: number; height: number };
+  /** Draw through the inset's camera, clipped and placed as the inset is. */
   render(draw: (view: View, dims: Dims) => DrawCommand[]): DrawCommand[];
 }
 
+/** What one inset view recorded in a paint, and where it painted. */
 export interface DebugViewSnapshot {
   id: string;
   placement: DebugViewPlacement;
   records: DebugSnapshot;
 }
 
+/** The sink a surface owns: it also drops the records of features turned off, and is told its size. */
 export interface ManagedDebugSink extends CanvasDebugSink {
   forgetDisabled(): void;
   setDebugSize(size: DebugViewPlacement['size']): void;

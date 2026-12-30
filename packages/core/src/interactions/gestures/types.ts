@@ -31,7 +31,6 @@ export type {
  * each action fills in with what its gesture has (`GestureContext` for move,
  * clone, and rotate; `ResizeGestureContext`; `InsertGestureContext`;
  * `LassoSelectGestureContext`); it defaults to the fields they all share.
-
  */
 export interface ActionBehavior<
   TPose,
@@ -61,7 +60,8 @@ export interface ActionBehavior<
   onSettled?(ctx: TCtx, committed: boolean): void;
 }
 
-interface TransientBehavior {
+/** The history preference a move, resize, rotate, or insert behavior can carry. */
+export interface TransientBehavior {
   /** Defaults the gesture to an untracked commit when the binding leaves `transient` unset.
    *  Insert applies this preference only to a commit made by a behavior's ops. */
   defaultTransient?: boolean;

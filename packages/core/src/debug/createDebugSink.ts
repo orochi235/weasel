@@ -1,4 +1,5 @@
 import type {
+  CanvasDebugSink,
   DebugFlags,
   DebugSnapshot,
   HandleKind,
@@ -89,7 +90,12 @@ function paintRecords(snap: DebugSnapshot, config: DebugFlags, keepsBounds: (id:
  * returns live references — no copy. `config` is read on each call, so an
  * owner may replace `config.highlight` or change its entries in place.
  */
-export function createDebugSink(config: DebugFlags): ManagedDebugSink {
+export function createDebugSink(config: DebugFlags): CanvasDebugSink {
+  return createManagedDebugSink(config);
+}
+
+/** {@link createDebugSink}, with the calls the surface that owns the sink makes. */
+export function createManagedDebugSink(config: DebugFlags): ManagedDebugSink {
   return makeDebugSink(config, false);
 }
 
