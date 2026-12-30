@@ -17,10 +17,10 @@ const SCHEMA = root({ first: number('First'), mid: number('Mid'), last: number('
 const spin = (name: string) => screen.getByRole('spinbutton', { name });
 const press = { Tab: '{Tab}', 'Shift+Tab': '{Shift>}{Tab}{/Shift}' };
 
-/** A form with focus in `focused` as `paths` are locked, between two buttons unless it is `alone` on the page. */
+/** A form, whose notes name nothing to go to, with focus in `focused` as `paths` are locked, between two buttons unless it is `alone` on the page. */
 function lock(focused: string, paths: readonly string[], alone = false) {
   const store = layeredOf(SCHEMA);
-  const { form } = drawForm(store, { layer: 'user', scoped: false });
+  const { form } = drawForm(store, { layer: 'user', scoped: false, fixed: true });
   const [before, after] = [document.createElement('button'), document.createElement('button')];
   if (!alone) {
     document.body.prepend(before);

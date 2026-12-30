@@ -3,13 +3,13 @@
 '@weasel-js/ui': minor
 ---
 
-`PrefsForm` edits one scope of its prefs, and shows which values follow another and which differ.
+`PrefsForm` edits one scope of its prefs, and shows which values are set there and where the others come from.
 
 ```tsx
 const { form } = usePrefsState(store, { scope: { selector: 'repo', option } });
 <PrefsForm {...form} onScopeChange={setOption} />
 ```
 
-A following row names where its value comes from, its own can be put back, and the shared one lists the options that differ.
+A value set there has a dot, a bold name, and a reset, with what lies behind it. Any other is muted and says where it comes from. The options below with a value of their own are listed, and a press on any name goes there.
 
 <!-- entry: rank=70 new api -->

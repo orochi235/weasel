@@ -22,8 +22,9 @@ export interface PrefLayerRow {
   afterReset?: { value: unknown; from?: string };
   /** A nearer layer whose value is in force in place of the one shown, and that value. */
   over?: { layer: string; label: string; value: unknown };
-  /** Why the layer takes no write to the leaf, as `PrefsStore.blocked` says; `label` names the layer that locks it. */
-  held?: PrefBlock & { label?: string };
+  /** Why the layer takes no write to the leaf, as `PrefsStore.blocked` says; `label` names the layer that locks it, and `nearer`
+   *  says that one is nearer than the form's. */
+  held?: PrefBlock & { label?: string; nearer?: true };
 }
 
 /** What a form bound to one layer is told of it. */
@@ -66,7 +67,7 @@ export function layerRowsOf(store: PrefsStore<PrefGroup>, { layers, layer, asked
       ...(from === undefined ? {} : { from }),
       ...(then ? { afterReset: { value: then.value, ...(thenFrom === undefined ? {} : { from: thenFrom }) } } : {}),
       ...(over ? { over } : {}),
-      ...(block ? { held: block.why === 'locked' ? { ...block, label: labelOf(block.by) } : block } : {}),
+      ...(block ? { held: block.why === 'locked' ? { ...block, label: labelOf(block.by), ...(nearer.some(({ name }) => name === block.by) ? { nearer: true as const } : {}) } : block } : {}),
     });
   }
   return rows;

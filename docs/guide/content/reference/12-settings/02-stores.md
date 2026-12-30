@@ -316,7 +316,8 @@ that can't be migrated, is left as it is, with a warning, and what was written w
 
 `usePrefsState(store, { layer, scope })` binds its `form` to one layer, one option of a selector, or both: `scope` is a
 `PrefsScopeOptions`, `{ selector, option?, label?, sharedLabel? }`. The binding's `layer` and `scope` say, for each row,
-whether the value is its own, where it comes from, what a reset would read, and why it can't be edited.
+whether the value is its own, where it comes from, what a reset would read, and why it can't be edited. `prefScopeCounts(store,
+{ selector })` is how many prefs hold a value of their own at each option, for a picker of them.
 
 ## React { .react }
 

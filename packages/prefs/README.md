@@ -201,13 +201,17 @@ Where the parents change while the store is open, give
 - `resetReading` answers what a reset would leave, before it is made.
 
 `usePrefsState(store, { scope: { selector: 'where', option } })` binds a form
-to one option. `PrefsForm` then writes there, names where each value it follows
-comes from, and lists the options that differ:
+to one option. `PrefsForm` then writes there, marks each value set there, names
+where any other comes from, and lists the options below with their own:
 
 ```tsx
 const { form } = usePrefsState(store, { scope: { selector: 'where', option } });
 <PrefsForm {...form} onScopeChange={setOption} />
 ```
+
+`prefScopeCounts(store, { selector: 'where' })` is how many prefs hold a value of
+their own at each option, `PREF_ELSE` for the shared one: what a picker of the
+options, such as `@weasel-js/ui`'s `PathPicker`, says beside each.
 
 ### Between two options
 

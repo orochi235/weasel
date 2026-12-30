@@ -1,14 +1,13 @@
-/* What a row says of where its value comes from, at the row's inline end. */
+/* What a row says of where its value comes from, beside the control. */
 .note {
-  /* Beside the control while about ten characters of it show, and on a line of its own under it otherwise: the row
+  /* Beside the control while about fourteen characters of it show, and on a line of its own under it otherwise: the row
      keeps its basis either way, so the note is cut short before the control gives up any width. */
-  flex: 1 1 10ch;
+  flex: 1 1 14ch;
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  text-align: end;
-  font-size: var(--wzl-font-size-xs);
+  font-size: var(--wzl-font-size-sm);
   line-height: var(--wzl-leading);
   color: var(--wzl-fg-muted);
 }
@@ -16,14 +15,34 @@
 .name {
   color: var(--wzl-fg);
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration-color: var(--wzl-border-strong);
+  text-underline-offset: 3px;
   cursor: pointer;
+}
+
+.name:hover {
+  text-decoration-color: currentColor;
 }
 
 .name:focus-visible {
   outline: 2px solid var(--wzl-focus-ring);
   /* Inside the text's own box: the note clips what runs past it. */
   outline-offset: -2px;
+}
+
+/* A rule between two things a note says. The dot it stands for keeps no width, and is still there to be copied and
+   read out. */
+.break {
+  margin-inline: var(--wzl-space-4);
+  font-size: 0;
+}
+
+.break::after {
+  content: '';
+  display: inline-block;
+  block-size: 1rem;
+  border-inline-start: 1px solid var(--wzl-border-strong);
+  vertical-align: -0.25rem;
 }
 
 .lock {

@@ -435,6 +435,7 @@ The headless menu model is [§11.5](05-menus.md), and opening one from a canvas
 | `useContextMenu` | An `onContextMenu` handler opening a menu at the pointer, or from Shift+F10 with its first row highlighted. |
 | `MenuBar` | A bar of menus across the top of an app, with a desktop menu bar's keys. |
 | `MenuButton` | A button opening a list and acting on the row chosen, holding no value. |
+| `PathPicker` | Where the reader is in a tree of places, as the path down to it: each name on the way goes there, and the last opens the whole tree as an indented list. |
 | `ShortcutSheet` | A dialog of every key bound in the actions scope, read from the live bindings. |
 | `KeyCap`, `KeySequence`, `ShortcutKeys` | One key's chip, a shortcut as chips, and a shortcut as a list of actions shows it. |
 | `KeyBank`, `KeyDiagram` | Keys whose legends print at one size, and a keyboard drawn from a layout. |

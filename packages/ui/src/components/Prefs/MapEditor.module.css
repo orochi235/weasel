@@ -6,11 +6,12 @@
 
 .key {
   flex: 0 1 9rem;
-  min-inline-size: 4rem;
+  min-inline-size: 3rem;
 }
 
 .value {
-  flex: 1 1 0;
+  /* Some room of its own, for the key to give up as the row narrows. */
+  flex: 1 1 7rem;
   min-inline-size: 0;
   display: flex;
   justify-content: flex-end;

@@ -17,8 +17,6 @@ export interface RowState {
   /** Given, a `ResetControl` after the label calls it: the owner passes it while the row's value is not what a
    *  reset makes it (`prefIsAtReset`), and puts the setting back as its schema says. */
   onReset?: () => void;
-  /** What the row's reset does, whole, where `Reset` does not say it (`ResetControl`'s `label`). */
-  resetLabel?: string;
   /** More the row's control is described by, after the row's own help: text the row's owner shows beside it, such as where
    *  the value comes from. The row does not show it. */
   note?: string;
@@ -41,18 +39,18 @@ const StateContext = createContext<RowState | null>(null);
  *  itself: a row nested in its control starts with none. */
 export function RowScope({ children, ...state }: RowScopeProps): ReactElement {
   const outer = useContext(StateContext);
-  const { auto, onAutoChange, autoValue, onReset, resetLabel, note, changed, error } = state;
+  const { auto, onAutoChange, autoValue, onReset, note, changed, error } = state;
   // A field passed as `undefined` still overrides the outer scope's, so which fields were named is a dependency.
   const named = Object.keys(state).join();
   const value = useMemo(() => {
-    const given: RowState = { auto, onAutoChange, autoValue, onReset, resetLabel, note, changed, error };
+    const given: RowState = { auto, onAutoChange, autoValue, onReset, note, changed, error };
     const own = new Set(named.split(','));
     const next: RowState = { ...outer };
     for (const key of Object.keys(given) as (keyof RowState)[]) {
       if (own.has(key)) Object.assign(next, { [key]: given[key] });
     }
     return next;
-  }, [outer, named, auto, onAutoChange, autoValue, onReset, resetLabel, note, changed, error]);
+  }, [outer, named, auto, onAutoChange, autoValue, onReset, note, changed, error]);
   return <StateContext.Provider value={value}>{children}</StateContext.Provider>;
 }
 

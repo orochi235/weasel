@@ -23,6 +23,12 @@ export interface PrefsScopeOptions {
   sharedLabel?: string;
 }
 
+/** One option of a selector, and what a leaf reads there. */
+export interface PrefScopeValue {
+  option: string;
+  value: unknown;
+}
+
 /** Where one leaf's value comes from, in a form bound to one scope. */
 export interface PrefScopeRow {
   /** Whether the option has its own value here, stored or given by the schema, or holds one for some option of a selector
@@ -33,8 +39,8 @@ export interface PrefScopeRow {
   /** What the form reads after a reset, the option that supplies it, and whether the schema gives that option it. Absent
    *  where a reset would change nothing, or is not offered since the row is `held`. */
   afterReset?: { value: unknown; from: string; proposed: boolean };
-  /** The options below that hold a value of their own, less those `label` leaves out. */
-  differ: readonly string[];
+  /** The options below that hold a value of their own, and what each reads, less those `label` leaves out. */
+  differ: readonly PrefScopeValue[];
   /** Why an edit could not stay in the scope: `onChange` writes nothing to such a row. The values it is split into have
    *  answers of their own, in `PrefsFormScope.canEditAt`. */
   held?: PrefScopeHeld;
@@ -64,9 +70,11 @@ export function scopeRowsOf(store: PrefsStore<PrefGroup>, { selector, asked, lay
     if (selector === undefined || !place.split) continue;
     const isHere = from === asked && (origin.from === 'proposed' || (origin.from === 'value' && origin.layer === layer?.name));
     const afterReset = then && { value: then.value, from: getOwn(then.origin.at, selector) ?? PREF_ELSE, proposed: then.origin.from === 'proposed' };
+    const differ = store.overrides(path as never, selector, place.read)
+      .map((option): PrefScopeValue => ({ option, value: store.get(path as never, { ...place.read, at: { ...place.read.at, [selector]: option } }) }));
     rows.set(path, {
       own: isHere || !isAtReset, from, ...(afterReset ? { afterReset } : {}),
-      differ: store.overrides(path as never, selector, place.read), ...(held ? { held } : {}),
+      differ, ...(held ? { held } : {}),
     });
   }
   return rows;
@@ -74,8 +82,8 @@ export function scopeRowsOf(store: PrefsStore<PrefGroup>, { selector, asked, lay
 
 /** `rows` without the options `isHidden` says a form leaves out; `rows` itself where it names none. */
 export function withoutHidden(rows: ReadonlyMap<string, PrefScopeRow>, isHidden: (id: string) => boolean): ReadonlyMap<string, PrefScopeRow> {
-  if (![...rows.values()].some(({ differ }) => differ.some(isHidden))) return rows;
-  return new Map([...rows].map(([path, row]) => [path, { ...row, differ: row.differ.filter((id) => !isHidden(id)) }]));
+  if (![...rows.values()].some(({ differ }) => differ.some(({ option }) => isHidden(option)))) return rows;
+  return new Map([...rows].map(([path, row]) => [path, { ...row, differ: row.differ.filter(({ option }) => !isHidden(option)) }]));
 }
 
 /** What `options` calls `id`, an option of its selector or `PREF_ELSE`. */
@@ -86,7 +94,7 @@ export function scopeLabel(places: Pick<FormPlaces, 'leaves'>, { selector, label
 
 /** Every option `rows` name. */
 export const optionsNamed = (rows: ReadonlyMap<string, PrefScopeRow>): ReadonlySet<string> =>
-  new Set([...rows.values()].flatMap(({ from, differ, afterReset }) => [from, ...differ, ...(afterReset ? [afterReset.from] : [])]));
+  new Set([...rows.values()].flatMap(({ from, differ, afterReset }) => [from, ...differ.map(({ option }) => option), ...(afterReset ? [afterReset.from] : [])]));
 
 /** The rows of a form over `store` bound to one scope, and in a store of several layers to one of those: `layer`, by default
  *  the one a plain write goes to. */
@@ -95,4 +103,16 @@ export function prefScopeRows<S extends PrefGroup>(store: PrefsStore<S>, options
   const places = formPlaces(over, options);
   const rows = scopeRowsOf(over, places, formLeaves(over, places));
   return withoutHidden(rows, (id) => scopeLabel(places, options, id) === undefined);
+}
+
+/** How many prefs hold a value of their own at each option of `options`' selector, `PREF_ELSE` for the shared value, in the
+ *  layer `prefScopeRows` reads: what a list of the options says beside each. An option that holds none is left out. */
+export function prefScopeCounts<S extends PrefGroup>(store: PrefsStore<S>, options: Omit<PrefsScopeOptions, 'option'> & { layer?: string }): ReadonlyMap<string, number> {
+  const counts = new Map<string, number>();
+  const add = (option: string): void => void counts.set(option, (counts.get(option) ?? 0) + 1);
+  for (const { own, differ } of prefScopeRows(store, { ...options, option: undefined }).values()) {
+    if (own) add(PREF_ELSE);
+    for (const { option } of differ) add(option);
+  }
+  return counts;
 }

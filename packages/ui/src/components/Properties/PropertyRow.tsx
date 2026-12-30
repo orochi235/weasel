@@ -168,7 +168,7 @@ export function PropertyRow(props: PropertyRowProps) {
       ) : (
         name
       )}
-      {onReset && <ResetControl name={typeof label === 'string' ? label : 'this setting'} label={state.resetLabel} onReset={onReset} disabled={disabled} />}
+      {onReset && <ResetControl name={typeof label === 'string' ? label : 'this setting'} onReset={onReset} disabled={disabled} />}
       {drawn(readout) && !trailing && <em className={s.readout} {...{ [ROW_READOUT_ATTR]: '' }}>{hold(readout)}</em>}
     </span>
   );

@@ -86,6 +86,7 @@ export * from './components/OpacityRange';
 export * from './components/PageTabs';
 export * from './components/PaintField';
 export * from './components/PaintInput';
+export * from './components/PathPicker';
 export * from './components/PatternPicker';
 export * from './components/Plot2D';
 export * from './components/Popover';

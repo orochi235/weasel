@@ -73,7 +73,7 @@ none: the button already says why.
 | Tool palettes and option bars | `ToolPalette`, `ToolRail`, `ToolGroup`, `ToolOptionsBar`, `ActiveToolOptionsBar` | Chapter 16, `ToolPalette` |
 | Settings surfaces | `PrefsForm`, `PrefsDialog`, `PrefsBar`, `PropertyPanel`, `ActionBar`, `CommandPalette` | Chapter 21, `PrefsDialog` |
 | Overlays | `Dialog`, `Popover`, `Tooltip`, `Callout`, `ToastRegion` | Chapter 9, a held button's tooltip |
-| Menus and keys | `ContextMenuHost`, `MenuBar`, `MenuButton`, `ShortcutSheet`, `KeymapHint`, `KeyCap` | Chapter 15, `KeymapHint` |
+| Menus and keys | `ContextMenuHost`, `MenuBar`, `MenuButton`, `PathPicker`, `ShortcutSheet`, `KeymapHint`, `KeyCap` | Chapter 15, `KeymapHint` |
 | Color and paint editors | `ColorField`, `PaintField`, `PaintInput`, `GradientEditor`, `SwatchGrid` | Chapter 10, `ColorField` |
 | Curves, data, and time | `CurveEditor`, `Timeline`, `Transport`, `Plot2D`, `Legend` | Not yet |
 | Text display | `Code`, `CodeBlock`, `Badge`, `Icon`, `Spinner`, `QuantityText` | Not yet |

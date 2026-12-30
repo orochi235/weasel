@@ -33,13 +33,10 @@ Run 2414 (`retest/scour2414`) has no owner anyone knows of, and no passing run s
 
 **Lesson:** a landing's fresh worktree has no install, so its command starts with `node scripts/link-workspaces.mjs`.
 
-## The prefs form's looks, waiting for Mike's yes (2026-12-29, msb account)
+## Preference layers and the prefs form (2026-12-30, msb account)
 
-Preference layers and option parents merged from `batch/2026-12-29-prefs`, on Mike's "and yes it can merge"; `packages/prefs/README.md` says how they behave. The form's visual
-redesign is not in it. Mike asked to see it ("mock up the prefs visuals on the wall?" "yes"); the mockup is posted and waits for his yes. `~/.local/state/weasel-prefs-mock/`
-holds the pictures and `make.py`, which draws it. It proposes a dot and bold for a value set here, muted inherited values and no dashed line, notes beside the control in one
-wording ("from weasel", "25 in weasel", "not used: 3 in Project"), a path that opens an indented tree in place of the place bar, one left edge for controls, reset in one spot,
-and a list's or object's note on its name's line.
+Preference layers and option parents merged from `batch/2026-12-29-prefs`; `packages/prefs/README.md` says how they behave. The form's looks, as Mike's
+mockup had them, are on branch `prefs-looks`, cut from that batch.
 
 Converting skulkr, kouhai, and transom to preference layers is a change of its own in each, after a release.
 

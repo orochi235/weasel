@@ -230,10 +230,10 @@ const { form } = usePrefsState(store, { layer: 'user', scope: { selector: 'where
 The app draws its own switch between layers, as it does between scopes. In a store with one layer nothing below appears.
 
 ```
-  Limit      [ 4 ]    Shipped: 2  ↺          this layer's own value; what a reset goes back to
-┄ Passes     [ 10 ]   from Shipped           nothing here; a layer behind supplies it
-  Price      [ 1.5 ]  Project uses 3         stored here, but a nearer layer wins; the name goes there
-  Max        [ 40 ]🔒 locked by Project      disabled, showing the value in force
+• Limit      [ 4 ]    ↺ 2 in Shipped         this layer's own value; what a reset goes back to
+  Passes     [ 10 ]     from Shipped         nothing here; a layer behind supplies it
+• Price      [ 1.5 ]  ↺ not used: 3 in Project   stored here and struck through; a nearer layer wins, and the name goes there
+  Max        [ 40 ]   🔒 locked by Project   disabled, showing the value in force
 ```
 
 - These are the lineage spec's row states with a layer's name in them. Where both apply the note names both: "from Shipped, ui".

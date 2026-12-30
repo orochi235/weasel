@@ -1,21 +1,22 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { pref, type PrefGroup, type PrefLeaf, type PrefLineage } from '@weasel-js/prefs';
+import { pref, prefScopeCounts, PREF_ELSE, type PrefGroup, type PrefLeaf, type PrefLineage } from '@weasel-js/prefs';
 import { usePrefsState, usePrefsStore } from '@weasel-js/prefs/react';
 import { createMemoryAdapter } from '@weasel-js/storage';
+import { PathPicker } from '@weasel-js/ui/components/PathPicker';
 import { PrefsForm, type PrefsFormProps } from '@weasel-js/ui/components/Prefs';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 
 /** The places a gate may differ in: every repository, and the areas of one. */
 const PLACES = [
-  { value: 'all', label: 'All' },
-  { value: 'skulkr', label: 'skulkr' },
-  { value: 'weasel', label: 'weasel' },
-  { value: 'weasel/ui', label: 'ui' },
-  { value: 'weasel/ui/Slider', label: 'ui.Slider' },
-  { value: 'weasel/core', label: 'core' },
+  { value: PREF_ELSE, label: 'All' },
+  { value: 'skulkr', label: 'skulkr', parent: PREF_ELSE },
+  { value: 'weasel', label: 'weasel', parent: PREF_ELSE },
+  { value: 'weasel/ui', label: 'ui', parent: 'weasel' },
+  { value: 'weasel/ui/Slider', label: 'ui.Slider', parent: 'weasel/ui' },
+  { value: 'weasel/core', label: 'core', parent: 'weasel' },
 ];
-const LINEAGE: PrefLineage = { place: (id) => (id.includes('/') ? id.slice(0, id.lastIndexOf('/')) : undefined) };
+const LINEAGE: PrefLineage = { place: (id) => PLACES.find(({ value }) => value === id)?.parent };
 const BY_PLACE = [{ selector: 'place' }];
 
 const at = ($in: Record<string, unknown>, all: unknown) => ({ $by: 'place', $in, $else: all });
@@ -41,22 +42,26 @@ interface PlacesFormProps extends Pick<PrefsFormProps, 'layout' | 'disabled' | '
   schema: PrefGroup;
   /** What the store holds when the story opens, by path. */
   held: Record<string, unknown>;
-  /** Where the form opens: an id of a place, `all` for the value every place shares. */
+  /** Where the form opens: an id of a place, `PREF_ELSE` for the value every place shares. */
   place: string;
   width: number;
 }
 
-/** An app with settings per place: its own switch between them, and the form for the one picked. */
+/** An app with settings per place: the path to the one picked, and the form for it. */
 function PlacesForm({ schema, held, place: first, width, ...form }: PlacesFormProps) {
   const [storage] = useState(() => createMemoryAdapter(new Map(Object.entries(held))));
   const store = usePrefsStore(schema, { storage, prefix: '', lineage: LINEAGE });
   const [place, setPlace] = useState(first);
-  const option = place === 'all' ? undefined : place;
+  const option = place === PREF_ELSE ? undefined : place;
   const bound = usePrefsState(store, { scope: { selector: 'place', option, label: (id) => PLACES.find(({ value }) => value === id)?.label } });
+  const setAt = (id: string): string | undefined => {
+    const count = prefScopeCounts(store, { selector: 'place' }).get(id);
+    return count === undefined ? undefined : `${count} set here`;
+  };
   return (
     <div style={{ width, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 }}>
-      <SegmentedBar aria-label="Place" items={PLACES} value={place} onChange={(next) => setPlace(next ?? 'all')} />
-      <PrefsForm {...form} {...bound.form} onScopeChange={(to) => setPlace(to ?? 'all')} />
+      <PathPicker aria-label="Place" items={PLACES} value={place} onChange={setPlace} note={setAt} />
+      <PrefsForm {...form} {...bound.form} onScopeChange={(to) => setPlace(to ?? PREF_ELSE)} />
     </div>
   );
 }
@@ -117,7 +122,7 @@ const KINDS: PrefGroup = {
   },
 };
 
-/** Each kind of row at one place, half of them its own and half followed: where the note, the mark, and the reset sit. An
+/** Each kind of row at one place, half of them its own and half from elsewhere: where the dot, the reset, and the note sit. An
  *  action has no value to differ, so its row is there at All alone. */
 export const PlacesEveryKind: Story = {
   args: {

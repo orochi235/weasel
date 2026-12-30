@@ -18,10 +18,10 @@ const MODE: PrefLeaf = {
 } as PrefLeaf;
 
 describe('what a row says of its scope', () => {
-  it('names the option a following row reads, and the shared value', () => {
+  it('names the option a row reads, and the shared value', () => {
     const store = storeOf(N(), { limit: where({ weasel: 20 }) });
-    const { note, follows, goTo } = drawForm(store, { option: 'weasel/ui' });
-    expect([note('limit'), follows('limit')]).toEqual(['from weasel', true]);
+    const { note, own, goTo } = drawForm(store, { option: 'weasel/ui' });
+    expect([note('limit'), own('limit')]).toEqual(['from weasel', false]);
     expect(spin()).toHaveAccessibleDescription('from weasel');
     goTo({ option: 'skulkr' });
     expect(note('limit')).toBe('from All');
@@ -30,9 +30,9 @@ describe('what a row says of its scope', () => {
 
   it('gives an own value what is behind it, and a reset that follows again', () => {
     const store = storeOf(N(), { limit: where({ weasel: 20, 'weasel/ui': 8 }) });
-    const { note, follows } = drawForm(store, { option: 'weasel/ui' });
-    expect([note('limit'), follows('limit')]).toEqual(['weasel: 20', false]);
-    expect(spin()).toHaveAccessibleDescription('weasel: 20');
+    const { note, own } = drawForm(store, { option: 'weasel/ui' });
+    expect([note('limit'), own('limit')]).toEqual(['20 in weasel', true]);
+    expect(spin()).toHaveAccessibleDescription('20 in weasel');
     fireEvent.click(screen.getByRole('button', { name: 'Follow weasel again, Limit' }));
     expect(note('limit')).toBe('from weasel');
     expect(screen.queryByRole('button', { name: /again/ })).toBeNull();
@@ -40,7 +40,7 @@ describe('what a row says of its scope', () => {
 
   it('writes a value as its field does', () => {
     const store = storeOf(N({ unit: { scale: 1, suffix: 'px' } }), { limit: where({ weasel: 20, 'weasel/ui': 8 }) });
-    expect(drawForm(store, { option: 'weasel/ui' }).note('limit')).toBe('weasel: 20px');
+    expect(drawForm(store, { option: 'weasel/ui' }).note('limit')).toBe('20px in weasel');
   });
 
   it('writes a quantity with its unit, given in it or as a number of the base', () => {
@@ -51,21 +51,59 @@ describe('what a row says of its scope', () => {
       unmount();
       return said;
     };
-    expect([noteOf({ value: 2, unit: 'cm' }), noteOf(12)]).toEqual(['weasel: 2cm', 'weasel: 12mm']);
+    expect([noteOf({ value: 2, unit: 'cm' }), noteOf(12)]).toEqual(['2cm in weasel', '12mm in weasel']);
   });
 
   it('names the option alone for a kind with no text for its value', () => {
     const schema = root({ limit: leaf('app-dial', 'Limit', 1, { scopes: [{ selector: 'where' }] }) });
     const store = storeOf(schema, { limit: where({ weasel: 20, 'weasel/ui': 8 }) });
     const { note } = drawForm(store, { option: 'weasel/ui', props: { renderers: { 'app-dial': () => <input aria-label="Dial" /> } } });
-    expect(note('limit')).toBe('weasel');
+    expect(note('limit')).toBe('differs from weasel');
     expect(screen.getByRole('button', { name: 'Follow weasel again, Limit' })).toBeInTheDocument();
+  });
+
+  it('says whether a value of several fields is as the one behind it', () => {
+    const schema = root({ size: leaf('object', 'Size', { w: 1 }, { scopes: [{ selector: 'where' }], children: { w: leaf('number', 'W', 1) } }) });
+    const noteOf = (w: number, option?: string) => {
+      const { note, unmount } = drawForm(storeOf(schema, { size: where({ weasel: { w } }) }), { option });
+      const said = note('size');
+      unmount();
+      return said;
+    };
+    expect([noteOf(3, 'weasel'), noteOf(1, 'weasel'), noteOf(3)]).toEqual(['differs from All', 'same as All', 'weasel differs']);
+  });
+
+  it('writes a choice by its label, and a switch as on or off', () => {
+    const scopes = { scopes: [{ selector: 'where' }] };
+    const schema = root({ mode: { ...MODE, ...scopes } as PrefLeaf, on: leaf('boolean', 'On', true, scopes) });
+    const { note } = drawForm(storeOf(schema, { mode: where({ weasel: 'light' }), on: where({ weasel: false }) }), { option: 'weasel' });
+    expect([note('mode'), note('on')]).toEqual(['Dark in All', 'on in All']);
+  });
+
+  it('goes where a row’s value comes from, and where the one behind it is', () => {
+    const store = storeOf(N(), { limit: where({ weasel: 20, 'weasel/ui': 8 }) });
+    const { went, goTo } = drawForm(store, { option: 'weasel/ui/kit' });
+    fireEvent.click(screen.getByRole('button', { name: 'weasel/ui' }));
+    fireEvent.click(screen.getByRole('button', { name: 'weasel' }));
+    goTo({ option: 'skulkr' });
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    expect(went).toEqual([{ option: 'weasel/ui' }, { option: 'weasel' }, { option: undefined }]);
+  });
+
+  it('keeps the reset after the control, and leaves the focus on the control once it is gone', async () => {
+    const store = storeOf(N(), { limit: where({ weasel: 20, 'weasel/ui': 8 }) });
+    drawForm(store, { option: 'weasel/ui' });
+    const reset = screen.getByRole('button', { name: 'Follow weasel again, Limit' });
+    expect(spin().compareDocumentPosition(reset) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    reset.focus();
+    await act(async () => { fireEvent.click(reset); });
+    expect(spin()).toHaveFocus();
   });
 
   it('resets to the value the schema gives the option', () => {
     const store = storeOf(N({ scopes: [{ selector: 'where', overrides: { weasel: 2 } }] }), { limit: where({ weasel: 5 }) });
     const { note } = drawForm(store, { option: 'weasel' });
-    expect(note('limit')).toBe('weasel: 2');
+    expect(note('limit')).toBe('2 by default');
     fireEvent.click(screen.getByRole('button', { name: 'Reset to 2, Limit' }));
     expect(spin()).toHaveValue('2');
   });
@@ -91,8 +129,8 @@ describe('what a row says of its scope', () => {
   it('says a value that is auto comes from the shared one', () => {
     const store = storeOf(N({ auto: { value: 7 } }), {});
     act(() => store.setAuto('limit', true));
-    const { note, slot, follows } = drawForm(store, { option: 'weasel' });
-    expect([note('limit'), follows('limit')]).toEqual(['auto, from All', false]);
+    const { note, slot, own } = drawForm(store, { option: 'weasel' });
+    expect([note('limit'), own('limit')]).toEqual(['auto, from All', false]);
     expect(within(slot('limit')!).queryByRole('spinbutton')).toBeNull();
     expect(screen.getByLabelText('Limit')).toHaveAccessibleDescription('auto, from All');
   });
@@ -106,7 +144,7 @@ describe('what a row says of its scope', () => {
     expect(screen.getByLabelText('Limit')).toHaveAccessibleDescription('from Mode: Dark');
   });
 
-  it('names those below that differ, up to three, and the rest by number', () => {
+  it('says what those below hold, up to three, and the rest by number', () => {
     const held = (...ids: string[]) => storeOf(N(), { limit: where(Object.fromEntries(ids.map((id, i) => [id, i]))) });
     const said = (...ids: string[]): string | undefined => {
       const { note, unmount } = drawForm(held(...ids));
@@ -115,10 +153,10 @@ describe('what a row says of its scope', () => {
       unmount();
       return text;
     };
-    expect(said('a')).toBe('a differs');
-    expect(said('a', 'b')).toBe('a and b differ');
-    expect(said('a', 'b', 'c')).toBe('a, b, and c differ');
-    expect(said('a', 'b', 'c', 'd', 'e')).toBe('a, b, c, and 2 more differ');
+    expect(said('a')).toBe('0 in a');
+    expect(said('a', 'b')).toBe('0 in a and 1 in b');
+    expect(said('a', 'b', 'c')).toBe('0 in a, 1 in b, and 2 in c');
+    expect(said('a', 'b', 'c', 'd', 'e')).toBe('0 in a, 1 in b, 2 in c, and 2 more');
   });
 
   it('names a row with nothing to say nothing, and names no control twice', () => {
@@ -150,7 +188,7 @@ describe('what a row says of its scope', () => {
     const run = vi.fn();
     const schema = root({ limit: number('Limit'), go: leaf('action', 'Clear', undefined, { run }) });
     const { note, slot, goTo } = drawForm(storeOf(schema, { limit: where({ weasel: 5 }) }));
-    expect([note('limit'), note('go')]).toEqual(['weasel differs', undefined]);
+    expect([note('limit'), note('go')]).toEqual(['5 in weasel', undefined]);
     expect(within(slot('go')!).getByRole('button', { name: 'Clear' })).not.toHaveAccessibleDescription();
     goTo({ option: 'weasel' });
     expect(slot('go')).toBeNull();
@@ -158,16 +196,16 @@ describe('what a row says of its scope', () => {
 
   it("marks a bar's cell, and gives it the note as its tooltip and description", () => {
     const schema = { ...root({ limit: number('Limit') }), as: 'bar' } as PrefGroup;
-    const { slot, follows } = drawForm(storeOf(schema), { option: 'weasel' });
-    expect(follows('limit')).toBe(true);
+    const { slot, own } = drawForm(storeOf(schema), { option: 'weasel' });
+    expect(own('limit')).toBe(false);
     expect(slot('limit')).toHaveAttribute('title', 'from All');
     expect(within(slot('limit')!).getByRole('spinbutton')).toHaveAccessibleDescription('from All');
   });
 
   it("says it of a heading's control", () => {
     const schema = root({ g: { name: 'Gate', children: { on: leaf('boolean', 'On', true, { scopes: [{ selector: 'where' }], heading: true }), limit: number('Limit') } } });
-    const { slot, follows } = drawForm(storeOf(schema), { option: 'weasel' });
-    expect(follows('g.on')).toBe(true);
+    const { slot, own } = drawForm(storeOf(schema), { option: 'weasel' });
+    expect(own('g.on')).toBe(false);
     expect(within(slot('g.on')!).getByRole('checkbox')).toHaveAccessibleDescription('from All');
   });
 });
@@ -178,7 +216,7 @@ describe('editing at a scope', () => {
     const { note } = drawForm(store, { option: 'weasel/ui' });
     type(spin(), '6');
     expect(store.stored()).toEqual({ limit: where({ weasel: 20, 'weasel/ui': 6 }) });
-    expect(note('limit')).toBe('weasel: 20');
+    expect(note('limit')).toBe('20 in weasel');
   });
 
   it('the reset follows again', () => {
@@ -258,14 +296,14 @@ describe('going to a scope a row names', () => {
     const more = screen.getByRole('button', { name: '2 more' });
     expect(more).toHaveAttribute('aria-haspopup', 'menu');
     fireEvent.click(more);
-    expect(screen.getAllByRole('menuitem').map((el) => el.textContent)).toEqual(['d', 'e']);
-    fireEvent.click(screen.getByRole('menuitem', { name: 'e' }));
+    expect(screen.getAllByRole('menuitem').map((el) => el.textContent)).toEqual(['4 in d', '5 in e']);
+    fireEvent.click(screen.getByRole('menuitem', { name: '5 in e' }));
     expect(went).toEqual([{ option: 'e' }]);
   });
 
   it('is plain text with no `onScopeChange`', () => {
     const { note, slot } = drawForm(storeOf(N(), { limit: where({ a: 1, b: 2, c: 3, d: 4, e: 5 }) }), { fixed: true });
-    expect(note('limit')).toBe('a, b, c, and 2 more differ');
+    expect(note('limit')).toBe('1 in a, 2 in b, 3 in c, and 2 more');
     expect(within(slot('limit')!).queryByRole('button', { name: /^[a-e]$|more/ })).toBeNull();
   });
 

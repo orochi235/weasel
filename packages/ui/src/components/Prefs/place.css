@@ -1,0 +1,24 @@
+/* Whether a value is set at the form's own place, on what a form draws with no labeled row: a bar's cell and a heading's
+   control. One set there has a dot before it, and one from elsewhere is muted; `Noted.module.css` draws a row's. */
+:is([data-bar-item], span[data-pref-leaf])[data-pref-own]::before {
+  content: '';
+  flex: none;
+  align-self: center;
+  margin-inline-end: var(--wzl-space-2);
+  /* Drawn as a border, which forced colors keep. */
+  border: 3px solid var(--wzl-accent);
+  border-radius: 50%;
+}
+
+:is([data-bar-item], span[data-pref-leaf])[data-pref-inherited] {
+  --wzl-fg: var(--wzl-fg-muted);
+}
+
+:is([data-bar-item], span[data-pref-leaf])[data-pref-unused] :is(input, button, select) {
+  text-decoration: line-through;
+}
+
+/* The root holds the focus a row that left had, for Tab to go on from; it is no control, and shows no ring. */
+[data-pref-form][tabindex='-1']:focus {
+  outline: none;
+}

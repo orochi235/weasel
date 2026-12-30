@@ -1,0 +1,221 @@
+/* The rows of a form that edits a scope or a layer. Every row keeps the same slots: a dot where its value is set at the
+   form's place, its label, its control, its reset, and what the row says of the value. The controls share a start edge,
+   and each is as wide as its kind needs, so the note is read beside it. */
+.slot[data-noted] {
+  --noted-dot: 17px;
+  --noted-label: var(--wzl-params-label-width, 118px);
+  --noted-number: 96px;
+  --noted-field: 180px;
+  --noted-gap: 7px;
+  --noted-reset: 24px;
+  /* Read as sentences beside their notes, whatever case the labels around the form have. */
+  --wzl-params-label-case: none;
+  --wzl-params-label-tracking: normal;
+  --noted-mark: transparent;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  /* The dot hangs in this, so a note with a line of its own starts under the label. */
+  padding-inline-start: var(--noted-dot);
+}
+
+/* The slots a note has to follow, which stay on one line. */
+.line {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.slot[data-noted] > .line > .row {
+  display: flex;
+  flex-flow: row wrap;
+  flex: 0 1 auto;
+  justify-content: flex-start;
+  gap: 0;
+  min-inline-size: 0;
+}
+
+.slot[data-noted] > .line > .row::before {
+  content: '';
+  box-sizing: content-box;
+  flex: none;
+  align-self: center;
+  margin-inline: calc(-1 * var(--noted-dot)) calc(var(--noted-dot) - 7px);
+}
+
+.slot[data-noted] > .line > .row::before,
+.dot {
+  /* Drawn as a border, which forced colors keep; a border is whole pixels wide, and the box makes it up to 7. */
+  inline-size: 1px;
+  block-size: 1px;
+  border: 3px solid var(--noted-mark, transparent);
+  border-radius: 50%;
+  background: var(--noted-mark, transparent);
+}
+
+.slot[data-noted] > .line > .row > :first-child {
+  flex: 0 0 var(--noted-label);
+  inline-size: var(--noted-label);
+  min-inline-size: 0;
+  max-inline-size: none;
+  margin-inline-end: var(--noted-gap);
+  overflow-wrap: anywhere;
+}
+
+/* The label and the control stay on one line, and what is wrong with the value takes the next. */
+.slot[data-noted] > .line > .row > [data-field] {
+  flex: 0 1 auto;
+  max-inline-size: calc(100% - var(--noted-label) - var(--noted-gap));
+}
+
+.slot[data-noted] [data-field][data-field] {
+  justify-content: flex-start;
+  min-inline-size: 0;
+  --wzl-select-align: start;
+}
+
+.slot[data-noted] [data-field='number'][data-field] > :first-child {
+  flex: 0 1 auto;
+  inline-size: var(--noted-number);
+}
+
+.slot[data-noted] [data-field='text'][data-field] > :first-child {
+  flex: 0 1 auto;
+  inline-size: var(--noted-field);
+}
+
+/* A checkbox, a swatch, or a short choice keeps a number's room, so the reset and the note after it stay in line. */
+.slot[data-noted]:not([data-wide]) > .line > .row > :is([data-field='own'], [data-field='text'])[data-field] {
+  min-inline-size: var(--noted-number);
+}
+
+/* A list of numbers is as wide as one, with the room each entry's remove button takes. */
+.slot[data-noted] [data-field='numbers'][data-field] > :first-child {
+  inline-size: calc(var(--noted-number) + var(--noted-reset));
+}
+
+/* Kept whether or not the row has a reset, so its note starts where its neighbors' do. */
+.reset {
+  display: grid;
+  place-items: center;
+  flex: 0 0 24px;
+  block-size: var(--wzl-field-h, var(--wzl-control-h));
+}
+
+.slot[data-noted] > [data-pref-note] {
+  margin-inline-start: var(--wzl-space-2);
+}
+
+/* What a split row opens to has lines of its own, under the note, across the row's whole width. */
+.slot[data-noted] > [role='group'] {
+  flex: 0 0 calc(100% + var(--noted-dot) - var(--wzl-space-1));
+  margin-inline-start: calc(var(--wzl-space-1) - var(--noted-dot));
+}
+
+/* Its controls stand on the edge the rows' do, inside the body's own margin, rule, and padding. */
+.slot[data-noted] > [role='group'] [data-property-row] {
+  justify-content: flex-start;
+}
+
+.slot[data-noted] > [role='group'] > [data-property-row] > :first-child {
+  flex: 0 0 calc(var(--noted-dot) + var(--noted-label) + var(--noted-gap) - var(--wzl-space-1) - var(--wzl-space-4) - 2px - var(--wzl-space-3));
+}
+
+/* A row past one line reads from the top, and so do its dot and its reset. */
+.line:has(> [data-multiline]) {
+  align-items: flex-start;
+}
+
+.slot[data-noted] > .line > .row[data-multiline]::before {
+  align-self: flex-start;
+  margin-block-start: calc((var(--wzl-field-h, var(--wzl-control-h)) - 7px) / 2);
+}
+
+.line:has(> [data-multiline]) ~ [data-pref-note] {
+  align-self: flex-start;
+  line-height: var(--wzl-field-h, var(--wzl-control-h));
+}
+
+/* A value of several parts: the reset and the note are on the line of its name, where a short control would have them,
+   and the parts are under it from the controls' edge. */
+.slot[data-noted][data-wide] {
+  display: grid;
+  padding-inline-start: 0;
+  /* In a narrow row the note keeps some room, and the blank over the parts gives it up. */
+  grid-template-columns:
+    var(--noted-dot) calc(var(--noted-label) + var(--noted-gap)) minmax(0, var(--noted-number)) var(--noted-reset)
+    minmax(min(16ch, 40%), 1fr);
+  row-gap: var(--wzl-space-2);
+}
+
+.slot[data-noted][data-wide] > .line > .row::before {
+  margin-inline-start: 0;
+}
+
+.slot[data-noted][data-wide] > .line,
+.slot[data-noted][data-wide] > .line > .row {
+  display: contents;
+}
+
+.slot[data-noted][data-wide] > .line > .row > * {
+  grid-column: 3 / -1;
+}
+
+.slot[data-noted][data-wide] > .line > .row > :first-child {
+  grid-area: 1 / 2 / auto / 4;
+  inline-size: auto;
+}
+
+.slot[data-noted][data-wide] > .line > .row > [data-field] {
+  max-inline-size: 100%;
+}
+
+.slot[data-noted][data-wide] > .line > .reset {
+  grid-area: 1 / 4;
+}
+
+.slot[data-noted][data-wide] > [data-pref-note] {
+  grid-area: 1 / 5;
+}
+
+.slot[data-noted][data-wide] > [role='group'] {
+  grid-column: 1 / -1;
+  margin-inline-start: var(--wzl-space-1);
+}
+
+/* Set here: a dot, and the name and the value bold. */
+.slot[data-noted][data-pref-own],
+.dot[data-pref-own] {
+  --noted-mark: var(--wzl-accent);
+}
+
+.slot[data-noted][data-pref-own] > .line > .row > :first-child {
+  font-weight: var(--wzl-font-weight-heavy);
+}
+
+.slot[data-noted][data-pref-own] > .line > .row:not([data-changed], [data-mixed]) > :first-child {
+  color: var(--wzl-fg);
+}
+
+.slot[data-noted][data-pref-own]:not([data-wide], [data-pref-unused]) .line [data-field] :is(input, output, [aria-haspopup]) {
+  --wzl-select-weight: var(--wzl-font-weight-heavy);
+  font-weight: var(--wzl-font-weight-heavy);
+}
+
+/* From elsewhere: the value is muted, and its field has no ground of its own. */
+.slot[data-noted][data-pref-inherited] .line [data-field] {
+  --wzl-fg: var(--wzl-fg-muted);
+  --wzl-input-surface: transparent;
+  --wzl-select-weight: var(--wzl-font-weight-normal);
+  color: var(--wzl-fg-muted);
+}
+
+.slot[data-noted][data-pref-unused] .line [data-field] :is(input, output, textarea, [aria-haspopup]) {
+  text-decoration: line-through;
+}
+
+/* The dot of a leaf with no label, before its note. */
+.dot {
+  flex: none;
+}

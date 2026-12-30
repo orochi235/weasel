@@ -226,7 +226,7 @@ describe('where focus goes', () => {
 
   it('goes to the form when the row leaves, and Tab goes on from where the row was', async () => {
     const user = userEvent.setup();
-    const { goTo, form } = drawForm(storeOf(SCHEMA));
+    const { goTo, form } = drawForm(storeOf(SCHEMA), { fixed: true });
     act(() => spin('Same').focus());
     goTo({ option: 'weasel' });
     expect(form()).toHaveFocus();
@@ -263,7 +263,7 @@ describe('where focus goes', () => {
     drawForm(storeOf(SCHEMA, { last: where({ a: 1, b: 2, c: 3, d: 4, e: 5 }) }));
     act(() => screen.getByRole('button', { name: '2 more' }).focus());
     await user.keyboard('{Enter}');
-    await user.click(await screen.findByRole('menuitem', { name: 'e' }));
+    await user.click(await screen.findByRole('menuitem', { name: '5 in e' }));
     expect(spin('Last')).toHaveValue('5');
     expect(spin('Last')).toHaveFocus();
   });
@@ -300,9 +300,9 @@ describe.each(['a lock', 'the app’s `disabledPaths`'] as const)('a control dis
   afterEach(() => { for (const el of outside.splice(0)) el.remove(); });
 
   /** A form between two buttons, with focus in `focused` as `paths` are disabled. */
-  const draw = (focused: string, paths: readonly string[]) => {
+  const draw = (focused: string, paths: readonly string[], fixed = true) => {
     const store = layeredOf(SCHEMA);
-    const { give, form } = drawForm(store, { layer: 'user', scoped: false });
+    const { give, form } = drawForm(store, { layer: 'user', scoped: false, fixed });
     const [before, after] = [document.createElement('button'), document.createElement('button')];
     document.body.prepend(before);
     document.body.append(after);
@@ -330,6 +330,13 @@ describe.each(['a lock', 'the app’s `disabledPaths`'] as const)('a control dis
     const { user, after } = draw('End', paths);
     await user.tab();
     expect(after).toHaveFocus();
+  });
+
+  it('stops at the name of what locks the row, where that goes somewhere', async () => {
+    const { user } = draw('Last', ['last'], false);
+    await user.tab();
+    if (by === 'a lock') expect(screen.getByRole('button', { name: 'Project' })).toHaveFocus();
+    else expect(spin('End')).toHaveFocus();
   });
 
   it('forgets the row once focus has left the form', async () => {

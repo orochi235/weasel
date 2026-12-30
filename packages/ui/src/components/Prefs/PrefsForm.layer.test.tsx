@@ -15,39 +15,40 @@ const MODE = { kind: 'enum', name: 'Mode', description: '', default: 'dark', opt
 
 describe('what a row says of its layer', () => {
   it('gives an own value the layer behind it', () => {
-    const { note, follows } = drawForm(layeredOf(N(), { user: { limit: 4 }, shipped: { limit: 2 } }), { ...flat, layer: 'user' });
-    expect([note('limit'), follows('limit')]).toEqual(['Shipped: 2', false]);
-    expect(spin()).toHaveAccessibleDescription('Shipped: 2');
+    const { note, own } = drawForm(layeredOf(N(), { user: { limit: 4 }, shipped: { limit: 2 } }), { ...flat, layer: 'user' });
+    expect([note('limit'), own('limit')]).toEqual(['2 in Shipped', true]);
+    expect(spin()).toHaveAccessibleDescription('2 in Shipped');
   });
 
   it('says nothing of an own value where only the schema is behind it', () => {
-    const { note, follows } = drawForm(layeredOf(N(), { user: { limit: 4 } }), { ...flat, layer: 'user' });
-    expect([note('limit'), follows('limit')]).toEqual([undefined, false]);
+    const { note, own } = drawForm(layeredOf(N(), { user: { limit: 4 } }), { ...flat, layer: 'user' });
+    expect([note('limit'), own('limit')]).toEqual([undefined, true]);
     expect(spin()).not.toHaveAccessibleDescription();
   });
 
   it('names the layer a value comes from, and says nothing where that is the schema', () => {
     const schema = root({ limit: number('Limit', { scopes: [] }), rest: number('Rest', { scopes: [] }) });
-    const { note, follows } = drawForm(layeredOf(schema, { shipped: { limit: 2 } }), { ...flat, layer: 'user' });
-    expect([note('limit'), follows('limit')]).toEqual(['from Shipped', true]);
+    const { note, own } = drawForm(layeredOf(schema, { shipped: { limit: 2 } }), { ...flat, layer: 'user' });
+    expect([note('limit'), own('limit')]).toEqual(['from Shipped', false]);
     expect(spin()).toHaveAccessibleDescription('from Shipped');
-    expect([note('rest'), follows('rest')]).toEqual([undefined, false]);
+    expect([note('rest'), own('rest')]).toEqual([undefined, false]);
   });
 
   it('names the layer and the option where both say where a value comes from', () => {
     const store = layeredOf(S(), { shipped: { limit: where({ weasel: 2 }) } });
-    const { note, follows } = drawForm(store, { layer: 'user', option: 'weasel/ui' });
-    expect([note('limit'), follows('limit')]).toEqual(['from Shipped, weasel', true]);
+    const { note, own } = drawForm(store, { layer: 'user', option: 'weasel/ui' });
+    expect([note('limit'), own('limit')]).toEqual(['from Shipped, weasel', false]);
     expect(spin()).toHaveAccessibleDescription('from Shipped, weasel');
   });
 
   it('names the layer whose value is in force, which is a button that goes there', async () => {
     const user = userEvent.setup();
     const store = layeredOf(N(), { project: { limit: 3 }, user: { limit: 4 } });
-    const { note, went, goTo } = drawForm(store, { ...flat, layer: 'user' });
-    expect(note('limit')).toBe('Project uses 3');
+    const { note, slot, went, goTo } = drawForm(store, { ...flat, layer: 'user' });
+    expect(note('limit')).toBe('not used: 3 in Project');
     expect(spin()).toHaveValue('4');
-    expect(spin()).toHaveAccessibleDescription('Project uses 3');
+    expect(slot('limit')).toHaveAttribute('data-pref-unused');
+    expect(spin()).toHaveAccessibleDescription('not used: 3 in Project');
     await user.click(screen.getByRole('button', { name: 'Project' }));
     expect(spin()).toHaveValue('3');
     goTo({ layer: 'user' });
@@ -59,14 +60,14 @@ describe('what a row says of its layer', () => {
   it('is plain text with no `onLayerChange`', () => {
     const store = layeredOf(N(), { project: { limit: 3 }, user: { limit: 4 } });
     const { note } = drawForm(store, { ...flat, layer: 'user', fixed: true });
-    expect(note('limit')).toBe('Project uses 3');
+    expect(note('limit')).toBe('not used: 3 in Project');
     expect(screen.queryByRole('button', { name: 'Project' })).toBeNull();
   });
 
   it('says a scope’s own value, its reset, and the nearer layer’s together', () => {
     const store = layeredOf(S(), { project: { limit: where({ 'weasel/ui': 3 }) }, user: { limit: where({ weasel: 5, 'weasel/ui': 4 }) } });
     const { note } = drawForm(store, { layer: 'user', option: 'weasel/ui' });
-    expect(note('limit')).toBe('weasel: 5 · Project uses 3');
+    expect(note('limit')).toBe('not used: 3 in Project · 5 in weasel');
     expect(screen.getByRole('button', { name: 'Follow weasel again, Limit' })).toBeInTheDocument();
   });
 
@@ -93,14 +94,25 @@ describe('a row the layer cannot be written for', () => {
   ])('is disabled by a lock of %s, showing the value in force', (_, held, by, layer, label, value) => {
     const store = layeredOf(N(), held, by === 'shipped' ? ['limit'] : []);
     if (by === 'project') store.lock('limit', { layer: by });
-    const { note, slot, follows } = drawForm(store, { ...flat, layer });
+    const { note, slot, own } = drawForm(store, { ...flat, layer });
     expect(spin()).toHaveAttribute('aria-disabled', 'true');
     expect(spin()).toHaveValue(value);
     expect(note('limit')).toBe(`locked by ${label}`);
     expect(slot('limit')!.querySelector('[data-pref-note] svg')).not.toBeNull();
     expect(spin()).toHaveAccessibleDescription(`locked by ${label}`);
-    expect(follows('limit')).toBe(false);
+    expect(own('limit')).toBe(false);
     expect(within(slot('limit')!).queryByRole('button', { name: /^Reset/ })).toBeNull();
+  });
+
+  it('goes to the nearer layer that locks it, and to no layer behind', () => {
+    const store = layeredOf(N(), { project: { limit: 3 }, user: { limit: 4 } });
+    store.lock('limit', { layer: 'project' });
+    const { went, unmount } = drawForm(store, { ...flat, layer: 'user' });
+    fireEvent.click(screen.getByRole('button', { name: 'Project' }));
+    expect(went).toEqual([{ layer: 'project' }]);
+    unmount();
+    drawForm(layeredOf(N(), { shipped: { limit: 2 } }, ['limit']), { ...flat, layer: 'user' });
+    expect(screen.queryByRole('button', { name: 'Shipped' })).toBeNull();
   });
 
   it('names a lock with a scope too', () => {
@@ -202,7 +214,7 @@ describe('PrefsDialog', () => {
       return <PrefsDialog {...form} open onOpenChange={() => {}} onScopeChange={(to) => went.push(to)} onLayerChange={(to) => went.push(to)} />;
     }
     renderWithIcons(<App />);
-    expect(document.querySelector('[data-pref-note]')).toHaveTextContent('Project uses 3 · weasel/ui differs');
+    expect(document.querySelector('[data-pref-note]')).toHaveTextContent('not used: 3 in Project · 40 in All · 4 in weasel/ui');
     await user.click(screen.getByRole('button', { name: 'Project' }));
     await user.click(screen.getByRole('button', { name: 'weasel/ui' }));
     expect(went).toEqual(['project', 'weasel/ui']);

@@ -6,10 +6,11 @@ import { afterEach, expect, test } from 'vitest';
 import { openPrefsSync, type PrefGroup } from '@weasel-js/prefs';
 import { usePrefsState } from '@weasel-js/prefs/react';
 import { createMemoryAdapter } from '@weasel-js/storage';
-import { PrefsDialog, PrefsForm, type PrefsLayout } from '@weasel-js/ui/components/Prefs';
+import { PrefsForm, type PrefsLayout } from '@weasel-js/ui/components/Prefs';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
-// Where the note and the mark land, and what gives up width first: layout and generated content, which jsdom has none of.
+// Where a row's slots land, how a value set here is told from one that is not, and what gives up width first: layout and
+// computed style, which jsdom has none of.
 
 afterEach(cleanup);
 
@@ -23,6 +24,7 @@ const SCHEMA: PrefGroup = {
       children: {
         own: { kind: 'number', name: 'Own', description: '', default: 1, scopes: BY },
         follows: { kind: 'number', name: 'Follows', description: '', default: 1, scopes: BY },
+        on: { kind: 'boolean', name: 'On', description: '', default: true, scopes: BY },
         items: { kind: 'list', name: 'Items', description: '', default: [1, 2], item: { kind: 'number', name: 'Item', description: '', default: 1 }, scopes: BY },
         size: { kind: 'object', name: 'Size', description: '', default: { w: 1 }, children: { w: { kind: 'number', name: 'Width', description: '', default: 1 } }, scopes: BY },
         split: { kind: 'number', name: 'Split', description: '', default: 1, scopes: [{ selector: 'place' }, { selector: 'mode' }] },
@@ -52,27 +54,35 @@ function draw({ width = 460, dir = 'ltr', names = {}, layout = 'list' }: { width
 const box = (el: Element) => el.getBoundingClientRect();
 const field = (name: string) => screen.getByRole('spinbutton', { name });
 
-test('a following row is dashed and an own row is not, which moves neither its label nor its control', () => {
+const bold = (el: Element) => Number(getComputedStyle(el).fontWeight) >= 600;
+const label = (row: HTMLElement) => row.querySelector('[data-property-row] > :first-child')!;
+const dot = (row: HTMLElement) => getComputedStyle(row.querySelector('[data-property-row]')!, '::before').borderTopColor;
+
+test('a value set here has a dot, a bold name, and a bold value, and one from elsewhere is muted, with nothing moved', () => {
   const { slot } = draw();
-  const mark = getComputedStyle(slot('follows'), '::before');
-  expect([mark.content, mark.borderInlineStartStyle, mark.borderInlineStartWidth]).toEqual(['""', 'dashed', '2px']);
-  expect(getComputedStyle(slot('own'), '::before').content).toBe('none');
-  expect(box(slot('follows')).left).toBe(box(slot('own')).left);
+  const [own, from] = [slot('own'), slot('follows')];
+  expect(dot(own)).not.toBe('rgba(0, 0, 0, 0)');
+  expect(dot(from)).toBe('rgba(0, 0, 0, 0)');
+  expect([bold(label(own)), bold(field('Own')), bold(label(from)), bold(field('Follows'))]).toEqual([true, true, false, false]);
+  expect(getComputedStyle(field('Follows')).color).not.toBe(getComputedStyle(field('Own')).color);
+  expect(box(label(from)).left).toBe(box(label(own)).left);
   expect(box(field('Follows')).left).toBe(box(field('Own')).left);
+  expect(getComputedStyle(label(own)).textTransform).toBe('none');
 });
 
-test.each(['ltr', 'rtl'])('the note sits at the row’s inline end in %s, after the control and on its line', (dir) => {
+test.each(['ltr', 'rtl'])('the reset is right after the control in %s, and the note after that, on one line', (dir) => {
   const { slot, note } = draw({ dir });
-  const [row, said, control] = [box(slot('follows')), box(note('follows')), box(field('Follows'))];
-  if (dir === 'ltr') {
-    expect(said.left).toBeGreaterThanOrEqual(control.right);
-    expect(said.right).toBeCloseTo(row.right, 0);
-  } else {
-    expect(said.right).toBeLessThanOrEqual(control.left);
-    expect(said.left).toBeCloseTo(row.left, 0);
-  }
-  expect(said.top).toBeLessThan(control.bottom);
-  expect(said.bottom).toBeGreaterThan(control.top);
+  const reset = box(slot('own').querySelector('[aria-label^="Follow"]')!);
+  const [said, control] = [box(note('own')), box(field('Own'))];
+  const after = (one: DOMRect, other: DOMRect) => (dir === 'ltr' ? one.left - other.right : other.left - one.right);
+  expect(after(reset, control)).toBeGreaterThanOrEqual(0);
+  expect(after(reset, control)).toBeLessThan(12);
+  expect(after(said, reset)).toBeGreaterThanOrEqual(0);
+  expect(after(said, reset)).toBeLessThan(16);
+  expect(Math.abs((said.top + said.bottom) / 2 - (control.top + control.bottom) / 2)).toBeLessThan(3);
+  // A row with no reset keeps the slot, so the notes of both start together.
+  const edge = dir === 'ltr' ? 'left' : 'right';
+  expect(box(note('follows'))[edge]).toBeCloseTo(said[edge], 0);
 });
 
 test('a long note truncates before the control shrinks, and its whole text is in a tooltip', async () => {
@@ -94,16 +104,34 @@ test('a note with too little room beside the control takes a line of its own und
   expect(box(note('follows')).right).toBeLessThanOrEqual(box(slot('follows')).right + 1);
 });
 
-test('a note goes under a control that has the row’s whole width, and a split row’s values under both', () => {
+test('a checkbox stands on the controls’ edge beside its label, its note in line with a number’s', () => {
   const { slot, note } = draw();
+  const [check, name] = [box(screen.getByRole('checkbox', { name: 'On' }).closest('[data-field]')!), box(label(slot('on')))];
+  expect(check.left).toBeCloseTo(box(field('Own').closest('[data-field]')!).left, 0);
+  expect(Math.abs((check.top + check.bottom) / 2 - (name.top + name.bottom) / 2)).toBeLessThan(3);
+  expect(box(note('on')).left).toBeCloseTo(box(note('follows')).left, 0);
+});
+
+test('a value of several parts has its note on the line of its name, and its parts under that from the controls’ edge', () => {
+  const { slot, note } = draw();
+  const edge = box(field('Own').closest('[data-field]')!).left;
   for (const path of ['items', 'size']) {
-    const [row, said] = [box(slot(path)), box(note(path))];
-    for (const each of slot(path).querySelectorAll('[role="spinbutton"]')) expect(box(each).bottom).toBeLessThanOrEqual(said.top + 1);
-    expect(said.right).toBeLessThanOrEqual(row.right + 1);
+    const [name, said] = [box(label(slot(path))), box(note(path))];
+    expect(said.left).toBeCloseTo(box(note('follows')).left, 0);
+    expect(Math.abs((said.top + said.bottom) / 2 - (name.top + name.bottom) / 2)).toBeLessThan(4);
+    const parts = box(slot(path).querySelector('[data-field]')!);
+    expect(parts.left).toBeCloseTo(edge, 0);
+    expect(parts.top).toBeGreaterThanOrEqual(Math.max(name.bottom, said.bottom) - 1);
+    expect(parts.right).toBeLessThanOrEqual(box(slot(path)).right + 1);
   }
+});
+
+test('a split row’s values are under it, their controls on its control’s edge', () => {
+  const { slot } = draw();
   const body = box(screen.getByRole('group', { name: 'Split by Mode' }));
-  expect(body.width).toBeGreaterThan(box(slot('split')).width * 0.9);
-  expect(body.top).toBeGreaterThanOrEqual(box(field('Split')).bottom - 1);
+  expect(body.top).toBeGreaterThanOrEqual(box(slot('split').querySelector('[data-field]')!).bottom - 1);
+  const [row, inner] = [...slot('split').querySelectorAll('[data-field]')].map((el) => box(el).left);
+  expect(inner).toBeCloseTo(row!, 0);
 });
 
 test.each(['columns', 'list', 'rail'] as const)('the controls of a scoped form line up in the %s layout', (layout) => {
@@ -112,20 +140,3 @@ test.each(['columns', 'list', 'rail'] as const)('the controls of a scoped form l
   expect(box(field('Follows')).right).toBe(box(field('Own')).right);
   expect(slot('own').scrollWidth).toBeLessThanOrEqual(slot('own').clientWidth + 1);
 });
-
-test.each([['columns', false], ['list', false], ['rail', false], ['columns', true], ['list', true], ['rail', true]] as const)(
-  'nothing cuts off the mark of a loose row in the %s layout (in a dialog: %s)', (layout, inDialog) => {
-    const loose: PrefGroup = { name: 'Loose', admits: ['place'], children: { a: { kind: 'number', name: 'A', description: '', default: 1, scopes: BY } } };
-    const store = openPrefsSync(loose, { storage: createMemoryAdapter(), prefix: '' });
-    const Form = inDialog ? PrefsDialog : PrefsForm;
-    function App() {
-      const { form } = usePrefsState(store, { scope: { selector: 'place', option: 'here' } });
-      return <div style={{ inlineSize: 600 }}><Form {...form} layout={layout} {...(inDialog ? { inline: true } : {})} /></div>;
-    }
-    const { container } = renderWithIcons(<App />);
-    const row = container.querySelector<HTMLElement>('[data-pref-follows]')!;
-    const start = box(row).left - 6;
-    for (let el = row.parentElement; el && el !== document.body; el = el.parentElement) {
-      if (getComputedStyle(el).overflowX !== 'visible') expect(box(el).left + el.clientLeft).toBeLessThanOrEqual(start);
-    }
-  });

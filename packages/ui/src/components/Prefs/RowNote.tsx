@@ -8,7 +8,7 @@ import { describedBy } from '../Disabled/HoldReason';
 import { useMenuTrigger } from '../Menu/useMenuTrigger';
 import { Icon } from '../Icon/Icon';
 import { icon } from '../../icons.gen';
-import { partText, type NotePart, type NoteTarget, type RowNoteModel } from './rowNotes';
+import { NOTE_BREAK, partText, type NotePart, type NoteTarget, type RowNoteModel } from './rowNotes';
 import s from './RowNote.module.css';
 
 /** What a press on a name in a note does; `undefined` for a name that goes nowhere, which is then plain text. */
@@ -71,11 +71,12 @@ function MoreNames({ names, label }: { names: readonly { name: string; go: () =>
 }
 
 function drawPart(part: NotePart, key: number, go: NoteGo): ReactNode {
+  if (part === NOTE_BREAK) return <span key={key} className={s.break}>{part}</span>;
   if (typeof part === 'string') return part;
   if ('more' in part) {
-    const names = part.more.flatMap(({ name, to }) => {
+    const names = part.more.flatMap(({ name, to, value }) => {
       const act = go(to);
-      return act ? [{ name, go: act }] : [];
+      return act ? [{ name: value === undefined ? name : `${value} in ${name}`, go: act }] : [];
     });
     return names.length > 0 ? <MoreNames key={key} names={names} label={partText(part)} /> : partText(part);
   }
@@ -92,14 +93,17 @@ export interface RowNoteProps {
 }
 
 /**
- * What a row of a form bound to a scope or a layer says of its value: where it comes from, what hides or locks it, and
- * who below differs. It sits after the control, cut short where the row has no room for it, its whole text then in a
+ * What a row of a form bound to a scope or a layer says of its value: where it comes from, what lies behind it, what hides
+ * or locks it, and what those below hold. It sits after the control, cut short where the row has no room for it, its whole text then in a
  * tooltip. A held form keeps its names live, as it keeps a tab.
  */
 export function RowNote({ note, id, go }: RowNoteProps) {
   const [isCut, setCut] = useState(false);
   const el = useRef<HTMLSpanElement | null>(null);
-  const { parts, text, reason, locked } = note;
+  const { parts, text, reason, lock } = note;
+  const line: readonly NotePart[] = lock !== undefined
+    ? ['locked by ', lock, ...(text === '' ? [] : [NOTE_BREAK, ...parts])]
+    : [...parts, ...(reason === undefined ? [] : [...(text === '' ? [] : [NOTE_BREAK]), reason])];
   const whole = noteText(note);
   const measure = (): void => setCut(el.current !== null && el.current.scrollWidth > el.current.clientWidth);
   return (
@@ -107,19 +111,15 @@ export function RowNote({ note, id, go }: RowNoteProps) {
       <span ref={el} id={id} className={s.note} {...{ [NOTE_ATTR]: '' }} title={isCut ? whole : undefined} onPointerEnter={measure}
         // A name focused past the cut scrolls into view, and the note goes back to its start after.
         onBlur={() => { if (el.current) el.current.scrollLeft = 0; }}>
-        {locked && <Icon name={icon('lock')} size={12} className={s.lock} />}
-        {locked && reason}
-        {locked && text !== '' && ' · '}
-        {parts.map((part, i) => drawPart(part, i, go))}
-        {!locked && reason !== undefined && text !== '' && ' · '}
-        {!locked && reason}
+        {lock !== undefined && <Icon name={icon('lock')} size={12} className={s.lock} />}
+        {line.map((part, i) => drawPart(part, i, go))}
       </span>
     </Unheld>
   );
 }
 
 /** The whole of a note, its reason with it: a lock's first, since it says why the rest does not matter. */
-export const noteText = ({ reason, text, locked }: RowNoteModel): string => (locked ? [reason, text] : [text, reason]).filter(Boolean).join(' · ');
+export const noteText = ({ reason, text, lock }: RowNoteModel): string => (lock === undefined ? [text, reason] : [reason, text]).filter(Boolean).join(NOTE_BREAK);
 
 /** `children`, a control with no labeled row around it, described by `text`: a bar's cell, a heading's control, a block
  *  leaf. The first control in the nearest ancestor `within` selects takes it, whoever draws that control. */

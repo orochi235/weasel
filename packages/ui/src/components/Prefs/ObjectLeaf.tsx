@@ -3,7 +3,7 @@ import { prefChildrenOf, prefDrawsAsBox, prefObjectOf, prefValueOrDefault, type 
 import type { ControlForm } from '../ActionButton/controlForm';
 import { MotifFrame } from '../MotifFrame';
 import { PropertyRow } from '../Properties/PropertyRow';
-import { rowWidthOf, type RowWidth } from './compound';
+import { fieldWidthOf, rowWidthOf, type RowWidth } from './compound';
 import { FORM_FRAMES, headingInline } from './frames';
 import { HiddenBadge, hiddenAttrs } from './hidden';
 import { objectFieldContext } from './objectFieldContext';
@@ -64,7 +64,7 @@ export function ObjectLeaf({
           hint={marked ? <HiddenBadge /> : undefined}
           className={stacked ? undefined : s.objectRow}
         >
-          <span className={width === 'filled' ? `${s.rowControl} ${s.rowControlFilled}` : s.rowControl}>
+          <span className={width === 'filled' ? `${s.rowControl} ${s.rowControlFilled}` : s.rowControl} data-field={fieldWidthOf(child, ownRenderer(child, field.path))}>
             {control}
           </span>
         </PropertyRow>

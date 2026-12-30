@@ -3,7 +3,7 @@ import { isPrefScope, prefOverridesOf, prefScopeOptionValue, type PrefLeaf, type
 import { Badge } from '../Badge';
 import { Disclosure } from '../Disclosure';
 import { PropertyRow } from '../Properties/PropertyRow';
-import type { RowWidth } from './compound';
+import { fieldWidthOf, type RowWidth } from './compound';
 import type { LeafContext } from './PrefsRow';
 import { freedLeaf, heldLeaf } from './readout';
 import { scopeOn, splitMember, splitName, splitShape, type SplitCtx, type SplitLevel, type SplitMember, type SplitShape } from './splitRows';
@@ -82,6 +82,8 @@ export interface SplitMemberParts {
   renderControl: (ctx: LeafContext) => ReactNode;
   /** Whether the control's row is a group and not a `<label>`. */
   isGroup: (ctx: LeafContext) => boolean;
+  /** A renderer of the app's own draws the control. */
+  custom: boolean;
   /** The room the leaf's control needs. */
   width: RowWidth;
 }
@@ -131,7 +133,7 @@ export function SplitBody({ ctx, state, split, parts }: {
         group={parts.isGroup(of)}
         disabled={of.disabled}
       >
-        <span className={parts.width === 'filled' ? `${s.rowControl} ${s.rowControlFilled}` : s.rowControl}>{control}</span>
+        <span className={parts.width === 'filled' ? `${s.rowControl} ${s.rowControlFilled}` : s.rowControl} data-field={fieldWidthOf(pref, parts.custom)}>{control}</span>
       </PropertyRow>
     );
   };

@@ -5,7 +5,7 @@ import { useLatest } from '@weasel-js/react';
 import type { NoteGo } from './RowNote';
 import { rowNoteAt, type RowNoteModel } from './rowNotes';
 import type { DataAttrs } from './hidden';
-import './follows.css';
+import './place.css';
 
 /** What a form is given to edit one scope, one layer, or both. */
 export interface PrefPlaceProps {
@@ -19,15 +19,15 @@ export interface PrefPlaceProps {
   /** The layer the form edits, as `usePrefsState`'s `form` gives it: each row then says which layer its value comes from,
    *  and one the layer can't be written for is disabled, with the reason. A leaf the layer may not hold is left out. */
   layer?: PrefsFormLayer;
-  /** Goes to another layer, by its name: the name of the one whose value is in force was pressed. Left out, that name is
-   *  plain text. */
+  /** Goes to another layer, by its name: the name of a nearer one, whose value is in force or which locks the row, was
+   *  pressed. Left out, that name is plain text. */
   onLayerChange?: (name: string) => void;
 }
 
 /** What the rows of a form bound to a scope or a layer read to say so. */
 export interface FormNotes {
-  /** What the row of the leaf `pref`, whose value lives at `path`, says. */
-  at: (path: string, pref: PrefLeaf) => RowNoteModel;
+  /** What the row of the leaf `pref`, whose value lives at `path` and is shown as `value`, says. */
+  at: (path: string, pref: PrefLeaf, value: unknown) => RowNoteModel;
   /** Where the names in the note of the row at `path` go. */
   goFrom: (path: string) => NoteGo;
   /** The `id` of the note of the row at `path`, unique to this form. */
@@ -46,7 +46,7 @@ export function useFormNotes({ scope, layer, onScopeChange, onLayerChange }: Pre
   return useMemo(() => {
     if (!scope && !layer) return undefined;
     return {
-      at: (path, pref) => rowNoteAt(scope, layer, path, pref),
+      at: (path, pref, value) => rowNoteAt(scope, layer, path, pref, value),
       goFrom: (path) => (to) => {
         if (!('layer' in to ? goesToLayer : goesToScope)) return undefined;
         return () => {
@@ -61,5 +61,9 @@ export function useFormNotes({ scope, layer, onScopeChange, onLayerChange }: Pre
   }, [scope, layer, goesToScope, goesToLayer, formId, latest, offersReset]);
 }
 
-/** The mark of a row whose value is set somewhere else, for the element a form draws for it. */
-export const followsAttrs = (note: RowNoteModel | undefined): DataAttrs => (note?.follows ? { 'data-pref-follows': '' } : {});
+/** Whether a value is set at the form's own place, and whether another is used in its stead, for the element a form draws for
+ *  it. */
+export function placeAttrs(note: RowNoteModel | undefined): DataAttrs {
+  if (note?.own === undefined) return {};
+  return { [note.own ? 'data-pref-own' : 'data-pref-inherited']: '', ...(note.unused ? { 'data-pref-unused': '' } : {}) };
+}

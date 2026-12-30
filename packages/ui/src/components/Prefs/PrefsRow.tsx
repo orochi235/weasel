@@ -16,7 +16,7 @@ import type { ControlForm } from '../ActionButton/controlForm';
 import { aliasDisabledAt } from './aliasDisabledAt';
 import { prefDrawsActionRow } from './registeredActions';
 import { aliasOfNothing, prefDrawsNoControl, PrefWords } from './PrefWords';
-import { rowWidthOf } from './compound';
+import { fieldWidthOf, rowWidthOf } from './compound';
 import type { EntryAt } from './entry';
 import { leafAtValues } from './leafAtValues';
 import { ObjectLeaf } from './ObjectLeaf';
@@ -37,8 +37,11 @@ import { selectionAttrs } from './selection';
 import { SplitBody, SplitHead, SplitMarks, SplitToggle, splitRowState } from './SplitRow';
 import type { SplitCtx } from './splitRows';
 import { Described, noteText, RowNote } from './RowNote';
-import { followsAttrs, type FormNotes } from './useFormNotes';
+import { ResetControl } from '../Properties/ResetControl';
+import type { RowNoteModel } from './rowNotes';
+import { placeAttrs, type FormNotes } from './useFormNotes';
 import s from './Prefs.module.css';
+import n from './Noted.module.css';
 
 import type { LeafContext, LeafRenderer } from './renderContext';
 
@@ -220,10 +223,10 @@ function LeafRow({ ctx, path: own, pref, at }: { ctx: WalkCtx; path: string; pre
   const toggleSplit = (): void => ctx.split!.setOpen(own, !split!.open);
   const members = split?.open && (
     <SplitBody ctx={renderCtx} state={split} split={ctx.split!}
-      parts={{ renderControl: (of) => renderPrefControl(of, ctx.renderers), isGroup: (of) => rowIsGroup(of, ctx.renderers), width }} />
+      parts={{ renderControl: (of) => renderPrefControl(of, ctx.renderers), isGroup: (of) => rowIsGroup(of, ctx.renderers), custom: custom !== undefined, width }} />
   );
 
-  const note = ctx.notes?.at(path, pref);
+  const note = ctx.notes?.at(path, pref, renderCtx.value);
   const said = note !== undefined && noteText(note) !== '';
   const noteEl = said ? <RowNote note={note} id={ctx.notes!.idOf(own)} go={ctx.notes!.goFrom(own)} /> : null;
 
@@ -232,9 +235,15 @@ function LeafRow({ ctx, path: own, pref, at }: { ctx: WalkCtx; path: string; pre
   if (pref.block || (!custom && prefDrawsActionRow(pref))) {
     const error = ctx.errors?.get(path);
     return (
-      <div className={s.rowSlot} data-wide="" data-invalid={drawn(error) ? '' : undefined} {...selectionAttrs(own, ctx, true)} {...followsAttrs(note)}>
+      <div className={s.rowSlot} data-wide="" data-invalid={drawn(error) ? '' : undefined} {...selectionAttrs(own, ctx, true)} {...placeAttrs(note)}>
         {marked && <HiddenBadge lead />}
-        {(split || noteEl) && <SplitHead state={split} onToggle={toggleSplit}>{noteEl}</SplitHead>}
+        {(split || noteEl || note?.own) && (
+          <SplitHead state={split} onToggle={toggleSplit}>
+            {note && <span className={n.dot} aria-hidden="true" {...placeAttrs(note)} />}
+            {note && !custom && renderCtx.reset && <RowReset pref={pref} note={note} reset={renderCtx.reset} disabled={renderCtx.disabled} />}
+            {noteEl}
+          </SplitHead>
+        )}
         {note
           ? <div data-pref-described=""><Described text={custom ? noteText(note) : note.text} within="[data-pref-described]"><BareRow error={error}>{control}</BareRow></Described></div>
           : <BareRow error={error}>{control}</BareRow>}
@@ -245,36 +254,46 @@ function LeafRow({ ctx, path: own, pref, at }: { ctx: WalkCtx; path: string; pre
   const inheritHint = inherited ? ctx.inheritHint?.(path) : undefined;
   const drawsFields = custom === undefined && (pref.kind === 'object' || pref.kind === 'union');
 
-  return (
-    <div className={s.rowSlot} data-wide={pref.kind === 'object' || stacked || Array.isArray(pref.default) ? '' : undefined} data-noted={note ? '' : undefined} {...selectionAttrs(own, ctx, true)} {...followsAttrs(note)}>
-    {/* An inherited leaf's value comes already resolved, so the control keeps drawing it; an edit pins. */}
+  const className = [s.row, stacked && s.rowStacked, note && n.row].filter(Boolean).join(' ');
+  const row = (
+    // An inherited leaf's value comes already resolved, so the control keeps drawing it; an edit pins.
     <RowScope changed={ctx.changed?.has(path)} error={ctx.errors?.get(path)} auto={inherited}
-      onAutoChange={toggles ? setAuto : undefined} onReset={renderCtx.reset} {...(note ? { note: note.text, resetLabel: note.reset } : {})}>
-    <PropertyRow
-      label={pref.name}
-      mixed={renderCtx.mixedAt?.(path, true)}
-      description={pref.description}
-      layout={stacked ? 'block' : 'inline'}
-      className={stacked ? `${s.row} ${s.rowStacked}` : s.row}
-      group={rowIsGroup(renderCtx, ctx.renderers)}
-      hint={marked || split ? <>{marked && <HiddenBadge />}{inheritHint}{split && <SplitMarks levels={split.shape.levels} />}</> : inheritHint}
-      disabled={renderCtx.disabled}
-      disabledReason={pref.disabledReason}
-      // An object's fields and a union's tag each answer by their own path, so a switch among them stays live.
-      holds={!drawsFields}
-    >
-      <span className={width === 'filled' ? `${s.rowControl} ${s.rowControlFilled}` : s.rowControl}
-        // Each field in it has a row of its own, so the note is the whole's to be described by.
-        {...(said && drawsFields ? { role: 'group', 'aria-label': pref.name, 'aria-describedby': ctx.notes!.idOf(own) } : {})}>
-        {control}
-        {split && <SplitToggle state={split} onToggle={toggleSplit} />}
-      </span>
-    </PropertyRow>
+      onAutoChange={toggles ? setAuto : undefined} {...(note ? { note: note.text } : { onReset: renderCtx.reset })}>
+      <PropertyRow
+        label={pref.name}
+        mixed={renderCtx.mixedAt?.(path, true)}
+        description={pref.description}
+        layout={stacked ? 'block' : 'inline'}
+        className={className}
+        group={rowIsGroup(renderCtx, ctx.renderers)}
+        hint={marked || split ? <>{marked && <HiddenBadge />}{inheritHint}{split && <SplitMarks levels={split.shape.levels} />}</> : inheritHint}
+        disabled={renderCtx.disabled}
+        disabledReason={pref.disabledReason}
+        // An object's fields and a union's tag each answer by their own path, so a switch among them stays live.
+        holds={!drawsFields}
+      >
+        <span className={width === 'filled' ? `${s.rowControl} ${s.rowControlFilled}` : s.rowControl} data-field={fieldWidthOf(pref, custom !== undefined)}
+          // Each field in it has a row of its own, so the note is the whole's to be described by.
+          {...(said && drawsFields ? { role: 'group', 'aria-label': pref.name, 'aria-describedby': ctx.notes!.idOf(own) } : {})}>
+          {control}
+          {split && <SplitToggle state={split} onToggle={toggleSplit} />}
+        </span>
+      </PropertyRow>
     </RowScope>
-    {note && (noteEl ?? <span className={s.noNote} />)}
-    {members}
+  );
+  return (
+    <div className={note ? `${s.rowSlot} ${n.slot}` : s.rowSlot} data-wide={pref.kind === 'object' || stacked || Array.isArray(pref.default) ? '' : undefined}
+      data-noted={note ? '' : undefined} {...selectionAttrs(own, ctx, true)} {...placeAttrs(note)}>
+      {note ? <div className={n.line}>{row}<RowReset pref={pref} note={note} reset={renderCtx.reset} disabled={renderCtx.disabled} /></div> : row}
+      {noteEl}
+      {members}
     </div>
   );
+}
+
+/** The slot after a row's control in a form that edits a scope or a layer, holding the row's reset where it has one. */
+function RowReset({ pref, note, reset, disabled }: { pref: PrefLeaf; note: RowNoteModel; reset?: () => void; disabled?: boolean }) {
+  return <span className={n.reset}>{reset && <ResetControl name={pref.name || 'this setting'} label={note.reset} onReset={reset} disabled={disabled} />}</span>;
 }
 
 /** What a form draws its own way around the one leaf switch: an object leaf's rows, and a field's control. */

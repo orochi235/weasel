@@ -1,0 +1,49 @@
+.path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wzl-space-2);
+}
+
+.above {
+  padding: var(--wzl-space-1) var(--wzl-space-2);
+  border: 0;
+  border-radius: var(--wzl-radius-sm);
+  background: none;
+  color: var(--wzl-fg-muted);
+  font: inherit;
+  font-size: var(--wzl-font-size);
+  cursor: pointer;
+}
+
+.above:hover:not(:disabled) {
+  background: var(--wzl-surface-hover);
+  color: var(--wzl-fg);
+}
+
+.above:focus-visible {
+  outline: 2px solid var(--wzl-focus-ring);
+  outline-offset: 1px;
+}
+
+.above:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Points on toward what is inside, which is the inline end. */
+.into {
+  flex: none;
+  inline-size: 10px;
+  block-size: 10px;
+  color: var(--wzl-fg-muted);
+  transform: rotate(-90deg);
+}
+
+.into:dir(rtl) {
+  transform: rotate(90deg);
+}
+
+.here {
+  font-weight: var(--wzl-font-weight-heavy);
+}

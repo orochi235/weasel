@@ -73,7 +73,7 @@ export function drawForm(store: PrefsStore<PrefGroup>, { option, layer, scoped =
     slot,
     /** What the row at `path` says of where its value comes from. */
     note: (path: string): string | undefined => slot(path)?.querySelector('[data-pref-note]')?.textContent || undefined,
-    follows: (path: string): boolean => slot(path)!.hasAttribute('data-pref-follows'),
+    own: (path: string): boolean => slot(path)!.hasAttribute('data-pref-own'),
     form: () => view.container.querySelector<HTMLElement>('[data-pref-form]')!,
   };
 }

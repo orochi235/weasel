@@ -147,15 +147,20 @@ edited: a form can edit Light's values while the app shows Dark. (`store.values(
 option named, as now; for a group or `PREF_ELSE`, which it can't be set to, it reads the current option.)
 
 ```
-  Limit      [ 4 ]    ui: 2  ↺         its own value; the parent's, and follow again
-┄ Passes     [ 10 ]   from All         follows
-  Price      [ 1.5 ]  ui.Slider differs   at a parent; the name is a button that goes there
+All › weasel › [ ui ▾ ]               the path; the last opens every place as a tree
+
+• Limit      [ 4 ]    ↺ 2 in weasel    its own value; follow again, and the parent's
+  Passes     [ 10 ]     from All       follows
+  Price      [ 1.5 ]    from All | 3 in ui.Slider   one below holds its own; each name goes there
 ```
 
-- **Own value:** drawn as usual, with what it would read after a reset, and the existing reset control, labeled "Follow ui
+- **Own value:** a dot before it, its name and value bold, then the reset control and what it would read after one. The reset is labeled "Follow ui
   again", or "Reset to 2" where the schema gives this option a value.
-- **Follows:** a dashed mark, and "from" the ancestor that supplies it. The control stays live, and an edit overrides.
-- **Children that differ:** at most three names, then "and 4 more", which opens a menu of the rest. Each calls `onScopeChange`.
+- **Follows:** muted, and "from" the ancestor that supplies it. The control stays live, and an edit overrides.
+- **Children with a value of their own:** at most three, each with its value, then "and 4 more", which opens a menu of the rest. Each
+  calls `onScopeChange`. A kind with no text for its value says "ui.Slider differs".
+- **A list or an object** has its reset and note on the line of its name, and its parts under that. Every control starts at one edge.
+- **The place** is the app's to draw, with `PathPicker` and `prefScopeCounts` for how many are set at each.
 - **At the shared value,** reset clears only the shared value. Today's row reset would clear every option's too.
 - **Prefs not split by this selector** are drawn only at the shared value. Below it they are hidden, as is a group left with nothing
   in it, because editing one there would change every scope.

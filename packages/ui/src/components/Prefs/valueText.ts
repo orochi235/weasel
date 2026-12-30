@@ -7,6 +7,7 @@ import {
   prefSectionLeaves,
   prefVariantOf,
   resolvePrefUnit,
+  type PrefEnum,
   type PrefLeaf,
   type PrefList,
   type PrefMap,
@@ -135,6 +136,8 @@ export function valueText(leaf: PrefLeaf, value: unknown): string | undefined {
   const quantity = leaf.kind === 'quantity' ? quantityText(leaf, value) : undefined;
   if (quantity !== undefined) return quantity;
   if (isPlainObject(value)) return undefined;
+  if (typeof value === 'boolean') return value ? 'on' : 'off';
+  if (leaf.kind === 'enum') return (leaf as PrefEnum).options.find((option) => option.value === value)?.label ?? summarizeAuto(value, leaf);
   if (leaf.kind !== 'list' && prefFieldProps(leaf, { value, setValue: () => {} }) === null) return undefined;
   return summarizeAuto(value, leaf);
 }

@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type PrefGroup, type PrefLeaf, PREF_ELSE } from '@weasel-js/prefs-schema';
+import { prefScopeCounts } from './index';
 import { usePrefsState } from './react';
 import type { PrefsScopeOptions } from './react';
 import { at, gates, make, numberOf, SHARED, usual } from './store.origin.fixture';
@@ -55,12 +56,12 @@ describe('a form bound to one scope', () => {
   it('rows says own, from, afterReset, and differ', () => {
     const made = usual();
     const row = (option?: string) => bind(made, option).row();
-    expect(row('weasel')).toEqual({ own: true, from: 'weasel', afterReset: { value: 40, from: PREF_ELSE, proposed: false }, differ: ['weasel/ui'] });
+    expect(row('weasel')).toEqual({ own: true, from: 'weasel', afterReset: { value: 40, from: PREF_ELSE, proposed: false }, differ: [{ option: 'weasel/ui', value: 8 }] });
     expect(row('weasel/ui')).toEqual({ own: true, from: 'weasel/ui', afterReset: { value: 20, from: 'weasel', proposed: false }, differ: [] });
     expect(row('weasel/ui/Slider')).toEqual({ own: false, from: 'weasel/ui', differ: [] });
-    expect(row()).toEqual({ own: false, from: PREF_ELSE, differ: ['weasel', 'weasel/ui'] });
+    expect(row()).toEqual({ own: false, from: PREF_ELSE, differ: [{ option: 'weasel', value: 20 }, { option: 'weasel/ui', value: 8 }] });
     act(() => made.store.set('max', 5, SHARED));
-    expect(row()).toEqual({ own: true, from: PREF_ELSE, afterReset: { value: 40, from: PREF_ELSE, proposed: false }, differ: ['weasel', 'weasel/ui'] });
+    expect(row()).toEqual({ own: true, from: PREF_ELSE, afterReset: { value: 40, from: PREF_ELSE, proposed: false }, differ: [{ option: 'weasel', value: 20 }, { option: 'weasel/ui', value: 8 }] });
   });
 
   it('a value the schema proposes is own, and a reset goes back to it', () => {
@@ -159,7 +160,7 @@ describe('a row an edit could not stay in the scope of', () => {
   it('is held at an option the enum does not have, which would be read as its current one', () => {
     const { store } = make(gates({ mode: MODES, max: numberOf({ scopes: [{ selector: 'mode' }] }) }), [['max', mode({ dark: 1 }, 5)]]);
     const { form, row } = bind({ store }, 'gone', { selector: 'mode' });
-    expect([form().values.max, row()]).toEqual([5, { own: false, from: PREF_ELSE, differ: ['dark'], held: { why: 'unlisted', option: PREF_ELSE } }]);
+    expect([form().values.max, row()]).toEqual([5, { own: false, from: PREF_ELSE, differ: [{ option: 'dark', value: 1 }], held: { why: 'unlisted', option: PREF_ELSE } }]);
   });
 
   it('an auto row is held below All and not at All', () => {
@@ -244,10 +245,29 @@ describe('a row an inner selector splits', () => {
   });
 });
 
+describe('prefScopeCounts', () => {
+  const split = () => make(gates({ max: numberOf(), min: numberOf(), one: numberOf({ scopes: [] }) }), [
+    ['max', where({ weasel: 20, 'weasel/ui': 8 }, 9)], ['min', where({ weasel: 3 })], ['one', 7],
+  ]);
+
+  it('counts the prefs with a value of their own at each option, the shared value among them', () => {
+    expect(prefScopeCounts(split().store, { selector: 'where' })).toEqual(new Map([[PREF_ELSE, 1], ['weasel', 2], ['weasel/ui', 1]]));
+  });
+
+  it('leaves out an option with none, and one `label` leaves out', () => {
+    const { store } = split();
+    act(() => store.reset('min', { at: { where: 'weasel' } }));
+    act(() => store.reset('max', { at: { where: 'weasel' } }));
+    const counts = prefScopeCounts(store, { selector: 'where' });
+    expect([counts.has('weasel'), counts.get('weasel/ui')]).toEqual([false, 1]);
+    expect(prefScopeCounts(store, { selector: 'where', label: (id) => (id === 'weasel/ui' ? undefined : id) }).has('weasel/ui')).toBe(false);
+  });
+});
+
 describe('what a form shows of an option', () => {
   it('a label of undefined drops the id from differ', () => {
     const { row, form } = bind(usual(), undefined, { label: (id) => (id === 'weasel' ? undefined : id.toUpperCase()), sharedLabel: 'Everywhere' });
-    expect(row()!.differ).toEqual(['weasel/ui']);
+    expect(row()!.differ).toEqual([{ option: 'weasel/ui', value: 8 }]);
     expect([form().scope!.label('weasel/ui'), form().scope!.label('weasel'), form().scope!.label(PREF_ELSE)]).toEqual(['WEASEL/UI', undefined, 'Everywhere']);
     expect(bind(usual(), 'weasel/ui/x', { label: () => undefined }).row()!.from).toBe('weasel/ui');
   });

@@ -87,7 +87,7 @@ describe('a form bound to one layer', () => {
     const { store } = make(group({ n: number(), m: number() }), { project: { n: 3 }, user: { n: 4, m: 5 }, shipped: { m: 2 } });
     act(() => store.lock('n', { layer: 'project' }));
     const { form, row, rerender } = bind(store);
-    expect([form().values.n, row()]).toEqual([3, { own: false, from: 'Project', held: { why: 'locked', by: 'project', label: 'Project' } }]);
+    expect([form().values.n, row()]).toEqual([3, { own: false, from: 'Project', held: { why: 'locked', by: 'project', label: 'Project', nearer: true } }]);
     act(() => { store.unlock('n', { layer: 'project' }); store.lock('m', { layer: 'user' }); });
     expect([form().values.n, row()!.held]).toEqual([4, undefined]);
     rerender({ layer: 'project' });

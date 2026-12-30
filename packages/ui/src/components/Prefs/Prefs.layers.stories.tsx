@@ -41,7 +41,9 @@ function LayersForm({ layer: first, layout, width }: LayersFormProps) {
   const { form } = usePrefsState(store, { layer });
   return (
     <div style={{ width, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 }}>
-      <SegmentedBar aria-label="Settings of" items={SWITCH} value={layer} onChange={(next) => setLayer(next ?? 'user')} />
+      <div style={{ display: 'grid', inlineSize: 240 }}>
+        <SegmentedBar aria-label="Settings of" items={SWITCH} value={layer} onChange={(next) => setLayer(next ?? 'user')} />
+      </div>
       <PrefsForm layout={layout} {...form} onLayerChange={setLayer} />
     </div>
   );
