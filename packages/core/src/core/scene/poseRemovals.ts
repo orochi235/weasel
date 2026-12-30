@@ -56,13 +56,13 @@ export function createRemovalLog<TPose, TNode>(
   const roots = new Map<NodeId, Gone<TPose, TNode>>();
   const gone = new Map<NodeId, Gone<TPose, TNode>>();
   const temporaryParents = new Map<NodeId, NodeId | null>();
-  const { compose, decompose, scroll } = composition;
+  const { compose, decompose } = composition;
   const composes = composesFrames(composition);
 
   function childFrame(view: RemovalView<TPose, TNode>, shown: ShownNode<TPose, TNode>, above: TPose | null): TPose | null {
     if (!composes || !view.definesFrame(shown.node)) return above;
     const world = above === null ? shown.pose : compose(above, shown.pose);
-    return shown.scroll && scroll ? scroll(world, shown.scroll) : world;
+    return shown.scroll && composition.scroll ? composition.scroll(world, shown.scroll) : world;
   }
 
   function frameUnder(view: RemovalView<TPose, TNode>, id: NodeId | null): TPose | null {

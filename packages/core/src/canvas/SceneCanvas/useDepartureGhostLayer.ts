@@ -80,14 +80,14 @@ function heldThrough<TData, TLayer extends string, TPose>(
     const node: N | undefined = live ?? removed?.node;
     id = node?.parent ?? null;
   }
-  const { compose, scroll } = scene.composition;
+  const { compose } = scene.composition;
   const framed = composesFrames(scene.composition);
   let frame: TPose | null = null;
   const levels: CopyLevel[] = [];
   for (const reading of [...chain].reverse()) {
     const { node, pose } = reading;
     const world: TPose = frame === null ? pose : compose(frame, pose);
-    if (framed && definesFrame(node)) frame = reading.scroll && scroll ? scroll(world, reading.scroll) : world;
+    if (framed && definesFrame(node)) frame = reading.scroll && scene.composition.scroll ? scene.composition.scroll(world, reading.scroll) : world;
     if (!node.copiesFromPose) continue;
     const copies = ownCopiesOf(node, drawnPose ? drawnPose(node, world) : world);
     if (copies.length > 0) levels.push({ container: node.id, layer: node.layer, copies });
@@ -105,13 +105,13 @@ interface Batch<TNode, TPose> { levels: readonly CopyLevel[]; roots: GhostNode<T
  */
 function ghostMaker<TData, TLayer extends string, TPose>(scene: Scene<TData, TLayer, TPose>) {
   type N = Node<TData, TLayer, TPose>;
-  const { compose, scroll } = scene.composition;
+  const { compose } = scene.composition;
   const composes = composesFrames(scene.composition);
-  const scrollBy = scrolledFrames(scene) === undefined ? undefined : scroll;
+  const scrolls = scrolledFrames(scene) !== undefined;
   const ghostOf = (r: RemovedNode<TPose, N>, pose: TPose, parentFrame: TPose | null, fade: number): GhostNode<N, TPose> => {
     const frame = !composes ? null
       : !definesFrame(r.node) ? parentFrame
-      : r.scroll && scrollBy ? scrollBy(pose, r.scroll) : pose;
+      : r.scroll && scrolls && scene.composition.scroll ? scene.composition.scroll(pose, r.scroll) : pose;
     const alpha = fade * (r.alpha ?? 1);
     return {
       node: 'data' in r || r.hidden !== undefined ? shownAsRemoved(r as RemovedNode<unknown, { data?: unknown }>) as N : r.node,
