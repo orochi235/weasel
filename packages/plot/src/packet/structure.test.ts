@@ -4,6 +4,7 @@ import { PLOT_THEME } from '../theme';
 import {
   insertPacketField, movePacketField, removePacketField, setPacketBits, setPacketBitsPerRow, setPacketRelative, setPacketStart,
 } from './structure';
+import { packetPieces } from './compile';
 import { packetSchema } from './schema';
 import type { PacketData } from './types';
 
@@ -67,6 +68,22 @@ describe('packet structure', () => {
     const [, start, count, end] = packetSchema.tables[0]!.columns(F, []);
     expect([start!.get(F, [], 0), count!.get(F, [], 0), end!.get(F, [], 0)]).toEqual([0, 3, 2]);
     expect(count!.set(F, [], 0, 3)).toBe(F);
+    const resized = setPacketBits(F, 0, 1);
+    expect(count!.get(resized, [], 0)).toBe(1);
+    expect(packetPieces(resized.fields[0]!, 32)).toEqual([{ row: 0, lo: 0, hi: 0 }]);
+    expect(bits(removePacketField(F, 0))).toEqual(['g:0.5-4.25']);
+  });
+
+  it('treats an imported backward field as occupying no bits', () => {
+    const data: PacketData = { kind: 'packet', fields: [
+      { start: 15, end: 8, label: 'a' }, { start: 4092, end: 4095, label: 'b' },
+    ] };
+    expect(bits(removePacketField(data, 0))).toEqual(['b:4092-4095']);
+    const short = { ...data, fields: [data.fields[0]!, { start: 20, end: 23, label: 'b' }] };
+    expect(bits(insertPacketField(short, 1))).toEqual(['a:15-8', 'Field 3:15-22', 'b:28-31']);
+    expect(bits(movePacketField(short, 0, 1))).toEqual(['b:15-18', 'a:24-23']);
+    expect(bits(setPacketStart(short, 1, 15))).toEqual(['a:15-8', 'b:15-18']);
+    expect(bits(setPacketBits(short, 0, 1))).toEqual(['a:15-15', 'b:21-24']);
   });
 
   it('refuses a field inserted over the one before it', () => {

@@ -2,7 +2,7 @@
 import { integerOf, titleField } from '../editing/schemaKit';
 import type { PlotSchema } from '../editing/schemaTypes';
 import { PACKET_MAX_BIT, PACKET_MAX_BITS_PER_ROW } from './compile';
-import { packetFieldBits } from './bits';
+import { packetFieldBits, packetFieldEnd } from './bits';
 import { setPacketLabel } from './edit';
 import {
   insertPacketField, movePacketField, removePacketField, setPacketBits, setPacketBitsPerRow, setPacketRelative, setPacketStart,
@@ -43,7 +43,7 @@ export const packetSchema: PlotSchema<PacketData> = {
         set: (d, _, r, v) => {
           const n = integerOf(v);
           const before = d.fields[r - 1];
-          const floor = r === 0 || before === undefined ? 0 : packetFieldBits(before).last + 1;
+          const floor = r === 0 || before === undefined ? 0 : packetFieldEnd(before);
           return n !== undefined && n >= floor && floor <= PACKET_MAX_BIT ? drawableEdit(d, setPacketStart(d, r, Math.min(n, PACKET_MAX_BIT))) : d;
         },
       },

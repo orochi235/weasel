@@ -3,7 +3,7 @@
  * Fields stay in bit order without overlapping: a field that grows, shrinks, comes, or goes moves every field after it.
  */
 import { freshName, insertAt, moveAt, removeAt, updateAt, withOptional } from '../editing/lists';
-import { packetFieldBits } from './bits';
+import { packetFieldBits, packetFieldEnd } from './bits';
 import { PACKET_MAX_BITS_PER_ROW } from './compile';
 import type { PacketData, PacketField } from './types';
 
@@ -19,7 +19,7 @@ const shifted = (fields: readonly PacketField[], from: number, by: number): Pack
  *  Throws on a field that is not a whole range of bits, end at or after start, or starts inside the one before. */
 export function insertPacketField(data: PacketData, at: number, field?: PacketField): PacketData {
   const before = data.fields[at - 1];
-  const start = at === 0 || before === undefined ? 0 : packetFieldBits(before).last + 1;
+  const start = at === 0 || before === undefined ? 0 : packetFieldEnd(before);
   if (field !== undefined && !(Number.isInteger(field.start) && Number.isInteger(field.end) && field.end >= field.start)) {
     throw new Error(`insertPacketField: a field is a whole range of bits, and ${field.start} to ${field.end} is not`);
   }
@@ -42,7 +42,7 @@ export function removePacketField(data: PacketData, field: number): PacketData {
 export function movePacketField(data: PacketData, from: number, to: number): PacketData {
   if (from === to) return data;
   const moved = moveAt(data.fields, from, to, 'movePacketField');
-  const gaps = data.fields.map((g, i) => packetFieldBits(g).first - (i === 0 ? 0 : packetFieldBits(data.fields[i - 1]!).last + 1));
+  const gaps = data.fields.map((g, i) => packetFieldBits(g).first - (i === 0 ? 0 : packetFieldEnd(data.fields[i - 1]!)));
   let end = -1;
   const fields = moved.map((g, i) => {
     const start = end + 1 + gaps[i]!;
@@ -69,7 +69,7 @@ export function setPacketBits(data: PacketData, field: number, bits: number): Pa
 export function setPacketStart(data: PacketData, field: number, start: number): PacketData {
   const target = data.fields[field];
   if (target === undefined) throw new Error(`setPacketStart: the packet holds no field ${field}`);
-  const floor = field === 0 ? 0 : packetFieldBits(data.fields[field - 1]!).last + 1;
+  const floor = field === 0 ? 0 : packetFieldEnd(data.fields[field - 1]!);
   if (!Number.isInteger(start) || start < floor) throw new Error(`setPacketStart: field ${field} starts at bit ${floor} or later, and ${start} is earlier`);
   return { ...data, fields: shifted(data.fields, field, start - packetFieldBits(target).first) };
 }

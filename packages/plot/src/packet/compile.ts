@@ -51,7 +51,7 @@ export const packetBitsPerRow = (data: PacketData): number => {
 function lastBit(field: PacketField): number | null {
   const { first, last } = packetFieldBits(field);
   const end = Math.min(last, PACKET_MAX_BIT);
-  return field.start >= 0 && field.end >= field.start && end >= first ? end : null;
+  return first >= 0 && end >= first ? end : null;
 }
 
 /** A field cut where it wraps: one piece per row it covers, up to {@link PACKET_MAX_BIT}, a fractional bit read as the
