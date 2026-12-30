@@ -11,6 +11,7 @@ const PHYSICAL = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'] 
 /** The logical paddings, whose physical sides the root's writing mode and direction decide. */
 const LOGICAL = ['paddingBlock', 'paddingInline', 'paddingBlockStart', 'paddingBlockEnd', 'paddingInlineStart', 'paddingInlineEnd'] as const;
 const KEYS = [...new Set([...SHORTHANDS, ...PHYSICAL, ...LOGICAL])];
+type PaddingStyle = Partial<Record<typeof KEYS[number], Padding>>;
 
 interface Read {
   vars: ReadonlyMap<string, string>;
@@ -70,10 +71,12 @@ export function useResolvedPadding(
   const [resolved, setResolved] = useState<Read>(() => ({
     vars: new Map(), keywords: new Map(), writingMode: 'horizontal-tb', direction: 'ltr', decorationBreak: undefined,
   }));
-  const values = [padding, ...KEYS.flatMap((key) => [style && getOwn(style, key), override && getOwn(override, key)])];
+  const labelPadding: PaddingStyle | undefined = style;
+  const badgePadding: PaddingStyle | undefined = override;
+  const values = [padding, ...KEYS.flatMap((key) => [getOwn(labelPadding, key), getOwn(badgePadding, key)])];
   const refs = values.filter((value): value is string => varReference(value) !== null);
   const hasKeywords = values.some((value) => paddingKeyword(value) !== undefined);
-  const readMode = layout || LOGICAL.some((key) => (style && getOwn(style, key) !== undefined) || (override && getOwn(override, key) !== undefined));
+  const readMode = layout || LOGICAL.some((key) => getOwn(labelPadding, key) !== undefined || getOwn(badgePadding, key) !== undefined);
   const read = useLatest(() => {
     const el = root.current;
     if (!el) return;
