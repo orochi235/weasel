@@ -1,5 +1,5 @@
 import { blockFrame, clientToBlock, containingBlock, rectInClientUnits, type BlockFrame } from '../../overlays/blockFrame';
-import { borderBoxOf, cssPx, watchResize } from '@weasel-js/react';
+import { borderBoxOf, cssPx, watchElementMove, watchResize } from '@weasel-js/react';
 import { type RefObject, useCallback, useLayoutEffect, useState } from 'react';
 
 /** A width and a height. */
@@ -126,7 +126,11 @@ export function useFloatingBoxes(
       watchResize(el, onPanel, { box: 'border-box' }),
       watchResize(parent, onContainer),
       watchResize(parent, onContainer, { box: 'border-box' }),
-      ...(block === parent ? [] : [watchResize(block, measure, { box: 'border-box' })]),
+      ...(block === parent ? [] : [
+        watchResize(block, measure, { box: 'border-box' }),
+        watchElementMove(parent, measure),
+        watchElementMove(block, measure),
+      ]),
     ];
     return () => {
       for (const stop of stops) stop();

@@ -58,7 +58,8 @@
 
 .textRow {
   display: grid;
-  grid-template-columns: 200px 1fr;
+  grid-template-columns: min(200px, 45%) minmax(0, 1fr);
+  overflow-wrap: anywhere;
   align-items: center;
   gap: 16px;
 }
@@ -229,9 +230,10 @@
 }
 
 .colorsTable {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
+  display: grid;
+  /* The token column gives way first, ellipsizing, so a narrow pane keeps both swatches in the row. */
+  grid-template-columns: minmax(0, 220px) repeat(2, minmax(min-content, 1fr));
+  gap: 1px 12px;
   background: var(--wzl-border);
   padding: 1px;
   border-radius: var(--wzl-radius-md);
@@ -240,9 +242,8 @@
 
 .colorsRow {
   display: grid;
-  /* The token column gives way first, ellipsizing, so a narrow pane keeps both swatches in the row. */
-  grid-template-columns: minmax(0, 220px) repeat(2, minmax(min-content, 1fr));
-  gap: 12px;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
   background: var(--wzl-surface);
   padding: 6px 12px;

@@ -218,6 +218,24 @@ describe('EffectList', () => {
     expect(onItems.mock.lastCall![0].map((it: EffectListItem) => it.on)).toEqual([false, false, true]);
   });
 
+  it('toggles only its own switch after an Alt-click on the card number', () => {
+    const onItems = vi.fn();
+    renderWithIcons(<Held onItems={onItems} />);
+    fireEvent.click(handle('C'), { altKey: true });
+    fireEvent.click(screen.getByRole('switch', { name: 'Run C' }));
+    expect(onItems.mock.lastCall![0].map((it: EffectListItem) => it.on)).toEqual([true, true, true]);
+  });
+
+  it('forgets Alt when a switch press is canceled', () => {
+    const onItems = vi.fn();
+    renderWithIcons(<Held onItems={onItems} />);
+    const run = screen.getByRole('switch', { name: 'Run C' });
+    fireEvent.pointerDown(run, { altKey: true });
+    fireEvent.pointerCancel(run);
+    fireEvent.click(run);
+    expect(onItems.mock.lastCall![0].map((it: EffectListItem) => it.on)).toEqual([true, true, true]);
+  });
+
   it('renames a card', () => {
     const onItems = vi.fn();
     renderWithIcons(<Held onItems={onItems} />);
@@ -383,4 +401,61 @@ it('widens edited fields while preserving each item variant', () => {
   expectTypeOf<Source['on']>().toEqualTypeOf<boolean>();
   expectTypeOf<Source['count']>().toEqualTypeOf<number>();
   expectTypeOf<(next: Item[]) => void>().not.toExtend<EffectListProps<Item>['onChange']>();
+});
+
+it('folds read-only cards with a pointer press', () => {
+  renderWithIcons(<Held readOnly />);
+  for (const open of [true, false]) {
+    fireEvent.pointerDown(handle('A'), { pointerId: 1, button: 0 });
+    fireEvent.pointerUp(document, { pointerId: 1 });
+    fireEvent.click(handle('A'), { detail: 1 });
+    expect(handle('A')).toHaveAttribute('aria-pressed', String(open));
+  }
+});
+
+it('ends an active reorder when the list becomes read-only', () => {
+  const onItems = vi.fn();
+  const { rerender } = renderWithIcons(<Held onItems={onItems} />);
+  stubRows();
+  fireEvent.pointerDown(handle('A'), { pointerId: 1, button: 0, clientX: 10, clientY: 20 });
+  fireEvent.pointerMove(document, { pointerId: 1, clientX: 10, clientY: 110 });
+  const list = screen.getByRole('group', { name: 'Stages' });
+  const marker = '[data-drop-before], [data-drop-after]';
+  expect(list.querySelector(marker)).not.toBeNull();
+  rerender(<Held readOnly onItems={onItems} />);
+  expect(list.querySelector(marker)).toBeNull();
+  rerender(<Held onItems={onItems} />);
+  fireEvent.pointerUp(document, { pointerId: 1, clientX: 10, clientY: 110 });
+  expect(onItems).not.toHaveBeenCalled();
+});
+
+it('preserves class-backed items through rename, switch, and solo edits', () => {
+  class Effect implements EffectListItem {
+    kind = 'match';
+
+    constructor(public id: string, public name: string, public on: boolean) {}
+
+    serialize() {
+      return [this.id, this.name, this.on];
+    }
+  }
+  const first = new Effect('a', 'A', true);
+  const second = new Effect('b', 'B', true);
+  const onChange = vi.fn<(items: EffectListEdited<Effect>[]) => void>();
+  renderWithIcons(<EffectList items={[first, second]} kinds={KINDS} onChange={onChange} />);
+  fireEvent.change(screen.getByRole('textbox', { name: 'Name of card 1' }), { target: { value: 'Bridge' } });
+  expect(onChange.mock.lastCall?.[0][0]?.serialize()).toEqual(['a', 'Bridge', true]);
+  expect(onChange.mock.lastCall?.[0][1]).toBe(second);
+  fireEvent.click(screen.getByRole('switch', { name: 'Run A' }));
+  expect(onChange.mock.lastCall?.[0][0]?.serialize()).toEqual(['a', 'A', false]);
+  fireEvent.click(screen.getByRole('switch', { name: 'Run B' }), { altKey: true });
+  expect(onChange.mock.lastCall?.[0][0]?.serialize()).toEqual(['a', 'A', false]);
+  expect(first.serialize()).toEqual(['a', 'A', true]);
+});
+
+it('leaves the Alt+Down menu shortcut to a native select inside a card', () => {
+  const onItems = vi.fn();
+  renderWithIcons(<Held selected="a" onItems={onItems} renderBody={() => <select aria-label="Ease"><option>Linear</option></select>} />);
+  expect(fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown', altKey: true })).toBe(true);
+  expect(onItems).not.toHaveBeenCalled();
 });

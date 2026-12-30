@@ -1,7 +1,7 @@
 /**
  * A static copy of `el` for a drag ghost to hold: its markup as drawn, with nothing of it live. Copying the element
  * rather than rendering its content again keeps a component in it from mounting twice, its effects and state with it.
- * Every `id`, `name`, and `form` comes off, so the copy adds no second target for an id or a label, and a copied checked
+ * Referenced paint targets get fresh ids. Other ids, names, and form associations come off, so a copied checked
  * radio cannot uncheck the one it copies; what cloning leaves behind comes across: a canvas's pixels and a field's
  * current value, checked state, and selection.
  */
@@ -9,12 +9,42 @@ export function ghostCopy<E extends Element>(el: E): E {
   const copy = el.cloneNode(true) as E;
   const from = [el, ...el.querySelectorAll('*')];
   const to = [copy, ...copy.querySelectorAll('*')];
+  const targets = new Map<string, Element>();
   from.forEach((src, i) => {
     const dst = to[i]!;
+    if (src.id && !targets.has(src.id)) targets.set(src.id, dst);
     for (const name of ['id', 'name', 'form']) dst.removeAttribute(name);
     copyLiveState(src, dst);
   });
+  for (const dst of to) rewriteFragments(dst, targets);
   return copy;
+}
+
+const URL_FRAGMENT = /url\(\s*(?:"(#.*?)"|'(#.*?)'|(#(?:[^)\s]+)))\s*\)/gi;
+const XLINK = 'http://www.w3.org/1999/xlink';
+let nextGhostId = 0;
+
+function rewriteFragments(el: Element, targets: ReadonlyMap<string, Element>): void {
+  const replace = (fragment: string): string => {
+    const target = targets.get(fragment.slice(1));
+    if (!target) return fragment;
+    if (!target.id) target.id = `wzl-ghost-${++nextGhostId}`;
+    return `#${target.id}`;
+  };
+  for (const attr of el.attributes) {
+    const value = attr.value;
+    if (attr.localName === 'href' && (attr.namespaceURI === null || attr.namespaceURI === XLINK) && value.startsWith('#')) {
+      attr.value = replace(value);
+    } else if (attr.localName !== 'id') {
+      const rewritten = value.replace(URL_FRAGMENT, (match: string, double?: string, single?: string, bare?: string) =>
+        {
+          const fragment = (double ?? single ?? bare)!;
+          const next = replace(fragment);
+          return next === fragment ? match : `url(${next})`;
+        });
+      if (rewritten !== value) attr.value = rewritten;
+    }
+  }
 }
 
 /** What `cloneNode` leaves on `src` and not on its copy `dst`. */
@@ -33,7 +63,12 @@ function copyLiveState(src: Element, dst: Element): void {
       break;
     case 'select': {
       const d = dst as HTMLSelectElement;
-      Array.from((src as HTMLSelectElement).options, (o, i) => { if (d.options[i]) d.options[i].selected = o.selected; });
+      const s = src as HTMLSelectElement;
+      if (s.multiple) {
+        Array.from(s.options).forEach((option, i) => { d.options.item(i)!.selected = option.selected; });
+      } else {
+        d.selectedIndex = s.selectedIndex;
+      }
       break;
     }
     case 'canvas': {
