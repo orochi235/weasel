@@ -65,17 +65,34 @@ describe('UnitField, submitted mid-edit', () => {
     expect(input()).toHaveValue('12');
   });
 
-  it('settles before document capture reads a rounded commit', () => {
+  it('settles before an existing document capture listener reads a rounded commit', () => {
     const observed = vi.fn((e: Event) => new FormData(e.target as HTMLFormElement).get('w'));
-    render(<Form onSent={() => {}} round />);
-    input().focus();
-    fireEvent.change(input(), { target: { value: '12.4' } });
     document.addEventListener('submit', observed, true);
     try {
+      render(<Form onSent={() => {}} round />);
+      input().focus();
+      fireEvent.change(input(), { target: { value: '12.4' } });
       act(() => formOf().requestSubmit());
       expect(observed).toHaveReturnedWith('12');
     } finally {
       document.removeEventListener('submit', observed, true);
+    }
+  });
+
+  it('settles after its container moves out of a detached root', () => {
+    const onSent = vi.fn();
+    const container = document.createElement('div');
+    document.createElement('section').appendChild(container);
+    const { unmount } = render(<Form onSent={onSent} round />, { container });
+    document.body.appendChild(container);
+    try {
+      input().focus();
+      fireEvent.change(input(), { target: { value: '12.4' } });
+      act(() => formOf().requestSubmit());
+      expect(onSent).toHaveBeenCalledWith('12');
+    } finally {
+      unmount();
+      container.remove();
     }
   });
 
