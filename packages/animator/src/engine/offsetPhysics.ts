@@ -168,17 +168,13 @@ export function startOffsetPhysics<T>(
 ): PhysicsHandle<T> {
   const s = stateOf(o.target);
   const ax = s.axes;
-  let dest = o.to == null ? null : axesFor(ax, o.to, 'to');
+  const dest = o.to == null ? null : axesFor(ax, o.to, 'to');
   const constants = constantsFor(o, kind, dest != null);
   const given = o.from === undefined ? null : axesFor(ax, o.from, 'from');
   const velocity = o.velocity === undefined ? interrupted?.velocity ?? null : axesFor(ax, o.velocity, 'velocity');
   const restThreshold = o.restThreshold ?? 0.01;
 
   const id = interrupted?.id ?? ctx.nextId();
-  const waits = restWaits(ctx, id, !o.onTick, () => voices, () => {
-    // A setter that throws as it commits still takes it off the table, as it does from a tick.
-    try { finish(); } finally { ctx.finish(id); }
-  });
   const interrupts = o.interrupt !== false;
   const seed = {
     id, kind, cancelKey: o.cancelKey, label: o.label, target: s, keepExisting: !interrupts, targetOnly: o.interrupt === 'target',
@@ -195,7 +191,22 @@ export function startOffsetPhysics<T>(
       }),
     o.to == null, replaces,
   ));
-  dest = placed.dest;
+  return runOffsetPhysics(ctx, o, seed, constants, restThreshold, starts, placed);
+}
+
+function runOffsetPhysics<T>(
+  ctx: AnimationContext, o: TargetPhysicsOptions<T>, seed: AnimationSeed,
+  constants: ReturnType<typeof constantsFor>, restThreshold: number, starts: number[] | null,
+  placed: { dest: number[] | null; voices: SpringVoices; behind: Behind },
+): PhysicsHandle<T> {
+  const s = stateOf(o.target);
+  const ax = s.axes;
+  const { id, kind } = seed;
+  let dest = placed.dest;
+  const waits = restWaits(ctx, id, !o.onTick, () => voices, () => {
+    // A setter that throws as it commits still takes it off the table, as it does from a tick.
+    try { finish(); } finally { ctx.finish(id); }
+  });
   const { voices, behind } = placed;
 
   let left = false;
@@ -253,46 +264,50 @@ export function startOffsetPhysics<T>(
     if (!landing) return waits.again(nowMs, scale);
     return finish();
   };
+  const goCoast = (before: number[], own: readonly number[]): void => {
+    const moved = voices.moved();
+    const kept = behind.kept ? scaleOffsetBy(ax, moved, behind.kept) : moved;
+    const velocity = voices.velocityShowing(showingOfMove(s as never, behind));
+    const coast = (_stored: number[], shift: number[]): void => {
+      const residual = composeOffsets(ax, kept, shift);
+      const visible = scaleOffsetBy(ax, residual, showingOfMove(s as never, behind, false));
+      const rest = composeOffsets(ax, restOffset(ax, own, moved), visible);
+      dest = null;
+      voices.rest(rest, velocity, true);
+      voices.settleMove();
+      accepted();
+    };
+    if (discards(s as never)) coast(before, zeroOffset(ax));
+    else commit.write(ax.from(applyOffset(ax, before, kept)), before, coast);
+  };
+  const setTarget = (next: T | null): void => {
+    // Let go to coast where it coasts already, nothing changes: it has not been steered.
+    if (left || (next == null && dest == null)) return;
+    const own = voices.own();
+    const before = ax.to(s.get());
+    if (next == null) {
+      goCoast(before, own.value);
+      return;
+    }
+    axesFor(ax, next, 'setTarget');
+    if (!(constants.stiffness > 0)) throw new Error(`${kind}: setTarget needs a positive stiffness`);
+    const beside = s.beside;
+    commit.write(next, before, (stored, shift) => {
+      if (beside) setBeside(s as never, null);
+      if (dest == null) voices.rest(own.value, own.velocity, false);
+      dest = stored;
+      if (behind.kept) unkeep(s as never, voices, behind);
+      voices.move(shift);
+      if (beside) voices.lift(beside);
+      accepted();
+      ctx.targets.showNow(s as never);
+    });
+  };
   const base = ctx.register(seed);
 
   return {
     ...base,
-    setTarget(next) {
-      // Let go to coast where it coasts already, nothing changes: it has not been steered.
-      if (left || (next == null && dest == null)) return;
-      const own = voices.own();
-      const before = ax.to(s.get());
-      if (next == null) {
-        const moved = voices.moved();
-        const kept = behind.kept ? scaleOffsetBy(ax, moved, behind.kept) : moved;
-        const velocity = voices.velocityShowing(showingOfMove(s as never, behind));
-        const coast = (_stored: number[], shift: number[]): void => {
-          const residual = composeOffsets(ax, kept, shift);
-          const visible = scaleOffsetBy(ax, residual, showingOfMove(s as never, behind, false));
-          const rest = composeOffsets(ax, restOffset(ax, own.value, moved), visible);
-          dest = null;
-          voices.rest(rest, velocity, true);
-          voices.settleMove();
-          accepted();
-        };
-        if (discards(s as never)) coast(before, zeroOffset(ax));
-        else commit.write(ax.from(applyOffset(ax, before, kept)), before, coast);
-        return;
-      }
-      axesFor(ax, next, 'setTarget');
-      if (!(constants.stiffness > 0)) throw new Error(`${kind}: setTarget needs a positive stiffness`);
-      const beside = s.beside;
-      commit.write(next, before, (stored, shift) => {
-        if (beside) setBeside(s as never, null);
-        if (dest == null) voices.rest(own.value, own.velocity, false);
-        dest = stored;
-        if (behind.kept) unkeep(s as never, voices, behind);
-        voices.move(shift);
-        if (beside) voices.lift(beside);
-        accepted();
-        ctx.targets.showNow(s as never);
-      });
-    },
+    setTarget,
     setVelocity(v) {
       if (left) return;
       const velocity = axesFor(ax, v, 'setVelocity');
