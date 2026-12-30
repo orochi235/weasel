@@ -16,7 +16,9 @@ export interface PathNodePlacement<TLayer extends string> extends StatedNodeFiel
   pose?: RectPose;
 }
 
-type PathNodeArgs<TData, TLayer extends string> =
+/** What {@link pathNode} takes after the path: its data and placement, optional unless the layer type
+ *  excludes `'default'`, when a placement naming the layer is required. */
+export type PathNodeArgs<TData, TLayer extends string> =
   | [data: TData | undefined, place: PathNodePlacement<TLayer> & { layer: TLayer }]
   | ('default' extends TLayer ? [data?: TData, place?: PathNodePlacement<TLayer>] : never);
 

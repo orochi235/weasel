@@ -1,12 +1,7 @@
 import type { PolygonPath } from '@weasel-js/geom';
 
-/**
- * A host that owns which path is being anchor-edited, for `<SceneCanvas pathEdit>`. Given one,
- * the canvas keeps no id of its own: it reads `editingId()` wherever it needs the open path, and
- * the `enterPathEdit` and `leavePathEdit` actions call `setEditingId`. For a host whose own state
- * already says which path is open, such as a mode machine holding a path-edit mode's target.
- */
-interface PathEditHostBase {
+/** What every {@link PathEditHost} provides: which path is open, whoever owns its anchor selection. */
+export interface PathEditHostBase {
   /** The node whose anchors are editable now, or null for none. */
   editingId(): string | null;
   /** The canvas asking to open `id` for editing, or with null to close the open one. */
@@ -31,8 +26,15 @@ export interface PathEditHostWithAnchors extends PathEditHostBase {
   setSelectedAnchors(next: ReadonlySet<number>): void;
 }
 
-/** A path-edit host provides both anchor-selection methods when it owns the selection.
- *  The canvas keeps its own selection when the host omits both. */
+/**
+ * A host that owns which path is being anchor-edited, for `<SceneCanvas pathEdit>`. Given one,
+ * the canvas keeps no id of its own: it reads `editingId()` wherever it needs the open path, and
+ * the `enterPathEdit` and `leavePathEdit` actions call `setEditingId`. For a host whose own state
+ * already says which path is open, such as a mode machine holding a path-edit mode's target.
+ *
+ * It provides both anchor-selection methods when it owns the selection. The canvas keeps its own
+ * selection when the host omits both.
+ */
 export type PathEditHost = PathEditHostWithAnchors | (PathEditHostBase & {
   selectedAnchors?: undefined;
   setSelectedAnchors?: undefined;

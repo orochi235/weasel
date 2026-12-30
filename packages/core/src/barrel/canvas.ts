@@ -33,7 +33,7 @@ export type { SceneCanvasSelectTool } from '../canvas/SceneCanvas/selectToolProp
 export type { SceneCanvasViewport } from '../canvas/SceneCanvas/viewportProp';
 export type { EdgePanOptions } from '../canvas/SceneCanvas/useEdgePan';
 export { DEFAULT_CONTENT_MARGIN, type ContentViewBounds, type SceneCameraProps } from '../canvas/SceneCanvas/sceneViewBounds';
-export type { PathEditHost, PathEditHostWithAnchors, PathEditOpening } from '../canvas/SceneCanvas/pathEditHost';
+export type { PathEditHost, PathEditHostBase, PathEditHostWithAnchors, PathEditOpening } from '../canvas/SceneCanvas/pathEditHost';
 export { hostAnchorRect, hostAnchorCss } from '../canvas/hostAnchor';
 export type { HostAnchorInput, HostAnchorAlign, HostAnchorOffset } from '../canvas/hostAnchor';
 export { useHostAnchor } from '../canvas/useHostAnchor';
