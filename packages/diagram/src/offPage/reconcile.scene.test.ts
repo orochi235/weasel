@@ -192,3 +192,15 @@ it.each(['from', 'to'])('keeps a leftover %s tag at its authored pose', (end) =>
   dragTo(scene, 'b', 120);
   expect(derivedPose(scene, get(scene, id)!) ?? authored).toEqual(authored);
 });
+
+it('remeasures a renamed tag with the same text measurer used to insert it', () => {
+  const scene = pagedScene([box('a', 20), box('b', 120), connector('ab', 'a', 'b')]);
+  const measure = () => ({ width: 123, height: 24 });
+  installOffPageMarkers(scene, { measure });
+  dragTo(scene, 'b', 300);
+  const id = 'ab/offpage-from';
+  const width = get(scene, id)!.pose.width;
+  renamePage(scene, 'p2', 'Appendix');
+  expect(width).toBeGreaterThan(123);
+  expect(get(scene, id)!.pose.width).toBe(width);
+});

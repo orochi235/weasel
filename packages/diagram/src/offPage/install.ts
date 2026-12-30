@@ -14,6 +14,7 @@ import {
   type SceneEditSummary,
   type AnyScene,
 } from '@weasel-js/core';
+import type { MeasureRowText } from '../body';
 import { diagramEdgeOf, type DiagramEdge } from '../edgeTrait';
 import { DIAGRAM_PASS_ORDER } from '../passOrder';
 import { diagramThemeOf } from '../theme/resolve';
@@ -31,6 +32,8 @@ export interface OffPageMarkerOptions {
   look?: () => OffPageTagLook;
   /** The theme a scene naming none is drawn in. */
   theme?: DiagramTheme;
+  /** The text measurer used to build the diagram. A measure supplied by look takes precedence. */
+  measure?: MeasureRowText;
 }
 
 const sameSplit = (a: OffPageSplit | undefined, b: OffPageSplit | null): boolean =>
@@ -76,7 +79,10 @@ export function offPageOps<TPose>(
   const sc = scene as unknown as AnyScene;
   const look = (): OffPageTagLook => {
     const themed = offPageTagLook(diagramThemeOf(sc, opts.theme));
-    return opts.look === undefined ? themed : { themeFontSize: themed.themeFontSize, ...opts.look() };
+    const measure = opts.measure === undefined ? {} : { measure: opts.measure };
+    return opts.look === undefined
+      ? { ...themed, ...measure }
+      : { themeFontSize: themed.themeFontSize, ...measure, ...opts.look() };
   };
   const wanted = edges === 'all' ? null : new Set(edges);
   const pageOf = (id: string | undefined): string | null | undefined =>
