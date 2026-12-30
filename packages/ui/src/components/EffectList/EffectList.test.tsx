@@ -410,3 +410,27 @@ it('ends an active reorder when the list becomes read-only', () => {
   fireEvent.pointerUp(document, { pointerId: 1, clientX: 10, clientY: 110 });
   expect(onItems).not.toHaveBeenCalled();
 });
+
+it('preserves class-backed items through rename, switch, and solo edits', () => {
+  class Effect implements EffectListItem {
+    kind = 'match';
+
+    constructor(public id: string, public name: string, public on: boolean) {}
+
+    serialize() {
+      return [this.id, this.name, this.on];
+    }
+  }
+  const first = new Effect('a', 'A', true);
+  const second = new Effect('b', 'B', true);
+  const onChange = vi.fn<(items: EffectListEdited<Effect>[]) => void>();
+  renderWithIcons(<EffectList items={[first, second]} kinds={KINDS} onChange={onChange} />);
+  fireEvent.change(screen.getByRole('textbox', { name: 'Name of card 1' }), { target: { value: 'Bridge' } });
+  expect(onChange.mock.lastCall?.[0][0]?.serialize()).toEqual(['a', 'Bridge', true]);
+  expect(onChange.mock.lastCall?.[0][1]).toBe(second);
+  fireEvent.click(screen.getByRole('switch', { name: 'Run A' }));
+  expect(onChange.mock.lastCall?.[0][0]?.serialize()).toEqual(['a', 'A', false]);
+  fireEvent.click(screen.getByRole('switch', { name: 'Run B' }), { altKey: true });
+  expect(onChange.mock.lastCall?.[0][0]?.serialize()).toEqual(['a', 'A', false]);
+  expect(first.serialize()).toEqual(['a', 'A', true]);
+});

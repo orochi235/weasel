@@ -12,7 +12,8 @@ import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import { EffectCard } from './EffectCard';
 import s from './EffectList.module.css';
 
-/** One operation in a {@link EffectList}: which kind it is, what it is called, and whether it runs. */
+/** One operation in a {@link EffectList}. Items are copied on edit, so classes that rely on private fields
+ *  cannot be used as items. */
 export interface EffectListItem {
   id: string;
   /** A key of the list's `kinds`. */
@@ -29,7 +30,11 @@ export type EffectListEdited<T extends EffectListItem> = {
 type EffectEdit = Partial<Pick<EffectListItem, 'name' | 'on'>>;
 
 function edited<T extends EffectListItem>(item: T, patch?: EffectEdit): EffectListEdited<T> {
-  return (patch ? { ...item, ...patch } : item) as EffectListEdited<T>;
+  if (!patch) return item as EffectListEdited<T>;
+  const descriptors = Object.getOwnPropertyDescriptors<EffectListItem>(item);
+  if (patch.name !== undefined) descriptors.name = { value: patch.name, enumerable: true, configurable: true, writable: true };
+  if (patch.on !== undefined) descriptors.on = { value: patch.on, enumerable: true, configurable: true, writable: true };
+  return Object.create(Object.getPrototypeOf(item), descriptors) as EffectListEdited<T>;
 }
 
 /** How a {@link EffectList} draws one kind of operation. */
