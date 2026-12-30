@@ -103,7 +103,7 @@ export function createRemovalLog<TPose, TNode>(
       while (parent !== null && !placing.has(parent)) {
         const departed = gone.get(parent);
         up = departed && place(departed);
-        if (!departed || up) {
+        if (up || (!departed && view.parent(parent) !== undefined)) {
           frame = up ? up.frame : frameUnder(view, parent);
           const local = frame === null ? world : decompose(frame, world);
           if (local !== null && local !== undefined) {

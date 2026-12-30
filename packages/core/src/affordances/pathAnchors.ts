@@ -200,8 +200,9 @@ export function createPathAnchorAffordances(
       const edited = editablePaths(state).find(({ id }) => id === editingId);
       if (!edited) return [];
       const outline = anchorState?.getOutline?.(editingId) as PolygonPath | null | undefined;
-      const represented = representationOf(anchorState?.extensions, anchorState?.getNode?.(editingId)?.data);
-      const segmentPath = !represented && hasCorners(edited.path) ? drawnSegmentOutline(edited.path)
+      const rounded = hasCorners(edited.path);
+      const represented = rounded && representationOf(anchorState?.extensions, anchorState?.getNode?.(editingId)?.data);
+      const segmentPath = rounded && !represented ? drawnSegmentOutline(edited.path)
         : outline?.kind === 'polygon' ? outline : edited.path;
       return [{
         id: `${editingId}:segment`,

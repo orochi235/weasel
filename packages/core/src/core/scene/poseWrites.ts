@@ -291,11 +291,11 @@ export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPo
       }
     },
     savepoint() {
-      const previous = pending.size ? new Map(pending) : undefined;
+      const previous = pending.size ? [...pending.values()].map((write) => ({ ...write })) : undefined;
       const restoreRemovals = removals.savepoint();
       return () => {
         pending.clear();
-        if (previous) for (const [id, write] of previous) pending.set(id, write);
+        if (previous) for (const write of previous) pending.set(write.id, write);
         restoreRemovals();
       };
     },
