@@ -23,6 +23,11 @@ interface Owner {
 }
 
 /** Each arbiter that has heard an event, which reaches one by several listeners, and the publisher it chose. */
+const eventDocument = (e: PointerEvent): Document | null => {
+  const target = e.currentTarget as Node | null;
+  return target?.nodeType === 9 ? target as Document : target?.ownerDocument ?? null;
+};
+
 const heard = createPart((_event: PointerEvent) => new Map<object, Publisher>());
 
 /** Whether the pointer at a client point is over `el`, hit-tested in the element's own root where the engine can,
@@ -56,27 +61,34 @@ function createDocMoves(hear: (e: PointerEvent) => void) {
 }
 
 /** Follows each press to its end, for as long as a publisher that heard it is still there to publish it. */
-function createPressWatch(ended: (pointerId: number, e?: PointerEvent) => void) {
-  const live = new Map<number, { down: PointerEvent; by: Set<Publisher>; stop: () => void }>();
+function createPressWatch(ended: (doc: Document, pointerId: number, e?: PointerEvent) => void) {
+  const live = new Map<Document, Map<number, { down: PointerEvent; by: Set<Publisher>; stop: () => void }>>();
   return {
     press(pub: Publisher, e: PointerEvent): void {
-      // Nested surfaces each hear the one press; a press in another document is a new one.
-      const was = live.get(e.pointerId);
+      const doc = pub.el.ownerDocument;
+      const presses = live.get(doc) ?? new Map();
+      live.set(doc, presses);
+      const was = presses.get(e.pointerId);
       if (was?.down === e) { was.by.add(pub); return; }
       was?.stop();
       const stop = onPointerEnd(e, (end) => {
-        live.delete(e.pointerId);
-        ended(e.pointerId, end);
+        presses.delete(e.pointerId);
+        if (!presses.size) live.delete(doc);
+        ended(doc, e.pointerId, end);
       });
-      live.set(e.pointerId, { down: e, by: new Set([pub]), stop });
+      presses.set(e.pointerId, { down: e, by: new Set([pub]), stop });
     },
     /** `pub` is gone, or in another document, and its presses with it. */
     forget(pub: Publisher): void {
-      for (const [id, { by, stop }] of live) {
+      const doc = pub.doc;
+      const presses = doc && live.get(doc);
+      if (!doc || !presses) return;
+      for (const [id, { by, stop }] of presses) {
         if (!by.delete(pub) || by.size > 0) continue;
         stop();
-        live.delete(id);
+        presses.delete(id);
       }
+      if (!presses.size) live.delete(doc);
     },
   };
 }
@@ -91,25 +103,30 @@ function createArbiter(store: PointerContextValue) {
   const byElement = new Map<EventTarget, Publisher>();
   let owner: Owner | null = null;
 
-  const owned = (): Owner | null => (owner && store.getVersion() === owner.version ? owner : null);
-  const clearOwner = (): void => {
+  const owned = (): Owner | null => {
+    const current = owner;
+    return current && store.getVersion() === current.version && current === owner ? current : null;
+  };
+  const clearOwner = (later = false): void => {
     const clear = owned() !== null;
     owner = null;
-    if (clear) store.set(null);
+    if (clear) store.set(null, later);
   };
 
   const speaker = (e: PointerEvent): Publisher | null => {
+    const doc = eventDocument(e);
+    follow();
     let holder: Publisher | null = null;
     for (const p of publishers) {
       // A document hears a move before the elements in it do, so before their holds have caught up with it.
-      rehome(p);
+      if (p.doc !== doc) continue;
       p.held.settle(e);
       if (p.held.has(e.pointerId) && (!holder || containsComposed(holder.el, p.el))) holder = p;
     }
     if (holder) return holder;
     for (const node of e.composedPath()) {
       const p = byElement.get(node);
-      if (p) return p;
+      if (p && p.doc === doc) return p;
     }
     return null;
   };
@@ -117,7 +134,8 @@ function createArbiter(store: PointerContextValue) {
   const publish = (pub: Publisher, e: PointerEvent, released = false): void => {
     const at = pub.locate(e, released);
     if (!at) {
-      if (owned()?.pointerId === e.pointerId) clearOwner();
+      const o = owned();
+      if (o && o.pub.doc === pub.doc && o.pointerId === e.pointerId) clearOwner();
       return;
     }
     const before = store.getVersion();
@@ -144,24 +162,42 @@ function createArbiter(store: PointerContextValue) {
   const docs = createDocMoves(hear);
 
   /** `pub` is no longer in `doc`: nothing it published or was pressed with there is its own any more. */
-  const leave = (pub: Publisher, doc: Document): void => {
+  const leave = (pub: Publisher, doc: Document, later = false): void => {
     docs.unlisten(doc);
     presses.forget(pub);
-    if (owned()?.pub === pub) clearOwner();
+    if (owned()?.pub === pub) clearOwner(later);
   };
-  const rehome = (pub: Publisher): void => {
+  const rehome = (pub: Publisher, later = false): void => {
     const doc = pub.el.ownerDocument;
     if (doc === pub.doc) return;
-    if (pub.doc) leave(pub, pub.doc);
+    const previous = pub.doc;
+    if (previous) presses.forget(pub);
     pub.doc = doc;
     docs.listen(doc);
+    if (previous) {
+      docs.unlisten(previous);
+      if (owned()?.pub === pub) clearOwner(later);
+    }
   };
+
+  let following = false;
+  const follow = (later = false): void => {
+    if (following) return;
+    following = true;
+    try {
+      for (const pub of publishers) rehome(pub, later);
+    } finally {
+      following = false;
+    }
+  };
+  store.checkOnRead?.(() => follow(true));
 
   /** A pressed pointer's hold ended: canceled, which clears what it published wherever it was, or released, which
    *  publishes the release point when that is over the surface that published it, and clears it otherwise. */
-  const ended = (pointerId: number, e?: PointerEvent): void => {
+  const ended = (doc: Document, pointerId: number, e?: PointerEvent): void => {
+    follow();
     const o = owned();
-    if (!o || o.pointerId !== pointerId) return;
+    if (!o || o.pub.doc !== doc || o.pointerId !== pointerId) return;
     const { el } = o.pub;
     if (!e) {
       if (!over(el, o.clientX, o.clientY, () => o.overElement)) clearOwner();

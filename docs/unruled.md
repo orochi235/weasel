@@ -11831,3 +11831,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction, scour fix 2532): a code-less repeat matches by its key value, then by
   its meaningful legacy key code. When neither identifies the press and the legacy code is unavailable, the
   repeat releases the code-less presses and begins a new one (core.input D56 and D60).
+
+- 2026-12-30 (the ruling's direction, scour fix 2532): pointer ownership is scoped to the publisher’s document.
+  Reading the pointer store follows an adopted surface immediately and defers any resulting notification to a
+  microtask (core.input D54, D63, and D68).
