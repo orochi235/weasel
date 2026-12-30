@@ -3,6 +3,8 @@
  * moves whenever anything the layer paints from may have changed, read off the scene's touched-ids
  * feed so an edit to one layer leaves the others' stamps where they were.
  */
+import { bitmapNameGeneration } from '@weasel-js/renderer';
+import { lateContentGeneration } from './lateContent';
 import { markerGeneration } from '@weasel-js/stroke';
 import type { NodeId, Scene } from 'core/scene/types';
 import type { LayerDims, RenderLayer } from 'core/layers/render';
@@ -59,6 +61,7 @@ export function createSceneLayerStamps<TData, TLayer extends string, TPose>(
     catchUp();
     if (animated(layer)) return fresh();
     return [all, revs.get(layer) ?? 0, scene.overrides.getGeneration(), markerGeneration(),
+      lateContentGeneration(), bitmapNameGeneration(),
       overrides?.colorOverrides?.version(), overrides?.trimOverrides?.version()];
   };
 }
