@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DrawCommand } from '../DrawCommand';
 import { fakeGpuDevice } from '../testing/fakeGpuDevice';
 import { WeaselRenderer } from '../WeaselRenderer';
-import { registerProgram, _resetProgramRegistryForTests } from './registerProgram';
+import { programSourceRegistry, registerProgram, _resetProgramRegistryForTests } from './registerProgram';
 import { ShaderCompileError } from './ShaderProgram';
 
 const source = (color: string) => ({ wgsl: { frag: `fn fragment(in: Varyings) -> vec4f { return ${color}; }` } });
@@ -115,6 +115,22 @@ describe('a custom program replaced on WebGPU', () => {
     expect(asked).toHaveBeenCalled();
     end(r);
     await expect(first).resolves.toBeUndefined();
+  });
+
+  it.each(['released', 'superseded'] as const)('stops waiting for a module-level replacement that is %s', async (end) => {
+    const { fake, r } = await drawing();
+    const asked = vi.spyOn(fake.device, 'popErrorScope').mockImplementation(() => new Promise(() => {}));
+    const release = programSourceRegistry.register('fx', source('vec4f(0.5)'), { replace: true });
+    const finished = vi.fn();
+    void r.registerProgramAsync({ id: 'fx' }).then(finished);
+    await settled();
+    expect(asked).toHaveBeenCalled();
+    expect(finished).not.toHaveBeenCalled();
+    if (end === 'released') release();
+    else registerProgram('fx', source('vec4f(0.25)'), { replace: true });
+    await settled();
+    expect(finished).toHaveBeenCalledTimes(1);
+    r.dispose();
   });
 
   it('reports a source that fails its first compile once', async () => {

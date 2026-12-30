@@ -145,8 +145,29 @@ export class CustomPrograms {
    *  has compiled, and a replacement has been answered for in every state its predecessor draws in, rejecting with
    *  its `ShaderCompileError` or the GPU's refusal (`GpuProgram.settled`). */
   settled(id: string): Promise<void> {
-    const program = this.pending.get(id)?.program ?? this.registry.get(id);
-    return program ? program.settled() : Promise.resolve();
+    const pending = this.pending.get(id);
+    if (pending) return this.settleReplacement(id, pending);
+    return this.registry.get(id)?.settled() ?? Promise.resolve();
+  }
+
+  private async settleReplacement(id: string, { src, program }: Compiled): Promise<void> {
+    const current = (): boolean => {
+      const registered = getProgramSource(id);
+      return registered !== null && sameProgramSource(src, registered);
+    };
+    let unsubscribe: (() => void) | undefined;
+    const canceled = new Promise<void>((resolve) => {
+      const check = () => { if (!current()) resolve(); };
+      unsubscribe = programSourceRegistry.subscribe(check);
+      check();
+    });
+    try {
+      await Promise.race([canceled, program.settled()]);
+    } catch (error) {
+      if (current()) throw error;
+    } finally {
+      unsubscribe?.();
+    }
   }
 
   /** Whether a replacement built from `src` is already compiling for `id`. */
