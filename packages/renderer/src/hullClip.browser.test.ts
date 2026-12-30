@@ -138,6 +138,15 @@ describe('a convex clip decided in the batch shader, in a real context', () => {
     });
   }
 
+  it('shares snapped viewport crossings with draws through the stencil', () => {
+    const clip = pathFromD('M -120 85 L 43 69 L 65 5 Z');
+    const shader = paint([clipped(clip, [solid('#ff0000')])]);
+    const stencil = paint([clipped(clip, [ownDraw(FULL, [1, 0, 0, 1])])]);
+    expect(stencil.draws).toBeGreaterThan(shader.draws);
+    expect(covered(shader.px)).toBeGreaterThan(0);
+    expect(differing(shader.px, stencil.px)).toEqual([]);
+  });
+
   it('lets the run cross the clip', () => {
     const clip = CLIPS[1][1];
     const frame = [solid('#202020'), clipped(clip, [solid('#ff0000')]), solid('#0000ff', { kind: 'rect', x: 4, y: 4, width: 8, height: 8 })];

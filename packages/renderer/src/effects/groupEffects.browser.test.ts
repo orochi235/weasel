@@ -3,10 +3,11 @@
  * `effects.test.ts` pins the call sequence; a pass that runs and writes no
  * fragments looks identical there.
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { pathFromD } from '@weasel-js/geom';
 import { WeaselRenderer, registerEffect, registerTexture, blur, vignette } from '@weasel-js/renderer';
 import type { DrawCommand } from '../DrawCommand';
+import { WebGLDevice } from '../gpu/webgl/WebGLDevice';
 
 const SIZE = 8;
 
@@ -55,6 +56,29 @@ describe('a group with effects, in a real context', () => {
   it('draws its children through the effect', () => {
     const at = paint([{ kind: 'group', effects: [copy()], children: [RED] }]);
     expect(at(4, 4)).toEqual([255, 0, 0, 255]);
+  });
+
+  it('keeps the source when an installed effect draw is declined', () => {
+    const program = registerEffect('browser-fx-refused-draw', { glsl: COPY_FRAG.replace(
+      'out vec4 outColor;',
+      'uniform float u_decline; out vec4 outColor;',
+    ).replace('texture(u_source, v_uv);', 'texture(u_source, v_uv) * u_decline;') });
+    const original = WebGLDevice.prototype.draw;
+    const refused = vi.fn();
+    const draw = vi.spyOn(WebGLDevice.prototype, 'draw').mockImplementation(function (this: WebGLDevice, ...args) {
+      if (args[0].program.has('u_decline')) {
+        refused();
+        return false;
+      }
+      return original.call(this, ...args);
+    });
+    try {
+      const at = paint([{ kind: 'group', effects: [{ program, uniforms: { u_decline: 1 } }], children: [RED] }]);
+      expect(refused).toHaveBeenCalledOnce();
+      expect(at(4, 4)).toEqual([255, 0, 0, 255]);
+    } finally {
+      draw.mockRestore();
+    }
   });
 
   it('composites at its own alpha', () => {
@@ -159,6 +183,19 @@ describe('a blurred group past the edge of the buffer, in a real context', () =>
     const at = paint([{ kind: 'group', effects: blur({ radius: 6 }), children: [ABOVE] }]);
     expect(at(4, 0)[3]).toBeGreaterThan(0);
     expect(at(4, 0)[0]).toBeGreaterThan(0);
+  });
+
+  it('keeps an enclosed vignette in drawing-buffer coordinates under copy', () => {
+    const withComposite = (composite: 'copy' | 'source-over') => paint([{
+      kind: 'group', effects: blur({ radius: 4 }), children: [{
+        kind: 'group', composite, effects: vignette({ amount: 1, feather: 0.75 }),
+        children: [{ ...RED, path: { kind: 'rect', x: -4, y: 0, width: SIZE + 4, height: SIZE } }],
+      }],
+    }]);
+    const over = withComposite('source-over');
+    renderer?.dispose();
+    const copy = withComposite('copy');
+    for (const [x, y] of [[0, 0], [0, 3], [3, 3], [6, 3]]) expect(copy(x, y)).toEqual(over(x, y));
   });
 
   it('leaves the far side, past its reach, untouched', () => {
