@@ -4,6 +4,7 @@
  "files": [
   "packages/diagram/src/theme/applyTheme.ts",
   "packages/diagram/src/theme/fromTokens.ts",
+  "packages/diagram/src/theme/markerCheck.ts",
   "packages/diagram/src/theme/resolve.ts",
   "packages/diagram/src/theme/styleField.ts",
   "packages/diagram/src/theme/themeEdit.ts",
@@ -88,6 +89,66 @@
    "costUsd": 0.38263110000000006,
    "minutes": 1.5342,
    "at": "2026-12-23T01:46:13.332Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5487281,
+   "minutes": 3.4246333333333334,
+   "at": "2026-12-27T22:53:12.749Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4699017,
+   "minutes": 2.724666666666667,
+   "at": "2026-12-27T22:56:39.848Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.6546867000000001,
+   "minutes": 4.0256,
+   "at": "2026-12-27T23:00:56.850Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5463522999999999,
+   "minutes": 3.572216666666667,
+   "at": "2026-12-27T23:05:39.360Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.554041,
+   "minutes": 3.4437166666666665,
+   "at": "2026-12-27T23:09:39.897Z",
    "matcher": "claude-opus-5-6",
    "findings": 9
   }
@@ -376,18 +437,23 @@
    "where": "packages/diagram/src/theme/themeWrites.ts:80 (boxLook)",
    "severity": "medium",
    "scenario": "Build a pool from DiagramData with a lane styled 'accent', then reapply the same Paper theme. Construction resolves the lane's accent role before its position-based body style. Retheming replaces the accent stroke and title styling with the lane body's styling even though the named role still exists.",
-   "size": "line",
+   "size": "design",
    "cause": "lane role lookup bypassed",
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    8
    ],
    "sources": {
     "codex": [
-     4
+     4,
+     8
     ]
-   }
+   },
+   "fix": [
+    "packages/diagram/src/effect/lanes.ts"
+   ]
   },
   {
    "id": "D13",
@@ -579,10 +645,560 @@
      7
     ]
    }
+  },
+  {
+   "id": "D22",
+   "claim": "A theme change while a connector is locked strands its old markers and trim",
+   "where": "packages/diagram/src/theme/themeWrites.ts:213 (reEnded)",
+   "severity": "medium",
+   "scenario": "Build an ordinary connector in Paper with its default end arrow, lock it, and apply a custom theme with `markerEnd: null`. Unlock it and reapply that theme. The document already names the headless theme, so the connector's stale arrow differs from the recorded previous theme and is preserved as if it were an author override. The unchanged connector should catch up to the current theme on reapply. The same sequence strands theme-owned trim.",
+   "fix": [
+    "packages/diagram/src/theme/applyTheme.ts"
+   ],
+   "size": "design",
+   "cause": "the marker and trim baseline advances globally even when a connector write is skipped",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Theme and manual size edits change the spacing ratio of tracked text",
+   "where": "packages/diagram/src/theme/themeWrites.ts:177 (paintText), packages/diagram/src/theme/applyTheme.ts:269 (setDiagramFontSize)",
+   "severity": "medium",
+   "scenario": "Build a 12 px body label with `tracking: 0.1` using the supported row style. Apply a 24 px theme or set its size to 24 px by hand. The rendered text keeps 1.2 world units of letter spacing, equivalent to tracking 0.05, while building that row directly at 24 px gives 2.4. Body relayout reconstructs tracking from the changed size and unchanged spacing, so it also loses the original ratio.",
+   "size": "function",
+   "cause": "resizing updates fontSize alone even though letterSpacing is stored in world units",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/theme/applyTheme.ts",
+    "packages/diagram/src/rowStyle.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "Choosing a color role overwrites the current font family",
+   "where": "packages/diagram/src/theme/applyTheme.ts:144 (setDiagramStyle)",
+   "severity": "medium",
+   "scenario": "Build a node via `diagramScene` with its documented `font` option set to monospace and leave the scene theme at the default Night. Set the node's role to Accent. Its rows change to sans-serif and the body can be relaid out, although the role edit was only meant to recolor the shape. The same path changes label families on connectors.",
+   "fix": [
+    "packages/diagram/src/theme/themeWrites.ts"
+   ],
+   "size": "function",
+   "cause": "the role-only operation uses the full-theme text writer, which always assigns a font family",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Theme application skips the themed outlines of empty slot frames",
+   "where": "packages/diagram/src/theme/themeWrites.ts:293 (themeWrites)",
+   "severity": "medium",
+   "scenario": "Build a Paper node with a named empty slot row, such as `{ kind: 'slot', id: 'preview', height: 40 }`. Its frame is built in the node role's stroke color by `slotData`. Apply Blueprint. The node changes stroke color while the frame retains Paper's dark stroke. Building the same node directly in Blueprint gives both strokes the Blueprint color.",
+   "size": "design",
+   "cause": "the mark exclusion also skips slot frames whose stroke comes from the body",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/fromData.ts",
+    "packages/diagram/src/marks.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "A port label can prevent a hand-set shape text color from surviving export",
+   "where": "packages/diagram/src/theme/applyTheme.ts:231 (setDiagramColor)",
+   "severity": "low",
+   "scenario": "Build a header-only node with `portLabels: { e: 'out' }` and set its text color by hand. The port label is recolored, and its presence prevents the setter from storing `textColor` on the body. The diagram-formats scene reader only consults body rows and the stored `textColor`, so an export loses the chosen color. Building the same node with `colors.text` stores it on the body and exports it.",
+   "size": "function",
+   "cause": "the setter tests whether any label was reached instead of whether a body row records the color",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Enlarging text in a body with a slot leaves its text rows at their old dimensions",
+   "where": "packages/diagram/src/theme/applyTheme.ts:84 (writeAll), packages/diagram/src/theme/applyTheme.ts:269 (setDiagramFontSize)",
+   "severity": "medium",
+   "scenario": "Build a body with a 12 px title row, a slot row, and a caption row. Set its font size to 32 px. The title and caption receive the larger font, but the body and child poses keep the dimensions computed for 12 px. The same result occurs for a custom theme that increases the font by 20 px. The edit needs to resize those rows and the body to fit the new text or withhold the size change when it cannot do so.",
+   "fix": [
+    "packages/diagram/src/bodyRelayout.ts"
+   ],
+   "size": "design",
+   "cause": "the write path permits face changes for fixed bodies that the relayout path skips",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A text color edit marks locked rows as author-colored even when it skips them",
+   "where": "packages/diagram/src/theme/applyTheme.ts:232 (setDiagramColor)",
+   "severity": "medium",
+   "scenario": "Build a shape with two regular text rows, lock the first row, and set the shape's text color to red. The second row becomes red and the shape marks all its text as author-colored. Unlock the first row and apply a different theme. Its original color is preserved even though that row never received a hand color, and `diagramColorOf` still reports the first row's original color for the shape. The skipped row should remain theme-owned or receive the recorded hand color after unlocking.",
+   "fix": [
+    "packages/diagram/src/theme/themeWrites.ts"
+   ],
+   "size": "design",
+   "cause": "color ownership is recorded on the whole shape before individually locked rows are skipped",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A malformed theme can make the theme-file diagnostic itself throw",
+   "where": "packages/diagram/src/theme/themeFile.ts:32 (checker)",
+   "severity": "low",
+   "scenario": "Call the exported diagramThemeErrors or diagramThemeFrom with a theme-shaped JavaScript value whose font size is a bigint. The invalid size reaches JSON.stringify, which throws instead of returning validation errors or letting diagramThemeFrom return its fallback. A circular object supplied as an invalid field has the same failure.",
+   "size": "line",
+   "cause": "error formatting assumes arbitrary unknown values can be serialized as JSON",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Retheming cluster headings leaves their measured boxes and spacing at the old size",
+   "where": "packages/diagram/src/theme/applyTheme.ts:84 (writeAll)",
+   "severity": "medium",
+   "scenario": "Build a cluster with a title and two heading rows and apply a theme changing the font from 12px to 24px. The heading text grows, but its original measured width, height and anchor offsets stay, as do the cluster's heading inset and minimum width. The rows can overlap each other and the members. Building the same cluster directly in the larger theme allocates room for all three lines.",
+   "fix": [
+    "packages/diagram/src/dataClusters.ts",
+    "packages/diagram/src/clusterBox.ts"
+   ],
+   "size": "design",
+   "cause": "the theme reflow dispatch has no cluster heading path",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A font size edit marks locked text as having an author-set size even though the size was never written",
+   "where": "packages/diagram/src/theme/applyTheme.ts:232 (setDiagramColor)",
+   "severity": "medium",
+   "scenario": "Lock a connector's only label, leaving the connector unlocked, then call setDiagramColor for its text or setDiagramFontSize for the connector. The label keeps its old value while the connector records the field in ownStyle or ownFont. Unlock the label and apply a theme with a different text color and size. The old label value is now treated as an authored override even though the edit never wrote it.",
+   "size": "design",
+   "cause": "ownership recorded on the connector before testing whether each affected label can be written",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/theme/themeWrites.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "Theme application accepts a type-correct theme whose default role is missing",
+   "where": "packages/diagram/src/theme/applyTheme.ts:106 (applyDiagramTheme)",
+   "severity": "medium",
+   "scenario": "A caller builds a custom theme by replacing Paper's role map with a new named role and accidentally keeps defaultRole as 'default'. This satisfies DiagramTheme. Applying it to an ordinary unstyled body proceeds into themeWrites, where outline or fill lookup dereferences undefined. Applying the same value to an empty scene instead saves an invalid theme and the next diagramThemeOf returns the fallback. The invalid value should be handled consistently before changing the scene.",
+   "fix": [
+    "packages/diagram/src/theme/types.ts",
+    "packages/diagram/src/theme/fromTokens.ts"
+   ],
+   "size": "function",
+   "cause": "typed theme application bypasses the theme validator",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Applying a theme or choosing a role erases requirement connectors' dashes",
+   "where": "packages/diagram/src/theme/themeWrites.ts:229 (connectorStroke)",
+   "severity": "medium",
+   "scenario": "Draw a connector in Chart's Requirement diagram type. diagramTypeEdgeStroke supplies [4, 4] and commitEdgeToScene stores it without ownLine. Switch between two shipped themes, or choose an accent role on the connector. restroked deletes the dash because the theme has none, turning the required dashed relationship solid.",
+   "fix": [
+    "packages/diagram/src/diagramTypes/edge.ts",
+    "packages/diagram/src/connect.ts",
+    "apps/chart/src/useChartDiagram.tsx",
+    "packages/diagram/src/effect/draw.ts",
+    "packages/diagram/src/dataEdges.ts"
+   ],
+   "size": "design",
+   "cause": "the type's dash override is committed without ownership metadata",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A theme change can drop a connector's diagram-type marker even when the connector is not locked",
+   "where": "packages/diagram/src/theme/themeWrites.ts:213 (reEnded)",
+   "severity": "medium",
+   "scenario": "In Chart's BPMN diagram type, a drawn connector starts with the type's explicit arrow while using Paper, whose default is also an arrow. Apply a custom theme with markerEnd null. The connector loses its arrow because the type override happens to equal Paper's value, despite the type explicitly owning that marker.",
+   "fix": [
+    "packages/diagram/src/diagramTypes/edge.ts",
+    "packages/diagram/src/connect.ts",
+    "apps/chart/src/useChartDiagram.tsx"
+   ],
+   "size": "design",
+   "cause": "equality with the prior theme cannot distinguish an explicit type override",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Retheming anchored text marks overwrites explicit author colors",
+   "where": "packages/diagram/src/theme/themeWrites.ts:305 (themeWrites)",
+   "severity": "medium",
+   "scenario": "Build a node with a text mark specifying color, as the effect lanes builder does to color-code its type labels. Apply a different theme. ownerOf finds the anchor's shape, and rowColor substitutes the shape role's general text color for the mark's explicit color. Building the equivalent data under the destination theme uses the explicit mark color.",
+   "fix": [
+    "packages/diagram/src/marks.ts"
+   ],
+   "size": "design",
+   "cause": "anchored marks fall through to row styling with no per-mark paint ownership",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Theme-owned path marks keep the previous theme's stroke color after a theme change",
+   "where": "packages/diagram/src/theme/themeWrites.ts:293 (themeWrites)",
+   "severity": "medium",
+   "scenario": "Build a Paper node with a path mark omitting fill and stroke, or an identified slot row without an image. markSpecs and slotData paint those outlines using the node's style stroke. Switch to Night or pick an accent role. The node outline updates but the dependent mark or slot frame retains the old stroke, unlike a fresh build in the new look.",
+   "fix": [
+    "packages/diagram/src/marks.ts",
+    "packages/diagram/src/fromData.ts"
+   ],
+   "size": "design",
+   "cause": "mark traits are all skipped and do not distinguish inherited strokes from explicit ones",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Theme validation accepts marker paints with malformed opacity",
+   "where": "packages/diagram/src/theme/markerCheck.ts:24 (isMarkerPaint)",
+   "severity": "medium",
+   "scenario": "Load a theme JSON file with an inline arrow drawing whose fill is {\"color\":\"#123456\",\"opacity\":\"50%\"}. The file reports success and delivers that string as a Paint opacity, which the solid renderer multiplies into the alpha and produces NaN. The loader should report the malformed marker paint.",
+   "fix": [
+    "packages/paint/src/isPaint.ts"
+   ],
+   "size": "function",
+   "cause": "marker paint validation delegates to shape checks that do not validate opacity",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Replacing a theme's role palette can make building a plain node throw",
+   "where": "packages/diagram/src/theme/types.ts:58 (defaultRoleStyle)",
+   "severity": "medium",
+   "scenario": "Copy Paper and replace its roles with a palette containing only a new task role. Forget to change defaultRole from default, and pass the typed theme directly to diagramScene with an unstyled node. defaultRoleStyle returns undefined as NodeStyle and node construction dereferences its fill. This path should surface the missing default role at the theme boundary or require a valid default in the type.",
+   "fix": [
+    "packages/diagram/src/fromData.ts",
+    "packages/diagram/src/theme/resolve.ts"
+   ],
+   "size": "design",
+   "cause": "the type does not tie defaultRole to the palette and direct theme consumers assume the lookup succeeds",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Retheming overwrites an explicit row font family",
+   "where": "packages/diagram/src/theme/themeWrites.ts:177 (paintText)",
+   "severity": "medium",
+   "scenario": "Build a diagram under Paper with a row whose style names monospace, then apply Paper or a copy whose only edit is the page color. The row changes to Paper's sans-serif even though the row's family is explicit. A fresh diagram under the same theme still uses monospace for the row.",
+   "fix": [
+    "packages/diagram/src/fromData.ts",
+    "packages/diagram/src/stencil.ts"
+   ],
+   "size": "design",
+   "cause": "text data lacks an authored family marker",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The theme editor accepts lane fills that no lane draws",
+   "where": "packages/diagram/src/theme/themeEdit.ts:20 (ThemePath)",
+   "severity": "medium",
+   "scenario": "Change Lane 1 fill in the Chart Theme panel. The editor accepts and saves the color under lane.bodies[0].fill, but the corresponding lane has no fill on either construction or theme application. The control should change the painted lane or be absent for a field lanes cannot display.",
+   "fix": [
+    "packages/diagram/src/theme/types.ts",
+    "packages/diagram/src/theme/themeFile.ts",
+    "apps/chart/src/theme/ThemePanel.tsx",
+    "apps/chart/src/theme/themeFields.tsx"
+   ],
+   "size": "design",
+   "cause": "lane bodies expose the same editable color fields as filled boxes",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Labels added later do not inherit the connector's authored text style",
+   "where": "packages/diagram/src/theme/applyTheme.ts:229 (setDiagramColor), packages/diagram/src/theme/applyTheme.ts:264 (setDiagramFontSize)",
+   "severity": "medium",
+   "scenario": "Build a connector with an end label and no middle label. Set its text color and size, then double-click the middle of its path to add a label. The existing label keeps the edits while the new label takes theme defaults. Applying another theme still leaves the mismatch because the connector owns the edited fields for both labels.",
+   "fix": [
+    "packages/diagram/src/edgeLabel.ts",
+    "packages/diagram/src/theme/themeWrites.ts"
+   ],
+   "size": "design",
+   "cause": "override values live on existing labels while ownership lives on the connector",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A locked connector's dependent labels still change under a theme",
+   "where": "packages/diagram/src/theme/themeWrites.ts:286 (themeWrites)",
+   "severity": "medium",
+   "scenario": "Build a labeled connector using diagramScene, lock only the connector, then apply a theme with a larger label font. The label is a scene sibling with dependsOn pointing at the connector. Scene locks walk parents, so writeAll resizes and recolors the label while preserving the wire. The connector's look should stay together while locked.",
+   "fix": [
+    "packages/diagram/src/theme/applyTheme.ts"
+   ],
+   "size": "function",
+   "cause": "theme writes check the dependent label's lock without checking its connector",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Locked text from older documents permanently misses a theme size step",
+   "where": "packages/diagram/src/theme/themeWrites.ts:173 (paintText)",
+   "severity": "medium",
+   "scenario": "Load a document created before themeFontSize was recorded and lock a 12px body. Apply an 18px theme, unlock the body, and apply that theme again. The row stays at 12px because it missed its first stamp and now falls back to the document's 18px baseline. It should catch up on the first unlocked apply, as newly built text does.",
+   "fix": [
+    "packages/diagram/src/theme/applyTheme.ts"
+   ],
+   "size": "design",
+   "cause": "unstamped locked text falls back to a document baseline that advances while it is locked",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "lines": 1097,
- "reviewAt": "9bcdc3ecfeb23c2977482c5593f43745365bbc05",
+ "reviewAt": "4edd8626b52f39736d9e25ff421c89eb2869ed76",
  "fixMoves": [
   {
    "run": 622,
@@ -598,6 +1214,33 @@
    "from": "2cf36a52d78f0910d00c5ffba87378a61c9bb59c",
    "to": "9bcdc3ecfeb23c2977482c5593f43745365bbc05",
    "kept": 0.989
+  },
+  {
+   "after": 7,
+   "from": "466f1170caec20679dbf06d84e97b28c8753c26d",
+   "to": "4edd8626b52f39736d9e25ff421c89eb2869ed76",
+   "kept": 0.979,
+   "gained": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "9bcdc3ecfeb23c2977482c5593f43745365bbc05",
+   "to": "466f1170caec20679dbf06d84e97b28c8753c26d",
+   "changed": true
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "466f1170caec20679dbf06d84e97b28c8753c26d",
+   "to": "466f1170caec20679dbf06d84e97b28c8753c26d",
+   "changed": false
   }
  ]
 }

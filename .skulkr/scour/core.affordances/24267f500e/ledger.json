@@ -89,6 +89,66 @@
    "at": "2026-12-23T01:03:29.381Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4665828,
+   "minutes": 3.2372,
+   "at": "2026-12-29T04:46:54.384Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4166026,
+   "minutes": 3.0212833333333333,
+   "at": "2026-12-29T04:50:08.791Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.42110709999999996,
+   "minutes": 3.007616666666667,
+   "at": "2026-12-29T04:53:45.943Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5238271,
+   "minutes": 3.1377666666666664,
+   "at": "2026-12-29T04:57:46.632Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.525795,
+   "minutes": 4.261033333333333,
+   "at": "2026-12-29T05:02:58.638Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -175,7 +235,7 @@
    "where": "packages/core/src/affordances/hitAffordanceRegions.ts:197 (annulusSemiAxes)",
    "severity": "medium",
    "scenario": "Select a 100×100 square at 1× zoom with the rotation handle's default 24 px band. The clamped outer circle has radius 74 px, but a corner is already 70.71 px from the center. Along the outward diagonal the hit band lasts only 3.29 px past the cutout instead of the documented 24 px minimum.",
-   "size": "function",
+   "size": "design",
    "cause": "axis-only clamp ignores the cutout corners",
    "confidence": "sure",
    "firstOccasion": 3,
@@ -184,7 +244,8 @@
     4,
     5,
     6,
-    7
+    7,
+    8
    ],
    "sources": {
     "codex": [
@@ -192,7 +253,8 @@
      4,
      5,
      6,
-     7
+     7,
+     8
     ]
    },
    "fix": [
@@ -207,7 +269,8 @@
    "scenario": "In path edit, hide path-edit.anchors and leave path-edit.fillets shown. The fillet extension's marks check the fillets cap and still draw, while the hit walker rejects the whole extension-part affordance by the anchors cap before consulting the widget's own cap. Pressing the visible widget cannot start its fillet action.",
    "fix": [
     "packages/core/src/affordances/hitAffordanceRegions.ts",
-    "packages/core/src/affordances/composeAffordanceLayer.ts"
+    "packages/core/src/affordances/composeAffordanceLayer.ts",
+    "packages/core/src/domains/paths/pathEditingOverlayLayer.ts"
    ],
    "size": "design",
    "cause": "extension parts inherit the anchor visibility gate",
@@ -215,12 +278,14 @@
    "firstOccasion": 3,
    "sightings": [
     3,
-    6
+    6,
+    10
    ],
    "sources": {
     "codex": [
      3,
-     6
+     6,
+     10
     ]
    }
   },
@@ -374,6 +439,246 @@
      5
     ]
    }
+  },
+  {
+   "id": "D12",
+   "claim": "An aligned annulus stroke puts the cutout border on the wrong side",
+   "where": "packages/core/src/affordances/annulusPaint.ts:90 (ringContours)",
+   "severity": "medium",
+   "scenario": "Paint an ellipse with a fully enclosed rectangular cutout and a 4 px inner-aligned stroke. The stroke inks both sides of the cutout edge, including the hole. With outer alignment the cutout border disappears. Inner alignment should ink only the ring side, and outer alignment only the hole side.",
+   "size": "line",
+   "cause": "the hole and exterior have the same winding under the nonzero fill rule used for stroke alignment",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The annulus hit region extends beyond the visible polygon at high zoom",
+   "where": "packages/core/src/affordances/annulusPaint.ts:10 (annulusCommands)",
+   "severity": "low",
+   "scenario": "Zoom a filled, zero-inset annulus until its screen-space outer radius is 4,000 px and pan to an edge between sample vertices. The visible chord is about 2.14 px inside the true circle at its midpoint. The rotate cursor and press still work a full pixel beyond that visible edge.",
+   "fix": [
+    "packages/core/src/affordances/composeAffordanceLayer.ts",
+    "packages/core/src/affordances/hitAffordanceRegions.ts"
+   ],
+   "size": "function",
+   "cause": "the ellipse polygon has a fixed segment count regardless of its size on screen",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Path-edit hits survive when the view hides the edited path's layer",
+   "where": "packages/core/src/affordances/pathAnchors.ts:98 (editablePaths)",
+   "severity": "medium",
+   "scenario": "Enter anchor-edit mode and hide the path's scene layer in one view. The path-editing overlay checks that view's layer gate and stops drawing the markers. The hit code adds the edited id back after the same view filters its selection, so the old anchor, control, and segment locations can still claim a press. Extension parts also skip the layer gate.",
+   "fix": [
+    "packages/core/src/canvas/affordanceAt.ts",
+    "packages/core/src/canvas/useViewPicking.ts",
+    "packages/core/src/canvas/SceneCanvas/useSceneGestureDispatcher.ts",
+    "packages/core/src/canvas/deps/editAnchors.ts"
+   ],
+   "size": "design",
+   "cause": "the path hit-state reader has no per-view gate for the edited node",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The Bend Segment binding and action use different segment reaches",
+   "where": "packages/core/src/affordances/pathAnchors.ts:197 (createPathAnchorAffordances)",
+   "severity": "medium",
+   "scenario": "Set the Segment reach preference to 16 px and leave Anchor reach at its default 8 px. Start a drag 12 px from the middle of a long straight segment. The action's segmentUnder accepts that point, but the binding's required segment hit is absent because the outline region uses Anchor reach.",
+   "fix": [
+    "packages/core/src/canvas/affordanceAt.ts",
+    "packages/core/src/interactions/actions/defaults/segmentUnder.ts",
+    "packages/core/src/canvas/SceneCanvas/useChromeAffordances.ts"
+   ],
+   "size": "design",
+   "cause": "the segment region uses the anchor hit radius instead of the segment reach",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Outline hitbox debug draws a zero-width box for a lane divider",
+   "where": "packages/core/src/affordances/composeAffordanceLayer.ts:152 (recordRegionHitbox)",
+   "severity": "low",
+   "scenario": "Enable hitbox debugging on a sequence of lanes in an axis-aligned diagram pool. A lane boundary claims points within 4 screen pixels of its line, but the reported box collapses to the line. The debug overlay should show the surrounding grab area.",
+   "size": "function",
+   "cause": "the outline is reduced to its raw path bounds without the screen-space stroke hit radius",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A point region with a zero hit radius captures presses anywhere",
+   "where": "packages/core/src/affordances/hitAffordanceRegions.ts:190 (areaHolds)",
+   "severity": "medium",
+   "scenario": "A consumer uses a zero-pixel hit radius for a point that should only be hittable at its center, for example by passing `hitRadius: 0` to `createPathAnchorAffordances`. All four corners coincide, so every edge test evaluates to zero and the point claims presses arbitrarily far from the anchor.",
+   "size": "function",
+   "cause": "degenerate polygon passes every half-plane test",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Corner clipping shifts off the body edge when a handle has standoff",
+   "where": "packages/core/src/affordances/hitAffordanceRegions.ts:144 (pointRegionFrame)",
+   "severity": "low",
+   "scenario": "Give a top-left handle on a 20-by-20 body an 8-pixel hit radius and a 4-pixel outward standoff along the left normal. At unit zoom a press 2 pixels left and 2 pixels above the original corner is in the handle square and outside both body edges, yet misses. The clip runs through the displaced center at x = -4 instead of the body's left edge at x = 0. Square paint is clipped at the same wrong line.",
+   "size": "function",
+   "cause": "body-edge clipping uses the offset handle center as the edge origin",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Outline hits drift from the visible curve as the view zooms in",
+   "where": "packages/core/src/affordances/hitAffordanceRegions.ts:281 (hitRegion)",
+   "severity": "medium",
+   "scenario": "Edit a path with the quadratic `M0 0 Q5 .4 10 0` at the supported 8× zoom. At the midpoint the visible curve is 1.6 screen px above its chord. With the default 8 px segment hit radius, a press at world (5, 1.15) is within 7.6 px of the curve but misses. The hit walk flattens the whole quadratic to its chord using geom's default 0.5 local-unit tolerance, putting the press 9.2 px away. The segment hit should follow the screen-space outline.",
+   "size": "function",
+   "cause": "local-space flattening tolerance for a screen-space hit",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The annulus inset erases paint next to the cutout",
+   "where": "packages/core/src/affordances/annulusPaint.ts:32 (annulusCommands)",
+   "severity": "low",
+   "scenario": "At unit zoom, use a circle of radius 40 centered at the origin, a cutout from (-20, -20) to (20, 20), and the documented `insetPx: 4` paint. The center of a side of the painted band should start at 20 and end at 36 because the reference specifies that the outer edge is pulled in. The implementation also expands the cutout to 24, so a point at (22, 0) in the specified painted band is clear.",
+   "size": "line",
+   "cause": "inset applied to both boundaries",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Shared claims accept a gesture restriction the dispatcher ignores",
+   "where": "packages/core/src/affordances/types.ts:68 (AffordanceRegionBase)",
+   "severity": "low",
+   "scenario": "A registered affordance author puts `claimedKinds: ['wheel']` on a region but omits `strength`. The declaration typechecks and the composed hit carries the field, but the dispatcher treats it as shared and ignores the restriction. The same combination is accepted by `LayerHit` for a hand-written hit test. A declaration supplying `claimedKinds` should require exclusive strength.",
+   "fix": [
+    "packages/core/src/affordances/composeAffordanceLayer.ts"
+   ],
+   "size": "design",
+   "cause": "claim fields declared independently",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -397,7 +702,7 @@
  },
  "lines": 1618,
  "firstArea": "core_1",
- "reviewAt": "0be345609a95354465a83cbb54c2f245934cbe7a",
+ "reviewAt": "1488c6bf7da1bc1405ca97a6116ba7aadc3db45b",
  "fixMoves": [
   {
    "run": 561,
@@ -413,6 +718,50 @@
    "from": "95da8950d3b1faf038233bed7c49b058ea568e8e",
    "to": "0be345609a95354465a83cbb54c2f245934cbe7a",
    "kept": 0.995
+  },
+  {
+   "after": 7,
+   "from": "466f1170caec20679dbf06d84e97b28c8753c26d",
+   "to": "1488c6bf7da1bc1405ca97a6116ba7aadc3db45b",
+   "kept": 0.989
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "0be345609a95354465a83cbb54c2f245934cbe7a",
+   "to": "466f1170caec20679dbf06d84e97b28c8753c26d",
+   "changed": true
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 7,
+   "from": "466f1170caec20679dbf06d84e97b28c8753c26d",
+   "to": "466f1170caec20679dbf06d84e97b28c8753c26d",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "466f1170caec20679dbf06d84e97b28c8753c26d",
+   "to": "466f1170caec20679dbf06d84e97b28c8753c26d",
+   "changed": false
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "466f1170caec20679dbf06d84e97b28c8753c26d",
+   "to": "466f1170caec20679dbf06d84e97b28c8753c26d",
+   "changed": false
   }
  ]
 }

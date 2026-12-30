@@ -5,10 +5,12 @@
   "packages/renderer/src/images/bitmapHolds.ts",
   "packages/renderer/src/images/bitmapNames.ts",
   "packages/renderer/src/images/deferredCloses.ts",
+  "packages/renderer/src/images/failedImages.ts",
   "packages/renderer/src/images/imageBudget.ts",
   "packages/renderer/src/images/imageCache.ts",
   "packages/renderer/src/images/imageLoader.ts",
   "packages/renderer/src/images/imageReads.ts",
+  "packages/renderer/src/images/imageReady.ts",
   "packages/renderer/src/images/imageTypes.ts",
   "packages/renderer/src/images/openImage.ts",
   "packages/renderer/src/images/vectorRaster.ts"
@@ -253,6 +255,90 @@
    "costUsd": 0.41428929999999997,
    "minutes": 2.5314833333333335,
    "at": "2026-12-26T16:29:04.347Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.4355216,
+   "minutes": 2.7694833333333335,
+   "at": "2026-12-28T03:49:31.920Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.4925064,
+   "minutes": 3.4642999999999997,
+   "at": "2026-12-28T03:53:29.946Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.44313160000000007,
+   "minutes": 2.8910333333333336,
+   "at": "2026-12-28T03:56:59.023Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.3839822,
+   "minutes": 2.2465166666666665,
+   "at": "2026-12-28T03:59:51.755Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.3822305,
+   "minutes": 2.8289333333333335,
+   "at": "2026-12-28T04:03:22.316Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 27,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/27-codex.md",
+   "costUsd": 0.4263116,
+   "minutes": 2.7142999999999997,
+   "at": "2026-12-28T04:06:21.103Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 28,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/28-codex.md",
+   "costUsd": 0.41466709999999996,
+   "minutes": 2.578383333333333,
+   "at": "2026-12-28T04:09:03.211Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
   }
@@ -1563,14 +1649,16 @@
     17,
     19,
     20,
-    21
+    21,
+    26
    ],
    "sources": {
     "codex": [
      17,
      19,
      20,
-     21
+     21,
+     26
     ]
    }
   },
@@ -1917,6 +2005,380 @@
      20
     ]
    }
+  },
+  {
+   "id": "D73",
+   "claim": "An idle renderer prevents the failed-image cache from pruning, so failed image entries accumulate",
+   "where": "packages/renderer/src/images/failedImages.ts:31 (addFailure)",
+   "severity": "medium",
+   "scenario": "Leave a renderer mounted on a static canvas, then use the image cache to load many distinct broken URLs for thumbnails or offscreen work. With no new GL frames, the oldest failure always has fewer than two frames against its mark, even if nobody has read it again. Every failed URL stays strongly held past the 256-entry target.",
+   "size": "design",
+   "cause": "pruning measures unrelated renderer frames without read progress",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    25
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23,
+     25
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts"
+   ]
+  },
+  {
+   "id": "D74",
+   "claim": "A re-entrant texture lookup can win back an alias during its eviction",
+   "where": "packages/renderer/src/images/imageBudget.ts:39 (nextToDrop)",
+   "severity": "low",
+   "scenario": "Two pattern sources share a bitmap and both are old enough to drop. With the cache over budget, the pass removes the newer alias and notifies texture subscribers before removing the second alias. A synchronous texture subscriber can touch the other alias, protecting the shared bitmap for the rest of the pass. The first pattern now loses its source and reloads on its next read although dropping it freed no bitmap bytes.",
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts"
+   ],
+   "size": "design",
+   "cause": "shared bitmap eligibility is checked across separate observable removals",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A closed named bitmap can survive the next tiled frame",
+   "where": "packages/renderer/src/images/bitmapNames.ts:21 (bitmapNameGeneration)",
+   "severity": "medium",
+   "scenario": "Bake a tiled layer containing a runtime bitmap, close the bitmap directly while still holding the object, and request a redraw with the scene unchanged. The tile host polls bitmapNameGeneration while building commands and reuses the old tile. The renderer retires the name only afterward, when it builds its retained-surface stamp. A fully baked frame may request no follow-up, leaving the closed picture visible.",
+   "size": "function",
+   "cause": "the generation is read before closed names are retired",
+   "confidence": "sure",
+   "recurs": "D53",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/tileHosts.ts"
+   ]
+  },
+  {
+   "id": "D76",
+   "claim": "A wrong-size SVG response can bypass the texture cap and repeat forever",
+   "where": "packages/renderer/src/images/vectorRaster.ts:94 (landVectorRaster)",
+   "severity": "medium",
+   "scenario": "With a 4096 texture limit, a custom SVG loader reports a 100×100 natural size and initially returns 100×100. It answers a 400×400 raster request with 400×5000. The limiting ratio equals the requested scale, so the cache treats the answer as exact and replaces the usable bitmap with one the renderer cannot upload. The next read detects the cap violation and requests 400×400 again. The same answer causes another image-ready redraw and repeats the cycle.",
+   "size": "function",
+   "cause": "limiting scale is used as proof of an exact-size response",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A previously rejected SVG raster request becomes eligible again on every read",
+   "where": "packages/renderer/src/images/vectorRaster.ts:149 (missedTarget)",
+   "severity": "low",
+   "scenario": "With a 4096 texture limit and a usable 100×100 SVG raster, a size-limited custom loader answers 1600×1600 with 5000×400, then answers the 400×400 fallback with 5000×500. Both replacements lose to the usable raster. Since both requests are now in the missed map, the next 1600×1600 read reissues the original request. Its rejected response never changes that decision, so image-ready redraws can keep the requests going.",
+   "size": "function",
+   "cause": "a known fallback miss re-enables the original miss",
+   "confidence": "sure",
+   "recurs": "D63",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "An oversized SVG loader answer can become the next raster request and replace a usable raster",
+   "where": "packages/renderer/src/images/vectorRaster.ts:149 (missedTarget)",
+   "severity": "medium",
+   "scenario": "On a renderer capped at 4096, a custom loader first provides a 2048×2048 SVG raster. It answers a 4096×4096 request with its next available pre-rendered level, 8192×8192. The cache correctly rejects that answer but remembers its scale. The next draw at 4096 asks for 8192 without applying the cap. If the loader answers with that same level, landVectorRaster treats the answer as exact and installs an unuploadable bitmap over the usable one.",
+   "size": "function",
+   "cause": "cached alternate scale bypasses raster limits",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    26,
+    27,
+    28
+   ],
+   "sources": {
+    "codex": [
+     23,
+     24,
+     26,
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Reaping a closed runtime bitmap name loses the handle needed to free its GPU texture",
+   "where": "packages/renderer/src/images/bitmapNames.ts:65 (namedBitmap)",
+   "severity": "medium",
+   "scenario": "Draw a runtime bitmap named by bitmapSrc, close it while its maker still holds a reference, and render once before calling releaseImage(name). The frame sweep retires the name and discards the still-reachable bitmap without freeing its textures. releaseImage(name) then has no bitmap to pass to releaseImageSource, so the GPU copy stays allocated until collection or renderer disposal.",
+   "size": "function",
+   "cause": "automatic retirement discards a closed bitmap without releasing its textures",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    28
+   ],
+   "sources": {
+    "codex": [
+     23,
+     24,
+     28
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts"
+   ]
+  },
+  {
+   "id": "D80",
+   "claim": "Releasing a failed image leaves its cached tile stuck on the error placeholder",
+   "where": "packages/renderer/src/images/imageCache.ts:323 (releaseImage)",
+   "severity": "medium",
+   "scenario": "A tiled layer bakes a failed image's red placeholder. After the URL becomes available again, releaseImage(src) clears the error and the caller requests a frame with the same scene and view. The release neither advances the tile's image generation nor sends an image-ready notice. The existing tile can be reused without calling getImageBitmap, so the intended reload never starts.",
+   "size": "function",
+   "cause": "release invalidates retained pixels only for entries with a bitmap or a pending load",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    28
+   ],
+   "sources": {
+    "codex": [
+     23,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Failure eviction can discard a bitmap adopted during an earlier eviction's notification",
+   "where": "packages/renderer/src/images/imageCache.ts:151 (startLoad)",
+   "severity": "low",
+   "scenario": "More than 256 failed sources have accumulated while they were in use. After they stop being read, another failure selects several stale sources for removal. The first was used by a pattern, so forget invalidates texture consumers synchronously. A subscriber adopts an already available bitmap for a second selected source whose name came from another realm. The loop then forgets that source by name and closes its newly adopted bitmap, although the entry selected for eviction was an error.",
+   "fix": [
+    "packages/renderer/src/images/failedImages.ts"
+   ],
+   "size": "function",
+   "cause": "batched failure eviction removes by source without checking entry identity after notification",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    26
+   ],
+   "sources": {
+    "codex": [
+     23,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "An unrelated renderer's activity can evict failed-image entries that another renderer still has on screen",
+   "where": "packages/renderer/src/images/failedImages.ts:37 (addFailure)",
+   "severity": "medium",
+   "scenario": "A static canvas paints a broken image and stops rendering, while another canvas continues animating and encounters hundreds of distinct broken sources. The failure for the static canvas becomes eligible for eviction after two frames on the animated canvas, even though the static canvas never replaced the frame showing that failure. Its next repaint starts another load instead of preserving the error.",
+   "fix": [
+    "packages/renderer/src/cache/GLImageCache.ts",
+    "packages/renderer/src/images/imageCache.ts"
+   ],
+   "size": "design",
+   "cause": "failure age uses the fastest renderer's frame count without tracking which renderer read the source",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    26,
+    28
+   ],
+   "sources": {
+    "codex": [
+     24,
+     26,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "Failed-image entries stay above the cache target after the last broken scene is gone, since nothing prunes them without a new failure",
+   "where": "packages/renderer/src/images/failedImages.ts:31 (addFailure)",
+   "severity": "medium",
+   "scenario": "A large scene loads thousands of unavailable images while repainting and keeps their failures as intended. Close that scene and continue working with images that load successfully. The abandoned failures and their source strings remain in both maps for the rest of the session unless another load fails or the old sources are explicitly released. The successful loads never trigger a trim even after the old failures age out.",
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts"
+   ],
+   "size": "design",
+   "cause": "failure aging is checked only when adding another failure",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    27
+   ],
+   "sources": {
+    "codex": [
+     24,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "A smaller texture cap cannot recover from a previously rejected shrink target, so the SVG raster stays over the cap",
+   "where": "packages/renderer/src/images/vectorRaster.ts:175 (rasterTarget)",
+   "severity": "medium",
+   "scenario": "A custom SVG loader initially supplies a 4096-square raster on a renderer that supports it. When drawn at 1024 square it answers the shrink request with a 512-square raster, which is correctly rejected then because it falls short. Open a renderer whose texture limit is 1024 and draw the same SVG at 1024. The held 4096 raster is now unuploadable, and the recorded miss suppresses the only request, even though the 512 raster would now be accepted as a drawable replacement.",
+   "size": "function",
+   "cause": "missed shrink decisions outlive the texture cap used to make them",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    27
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "Releasing a displayed image leaves an idle canvas showing its old pixels",
+   "where": "packages/renderer/src/images/imageCache.ts:323 (releaseImage)",
+   "severity": "medium",
+   "scenario": "Draw a plain image in a static SceneCanvas and call releaseImage for its ready URL or its local bitmap name without editing the node. The cache removes the picture and changes the generation, but emits only if it also abandoned an in-flight load. The canvas's image-ready subscription never requests the frame that would reload the URL or replace the retired bitmap name with a placeholder.",
+   "size": "function",
+   "cause": "redraw notification is conditional on abandoning a load",
+   "confidence": "sure",
+   "recurs": "D71",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "Releasing a runtime name can remove budget protection from another source using its bitmap",
+   "where": "packages/renderer/src/images/imageCache.ts:330 (forget)",
+   "severity": "low",
+   "scenario": "A bitmap made at runtime is both named with bitmapSrc and returned by a custom loader for a second source, a sharing arrangement the images README documents. A still renderer last drew the second source. Releasing the runtime name calls releaseImageSource, which erases the bitmap's latest-frame record even though the second source still owns it. After its read ages past the previous budget pass, a landing under memory pressure can evict the second source while it is still on screen. The second source should keep the same latest-frame budget protection as other loaded images.",
+   "fix": [
+    "packages/renderer/src/cache/GLImageCache.ts"
+   ],
+   "size": "function",
+   "cause": "releasing the name erases shared draw history",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "A renderer that opens while an SVG re-rasterization is in flight can receive a bitmap too large for it to upload",
+   "where": "packages/renderer/src/images/vectorRaster.ts:94 (landVectorRaster)",
+   "severity": "medium",
+   "scenario": "An SVG currently has a 1024×1024 raster and starts an upgrade to 4096×4096. Before the upgrade resolves, another renderer with a 2048 texture limit opens. The exact 4096×4096 answer still replaces the usable raster because the exact-answer path never rechecks current limits. The smaller renderer can draw a missing image until a corrective raster finishes.",
+   "size": "function",
+   "cause": "exact answers skip the current cap check",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28
+   ],
+   "sources": {
+    "codex": [
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "A mismatched SVG raster is treated as exact when only one dimension matches",
+   "where": "packages/renderer/src/images/vectorRaster.ts:56 (landedScale)",
+   "severity": "medium",
+   "scenario": "With a 2048-pixel texture limit, an SVG loader turns a 512×512 raster into a 4096×1024 answer to a 1024×1024 request. The height makes fitOf return the exact target scale. landVectorRaster skips the size and quality checks it uses for mismatched answers, replaces the usable raster, and clears the miss record. The next draw of the same size sees the oversized raster and requests 1024×1024 again. A loader that keeps supplying the same dimensions can keep that cycle running.",
+   "size": "function",
+   "cause": "dimension equality inferred from the minimum side ratio",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "codex": [
+     28
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1939,7 +2401,7 @@
   "lines": 5384
  },
  "firstArea": "renderer.part1_5",
- "reviewAt": "25296b63bb1fda8e3089eb0afa1ee5fd246c86f1",
+ "reviewAt": "628b00c6d1bc194dab15bd60b791a526977fe05d",
  "fixMoves": [
   {
    "run": 715,
@@ -1975,6 +2437,13 @@
    "from": "73893aa7f08fd281afcb68054d68bf3515122954",
    "to": "ed2ccd38ec0c980215d2b09a74b776d2b1006a8e",
    "changed": true
+  },
+  {
+   "run": 2106,
+   "after": 21,
+   "from": "25296b63bb1fda8e3089eb0afa1ee5fd246c86f1",
+   "to": "d7b8fbdf59817ea24547cab4f400accdfef69dee",
+   "changed": true
   }
  ],
  "drifts": [
@@ -2002,6 +2471,12 @@
    "after": 16,
    "from": "ed2ccd38ec0c980215d2b09a74b776d2b1006a8e",
    "to": "25296b63bb1fda8e3089eb0afa1ee5fd246c86f1",
+   "kept": 1
+  },
+  {
+   "after": 21,
+   "from": "d7b8fbdf59817ea24547cab4f400accdfef69dee",
+   "to": "628b00c6d1bc194dab15bd60b791a526977fe05d",
    "kept": 1
   }
  ],
@@ -2077,6 +2552,15 @@
    "after": 16,
    "from": "ed2ccd38ec0c980215d2b09a74b776d2b1006a8e",
    "to": "ed2ccd38ec0c980215d2b09a74b776d2b1006a8e",
+   "changed": false
+  },
+  {
+   "id": "D55",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "d7b8fbdf59817ea24547cab4f400accdfef69dee",
+   "to": "d7b8fbdf59817ea24547cab4f400accdfef69dee",
    "changed": false
   }
  ]

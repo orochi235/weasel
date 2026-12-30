@@ -4,8 +4,8 @@ Repeated blind reviews of the area `editing.actions.insert` (14 files, 1018 line
 `e368628b30`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Stopped: D40 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.15. `skulkr scour report editing.actions.insert` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: the next defect would cost about $0.54, over the limit of $0.37 (4× the $0.09 going rate). The next defect should cost about $0.54. `skulkr ledger report editing.actions.insert` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -30,13 +30,17 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  13 | codex  |        7 |   1 |       27 |  13 |   4 |       46.5 |   19.5 |    22.5% | $0.31 |    $0.34 |     1.2 |
 |  14 | codex  |        8 |   3 |       30 |  13 |   7 |       41.2 |   11.2 |    19.1% | $0.32 |    $0.31 |     1.3 |
 |  15 | codex  |        6 |   1 |       31 |  13 |   8 |       40.9 |    9.9 |    17.3% | $0.30 |    $0.31 |     1.1 |
-|  16 | codex  |       10 |  10 |       41 |  23 |   8 |       72.0 |   31.0 |    27.8% | $0.60 |    $0.25 |     3.2 |
-|  17 | codex  |        9 |   7 |       48 |  28 |  10 |       84.9 |   36.9 |    30.5% | $0.46 |    $0.22 |     2.4 |
-|  18 | codex  |        8 |   4 |       52 |  28 |  14 |       78.4 |   26.4 |    27.5% | $0.63 |    $0.22 |     3.2 |
-|  19 | codex  |       12 |   7 |       59 |  33 |  13 |       98.7 |   39.7 |    29.3% | $0.64 |    $0.20 |     3.3 |
-|  20 | codex  |       11 |   3 |       62 |  32 |  15 |       94.4 |   32.4 |    25.6% | $0.55 |    $0.20 |     3.0 |
-|  21 | codex  |        7 |   3 |       65 |  32 |  18 |       92.1 |   27.1 |    24.0% | $0.37 |    $0.20 |     1.9 |
-|  22 | codex  |        8 |   5 |       70 |  36 |  18 |      104.4 |   34.4 |    25.6% | $0.51 |    $0.19 |     2.8 |
+|  16 | codex  |       10 |  10 |       40 |  22 |   8 |       68.4 |   28.4 |    26.9% | $0.60 |    $0.26 |     3.2 |
+|  17 | codex  |        9 |   7 |       47 |  28 |   9 |       88.0 |   41.0 |    31.3% | $0.46 |    $0.23 |     2.4 |
+|  18 | codex  |        8 |   4 |       51 |  28 |  13 |       79.5 |   28.5 |    28.2% | $0.63 |    $0.22 |     3.2 |
+|  19 | codex  |       12 |   7 |       58 |  33 |  12 |      101.0 |   43.0 |    29.9% | $0.64 |    $0.21 |     3.3 |
+|  20 | codex  |       11 |   3 |       61 |  32 |  14 |       95.7 |   34.7 |    26.1% | $0.55 |    $0.21 |     3.0 |
+|  21 | codex  |        7 |   3 |       64 |  32 |  17 |       92.7 |   28.7 |    24.5% | $0.37 |    $0.20 |     1.9 |
+|  22 | codex  |        8 |   5 |       69 |  36 |  17 |      105.4 |   36.4 |    26.1% | $0.51 |    $0.20 |     2.8 |
+|  23 | codex  |        9 |   9 |       78 |  45 |  17 |      135.0 |   57.0 |    30.9% | $0.64 |    $0.18 |     2.8 |
+|  24 | codex  |        7 |   1 |       79 |  41 |  22 |      115.6 |   36.6 |    26.6% | $0.48 |    $0.18 |     2.1 |
+|  25 | codex  |        9 |   1 |       80 |  38 |  22 |      111.5 |   31.5 |    23.2% | $0.50 |    $0.19 |     2.2 |
+|  26 | codex  |        7 |   0 |       80 |  37 |  20 |      112.9 |   32.9 |    21.8% | $0.62 |    $0.20 |     3.1 |
 
 ## Estimates
 
@@ -45,9 +49,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         7 |       39 |       61.7 |   22.7 |    30.9% |       – |
-| all sources    | Chao2     |        22 |       70 |       22.0 |  342.0 |    83.0% |       – |
-| codex × claude | Chapman   |         – |       70 |      412.0 |  342.0 |        – |       1 |
+| codex          | Chao2     |         4 |       11 |       11.1 |    0.1 |     1.1% |       – |
+| all sources    | Chao2     |        26 |       80 |       26.0 |  402.0 |    83.4% |       – |
+| codex × claude | Chapman   |         – |       80 |      482.0 |  402.0 |        – |       1 |
 
 ## Defects
 
@@ -91,7 +95,7 @@ Each source's column counts the occasions that found the defect.
 | D34 | A behavior that adjusts only the start can pull a constrained line off a held end target                                                                                                           | packages/editing/src/actions/insert/frame.ts:66 (shapeEndpoints)                                                                           |    16 |     4 |      0 | medium   |
 | D35 | Click placement rejects axis-aligned lines                                                                                                                                                         | packages/editing/src/actions/insert/placeAction.ts:62 (placeAction run)                                                                    |    16 |     1 |      0 | low      |
 | D36 | A canceled draw can restore the old selection over a newer one                                                                                                                                     | packages/editing/src/actions/insert/session.ts:62 (restoreSelection)                                                                       |    16 |     1 |      0 | medium   |
-| D37 | Changing the destination container mid-draw leaves the start snapped to the old container                                                                                                          | packages/editing/src/actions/insert/session.ts:164 (pressStart)                                                                            |    16 |     2 |      0 | medium   |
+| D37 | Changing the destination container mid-draw leaves the start snapped to the old container                                                                                                          | packages/editing/src/actions/insert/session.ts:164 (pressStart)                                                                            |    16 |     3 |      0 | medium   |
 | D38 | Insert preview copies use the wrong plane for a parallax ancestor                                                                                                                                  | packages/editing/src/actions/insert/action.ts:100 (overlay)                                                                                |    16 |     1 |      0 | medium   |
 | D39 | Replaying an insert from the last-operation panel can move a polygon into a different container                                                                                                    | packages/editing/src/actions/insert/action.ts:142 (replay)                                                                                 |    16 |     1 |      0 | medium   |
 | D40 | A snap teardown error after onStart skips behavior cleanup                                                                                                                                         | packages/editing/src/actions/insert/session.ts:182 (pressStart)                                                                            |    16 |     5 |      0 | low      |
@@ -125,3 +129,14 @@ Each source's column counts the occasions that found the defect.
 | D68 | An exception in a post-insert hook restores the retired selection after a successful insert                                                                                                        | packages/editing/src/actions/insert/commit.ts:55 (commitInsert)                                                                            |    22 |     1 |      0 | medium   |
 | D69 | A move exception during Space carry makes the next move apply the same translation twice                                                                                                           | packages/editing/src/actions/insert/action.ts:82 (step)                                                                                    |    22 |     1 |      0 | medium   |
 | D70 | Shift-wheel can change the committed extent after the last behavior frame                                                                                                                          | packages/editing/src/actions/insert/action.ts:124 (onEnd)                                                                                  |    22 |     1 |      0 | medium   |
+| D71 | A failed initial frame read in beginInsert leaves the insert half-started                                                                                                                          | packages/editing/src/actions/insert/session.ts:203 (beginInsert)                                                                           |    23 |     4 |      0 | medium   |
+| D72 | Behavior proposals omit the snap's exact endpoint landings                                                                                                                                         | packages/editing/src/actions/insert/frame.ts:30 (behaviorProposer)                                                                         |    23 |     2 |      0 | medium   |
+| D73 | Landing previews use destination-layer coordinates as gesture coordinates                                                                                                                          | packages/editing/src/actions/insert/lands.ts:35 (insertLanding)                                                                            |    23 |     4 |      0 | medium   |
+| D74 | An endpoint newly snapped to a target can be overridden by a behavior                                                                                                                              | packages/editing/src/actions/insert/frame.ts:71 (resizeFrame)                                                                              |    23 |     4 |      0 | medium   |
+| D75 | Returning to the original start drops the original end's exact snap landing                                                                                                                        | packages/editing/src/actions/insert/frame.ts:71 (resizeFrame)                                                                              |    23 |     1 |      0 | low      |
+| D76 | Adjusting the last insert brings back the selection the draw cleared                                                                                                                               | packages/editing/src/actions/insert/action.ts:164 (replay)                                                                                 |    23 |     3 |      0 | medium   |
+| D77 | A stationary release after repositioning can resize the shape                                                                                                                                      | packages/editing/src/actions/insert/action.ts:141 (onEnd)                                                                                  |    23 |     3 |      0 | medium   |
+| D78 | Replaying an insert across parallax layers can move the node after a camera pan                                                                                                                    | packages/editing/src/actions/insert/commit.ts:67 (commitInsert)                                                                            |    23 |     2 |      0 | medium   |
+| D79 | A rejected move leaves the behavior context reporting the rejected pointer                                                                                                                         | packages/editing/src/actions/insert/frame.ts:202 (restoreFrame)                                                                            |    23 |     3 |      0 | medium   |
+| D80 | Repositioning can leave an explicit radial center behind when a behavior moves the start                                                                                                           | packages/editing/src/actions/insert/frame.ts:121 (carryFrame)                                                                              |    24 |     3 |      0 | medium   |
+| D81 | A rejected resize can leave snap guides showing for the discarded point                                                                                                                            | packages/editing/src/actions/insert/frame.ts:202 (restoreFrame)                                                                            |    25 |     2 |      0 | medium   |

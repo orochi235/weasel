@@ -11,6 +11,7 @@
   "packages/svg/src/animate/index.ts",
   "packages/svg/src/animate/keysThrough.ts",
   "packages/svg/src/animate/lerpFor.ts",
+  "packages/svg/src/animate/ownPaints.ts",
   "packages/svg/src/animate/plan.ts",
   "packages/svg/src/animate/reach.ts",
   "packages/svg/src/animate/smil.ts",
@@ -198,6 +199,66 @@
    "at": "2026-12-26T01:26:33.095Z",
    "matcher": "claude-opus-5-6",
    "findings": 15
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.8092592000000001,
+   "minutes": 6.8251333333333335,
+   "at": "2026-12-28T02:17:35.666Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 15
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.8500303,
+   "minutes": 5.435700000000001,
+   "at": "2026-12-28T02:23:57.447Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 18
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.7097527,
+   "minutes": 4.689033333333333,
+   "at": "2026-12-28T02:29:50.959Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.7574253999999999,
+   "minutes": 5.3635166666666665,
+   "at": "2026-12-28T02:36:04.355Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 18
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.6701683,
+   "minutes": 4.3162666666666665,
+   "at": "2026-12-28T02:42:13.140Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
   }
  ],
  "defects": [
@@ -1274,13 +1335,18 @@
    "confidence": "sure",
    "firstOccasion": 9,
    "sightings": [
-    9
+    9,
+    19
    ],
    "sources": {
     "codex": [
-     9
+     9,
+     19
     ]
-   }
+   },
+   "fix": [
+    "packages/svg/src/animate/css.ts"
+   ]
   },
   {
    "id": "D42",
@@ -2189,11 +2255,814 @@
      16
     ]
    }
+  },
+  {
+   "id": "D82",
+   "claim": "Cutting an interpolating dash-array animation can turn it into a hold",
+   "where": "packages/svg/src/animate/lerpFor.ts:61 (lerpFor)",
+   "severity": "medium",
+   "scenario": "Give a path a CSS stroke-dasharray tween from `[4, 2]` at 0 ms to `[8, 4, 2, 4]` at 1000 ms and export a 500 ms pass → SVG/CSS can interpolate these by repeating the shorter list, so the end should be `[6, 3, 3, 3]`. The length check returns null and the cut keeps the original pattern throughout.",
+   "size": "function",
+   "cause": "equal-length check omits dash-list repetition",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     21
+    ]
+   },
+   "fix": [
+    "packages/svg/src/animate/plan.ts",
+    "packages/svg/src/animate/cutKeys.ts"
+   ]
+  },
+  {
+   "id": "D83",
+   "claim": "CSS export loses a constant replacement above an animated track",
+   "where": "packages/svg/src/animate/css.ts:99 (styleOf)",
+   "severity": "medium",
+   "scenario": "Export two `a.opacity` tracks in order, a 0-to-1 tween and a later one-key track with `composite: 'replace'` at 0.4 → the latter becomes a normal declaration and the earlier CSS animation overrides it, so opacity moves instead of staying at 0.4. With an earlier additive track the same lowering also places the replacement below the addition.",
+   "fix": [
+    "packages/svg/src/animate/plan.ts",
+    "packages/svg/src/animate/css.ts"
+   ],
+   "size": "function",
+   "cause": "static declarations cannot occupy their place in the animation stack",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Automatic framing misses width animation on an inherited stroke",
+   "where": "packages/svg/src/animate/framing.ts:117 (pathStrokes)",
+   "severity": "medium",
+   "scenario": "Put a path with `inherits: { stroke: true }` and no own stroke under a group with a solid stroke, then animate the group's `stroke-width` from 2 to 20 → the child inherits the wider line in the SVG, but the framing pass has only the width keys and the child's absent stroke. It measures the path with no stroke, so the wider line clips.",
+   "size": "function",
+   "cause": "animated inheritance discards the group's resting paint",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "A constant animated path is ignored when computing a trim in length units",
+   "where": "packages/svg/src/animate/trim.ts:140 (trimsByLength)",
+   "severity": "medium",
+   "scenario": "Export a 100-unit line with a resting trim start of `{ length: 25 }`, an animated trim end, and one `d` key replacing the line with a 200-unit line → the writer applies the replacement throughout, but computes a start fraction of 0.25 from the original line. The stroke starts 50 units along the exported line instead of 25.",
+   "size": "function",
+   "cause": "only changing multi-key path tracks contribute geometry",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     21
+    ]
+   },
+   "fix": [
+    "packages/svg/src/animate/plan.ts"
+   ]
+  },
+  {
+   "id": "D86",
+   "claim": "A stationary interval in a morph straightens an eased anchor trim",
+   "where": "packages/svg/src/animate/trim.ts:116 (edgesThroughMorph)",
+   "severity": "medium",
+   "scenario": "Animate `d` on a two-segment path, holding its first shape from 0 to 1000 ms and changing shape after that. Animate an anchor-paced end edge from 0 to 0.4 with ease-in over that first second → the path does not change there so `morphTimes` inserts no samples, and the transformed end keys lose their easing. The first second reveals the stroke linearly.",
+   "size": "function",
+   "cause": "morph sampling follows geometry motion alone and drops edge easing",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/svg/src/animate/keysThrough.ts",
+    "packages/svg/src/animate/trim.ts"
+   ]
+  },
+  {
+   "id": "D87",
+   "claim": "A future path animation can reject a trim it never interacts with",
+   "where": "packages/svg/src/animate/plan.ts:312 (withTrimsAsDashes)",
+   "severity": "medium",
+   "scenario": "Export a stroked single-subpath line with a visible trim animation in a 1 s pass and a multi-subpath `d` key at 2 s → the trim refusal inspects the future shape and drops the trim even though that whole `d` track is later skipped as out of range. The trim should animate over the line that actually plays.",
+   "size": "function",
+   "cause": "trim compatibility examines path keys outside the written pass",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/svg/src/animate/plan.ts"
+   ]
+  },
+  {
+   "id": "D88",
+   "claim": "Lowering an additive trim silently turns the last delta into an absolute edge",
+   "where": "packages/svg/src/animate/trim.ts:189 (dashTracksOf)",
+   "severity": "medium",
+   "scenario": "Supply a replacing `trim.end` track at 0.6 and an additive `trim.end` track from 0 to 0.2 on a stroked line → the generated dash grows from 0 to 0.2 instead of from 0.6 to 0.8. The lowering overwrites the replacing keys and emits a new replacing track without warning.",
+   "fix": [
+    "packages/svg/src/animate/plan.ts",
+    "packages/svg/src/animate/trim.ts"
+   ],
+   "size": "design",
+   "cause": "edge collection collapses composite tracks before validation",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "An instantaneous path change smears the trim adjustment before the jump",
+   "where": "packages/svg/src/animate/trim.ts:106 (edgesThroughMorph)",
+   "severity": "medium",
+   "scenario": "Change a 100-unit line to a 200-unit line at 1000 ms with a one-step hold easing, keep its trim start at `{ length: 25 }`, and animate the other edge → the required start fraction jumps from 0.25 to 0.125 at 1000 ms. The generated keys instead interpolate during the preceding sample interval, moving the start on the still-short line before the path jumps.",
+   "size": "function",
+   "cause": "morph sampling uses only the post-jump path at the boundary",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/svg/src/animate/dashLowering.ts",
+    "packages/svg/src/animate/trim.ts"
+   ]
+  },
+  {
+   "id": "D90",
+   "claim": "Cutting a CSS path switch can erase a shape that already appeared",
+   "where": "packages/svg/src/animate/cutKeys.ts:43 (cuttable)",
+   "severity": "medium",
+   "scenario": "Export a linear `d` animation from `M0 0L50 0` at 0 ms to `M0 0Q25 20 50 0` at 1000 ms and cut the pass at 750 ms → these command lists switch at 500 ms, which the SVG path binder's `svg-path` interpolation also models. The cut substitutes an end-of-span hold, leaves the line on screen throughout, and never shows the curve.",
+   "fix": [
+    "packages/svg/src/animate/cutKeys.ts",
+    "packages/svg/src/animate/plan.ts"
+   ],
+   "size": "design",
+   "cause": "nonblendable paths are treated as end-jump values during clipping",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "Inserted CSS color keys darken a fade to transparency",
+   "where": "packages/svg/src/animate/lerpFor.ts:62 (lerpFor)",
+   "severity": "medium",
+   "scenario": "Export a `fill` tween from opaque red to transparent black, cut halfway, and use the `svg-color` interpolation that CSS import assigns to an alpha-changing track → the inserted endpoint is half-transparent dark red. The CSS animation and its imported clip both reach full red with half opacity.",
+   "fix": [
+    "packages/svg/src/animate/lerpFor.ts",
+    "packages/svg/src/animate/plan.ts",
+    "packages/svg/src/animate/css.ts"
+   ],
+   "size": "function",
+   "cause": "synthesized colors use straight channel interpolation",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "A nonuniform path frame distorts anchor trim fractions during a morph",
+   "where": "packages/svg/src/animate/trim.ts:107 (edgesThroughMorph)",
+   "severity": "medium",
+   "scenario": "Morph local path data under `frame: [2, 0, 0, 1, 0, 0]` between two paths with horizontal and vertical segments. At a key with `d: 'M0 0L100 0L100 100'`, an anchor-paced edge at 0.5 should land on the middle vertex at the local length fraction 0.5 → the trim computation applies the inverse frame to already-local data, measures lengths 50 and 100, and writes 1/3.",
+   "size": "function",
+   "cause": "local animation path is passed as document-space geometry",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20
+    ]
+   },
+   "fix": [
+    "packages/svg/src/geometry/framedPath.ts",
+    "packages/svg/src/animate/trim.ts"
+   ]
+  },
+  {
+   "id": "D93",
+   "claim": "Unsupported inherited paint can be silently replaced with none",
+   "where": "packages/svg/src/animate/ownPaints.ts:13 (unpaintedIn)",
+   "severity": "medium",
+   "scenario": "Import a child path with no own stroke under a group with a gradient stroke and a CSS animation with `stroke` specified only in its middle keyframe. Where the imported node inherits the stroke and has no own stroke object, its empty-list keys represent the underlying gradient → the exporter converts them to `none`, hiding the stroke where the gradient should show and bypassing the unsupported-value warning.",
+   "size": "function",
+   "cause": "absence of a local stroke is treated as absence of inherited paint",
+   "confidence": "likely",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "Automatic viewBox clips an animation that fills in a dashed stroke",
+   "where": "packages/svg/src/animate/framing.ts:25 (INK_PROPS)",
+   "severity": "medium",
+   "scenario": "Export an unfilled 50-unit horizontal path with a 4-unit stroke dashed as `[5, 100]`, and animate `stroke-dasharray` from that pattern to `none` → the bounds pass measures the 5-unit dash at rest, but the final solid stroke reaches x=50. The automatic viewBox cuts off the newly drawn span.",
+   "size": "function",
+   "cause": "framing omits dash properties and measures only resting dash geometry",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "SVG export applies a weighted track at full strength",
+   "where": "packages/svg/src/animate/plan.ts:208 (planClip)",
+   "severity": "medium",
+   "scenario": "Serialize a clip with two equally weighted sampled tracks on one opacity target, one holding 0.2 and one holding 0.8. The clip target mixes those alternative holds to 0.5, but SVG export drops both weights and writes an opaque replacement stack that ends at 0.8. Named weights from `toClip` are also silently dropped.",
+   "size": "design",
+   "cause": "the planner neither carries nor rejects the sampled track's blend weight",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/svg/src/animate/trim.ts",
+    "packages/svg/src/animate/plan.ts"
+   ]
+  },
+  {
+   "id": "D96",
+   "claim": "Text growing from zero font size stays framed at its resting bounds",
+   "where": "packages/svg/src/animate/grownLines.ts:31 (grownLines)",
+   "severity": "medium",
+   "scenario": "Export live text authored with `fontSize: 0` in a small box and animate its size to 48 → the glyphs grow in the browser, but the framing ratio stays 1 and contributes no growth. The automatic viewBox can clip the title when it appears.",
+   "fix": [
+    "packages/svg/src/animate/framing.ts",
+    "packages/svg/src/animate/grownLines.ts"
+   ],
+   "size": "function",
+   "cause": "zero-size text is never measured at a positive size",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "Numeric display tracks acquire intermediate values when cut",
+   "where": "packages/svg/src/animate/lerpFor.ts:51 (lerpFor)",
+   "severity": "medium",
+   "scenario": "A SMIL display track goes from 0 at 0 ms to 1 at 1000 ms with a clip duration of 250 ms. The cut interpolates 0.25 and the planner writes it as inline. The node becomes visible in the exported pass even though the original discrete transition lies beyond the cut.",
+   "fix": [
+    "packages/svg/src/animate/cutKeys.ts",
+    "packages/svg/src/animate/plan.ts"
+   ],
+   "size": "function",
+   "cause": "numeric fast path bypasses display semantics",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "Trim and morph lowering samples a morph the planner can later drop",
+   "where": "packages/svg/src/animate/plan.ts:312 (withTrimsAsDashes)",
+   "severity": "medium",
+   "scenario": "Export a 1000 ms clip with a trim-end animation on a 100-unit line whose resting trim starts at length 20. Give the line a d track with its first key at 2000 ms and a 200-unit line as that key's value, followed by another shape. Morph lowering uses that 200-unit line to set the trim start to 0.1 in the first pass. Planning subsequently drops the d track, so the visible 100-unit line starts its trim at 10 instead of 20.",
+   "fix": [
+    "packages/svg/src/animate/trim.ts",
+    "packages/svg/src/animate/plan.ts"
+   ],
+   "size": "function",
+   "cause": "trim lowering consumes unplanned morph keys",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "Anchor-paced trim loses overshoot when a mapped breakpoint is crossed between probes",
+   "where": "packages/svg/src/animate/keysThrough.ts:78 (spanThrough)",
+   "severity": "low",
+   "scenario": "A trim edge eases past an anchor and back using a cubic bezier whose short overshoot lies between two of the 24 probes. easingRange detects the excursion and selects the breakpoint, but neither the sample positions nor the crossing finder sees it. The exported trim never reaches the next segment.",
+   "fix": [
+    "packages/svg/src/animate/easing.ts",
+    "packages/svg/src/animate/keysThrough.ts"
+   ],
+   "size": "function",
+   "cause": "the crossing search omits cubic extrema",
+   "confidence": "sure",
+   "recurs": "D74",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "A trim excursion disappears when another edge keys both ends at the same value",
+   "where": "packages/svg/src/animate/dashLowering.ts:142 (spanOf)",
+   "severity": "medium",
+   "scenario": "Over 1000 ms the trim end goes from 0.5 to 1 with linear easing points [0, [1, 0.25], [0.5, 0.5], [1, 0.75], 1]. The start has constant 0.1 keys at 250 and 750 ms. The end equals 1 at both times but drops to 0.75 between them. The span is classified as straight and exact, and its dash never shortens between those keys.",
+   "size": "function",
+   "cause": "equal endpoint values are treated as proof an edge stays still",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     20
+    ]
+   },
+   "fix": [
+    "packages/svg/src/animate/dashLowering.ts"
+   ]
+  },
+  {
+   "id": "D101",
+   "claim": "A root group's own unpainted stroke can suppress its imported color animation",
+   "where": "packages/svg/src/animate/ownPaints.ts:13 (unpaintedIn)",
+   "severity": "medium",
+   "scenario": "Import a CSS animation of a top-level group's stroke from none to red. The group has no stroke of its own, so the importer encodes none with the empty own-paint list. On export unpaintedIn excludes the group, the plan rejects the empty color list, and the whole stroke track is skipped.",
+   "fix": [
+    "packages/svg/src/animate/plan.ts"
+   ],
+   "size": "function",
+   "cause": "absent group strokes are treated uniformly despite inherited and initial values differing",
+   "confidence": "likely",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D102",
+   "claim": "Font-family animations can extend live text past the automatic viewBox",
+   "where": "packages/svg/src/animate/framing.ts:25 (INK_PROPS)",
+   "severity": "medium",
+   "scenario": "Text set in a condensed face changes to a wide monospace face at the same font size. Both writers accept font-family, but framing measures only the condensed text. The wider text can be clipped at the SVG edge.",
+   "fix": [
+    "packages/svg/src/animate/grownLines.ts",
+    "packages/svg/src/animate/framing.ts"
+   ],
+   "size": "design",
+   "cause": "changes of font face are excluded from ink bounds",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D103",
+   "claim": "Animated negative letter spacing can move ink outside the framed line",
+   "where": "packages/svg/src/animate/grownLines.ts:39 (grownLines)",
+   "severity": "low",
+   "scenario": "Left-anchored 16 px text animates its letter spacing from 0 to -24 px. Glyph origins after the first can move left of the original anchor. Framing keeps only the maximum spacing and can only expand an anchored line to the right, so the new left-side ink can be clipped.",
+   "fix": [
+    "packages/svg/src/animate/framing.ts"
+   ],
+   "size": "design",
+   "cause": "line growth only models increasing advance",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D104",
+   "claim": "CSS trim warns that native steps became linear even when it retains the steps",
+   "where": "packages/svg/src/animate/plan.ts:305 (withTrimsAsDashes)",
+   "severity": "low",
+   "scenario": "On a single line, rest the trim start at 0 and animate its end from 0.2 to 1 with 6000 steps. The span stays visible and carries the easing into the dash track, so CSS writes steps(6000). onWarn still says the easing was written as a linear tween, even though this case does not require expanding the steps.",
+   "fix": [
+    "packages/svg/src/animate/dashLowering.ts"
+   ],
+   "size": "function",
+   "cause": "fallback warning is emitted before deciding whether expansion is needed",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D105",
+   "claim": "Cutting mixed em and px CSS lengths silently turns the span into a hold",
+   "where": "packages/svg/src/animate/lerpFor.ts:40 (together)",
+   "severity": "medium",
+   "scenario": "With a known 20 px font size, animate stroke-width from 0.1em to 6px over 1000 ms and end the clip at 500 ms. The writer keeps 0.1em across the pass because the units do not combine in lerpFor. A browser interpolates the computed values 2px and 6px and should reach 4px at the cut.",
+   "fix": [
+    "packages/svg/src/animate/cutKeys.ts",
+    "packages/svg/src/animate/plan.ts"
+   ],
+   "size": "design",
+   "cause": "relative CSS lengths are treated like discrete values when cut",
+   "confidence": "sure",
+   "recurs": "D75",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D106",
+   "claim": "Automatic framing drops additive stroke widths written as lengths",
+   "where": "packages/svg/src/animate/framing.ts:252 (framedOverPlan)",
+   "severity": "medium",
+   "scenario": "A 2-unit stroked horizontal path has a CSS additive stroke-width track from \"0px\" to \"8px\". CSS writes the lengths and adds them, reaching a width of 10. Framing filters the string keys out of the additive maximum and leaves a viewBox only 2 units high.",
+   "fix": [
+    "packages/svg/src/animate/framing.ts"
+   ],
+   "size": "function",
+   "cause": "additive reach only counts numeric key values",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "Imported group stroke animations lose keys that restore the default paint",
+   "where": "packages/svg/src/animate/ownPaints.ts:13 (unpaintedIn)",
+   "severity": "medium",
+   "scenario": "Import a CSS animation on a group whose underlying stroke is the SVG default none. A key explicitly setting stroke to none is imported as the own-paint sentinel, an empty list. The group has no stored stroke and unpaintedIn excludes all such groups, so valueText rejects the sentinel and export drops the entire stroke animation.",
+   "fix": [
+    "packages/svg/src/animate/ownPaints.ts"
+   ],
+   "size": "function",
+   "cause": "absent group stroke treated as unresolved even at the root",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D108",
+   "claim": "Text framing omits nonbreaking spaces when no font layout is available",
+   "where": "packages/svg/src/animate/grownLines.ts:16 (wholeAsLine)",
+   "severity": "low",
+   "scenario": "Live text such as \"10 kg\" uses a nonbreaking space and animates word-spacing. Without font measurements, the fallback counts only ASCII spaces, so it adds no width for the space and the automatic viewBox can crop the text as the spacing increases.",
+   "fix": [
+    "packages/svg/src/animate/grownLines.ts",
+    "packages/svg/src/text/textBounds.ts"
+   ],
+   "size": "line",
+   "cause": "fallback and measured layouts count different word separators",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D109",
+   "claim": "Font-size framing grows text runs that have their own font size",
+   "where": "packages/svg/src/animate/grownLines.ts:38 (grownLines)",
+   "severity": "low",
+   "scenario": "A live text node contains a single rich-text run with its own 16-unit font size. An animation changes the outer text's font size from 16 to 64. Its tspan retains the explicit size, but the frame planner multiplies its advances by four, expanding the viewBox and shrinking the unchanged text in a fixed display area.",
+   "fix": [
+    "packages/svg/src/animate/grownLines.ts",
+    "packages/svg/src/text/textBounds.ts"
+   ],
+   "size": "design",
+   "cause": "whole-line growth ignores explicit run font sizes",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D110",
+   "claim": "CSS offsets move ordinary early keys in long clips",
+   "where": "packages/svg/src/animate/css.ts:79 (offsetsOf)",
+   "severity": "medium",
+   "scenario": "Export a clip with a 100 ms opacity change and a hold out to the 1e12 ms horizon used for indefinite holds by the SMIL importer. The two early offsets both round to zero. The second key moves to 0.0001 percent, which is 1000 seconds into the exported pass. The 100 ms change arrives more than 16 minutes late.",
+   "fix": [
+    "packages/svg/src/animate/css.ts"
+   ],
+   "size": "function",
+   "cause": "fixed decimal percent precision regardless of clip duration",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D111",
+   "claim": "Auto-framing ignores a path's own font size for em stroke widths",
+   "where": "packages/svg/src/animate/framing.ts:140 (pathStates)",
+   "severity": "medium",
+   "scenario": "Give a path animated font-size reaching 40px and stroke-width reaching 2em. The browser can draw an 80-unit stroke, but pathStates resolves em against the ancestor sizes only. With the default ancestor it budgets 32 units, so the automatic viewBox can cut off the stroke.",
+   "fix": [
+    "packages/svg/src/animate/framing.ts"
+   ],
+   "size": "function",
+   "cause": "stroke length conversion uses the inherited font size instead of the path's computed size",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D112",
+   "claim": "An explicit loop count of zero renders differently from timeline playback",
+   "where": "packages/svg/src/animate/plan.ts:161 (clipTimingOf)",
+   "severity": "low",
+   "scenario": "Export a clip with loop:0. The animator's clock normalizes the count to one pass. The CSS writer sets iteration count to zero and the SMIL writer emits repeatCount=\"0\", so the intended single traversal does not play.",
+   "fix": [
+    "packages/svg/src/animate/plan.ts"
+   ],
+   "size": "line",
+   "cause": "count emitted before timeline pass normalization",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D113",
+   "claim": "Animated text framing scales fixed negative spacing on styled runs",
+   "where": "packages/svg/src/animate/grownLines.ts:38 (grownLines)",
+   "severity": "medium",
+   "scenario": "Lay out text with an explicit negative letter spacing on a run that inherits the node's font size, then double the font size with a track. The run's spacing is written in fixed user units. Its negative spacing remains in the measured width but is excluded from the tracked count, so grownLines doubles it along with the glyph advances. The estimated line ends short of the actual line and the automatic viewBox can clip it.",
+   "fix": [
+    "packages/svg/src/animate/grownLines.ts",
+    "packages/svg/src/text/textBounds.ts"
+   ],
+   "size": "design",
+   "cause": "fixed run tracking included in the scalable advance estimate",
+   "confidence": "sure",
+   "recurs": "D58",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
   }
  ],
  "lines": 3989,
  "firstArea": "svg.part1",
- "reviewAt": "7eb13d2b409eec525c324da91c4fda67ab200bb9",
+ "reviewAt": "ee5e44462c5c4bd0d24353d170d05a0fdf161e3e",
  "fixMoves": [
   {
    "run": 76,
@@ -2226,6 +3095,13 @@
    "kept": 0.928,
    "gained": 4,
    "lost": 39
+  },
+  {
+   "after": 16,
+   "from": "90d733cff4c2bd14996ed8e3f675c79e495e46d8",
+   "to": "ee5e44462c5c4bd0d24353d170d05a0fdf161e3e",
+   "kept": 0.968,
+   "gained": 1
   }
  ],
  "spotFixes": [
@@ -2254,6 +3130,33 @@
    "after": 11,
    "from": "f389fdae5d1e7172487e12e2fccbc107452c81f6",
    "to": "f389fdae5d1e7172487e12e2fccbc107452c81f6",
+   "changed": false
+  },
+  {
+   "id": "D51",
+   "run": null,
+   "verdict": "fixed",
+   "after": 16,
+   "from": "7eb13d2b409eec525c324da91c4fda67ab200bb9",
+   "to": "90d733cff4c2bd14996ed8e3f675c79e495e46d8",
+   "changed": true
+  },
+  {
+   "id": "D52",
+   "run": null,
+   "verdict": "fixed",
+   "after": 16,
+   "from": "90d733cff4c2bd14996ed8e3f675c79e495e46d8",
+   "to": "90d733cff4c2bd14996ed8e3f675c79e495e46d8",
+   "changed": false
+  },
+  {
+   "id": "D55",
+   "run": null,
+   "verdict": "fixed",
+   "after": 16,
+   "from": "90d733cff4c2bd14996ed8e3f675c79e495e46d8",
+   "to": "90d733cff4c2bd14996ed8e3f675c79e495e46d8",
    "changed": false
   }
  ]

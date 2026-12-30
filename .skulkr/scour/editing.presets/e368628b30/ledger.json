@@ -6,6 +6,7 @@
   "packages/editing/src/presets/booleans.ts",
   "packages/editing/src/presets/composites.ts",
   "packages/editing/src/presets/edit.ts",
+  "packages/editing/src/presets/groupBox.ts",
   "packages/editing/src/presets/ingest.ts",
   "packages/editing/src/presets/insert.ts",
   "packages/editing/src/presets/pathfinder.ts",
@@ -119,6 +120,78 @@
    "costUsd": 0.3178728,
    "minutes": 1.1720666666666666,
    "at": "2026-12-24T03:51:14.375Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3899937,
+   "minutes": 2.533716666666667,
+   "at": "2026-12-28T02:26:17.327Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4105525,
+   "minutes": 2.3806,
+   "at": "2026-12-28T02:29:41.378Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.44718749999999996,
+   "minutes": 2.94015,
+   "at": "2026-12-28T02:33:22.314Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3740569,
+   "minutes": 2.3040333333333334,
+   "at": "2026-12-28T02:36:24.099Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.39448000000000005,
+   "minutes": 2.4490833333333333,
+   "at": "2026-12-28T02:40:21.902Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4503773,
+   "minutes": 2.75685,
+   "at": "2026-12-28T02:43:32.934Z",
    "matcher": "claude-opus-5-6",
    "findings": 2
   }
@@ -248,16 +321,162 @@
      9
     ]
    }
+  },
+  {
+   "id": "D6",
+   "claim": "A range click in a routed view can select nodes hidden in that view",
+   "where": "packages/editing/src/presets/tools.ts:34 (selectToolsOfferedPreset.build)",
+   "severity": "medium",
+   "scenario": "On a canvas with a secondary view that hides one layer, click a visible shape in that view and Shift-click another with range selection enabled. A third shape between them on the hidden layer can join the selection if the surface shows that layer. The range should use the same view as the endpoint picks.",
+   "fix": [
+    "packages/editing/src/tools/select/usePickerSelectTool.ts",
+    "packages/editing/src/tools/select/selectPick.ts",
+    "packages/editing/src/tools/select/selectDeep.ts",
+    "packages/core/src/canvas/SceneCanvas/presetBuild.ts",
+    "packages/core/src/canvas/SceneCanvas/useScenePickers.ts"
+   ],
+   "size": "design",
+   "cause": "Range queries omit the routed view and use the surface's camera and visible layers.",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Group entry can reuse a select press recorded before a tool switch, so a double-click acts on a stale press",
+   "where": "packages/editing/src/presets/select.ts:18 (selectPreset.build)",
+   "severity": "medium",
+   "scenario": "With select active, click where two groups overlap and use the documented selectTool.pickBest override to pick the lower group. Switch to lasso with L without moving the pointer, then double-click. Lasso supports node.select and records no select press, so group.enter should use the canvas's current top hit. Instead pressRecords.at matches the old record by coordinates and view and enters the lower group.",
+   "fix": [
+    "packages/editing/src/actions/group/enterGroup.ts",
+    "packages/editing/src/tools/select/pressRecords.ts",
+    "packages/editing/src/tools/select/selectPick.ts",
+    "packages/editing/src/tools/select/selectDeep.ts",
+    "packages/editing/src/tools/select/groupEntry.ts"
+   ],
+   "size": "design",
+   "cause": "press records keyed by position without press identity",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Insert can still write to the previous scene after a canvas switches documents",
+   "where": "packages/editing/src/presets/insert.ts:18 (insertPreset)",
+   "severity": "medium",
+   "scenario": "Keep a mounted canvas with the rect tool and replace its scene and adapter. On the first committed render for the new document, drawing a rectangle can use the previous document's insert dep. Replacing just the current rect factory has the same lag, so the next insert can use the old factory.",
+   "fix": [
+    "packages/editing/src/deps/presetDeps.tsx",
+    "packages/editing/src/deps/insert.ts",
+    "packages/core/src/canvas/SceneCanvas/PresetComponents.tsx"
+   ],
+   "size": "design",
+   "cause": "committed event getters read during render",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Marquee and lasso can use the previous scene or selection after a prop change",
+   "where": "packages/editing/src/presets/tools.ts:28 (selectToolsOfferedPreset)",
+   "severity": "medium",
+   "scenario": "Replace the selection prop with a new SelectionApi while keeping the canvas mounted. Clicking picks into the current selection, but a marquee or lasso can still write into the old selection until another render. A scene replacement can likewise make the region hit test walk the previous document.",
+   "fix": [
+    "packages/editing/src/deps/presetDeps.tsx",
+    "packages/editing/src/deps/areaSelect.ts",
+    "packages/editing/src/deps/lassoSelect.ts",
+    "packages/core/src/canvas/SceneCanvas/PresetComponents.tsx"
+   ],
+   "size": "design",
+   "cause": "committed event getters read during render",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Pathfinder can resolve selected IDs against the previous document",
+   "where": "packages/editing/src/presets/booleans.ts:9 (booleansPreset)",
+   "severity": "medium",
+   "scenario": "Switch a mounted canvas from one document to another with Pathfinder enabled and operands from the new document. A Union can be disabled despite two valid new paths, or resolve against the old paths if the documents reuse IDs. Pathfinder should resolve the same document the action receives.",
+   "fix": [
+    "packages/editing/src/deps/presetDeps.tsx",
+    "packages/editing/src/deps/booleans.ts",
+    "packages/core/src/canvas/SceneCanvas/PresetComponents.tsx"
+   ],
+   "size": "design",
+   "cause": "committed event getters read during render",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "lines": 357,
- "reviewAt": "dde820baac513d2989994116e55498f84d3e8f73",
+ "reviewAt": "0f7ad4a6e0b209a0083966b5abe44f0e30c068a5",
  "fixMoves": [
   {
    "run": 766,
    "after": 6,
    "from": "e368628b3040756c18b348d5f430643e730b71cb",
    "to": "32eef14ba55b456e6c01e34c4450ce9be77d7b5b",
+   "changed": true
+  },
+  {
+   "run": 1725,
+   "after": 10,
+   "from": "dde820baac513d2989994116e55498f84d3e8f73",
+   "to": "0f7ad4a6e0b209a0083966b5abe44f0e30c068a5",
    "changed": true
   }
  ],

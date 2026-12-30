@@ -1,0 +1,350 @@
+{
+ "run": 2503,
+ "areas": [
+  {
+   "area": "diagram.theme",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a5e9f162714332aa5a69a39dbd9074fcc97c6681",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/theme/types.ts",
+        "packages/diagram/src/theme/fromTokens.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/fromData.ts",
+        "packages/diagram/src/theme/resolve.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/theme/themeWrites.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/fromData.ts",
+        "packages/diagram/src/stencil.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/edgeLabel.ts",
+        "packages/diagram/src/theme/themeWrites.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/theme/applyTheme.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/theme/themeWrites.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/theme/themeWrites.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/theme/types.ts",
+        "packages/diagram/src/theme/themeFile.ts",
+        "apps/chart/src/theme/ThemePanel.tsx",
+        "apps/chart/src/theme/themeFields.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/diagramTypes/edge.ts",
+        "packages/diagram/src/connect.ts",
+        "apps/chart/src/useChartDiagram.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/diagramTypes/edge.ts",
+        "packages/diagram/src/connect.ts",
+        "apps/chart/src/useChartDiagram.tsx",
+        "packages/diagram/src/effect/draw.ts",
+        "packages/diagram/src/dataEdges.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/bodyRelayout.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/dataClusters.ts",
+        "packages/diagram/src/clusterBox.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/isPaint.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Theme application accepts a missing default role (scour) | fixed c5719132a9",
+       "sha": "c5719132a9"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Building an unstyled node fails without identifying the missing role (scour) | fixed c5719132a9",
+       "sha": "c5719132a9"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Choosing a color role overwrites the current font family (scour) | fixed c6dd418872",
+       "sha": "c6dd418872"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Retheming overwrites an authored row font family (scour) | fixed c6dd418872",
+       "sha": "c6dd418872"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] New connector labels miss authored text color and size (scour) | fixed 34d567824b",
+       "sha": "34d567824b"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] A port label can cause export to lose a shape’s authored text color (scour) | fixed 34d567824b",
+       "sha": "34d567824b"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Locked rows miss the shape’s authored color after unlocking (scour) | fixed 34d567824b",
+       "sha": "34d567824b"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Locked connector labels miss the authored size after unlocking (scour) | fixed 34d567824b",
+       "sha": "34d567824b"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Chart offers fill controls for pool lanes that draw no fill (scour) | fixed 0f97ca3f13",
+       "sha": "0f97ca3f13"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Theme changes can drop diagram-type connector markers (scour) | fixed ea44706056",
+       "sha": "ea44706056"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Theme and role changes can erase diagram-type connector dashes (scour) | fixed ea44706056",
+       "sha": "ea44706056"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Text grows without relayout in bodies with slots (scour) | fixed 342aa7afcf",
+       "sha": "342aa7afcf"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Cluster headings keep stale dimensions and spacing after font changes (scour) | fixed 2bde5ce2a1",
+       "sha": "2bde5ce2a1"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Theme validation accepts out-of-range marker paint opacity (scour) | fixed 691897b2fc",
+       "sha": "691897b2fc"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour2503-diagram.theme-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 1.8998152,
+     "minutes": 16.148
+    },
+    {
+     "n": 2,
+     "on": "3ebcd08d27b1a1418262d3ffd9bb4f7b06fdf677",
+     "defects": [
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/theme/themeFile.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/theme/applyTheme.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": true,
+       "files": [
+        "packages/diagram/src/theme/applyTheme.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/theme/applyTheme.ts",
+        "packages/diagram/src/rowStyle.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/theme/applyTheme.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/fromData.ts",
+        "packages/diagram/src/marks.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/marks.ts",
+        "packages/diagram/src/fromData.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/diagram/src/marks.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Malformed theme diagnostics, scour | fixed `996d332cb6` (bigint and circular values verified with a throwaway test)",
+       "sha": "c45ab935a0"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Locked legacy text misses theme size changes, scour | fixed `c8f5860efb` (document baseline rule recorded in `docs/unruled.md`)",
+       "sha": "fbf5212d0e"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Locked connectors retain old markers and trim, scour | fixed `c8f5860efb`",
+       "sha": "fbf5212d0e"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Font resizing changes text tracking, scour | fixed `fe2909d39e`",
+       "sha": "e42965ab6c"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Locked connectors’ labels and tags change under a theme, scour | fixed `00e37ef22e`",
+       "sha": "6986b0de23"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Empty slot frames retain their old stroke, scour | fixed `c1cc94de36`",
+       "sha": "4d107b1d0e"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Path marks retain their old inherited stroke, scour | fixed `c1cc94de36`",
+       "sha": "4d107b1d0e"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Retheming overwrites authored text mark colors, scour | fixed `c1cc94de36`",
+       "sha": "4d107b1d0e"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour2503-diagram.theme-b2",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 1.0477226000000002,
+     "minutes": 9.706583333333333
+    }
+   ]
+  }
+ ],
+ "commit": "a5e9f162714332aa5a69a39dbd9074fcc97c6681",
+ "on": "main",
+ "started": "2026-12-29T21:56:47.026Z",
+ "finished": "2026-12-29T22:53:35.509Z",
+ "stopped": true,
+ "landing": "main merged 7f0b4d298f by hand",
+ "landedAt": "2026-12-29T22:57:25.000Z"
+}

@@ -6,7 +6,6 @@
   "packages/ui/src/components/ToolbarDock/ToolbarDock.stories.module.css",
   "packages/ui/src/components/ToolbarDock/ToolbarDock.stories.tsx",
   "packages/ui/src/components/ToolbarDock/ToolbarDock.tsx",
-  "packages/ui/src/components/ToolbarDock/barHosts.ts",
   "packages/ui/src/components/ToolbarDock/dockContext.ts",
   "packages/ui/src/components/ToolbarDock/dockDrop.ts",
   "packages/ui/src/components/ToolbarDock/dockPointer.ts",
@@ -127,6 +126,66 @@
    "at": "2026-12-24T01:10:50.095Z",
    "matcher": "claude-opus-5-6",
    "findings": 12
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4901092,
+   "minutes": 3.5839,
+   "at": "2026-12-28T02:42:49.625Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4915895,
+   "minutes": 3.7863333333333333,
+   "at": "2026-12-28T02:47:06.841Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.48799990000000004,
+   "minutes": 3.2416833333333335,
+   "at": "2026-12-28T02:51:58.920Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.49553990000000003,
+   "minutes": 3.7106333333333335,
+   "at": "2026-12-28T02:57:07.448Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.4571885,
+   "minutes": 3.82495,
+   "at": "2026-12-28T03:01:45.102Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -181,6 +240,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "ui.overlays",
+    "id": "D73"
    }
   },
   {
@@ -1178,11 +1241,616 @@
      10
     ]
    }
+  },
+  {
+   "id": "D44",
+   "claim": "A tall dock keeps a toolbar docked beyond the advertised tear distance",
+   "where": "packages/ui/src/components/ToolbarDock/dockTear.ts:175 (tearStep)",
+   "severity": "medium",
+   "scenario": "Drag a floatable toolbar in an 80 px-tall top row into the workspace until the pointer is 30 px past the row. The drag has crossed the 24 px tear distance, but dropAt still returns a new row because its reach is at least half the row height. The floating preview is suppressed, and release docks the bar in a new row instead of floating it.",
+   "fix": [
+    "packages/ui/src/components/ToolbarDock/dockDrop.ts"
+   ],
+   "size": "function",
+   "cause": "The floating drag uses the ordinary new-row reach as a minimum instead of using the tear distance as its reach.",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Hiding a toolbar during a drag can change its saved placement",
+   "where": "packages/ui/src/components/ToolbarDock/dockTear.ts:177 (tearStep)",
+   "severity": "medium",
+   "scenario": "Begin dragging a floatable bar in a top dock, then have the host hide the dragged bar through a new render callback that returns null while other bars remain. The bar ceases to have a measured row. A later move through the workspace is treated as travel by a floating bar and release can write a floating placement, so the hidden toolbar returns somewhere other than its saved dock when it is shown again.",
+   "fix": [
+    "packages/ui/src/components/ToolbarDock/dockPointer.ts",
+    "packages/ui/src/components/ToolbarDock/ToolbarDock.tsx",
+    "packages/ui/src/components/ToolbarDock/dockDrop.ts"
+   ],
+   "size": "function",
+   "cause": "Drag liveness checks the offered id but ignores loss of the rendered source, and lack of a measured row is treated as floating.",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "An unrelated pointer click can be swallowed after a toolbar drag",
+   "where": "packages/ui/src/components/ToolbarDock/dockPointer.ts:135 (barRun)",
+   "severity": "medium",
+   "scenario": "On a touchscreen with one finger dragging a toolbar, press a workspace button with a second finger. End the toolbar drag, then let the second finger up before the click guard expires. If the drag release generated no click, the guard consumes the button's click because it accepts any pointer id. The button should still activate.",
+   "size": "line",
+   "cause": "The guard is installed without the drag pointer id.",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Floating toolbar descendants can paint above a toolbar with a higher stack order",
+   "where": "packages/ui/src/components/ToolbarDock/ToolbarDock.module.css:67 (.floating)",
+   "severity": "medium",
+   "scenario": "Float two toolbars so they overlap. Put a positioned status badge with z-index 2 inside the lower toolbar's custom content. The badge paints over the later, higher-z toolbar because the wrapper has z-index auto. The lower toolbar's badge should follow its toolbar's stack order.",
+   "size": "line",
+   "cause": "Resting floating toolbars are ordered by DOM position without individual stacking contexts.",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/ToolbarDock/floatingLayer.tsx"
+   ]
+  },
+  {
+   "id": "D48",
+   "claim": "Keyboard moves can focus a nested dock's handle",
+   "where": "packages/ui/src/components/ToolbarDock/useDockDrag.ts:94 (useDockDrag)",
+   "severity": "medium",
+   "scenario": "An outer toolbar renders a compact nested ToolbarDock before its own Bar. Focus the outer Bar's handle and move it to another row with Alt+Down. The host move blurs the outer handle and the focus restoration selects the first handle under the moved slot, which belongs to the nested dock. Focus should return to the outer handle that initiated the move.",
+   "size": "function",
+   "cause": "Focus restoration queries descendants without checking dock ownership.",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/ToolbarDock/dockDrop.ts",
+    "packages/ui/src/components/ToolbarDock/dockContext.ts"
+   ]
+  },
+  {
+   "id": "D49",
+   "claim": "Pointer drops miss dock rows in a vertically mirrored workspace",
+   "where": "packages/ui/src/components/ToolbarDock/dockDrop.ts:167 (dropAt)",
+   "severity": "low",
+   "scenario": "Put three 30 px top rows in a dock under an ancestor with transform: scaleY(-1). The first row now occupies the greatest client y and the last occupies the least. Drag a non-floating toolbar into the middle of another visible row. The in-row test uses the first row's start and the last row's end as increasing bounds, so it rejects the visible row and no reorder occurs.",
+   "fix": [
+    "packages/ui/src/components/ToolbarDock/dockTear.ts"
+   ],
+   "size": "design",
+   "cause": "Hit testing assumes visual cross-axis coordinates increase in layout order.",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "The geometry harness gives a hidden toolbar a full pointer slot",
+   "where": "packages/ui/src/components/ToolbarDock/testing/dockHarness.tsx:41 (box)",
+   "severity": "low",
+   "scenario": "Use the existing test fixture with File, a toolbar whose component returns null, and View in one row. The real stylesheet collapses the empty slot, putting View immediately after File. The harness counts the empty slot in rowSlots and places View at x=200 instead of x=100. A pointer test of reordering past a hidden bar uses different midpoint thresholds from the browser.",
+   "size": "function",
+   "cause": "Geometry uses marked slots without filtering out empty hosts.",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A dock with no layout callback still offers active-looking move grips",
+   "where": "packages/ui/src/components/ToolbarDock/ToolbarDock.tsx:139 (ToolbarDock)",
+   "severity": "low",
+   "scenario": "Render with movable enabled and omit onLayoutChange, which is optional. Every grip still enters the tab order as a Move toolbar button, advertises Alt+arrows, and blocks touch scrolling where a contact starts on it. Both move paths decline the input, so the advertised command cannot run.",
+   "fix": [
+    "packages/ui/src/components/ToolbarDock/dockContext.ts"
+   ],
+   "size": "line",
+   "cause": "handle availability and move availability use different conditions",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Keyboard announcements can describe a move the controlled host rejected",
+   "where": "packages/ui/src/components/ToolbarDock/useDockDrag.ts:140 (useDockDrag)",
+   "severity": "low",
+   "scenario": "A host validates moves and responds to a veto by passing a fresh copy of its previous layout. Press Alt+Right on the first of two bars. The fresh layout clears the optimistic move, leaving the bar first, but the live region still announces its proposed second position.",
+   "size": "function",
+   "cause": "announcement is derived from the proposed layout before controlled reconciliation",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Adjacent empty dock strips both claim the pointer coordinate at their shared boundary",
+   "where": "packages/ui/src/components/ToolbarDock/dockTear.ts:145 (emptyDropAt)",
+   "severity": "low",
+   "scenario": "Drag to the shared boundary between two empty top docks. With 24px strips starting at y=0 and y=24, release at y=24. The first strip accepts its bottom edge as well as the second strip accepting its top edge, so the first dock wins at the beginning of the second strip.",
+   "size": "line",
+   "cause": "both ends of each hit interval are inclusive",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "The shared dock harness gives far-end bars start-packed geometry",
+   "where": "packages/ui/src/components/ToolbarDock/testing/dockHarness.tsx:40 (box)",
+   "severity": "low",
+   "scenario": "Use setup with top row [file, view] and atEnd containing view. A browser packs view against the far end of the row, while the harness places it directly after file at x=100–200. A drag to x=175 therefore crosses view's midpoint in the harness even though the browser still sees an open gap before view.",
+   "size": "function",
+   "cause": "geometry mock uses the full row index for both start and end groups",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Dragging across the tear threshold behaves differently under zoom",
+   "where": "packages/ui/src/components/ToolbarDock/dockTear.ts:179 (tearStep)",
+   "severity": "medium",
+   "scenario": "A toolbar in a dock scaled to 50% needs 48 dock pixels of travel past the row to clear the hard-coded 24 client-pixel tear distance. At 200%, 12 dock pixels suffice. Dock-relative pointer travel and floating placement already use local pixels, so the toolbar should tear at the same dock-relative distance at either scale. The new-row reach has the same mismatch.",
+   "fix": [
+    "packages/ui/src/components/ToolbarDock/dockDrop.ts",
+    "packages/ui/src/components/ToolbarDock/dockPointer.ts"
+   ],
+   "size": "function",
+   "cause": "unconverted threshold compared to client coordinates",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A drag can relocate a toolbar back to its obsolete floating position",
+   "where": "packages/ui/src/components/ToolbarDock/dockPointer.ts:116 (barRun)",
+   "severity": "medium",
+   "scenario": "Start dragging a floating toolbar. While it is held, the host loads a layout that docks that toolbar in a different orientation. The next drag frame still uses the old floating origin, size and orientation. Letting go over the workspace can commit that stale orientation and an offset based on the abandoned placement. A change to the dragged bar's placement should cancel or rebase the drag.",
+   "size": "design",
+   "cause": "live layout paired with a hold from a superseded placement",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A bar that loses float permission mid-drag stays floating until the pointer moves again",
+   "where": "packages/ui/src/components/ToolbarDock/dockPointer.ts:138 (barRun)",
+   "severity": "medium",
+   "scenario": "Tear off a floatable toolbar, stop the pointer over the workspace, then have the host turn off that bar's float permission while keeping its id and home dock. The dock continues rendering the floating preview from view.float, even though the resolved layout docks the bar and the bar no longer permits floating. The drag's live check passes because it only checks that the bar is offered and the dock is movable.",
+   "fix": [
+    "packages/ui/src/components/ToolbarDock/floatingLayer.tsx",
+    "packages/ui/src/components/ToolbarDock/ToolbarDock.tsx",
+    "packages/ui/src/components/ToolbarDock/useDockDrag.ts",
+    "packages/ui/src/components/ToolbarDock/dockPointer.ts"
+   ],
+   "size": "function",
+   "cause": "stale preview survives a permission change",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A drop marker can jump to an earlier wrap line",
+   "where": "packages/ui/src/components/ToolbarDock/dockDrop.ts:227 (rowMark)",
+   "severity": "low",
+   "scenario": "In a wrapping row, let wide start bars fill the first line and end bars occupy the next line. Drag a toolbar into the open start side of that second line, before its first end bar. The drop joins the starts, but the marker is painted after the last start bar on the first line. The marker should identify the drop boundary on the line under the pointer, beside the end bar or at the start of that line.",
+   "size": "function",
+   "cause": "start/end grouping takes precedence over the marker's line",
+   "confidence": "sure",
+   "recurs": "D35",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Unequal toolbar widths shift the drop boundary away from the middle of the open gap",
+   "where": "packages/ui/src/components/ToolbarDock/dockDrop.ts:185 (dropAt)",
+   "severity": "medium",
+   "scenario": "A 600 px row has a start bar spanning x=0–300 and an end bar spanning x=560–600. Drop a toolbar from another dock at x=400. It lands with the end bars because x=400 is closer to their center at 580 than to the start bar's center at 150. It should join the start bars because x=400 is in the start half of the open gap, whose midpoint is x=430.",
+   "size": "function",
+   "cause": "compares bar centers instead of gap edges",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A mirrored dock reverses the meaning of a pointer insertion",
+   "where": "packages/ui/src/components/ToolbarDock/dockDrop.ts:150 (measureDocks)",
+   "severity": "medium",
+   "scenario": "Put an LTR top dock under a horizontal CSS reflection such as scaleX(-1), with two start bars. The first bar is physically on the right. Drop a third bar at the physical right edge, before the first bar in the reflected row. The measured row still starts on the physical left and its midpoint list decreases, so hit testing inserts toward the logical end.",
+   "fix": [
+    "packages/ui/src/components/ToolbarDock/dockTear.ts"
+   ],
+   "size": "design",
+   "cause": "Client rectangle order inferred from CSS direction alone",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Empty-dock strips overlap in a short dock",
+   "where": "packages/ui/src/components/ToolbarDock/floatingLayer.tsx:59 (stripAt)",
+   "severity": "medium",
+   "scenario": "Use a 120px-high workspace with one 24px top row and three eligible empty docks on each of the top and bottom edges, with 24px strips. The top strips occupy y=24–96 and the bottom strips y=48–120. Drag over the shared region and only the first matching strip receives the drop, even where another strip is painted over it.",
+   "fix": [
+    "packages/ui/src/components/ToolbarDock/ToolbarDock.module.css",
+    "packages/ui/src/components/ToolbarDock/dockTear.ts"
+   ],
+   "size": "design",
+   "cause": "Each edge allocates its strips without a shared space budget",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Repeating a keyboard move after a host reset produces no new live announcement",
+   "where": "packages/ui/src/components/ToolbarDock/useDockDrag.ts:140 (useDockDrag)",
+   "severity": "low",
+   "scenario": "Move a toolbar from the first row to the second by keyboard. Have the host restore the original layout using a new layout object, then repeat the move. The destination sentence equals the string still in state after the first move, so the live region's text never changes for the second move.",
+   "size": "function",
+   "cause": "Live-region state is keyed only by announcement text",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A toolbar hidden in the DOM still creates a gap and a drop slot",
+   "where": "packages/ui/src/components/ToolbarDock/dockDrop.ts:71 (isDrawn)",
+   "severity": "medium",
+   "scenario": "A custom bar keeps its controls mounted in a wrapper with the HTML hidden attribute. In a row between two visible bars, the wrapper still makes the portal host nonempty. The dock gives the empty slot flex gaps, inserts its zero-width midpoint in the drag geometry, and counts it for keyboard moves. A toolbar with no rendered box should keep its stored position without participating in the visible row.",
+   "fix": [
+    "packages/ui/src/components/ToolbarDock/ToolbarDock.module.css",
+    "packages/ui/src/components/ToolbarDock/ToolbarDock.tsx"
+   ],
+   "size": "design",
+   "cause": "DOM child presence is used as a proxy for visible layout",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Floating placement can shrink the bar against the right edge",
+   "where": "packages/ui/src/components/ToolbarDock/ToolbarDock.module.css:67 (.floating)",
+   "severity": "medium",
+   "scenario": "Restore a free floating horizontal bar with a menu-overflow Bar at x=350 in a 400px-wide dock. Its natural width is 160px. The absolutely positioned wrapper has auto width and an auto right inset, so it can shrink to the remaining 50px. Placement then measures that squeezed wrapper and treats the small width as the footprint to fit against the edge, leaving controls folded even though shifting the bar left would fit its natural width.",
+   "size": "line",
+   "cause": "Floating footprint depends on the placement that consumes it",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Touch dragging a custom span handle can scroll instead of moving the toolbar",
+   "where": "packages/ui/src/components/ToolbarDock/ToolbarDock.module.css:45 (.root)",
+   "severity": "medium",
+   "scenario": "A custom toolbar puts the props from useDockHandle on a plain inline span. Begin a vertical touch drag on it inside a scrollable pane. The browser ignores touch-action on the non-replaced inline span, allowing a native pan to cancel the drag even though the rule promises to reserve touches on custom handles for the dock.",
+   "size": "line",
+   "cause": "touch-action applied to an element without an eligible box",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A wrapped side row uses its dock's direction instead of its own to group its lines",
+   "where": "packages/ui/src/components/ToolbarDock/dockDrop.ts:144 (measureDocks)",
+   "severity": "low",
+   "scenario": "Style a wrapping left dock so a row has RTL direction while its dock element remains LTR. Enough bars wrap into a second column. The row lays that column to the left of the first, but the measurement uses the dock's LTR cross-axis order for line detection. It merges the columns and compares a single list of vertical midpoints that restarts partway through.",
+   "size": "function",
+   "cause": "Row wrapping and dock column order share a direction flag",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "A torn-off toolbar snaps back to its source throughout a valid drop preview",
+   "where": "packages/ui/src/components/ToolbarDock/dockTear.ts:185 (tearStep)",
+   "severity": "medium",
+   "scenario": "Tear a floatable bar off a top row, then drag it onto an allowed left column and hold. The valid drop clears the floating place, so ToolbarDock immediately puts the bar back in its original top slot while the mark is on the left. A lifted bar should keep following the pointer until release while showing the destination mark.",
+   "size": "line",
+   "cause": "a valid target suppresses floating when the source row still exists",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Alt+Enter advertises a return to dock for a floating-only toolbar",
+   "where": "packages/ui/src/components/ToolbarDock/dockContext.ts:51 (useDockHandle)",
+   "severity": "low",
+   "scenario": "Offer a toolbar with float true and an empty docks list, the supported floating-only configuration. Its handle advertises Alt+Enter, and the key handler consumes it, but homeTarget has no dock and the command can never act. The shortcut should only be advertised and claimed where the toggle can act.",
+   "fix": [
+    "packages/ui/src/components/ToolbarDock/ToolbarDock.tsx",
+    "packages/ui/src/components/ToolbarDock/useDockDrag.ts"
+   ],
+   "size": "design",
+   "cause": "shortcut availability follows float permission alone",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "The test harness makes every empty dock drop strip a point at the origin",
+   "where": "packages/ui/src/components/ToolbarDock/testing/dockHarness.tsx:34 (box)",
+   "severity": "low",
+   "scenario": "Mount Harness with an occupied top dock and an empty left dock, then use press and release over the left strip below the top row. The strip has no data-dock ancestor and the mock returns a zero rectangle, so the actual empty-dock drag path cannot be exercised at its documented edge. The mock should assign strips usable rectangles in the same fake geometry.",
+   "size": "function",
+   "cause": "mock geometry omits empty drop strips",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Tearing a bar off a squeezed row lets neighboring bars shift under the pointer",
+   "where": "packages/ui/src/components/ToolbarDock/ToolbarDock.module.css:87 (.hold)",
+   "severity": "medium",
+   "scenario": "Two equal toolbars with natural widths of 300px share a 300px top row, each squeezed to about 150px. Lifting one replaces its 300px intrinsic flex basis with a 150px placeholder but leaves the placeholder's slot shrinkable. The next flex pass can give the held slot roughly 100px and the other bar roughly 200px, moving the measured drop positions. The lifted slot should keep the width it had at lift.",
+   "size": "line",
+   "cause": "held slots still participate in flex shrink",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Hidden toolbars in a same-origin iframe still count as drawn",
+   "where": "packages/ui/src/components/ToolbarDock/dockDrop.ts:72 (isDrawn)",
+   "severity": "low",
+   "scenario": "Portal a ToolbarDock into a same-origin iframe from the parent React tree. A bar rendering a component that returns null leaves an empty dock host. Its host is an element of the frame, so the parent realm's instanceof Element fails and the empty bar is counted as drawn. Keyboard traversal can then count a hidden slot as a move, and pointer dragging can omit the drop strip for an otherwise empty dock.",
+   "size": "line",
+   "cause": "DOM node detection uses the calling realm's constructor",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
   }
  ],
  "target": 2600,
  "lines": 1548,
- "reviewAt": "c82fdddd0e3c0c8fb4e03ee1f5fadc88cf4d488f",
+ "reviewAt": "78e36989eadf9a03ddc5457a103958aa00cdc2d3",
  "fixMoves": [
   {
    "run": 583,
@@ -1200,6 +1868,60 @@
    "kept": 0.891,
    "gained": 4,
    "lost": 2
+  },
+  {
+   "after": 10,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "78e36989eadf9a03ddc5457a103958aa00cdc2d3",
+   "kept": 0.996,
+   "lost": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D27",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "c82fdddd0e3c0c8fb4e03ee1f5fadc88cf4d488f",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": true
+  },
+  {
+   "id": "D30",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": false
+  },
+  {
+   "id": "D31",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": false
+  },
+  {
+   "id": "D35",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": false
+  },
+  {
+   "id": "D36",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": false
   }
  ]
 }
