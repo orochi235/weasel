@@ -1,6 +1,7 @@
 import type { Affine } from '@weasel-js/geom';
 import type { CopiesFromPoseFn } from './types';
 
+/** What {@link ownCopiesOf} reads of a node. */
 export interface CopyBearing<TPose> { copiesFromPose?: CopiesFromPoseFn<TPose> }
 
 const NONE: readonly Affine[] = [];
