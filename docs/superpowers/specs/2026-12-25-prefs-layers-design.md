@@ -252,8 +252,8 @@ The app draws its own switch between layers, as it does between scopes. In a sto
   kept in separate files.
 - Its `PrefsForm` notes and read-only reasons are built to take a layer's name from the start.
 
-Everything else there stands. The plan in `docs/superpowers/plans/2026-12-24-prefs-lineage.md` is extended rather than replaced: its
-first three tasks come first unchanged but for the points above.
+Everything else there stands. The two were built as one plan, whose
+first three tasks were the lineage spec's, unchanged but for the points above.
 
 ## Other packages
 

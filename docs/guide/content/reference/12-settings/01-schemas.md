@@ -96,7 +96,7 @@ also takes `readout`, drawn showing its value but not editable (`PrefValueBase`)
 | `number` | `PrefNumber` | A number. | `min`, `max`, `minAt`, `maxAt`, `step`, `control` (`'input'`, `'slider'`), `placeholder`, `display`, `unit`, `measure`, `stops`, `scale`, `endless`, `infinity`, `clearable`. See [Numbers](#numbers). |
 | `boolean` | `PrefBoolean` | On or off. | `control`: `'checkbox'`, `'switch'`, or `'toggle'`. `encoding`. |
 | `string` | `PrefString` | Free text. | `control`: `'input'` or `'textarea'`. `placeholder`. `maxLength`, counted as an `<input>` counts; a longer stored value reads cut, one shorter where the cut would split a surrogate pair (`prefStringHeld`). |
-| `enum` | `PrefEnum` | One option's `value`. | `options`, `control` (`'select'`, `'radio'`, `'toggle'`, `'menu'`), `encoding`, `clearable`. |
+| `enum` | `PrefEnum` | One option's `value`. | `options`, `groups`, `control` (`'select'`, `'radio'`, `'toggle'`, `'menu'`), `encoding`, `clearable`. |
 | `color` | `PrefColor` | Any CSS color string the kit parses, kept as written. The control writes `#rrggbb`, or `#rrggbbaa` with `alpha`. | `alpha`, which offers an opacity control. |
 | `paint` | `PrefPaint` | A whole `Paint`: a solid color, a pattern, or a gradient. `null` is no paint. | `alpha`, which offers an opacity control. Edit a paint as a paint, never through `…fill.color`, which reads nothing off a gradient and writes a hybrid. |
 | `quantity` | `PrefQuantity` | A number with its unit, `{ value: 12, unit: 'mm' }`, kept in the unit it was given in. A bare number is in the base unit of `units`. | `units` (a `UnitSystem`), `min` and `max` in its base unit, `step` in the unit shown, `display`, `placeholder`. See [Quantities](#quantities). |
@@ -121,8 +121,10 @@ also takes `readout`, drawn showing its value but not editable (`PrefValueBase`)
   gives what the control shows, and `write(value, siblings)` what to store, `undefined` removing the field.
   `siblings` is the object the leaf is a field of. An enum's `read` may answer `undefined`, which a control shows as
   a mixed selection.
-- **A `PrefEnumOption`** is `value`, `label`, and optionally `short`, `icon`, `ramp`, `description`, `disabled`, and
-  `disabledReason`. A disabled option is one a control reports but cannot author.
+- **A `PrefEnumOption`** is `value`, `label`, and optionally `short`, `icon`, `ramp`, `description`, `disabled`,
+  `disabledReason`, and `parent`. A disabled option is one a control reports but cannot author. `parent` is what it
+  follows where a pref is split by the enum ([Scoped prefs](#scoped-prefs)): another option, or one of `groups`, each a
+  `PrefEnumGroup` (`value`, `label`, `parent`), which the enum is never set to.
 - **An alias** answers as the row it draws: `prefAliasedLeaf(alias, target)` is the target under the alias's own
   name, description, access letter, short forms, icon, and disabled reason where it gives them, and its own `pair`,
   `heading`, and `hidden`. `prefAliasTarget(alias, leafAt)` follows an alias of an alias to its end, `undefined` on a
@@ -192,6 +194,7 @@ registered one.
 | `auto` | `PrefAuto`: opts the leaf into being auto, reading what its owner computes. `on` starts it auto; `value` is what it reads while auto with nothing computed, `undefined` unset. Without `auto` the leaf can never be auto. |
 | `type` | The name of the type the leaf was made from, which a schema editor shows in place of its literal. |
 | `scopes`, `defaultScope` | Keep the value separately per option of a selector. See [Scoped prefs](#scoped-prefs). |
+| `layers` | In a store of several layers ([§12.2](02-stores.md#layers)), the names of the only ones that may hold it. |
 
 `prefPairRows(leaves)` answers which row each pairing puts a path on, as `{ key, label }`; a leaf already on a row
 that declares a pair of its own adds its partners to that row.
@@ -396,6 +399,11 @@ the app names as it reads and writes. A `PrefScopeSpec` is `{ selector, override
 reads before one is written, keep a value of their own, and the rest share one. Without, it is **open**: an option
 keeps a value of its own once one is written for it. A read never splits or joins a value; only the declaration and
 writes do.
+
+An option that holds no value of its own reads its **parent's**, where it has one, then that one's parent's, and the shared
+value last. An enum's options name theirs. An admitted selector's come from the store's `lineage`
+([§12.2](02-stores.md#parents)): a `PrefLineage`, of a `PrefParentOf` or `PrefLiveParents` by selector. A `PrefChainOf`
+gives an option and its ancestors, nearest first.
 
 The stored value is a `PrefScope`: `{ $by, $in, $else? }`, where `$by` is the selector's path, `$in` holds each
 option's own value, and `$else` (`PREF_ELSE`) is the shared one. A value in it may be a scope by a further selector.

@@ -105,7 +105,8 @@ const now = openPrefsSync(schema, { storage: localStorageAdapter, prefix: 'myapp
 | `unset()` | The leaves nothing is stored for. The same set until something changes. |
 | `isSet(path)` | Whether anything is stored for the leaf: a value, an empty pin, or an auto mark. A mark the leaf cannot hold (auto on a leaf without `auto`, empty on one that is not clearable and has a default) counts as nothing. |
 | `stored()` | Every stored record as a nested tree, unrepaired, records no leaf describes included and marks left out. Where records `a` and `a.b` both exist, the branch wins. |
-| `reset(path?)`, `isAtReset(path?)` | See [Auto and reset](#auto-and-reset). |
+| `reset(path?, write?)`, `isAtReset(path?, read?)` | See [Auto and reset](#auto-and-reset), and [Parents](#parents) for one option's. |
+| `hold(values)` | Keeps every leaf in memory, with `values` over what each holds, until the release it returns runs. Nothing written meanwhile is stored, and `writable` is false. |
 | `auto()`, `isAuto(path)`, `setAuto(path, next)` | See [Auto and reset](#auto-and-reset). |
 | `scope(path)`, `scopes()` | See [Scopes and weights](#scopes-and-weights). |
 | `subscribe(listener)` | Hears `PrefChange[]`: `{ path, value, origin }`, `origin` being `'local'` for this store's writes and `'remote'` for another writer's. Returns the unsubscribe. |
@@ -249,6 +250,27 @@ A leaf with `scopes` keeps its value separately per option of a selector, stored
 `count`, `names` (`<selector>.<option>`), `paths` (`[selector, option]`), `to(weights)`, where an option left out reads
 0, and `from(axes)`, where an option outside `options` is dropped.
 
+### Parents
+
+An option can follow another: holding no value of its own, it reads its nearest ancestor's that does, then the shared
+value. An `enum` selector's options name their `parent`, an option or one of the enum's `groups`
+([§12.1](01-schemas.md#scoped-prefs)). For a selector the schema admits, the store's `lineage` option gives, by the
+selector's path, a function from an option to its parent, or `{ parentOf, subscribe }` where the parents change while
+the store is open. One that throws, or answers the option itself, gives no parent, with a warning.
+
+| Call | What it does |
+|---|---|
+| `at: { [selector]: PREF_ELSE }` | Names the shared value, in a read, a write, or a reset. An enum's group is named as an option is. |
+| `origin(path, read?)` | A `PrefOrigin`: `from`, one of `'value'`, `'proposed'`, `'default'`, and `'auto'`; `at`, the option that supplied the value for each selector met; and the `layer` that did, in a store of several. |
+| `overrides(path, selector, read?)` | The options below the one read that hold a value of their own. |
+| `reset(path, { at, cascade })` | Puts one option back, so that it follows again. With `cascade`, every option below it too; a list of selectors cascades along those alone. `set` takes `cascade` as well. |
+| `resetReading(path, read?)` | The value and the origin a reset would leave. |
+| `chainOf?.(selector, option)` | The option, then each ancestor, nearest first. Absent where no selector has parents. |
+
+- **An edit at one option changes only it and those that follow it.** Every other reads what it did.
+- **A closed list** is passed over by the walk for each option it leaves out: a write there goes to the nearest
+  ancestor the list names.
+
 ### Unit scopes
 
 Unrelated to scoped prefs: a **unit scope** is a `@weasel-js/quantity` `UnitScope`, the unit system a scene node's
@@ -259,6 +281,42 @@ default the system's base, `places`, `suffix`, `compact`). `prefLeafInUnitScopes
 leaf with `measure: 'length'` and no `unit`, its own or inside an object, list, map, or union, that unit; it returns
 the same leaf where nothing changes.
 
+## Layers
+
+`openPrefs`, `openPrefsSync`, and `usePrefsStore` take `PrefsLayersOptions` in place of `storage` and `prefix`:
+`layers`, nearest first, and `writes`, the one a write goes to that names none, required where more than one can be
+written. Each `PrefLayer` has a `name`, a `label`, and either `storage` with a `prefix` and `readOnly`, or `values`, which
+nothing writes to. The first layer holding a value for what is read answers, and the schema where none does. Each is
+migrated by itself, from its own version.
+
+| Member | What it does |
+|---|---|
+| `layer`, in `read` or `write` | Reads as if the layers nearer than it weren't there; writes or resets in it alone. |
+| `layers()`, `writes` | What each layer is now, a `PrefLayerInfo`; and the name of the one a write goes to that names none. |
+| `holding(path, read?)` | The layers with a value for the leaf, nearest first. |
+| `blocked(path, read?)` | A `PrefBlock`: why a write would be refused. `undefined` where it would not be. |
+| `lock(paths, { layer })`, `unlock` | Locks leaves or groups against every other layer, for a layer opened with `canLock`. |
+| `setLayer(name, source)` | Gives a layer other storage or values, or none for `undefined`. Writes queued go where they were made for. |
+
+- **A leaf's `layers`** names the only ones that may hold it.
+- **A write stores only the option it names**, and nothing of `defaultScope`, an auto value, or another layer.
+  `undefined` pins the leaf empty in that layer, hiding those behind it.
+- **A reset gives nothing back** for what it takes away: the leaf reads what lies behind. `isAtReset` is whether the
+  layer holds anything to take.
+- **A locked leaf** is read from the locking layer and those behind it. What nearer layers hold stays stored. Of two
+  that lock one leaf, the farther holds the lock. It is a rule the store keeps, not security.
+- **A `hold`** keeps every layer in memory, its locks too, and a held value is read whatever the layers lock. A layer
+  `setLayer` replaces meanwhile is read once the hold ends.
+
+`prefsFile(path, { watch? })`, from `@weasel-js/prefs/node`, is storage in a JSON file a person can edit. A record is
+written under its path, with no stamp while the file's `$version` says enough. The file is read again as it is saved. A
+write is made to what the file then holds, and leaves alone what the store does not know. One that does not parse, or
+that can't be migrated, is left as it is, with a warning, and what was written waits.
+
+`usePrefsState(store, { layer, scope })` binds its `form` to one layer, one option of a selector, or both: `scope` is a
+`PrefsScopeOptions`, `{ selector, option?, label?, sharedLabel? }`. The binding's `layer` and `scope` say, for each row,
+whether the value is its own, where it comes from, what a reset would read, and why it can't be edited.
+
 ## React { .react }
 
 From `@weasel-js/prefs/react`.
@@ -267,7 +325,7 @@ From `@weasel-js/prefs/react`.
 |---|---|
 | `usePref(store, path)` | `[value, set]` for one leaf. `set` takes a value or `(prev) => next`. |
 | `usePrefGroup(store, path)` | `[values, set]` for a group: its values as one object, typed `PrefValuesOf` of the group, and a setter taking a `PrefGroupPatch` that writes each leaf the patch names. An `object` leaf's patch is merged field by field into what it holds; a key naming neither leaf nor group warns. |
-| `usePrefsState(store)` | The whole store as state: `values`, `set`, `unset`, `auto`, `stored`, `reset`, `setAuto`, `scopes`, `setAt`, and `form`, a `PrefsFormBinding` under `PrefsForm`'s prop names: `<PrefsForm {...form} />`. |
+| `usePrefsState(store, options?)` | The whole store as state: `values`, `set`, `unset`, `auto`, `stored`, `reset`, `setAuto`, `scopes`, `setAt`, and `form`, a `PrefsFormBinding` under `PrefsForm`'s prop names: `<PrefsForm {...form} />`. `options` binds the form to one scope or [layer](#layers). |
 | `usePrefToggle(store, path)` | A `PrefToggleBinding`, `{ isSelected, onChange }`, for a boolean leaf, to spread on a `Checkbox` or `Switch`. |
 | `usePrefChoice(store, path)` | A `PrefChoiceBinding`, `{ value, onChange }`, for a leaf displaying a string or number, to spread on a `SegmentedBar`, `RadioGroup`, or `CycleButton`. `value: null` means no selection. `onChange(null)` clears a clearable leaf. |
 | `usePrefsStore(schema, options)` | A store open while the component is mounted ([below](#a-store-per-component)). |

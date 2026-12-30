@@ -134,6 +134,8 @@ menu.
 | `changeKind(root, path, choice, custom?, types?)` | `{ root, dropped }` by `convertLeaf`; `root` itself where no leaf is there. |
 | `aggregateAttributes(nodes, custom?, drawsMixed?, actions?)` | `AttributeAggregate` for several nodes: `schema`, agreed `values`, `mixed`, `auto`, `apart` (shared but not editable together), and `kind` (`null` for leaves of differing kinds, `undefined` where any is not a leaf). |
 | `catalogAttributes(all)` | An aggregate as the action catalog shows it. |
+| `withEnumMembers(leaf, attr, next)` | An enum with `next` as its `options` or its `groups`: what followed one renamed follows it still, and what followed one removed follows nothing. |
+| `enumParentsFor(members, value)` | The options and groups that `value` may follow: every other, less those that follow it already. |
 | `isObjectField(schema, attr)`, `setObjectField(root, paths, attr, value, schema?)` | Whether `attr` names a field inside an object attribute (`frame.edge`), and setting it on every node at `paths` in one edit. |
 | `AutoRow`, `setAutoRow(root, paths, row, value)` | `'can' | 'on' | 'value'`: the Auto panel's rows, kept in a leaf's one `auto` field, and setting one on several nodes. |
 | `benchKinds(custom?, types?)` | The kinds a kind editor offers, in three runs: `builtin` (every built-in kind but `union` and `alias`), `custom` (the host's), and `types`, each `KindChoice[]`. |

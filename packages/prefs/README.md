@@ -162,6 +162,55 @@ value, so nothing the reader sees changes but the value written.
 A closed list that changes in code needs nothing done: a stored value of an
 option no longer named is ignored, and dropped on the pref's next write.
 
+### Following a parent
+
+An option can follow another. One that holds no value of its own reads its
+parent's, then that one's parent's, and the shared value last. An enum's
+options name theirs, which may be one of its `groups`: parents that are no
+options themselves. The options of a selector the schema admits come from the
+app, and so do their parents, as the store's `lineage`:
+
+```ts
+const schema: PrefGroup = { name: 'Gates', admits: ['where'], children: {
+  limit: { kind: 'number', name: 'Limit', description: '', default: 10, scopes: [{ selector: 'where' }] },
+} };
+// 'weasel/ui' follows 'weasel', which follows the shared value.
+const parentOf = (id: string) => (id.includes('/') ? id.slice(0, id.lastIndexOf('/')) : undefined);
+const store = openPrefsSync(schema, { storage, prefix: 'gates.', lineage: { where: parentOf } });
+
+store.set('limit', 25, { at: { where: 'weasel' } });
+store.get('limit', { at: { where: 'weasel/ui' } });       // 25
+store.origin('limit', { at: { where: 'weasel/ui' } });    // { from: 'value', at: { where: 'weasel' } }
+store.set('limit', 40, { at: { where: 'weasel/ui' } });
+store.overrides('limit', 'where', { at: { where: 'weasel' } }); // ['weasel/ui']
+store.reset('limit', { at: { where: 'weasel/ui' } });     // follows 'weasel' again
+```
+
+Where the parents change while the store is open, give
+`{ parentOf, subscribe }` in place of the function.
+
+- `at` takes `PREF_ELSE` for the shared value, and an enum's group as it takes
+  an option.
+- `origin` says whether a value is stored, proposed by the schema, the default,
+  or auto, and which option supplied it. `overrides` lists the options below
+  one that hold values of their own.
+- `reset(path, { at })` puts one option back and leaves every other reading
+  what it did, but for those that follow it. With `cascade: true`, `set` and
+  `reset` put back every option below the one named too; a list of selectors
+  cascades along those alone.
+- `resetReading` answers what a reset would leave, before it is made.
+
+`usePrefsState(store, { scope: { selector: 'where', option } })` binds a form
+to one option. `PrefsForm` then writes there, names where each value it follows
+comes from, and lists the options that differ:
+
+```tsx
+const { form } = usePrefsState(store, { scope: { selector: 'where', option } });
+<PrefsForm {...form} onScopeChange={setOption} />
+```
+
+### Between two options
+
 `store.get(path, { weights })` reads the values folded by weight, which is
 what a transition between two options shows on the way:
 
@@ -209,6 +258,57 @@ nothing reads:
 A leaf selector must be a plain `enum`: not `clearable`, with no `encoding`,
 and not scoped itself. The store warns of a scope that names anything else,
 and of one naming a path the schema does not admit, when it opens.
+
+## Several sources
+
+A store can read several sets of records as layers, nearest first. The first
+that holds a value for what is read answers, and the schema where none does:
+
+```ts
+const store = openPrefsSync(schema, {
+  layers: [
+    { name: 'flags', values: { limit: 5 } },
+    { name: 'project', storage: prefsFile('.app/prefs.json'), canLock: true },
+    { name: 'user', storage: localStorageAdapter, prefix: 'app.' },
+    { name: 'shipped', values: { limit: 25 } },
+  ],
+  writes: 'user',
+});
+
+store.get('limit');                             // 5, from the flags
+store.get('limit', { layer: 'user' });          // as if nothing nearer were there
+store.origin('limit').layer;                    // 'flags'
+store.holding('limit');                         // ['flags', 'shipped']
+store.set('limit', 30, { layer: 'project' });   // to one layer; `writes` names the one used otherwise
+store.reset('limit', { layer: 'project' });     // reads what lies behind
+```
+
+A layer is kept in `storage`, or given as `values`, which nothing writes to.
+`readOnly` makes one with storage so too. A leaf's own `layers` names the only
+layers that may hold it. Among layers, a write stores the one option it names
+and nothing the schema gives, and `undefined` pins a leaf empty in its layer.
+
+`setLayer(name, source)` gives a layer other storage while the store is open,
+as when a document opens, and `undefined` empties it. Writes still queued go to
+the storage they were made for.
+
+**Locks.** A layer opened with `canLock` may lock a leaf, or a whole group:
+`store.lock('look', { layer: 'project' })`. Nearer layers' values are then
+passed over, though they stay stored, and only the locking layer takes a write.
+`blocked(path)` says why a write would be refused. A lock is a rule the store
+keeps, not security: whoever can write the layer's records can remove it.
+
+**A file people edit.** `prefsFile(path)`, from `@weasel-js/prefs/node`, keeps
+a layer in a JSON file. A hand edit is read as it is saved, the store's writes
+leave what it does not know in the file alone, and a file that does not parse
+is left as it is until it is put right.
+
+`usePrefsState(store, { layer: 'user' })` binds a form to one layer, and takes
+a `scope` with it. `PrefsForm` then says what lies behind each value, which
+values a nearer layer hides, and what is locked, and by which layer.
+
+`store.hold(values)` keeps every layer in memory until it is released, for a
+preview: nothing written meanwhile is stored.
 
 ## As CSS custom properties
 
