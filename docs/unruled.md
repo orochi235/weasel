@@ -11825,3 +11825,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   original placement was marked as inherited. Explicit placements and older drag records restore their recorded values (D28).
 - 2026-12-29 (the ruling's direction, scour fix 2498): dragging or resetting an end label reports which end moved.
   Data edges store each end's placement override separately from the middle label (D32).
+
+## Audit scour fix 2532
+
+- 2026-12-30 (the ruling's direction, scour fix 2532): a code-less repeat matches by its key value, then by
+  its meaningful legacy key code. When neither identifies the press and the legacy code is unavailable, the
+  repeat releases the code-less presses and begins a new one (core.input D56 and D60).

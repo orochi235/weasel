@@ -25,6 +25,16 @@ function fire(
 }
 
 describe('createKeyState', () => {
+  it('keeps the first character throughout a code-less key repeat', () => {
+    const keys = attached();
+    fire('keydown', '', { key: '!', keyCode: 49, shiftKey: true });
+    fire('keydown', '', { key: '1', keyCode: 49, repeat: true });
+    expect(keys.isKeyDown('!')).toBe(true);
+    expect(keys.isKeyDown('1')).toBe(false);
+    fire('keyup', '', { key: '1', keyCode: 49 });
+    expect(keys.isKeyDown('!')).toBe(false);
+  });
+
   it('takes a press only once across overlapping attachments', () => {
     const target = document.body.appendChild(document.createElement('div'));
     const keys = attached();
