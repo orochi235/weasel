@@ -91,7 +91,7 @@ export function createGestureSource(
   let last = 0;
   const current = (): Dispatcher | null | undefined => {
     const d = getDispatcher();
-    if (bound?.d === d) return d;
+    if (bound && bound.d === d) return d;
     if (bound) base = last + 1 - (d?.getVersion() ?? 0);
     bound = { d };
     off();

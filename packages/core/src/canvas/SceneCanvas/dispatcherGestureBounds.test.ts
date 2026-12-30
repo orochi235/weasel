@@ -168,6 +168,14 @@ describe('createGestureSource', () => {
     expect([...(source.bounds() ?? [])]).toEqual([{ x: 0, y: 0, width: 4, height: 4 }]);
   });
 
+  it.each([null, undefined])('advances the empty version when a dispatcher replaces %s', (empty) => {
+    let dispatcher: Dispatcher | null | undefined = empty;
+    const source = createGestureSource(() => dispatcher);
+    expect(source.getVersion()).toBe(0);
+    dispatcher = makeDispatcher([]);
+    expect(source.getVersion()).toBe(1);
+  });
+
   it('forwards subscribe + getVersion to the dispatcher', () => {
     const subscribers = new Set<() => void>();
     let version = 3;
