@@ -5,9 +5,10 @@ import { installAvoidRouting } from '../avoid/install';
 import { EDGE_DERIVE_PATH } from '../edge';
 import { createEdgeEnds } from '../edgeEndLayer';
 import type { DiagramEdge } from '../edgeTrait';
+import { pageGraphsOf } from '../pageGraphs';
 import { sceneParticipants } from '../portLayer';
 import { routeStateOf } from '../waypointLayer';
-import { installOffPageMarkers } from './install';
+import { installOffPageMarkers, offPageOps } from './install';
 import { dragTo, pagedScene, type PagedScene } from './pagedFixture';
 
 const LOOK = { style: { fontFamily: 'sans-serif', fontSize: 10 }, fill: '#111111', background: '#ffffff' };
@@ -34,6 +35,23 @@ const tagText = (scene: PagedScene, end: 'from' | 'to') =>
 const moveTo = (scene: PagedScene, id: string, x: number) => dragTo(scene, id, x);
 
 describe('off-page markers in a scene', () => {
+  it('excludes a connector when its cluster endpoint is on a different page from its members', () => {
+    const cluster = {
+      ...box('cluster', 300), kind: 'group', data: { diagram: { cluster: {} } }, dependsOn: ['b'],
+    };
+    const scene = pagedScene([box('a', 20), box('b', 120), cluster, connector('ab', 'a', 'cluster')]);
+    scene.move('cluster' as never, 'p2' as never);
+    expect(scene.get('cluster' as never)?.parent).toBe('p2');
+    const graphs = () => pageGraphsOf(scene, sceneParticipants(scene));
+    expect(offPageOps(scene, 'all').length).toBeGreaterThan(0);
+    expect(graphs().all.clusters?.map((g) => g.id)).toEqual(['cluster']);
+    expect(graphs().all.edges).toEqual([]);
+
+    scene.move('cluster' as never, 'p1' as never);
+    expect(offPageOps(scene, 'all')).toEqual([]);
+    expect(graphs().all.edges).toMatchObject([{ origin: { id: 'ab' } }]);
+  });
+
   it('splits a connector after a dependency-only retarget across pages', () => {
     const scene = pagedScene([box('a', 20), box('b', 120), box('c', 300), connector('ab', 'a', 'b')]);
     installOffPageMarkers(scene, { look: () => LOOK });

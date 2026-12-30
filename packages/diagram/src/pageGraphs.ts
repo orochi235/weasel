@@ -10,6 +10,7 @@ import { buildGraph, graphOf, type BuildGraphOptions, type Graph, type GraphNode
 import { isPromise } from './footprint';
 import { diagramLabelOf } from './labelTrait';
 import type { LayoutPlan } from './layout';
+import { pageCrossing } from './offPage/split';
 import { diagramNodeOf, type DiagramNodeReader } from './trait';
 
 /** A scene's graph, whole and by page. */
@@ -33,9 +34,18 @@ function pagesOfItems<TPose>(
     pages.set(id, own);
     const node = byId.get(id);
     if (node === undefined || !Array.isArray(node.dependsOn) || node.dependsOn.length === 0) return own;
-    const joins = diagramEdgeOf(node) !== null || diagramLabelOf(node) !== null;
+    const edge = diagramEdgeOf(node);
+    const deps = node.dependsOn as readonly string[];
+    if (edge !== null && deps.length === 2 && pageCrossing(
+      pageIdOf(scene, deps[0] as NodeId),
+      pageIdOf(scene, deps[1] as NodeId),
+    ) !== null) {
+      pages.set(id, undefined);
+      return undefined;
+    }
+    const joins = edge !== null || diagramLabelOf(node) !== null;
     if (!joins && diagramNodeOf(node, read)?.cluster === undefined) return own;
-    const [first, ...rest] = (node.dependsOn as readonly string[]).map(pageOf);
+    const [first, ...rest] = deps.map(pageOf);
     const shared = rest.every((page) => page === first) ? first : undefined;
     const page = shared === undefined && !joins ? own : shared;
     pages.set(id, page);
