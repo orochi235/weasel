@@ -226,7 +226,7 @@ function solveDisplaced(
   const start = displacedStart(points, constraints, group, out, opts, tiers);
   if (!start) return null;
   const from = new Map<number, { x: number; y: number }>(out.map((p, i) => [i, start.moved.get(i) ?? p]));
-  return solveFrom(points, constraints, { ...opts, skip: allBut(constraints, group) }, tiers, from, start.params);
+  return solveFrom(points, constraints, { ...opts, skip: allBut(constraints, group) }, tiers, from, start.params, start.offsets);
 }
 
 /** Solve from `points`, or from `moved`'s positions for the anchors it names, each `onPath` from `params`' parameter where it gives one. */
@@ -237,6 +237,7 @@ function solveFrom(
   tiers: Tiers,
   moved?: ReadonlyMap<number, { x: number; y: number }>,
   params?: ReadonlyMap<number, number>,
+  offsets?: ReadonlyMap<number, number>,
 ): Solved {
   const { tolerance = 1e-7 } = opts;
   const skip = new Set(opts.skip ?? []);
@@ -246,6 +247,7 @@ function solveFrom(
     return c.kind === 'fixed' ? [c.anchor] : [];
   }));
   const start = pack(points, (i) => (pinned.has(i) && !opts.locked?.has(i) ? opts.reference?.[i] ?? points[i] : moved?.get(i) ?? points[i]));
+  for (const [v, value] of offsets ?? []) start[v] = value;
   const worst = new Map<number, number>();
   const stalled = new Set<number>();
   const run = (indices: readonly number[], x: Float64Array) => {
