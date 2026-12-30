@@ -66,7 +66,8 @@ then.
 
 **`onSettled`'s `committed`** is `false` when the gesture was canceled, aborted by a behavior, released with
 nothing to commit, or refused by a lock its ops met or a container they dropped something into, and `true` when the action or a
-behavior made the commit, a behavior claiming it with no ops included. For move, resize, and rotate it is the value
+behavior made the commit, a behavior claiming it with no ops included. An empty insert claim restores the previous selection
+and settles with `false`. For move, resize, and rotate it is the value
 `onRunEnd` receives.
 
 Rules that bite:
@@ -233,8 +234,8 @@ from the points each frame.
 
 - An `onStart` may move the start by assigning `ctx.start`, unless a snap target in range holds it.
 - A point a snap target holds is not moved by a behavior's `onMove`.
-- An `Op[]` from `onEnd` commits in place of the insert, the selection's clear included; an empty one lands
-  nothing. A drag a behavior answered does not replay as the last operation.
+- An `Op[]` from `onEnd` commits in place of the insert, the selection's clear included; an empty one
+  restores the previous selection and settles with `false`. A drag a behavior answered does not replay as the last operation.
 
 ### Lasso
 

@@ -58,7 +58,8 @@ export interface ActionBehavior<
    * released with nothing to commit, or refused by a lock its ops met or a
    * container they dropped something into, and true otherwise: the action or
    * a behavior made the commit, a behavior claiming it with no ops
-   * included. For move, resize, and rotate it is the value `onRunEnd`
+   * included. An empty insert claim restores the previous selection and
+   * settles with false. For move, resize, and rotate it is the value `onRunEnd`
    * receives.
    */
   onSettled?(ctx: TCtx, committed: boolean): void;
