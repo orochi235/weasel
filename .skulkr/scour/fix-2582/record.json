@@ -1,0 +1,530 @@
+{
+ "run": 2582,
+ "areas": [
+  {
+   "area": "renderer.retain",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b537ce07bb9cddd01b5e2a0d8d99973dcb431607",
+     "defects": [
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintedBounds.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/uploadTexture.ts",
+        "packages/renderer/src/draw/retained.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/patternBatch.ts",
+        "packages/renderer/src/cache/GLTextureCache.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/retained.ts",
+        "packages/renderer/src/cache/GLTextureCache.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/retained.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/retained.ts",
+        "packages/renderer/src/draw/effects.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/retained.ts",
+        "packages/renderer/src/draw/groupEffects.ts",
+        "packages/renderer/src/paintedBounds.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/retain/bakeTile.test.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/retain/bakeTile.test.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/retain/RetainedSurfaces.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/retain/RetainedSurfaces.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/textPaints.ts",
+        "packages/renderer/src/textLayout.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/retain/retainedKey.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Isolated edges under clips (scour) | fixed `be7aeed891`. Resource cost: snapping bounds outward can enlarge retained textures at the edges.",
+       "sha": "15f05b2bf2"
+      },
+      {
+       "id": "D47",
+       "verdict": "not a defect",
+       "line": "[D47] Bitmap draw size on cache hits (scour) | not a defect (no longer applies). Retained sources already record and replay bitmap draw dimensions.",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "not a defect",
+       "line": "[D48] Pattern spacing after a failed image replacement (scour) | not a defect (no longer applies). Both renderer pattern paths already use the uploaded picture’s dimensions while a replacement has no pixels.",
+       "sha": null
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Image uploaded between canvas frames (scour) | fixed `bf8f40780b`. Resource cost: retained hits check the upload token once per registered image element.",
+       "sha": "dacce95d35"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Offscreen retained images stay active (scour) | fixed `7babc2082c`.",
+       "sha": "1e04f00402"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Surface composite crosses the viewport (scour) | fixed `756584b34b`.",
+       "sha": "f5f5030ad5"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Custom vertex shader repeats inside retained tiles (scour) | fixed `65074455ce`. Resource cost: affected groups draw each submitted frame. The eligibility verdict is memoized.",
+       "sha": "cacaf894ef"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Context loss during tile baking (scour) | fixed `872054ba7d`.",
+       "sha": "619d0fbf1e"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Canvas restoration after scratch allocation failure (scour) | fixed `a99c2f3187`.",
+       "sha": "a46ed54142"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Renderbuffer limit rejects a valid retained texture (scour) | fixed `586dff2395`. Resource cost: newly eligible surfaces use budgeted texture memory and redraw work proportional to the number of scratch tiles.",
+       "sha": "edd4cd1c3e"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Zero budget leaves empty groups cached (scour) | fixed `d62984a376`.",
+       "sha": "bfb648ce44"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Stale text paint movement verdict (scour) | fixed `2c2edbdf8b`.",
+       "sha": "465d6ee15c"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Retained sampler handle changes in place (scour) | fixed `40a73ffd6b`.",
+       "sha": "b90db92217"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour2582-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 65,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.1611125066666665,
+     "minutes": 12.739436666666666
+    }
+   ]
+  },
+  {
+   "area": "renderer.draw.paint",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b537ce07bb9cddd01b5e2a0d8d99973dcb431607",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/cache/GradientRampAtlas.ts",
+        "packages/renderer/src/paintKindTypes.ts",
+        "packages/renderer/src/draw/paintBind.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/cache/GLTextureCache.ts",
+        "packages/renderer/src/draw/paintBind.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/paintBind.ts",
+        "packages/renderer/src/draw/uploadTexture.ts",
+        "packages/renderer/src/cache/GLTextureCache.ts",
+        "packages/renderer/src/contextResources.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/retain/RetainedSources.ts",
+        "packages/renderer/src/draw/uploadTexture.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/retain/RetainedSources.ts",
+        "packages/renderer/src/draw/patternBatch.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/uploadTexture.ts",
+        "packages/renderer/src/retain/RetainedSources.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/pathPaint.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintKinds.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/image.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/colorGlyphs.ts",
+        "packages/renderer/src/draw/modelScale.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/cornersResolved.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/vertexColors.ts",
+        "packages/renderer/src/draw/clippedTrim.ts",
+        "packages/paint/src/paint.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/clip.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "not a defect",
+       "line": "[D13] Second ramp lookup shifts the first ramp’s coordinates (scour) | not a defect (no longer applies). The gradient atlas now has a fixed height.",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "not a defect",
+       "line": "[D16] Pattern spacing changes while an image reloads (scour) | not a defect (no longer applies). Pattern geometry uses the dimensions of the picture still being sampled.",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "not a defect",
+       "line": "[D27] Small SVG pattern records an unbounded draw (scour) | not a defect (no longer applies). Registered pattern uploads already record the tile’s device-pixel dimensions.",
+       "sha": null
+      },
+      {
+       "id": "D14",
+       "verdict": "not a defect",
+       "line": "[D14] Retained image loses measured display size (scour) | not a defect (no longer applies). Cache hits replay the measured bitmap size.",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Retained pattern stops requesting raster size (scour) | fixed `6e2f9e640c`. Resource cost: each surface stores one size per pattern texture, and visible hits replay those requests.",
+       "sha": "7cc3eea14e"
+      },
+      {
+       "id": "D25",
+       "verdict": "not a defect",
+       "line": "[D25] Retained thumbnail keeps an oversized SVG floor (scour) | not a defect (no longer applies). Cache hits already preserve the finite dimensions used by the raster-floor calculation.",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "not a defect",
+       "line": "[D17] Custom paint shifts geometry away from its parity mask (scour) | not a defect (no longer applies). The registered paint contract requires custom vertex stages to preserve the kit’s geometry placement.",
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": "not a defect",
+       "line": "[D19] Custom paint shifts glyph scratch coverage (scour) | not a defect (no longer applies). The registered paint contract requires the scratch quad’s vertex positions to be preserved.",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Rotated minification loses mipmaps (scour) | fixed `f15dcb39e6`.",
+       "sha": "f7ebb81d4f"
+      },
+      {
+       "id": "D21",
+       "verdict": "not a defect",
+       "line": "[D21] Anisotropic scaling suppresses a sharper emoji bake (scour) | not a defect (no longer applies). Color glyphs already use the transform’s greatest directional stretch.",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "not a defect",
+       "line": "[D23] Corner expansion shifts anchor-based trims (scour) | not a defect (no longer applies). Stroke tessellation now receives the authored path and preserves its anchor numbering.",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "question",
+       "line": "[D26] Missing vertex colors turn a non-solid stroke white (scour) | question (the documented fallback still fails). The shared compositing path must mix the base paint and known colors while preserving stencil coverage and clipped-trim draw order. That work remains open.",
+       "sha": null
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Retention replays unsnapped clip geometry (scour) | fixed `dddf3827f1`.",
+       "sha": "6d08f334e2"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour2582-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 65,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.07179616,
+     "minutes": 11.759480000000003
+    }
+   ]
+  },
+  {
+   "area": "renderer.effects",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b537ce07bb9cddd01b5e2a0d8d99973dcb431607",
+     "defects": [
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/effects/builtins.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/dither/src/gpu/dither.ts",
+        "packages/renderer/src/draw/groupEffects.ts",
+        "packages/renderer/src/paintedBounds.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/DrawCommand.ts",
+        "packages/renderer/src/shaders/registerProgram.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/README.md"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/runs/resolveRuns.ts",
+        "packages/text/src/textStyle.ts",
+        "packages/text/src/runs.ts",
+        "packages/renderer/src/cache/outlineStrokeMeshCache.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Vignette cuts off input needed by a later blur (scour) | fixed `987cdcb6bf`. Resource cost: the effect window can allocate and shade the additional sampling margin.",
+       "sha": "40c2a563d7"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Local effect crops visible output over transparent input (scour) | fixed `987cdcb6bf`. Resource cost: filling passes can allocate and shade the full effect window. The input-margin and dither coverage rules are recorded in `docs/unruled.md`.",
+       "sha": "40c2a563d7"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Effect handle accepted by a shader command (scour) | fixed `c1c564c3ea`. The shader command type is narrowed, and the rule is recorded in `docs/unruled.md`.",
+       "sha": "a18f0e869b"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] WGSL whole-module instructions include effects (scour) | fixed `ce491e950e`.",
+       "sha": "d8c9b320c2"
+      },
+      {
+       "id": "D23",
+       "verdict": "not a defect",
+       "line": "[D23] Resolved glyph strokes accept marker heads (scour) | not a defect (no longer applies). Text resolution strips all three marker fields and excludes them from the resolved stroke type.",
+       "sha": null
+      }
+     ],
+     "commits": 21,
+     "branch": "scour2582-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 65,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.44658173333333323,
+     "minutes": 4.899783333333333
+    }
+   ]
+  }
+ ],
+ "commit": "b537ce07bb9cddd01b5e2a0d8d99973dcb431607",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T18:45:11.451Z"
+}

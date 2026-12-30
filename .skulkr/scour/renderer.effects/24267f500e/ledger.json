@@ -9,9 +9,7 @@
   "packages/renderer/src/effects/effectPrelude.ts",
   "packages/renderer/src/effects/types.ts",
   "packages/renderer/src/glyphCorners.ts",
-  "packages/renderer/src/glyphOutlineMesh.ts",
-  "packages/renderer/src/images/bitmapHolds.ts",
-  "packages/renderer/src/images/bitmapNames.ts"
+  "packages/renderer/src/glyphOutlineMesh.ts"
  ],
  "occasions": [
   {
@@ -134,6 +132,54 @@
    "at": "2026-12-22T16:39:48.602Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5379662999999999,
+   "minutes": 2.8156166666666667,
+   "at": "2026-12-26T17:25:48.593Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.6476006000000001,
+   "minutes": 3.37115,
+   "at": "2026-12-26T17:29:34.328Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.4367744,
+   "minutes": 2.34395,
+   "at": "2026-12-26T17:32:03.112Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5181077,
+   "minutes": 2.9229666666666665,
+   "at": "2026-12-26T17:35:14.282Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -248,6 +294,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "renderer.images",
+    "id": "D49"
    }
   },
   {
@@ -267,6 +317,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "renderer.images",
+    "id": "D50"
    }
   },
   {
@@ -291,6 +345,10 @@
      2,
      6
     ]
+   },
+   "movedTo": {
+    "area": "renderer.images",
+    "id": "D51"
    }
   },
   {
@@ -472,6 +530,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "renderer.images",
+    "id": "D52"
    }
   },
   {
@@ -482,18 +544,25 @@
    "scenario": "Render an image with transparent padding inside a group whose color matrix adds a positive alpha bias. The direct image shader maps the transparent samples inside the image quad and the bias makes them visible. Add a pass that copies the source unchanged and the isolated composite forces those samples back to zero because their incoming alpha is zero. The same bias should still reach covered image samples while the unpainted area outside the quad stays empty.",
    "fix": [
     "packages/renderer/src/gpu/webgpu/wgsl/composite.ts",
-    "packages/renderer/src/draw/groupEffects.ts"
+    "packages/renderer/src/draw/groupEffects.ts",
+    "packages/renderer/src/draw/idComposite.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/idComposite.ts",
+    "packages/renderer/src/effects/EffectTargets.ts"
    ],
    "size": "design",
    "cause": "source alpha stands in for geometric coverage",
    "confidence": "sure",
    "firstOccasion": 7,
    "sightings": [
-    7
+    7,
+    13,
+    14
    ],
    "sources": {
     "codex": [
-     7
+     7,
+     13,
+     14
     ]
    }
   },
@@ -566,6 +635,10 @@
     "codex": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "renderer.images",
+    "id": "D53"
    }
   },
   {
@@ -613,7 +686,147 @@
    },
    "fix": [
     "packages/renderer/src/images/bitmapNames.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "renderer.images",
+    "id": "D54"
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Released effect targets for distinct sizes can exhaust GPU memory in one frame",
+   "where": "packages/renderer/src/effects/EffectTargets.ts:54 (acquire)",
+   "severity": "medium",
+   "scenario": "Render a document with twenty sibling panels of slightly different large sizes, all with a two-pass blur. Each panel has finished compositing before the next starts, so only three scratch targets need to be live at once. When the panel dimensions land in distinct 64-pixel buckets, the pool allocates three more targets per panel and keeps every released target. Twenty distinct sizes averaging 1920 × 1080 keep about 950 MiB of color and stencil attachments on WebGL, and the pool retains them across repeated frames. A GPU with insufficient memory can fail target creation even though the simultaneous scratch requirement is about 48 MiB.",
+   "size": "design",
+   "cause": "exact-size reuse with no byte limit or eviction of free targets",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An effect program can typecheck as a bounded shader command and paint the whole viewport",
+   "where": "packages/renderer/src/effects/types.ts:9 (EffectProgramHandle)",
+   "severity": "low",
+   "scenario": "Register a GLSL effect whose fragment returns a constant opaque tint and pass the returned handle as the program of a `kind: 'shader'` command with a 20 × 20 bounds rectangle. The handle extends `ShaderProgramHandle`, so this compiles. On a frame where the command is drawn, its effect vertex shader uses the quad's clip-space positions directly, and therefore fills the viewport. A bounded shader command promises to paint its bounds, so the API should reject the effect handle there or support those bounds.",
+   "fix": [
+    "packages/renderer/src/DrawCommand.ts",
+    "packages/renderer/src/shaders/registerProgram.ts"
+   ],
+   "size": "design",
+   "cause": "program handle types permit the effect vertex stage on bounded shader draws",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Text strokes accept marker heads that glyph rendering silently discards",
+   "where": "packages/renderer/src/glyphOutlineMesh.ts:68 (outlineGroupStrokeMesh)",
+   "severity": "low",
+   "scenario": "Give a resolved text run a painted outline stroke with `markerMid: 'arrow'` and render an outlined capital A. The text stroke type accepts the marker, and glyph stroke generation forwards the stroke to `outlineStrokeMesh`, which clears all three marker fields before tessellation. The text stroke type should reject marker heads if glyphs do not support them.",
+   "fix": [
+    "packages/text/src/runs/resolveRuns.ts",
+    "packages/text/src/textStyle.ts",
+    "packages/text/src/runs.ts",
+    "packages/renderer/src/cache/outlineStrokeMeshCache.ts"
+   ],
+   "size": "design",
+   "cause": "text exposes path-only stroke fields",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Effect reach cannot describe a local pass that paints transparent pixels",
+   "where": "packages/renderer/src/effects/types.ts:29 (Effect.reach)",
+   "severity": "medium",
+   "scenario": "Wrap a small shape in the documented `dither({ blank: [255, 255, 255, 255] })` effect. The pass reads only the current pixel, so it declares reach 0, but it writes opaque white on transparent samples. The renderer treats the reach as an output bound, cropping the pass to a rounded window around the shape and culling it when the shape leaves view. The blank color should cover the effect's target wherever the shader evaluates transparent input. The API needs to distinguish bounded sampling from preserving transparent pixels.",
+   "fix": [
+    "packages/dither/src/gpu/dither.ts",
+    "packages/renderer/src/draw/groupEffects.ts",
+    "packages/renderer/src/paintedBounds.ts"
+   ],
+   "size": "design",
+   "cause": "sampling radius doubles as output bound",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A zero-strength vignette cuts off pixels a later blur needs",
+   "where": "packages/renderer/src/effects/builtins.ts:118 (vignette)",
+   "severity": "medium",
+   "scenario": "Put a red strip just above the drawing buffer in a group with `[...vignette({ amount: 0 }), ...blur({ radius: 6 })]`. The vignette shader returns its input unchanged, but its unset reach makes the group render into a buffer confined to the visible frame. The strip is clipped before the blur and no red reaches the top edge. Blur by itself preserves the offscreen margin and shows red at that edge.",
+   "size": "line",
+   "cause": "identity effect declares unbounded reach",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The WGSL README's whole-module rule fails for effects: a WGSL module written as the README says does not work when registered through registerEffect",
+   "where": "packages/renderer/src/effects/types.ts:77 (registerEffect)",
+   "severity": "low",
+   "scenario": "A caller follows the renderer README’s “Writing WGSL” rule that a module with its own vertex entry point is compiled as is, and registers a complete effect module exporting `weasel_vs` and `weasel_fs`. Registration unconditionally wraps the module with another pair of those entry points and an `effect(in)` call, so WebGPU cannot compile it. The README should scope that rule to the APIs that accept whole modules, or effect registration should support the documented form.",
+   "fix": [
+    "packages/renderer/README.md"
+   ],
+   "size": "line",
+   "cause": "whole-module documentation does not distinguish effect registration",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -637,13 +850,20 @@
  },
  "lines": 750,
  "firstArea": "renderer.part1_4",
- "reviewAt": "471d114d10ba3357a4b7af64acfbada5f4828f29",
+ "reviewAt": "d35264f656556b767748e84d4afbf8b9b320436c",
  "fixMoves": [
   {
    "run": 378,
    "after": 6,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "dae864c3526ae427d20d0fff00571badb9d0ff54",
+   "changed": true
+  },
+  {
+   "run": 1057,
+   "after": 11,
+   "from": "471d114d10ba3357a4b7af64acfbada5f4828f29",
+   "to": "0cf3253e16e32411c5f3b13ab18e429938b67dca",
    "changed": true
   }
  ],
@@ -665,6 +885,15 @@
    "from": "dae864c3526ae427d20d0fff00571badb9d0ff54",
    "to": "dae864c3526ae427d20d0fff00571badb9d0ff54",
    "changed": false
+  },
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "0cf3253e16e32411c5f3b13ab18e429938b67dca",
+   "to": "0cf3253e16e32411c5f3b13ab18e429938b67dca",
+   "changed": false
   }
  ],
  "drifts": [
@@ -673,6 +902,13 @@
    "from": "dae864c3526ae427d20d0fff00571badb9d0ff54",
    "to": "471d114d10ba3357a4b7af64acfbada5f4828f29",
    "kept": 0.908
+  },
+  {
+   "after": 11,
+   "from": "0cf3253e16e32411c5f3b13ab18e429938b67dca",
+   "to": "d35264f656556b767748e84d4afbf8b9b320436c",
+   "kept": 0.921,
+   "lost": 2
   }
  ]
 }
