@@ -1514,3 +1514,7 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   black", beside the swatch or in the chip's menu, while the value is a placeholder. Closes when one use of the action
   on a mixed, an unset, and an unreadable field each commits `#000000` as one edit, from the pointer and the keyboard,
   a read-only or disabled field refuses it, and opening and closing the picker still commits nothing.
+
+## Load failures
+
+- **(P1) [agent]** Load failure: `packages/forge/src/shell/cssVars/CssVarsPanel.test.tsx > CssVarsPanel > keeps saved edits in a trial whose theme changed mid-save, with trial A focused as it lands` failed in 3 runs and passed alone each time (5a7bd97de, a2617db6c, 3dda31687). Owner: forge. Close when it passes in five full runs in a row on a loaded node.
