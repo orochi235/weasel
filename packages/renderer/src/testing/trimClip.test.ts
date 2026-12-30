@@ -14,6 +14,7 @@ beforeAll(() => {
     const set = {
       enable: (cap: number) => { stencil.set(cap, true); },
       disable: (cap: number) => { stencil.set(cap, false); },
+      stencilMask: (mask: number) => { stencil.set(gl.STENCIL_WRITEMASK, mask); },
       stencilFunc: (compare: number) => { stencil.set(gl.STENCIL_FUNC, compare); },
       stencilOp: (_fail: number, _depthFail: number, pass: number) => { stencil.set(gl.STENCIL_PASS_DEPTH_PASS, pass); },
     };
@@ -132,4 +133,19 @@ it('watches a program already in use and restores the draw methods between frame
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   second.stop();
   expect([...second.programs]).toEqual([program]);
+});
+
+it('counts parity draws only while stencil writes are enabled', () => {
+  const gl = document.createElement('canvas').getContext('webgl2')!;
+  const drawn = watchDraws(gl, []);
+  gl.enable(gl.STENCIL_TEST);
+  gl.stencilFunc(gl.ALWAYS, 0, 0xff);
+  gl.stencilOp(gl.KEEP, gl.KEEP, gl.INVERT);
+  gl.stencilMask(0);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  expect(drawn.parityMarks).toBe(0);
+  gl.stencilMask(1);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  expect(drawn.parityMarks).toBe(1);
+  drawn.stop();
 });

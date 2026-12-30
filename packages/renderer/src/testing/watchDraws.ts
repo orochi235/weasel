@@ -13,7 +13,8 @@ export interface WatchedDraws {
 function marksParity(gl: WebGL2RenderingContext): boolean {
   return gl.getParameter(gl.STENCIL_TEST) === true
     && gl.getParameter(gl.STENCIL_FUNC) === gl.ALWAYS
-    && gl.getParameter(gl.STENCIL_PASS_DEPTH_PASS) === gl.INVERT;
+    && gl.getParameter(gl.STENCIL_PASS_DEPTH_PASS) === gl.INVERT
+    && gl.getParameter(gl.STENCIL_WRITEMASK) !== 0;
 }
 
 /** Watch every draw `gl` makes from here on, for the ones that run any of `programs`. */
