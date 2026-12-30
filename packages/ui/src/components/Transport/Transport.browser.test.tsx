@@ -1,7 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import '@weasel-js/theme/fonts.css';
 import { cleanup } from '@testing-library/react';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, beforeAll, expect, test } from 'vitest';
 import { Transport, type TransportProps } from '@weasel-js/ui/components/Transport';
 import { Timeline } from '@weasel-js/ui/components/Timeline';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
@@ -9,6 +9,8 @@ import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 // A transport sized to its content beside a greedy scrub bar, as astv's labs
 // lay it out: whatever the readouts gain, the transport gains, and the bar loses.
 
+// The faces load on first use, and a width read before they land is the fallback's.
+beforeAll(() => Promise.all([...document.fonts].map((face) => face.load())));
 afterEach(cleanup);
 
 const base: TransportProps = {
@@ -52,6 +54,22 @@ test('the time readout keeps the widest cue it has displayed across duration cha
     rerender(<Transport {...base} playhead={0} duration={2003 + i * 11} formatTime={formatTime} />);
     expect(width()).toBe(cueWidth);
   }
+});
+
+test('the time readout gives up the width a fallback face took once its own face lands', async () => {
+  const mounted = (vars: Record<string, string>) => {
+    const { getByTestId, container, unmount } = renderWithIcons(<div style={vars}><Transport {...base} /></div>);
+    const cell = getByTestId('timeline-time').parentElement!;
+    return { cell, root: container.firstElementChild as HTMLElement, width: () => cell.getBoundingClientRect().width, unmount };
+  };
+  const own = mounted({});
+  const ownWidth = own.width();
+  own.unmount();
+  const { cell, root, width } = mounted({ '--wzl-font-numeric': 'monospace' });
+  expect(width()).toBeGreaterThan(ownWidth + 5);
+  expect(cell.style.minInlineSize).not.toBe('');
+  root.style.removeProperty('--wzl-font-numeric');
+  await expect.poll(width).toBe(ownWidth);
 });
 
 test('the scrub bar takes the slack of a transport given room', async () => {
