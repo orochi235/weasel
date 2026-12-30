@@ -101,7 +101,7 @@ export function createSetLayoutOp<TPose = unknown>(args: SetLayoutArgs<TPose>): 
       const writeBack = [...(restore ?? []), ...(argsForSerial.laidOut ?? [])];
       writeWithRollback((onRollback) => {
         a.setLayout(id, to);
-        onRollback(() => a.setLayout(id, replaced));
+        if (!held) onRollback(() => a.setLayout(id, replaced));
         for (const r of writeBack) {
           const node = a.getNode?.(r.id);
           if (!setPose || (a.getNode && (!node || sameValue(node.pose, r.pose)))) continue;

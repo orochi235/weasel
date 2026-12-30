@@ -67,16 +67,20 @@ export function createSetLayerOp(args: SetLayerArgs): Op {
       const { held, prior } = priorFor(adapter, id, self.from, to, (node) => node.layer as string, (l, r) => l === r);
       self.from = prior;
       const replaced = (a.getNode?.(id)?.layer ?? prior) as string;
-      const under = layersUnder(a, id, a.getNode?.(id)?.layer);
+      const live = layersUnder(a, id, undefined);
+      const under = live.filter((d) => d.layer !== replaced);
       if (under.length > 0) self.held = under;
       else delete self.held;
-      const liveDescendants = new Set(layersUnder(a, id, undefined).map((d) => d.id));
+      const liveDescendants = new Set(live.map((d) => d.id));
       let restored = false;
       writeWithRollback((onRollback) => {
         a.setLayer(id, to);
-        onRollback(() => {
-          a.setLayer(id, replaced);
-          for (const d of under) a.setLayer(d.id, d.layer);
+        if (!held || restore?.length) onRollback(() => {
+          if (!held) a.setLayer(id, replaced);
+          for (const d of live) {
+            const node = a.getNode?.(d.id);
+            if (node && node.layer !== d.layer) a.setLayer(d.id, d.layer);
+          }
         });
         for (const d of restore ?? []) {
           const node = a.getNode?.(d.id);
