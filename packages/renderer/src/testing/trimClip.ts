@@ -149,7 +149,7 @@ export function edgesOf(
 function bandsOf(path: Path, stroke: CommandStroke, trim: StrokeTrim, view: Affine = [1, 0, 0, 1, 0, 0]): CutBand[] {
   const { cmd, spaces } = resolveStrokeLengths(mat3.fromAffine(view), { kind: 'path', path, stroke });
   const ribbon = comparisonRibbon(path, cmd.stroke, { flattenTolerance: TOLERANCE, metric: spaces.ribbon?.metric });
-  return trimCutBands(path, trim, ribbon, view);
+  return trimCutBands(path, { ...cmd.stroke, trim }, ribbon, view, TOLERANCE);
 }
 
 function fromEdges(edges: number[], x: number, y: number): number {

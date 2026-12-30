@@ -1,7 +1,8 @@
 import { lengthAtCurve, pathLengthTable, type Affine, type Path } from '@weasel-js/geom';
 import { cutPolyline, polylineAtCurve, trimPolyline, type Polyline } from '@weasel-js/geom/tessellate';
 import { trimSpan, type ClipRibbon, type ClipSubpath } from '@weasel-js/stroke';
-import type { StrokeTrim } from '@weasel-js/paint';
+import { strokeRunsForTest } from '@weasel-js/stroke/test-seams';
+import type { Stroke } from '@weasel-js/paint';
 
 export interface CutBand {
   x: number;
@@ -80,6 +81,16 @@ function cutsPiece({ pieces }: ClipSubpath, length: number, atStart: boolean): b
   });
 }
 
+/** The rendered end at the trim cut, if the rebuilt stroke's dash walk reaches it. */
+function drawnEndAt(runs: readonly Polyline[], cut: Point, atStart: boolean): ReturnType<typeof endOf> {
+  for (const run of runs) {
+    if (run.closed) continue;
+    const offset = atStart ? 0 : run.points.length - 2;
+    if (apart(cut, [run.points[offset], run.points[offset + 1]]) <= EPS) return endOf(run.points, atStart);
+  }
+  return undefined;
+}
+
 /**
  * Screen-space end bands for the uniform-width, open curved strokes in the comparison: one at each cut, between the
  * end the rebuilt run draws and the one the clipped ribbon draws. Both come from the run the trim leaves of the
@@ -87,12 +98,15 @@ function cutsPiece({ pieces }: ClipSubpath, length: number, atStart: boolean): b
  * curve's own point, as `windowPolylines` cuts it, and the clipped one on the chord the cut lands on. A cut in a
  * dash gap has no band, since neither draws an end there.
  */
-export function trimCutBands(path: Path, trim: StrokeTrim, ribbon: ClipRibbon, view: Affine): CutBand[] {
-  const span = trimSpan(path, trim);
+export function trimCutBands(
+  path: Path, stroke: Stroke, ribbon: ClipRibbon, view: Affine, flattenTolerance?: number,
+): CutBand[] {
+  const span = trimSpan(path, stroke.trim);
   if (!span) return [];
   const table = pathLengthTable(path);
   const { into, onScreen } = spacesOf(ribbon, view);
   const { width, cap, startInset, endInset } = { ...ribbon.style, startInset: ribbon.startInset, endInset: ribbon.endInset };
+  const rebuiltRuns = strokeRunsForTest(path, stroke, { flattenTolerance, metric: ribbon.metric, startInset, endInset });
   return [span.from, span.to].flatMap((at, end) => {
     const length = lengthAtCurve(table, at);
     if (length <= table.runStart[at.run] || length >= table.runStart[at.run + 1]) return [];
@@ -102,7 +116,7 @@ export function trimCutBands(path: Path, trim: StrokeTrim, ribbon: ClipRibbon, v
     const place = (pos: typeof at) => (pos.run === at.run ? polylineAtCurve(polyline, pos.segment, pos.t, table.runs[at.run]) : null);
     const head = place(span.from), tail = place(span.to);
     const drawnTo = end === 0 ? inMeasure(sub, head!.length) + startInset : inMeasure(sub, tail!.length) - endInset;
-    if (!cutsPiece(sub, drawnTo, end === 0)) return [];
+    const chordInks = cutsPiece(sub, drawnTo, end === 0);
     const cut = cutPolyline(polyline, head?.length ?? 0, tail?.length ?? Infinity);
     if (!cut) return [];
     const inRibbon = (points: readonly number[]): Polyline | null => {
@@ -118,17 +132,20 @@ export function trimCutBands(path: Path, trim: StrokeTrim, ribbon: ClipRibbon, v
     const onCurve = rebuilt && endOf(rebuilt.points, end === 0);
     const onChord = clipped && endOf(clipped.points, end === 0);
     if (!onCurve || !onChord) return [];
+    const rebuiltEnd = drawnEndAt(rebuiltRuns, onCurve.center, end === 0);
+    if (!rebuiltEnd && !chordInks) return [];
 
     const out = end === 0 ? -1 : 1;
     const outline = ({ center, along: [dx, dy] }: { center: Point; along: Point }) =>
       capPoints(center, [dx * out, dy * out], width / 2, cap).map(onScreen);
-    const curveCap = outline(onCurve), chordCap = outline(onChord);
-    const [x, y] = onScreen(onCurve.center);
+    const curveCap = outline(rebuiltEnd ?? onCurve), chordCap = outline(onChord);
+    const [x, y] = onScreen((rebuiltEnd ?? onChord).center);
+    const primary = rebuiltEnd ? curveCap : chordCap;
     return [{
       x, y,
-      reach: Math.max(...curveCap.map((point) => apart(point, [x, y]))),
+      reach: Math.max(...primary.map((point) => apart(point, [x, y]))),
       drift: Math.max(...curveCap.map((point, i) => apart(point, chordCap[i]))),
-      outlines: [...segments(curveCap), ...segments(chordCap)],
+      outlines: [...(rebuiltEnd ? segments(curveCap) : []), ...(chordInks ? segments(chordCap) : [])],
     }];
   });
 }
