@@ -65,8 +65,8 @@ export type EffectProgramSource =
  * The GLSL fragment shader reads `v_uv` and `u_source`, may declare
  * `u_resolution`, `u_texel`, and `u_windowOrigin`, and must write premultiplied alpha. See
  * `effectPrelude.ts`. The WGSL one supplies `fn effect(in: EffectVaryings) -> vec4f`
- * (`gpu/webgpu/wgsl/effectPrelude.ts`); each backend draws an effect from its
- * own language alone.
+ * and uses the entry points in `gpu/webgpu/wgsl/effectPrelude.ts`. Each backend
+ * draws an effect from its own language alone.
  */
 export function registerEffect(id: string, source: EffectProgramSource, options?: ExtensionRegisterOptions): EffectProgramHandle {
   if (source.glsl === undefined && source.wgsl === undefined) {
