@@ -236,13 +236,14 @@ function drawTextGroup(
   const batch = ctx.drawBatch;
   const m = ctx.state.transform;
   const quads = group.quadData;
-  const growth = textGrowth.begin(quads, m, deviceScaleOf(ctx), tanItalic, fieldScale);
-  let area = growth.at(0) > 0;
+  const scale = deviceScaleOf(ctx);
+  const growth = ctx.batchVariants && textGrowth.begin(quads, m, scale, tanItalic, fieldScale);
+  let area = (growth?.at(0) ?? 0) > 0;
   let slot = stageGlyphs(ctx, atlasId, fieldScale, area);
   const rgba = foldColorInto(ctx, color[0], color[1], color[2], color[3] * opacity, glyphRgba);
 
   for (let at = 0; at < quads.length; at += QUAD_STRIDE) {
-    const grow = growth.at(at);
+    const grow = growth?.at(at) ?? 0;
     if ((grow > 0) !== area) {
       area = grow > 0;
       slot = stageGlyphs(ctx, atlasId, fieldScale, area);
@@ -252,7 +253,7 @@ function drawTextGroup(
       slot = stageGlyphs(ctx, atlasId, fieldScale, area);
     }
     let cut: BatchCut | null | undefined;
-    while (!batch.pushGlyph(quads, at, dx, dy, tanItalic, m, rgba, slot, mode, bold, grow, growth.scale)) {
+    while (!batch.pushGlyph(quads, at, dx, dy, tanItalic, m, rgba, slot, mode, bold, grow, scale)) {
       cut = enterUncut(ctx);
       slot = stageGlyphs(ctx, atlasId, fieldScale, area);
     }
