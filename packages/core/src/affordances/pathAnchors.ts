@@ -3,8 +3,11 @@
 import type { CursorSpec } from '@weasel-js/cursor';
 import type { Affordance, AffordanceBinding, AffordanceRegion, CommonAffordanceScratch } from './types';
 import { paintsLayer, type ChromeState } from 'core/selection/chromeState';
-import type { PolygonPath } from '@weasel-js/geom';
+import { hasCorners, type PolygonPath } from '@weasel-js/geom';
 import { enumerateAnchors } from 'interactions/actions/edit-anchors/geometry';
+import { representationOf } from 'domains/paths/pathRepresentation';
+import { drawnSegmentAt, drawnSegmentOutline } from 'interactions/actions/defaults/drawnSegments';
+import type { View } from 'core/viewport/view';
 import { pathEditTarget, type PathEditExtension } from 'domains/paths/pathEditExtension';
 import { ANCHOR_HIT_BASE_PX } from 'core/device/targets';
 import { SEGMENT_HIT_PX } from 'interactions/actions/defaults/segmentUnder';
@@ -57,16 +60,25 @@ export interface PathAnchorAffordanceOptions {
 
 /** What an anchor hit hands to the action that follows. */
 export interface AnchorScratch extends CommonAffordanceScratch {
-  /** Node id of the path the anchor belongs to. */
+  /** The path the press names. */
   targetId: string;
-  /** Sequential anchor index in path walk order. */
-  anchorIndex: number;
-  /** Which of the anchor's three grabbable points this is. */
-  part: 'anchor' | 'controlIn' | 'controlOut';
   /** The edited path as the `editAnchors` dep gave it at the press (`AnchorState.getEditablePath`), so a drag that
    *  starts later can decline when the path changed since, rather than grab whatever anchor holds the index now.
    *  Absent when the anchor state does not give it. */
   pressedPath?: PolygonPath;
+  /** Sequential anchor index in path walk order. */
+  anchorIndex: number;
+  /** Which of the anchor's three grabbable points this is. */
+  part: 'anchor' | 'controlIn' | 'controlOut';
+}
+
+/** The part of the scratch every path-edit press carries, whichever part of the path it took. */
+function pathPress(
+  getAnchorState: () => AnchorState | null,
+  targetId: string,
+): Pick<AnchorScratch, 'targetId' | 'pressedPath'> {
+  const raw = getAnchorState()?.getEditablePath?.(targetId) as PolygonPath | null | undefined;
+  return raw?.kind === 'polygon' ? { targetId, pressedPath: raw } : { targetId };
 }
 
 /** Chrome-caps id gating the anchor, control, and segment affordances. */
@@ -106,12 +118,6 @@ export function createPathAnchorAffordances(
     return out;
   };
 
-  /** `{ pressedPath }` for a press on `id`'s anchors; empty when the state does not give it. */
-  const pressedPathOf = (id: string): { pressedPath?: PolygonPath } => {
-    const raw = getAnchorState()?.getEditablePath?.(id) as PolygonPath | null | undefined;
-    return raw?.kind === 'polygon' ? { pressedPath: raw } : {};
-  };
-
   const point = (
     id: string,
     targetId: string,
@@ -127,7 +133,7 @@ export function createPathAnchorAffordances(
     shape: { kind: 'point', x, y, hitRadiusPx: hitRadius },
     hitKind,
     // Read at the press, for the one region it lands on.
-    bind: (): AffordanceBinding => ({ initialScratch: { ...scratch, targetId, ...pressedPathOf(targetId) } }),
+    bind: (): AffordanceBinding => ({ initialScratch: { ...scratch, ...pathPress(getAnchorState, targetId) } }),
   });
 
   const anchors: Affordance = {
@@ -186,25 +192,53 @@ export function createPathAnchorAffordances(
     },
   };
 
-  const segments: Affordance = {
-    id: PATH_ANCHOR_CHROME_ID,
-    regions(state) {
-      const editingId = getAnchorState()?.editingId ?? null;
-      if (editingId === null) return [];
-      const edited = editablePaths(state).find(({ id }) => id === editingId);
-      if (!edited) return [];
-      const outline = getAnchorState()?.getOutline?.(editingId) as PolygonPath | null | undefined;
-      return [{
-        id: `${editingId}:segment`,
-        targetId: null,
-        shape: { kind: 'outline', path: outline?.kind === 'polygon' ? outline : edited.path, hitRadiusPx: segmentHitRadius },
-        hitKind: 'segment',
-        bind: (): AffordanceBinding => ({ initialScratch: { targetId: editingId } }),
-      }];
-    },
-  };
-
+  const segments = segmentAffordance(getAnchorState, editablePaths, hitRadius, segmentHitRadius);
   return [segments, extensionParts(getAnchorState, hitRadius, cursor), anchors, controls];
+}
+
+function segmentAffordance(
+  getAnchorState: () => AnchorState | null,
+  editablePaths: (state: ChromeState) => { id: string; path: PolygonPath }[],
+  anchorHitRadius: number,
+  segmentHitRadius: number,
+): Affordance {
+  function regions(state: ChromeState, press?: { x: number; y: number; view: View }): readonly AffordanceRegion[] {
+    const anchorState = getAnchorState();
+    const editingId = anchorState?.editingId ?? null;
+    if (editingId === null) return [];
+    const edited = editablePaths(state).find(({ id }) => id === editingId);
+    if (!edited) return [];
+    const rounded = hasCorners(edited.path);
+    const represented = rounded && representationOf(anchorState?.extensions, anchorState?.getNode?.(editingId)?.data);
+    let shape: AffordanceRegion['shape'];
+    if (rounded && !represented) {
+      if (press) {
+        const { x, y, view } = press;
+        const hit = drawnSegmentAt(edited.path, x, y, {
+          scale: view.scale, tolerancePx: segmentHitRadius, anchorTolerancePx: anchorHitRadius,
+        });
+        if (!hit) return [];
+        shape = { kind: 'point', x, y, hitRadiusPx: segmentHitRadius };
+      } else {
+        shape = { kind: 'outline', path: drawnSegmentOutline(edited.path), hitRadiusPx: segmentHitRadius };
+      }
+    } else {
+      const outline = anchorState?.getOutline?.(editingId) as PolygonPath | null | undefined;
+      shape = { kind: 'outline', path: outline?.kind === 'polygon' ? outline : edited.path, hitRadiusPx: segmentHitRadius };
+    }
+    return [{
+      id: `${editingId}:segment`,
+      targetId: null,
+      shape,
+      hitKind: 'segment',
+      bind: (): AffordanceBinding => ({ initialScratch: pathPress(getAnchorState, editingId) }),
+    }];
+  }
+  return {
+    id: PATH_ANCHOR_CHROME_ID,
+    regions: (state) => regions(state),
+    regionsAt: (state, x, y, view) => regions(state, { x, y, view }),
+  };
 }
 
 /** The parts path-edit extensions add to the path in edit mode, each pressed
@@ -241,7 +275,7 @@ function extensionParts(
       hitKind: part.hitKind,
       ...(part.chromeId ? { chromeId: part.chromeId } : {}),
       cursor,
-      bind: (): AffordanceBinding => ({ initialScratch: { targetId: editingId } }),
+      bind: (): AffordanceBinding => ({ initialScratch: pathPress(getAnchorState, editingId) }),
     })));
   };
   return {

@@ -12117,3 +12117,24 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (scour fix 2580): Behaviors read the action's frame and pose maps. Scratch contents and an insert's
   assignable start point remain writable. A move or clone behavior withdraws an invalid snap on release through
   `withdrawSnap`, which clears only the target that behavior named (core.interactions.gestures.drags D48 and D52).
+## Departure frames in pose reports
+
+- 2026-12-30 (the ruling's direction): A departure uses the nearest ancestor that the listening view can place
+  and whose frame can carry its last shown pose. It uses a world pose if no ancestor qualifies. Keeping the old
+  local pose in a newly singular frame would move the departure away from where it was shown.
+
+## Anchor and control paint order
+
+- 2026-12-30 (the ruling's direction): Control dots paint above anchor markers, matching the control-first hit
+  order. Giving anchors priority at an overlap would hide short handles and make them unreachable.
+
+## Conflicting live placement during spec reconciliation
+
+- 2026-12-30 (the ruling's direction): A parent or layer changed by the specs takes precedence over a live
+  placement that would make that change illegal. An unchanged layer survives wherever the planned parent permits it.
+
+## Segment presses at rounded corners
+
+- 2026-12-30 (the ruling's direction): A rounded corner's arc takes no segment press. The adjoining segments
+  accept presses along their drawn spans and keep their authored numbering. Assigning an arc to the nearest
+  segment would let a press bend geometry other than the arc the user touched.

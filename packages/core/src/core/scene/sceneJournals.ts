@@ -59,12 +59,12 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
     },
     undo() {
       env.refuseInBatch('journal.undo');
-      replay(() => raw.undo());
+      replay('undo', () => raw.undo());
       notify();
     },
     redo() {
       env.refuseInBatch('journal.redo');
-      replay(() => raw.redo());
+      replay('redo', () => raw.redo());
       notify();
     },
     dropRedo() {
@@ -103,7 +103,7 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
     },
     cancel() {
       env.refuseInBatch('journal.cancel');
-      open.driving(() => replay(() => raw.cancel()));
+      open.driving(() => replay('undo', () => raw.cancel()));
       open.close(wrapped);
       open.changed();
       notify();

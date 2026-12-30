@@ -1,4 +1,5 @@
 import { sameValue as same } from './sameValue';
+import { planSpecPlacement, prepareSpecPlacement } from './specPlacement';
 import { reconcileShape } from './specShape';
 import type { AddNodeSpec, NodeId, Scene } from './types';
 
@@ -25,37 +26,24 @@ export function reconcileSpecs<TData, TLayer extends string, TPose>(
   const prevById = byId(prev);
   const nextById = byId(next);
   const gone = [...prevById.keys()].filter((id) => !nextById.has(id) && scene.get(id) !== undefined);
-  const changedLayers = new Map<NodeId, TLayer>();
-  const startLayer = new Map<NodeId, TLayer>();
-  for (const spec of next) {
-    const id = spec.id!;
-    const before = prevById.get(id);
-    if (!before || spec.layer === before.layer || !scene.get(id)) continue;
-    changedLayers.set(id, spec.layer);
-    rememberSubtreeLayers(scene, id, startLayer);
-  }
+  const placement = planSpecPlacement(scene, prevById, nextById, gone);
 
   // Syncing to outside data reaches a node a lock guards, as a replay does.
   scene.untracked(() => scene.unlocked(() => {
+    prepareSpecPlacement(scene, placement);
     for (const spec of next) {
       const id = spec.id!;
       const before = prevById.get(id);
+      const { parent, layer } = placement.get(id)!;
       const node = scene.get(id);
       if (!node || !before) {
-        scene.add(spec);
+        scene.add({ ...spec, parent, layer });
         continue;
       }
       reconcileShape(scene, node, before, spec);
-      const parent = spec.parent ?? null;
-      const moves = parent !== (before.parent ?? null);
-      const relayers = spec.layer !== before.layer;
-      // A child may not sit below its parent's layer, so the layer goes first unless the old parent forbids it.
-      const layerFirst = relayers && moves && allowedUnder(scene, scene.get(id)!.parent, spec.layer);
-      if (layerFirst) scene.setLayer(id, spec.layer);
       const clearsRun = parent !== null && node.pageRun !== undefined && spec.pageRun === undefined;
       if (clearsRun) scene.setPageRun(id, null);
-      if (moves) scene.move(id, parent);
-      if (relayers && !layerFirst) scene.setLayer(id, spec.layer);
+      if (parent !== node.parent) scene.move(id, parent);
       // A retarget moves the data's `foundHidden` along, so it goes first: data `next` states is already in its order.
       if (!same(spec.dependsOn, before.dependsOn)) scene.setDependsOn(id, spec.dependsOn);
       if (!same(spec.data, before.data)) scene.update(id, { data: spec.data });
@@ -68,11 +56,6 @@ export function reconcileSpecs<TData, TLayer extends string, TPose>(
       if ((spec.hidden === true) !== (before.hidden === true)) scene.setHidden(id, spec.hidden === true);
       if ((spec.locked === true) !== (before.locked === true)) scene.setLocked(id, spec.locked === true);
     }
-    if (startLayer.size) {
-      for (const node of scene.renderOrderNodes()) {
-        restoreLayer(scene, node.id, changedLayers.get(node.id) ?? startLayer.get(node.id));
-      }
-    }
     removeDropped(scene, gone, next);
     reorderToSpecs(scene, prev, next);
   }));
@@ -84,55 +67,16 @@ function removeDropped<TData, TLayer extends string, TPose>(
   next: readonly AddNodeSpec<TData, TLayer, TPose>[],
 ): void {
   if (!gone.length) return;
-  let closure = new Set(scene.removalClosure(gone));
+  const keep = next.map((spec) => spec.id!);
+  const doomed = new Set(scene.removalClosure(gone, { keep }));
   for (const spec of next) {
     const id = spec.id!;
-    if (!closure.has(id)) continue;
     const node = scene.get(id)!;
-    if (node.parent !== null && closure.has(node.parent)) scene.move(id, spec.parent ?? null);
-    if (Array.isArray(node.dependsOn) && node.dependsOn.some((dep) => closure.has(dep))) {
+    if (Array.isArray(node.dependsOn) && node.dependsOn.some((dep) => doomed.has(dep))) {
       scene.setDependsOn(id, spec.dependsOn);
     }
-    closure = new Set(scene.removalClosure(gone));
   }
   scene.removeMany(gone);
-}
-
-function rememberSubtreeLayers<TData, TLayer extends string, TPose>(
-  scene: Scene<TData, TLayer, TPose>,
-  root: NodeId,
-  layers: Map<NodeId, TLayer>,
-): void {
-  const pending = [root];
-  while (pending.length) {
-    const id = pending.pop()!;
-    if (layers.has(id)) continue;
-    layers.set(id, scene.get(id)!.layer);
-    for (const child of scene.childrenOf(id)) pending.push(child);
-  }
-}
-
-/** Put `id` back on `layer` where its parent's layer, which may have just moved, still lets it stand there. */
-function restoreLayer<TData, TLayer extends string, TPose>(
-  scene: Scene<TData, TLayer, TPose>,
-  id: NodeId,
-  layer: TLayer | undefined,
-): void {
-  const node = scene.get(id)!;
-  if (layer === undefined || node.layer === layer) return;
-  if (allowedUnder(scene, node.parent, layer)) scene.setLayer(id, layer);
-}
-
-/** Whether a child of `parent` may stand on `layer`: not below the parent's own. */
-function allowedUnder<TData, TLayer extends string, TPose>(
-  scene: Scene<TData, TLayer, TPose>,
-  parent: NodeId | null,
-  layer: TLayer,
-): boolean {
-  const p = parent === null ? undefined : scene.get(parent);
-  if (p === undefined) return true;
-  const rank = (l: TLayer) => scene.layers.findIndex((r) => r.id === l);
-  return rank(layer) >= rank(p.layer);
 }
 
 /** Each parent whose spec children `next` lists differently from `prev` gets
@@ -145,8 +89,9 @@ function reorderToSpecs<TData, TLayer extends string, TPose>(
 ): void {
   const before = childLists(prev);
   for (const [parent, wanted] of childLists(next)) {
-    if (same(wanted, before.get(parent))) continue;
     const named = new Set(wanted);
+    const surviving = before.get(parent)?.filter((id) => named.has(id));
+    if (same(wanted, surviving)) continue;
     const siblings = parent === null ? scene.roots : scene.childrenOf(parent);
     const slots = siblings.flatMap((id, i) => (named.has(id) ? [i] : []));
     const order = wanted.filter((id) => siblings.includes(id));

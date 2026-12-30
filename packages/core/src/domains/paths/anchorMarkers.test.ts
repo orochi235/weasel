@@ -29,6 +29,14 @@ describe('pathOverlayStyleOf', () => {
 });
 
 describe('anchorMarkerCommands', () => {
+  it('paints overlapping controls over their own and neighboring anchors', () => {
+    const path = new PathBuilder().moveTo(0, 0).curveTo(4, 0, 4, 0, 8, 0).build();
+    expect(draw(path, at(1)).slice(-2).map((cmd) => cmd.path)).toEqual([
+      circlePath(4, 0, STYLE.handleDotRadiusPx),
+      circlePath(4, 0, STYLE.handleDotRadiusPx),
+    ]);
+  });
+
   it('draws the outline first, on screen, a thin accent line', () => {
     const [outline] = draw(row(3, 40), at(2, 5, 0));
     expect(outline.fill).toBeUndefined();

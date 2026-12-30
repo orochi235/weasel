@@ -65,8 +65,8 @@ export function proposedTree<TData, TLayer extends string, TPose>(
   };
   const nodes = new Map<string, N>();
   const under = new Map<string | null, ProposedNode[]>();
-  for (const p of proposed) {
-    if (candidates.get(p.id) !== p || !accepted(p.id)) continue;
+  for (const p of candidates.values()) {
+    if (!accepted(p.id)) continue;
     const parent = p.parent ?? null;
     nodes.set(p.id, nodeOf(p) as N);
     const beside = under.get(parent);
