@@ -14,7 +14,7 @@
  *   shader reading one of these writes `highp`, or has it as its float default.
  *
  *   uniform highp vec4 u_bounds  x, y, w, h in screen-space CSS pixels (set by kit)
- *   uniform highp mat3 u_view    weasel View matrix, world→screen (set by kit)
+ *   uniform highp mat3 u_view    enclosing groups’ transform (set by kit)
  *   uniform mat3 u_proj    screen→clip projection (internal, not documented)
  *
  *   out vec2 v_uv          0..1 across the bounds rect (top-left origin)
@@ -25,9 +25,9 @@
  *   uniform highp mat3 u_screenToLocal  screen-space CSS pixels→v_worldLocal (set by kit)
  *   uniform highp vec2 u_worldOrigin  a world point near the bounds, set by kit; zero
  *                               near the origin. Far from it v_world is as coarse
- *                               as any float32 that size, and v_worldLocal is not:
- *                               a periodic pattern reads
- *                               mod(u_worldOrigin, P) + v_worldLocal.
+ *                               as any float32 that size.
+ *   uniform highp vec2 u_worldPhase  the origin reduced by the command's worldPeriod.
+ *                               A periodic pattern reads u_worldPhase + v_worldLocal.
  *
  *   uniform vec2 u_fragOrigin  declared by a fragment shader reading
  *                              gl_FragCoord, set by kit (see registerProgram)

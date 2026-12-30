@@ -81,6 +81,9 @@ export type ProgramSource =
   | { glsl: ShaderSource; wgsl?: ShaderSource }
   | { glsl?: ShaderSource; wgsl: ShaderSource };
 
+/** The authored WGSL behind a generated paint program. */
+export const authoredPaintWgsl = new WeakMap<ShaderSource, ShaderSource>();
+
 /** Whether `a` and `b` hold the same source in every language. */
 export function sameProgramSource(a: ProgramSource, b: ProgramSource): boolean {
   const same = (x?: ShaderSource, y?: ShaderSource) => x === y
@@ -99,6 +102,8 @@ registry.register = (id, source, options) => {
   const snapshot = glsl
     ? { glsl: Object.freeze({ ...glsl }), ...(wgsl && { wgsl: Object.freeze({ ...wgsl }) }) }
     : { wgsl: Object.freeze({ ...source.wgsl! }) };
+  const authored = wgsl && authoredPaintWgsl.get(wgsl);
+  if (authored && snapshot.wgsl) authoredPaintWgsl.set(snapshot.wgsl, authored);
   return registerSource(id, Object.freeze(snapshot), options);
 };
 
@@ -141,7 +146,8 @@ export function getProgramSource(id: string): ProgramSource | null {
  * Far from the origin `v_world` is as coarse as any float32 that
  * size; `v_worldLocal` is the same point measured from `u_worldOrigin`, a
  * world point near the bounds, and stays exact, so a shader drawing detail
- * there reads it (a periodic one, `mod(u_worldOrigin, P) + v_worldLocal`).
+ * there reads it. For a periodic pattern, set the command’s `worldPeriod` and read
+ * `u_worldPhase + v_worldLocal` (`kit.worldPhase + in.worldLocal` in WGSL).
  *
  * **`gl_FragCoord`** counts from the corner of whatever buffer the draw lands
  * in, which is not always the canvas's: a renderer confined to a tile of a

@@ -217,6 +217,45 @@ describe('CustomPrograms re-registration', () => {
     expect(holdsRawFragShader(commands, programs.drawnSource, programs.epoch)).toBe(false);
   });
 
+  it('waits for restoration even when the requested source was already compiled', async () => {
+    const { gpu, state } = countingDevice();
+    const programs = new CustomPrograms(gpu, () => state.lost);
+    registerProgram('existing', { glsl: { frag: OTHER } });
+    registerProgram('first', { glsl: { frag: FRAG } });
+    programs.register('existing');
+    state.lost = true;
+    const done = vi.fn();
+    programs.register('existing');
+    const existing = programs.settled('existing').then(done);
+    programs.contextLost();
+    programs.register('first');
+    const first = programs.settled('first').then(done);
+    await Promise.resolve();
+    expect(done).not.toHaveBeenCalled();
+    expect(state.made).toHaveLength(1);
+    state.lost = false;
+    programs.restore();
+    await Promise.all([existing, first]);
+    expect(state.made).toHaveLength(3);
+  });
+
+  it('retains the last working source when a loss-time replacement fails on restoration', async () => {
+    const { gpu, state } = countingDevice();
+    const programs = new CustomPrograms(gpu, () => state.lost);
+    registerProgram('fx', { glsl: { frag: OTHER } });
+    programs.register('fx');
+    state.lost = true;
+    programs.contextLost();
+    registerProgram('fx', { glsl: { frag: 'BROKEN' } }, { replace: true });
+    programs.register('fx');
+    const failure = expect(programs.settled('fx')).rejects.toThrow('compile failed');
+    state.lost = false;
+    programs.restore();
+    await failure;
+    expect(programs.registry.get('fx')).toBe(state.made[1]);
+    expect(programs.drawnSource('fx')).toEqual({ glsl: { frag: OTHER } });
+  });
+
   it('keeps drawing the previous source across a context restore when the re-registered one fails', () => {
     const { gpu, state } = countingDevice();
     const programs = new CustomPrograms(gpu);

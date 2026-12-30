@@ -16,7 +16,7 @@ import {
 } from '@weasel-js/paint';
 import { createReflectable, createValuesReader, type PushOptions, type Reflection } from '@weasel-js/registry';
 import {
-  registerPaintDrawKind, registerPaintDrawKindLoader, resolvePaintPattern, warmPaintKinds,
+  getPaintDrawKind, registerPaintDrawKind, registerPaintDrawKindLoader, resolvePaintPattern,
 } from '@weasel-js/renderer';
 import type { PaintKind, PaintKindEntry, PaintKindFamily } from './paintKindEntry';
 import type { IconRef } from '@weasel-js/icons';
@@ -246,7 +246,7 @@ export function registerPaintKindLoader(id: string, load: PaintKindLoader, optio
 export function getPaintKind(kind: string | undefined): PaintKindEntry | undefined {
   const id = kind ?? 'solid';
   const entry = KINDS.get(id);
-  if (!entry && LOADERS_HERE.has(id)) void warmPaintKinds([id]).catch(() => {});
+  if (!entry && LOADERS_HERE.has(id)) getPaintDrawKind(id);
   return entry;
 }
 
@@ -254,7 +254,7 @@ export function getPaintKind(kind: string | undefined): PaintKindEntry | undefin
  *  starts the load of every kind declared with one, which joins the list when it lands. The same array until the
  *  registry changes. */
 export function listPaintKinds(): readonly PaintKindEntry[] {
-  for (const id of LOADERS_HERE.keys()) if (!KINDS.has(id)) void warmPaintKinds([id]).catch(() => {});
+  for (const id of LOADERS_HERE.keys()) if (!KINDS.has(id)) getPaintDrawKind(id);
   const all = allKinds();
   if (all !== orderedFrom) {
     orderedFrom = all;

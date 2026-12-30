@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { mat3 } from '@weasel-js/geom';
+import type { CommandPaint } from '@weasel-js/paint';
 import type { DrawCommand, GroupDrawCommand } from '../DrawCommand';
 import { blur, vignette } from '../effects/builtins';
 import type { Effect } from '../effects/types';
 import { effectsWindow } from './groupEffects';
 import { createGLRecorder } from '../testing/glRecorder';
+import { registerPaintDrawKind } from '../paintKinds';
 import { WeaselRenderer } from '../WeaselRenderer';
 
 const BUFFER = { x: 0, y: 0, width: 400, height: 300 };
@@ -16,6 +18,23 @@ const at = (g: Partial<GroupDrawCommand>, window = BUFFER) =>
   effectsWindow({ kind: 'group', children: [], ...g }, mat3.identity(), window, 400, 300, 1, 4096);
 
 describe('effectsWindow', () => {
+  it('preserves the original framebuffer coordinates of a registered path paint', () => {
+    const stop = registerPaintDrawKind({
+      id: 'raw-effects-paint',
+      programs: { 'raw-effects-program': { glsl: { frag: 'void main() { vec4 pixel = gl_FragCoord; }' } } },
+    });
+    try {
+      const painted: DrawCommand = {
+        kind: 'path', path: { kind: 'rect', x: 100, y: 100, width: 20, height: 10 },
+        fill: { paint: { kind: 'raw-effects-paint' } as unknown as CommandPaint },
+      };
+      expect(at({ isolate: true, children: [painted] })).toEqual(BUFFER);
+      expect(at({ effects: blur({ radius: 4 }), children: [painted] })).toEqual(BUFFER);
+    } finally {
+      stop();
+    }
+  });
+
   it('covers a small blurred group and its reach, rounded up, inside the buffer', () => {
     const w = at({ effects: blur({ radius: 4 }), children: [rect(100, 100, 20, 10)] })!;
     expect(w).toEqual({ x: 91, y: 91, width: 64, height: 64 });

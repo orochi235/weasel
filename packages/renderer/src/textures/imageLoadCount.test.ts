@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { subscribeImageReady } from '../images/imageCache';
 import { imageLoadCount } from './imageLoadCount';
+import { registerTexture, unregisterTexture } from './registerTexture';
 
 it('counts a load once, for a listener before its own too, and tells image readers of it', () => {
   const parent = document.body.appendChild(document.createElement('div'));
@@ -12,6 +13,7 @@ it('counts a load once, for a listener before its own too, and tells image reade
   expect(imageLoadCount(image)).toBe(0);
   image.addEventListener('load', read);
   parent.append(image);
+  const handle = registerTexture(image);
   const ready = vi.fn();
   const stop = subscribeImageReady(ready);
   image.dispatchEvent(new Event('load'));
@@ -19,6 +21,17 @@ it('counts a load once, for a listener before its own too, and tells image reade
   expect(ready).toHaveBeenCalledTimes(1);
   image.dispatchEvent(new Event('load'));
   expect(imageLoadCount(image)).toBe(2);
+  const second = registerTexture(image);
+  unregisterTexture(handle);
+  image.dispatchEvent(new Event('load'));
+  expect(ready).toHaveBeenCalledTimes(3);
+  unregisterTexture(second);
+  image.dispatchEvent(new Event('load'));
+  expect(ready).toHaveBeenCalledTimes(3);
+  const again = registerTexture(image);
+  image.dispatchEvent(new Event('load'));
+  expect(ready).toHaveBeenCalledTimes(4);
+  unregisterTexture(again);
   stop();
   parent.remove();
 });

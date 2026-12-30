@@ -6,7 +6,7 @@ import { webglDevice } from '../gpu/webgl/WebGLDevice';
 import { WebGPUDevice } from '../gpu/webgpu/WebGPUDevice';
 import { fakeGpuDevice } from '../testing/fakeGpuDevice';
 import { createGLRecorder } from '../testing/glRecorder';
-import { registerTexture, unregisterTexture } from '../textures/registerTexture';
+import { registerTexture, registerTextureAs, unregisterTexture } from '../textures/registerTexture';
 import { WeaselRenderer } from '../WeaselRenderer';
 import { GLTextureCache } from './GLTextureCache';
 
@@ -44,6 +44,7 @@ describe.each(Object.entries(devices))('a texture cache on %s', (_, open) => {
         }
         const { image, shows } = element();
         shows.complete = false;
+        registerTextureAs(id, image);
         expect(cache.uploadRegistered(id, image)).toBe(hasPrevious);
         Object.assign(shows, GOOD);
         image.dispatchEvent(new Event('load'));
@@ -51,6 +52,7 @@ describe.each(Object.entries(devices))('a texture cache on %s', (_, open) => {
       expect(ready).toHaveBeenCalledTimes(2);
     } finally {
       unsubscribe();
+      for (const id of ['false', 'true']) unregisterTexture({ id });
     }
   });
 

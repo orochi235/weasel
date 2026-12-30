@@ -1,3 +1,4 @@
+import { paintDrawKindRegistry } from '../paintKinds';
 import { allocateBuffers } from '../gpu/allocateBuffers';
 import {
   cachedPaintRuns, glyphOutlineD, QUAD_STRIDE, SYNTHETIC_ITALIC_RADIANS, textEngineGeneration,
@@ -80,7 +81,7 @@ const NO_OUTLINES: PaintRunsOptions = { outlineMinSize: undefined };
  *  translation makes that up, and stays a few pixels at any zoom. */
 const SPAN_REACH = 65536;
 
-const generationNow = (): string => `${glyphGeneration()}:${textEngineGeneration()}`;
+const generationNow = (): string => `${glyphGeneration()}:${textEngineGeneration()}:${paintDrawKindRegistry.getVersion()}`;
 
 /**
  * The text layers a context holds, by the `texts` array each was drawn from.

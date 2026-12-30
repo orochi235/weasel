@@ -25,6 +25,13 @@ describe('the shader programs a paint draw kind declares', () => {
     expect(getProgramSource('p')).toEqual(A);
   });
 
+  it('publishes no programs when a later source cannot be assembled', () => {
+    const wgsl = { frag: '@vertex fn vs() {} @fragment fn fs() {}', vert: 'fn vertex() {}' };
+    expect(() => registerPaintDrawKind(kind({ first: A, later: { wgsl } }))).toThrow();
+    expect(getPaintDrawKind('k')).toBeUndefined();
+    expect(getProgramSource('first')).toBeNull();
+  });
+
   it('are released with a kind removed outright', () => {
     const off = registerPaintDrawKind(kind({ p: A }));
     off();

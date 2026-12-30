@@ -19,7 +19,24 @@ describe('PaintScratch', () => {
     scratch.acquire(4096, 64);
     const tall = scratch.acquire(64, 4096);
     expect(tall.width * tall.height).toBe(64 * 4096);
-    expect(live.size).toBe(1);
+    expect(live.size).toBe(2);
+  });
+
+  it('reuses incompatible regions across frames and releases an unused shape', () => {
+    const { gpu, live } = fakeGpu();
+    const scratch = new PaintScratch(gpu);
+    scratch.beginFrame();
+    const wide = scratch.acquire(4096, 64);
+    const tall = scratch.acquire(64, 4096);
+    scratch.beginFrame();
+    expect(scratch.acquire(4096, 64)).toBe(wide);
+    expect(scratch.acquire(64, 4096)).toBe(tall);
+    scratch.beginFrame();
+    scratch.acquire(4096, 64);
+    scratch.beginFrame();
+    expect(live).toEqual(new Set([wide.target]));
+    scratch.release();
+    expect(live.size).toBe(0);
   });
 
   it('still grows both sides when the combined buffer stays close to either region', () => {

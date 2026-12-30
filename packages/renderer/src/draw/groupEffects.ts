@@ -1,4 +1,4 @@
-import type { ProgramLookup } from '../paintedBounds';
+import { holdsRawFragShader, type ProgramLookup } from '../paintedBounds';
 import type { DrawCommand, GroupDrawCommand } from '../DrawCommand';
 import type { EffectTarget, EffectTargets } from '../effects/EffectTargets';
 import { compositeProgramId } from '../effects/composite';
@@ -42,7 +42,7 @@ const SIDE_STEP = 64;
  */
 export function effectsWindow(
   cmd: GroupDrawCommand, transform: GlMat3, window: Rect,
-  width: number, height: number, scale: DeviceScale, maxSide: number, lookup?: ProgramLookup,
+  width: number, height: number, scale: DeviceScale, maxSide: number, lookup?: ProgramLookup, programEpoch = 0,
 ): Rect | null {
   const reach = cmd.effects && cmd.effects.length > 0 ? effectsReach(cmd.effects) : 0;
   const coversWindow = isOwnComposite(cmd.composite) && !leavesUncovered(cmd.composite!);
@@ -53,7 +53,7 @@ export function effectsWindow(
     rect = boxWithin(box, read);
   } else {
     const inputReach = effectInputReach(cmd.effects!);
-    if (Number.isFinite(inputReach)) {
+    if (Number.isFinite(inputReach) && !holdsRawFragShader(cmd.children, lookup, programEpoch)) {
       const read = growRect(window, Math.ceil(inputReach));
       const w = Math.min(maxSide, read.width), h = Math.min(maxSide, read.height);
       return {
@@ -66,6 +66,7 @@ export function effectsWindow(
     if (!coversWindow) return rect;
   }
   if (rect.width === 0 || rect.height === 0) return coversWindow ? window : null;
+  if (holdsRawFragShader(cmd.children, lookup, programEpoch)) return { x: 0, y: 0, width, height };
   if (coversWindow) {
     const combined = unionRects([window, rect])!;
     const w = Math.min(maxSide, combined.width), h = Math.min(maxSide, combined.height);
@@ -157,7 +158,7 @@ export function drawGroupWithEffects(
   const passes = runnableEffects(ctx, cmd);
   const rect = effectsWindow(
     { ...cmd, effects: passes.map(({ effect }) => effect) }, ctx.state.transform, parentTarget?.window ?? { x: 0, y: 0, width, height },
-    width, height, scale, ctx.imageCache.maxTextureSide, ctx.drawnProgramSource,
+    width, height, scale, ctx.imageCache.maxTextureSide, ctx.drawnProgramSource, ctx.drawnProgramEpoch,
   );
   if (!rect) return;
   // Anything staged belongs to the parent's buffer, not this one, and the

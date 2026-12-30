@@ -99,6 +99,38 @@ it('recognizes a renamed fragment position in a WGSL module', () => {
   expect(holdsRawFragShader([{ ...cmd, program }])).toBe(true);
 });
 
+it.each([false, true])('checks whether an aliased WGSL position input is read (%s)', (reads) => {
+  const program = registerProgram('wgsl-aliased', { wgsl: { frag: `
+    struct Input { @builtin(position) pixel: vec4f, @location(0) world: vec2f, }
+    alias First = Input;
+    alias Second = First;
+    @vertex fn vs() -> Input { return Input(vec4f(0), vec2f(0)); }
+    @fragment fn fs(in: Second) -> @location(0) vec4f {
+      return vec4f(${reads ? 'in.pixel.x' : 'in.world.x'});
+    }
+  ` } });
+  expect(holdsRawFragShader([{ ...shader('wgsl-alias-base', '', FILL), program }])).toBe(reads);
+});
+
+it.each([
+  ['in.world.x', false],
+  ['(in.position.xy - kit.fragOrigin).x', false],
+  ['in.position.x', true],
+] as const)('checks the authored WGSL paint position read %s', (read, raw) => {
+  const id = 'wgsl-position-paint';
+  const release = registerPaintDrawKind({
+    id,
+    programs: { 'wgsl-position-paint-program': { wgsl: {
+      frag: `fn fragment(in: PaintVaryings) -> vec4f { return vec4f(${read}); }`,
+    } } },
+  });
+  try {
+    expect(paintReadsRawPosition({ kind: id } as unknown as Paint)).toBe(raw);
+  } finally {
+    release();
+  }
+});
+
 it('finds a raw GLSL read beside an origin-corrected read', () => {
   const cmd = shader('mixed-glsl', '', 'uniform vec2 u_fragOrigin; void main() { vec2 p = gl_FragCoord.xy - u_fragOrigin; float y = gl_FragCoord.y; }');
   expect(holdsRawFragShader([cmd])).toBe(true);

@@ -1,6 +1,6 @@
 import { allocateBuffers } from '../gpu/allocateBuffers';
 import type { Mesh } from '@weasel-js/geom/tessellate';
-import { POSITION_ATTRIBUTE_LOCATION } from '../shaders/ShaderProgram';
+import { POSITION_ATTRIBUTE_LOCATION, type ShaderProgram } from '../shaders/ShaderProgram';
 import type { GpuBuffer, GpuDevice, GpuGeometry, GpuVertexBufferLayout } from '../gpu/types';
 
 export interface GLMeshHandle {
@@ -16,6 +16,29 @@ export interface GLMeshHandle {
   readonly anchorA?: Uint32Array;
   readonly anchorB?: Uint32Array;
   readonly anchorT?: Float32Array;
+}
+
+const positionVariants = new WeakMap<GpuGeometry, Map<number, GpuGeometry>>();
+
+export function meshGeometryFor(gpu: GpuDevice, handle: GLMeshHandle, program: Pick<ShaderProgram, 'attribute'>): GpuGeometry {
+  const location = program.attribute('a_position') ?? POSITION_ATTRIBUTE_LOCATION;
+  if (location === POSITION_ATTRIBUTE_LOCATION) return handle.geometry;
+  let variants = positionVariants.get(handle.geometry);
+  const existing = variants?.get(location);
+  if (existing) return existing;
+  const geometry = gpu.createGeometry({
+    vertexBuffers: [
+      { buffer: handle.vertices, stride: 0, attributes: [{ location, components: 2, offset: 0 }] },
+    ],
+    indexBuffer: handle.indices,
+    indexFormat: 'uint32',
+  });
+  if (!variants) {
+    variants = new Map();
+    positionVariants.set(handle.geometry, variants);
+  }
+  variants.set(location, geometry);
+  return geometry;
 }
 
 /** A per-vertex attribute a mesh's geometry also carries, for the one
@@ -237,6 +260,11 @@ function sameAttribute(a: MeshAttribute | undefined, b: MeshAttribute | undefine
 }
 
 function release(gpu: GpuDevice, r: MeshResources): void {
+  const variants = positionVariants.get(r.geometry);
+  if (variants) {
+    for (const geometry of variants.values()) gpu.deleteGeometry(geometry);
+    positionVariants.delete(r.geometry);
+  }
   gpu.deleteGeometry(r.geometry);
   gpu.deleteBuffer(r.vbo);
   gpu.deleteBuffer(r.ibo);

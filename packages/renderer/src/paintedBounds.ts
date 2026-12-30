@@ -14,9 +14,9 @@ import {
 import { isOwnComposite, leavesUncovered } from './effects/compositeOp';
 import { effectsReach } from './effects/types';
 import { declaresEntryPoints } from './gpu/webgpu/wgsl/customPrelude';
-import { fragmentHasPositionInput } from './gpu/webgpu/wgslEntries';
+import { fragmentReadsPosition } from './gpu/webgpu/wgslEntries';
 import { wgslReaderSource } from './gpu/webgpu/wgslLexical';
-import { getProgramSource, programSourceRegistry, type ProgramSource, type ShaderSource } from './shaders/registerProgram';
+import { authoredPaintWgsl, getProgramSource, programSourceRegistry, type ProgramSource, type ShaderSource } from './shaders/registerProgram';
 import { latestTextRefillIn, textBox, textLayerBox } from './textBounds';
 import { paintDrawKindRegistry } from './paintKinds';
 import { scaleXOf, scaleYOf, type DeviceScale } from './deviceScale';
@@ -156,9 +156,17 @@ function glslRawFragPosition(glsl: ShaderSource, anyPosition: boolean): boolean 
 }
 
 /** A fragment reads its position as `.position` of the `Varyings` it is handed. */
+const wgslRaw = createPart((wgsl: ShaderSource) => readsWgslPosition(wgsl, false));
+const wgslAny = createPart((wgsl: ShaderSource) => readsWgslPosition(wgsl, true));
+
 function wgslRawFragPosition(wgsl: ShaderSource, anyPosition: boolean): boolean {
-  const frag = wgslReaderSource(wgsl.frag);
-  if (declaresEntryPoints(frag)) return fragmentHasPositionInput(frag);
+  return anyPosition ? wgslAny(wgsl) : wgslRaw(wgsl);
+}
+
+function readsWgslPosition(wgsl: ShaderSource, anyPosition: boolean): boolean {
+  const source = authoredPaintWgsl.get(wgsl) ?? wgsl;
+  const frag = wgslReaderSource(source.frag);
+  if (declaresEntryPoints(frag)) return fragmentReadsPosition(frag);
   return readsRawPosition(frag, /(?:\b\w+|[)\]])\s*\.\s*position\b/g, wgslCorrection, anyPosition);
 }
 
