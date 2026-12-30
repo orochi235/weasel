@@ -11945,3 +11945,15 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction): a disclosure or row press asks for the opposite of the detail's displayed
   state. A row already requested open whose detail has yet to appear keeps that request, without firing
   `onExpandedChange` again (D74).
+
+## Machine font discovery samples
+
+- 2026-12-30 (the ruling's direction, scour fix 2564): installed-family discovery compares text advances and
+  pixels across script samples. A family covering only unsampled scripts can go undetected. Alias detection keeps
+  the later family when all sampled glyphs draw identically.
+
+## Partial vertical metrics from a custom face
+
+- 2026-12-30 (the ruling's direction, scour fix 2564): layout treats ascent or descent supplied alone as an absent
+  pair. Outline faces use their ascender in that case, and atlas faces use their base. Mixing one reported metric
+  with a default would give the two tiers different interpretations of the same record.

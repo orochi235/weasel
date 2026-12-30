@@ -349,7 +349,7 @@ bidi controls, the soft hyphen).
 |---|---|
 | `faceMetricsFromTables(t)` | `FaceMetrics` from `FaceMetricTables` (`unitsPerEm`, and the `hhea`, `post`, and `OS/2` fields, in font units), or `undefined`. A zero size or thickness is dropped. Every tier derives a face's record through it, so one font gives one set of numbers. |
 | `verticalMetricsFromTables(t)` | `{ ascent, descent }` as a browser sets the face: the typo pair when `USE_TYPO_METRICS` is set, else `hhea`, then typo, then win. |
-| `faceMetricsOf(result)` | A resolved run's record: the outline face's, else the atlas's. |
+| `faceMetricsOf(result)` | A resolved run's face metrics, including measured ascent and descent for canvas faces. |
 
 ## Generating an atlas
 

@@ -22,11 +22,13 @@ export function familyKeys(family: string): string[] {
  */
 export function loadedFamilyKeys(family: string): string[] {
   const css = fontFamilies(family);
-  return css.length === 1 ? [...familyKeys(family), caselessFamily(css[0]!)] : familyKeys(family);
+  return [...new Set([caselessFamily(family), ...familyKeys(family),
+    ...(css.length === 1 ? [caselessFamily(css[0]!)] : []),
+  ])];
 }
 
 /**
- * Call `onLoaded` with the {@link loadedFamilyKeys} of each batch of faces `document.fonts`, or a
+ * Call `onLoaded` with the {@link loadedFamilyKeys} of faces `document.fonts`, or a
  * worker's own `self.fonts`, finishes loading. Returns a function that stops it. Does nothing where
  * there is no font set to listen to.
  *
@@ -37,10 +39,46 @@ export function watchFontLoads(onLoaded: (keys: Set<string>) => void): () => voi
     ? (globalThis as { fonts?: FontFaceSet }).fonts
     : document.fonts;
   if (!fonts?.addEventListener) return () => {};
+  const watched = new WeakSet<FontFace>();
+  const refreshed = new WeakSet<FontFace>();
+  let active = true;
+
+  function notify(faces: readonly FontFace[]): void {
+    const keys = new Set<string>();
+    for (const face of faces) {
+      if (refreshed.has(face)) continue;
+      refreshed.add(face);
+      for (const key of loadedFamilyKeys(face.family)) keys.add(key);
+    }
+    if (keys.size > 0) onLoaded(keys);
+  }
+
+  function scanLoading(): void {
+    if (!active) return;
+    fonts?.forEach?.((face) => {
+      if (face.status !== 'loading' || watched.has(face)) return;
+      watched.add(face);
+      void face.loaded.then(() => {
+        if (!active) return;
+        notify([face]);
+        scanLoading();
+      }, scanLoading);
+    });
+  }
+
   const listener = (event: Event): void => {
-    const faces = (event as Partial<FontFaceSetLoadEvent>).fontfaces ?? [];
-    if (faces.length > 0) onLoaded(new Set(faces.flatMap((face) => loadedFamilyKeys(face.family))));
+    notify((event as Partial<FontFaceSetLoadEvent>).fontfaces ?? []);
+    scanLoading();
   };
   fonts.addEventListener('loadingdone', listener);
-  return () => fonts.removeEventListener('loadingdone', listener);
+  const canScan = typeof fonts.forEach === 'function';
+  if (canScan) {
+    fonts.addEventListener('loading', scanLoading);
+    scanLoading();
+  }
+  return () => {
+    active = false;
+    fonts.removeEventListener('loadingdone', listener);
+    if (canScan) fonts.removeEventListener('loading', scanLoading);
+  };
 }

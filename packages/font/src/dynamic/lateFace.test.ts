@@ -148,11 +148,15 @@ describe('a font the document finishes loading', () => {
       faceMetrics: () => ({ ascent: 40, descent: 8 }),
       rasterize: () => ({ width: 0, height: 0, alpha: new Uint8ClampedArray(0), left: 0, top: 0, advance: state.advance }),
     });
+    const comma = getDynamicFace('"Design, Display"', 400, 'normal');
+    expect(comma.requestGlyph(65).xadvance).toBe(22);
     const escaped = getDynamicFace('A&B', 400, 'normal');
     const literal = getDynamicFace("Hoefler's Text", 400, 'normal');
     escaped.requestGlyph(65);
     literal.requestGlyph(65);
     state.advance = 30;
+    fonts.dispatchEvent(loaded('Design, Display'));
+    expect(comma.requestGlyph(65).xadvance).toBe(30);
     fonts.dispatchEvent(loaded('A\\26 B'));
     expect(escaped.requestGlyph(65).xadvance).toBe(30);
     expect(literal.requestGlyph(65).xadvance).toBe(22);
@@ -173,4 +177,36 @@ describe('a font the document finishes loading', () => {
     _resetDynamicFontsForTests();
     expect(remove).toHaveBeenCalledWith('loadingdone', add.mock.calls[0][1]);
   });
+});
+
+it('refreshes a loaded face while another face is still loading', async () => {
+  let ready!: () => void;
+  const first = { family: 'Fast', status: 'loading', loaded: new Promise<void>((resolve) => { ready = resolve; }) };
+  const second = { family: 'Slow', status: 'loading', loaded: new Promise<void>(() => {}) };
+  const fonts = Object.assign(new EventTarget(), {
+    forEach: (visit: (face: typeof first) => void) => [first, second].forEach(visit),
+  });
+  vi.stubGlobal('document', { fonts });
+  try {
+    let advance = 22;
+    __setGlyphRasterizerForTests({
+      faceMetrics: () => ({ ascent: 40, descent: 8 }),
+      rasterize: () => ({ width: 0, height: 0, alpha: new Uint8ClampedArray(0), left: 0, top: 0, advance }),
+    });
+    const face = getDynamicFace('Fast', 400, 'normal');
+    expect(face.requestGlyph(65).xadvance).toBe(22);
+    fonts.dispatchEvent(new Event('loading'));
+    advance = 30;
+    first.status = 'loaded';
+    ready();
+    await first.loaded;
+    expect(face.requestGlyph(65).xadvance).toBe(30);
+
+    const glyph = face.requestGlyph(65);
+    fonts.dispatchEvent(Object.assign(new Event('loadingdone'), { fontfaces: [first] }));
+    expect(face.requestGlyph(65)).toBe(glyph);
+  } finally {
+    _resetDynamicFontsForTests();
+    vi.unstubAllGlobals();
+  }
 });
