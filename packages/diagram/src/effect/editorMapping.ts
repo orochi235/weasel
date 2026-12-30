@@ -1,7 +1,7 @@
 import { getOwn } from '@weasel-js/registry';
 import type { DataContainer } from '../dataTypes';
 import { edgeIdOf } from '../fromData';
-import { drawableWires, exitLabel, wireEdgeId, type EffectLookResult } from './draw';
+import { drawableWires, wireEdgeId, type EffectLookResult } from './draw';
 import { ensureWireIds } from './edit';
 import { lanes, type LanesOptions } from './lanes';
 import { nodeGraph, type NodeGraphOptions } from './nodeGraph';
@@ -62,7 +62,7 @@ export function editorScene<L extends EditorLook = 'nodeGraph'>(
     const route = id === undefined || routes === undefined ? undefined : getOwn(routes, id);
     const label = id === undefined || labels === undefined ? undefined : getOwn(labels, id);
     // A look leaves off a label it found no clear place for; one its author placed is drawn where they put it.
-    const text = label !== undefined && e.label === undefined ? exitLabel(drawable.get(edgeIdOf(e))!) : undefined;
+    const text = label !== undefined && e.label === undefined ? drawn.withheldLabels?.get(edgeIdOf(e)) : undefined;
     return {
       ...e,
       ...(text !== undefined ? { label: text } : {}),

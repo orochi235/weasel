@@ -316,6 +316,12 @@ export const lanes: EffectLook<LanesOptions> = (pipeline, options = {}) => {
     data,
     scene,
     color,
+    ...(now.labels.failed.length > 0 ? {
+      withheldLabels: new Map(now.labels.failed.map((i) => {
+        const edge = now.data.edges[i]!;
+        return [edgeIdOf(edge), edge.label!];
+      })),
+    } : {}),
     order: { axis: 'x', items: mainChain(pipeline).map((id) => ({ id })) },
     ...(types.length > 0 ? {
       laneOrder: {
