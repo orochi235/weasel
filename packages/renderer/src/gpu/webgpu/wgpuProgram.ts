@@ -9,7 +9,7 @@ import type {
 } from '../types';
 import { reflectWgsl } from './wgslReflect';
 import { createUniformBlock, uniformArray } from './wgslUniforms';
-import { isNdcBinding, layoutEntry, type Binding, type BlockSlot } from './wgpuBindings';
+import { isNdcBinding, WgpuGroupBindings, type Binding, type BlockSlot } from './wgpuBindings';
 import { reflectEntries, type WgslEntries } from './wgslEntries';
 import { declaredTextureName, KIT_WGSL_ALIASES as ALIASES, wgslTextureArrays } from './wgslNames';
 import { HULL_COVERAGE_WGSL } from './wgsl/hullCoverage';
@@ -17,7 +17,7 @@ import { NDC_BINDING } from './wgsl/common';
 import type { PipelineSlot } from './wgpuPipelines';
 import type { WgpuTexture } from './wgpuResources';
 import { getOwn } from '@weasel-js/registry';
-import { checkSamplerIndex, uniformLookedUp, samplerSlot } from '../samplerIndex';
+import { checkSamplerIndex, pathRoot, uniformLookedUp, samplerSlot } from '../samplerIndex';
 import { ID_MAP_UNIFORM, ID_UNIFORM } from '../../shaders/idOutput';
 import { ShaderCompileError } from '../../shaders/ShaderProgram';
 
@@ -80,13 +80,12 @@ export class WgpuProgram implements GpuProgram {
   private readonly targetHeight: Member | null;
   /** The names `lookupUniforms` and `lookupUniformArrays` were given: the only ones the program is written through. */
   private readonly lookedUp = new Set<string>();
-  private readonly groupLayouts: GPUBindGroupLayout[];
+  private readonly bindings: WgpuGroupBindings;
   /** Each block member by name; WGSL lets two blocks' structs share a member name. */
   private readonly members = new Map<string, Member[]>();
   private readonly textureArrays = new Map<string, GpuUniformArray>();
   private readonly textures = new Map<string, WgpuTexture | null>();
   private readonly blocks: BlockSlot[] = [];
-  private readonly bindGroups = new Map<string, GPUBindGroup>();
 
   constructor(private readonly host: WgpuProgramHost, readonly code: string) {
     const device = host.device;
@@ -140,9 +139,9 @@ export class WgpuProgram implements GpuProgram {
     this.groups = groups;
     this.usesNdc = usesNdc;
     this.collectTextureArrays();
-    this.groupLayouts = groups.map((list) => device.createBindGroupLayout({ entries: list.map((b) => layoutEntry(b)) }));
+    this.bindings = new WgpuGroupBindings(host, groups);
     this.layout = device.createPipelineLayout({
-      bindGroupLayouts: usesNdc ? [...this.groupLayouts, host.ndcLayout] : this.groupLayouts,
+      bindGroupLayouts: usesNdc ? [...this.bindings.layouts, host.ndcLayout] : this.bindings.layouts,
     });
     this.writesIds = this.resolve('u_weaselId') !== undefined;
     this.targetHeight = code.includes(HULL_COVERAGE_WGSL)
@@ -390,48 +389,15 @@ export class WgpuProgram implements GpuProgram {
     }
   }
 
-  /** The dynamic offsets of group `g`, in binding order. */
   offsets(g: number): number[] {
-    const out: number[] = [];
-    for (const b of this.groups[g]) if (b.block) out.push(b.block.offset);
-    return out;
+    return this.bindings.offsets(g);
   }
 
-  /** Every texture group `g` samples, the dummy where none is set or the one
-   *  set is freed or `attached` to the pass drawing. */
   boundTextures(g: number, attached: ReadonlySet<WgpuTexture>): WgpuTexture[] {
-    const out: WgpuTexture[] = [];
-    for (const b of this.groups[g]) {
-      if (b.kind === 'uniform') continue;
-      const t = this.textures.get(b.texture!) ?? null;
-      out.push(t && !t.deleted && !attached.has(t) ? t : this.host.dummyTexture);
-    }
-    return out;
+    return this.bindings.textures(g, this.textures, attached);
   }
 
-  /** Group `g` over `textures`, as `boundTextures` gave them. */
   bindGroup(g: number, textures: readonly WgpuTexture[]): GPUBindGroup {
-    const key = textures.map((t) => `${t.id}.${t.version}.${t.sampling.min}${t.sampling.mag}${t.sampling.mipmap ? 1 : 0}${t.sampling.wrapS}${t.sampling.wrapT}`).join('|');
-    const cacheKey = `${g}:${key}`;
-    let group = this.bindGroups.get(cacheKey);
-    if (group) return group;
-    let i = 0;
-    const entries: GPUBindGroupEntry[] = this.groups[g].map((b) => {
-      if (b.kind === 'uniform') {
-        return { binding: b.binding, resource: { buffer: this.host.ringBuffer, size: b.block!.block.size } };
-      }
-      const t = textures[i++];
-      if (b.kind === 'texture') return { binding: b.binding, resource: t.view };
-      return { binding: b.binding, resource: this.host.sampler(t.sampling) };
-    });
-    if (this.bindGroups.size > 256) this.bindGroups.clear();
-    group = this.host.device.createBindGroup({ layout: this.groupLayouts[g], entries });
-    this.bindGroups.set(cacheKey, group);
-    return group;
+    return this.bindings.bind(g, textures);
   }
-}
-
-/** The root member of a uniform path (`lights` of `lights[1].pos`), or undefined for a name that is no path. */
-function pathRoot(name: string): string | undefined {
-  return /^(\w+)[[.]/.exec(name)?.[1];
 }

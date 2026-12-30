@@ -20,3 +20,8 @@ export function uniformLookedUp(name: string, lookedUp: (name: string) => boolea
   }
   return false;
 }
+
+/** The root of a uniform path, or undefined for a bare name. */
+export function pathRoot(name: string): string | undefined {
+  return /^(\w+)[[.]/.exec(name)?.[1];
+}
