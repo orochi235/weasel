@@ -89,7 +89,10 @@ function removeDropped<TData, TLayer extends string, TPose>(
     const id = spec.id!;
     if (!closure.has(id)) continue;
     const node = scene.get(id)!;
-    if (node.parent !== null && closure.has(node.parent)) scene.move(id, spec.parent ?? null);
+    if (node.parent !== null && closure.has(node.parent)) {
+      scene.move(id, spec.parent ?? null);
+      closure = new Set(scene.removalClosure(gone));
+    }
     if (Array.isArray(node.dependsOn) && node.dependsOn.some((dep) => closure.has(dep))) {
       scene.setDependsOn(id, spec.dependsOn);
     }

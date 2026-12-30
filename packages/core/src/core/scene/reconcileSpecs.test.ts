@@ -24,6 +24,15 @@ describe('reconcileSpecs', () => {
     expect(ids(scene)).toEqual(['c', 'a']);
   });
 
+  it('keeps a dependency on a descendant rescued from a dropped group', () => {
+    const prev = [box('g', 0, { kind: 'group' }), box('a', 0, { kind: 'group' }), box('b', 0, { parent: id('a') })];
+    const scene = sceneOf(prev);
+    scene.move(id('a'), id('g'));
+    scene.setDependsOn(id('a'), [id('b')]);
+    reconcileSpecs(scene, prev, prev.slice(1));
+    expect(scene.get(id('a'))?.dependsOn).toEqual([id('b')]);
+  });
+
   it('adds, removes and updates by id', () => {
     const prev = [box('a', 0), box('b', 0)];
     const scene = sceneOf(prev);
