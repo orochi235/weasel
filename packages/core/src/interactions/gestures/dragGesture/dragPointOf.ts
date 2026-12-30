@@ -1,5 +1,7 @@
 import { contentBoxOf, type ShownElement } from '@weasel-js/routing';
-import type { View } from '@weasel-js/geom';
+import { viewScreenToWorld, type View } from '@weasel-js/geom';
+import { elementMapOf, isElement } from '@weasel-js/gestures';
+import { insetOf } from '@weasel-js/routing/internal';
 import { clientToWorld } from 'core/viewport/clientToWorld';
 import type { DragGesturePoint } from './dragGesture';
 
@@ -17,6 +19,21 @@ export function dragPointOf(
   element: ShownElement,
   view: View = IDENTITY,
 ): DragGesturePoint | null {
-  const world = clientToWorld(event.clientX, event.clientY, contentBoxOf(element), view);
-  return world && { clientX: event.clientX, clientY: event.clientY, worldX: world[0], worldY: world[1] };
+  const { clientX, clientY } = event;
+  if (!isElement(element)) {
+    const world = clientToWorld(clientX, clientY, contentBoxOf(element), view);
+    return world && { clientX, clientY, worldX: world[0], worldY: world[1] };
+  }
+  const map = elementMapOf(element);
+  if (map === null) return null;
+  const [a, b, c, d] = map.m;
+  const dx = clientX - map.left;
+  const dy = clientY - map.top;
+  const det = a * d - b * c;
+  const inset = insetOf(element);
+  const world = viewScreenToWorld(view, {
+    x: (d * dx - c * dy) / det - inset.left,
+    y: (a * dy - b * dx) / det - inset.top,
+  });
+  return { clientX, clientY, worldX: world.x, worldY: world.y };
 }

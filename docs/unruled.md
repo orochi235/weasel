@@ -11999,3 +11999,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-30 (scour fix 2580): A nonuniformly resized path keeps its editable corner specs. Cull, pick, and drawn
   bounds include the finished outline when those corners draw beyond the pose box (core.canvas.nodeShapes.painters D25).
+
+## Raw drag point coordinates
+
+- 2026-12-30 (scour fix 2580): `dragPointOf` inverts a surface's complete two-dimensional map to locate the press
+  in its content box, including under a turn or skew. Layout box queries keep their axis-aligned measurements
+  (core.interactions.gestures.drags D42).
