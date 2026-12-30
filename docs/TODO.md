@@ -792,16 +792,15 @@ these entries are what is left of them.
   now reports a failed step's exit code and signal. Closes when it fails that way again and those say why, or
   after five more full runs without it.
 
-- **(P2) [agent] Node crashes in a vm worker on teitou, and can hold a promotion** (2026-12-26; hunt ruled on 2026-12-29). Eleven
-  crash reports from 2026-12-23 to 2026-12-29 04:13, five of them on 2026-12-27, are one fault: a `vmThreads` worker calls a JS
-  function whose V8 dispatch handle is 0, so it jumps to address 0 (SIGSEGV). Node 24.24.0 has the published Sparkplug fix
-  (nodejs/node#65753), so this is another bug. Five of the eleven call from bytecode offset 0x11d and two from 0x82, so the same
-  call sites recur. What zeroes the handle is not known: V8 asserts against it only in debug builds. Two in a row held the 03:00
-  promotion on 2026-12-29. Reports and the scripts that read them: `~/.local/state/weasel-vm-crash/`. Next: a core dump of one
-  crash, which names the callee (`x1`) and its feedback cell. `scripts/lib/crash-core.mjs` keeps the first one on a node that
-  has `~/.local/state/weasel-vm-cores/want`, and the run prints `weasel: core-kept: <path>`; open it with
-  `lldb -c <core> <node>`. Delete the core (tens of GB) and that script once the callee is known. Closes when the cause is fixed or avoided and 20 full
-  fleet runs in a row on teitou print no `weasel: vitest-crashed`.
+- **(P2) [agent] Node crashes in a vm worker on teitou, and can hold a promotion** (2026-12-26). The cause was found on
+  2026-12-30, from a core dump: a V8 bug once a process has 2^23 (8.4 million) JS dispatch handles in use. Optimized code
+  reads a handle as a signed 32-bit integer, so a later one is negative, and a deopt that rebuilds a closure the optimized code never
+  allocated turns it into 0 on arm64 (`AccessBuilder::ForFeedbackCellDispatchHandleNoWriteBarrier`,
+  `translated-state.cc`). Calling that closure jumps to address 0. `~/.local/state/weasel-vm-crash/repro.js` crashes Node
+  24.24.0 and 26.15.1 at 8.6 million and neither at 8 million; V8's main has the same code. `vmThreads` puts every
+  worker's handles in one process's table. Next: measure the suite on teitou under `vmForks`, a table per worker, against
+  `vmThreads` (time and memory), and report the bug to V8. Closes when a run keeps each process under 2^23 handles and 20 full
+  fleet runs in a row on teitou print no `weasel: vitest-crashed`; `scripts/lib/crash-core.mjs` goes with it.
 
 - **(P3) [agent] Loose ends of the timeout and load-failure harness** (2026-12-26, its branch's review). Each is small:
   - A contained test's own `afterEach`, where it waits on Testing Library or fires events, adds a second error to it, so
