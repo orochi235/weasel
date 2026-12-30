@@ -109,7 +109,7 @@ export class TextLayers {
       this.layers.set(texts, layer);
       this.bakeBuilt?.add(texts);
     }
-    layer.touched = this.serial;
+    if (this.bakeBuilt === null) layer.touched = this.serial;
     return layer;
   }
 
@@ -185,7 +185,7 @@ export class TextLayers {
   private build(ctx: DrawContext, texts: readonly TextDrawCommand[], generation: string, refill: number): Layer {
     const layer: Layer = {
       generation, refill, complete: true, fallback: false,
-      spans: [], probes: [], outlineSize: -Infinity, touched: this.serial,
+      spans: [], probes: [], outlineSize: -Infinity, touched: -1,
     };
     const out = new InstanceWriter();
     let atlases: AtlasUse[] = [];

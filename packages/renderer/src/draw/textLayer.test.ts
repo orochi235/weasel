@@ -216,3 +216,19 @@ describe('a text layer whose text is refilled in place', () => {
   });
 });
 });
+
+it('evicts a text layer omitted by the next color frame even if a bake reused it', () => {
+  const { gpu, live } = countingGpu();
+  const layers = new TextLayers(gpu);
+  const texts = [text('a')];
+  const ctx = {} as DrawContext;
+  layers.layerFor(ctx, texts);
+  layers.endFrame();
+  layers.beginBake();
+  layers.layerFor(ctx, texts);
+  layers.endBake();
+  layers.endFrame();
+  expect(live.size).toBe(2);
+  layers.dispose();
+  expect(live.size).toBe(0);
+});
