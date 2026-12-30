@@ -1,0 +1,332 @@
+{
+ "run": 2414,
+ "areas": [
+  {
+   "area": "prefs-kernel_4",
+   "ledgerCommit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "aa9f8b0ff9288b9b7e7b0b8725975fec3b663d07",
+     "defects": [
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/judge.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/judge.ts",
+        "packages/prefs/src/repairedOverrides.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "packages/prefs-kernel/src/holding.ts",
+        "packages/prefs-kernel/src/judge.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/scope.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/scope.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/snapshot.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/storeWrites.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Clearable scoped defaults (scour) | fixed 06c47ae392",
+       "sha": "06c47ae392"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Self-split proposals can hang form reads (scour) | fixed e167fd6c15",
+       "sha": "e167fd6c15"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Conditions decode using the wrong map entry (scour) | fixed 1b984418c5",
+       "sha": "1b984418c5"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Duplicate enum options skew weighted reads (scour) | fixed b7150a5818",
+       "sha": "b7150a5818"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Creating a scope changes untouched selections (scour) | fixed 381f082b6d",
+       "sha": "381f082b6d"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Nested blends drop the default contribution (scour) | fixed e2058f4648",
+       "sha": "e2058f4648"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Clearing an edit loses the nested proposal (scour) | fixed 6c7f8f6441, 061545e905",
+       "sha": "6c7f8f6441"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour2414-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "timed out",
+      "timedOut": true,
+      "files": 46,
+      "repairs": 0,
+      "tip": "1a64704e478a250e1b82112649ac868469c73363"
+     },
+     "repairs": 0,
+     "costUsd": 0.47398498,
+     "minutes": 36.75877333333334
+    }
+   ]
+  },
+  {
+   "area": "prefs-kernel_2",
+   "ledgerCommit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "aa9f8b0ff9288b9b7e7b0b8725975fec3b663d07",
+     "defects": [
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/judge.ts",
+        "packages/prefs-kernel/src/shown.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": true,
+       "files": [
+        "packages/prefs-kernel/src/holding.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/statusAt.ts",
+        "packages/prefs-kernel/src/judge.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/holding.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/judge.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/holding.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/statusAt.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/judge.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/shown.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/judge.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/judge.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/judge.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-kernel/src/helpers.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] The judge decodes using a different map entry (scour) | fixed 1b984418c5",
+       "sha": "1b984418c5"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Map reads skip intermediate keys (scour) | fixed 1b984418c5",
+       "sha": "1b984418c5"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Status and conditions disagree on the held map entry (scour) | fixed 1b984418c5",
+       "sha": "1b984418c5"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Itemless maps mishandle escaped keys (scour) | fixed 1b984418c5",
+       "sha": "1b984418c5"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] List length is treated as an entry (scour) | fixed 1b984418c5",
+       "sha": "1b984418c5"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] A trailing escaped dot adds a phantom path step (scour) | fixed 005d64b58f",
+       "sha": "005d64b58f"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] A trailing backslash makes entry fields unreachable (scour) | fixed 005d64b58f",
+       "sha": "005d64b58f"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] A nested union changes its enclosing tag read (scour) | fixed 4fa0d3d564",
+       "sha": "4fa0d3d564"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Conditions decode fields inside unreadable objects (scour) | fixed dd65fd0bf5",
+       "sha": "dd65fd0bf5"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Entry conditions decode display defaults as stored data (scour) | fixed 9dfe171f79",
+       "sha": "9dfe171f79"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Conditions compare untrimmed strings (scour) | fixed def562ee13",
+       "sha": "def562ee13"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] A self-split proposal hangs preference reads (scour) | fixed e167fd6c15",
+       "sha": "e167fd6c15"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Dotted keys collide with section status paths (scour) | fixed 1a64704e47, 6c5e31212a",
+       "sha": "1a64704e47"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour2414-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "timed out",
+      "timedOut": true,
+      "files": 46,
+      "repairs": 0,
+      "tip": "1a64704e478a250e1b82112649ac868469c73363"
+     },
+     "repairs": 0,
+     "costUsd": 0.88025782,
+     "minutes": 68.26629333333334
+    }
+   ]
+  }
+ ],
+ "commit": "aa9f8b0ff9288b9b7e7b0b8725975fec3b663d07",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-28T21:53:13.650Z",
+ "finished": "2026-12-30T05:48:23.046Z",
+ "relanded": "2026-12-30T05:54:11.278Z",
+ "landing": "left out: narrow run failed: npm run check:unnameable"
+}
