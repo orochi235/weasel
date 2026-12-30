@@ -80,6 +80,10 @@ function insertPoint(model: ModelPoint, range: ModelRange, room: readonly [numbe
   return { x: Math.max(room[0], Math.min(room[1], model.x)), y: clampToModelRange(model, range).y };
 }
 
+function orderDirection(points: readonly ControlPoint[]): 1 | -1 {
+  return points.length > 1 && points[points.length - 1].x < points[0].x ? -1 : 1;
+}
+
 /**
  * Where ordered anchor `index` goes, dragged toward `x`: between its neighbors, a gap off each, and inside the room
  * the layer and plot give it; where a neighbor outside that room leaves none, it keeps its x, so its order holds.
@@ -90,13 +94,17 @@ function orderedX(points: readonly ControlPoint[], index: number, x: number, ran
   const [roomLo, roomHi] = room;
   const [xLo, xHi] = layerXBounds(range, rules);
   const last = points.length - 1;
-  const lo = index > 0 ? points[index - 1].x : xLo;
-  const hi = index < last ? points[index + 1].x : xHi;
+  const sign = orderDirection(points);
+  const lo = index > 0 ? sign * points[index - 1].x : Math.min(sign * xLo, sign * xHi);
+  const hi = index < last ? sign * points[index + 1].x : Math.max(sign * xLo, sign * xHi);
   // Neighbors closer than two gaps leave no room for the gap, so the anchor keeps only their order.
   const epsilon = Math.min(anchorGap(range, rules), Math.max(0, (hi - lo) / 2));
-  const min = Math.max(roomLo, index > 0 ? lo + epsilon : lo);
-  const max = Math.min(roomHi, index < last ? hi - epsilon : hi);
-  return min > max ? points[index].x : Math.max(min, Math.min(max, x));
+  const min = Math.max(Math.min(sign * roomLo, sign * roomHi), index > 0 ? lo + epsilon : lo);
+  const max = Math.min(Math.max(sign * roomLo, sign * roomHi), index < last ? hi - epsilon : hi);
+  if (min > max) return points[index].x;
+  const next = Math.max(min, Math.min(max, sign * x));
+  if (rules.strict && ((index > 0 && next === lo) || (index < last && next === hi))) return points[index].x;
+  return sign * next;
 }
 
 /**
@@ -162,7 +170,8 @@ function crowdedNeighbor(
 function emptyInsertIndex(points: readonly ControlPoint[], x: number, rules: AnchorRules): number | null {
   const count = points.length;
   const pinned = rules.endpoints !== 'free' && count >= 2;
-  const after = points.findIndex((p) => p.x > x);
+  const sign = orderDirection(points);
+  const after = rules.ordered ? points.findIndex((p) => sign * p.x > sign * x) : -1;
   const insertIndex = !rules.ordered ? count - (pinned ? 1 : 0) : after === -1 ? count : after;
   if (pinned && (insertIndex === 0 || insertIndex === count)) return null;
   return insertIndex;
@@ -188,8 +197,11 @@ export function pressOnCurve(
   let [lo, hi] = room;
   // A press beside a steep segment, or on a spline overshooting its anchors, lies outside the segment's x span.
   if (rules.ordered) {
-    lo = Math.max(lo, state.points[segIdx].x);
-    hi = Math.min(hi, state.points[insertIndex].x);
+    const sign = orderDirection(state.points);
+    const a = state.points[sign === 1 ? segIdx : insertIndex].x;
+    const b = state.points[sign === 1 ? insertIndex : segIdx].x;
+    lo = Math.max(lo, a);
+    hi = Math.min(hi, b);
     if (lo > hi) return null;
   }
   const p = { ...at, x: Math.max(lo, Math.min(hi, model.x)) };
@@ -215,8 +227,10 @@ export function withEmptyInsert(
   const right = state.points[index];
   // On a strict layer a click on an anchor's x adds its point a gap right of it, and none where there is no room: past
   // the room, crowding the anchor to its right, or, with a room too narrow for any gap, still on its left one's x.
-  const p = left && crowds(at.x, left.x, gap) ? { ...at, x: left.x + gap } : at;
-  if (p.x > room[1] || (left && p.x <= left.x) || (right && (p.x > right.x || crowds(p.x, right.x, gap)))) return null;
+  const sign = orderDirection(state.points);
+  const p = left && crowds(at.x, left.x, gap) ? { ...at, x: left.x + sign * gap } : at;
+  if (p.x < room[0] || p.x > room[1]) return null;
+  if ((left && sign * (p.x - left.x) <= 0) || (right && (sign * (p.x - right.x) > 0 || crowds(p.x, right.x, gap)))) return null;
   return { ...state, points: withPointAt(state.points, index, p), activeIndex: null };
 }
 

@@ -11927,3 +11927,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction, scour fix 2555): the loupe discovers open shadow roots attached to existing
   hosts on composed input or an observed host mutation. A programmatic scroll inside a root before discovery can
   go unheard.
+
+## Ordered curve anchors
+
+- 2026-12-30 (scour fix 2562): A 1D or function-constrained curve keeps its existing x direction when editing
+  anchors. Descending and ascending lists are both supported. A function-constrained move cannot land on a
+  neighboring x even when its configured gap is zero.
