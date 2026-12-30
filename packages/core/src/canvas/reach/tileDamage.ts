@@ -93,7 +93,7 @@ export function createSceneTileSources<TData, TLayer extends string, TPose>(
       },
       damage: {
         since: () => {
-          asked.add(animated(paintOverrides?.(), () => scene.nodes.keys()));
+          asked.add(animated(paintOverrides?.()));
           tree.ensure();
           const boxes = queue.splice(0);
           return boxes[0] === 'all' ? 'all' : (boxes as Float64Array[]);

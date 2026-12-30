@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boxesMeet, createPlaneScheme, TilePyramid, type PlaneTileKey, type PlaneTileView } from '@weasel-js/tiles';
+import { asNodeId } from 'core/scene/types';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/composePose';
 import { defaultPaintBounds } from '../defaultDrawOne';
@@ -114,6 +115,20 @@ describe('a tiled scene layer\'s damage', () => {
     colorOverrides.clear(a, 'fill');
     expect(at(src.damage.since())).toContainEqual([10, 10, 30, 30]);
     expect(src.damage.since()).toEqual([]);
+  });
+
+  it('tracks timed overrides installed before the node is inserted', () => {
+    const scene = createScene<typeof fill, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const colorOverrides = createColorOverrideRegistry();
+    const { damage } = createSceneTileSources(scene, defaultPaintBounds as never, undefined, () => ({ colorOverrides }))('main');
+    colorOverrides.set('later', 'fill', (base) => base);
+    expect(damage.since()).toEqual([]);
+    scene.add({ id: asNodeId('later'), kind: 'mark', layer: 'main', pose: { x: 10, y: 10, width: 20, height: 20 }, data: fill });
+    expect(damage.since()).not.toEqual([]);
+    expect(damage.since()).not.toEqual([]);
+    colorOverrides.clear('later');
+    expect(damage.since()).not.toEqual([]);
+    expect(damage.since()).toEqual([]);
   });
 
   it('grows a screen-sized stroke\'s reach by how far a copy magnifies it, nested copies multiplied', () => {
