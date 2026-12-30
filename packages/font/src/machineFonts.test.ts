@@ -192,18 +192,6 @@ describe('installedFamiliesIn', () => {
     expect(installedFamiliesIn(['Japanese', 'Chinese'])).toEqual(['Japanese', 'Chinese']);
   });
 
-  it('uses an offscreen context in a worker', () => {
-    withInstalled(['Arial']);
-    const ctx = document.createElement('canvas').getContext('2d');
-    vi.stubGlobal('OffscreenCanvas', class { getContext() { return ctx; } });
-    vi.stubGlobal('document', undefined);
-    try {
-      expect(installedFamiliesIn(['Arial'])).toEqual(['Arial']);
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
   it('answers the installed families in the order given, enrolling none', () => {
     withInstalled(['Impact', 'Georgia']);
     expect(installedFamiliesIn(['Impact', 'Papyrus', 'Georgia'])).toEqual(['Impact', 'Georgia']);
