@@ -3,7 +3,7 @@ import { PathBuilder, polygonFromPoints } from '../paths/builder';
 import type { PolygonPath } from '../path';
 import { unsatisfiedConstraints } from './check';
 import { pathAnchorPoints } from './pathConstraints';
-import { constraintFitsPaths, unsatisfiedPathConstraints } from './pathsCheck';
+import { conflictingPathConstraints, constraintFitsPaths, unsatisfiedPathConstraints } from './pathsCheck';
 import type { PathConstraint } from './types';
 
 const square = () => polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }]) as PolygonPath;
@@ -56,4 +56,20 @@ describe('unsatisfiedPathConstraints', () => {
     expect(unsatisfiedConstraints(pathAnchorPoints(path), [{ kind: 'onPath', anchor: 2, segment: [0, 1] }], { projections: [[null, null, lower]] }))
       .toEqual([0]);
   });
+});
+
+it('diagnoses a stored path using its rounding, projections, and drawn segment direction', () => {
+  const path = new PathBuilder().setOrigin(0, 0).moveTo(40000, 0).lineTo(40003.1, 0)
+    .moveTo(0, 0).curveTo(10, -60, 70, -20, 100, 0).moveTo(42.5, -30).build() as PolygonPath;
+  expect(conflictingPathConstraints([path], [
+    { kind: 'fixed', anchor: 0 },
+    { kind: 'fixed', anchor: 1 },
+    { kind: 'length', segment: [0, 1], length: 3.1 },
+    { kind: 'fixed', anchor: 4 },
+    { kind: 'onPath', anchor: 4, segment: [3, 2] },
+    { kind: 'onPath', anchor: 4, segment: [1, 2] },
+    { kind: 'coincident', anchors: [4, 4] },
+  ], { projections: [undefined, undefined, undefined, undefined, undefined, undefined, [
+    undefined, { scale: { x: 1, y: 1 }, offset: { x: 10, y: 0 } },
+  ]] })).toEqual([5, 6]);
 });

@@ -226,12 +226,12 @@ export { fairAnchors } from './paths/fairing';
 export { editAnchorSetTracked, remapPointValues, type PointOrigin } from './paths/anchorOrigins';
 export { anchorEntriesOf, anchorOriginsOf, remapAnchorValues } from './paths/anchorValues';
 export {
-  anchorsBefore, conflictingConstraints, constrainPathEdit, constraintAnchors, constraintApplies, constraintFits,
+  anchorsBefore, conflictingConstraints, conflictingPathConstraints, constrainPathEdit, constraintAnchors, constraintApplies, constraintFits,
   constraintFitsPaths, unsatisfiedPathConstraints,
   mapConstraintAnchors,
   constrainPathsEdit, pathAnchorPoints, remapConstraints, segmentBetween, solveConstraints, solvePathConstraints,
   unsatisfiedConstraints, withAnchorPoints, CONSTRAINT_TOLERANCE,
-  type AnchorPair, type ConflictingConstraintsOptions, type ConstrainPathEditOptions, type ConstrainedPathEdit,
+  type AnchorPair, type ConflictingConstraintsOptions, type ConflictingPathConstraintsOptions, type ConstrainPathEditOptions, type ConstrainedPathEdit,
   type ConstrainedPathsEdit, type ConstraintPoint, type HandleRef, type PathLink, type PathsEditItem,
   type PathConstraint, type PathConstraintKind, type ConstraintProjection, type ConstraintProjections, type SolveConstraintsOptions, type SolveConstraintsResult,
   type SolvePathConstraintsResult, type UnsatisfiedConstraintsOptions, type UnsatisfiedPathConstraintsOptions,
