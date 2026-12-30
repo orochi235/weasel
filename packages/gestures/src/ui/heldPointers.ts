@@ -1,5 +1,6 @@
 import { createEmitter, type Emitter } from '@weasel-js/registry';
 import { isMissedRelease, reportsButtons } from './missedRelease';
+import { documentOf } from './domNode';
 import { listenOn } from './releaseListeners';
 
 /**
@@ -92,8 +93,8 @@ function attach(element: Element): Tracker {
     followDocument: rehome,
     settle(event) {
       rehome();
-      const target = event.currentTarget as Node | null;
-      if ((target?.nodeType === 9 ? target : target?.ownerDocument) === doc) handlers.move(event);
+      const eventDoc = documentOf(event.target);
+      if (!eventDoc || eventDoc === doc) handlers.move(event);
     },
     detach() {
       element.removeEventListener('pointerdown', down, true);

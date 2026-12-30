@@ -40,6 +40,7 @@ class Down implements fc.Command<Model, Real> {
   check = (): boolean => true;
   run(m: Model, r: Real): void {
     const w = this.where;
+    for (const held of m.held) held.delete(this.id);
     if (w !== 'body' && m.readers[w.element]! > 0) m.held[w.element]!.set(this.id, this.buttons);
     const target = w === 'body' ? document.body : (w.child ? r.children : r.elements)[w.element]!;
     send(target, 'pointerdown', { pointerId: this.id, buttons: this.buttons });
