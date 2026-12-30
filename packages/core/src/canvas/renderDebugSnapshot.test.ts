@@ -49,11 +49,13 @@ describe('debugSnapshotArgs', () => {
   it("holds the overlay's face from the arguments a warm reads until the still is drawn", () => {
     unregisterCanvasFont(DEBUG_FONT);
     const scene = createScene<null, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
-    debugSnapshotArgs({
+    const prepared = debugSnapshotArgs({
       scene, drawOne: () => [], debug: createDebugSink({}).snapshot(), config: { layers: true },
       view: { x: 0, y: 0, scale: { x: 1, y: 1 } }, size: { width: 10, height: 10 },
     });
     expect(isCanvasFont(DEBUG_FONT)).toBe(true);
-    unregisterCanvasFont(DEBUG_FONT);
+    prepared.release();
+    prepared.release();
+    expect(isCanvasFont(DEBUG_FONT)).toBe(false);
   });
 });

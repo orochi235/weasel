@@ -12166,3 +12166,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (scour fix 2588): Straight patch edges with the same endpoints share handles even when their controls
   sit at different points on the segment. Moving a shared endpoint or control aligns the edge copies to the first
   patch’s controls before applying the move.
+
+## Canceling a debug snapshot
+
+- 2026-12-30 (the ruling's direction, scour fix 2596): `debugSnapshotArgs` returns an idempotent
+  `release()` so a caller can end the overlay's font hold after a canceled snapshot or failed warm.
+  Drawing the snapshot still releases the hold (core.canvas.viewHooks D102).

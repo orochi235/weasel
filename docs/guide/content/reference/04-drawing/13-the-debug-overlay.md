@@ -196,9 +196,9 @@ camera, and overlay:
 | `annotations` | `true` | Draw the scene's annotation layers. |
 
 It is synchronous, so first `await warmRender({ render: debugSnapshotArgs(args) })`; `debugSnapshotArgs`
-answers the `RenderSceneToPixelsArgs` this function hands on, and holds the overlay's face until the next
-`renderDebugSnapshot` has drawn. The frame panel in a still shows the recorded paint cost and
-no rate.
+returns the raster arguments and holds the overlay's face until the next `renderDebugSnapshot`
+finishes. Keep the returned arguments and call their `release()` method if warming fails or the
+snapshot is canceled. The frame panel in a still shows the recorded paint cost and no rate.
 
 ## Theming
 
