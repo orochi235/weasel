@@ -31,7 +31,7 @@ export function isRectPose(p: unknown): p is { x: number; y: number; width: numb
 const isFramedRect = (p: unknown): p is Bounds => (p as { kind?: unknown } | null)?.kind === 'rect' && poseFrameOf(p) !== null;
 
 /** Whether `p` is read through `pathPoseDescriptor`: a Path that no frame of its own turns. */
-const readsAsPath = (p: unknown): p is Path => isPathLike(p) && !isFramedRect(p);
+export const readsAsPath = (p: unknown): p is Path => isPathLike(p) && !isFramedRect(p);
 
 /** Per-call dispatch: a Path pose routes to `pathPoseDescriptor`, and
  *  anything else to `RECT_POSE_DESCRIPTOR`, so neither a Path scene nor a
