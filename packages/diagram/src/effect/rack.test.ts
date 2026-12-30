@@ -432,7 +432,6 @@ it.each([
 });
 
 it('gives two skip arcs landing at one stage their own typed inputs', () => {
-  const image = { id: 'in', type: 'image' };
   const mask = { id: 'in', type: 'mask' };
   const output = (type: string) => ({ id: 'out', type });
   const choice = (id: string, type: string) => io(id, {
