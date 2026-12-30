@@ -6,10 +6,8 @@ For the session picking this up: what is in flight and what has no other home. O
 
 ## Left from landing the eleven refused fix runs (2026-12-30, msb account)
 
-All eleven are on `main` and recorded. Two things remain:
+All eleven are on `main` and recorded, and skulkr's single mode now tests a branch again when `main` moved during its narrow run (skulkr `05b66fbd`). One thing remains:
 
-- **Told to Mike, not ruled on:** single mode merges onto a `main` that moved and does not test again (`main moved; … not testing again`, `src/scourLandSingle.mjs` in skulkr). Fix 2559 got in
-  that way and broke `main` from 07:49 to 09:17, which is why eight of the eleven were refused.
 - **`prefs-looks` waits for a batch** (the prefs form, "build the prefs form as mocked up"): finished, committed on its branch, and reported to him with pictures. It sits on
   `batch/2026-12-29-prefs`, another session's, and goes to `main` in a batch after that one. `SidebarPanes.seams.test.tsx` failed in its fleet run and was not rerun.
 
