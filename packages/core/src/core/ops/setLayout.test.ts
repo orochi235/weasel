@@ -96,3 +96,12 @@ it.each([false, true])('predicts the settled child pose with an existing layout:
   expect(scene.get(B)?.pose).not.toEqual(LOOSE);
   expect(predicted).toMatchObject({ pose: scene.get(B)?.pose, posed: true });
 });
+
+it('restores a layout’s arrangement when a later pose restore is refused', () => {
+  const scene = sceneWith();
+  const locked = scene.add({ kind: 'mark', layer: 'l', pose: LOOSE, data: null, locked: true });
+  const op = createSetLayoutOp({ id: C, from: null, to: 'stack', restore: [{ id: locked, pose: { ...LOOSE, x: 1 } }] });
+  expect(() => op.apply(sceneMutators(scene))).toThrow(/locked/i);
+  expect(scene.layoutOf(C)).toBeNull();
+  expect(scene.get(B)?.pose).toEqual(LOOSE);
+});
