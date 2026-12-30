@@ -6,8 +6,8 @@
 import { constraintApplies, pack, type ConstraintPoint } from './points';
 import { meetings, type NamedAnchor } from './meetings';
 import { projectPoint, type ConstraintProjections } from './projection';
-import { frameAt, nearestParam, residualRows, writeResiduals } from './residuals';
-import { addStoredDerivative, storedRounding } from './rounding';
+import { frameAt, nearestParam, residualRows, writeResiduals, type ResidualSpace } from './residuals';
+import { addStoredDerivative, movedTogether, storedRounding } from './rounding';
 import { segmentSlots, type PathConstraint } from './types';
 
 /** The residual, in the path's units, under which a constraint counts as holding. */
@@ -107,7 +107,7 @@ export interface UnsatisfiedConstraintsOptions {
   /**
    * The same for each anchor's `reference`, where the points are an edit of a stored path. A constraint whose
    * anchors share one translation from their references and whose measured handles keep their offsets
-   * is then allowed the rounding they had there as well.
+   * can carry forward the residual that already held at the reference.
    */
   referenceFrom?: readonly ({ x: number; y: number } | undefined)[];
 }
@@ -124,43 +124,54 @@ export function unsatisfiedConstraints(
 ): number[] {
   const { tolerance = CONSTRAINT_TOLERANCE, reference } = opts;
   const spaceOf = (i: number) => ({ frame: frameAt(opts.axisAngles?.[i] ?? opts.axisAngle), count: points.length, maps: opts.projections?.[i] });
-  const packed = pack(points);
-  // One slot past the points for an `onPath` parameter, set to the nearest point's each time.
-  const x = new Float64Array(packed.length + 1);
-  x.set(packed);
-  const param = packed.length;
-  const r = new Float64Array(2);
-  const slack = new Float64Array(2);
-  const byCoordinate = [new Map<number, number>(), new Map<number, number>()];
-  const roundingFor = opts.float32 && param > 0 ? storedRounding(points, opts) : undefined;
+  const rounding = opts.float32 ? storedRounding(points, opts.storedFrom) : undefined;
+  const measure = residualMeasurement(points, rounding);
+  const together = opts.float32 && opts.referenceFrom ? movedTogether(points, opts) : undefined;
+  const oldPoints = together ? points.map((p, i) => reference?.[i] ?? p) : undefined;
+  const oldMeasure = oldPoints && residualMeasurement(oldPoints, storedRounding(oldPoints, opts.referenceFrom));
   const out: number[] = [];
   constraints.forEach((c, i) => {
     if (!constraintApplies(c, points)) {
       out.push(i);
       return;
     }
-    const rounding = roundingFor?.(c, opts.projections?.[i]);
     if (c.kind === 'fixed') {
       const at = reference?.[c.anchor];
       const p = points[c.anchor];
-      if (at) {
-        r.set([at.x - p.x, at.y - p.y]);
-        slack.set([rounding?.(2 * c.anchor) ?? 0, rounding?.(2 * c.anchor + 1) ?? 0]);
-        if (!withinRounding(r, slack, 2, tolerance)) out.push(i);
-      }
+      if (at && !withinRounding([at.x - p.x, at.y - p.y],
+        [rounding?.(2 * c.anchor) ?? 0, rounding?.(2 * c.anchor + 1) ?? 0], 2, tolerance)) out.push(i);
       return;
     }
-    if (c.kind === 'onPath') x[param] = nearestParam(c, x, points.length, opts.projections?.[i]);
+    const space = spaceOf(i);
+    const { r, slack } = measure(c, space);
+    const rows = residualRows(c);
+    if (withinRounding(r, slack, rows, tolerance)) return;
+    if (oldPoints && oldMeasure && together?.(c, space.maps) && constraintApplies(c, oldPoints)) {
+      const old = oldMeasure(c, space);
+      if (withinRounding(old.r, old.slack, rows, tolerance)
+        && withinRounding(r.map((value, k) => value - old.r[k]), slack, rows, tolerance)) return;
+    }
+    out.push(i);
+  });
+  return out;
+}
+
+function residualMeasurement(points: readonly ConstraintPoint[], rounding?: (v: number) => number) {
+  const packed = pack(points);
+  const x = new Float64Array(packed.length + 1);
+  x.set(packed);
+  const param = packed.length;
+  const r = new Float64Array(2);
+  const slack = new Float64Array(2);
+  const byCoordinate = [new Map<number, number>(), new Map<number, number>()];
+  return (c: PathConstraint, space: ResidualSpace) => {
+    if (c.kind === 'onPath') x[param] = nearestParam(c, x, points.length, space.maps);
     slack.fill(0);
-    // One coordinate rounds once, however many terms read it: its derivatives add before the rounding is sized,
-    // so an anchor read through two views of its path cancels where its two readings do.
     for (const row of byCoordinate) row.clear();
-    writeResiduals(c, x, spaceOf(i), r, 0, rounding && ((k, v, d) => {
+    writeResiduals(c, x, space, r, 0, rounding && ((k, v, d) => {
       if (v < param) addStoredDerivative(points, byCoordinate[k], v, d);
     }), param);
     if (rounding) byCoordinate.forEach((row, k) => { for (const [v, d] of row) slack[k] += Math.abs(d) * rounding(v); });
-    const rows = residualRows(c);
-    if (!withinRounding(r, slack, rows, tolerance)) out.push(i);
-  });
-  return out;
+    return { r, slack };
+  };
 }
