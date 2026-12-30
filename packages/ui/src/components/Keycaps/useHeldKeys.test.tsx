@@ -133,3 +133,16 @@ it('keeps keys held as focus moves between controls slotted into the target', ()
   expect([...result.current]).toEqual([]);
   host.remove();
 });
+
+it('hears a release on the body after a focused control is removed without focusout', () => {
+  const editor = document.body.appendChild(document.createElement('div'));
+  const field = editor.appendChild(document.createElement('input'));
+  const { result } = renderHook(() => useHeldKeys(editor));
+  field.focus();
+  act(() => fireEvent.keyDown(field, { code: 'Escape' }));
+  expect([...result.current]).toEqual(['Escape']);
+  field.remove();
+  act(() => fireEvent.keyUp(document.body, { code: 'Escape' }));
+  expect([...result.current]).toEqual([]);
+  editor.remove();
+});

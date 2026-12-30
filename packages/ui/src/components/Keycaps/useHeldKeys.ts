@@ -49,12 +49,16 @@ export function useHeldKeys(target?: EventTarget | null): ReadonlySet<string> {
     // Captured, so a handler under the target that stops an event's propagation cannot hide it.
     on.addEventListener('keydown', down, true);
     on.addEventListener('keyup', up, true);
-    if (on !== view) on.addEventListener('focusout', left, true);
+    if (on !== view) {
+      on.addEventListener('focusout', left, true);
+      view?.addEventListener('keyup', up, true);
+    }
     view?.addEventListener('blur', clear);
     return () => {
       on.removeEventListener('keydown', down, true);
       on.removeEventListener('keyup', up, true);
       on.removeEventListener('focusout', left, true);
+      if (on !== view) view?.removeEventListener('keyup', up, true);
       view?.removeEventListener('blur', clear);
       clear();
     };
