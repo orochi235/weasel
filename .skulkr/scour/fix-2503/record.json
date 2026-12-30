@@ -214,7 +214,8 @@
      "verify": null,
      "repairs": 0,
      "costUsd": 1.8998152,
-     "minutes": 16.148
+     "minutes": 16.148,
+     "byHand": true
     },
     {
      "n": 2,
@@ -335,7 +336,8 @@
      "verify": null,
      "repairs": 0,
      "costUsd": 1.0477226000000002,
-     "minutes": 9.706583333333333
+     "minutes": 9.706583333333333,
+     "byHand": true
     }
    ]
   }

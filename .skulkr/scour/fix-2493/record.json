@@ -246,7 +246,8 @@
      },
      "repairs": 0,
      "costUsd": 0.9438723,
-     "minutes": 10.44865
+     "minutes": 10.44865,
+     "byHand": true
     },
     {
      "n": 2,
@@ -432,7 +433,8 @@
      },
      "repairs": 2,
      "costUsd": 1.2748992000000001,
-     "minutes": 10.527133333333333
+     "minutes": 10.527133333333333,
+     "byHand": true
     }
    ]
   }

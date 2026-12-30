@@ -2268,7 +2268,7 @@
  "parent": "ui.components.Slider",
  "lines": 961,
  "firstArea": "ui.components.Slider_1",
- "reviewAt": "37c5bb2798075a3676ff830d85c84962c0bade85",
+ "reviewAt": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
  "fixMoves": [
   {
    "run": 375,
@@ -2334,6 +2334,15 @@
    "after": 24,
    "from": "856b3d85979f70c5884fc2165f796881a5454217",
    "to": "856b3d85979f70c5884fc2165f796881a5454217",
+   "changed": false
+  },
+  {
+   "id": "D62",
+   "run": null,
+   "verdict": "fixed",
+   "after": 26,
+   "from": "37c5bb2798075a3676ff830d85c84962c0bade85",
+   "to": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
    "changed": false
   }
  ],
