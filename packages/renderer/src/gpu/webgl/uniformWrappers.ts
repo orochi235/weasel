@@ -1,5 +1,8 @@
+import { getOwn } from '@weasel-js/registry';
 import { scanGlsl } from '../../shaders/glslSource';
-import type { GpuUniformArray } from '../types';
+import type { GpuUniformArray, GpuUniformData, GpuUniformType } from '../types';
+import { UNIFORM_COMPONENTS } from '../uniformTypes';
+import { setUniformData } from './uniformUpload';
 
 interface Member {
   readonly type: string;
@@ -104,4 +107,14 @@ export function uniformWrappers(
     }
   }
   return new Map(Array.from(groups, ([name, { type, slots }]) => [name, flatten(type, slots)]));
+}
+
+export function writeWrapper(
+  gl: WebGL2RenderingContext, wrapper: UniformWrapper, type: GpuUniformType,
+  data: GpuUniformData, offset: number, length: number,
+): void {
+  const width = getOwn(UNIFORM_COMPONENTS, type)!;
+  for (const [index, location] of wrapper.locations) {
+    if (index * width < length) setUniformData(gl, location, type, data, offset + index * width, width);
+  }
 }

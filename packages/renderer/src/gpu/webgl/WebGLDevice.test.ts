@@ -449,6 +449,31 @@ describe('WebGLDevice id targets', () => {
   });
 });
 
+describe('WebGLDevice target allocation during context loss', () => {
+  it.each([1, 2, 3])('returns an inert target when allocation loses the context at step %d', (step) => {
+    const rec = createGLRecorder();
+    let allocations = 0;
+    const gl = new Proxy(rec.gl, {
+      get(target, key) {
+        if (key === 'isContextLost') return () => allocations >= step;
+        if (key === 'createTexture') return () => ++allocations >= step ? null : target.createTexture();
+        if (key === 'createFramebuffer') return () => ++allocations >= step ? null : target.createFramebuffer();
+        return Reflect.get(target, key);
+      },
+    });
+    const gpu = new WebGLDevice(gl);
+    const target = gpu.createTarget({ width: 2, height: 2, ids: true });
+    expect(target.color).toBeNull();
+    expect(target.ids).toBeNull();
+    expect(target.bytes).toBe(0);
+    const viewport = { x: 0, y: 0, width: 2, height: 2 };
+    gpu.beginPass({ target, viewport, clear: { color: true } });
+    expect(gpu.readIdsSync(target, viewport)).toEqual(new Uint8Array(16));
+    gpu.endPass();
+    gpu.deleteTarget(target);
+  });
+});
+
 describe('WebGLDevice on a shared context', () => {
   it('restores the current program after initializing linked samplers', () => {
     const { gl } = createGLRecorder({ activeUniforms: [{ name: 'u_a', size: 1, type: 0x8B5E }] });

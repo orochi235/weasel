@@ -163,7 +163,7 @@ export function createTarget(gl: WebGL2RenderingContext, cache: GlCache, desc: G
     const perPixel = samples * 4 + (stencil ? stencilSamples * 4 : 0);
     return {
       kind: 'target', width, height, samples, fbo, color, ids, renderbuffers: made.renderbuffers, resolved: null,
-      get bytes() { return storageWidth * storageHeight * (perPixel + (this.resolved ? 4 : 0)) + mipChainBytes(color) + mipChainBytes(ids); },
+      get bytes(): number { return storageWidth * storageHeight * (perPixel + (this.resolved ? 4 : 0)) + mipChainBytes(color) + mipChainBytes(ids); },
     };
   });
 }

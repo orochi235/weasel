@@ -46,7 +46,7 @@ const SOURCES: Record<string, () => Promise<GpuImageSource>> = {
 
 interface Backend {
   readonly device: GpuDevice;
-  read(texture: GpuTexture): Promise<number[]>;
+  read(texture: GpuTexture, x?: number, y?: number): Promise<number[]>;
   close(): void;
 }
 
@@ -55,12 +55,12 @@ function openGl(): Backend {
   const device = new WebGLDevice(gl);
   return {
     device,
-    async read(texture) {
+    async read(texture, x = 0, y = 0) {
       const fb = gl.createFramebuffer();
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, (texture as GlTexture).handle, 0);
       const px = new Uint8Array(4);
-      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.deleteFramebuffer(fb);
       return Array.from(px);
@@ -143,5 +143,33 @@ it('converts ImageBitmap alpha when the bitmap was created in another window', a
     }
   } finally {
     iframe.remove();
+  }
+});
+
+it('keeps straight and premultiplied uploads consistent across a WebGL scratch canvas tile edge', async () => {
+  const b = openGl();
+  open.push(b);
+  const edge = 4096;
+  const image = new ImageData(edge + SIDE, 2);
+  for (let y = 0; y < image.height; y++) {
+    for (let x = 0; x < image.width; x++) {
+      image.data.set((x + y) % 2 === 0 ? STRAIGHT : [64, 0, 255, 128], (y * image.width + x) * 4);
+    }
+  }
+  for (const premultiply of [false, true]) {
+    const options = { premultiplyAlpha: premultiply ? 'none' : 'premultiply' } as const;
+    const large = await createImageBitmap(image, options);
+    const small = await createImageBitmap(image, edge - 1, 0, 2, 2, options);
+    const tiled = b.device.createTexture('rgba8', SAMPLING, { source: large, premultiply });
+    const reference = b.device.createTexture('rgba8', SAMPLING, { source: small, premultiply });
+    for (let y = 0; y < 2; y++) {
+      for (let x = 0; x < 2; x++) {
+        expect(await b.read(tiled, edge - 1 + x, y)).toEqual(await b.read(reference, x, y));
+      }
+    }
+    b.device.deleteTexture(tiled);
+    b.device.deleteTexture(reference);
+    large.close();
+    small.close();
   }
 });
