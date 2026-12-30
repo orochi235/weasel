@@ -233,14 +233,15 @@ describe('a decoration on an outline that reaches past the viewBox', () => {
     expect(Number(grad.getAttribute('y2'))).toBeCloseTo(120);
   });
 
-  it('the aqua and metal gloss starts at the outline top', () => {
+  it.each([-20, 30])('the aqua and metal gloss starts at the outline top (%s)', (top) => {
     for (const effect of [Aqua, Metal] as EffectModule<{ glossExtent: number; specularity?: number }>[]) {
-      const c = drawTall(effect, { glossExtent: 50, specularity: 1 });
+      const outline = polygonSampler(tall.map(([x, y]) => [x, y === -20 ? top : y]), 200, 30);
+      const c = draw(effect, { glossExtent: 50, specularity: 1 }, 200, 30, outline);
       const rect = c.querySelector('rect[clip-path]')!;
-      expect(boxOf(rect)).toEqual([-10, -20, 120, 70]);
+      expect(boxOf(rect)).toEqual([-10, top, 120, 50 - top]);
       const id = rect.getAttribute('fill')!.match(/url\(#(.+)\)/)![1];
       const grad = [...c.querySelectorAll('linearGradient')].find((g) => g.id === id)!;
-      expect(grad.getAttribute('y1')).toBe('-20');
+      expect(grad.getAttribute('y1')).toBe(String(top));
       expect(grad.getAttribute('y2')).toBe('50');
     }
   });
