@@ -172,6 +172,20 @@ describe('renderIds, in a real context', () => {
     expect([5, 15, 25, 35].map((x) => at(ids, x, 10))).toEqual([1, 0, 1, 0]);
   });
 
+  it.each([undefined, 7])('keeps an isolated eraser local when the group id is %s', (pickId) => {
+    const ids = open().renderIds([
+      tagged(1, box(0, 0, 40, 20)),
+      {
+        kind: 'group', isolate: true, pickId, children: [
+          { kind: 'group', composite: 'destination-out', children: [box(10, 0, 10, 20)] },
+          box(10, 0, 10, 20),
+          tagged(0, box(20, 0, 10, 20)),
+        ],
+      },
+    ]);
+    expect([5, 15, 25].map((x) => at(ids, x, 10))).toEqual([1, pickId ?? 1, 0]);
+  });
+
   it('takes the id away where an eraser leaves a pixel wholly transparent, even with a minAlpha of 0', () => {
     const ids = open().renderIds([
       tagged(1, box(0, 0, 40, 20)),
