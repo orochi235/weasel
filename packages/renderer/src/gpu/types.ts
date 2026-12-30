@@ -194,8 +194,9 @@ export interface GpuProgram {
   /** Whether the program supports pick IDs through `u_weaselId`. GLSL can have the output injected.
    *  WGSL supplies its own uniform and second fragment output. */
   readonly writesIds: boolean;
-  /** Record which names the program is written through. Names left out are
-   *  ignored by every setter unless uniform reflection was requested. */
+  /** Authorize writes by name unless uniform reflection already covers them. A base name or its `[0]` spelling
+   *  authorizes the whole uniform. A nonzero index authorizes only that element and its members. Sampler writes
+   *  use the effective slot, whether supplied in the name or as the index argument. */
   lookupUniforms(names: readonly string[]): void;
   lookupUniformArrays(decls: ReadonlyMap<string, { type: string; size: number }>): void;
   lookupAttributes(names: readonly string[]): void;

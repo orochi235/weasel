@@ -17,7 +17,7 @@ import { NDC_BINDING } from './wgsl/common';
 import type { PipelineSlot } from './wgpuPipelines';
 import type { WgpuTexture } from './wgpuResources';
 import { getOwn } from '@weasel-js/registry';
-import { checkSamplerIndex, samplerLookedUp, samplerSlot } from '../samplerIndex';
+import { checkSamplerIndex, uniformLookedUp, samplerSlot } from '../samplerIndex';
 import { ID_MAP_UNIFORM, ID_UNIFORM } from '../../shaders/idOutput';
 import { ShaderCompileError } from '../../shaders/ShaderProgram';
 
@@ -272,10 +272,8 @@ export class WgpuProgram implements GpuProgram {
   /** Whether `name` was looked up, as `GpuProgram` asks of every setter: by itself, or as the array a slot of it
    *  is in. The id uniforms count where the program writes ids, as a GL program looks them up when adding them. */
   private lookedUpName(name: string): boolean {
-    if (this.lookedUp.has(name)) return true;
     if (this.writesIds && (name === ID_UNIFORM || name === ID_MAP_UNIFORM)) return true;
-    const root = pathRoot(name);
-    return root !== undefined && this.lookedUp.has(root);
+    return uniformLookedUp(name, (part) => this.lookedUp.has(part));
   }
 
   /** A sampler name answers exactly as `setTexture` would store a texture through it (`samplerElement`). */
@@ -286,15 +284,15 @@ export class WgpuProgram implements GpuProgram {
   }
 
   /** The sampler element a write of `name` and `index` reaches, the one place `has` and `setTexture` resolve a sampler
-   *  name: `undefined` where the name is no sampler or was not looked up (`samplerLookedUp`). `binding` is the texture
+   *  name: `undefined` where the name is no sampler or was not looked up (`uniformLookedUp`). `binding` is the texture
    *  binding it stores into, absent for an index past the sampler or a hole in a numbered run (`u_a_0`, `u_a_2`). */
   private samplerElement(name: string, index: number):
     { element: number | undefined; slot: number; size: number; binding: string | undefined } | undefined {
-    if (!samplerLookedUp(name, (n) => this.lookedUp.has(n))) return undefined;
     const { base, element } = samplerSlot(name);
     const sampler = this.sampler(base);
     if (!sampler) return undefined;
     const slot = element ?? index;
+    if (!this.lookedUpName(`${base}[${slot}]`)) return undefined;
     const binding = Number.isInteger(slot) && slot >= 0 && slot < sampler.size ? sampler.binding(slot) : undefined;
     return { element, slot, size: sampler.size, binding: binding !== undefined && this.textures.has(binding) ? binding : undefined };
   }

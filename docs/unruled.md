@@ -11953,3 +11953,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Portable boolean uniforms
 
 - 2026-12-30 (renderer.gpu D64): GLSL boolean uniforms accept unsigned integer writes, so use an unsigned integer declaration in WGSL and the same unsigned write on both backends. The GLSL boolean type names remain available for reflection and for writes to GLSL boolean declarations.
+
+## Uniform lookup authorization
+
+- 2026-12-30 (renderer.gpu D65, D71, D73): A base name and its slot-zero spelling authorize a whole uniform on both backends. Other indices authorize only their element and its members. Sampler writes authorize the slot they address, regardless of how the caller spells it.

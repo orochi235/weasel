@@ -35,6 +35,9 @@ function glProgram(linked = 2): { program: GpuProgram; bound: (t: GpuTexture) =>
         return (_: WebGLProgram, pname: number) => (pname === target.ACTIVE_UNIFORMS ? active.length : true);
       }
       if (name === 'getActiveUniform') return (_: WebGLProgram, i: number) => active[i];
+      if (name === 'getUniformLocation') {
+        return (program: WebGLProgram, uniform: string) => uniform === 'u_tex[0]' ? null : target.getUniformLocation(program, uniform);
+      }
       return Reflect.get(target, name);
     },
   });
@@ -86,11 +89,12 @@ describe('a sampler name', () => {
     [['u_layers'], 'u_layers[2]', false],
     [['u_layers[0]'], 'u_layers', true],
     [['u_layers[0]'], 'u_layers[0]', true],
-    [['u_layers[0]'], 'u_layers[1]', false],
+    [['u_layers[0]'], 'u_layers[1]', true],
     [['u_layers[1]'], 'u_layers[1]', true],
     [['u_layers[1]'], 'u_layers', false],
     [['u_tex'], 'u_tex', true],
     [['u_tex'], 'u_tex[0]', true],
+    [['u_tex[0]'], 'u_tex', true],
     [['u_tex'], 'u_tex[1]', false],
     [[], 'u_tex', false],
     [[], 'u_layers[1]', false],
@@ -103,6 +107,8 @@ describe('a sampler name', () => {
   it('looked up as slot zero, admits an indexed write through its base name on both backends', () => {
     for (const [backend, make] of backends) {
       expect([backend, binds(make, ['u_layers[0]'], 'u_layers', 1)]).toEqual([backend, true]);
+      expect([backend, binds(make, ['u_layers[1]'], 'u_layers', 1)]).toEqual([backend, true]);
+      expect([backend, binds(make, ['u_layers[1]'], 'u_layers', 0)]).toEqual([backend, false]);
     }
   });
 
