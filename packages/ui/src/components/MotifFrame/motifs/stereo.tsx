@@ -43,7 +43,9 @@ export function stereo(params: StereoParams = {}): Motif<StereoParams> {
             </span>
           )}
           {inline}
-          {horizontal ? (drawn(actions) && <span className={`${actionStyles.actions} ${s.actions}`}>{actions}</span>) : actions}
+          {drawn(actions) && (
+            <span className={horizontal ? `${actionStyles.actions} ${s.actions}` : s.sideActions}>{actions}</span>
+          )}
           {fold.end}
         </div>
       );

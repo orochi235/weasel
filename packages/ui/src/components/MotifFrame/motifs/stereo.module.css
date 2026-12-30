@@ -192,3 +192,5 @@
 .stereo[data-side='bottom']:has(> .bar) > .body {
   border-bottom: var(--wzl-space-2) solid transparent;
 }
+
+.sideActions { display: contents; }
