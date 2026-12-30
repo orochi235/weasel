@@ -2,6 +2,7 @@ import '@weasel-js/theme/tokens.css';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { commands, userEvent } from 'vitest/browser';
+import { ColorField } from '@weasel-js/ui/components/ColorField';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';
 import { Input } from '@weasel-js/ui/components/Input';
@@ -325,4 +326,11 @@ describe('a range keeps its track, its fill and its marks', () => {
     expect(el).toHaveFocus();
     expect(getComputedStyle(el).outlineColor).toBe(system('CanvasText'));
   });
+});
+
+test.each([{ mixed: true }, { unset: true }])('keeps the placeholder color checker visible in forced colors (%o)', (state) => {
+  const { container } = render(<ColorField value="#ffffff" onChange={() => {}} {...state} />);
+  const checker = getComputedStyle(part(container, 'chip'), '::after');
+  expect(checker.forcedColorAdjust).toBe('none');
+  expect(checker.backgroundImage).toContain('repeating-conic-gradient');
 });
