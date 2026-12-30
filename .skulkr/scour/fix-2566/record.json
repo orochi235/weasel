@@ -1,0 +1,616 @@
+{
+ "run": 2566,
+ "areas": [
+  {
+   "area": "replay",
+   "ledgerCommit": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "554156beea0fcdf8cf32e2490b4f369166250218",
+     "defects": [
+      {
+       "id": "D80",
+       "recurrent": true,
+       "files": [
+        "packages/replay/src/recorder.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/recorder.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/recorder.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/recording.ts",
+        "packages/replay/src/eventRecords.ts",
+        "packages/replay/src/recordingIO.ts",
+        "packages/replay/src/replay.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/recording.ts",
+        "packages/replay/src/recordingIO.ts",
+        "packages/replay/src/replay.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/recording.ts",
+        "packages/replay/src/replay.ts",
+        "packages/replay/src/recordingIO.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": true,
+       "files": [
+        "packages/replay/src/recorder.ts",
+        "packages/replay/src/pointerLog.ts",
+        "packages/replay/src/replay.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/recordingIO.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/recordingIO.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": true,
+       "files": [
+        "packages/replay/src/recordingIO.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/recording.ts",
+        "packages/replay/src/recorder.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/recorder.ts",
+        "packages/replay/src/recording.ts",
+        "packages/routing/src/interactions/dispatcher/channels/keyboard.ts",
+        "packages/replay/src/recordingIO.ts"
+       ]
+      },
+      {
+       "id": "D104",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/replay.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": true,
+       "files": [
+        "packages/replay/src/replay.ts",
+        "packages/gestures/src/recognizer/longPressHold.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/replay.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/channels/paste.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Stopping on a provisional paste count (scour) | fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Missing count notification when a field chord is dropped (scour) | fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] Stop overwrites a recording restarted by a subscriber (scour) | fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] Canvas drops missing from recordings (scour) | fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] WebKit trackpad pinches missing from recordings (scour) | fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] Stop time lost during an active hold (scour) | fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Pointer entry and shortcut position missing from recordings (scour) | fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] Invalid clipboard base64 bypasses the recording error (scour) | fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] Pasted file modification dates lost on load (scour) | fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Array-shaped host undo history rejected (scour) | fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] Off-canvas drag continuations replay as canvas hover (scour) | fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] Field shortcuts replay with the wrong binding eligibility (scour) | fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D104",
+       "verdict": "fixed",
+       "line": "[D104] Realtime catch-up can turn two clicks into a double-click (scour) | fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] Flush frame waits can turn short taps into long presses (scour) | fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] Synthetic hover survives replay teardown (scour) | fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] Clipboard data consumed only by host widgets is recorded (scour) | fixed abd3daac19",
+       "sha": "abd3daac19"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour2566-replay-b1",
+     "verify": {
+      "ok": false,
+      "why": "unhandled errors or a failed step outside the test files",
+      "files": 72,
+      "testFiles": {
+       "failed": 410,
+       "passed": 4056,
+       "total": 4466
+      },
+      "baseline": [
+       "apps/draw/src/dev/AssetsPage.test.tsx",
+       "apps/site/__tests__/kitSettingsSchemas.test.tsx",
+       "apps/site/demos/__tests__/AddExtremesLabDemo.test.tsx",
+       "apps/site/demos/__tests__/AnchorFieldsLabDemo.test.tsx",
+       "apps/site/demos/__tests__/AnchorSelectLabDemo.test.tsx",
+       "apps/site/demos/__tests__/BendAlongLabDemo.test.tsx",
+       "apps/site/demos/__tests__/BridgeLabDemo.test.tsx",
+       "apps/site/demos/__tests__/ClothWarpLabDemo.test.tsx",
+       "apps/site/demos/__tests__/CurvatureCombLabDemo.test.tsx",
+       "apps/site/demos/__tests__/DrapeLabDemo.test.tsx",
+       "apps/site/demos/__tests__/FairingLabDemo.test.tsx",
+       "apps/site/demos/__tests__/FilletLabDemo.test.tsx",
+       "apps/site/demos/__tests__/HandleLockLabDemo.test.tsx",
+       "apps/site/demos/__tests__/HandleSnapLabDemo.test.tsx",
+       "apps/site/demos/__tests__/KitSettingsDemo.test.tsx",
+       "apps/site/demos/__tests__/KneadLabDemo.test.tsx",
+       "apps/site/demos/__tests__/MeasureLabDemo.test.tsx",
+       "apps/site/demos/__tests__/ParallaxDemo.test.tsx",
+       "apps/site/demos/__tests__/PathConstraintsLabDemo.test.tsx",
+       "apps/site/demos/__tests__/PathDirectionLabDemo.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.0728612000000002,
+     "minutes": 11.295483333333333
+    },
+    {
+     "n": 2,
+     "on": "1c5d27cfd8be408d048e584ead7a0099b56ce667",
+     "defects": [
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/replay.ts"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/replay.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": true,
+       "files": [
+        "packages/replay/src/liveInput.ts"
+       ]
+      },
+      {
+       "id": "D101",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/liveInput.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/liveInput.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": true,
+       "files": [
+        "packages/replay/src/replay.ts",
+        "packages/replay/src/liveInput.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/liveInput.ts"
+       ]
+      },
+      {
+       "id": "D102",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/liveInput.ts"
+       ]
+      },
+      {
+       "id": "D105",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/replay.ts",
+        "packages/routing/src/interactions/dispatcher/channels/keysDown.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/attachInput.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/liveInput.ts"
+       ]
+      },
+      {
+       "id": "D103",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/replay.ts"
+       ]
+      },
+      {
+       "id": "D100",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/pointerLog.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/recorder.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/fileIO.ts",
+        "apps/draw/src/recording/useRecording.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] Keyboard context menu identity (scour) fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] Pointer context menu identity (scour) fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Modal keyboard ownership (scour) fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D101",
+       "verdict": "fixed",
+       "line": "[D101] Live pointer clicks during playback (scour) fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Live input through shadow roots (scour) fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Concurrent replays swallow events (scour) fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Live release ends a replayed drag (scour) fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D102",
+       "verdict": "fixed",
+       "line": "[D102] Playback blocks field shortcuts (scour) fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D105",
+       "verdict": "fixed",
+       "line": "[D105] Live keyup releases a replayed key (scour) fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] Replay resets unrelated canvases (scour) fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] Live blur cancels replayed gestures (scour) fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D103",
+       "verdict": "fixed",
+       "line": "[D103] Replayed keys reach the active canvas (scour) fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D100",
+       "verdict": "not a defect",
+       "line": "[D100] Canceled touches retain canvas presence (scour) not a defect (no longer applies). Cancellation already removes the canvas-presence entry.",
+       "sha": null
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] Iframe recording captures parent keys (scour) fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] Canceled picker locks Play (scour) fixed abd3daac19",
+       "sha": "abd3daac19"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour2566-replay-b2",
+     "verify": {
+      "ok": false,
+      "why": "unhandled errors or a failed step outside the test files",
+      "files": 72,
+      "testFiles": {
+       "failed": 410,
+       "passed": 4056,
+       "total": 4466
+      },
+      "baseline": [
+       "apps/draw/src/dev/AssetsPage.test.tsx",
+       "apps/site/__tests__/kitSettingsSchemas.test.tsx",
+       "apps/site/demos/__tests__/AddExtremesLabDemo.test.tsx",
+       "apps/site/demos/__tests__/AnchorFieldsLabDemo.test.tsx",
+       "apps/site/demos/__tests__/AnchorSelectLabDemo.test.tsx",
+       "apps/site/demos/__tests__/BendAlongLabDemo.test.tsx",
+       "apps/site/demos/__tests__/BridgeLabDemo.test.tsx",
+       "apps/site/demos/__tests__/ClothWarpLabDemo.test.tsx",
+       "apps/site/demos/__tests__/CurvatureCombLabDemo.test.tsx",
+       "apps/site/demos/__tests__/DrapeLabDemo.test.tsx",
+       "apps/site/demos/__tests__/FairingLabDemo.test.tsx",
+       "apps/site/demos/__tests__/FilletLabDemo.test.tsx",
+       "apps/site/demos/__tests__/HandleLockLabDemo.test.tsx",
+       "apps/site/demos/__tests__/HandleSnapLabDemo.test.tsx",
+       "apps/site/demos/__tests__/KitSettingsDemo.test.tsx",
+       "apps/site/demos/__tests__/KneadLabDemo.test.tsx",
+       "apps/site/demos/__tests__/MeasureLabDemo.test.tsx",
+       "apps/site/demos/__tests__/ParallaxDemo.test.tsx",
+       "apps/site/demos/__tests__/PathConstraintsLabDemo.test.tsx",
+       "apps/site/demos/__tests__/PathDirectionLabDemo.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.1706846000000002,
+     "minutes": 12.703766666666667
+    },
+    {
+     "n": 3,
+     "on": "66218c3b2c454660dca13a06da908f72994dc427",
+     "defects": [
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/session.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/session.ts"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "packages/replay/src/session.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "[D98] Stop and save after the canvas disappears (scour) | fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] Clear playback state when the start notification throws (scour) | fixed abd3daac19",
+       "sha": "abd3daac19"
+      },
+      {
+       "id": "D99",
+       "verdict": "fixed",
+       "line": "[D99] Cancel playback when its canvas changes during file loading (scour) | fixed abd3daac19",
+       "sha": "abd3daac19"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour2566-replay-b3-v",
+     "verify": {
+      "ok": false,
+      "why": "unhandled errors or a failed step outside the test files",
+      "files": 72,
+      "testFiles": {
+       "failed": 410,
+       "passed": 4056,
+       "total": 4466
+      },
+      "baseline": [
+       "apps/draw/src/dev/AssetsPage.test.tsx",
+       "apps/site/__tests__/kitSettingsSchemas.test.tsx",
+       "apps/site/demos/__tests__/AddExtremesLabDemo.test.tsx",
+       "apps/site/demos/__tests__/AnchorFieldsLabDemo.test.tsx",
+       "apps/site/demos/__tests__/AnchorSelectLabDemo.test.tsx",
+       "apps/site/demos/__tests__/BendAlongLabDemo.test.tsx",
+       "apps/site/demos/__tests__/BridgeLabDemo.test.tsx",
+       "apps/site/demos/__tests__/ClothWarpLabDemo.test.tsx",
+       "apps/site/demos/__tests__/CurvatureCombLabDemo.test.tsx",
+       "apps/site/demos/__tests__/DrapeLabDemo.test.tsx",
+       "apps/site/demos/__tests__/FairingLabDemo.test.tsx",
+       "apps/site/demos/__tests__/FilletLabDemo.test.tsx",
+       "apps/site/demos/__tests__/HandleLockLabDemo.test.tsx",
+       "apps/site/demos/__tests__/HandleSnapLabDemo.test.tsx",
+       "apps/site/demos/__tests__/KitSettingsDemo.test.tsx",
+       "apps/site/demos/__tests__/KneadLabDemo.test.tsx",
+       "apps/site/demos/__tests__/MeasureLabDemo.test.tsx",
+       "apps/site/demos/__tests__/ParallaxDemo.test.tsx",
+       "apps/site/demos/__tests__/PathConstraintsLabDemo.test.tsx",
+       "apps/site/demos/__tests__/PathDirectionLabDemo.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 2,
+     "costUsd": 3.1474287000000003,
+     "minutes": 3.1881333333333335,
+     "byHand": true
+    }
+   ]
+  }
+ ],
+ "commit": "554156beea0fcdf8cf32e2490b4f369166250218",
+ "on": "main",
+ "started": "2026-12-30T13:25:31.017Z",
+ "finished": "2026-12-30T15:13:58.287Z",
+ "landing": "main merged abd3daac19 by hand",
+ "landedAt": "2026-12-30T15:52:32.000Z"
+}

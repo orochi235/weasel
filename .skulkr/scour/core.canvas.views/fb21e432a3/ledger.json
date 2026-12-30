@@ -18,9 +18,12 @@
   "packages/core/src/canvas/accentColor.ts",
   "packages/core/src/canvas/adapterDerivedPath.ts",
   "packages/core/src/canvas/adapterPickSource.ts",
+  "packages/core/src/canvas/adapterWorldPose.ts",
   "packages/core/src/canvas/affordanceAt.ts",
+  "packages/core/src/canvas/alphaChanges.ts",
   "packages/core/src/canvas/ambientContributions.tsx",
   "packages/core/src/canvas/bestHitPicker.ts",
+  "packages/core/src/canvas/boxScene.fixture.ts",
   "packages/core/src/canvas/buildSceneLayer.ts"
  ],
  "occasions": [
@@ -474,6 +477,66 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
    "findings": 1
+  },
+  {
+   "n": 42,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/42-codex.md",
+   "costUsd": 0.1892452,
+   "minutes": 0.23236666666666667,
+   "at": "2026-12-27T22:20:52.578Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 3
+  },
+  {
+   "n": 43,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/43-codex.md",
+   "costUsd": 0.8043243999999999,
+   "minutes": 3.5300333333333334,
+   "at": "2026-12-27T22:24:32.807Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 44,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/44-codex.md",
+   "costUsd": 0.6525379,
+   "minutes": 2.7744,
+   "at": "2026-12-27T22:27:28.338Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 45,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/45-codex.md",
+   "costUsd": 0.583821,
+   "minutes": 2.4640833333333334,
+   "at": "2026-12-27T22:30:04.083Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 46,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/46-codex.md",
+   "costUsd": 0.6217108,
+   "minutes": 2.6341666666666663,
+   "at": "2026-12-27T22:32:54.389Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -786,7 +849,8 @@
    "scenario": "pointer rests over node A; an undo, a drag by another input, an animation or a delete moves A away (view unchanged). `useHudPointer` calls `onPoint` only when the client point or its world conversion changes (`samePointer` in useHudPointer.ts:39), so `pickEvery` is never asked again and the HUD keeps listing A (and bolding it as best) until the pointer moves. It should re-pick on a scene change, as it does on a view change.",
    "fix": [
     "packages/core/src/canvas/PickHud.tsx",
-    "packages/core/src/canvas/useHudPointer.ts"
+    "packages/core/src/canvas/useHudPointer.ts",
+    "packages/core/src/canvas/SceneCanvas/DevHuds.tsx"
    ],
    "size": "function",
    "cause": "re-pick keyed on pointer/world point only, not scene version",
@@ -797,7 +861,8 @@
     22,
     25,
     27,
-    30
+    30,
+    43
    ],
    "sources": {
     "claude": [
@@ -806,6 +871,9 @@
      25,
      27,
      30
+    ],
+    "codex": [
+     43
     ]
    }
   },
@@ -1261,14 +1329,18 @@
    ],
    "size": "line",
    "cause": "attribute-name allowlist narrower than the documented contract",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 40,
    "sightings": [
-    40
+    40,
+    46
    ],
    "sources": {
     "claude": [
      40
+    ],
+    "codex": [
+     46
     ]
    }
   },
@@ -1287,6 +1359,501 @@
    "sources": {
     "codex": [
      41
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "With a bare composing adapter, a derived edge inside a rotated group is picked at a displaced position, because the picker applies the inherited rotation to a path already resolved from world poses",
+   "where": "packages/core/src/canvas/adapterPickSource.ts:117",
+   "severity": "medium",
+   "scenario": "Rotate a group containing a derived edge under a bare composing adapter: the edge can't be selected where it is painted, and picking can hit it at a displaced position instead",
+   "cause": "inherited frame applied twice in picking, while the renderer compensates for it",
+   "firstOccasion": 42,
+   "sightings": [
+    42,
+    45
+   ],
+   "sources": {
+    "codex": [
+     42,
+     45
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D34",
+   "claim": "Replacing or removing helpersRef leaves the old ref holding the pre-change helpers, because the cleanup's equality check runs against the already updated lastRef",
+   "where": "packages/core/src/canvas/Canvas.tsx:199",
+   "severity": "medium",
+   "scenario": "A consumer swaps or removes its helpersRef after mount: the retired ref still points to the previous helpers object, even after the canvas unmounts",
+   "cause": "insertion effect overwrites lastRef before the previous layout effect's cleanup compares against it",
+   "firstOccasion": 42,
+   "sightings": [
+    42,
+    43,
+    44,
+    45,
+    46
+   ],
+   "sources": {
+    "codex": [
+     42,
+     43,
+     44,
+     45,
+     46
+    ]
+   },
+   "size": "function",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/canvas/Canvas.tsx"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "Canvas callback refs lose their React 19 cleanup, because assignRef discards the callback's return value",
+   "where": "packages/core/src/canvas/SceneViewCanvas.tsx:142",
+   "severity": "low",
+   "scenario": "A canvasRef callback registers a listener and returns its removal function: when the ref changes the cleanup never runs, so reattaching to the same canvas leaves multiple handlers active",
+   "cause": "assignRef invokes the callback ref and drops its returned cleanup",
+   "firstOccasion": 42,
+   "sightings": [
+    42
+   ],
+   "sources": {
+    "codex": [
+     42
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Gesture refusal labels are edge-placed against the opener window's viewport instead of the window they are shown in",
+   "where": "packages/core/src/canvas/GestureReason.tsx:133 (placeFixedAt)",
+   "severity": "low",
+   "scenario": "Mount the canvas in a same-origin popout as in popout.test.tsx, and drag near the right edge of a popout narrower than its opener. The label fits within the opener width used by the test in beside, so it stays to the right of the pointer and gets clipped. It should flip to the left using its own document's width.",
+   "size": "line",
+   "cause": "viewport globals from the wrong document",
+   "confidence": "sure",
+   "firstOccasion": 43,
+   "sightings": [
+    43
+   ],
+   "sources": {
+    "codex": [
+     43
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A rotated ancestor displaces the gesture refusal label from the pointer",
+   "where": "packages/core/src/canvas/GestureReason.tsx:129 (placeFixedAt)",
+   "severity": "low",
+   "scenario": "Put the canvas and label under a CSS-rotated wrapper and drag over a target that refuses the gesture. The diagonal placement probe mixes the X and Y axes, then beside applies independent scale and offset on each axis. The resulting client position drifts away from the pointer as it moves. A fixed label under a transformed ancestor needs the full coordinate conversion, or placement outside that containing block.",
+   "size": "function",
+   "cause": "axis-aligned inverse applied to a rotated coordinate frame",
+   "confidence": "sure",
+   "firstOccasion": 43,
+   "sightings": [
+    43,
+    44,
+    45,
+    46
+   ],
+   "sources": {
+    "codex": [
+     43,
+     44,
+     45,
+     46
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/GestureReason.tsx"
+   ]
+  },
+  {
+   "id": "D38",
+   "claim": "Theme changes in a popout window's stylesheet are not detected, leaving canvas chrome stale",
+   "where": "packages/core/src/canvas/accentColor.ts:104 (watchThemeOf)",
+   "severity": "medium",
+   "scenario": "Mount a canvas in a same-origin popout and edit the text of its head stylesheet to switch --wzl-accent. The canvas watches the opener's head for stylesheet changes, while it watches only attributes on the popout canvas's ancestors. An idle canvas keeps the previous color until something else requests a frame.",
+   "size": "function",
+   "cause": "stylesheet observer attached to the ambient document",
+   "confidence": "sure",
+   "firstOccasion": 43,
+   "sightings": [
+    43,
+    44
+   ],
+   "sources": {
+    "codex": [
+     43,
+     44
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "The memoized painter stays stale when a pose edit changes the result of a custom shape predicate",
+   "where": "packages/core/src/canvas/NodeShape.ts:107 (findNodeShape)",
+   "severity": "medium",
+   "scenario": "Register a high-priority painter whose matches uses node.pose.width to switch wide marks to a different visual. Resize a mark across the threshold with a pose edit. Both widths land in the same rect slot, and data and kind stay unchanged, so the old painter keeps drawing and supplying hit geometry.",
+   "size": "function",
+   "cause": "painter memo key omits the pose read by matches",
+   "confidence": "sure",
+   "firstOccasion": 43,
+   "sightings": [
+    43,
+    44,
+    45,
+    46
+   ],
+   "sources": {
+    "codex": [
+     43,
+     44,
+     45,
+     46
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/NodeShape.ts"
+   ]
+  },
+  {
+   "id": "D40",
+   "claim": "A stretched solid stroke can be visible where point picking misses it",
+   "where": "packages/core/src/canvas/NodeShape.ts:295 (shapeCoversPoint)",
+   "severity": "medium",
+   "scenario": "Give an unfilled rect a centered solid 10-world-unit stroke and a pose transform [2, 0, 0, 1]. The renderer scales the stroke's horizontal reach on a vertical side to 10 world units outside the transformed silhouette. A point 8 units outside that side is on the stroke, but the solid branch passes the unscaled 5-unit reach to inkCovers. The dashed branch builds the region through the pose frame, and area picking also builds a transformed stroke region.",
+   "fix": [
+    "packages/core/src/canvas/nodeShapes/pickOutline.ts"
+   ],
+   "size": "function",
+   "cause": "local stroke reach compared with world distance",
+   "confidence": "sure",
+   "firstOccasion": 43,
+   "sightings": [
+    43,
+    44
+   ],
+   "sources": {
+    "codex": [
+     43,
+     44
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Adapter metadata shared between nodes collapses distinct node ids into the same pick candidate",
+   "where": "packages/core/src/canvas/adapterPickSource.ts:60 (candidateOf)",
+   "severity": "medium",
+   "scenario": "A bare SelectAdapter keeps poses by ID and returns the same constant node metadata object from getNode for two sibling IDs with distinct poses. The second visit rewrites the candidate already appended for the first sibling, so the order contains two entries for the second ID and the first sibling cannot be picked at its own pose.",
+   "size": "function",
+   "cause": "candidate identity keyed only by the adapter's metadata object",
+   "confidence": "sure",
+   "firstOccasion": 43,
+   "sightings": [
+    43
+   ],
+   "sources": {
+    "codex": [
+     43
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Read-only views lose their level-of-detail record for tiled layers",
+   "where": "packages/core/src/canvas/SceneViewCanvas.tsx:219 (PageSceneView)",
+   "severity": "medium",
+   "scenario": "Give SceneViewCanvas one visible layer, tile it, and put a collapsible group on it. Pass the documented lodState to the view and to scenePickSource. With no untiled layer, buildSceneTree skips the main walk entirely. The tile path receives no lodState, so a group can paint as a box while picking still reaches its full-detail children.",
+   "fix": [
+    "packages/core/src/canvas/sceneViewTiles.ts"
+   ],
+   "size": "design",
+   "cause": "the tiled path does not publish its displayed rungs",
+   "confidence": "sure",
+   "firstOccasion": 43,
+   "sightings": [
+    43,
+    44
+   ],
+   "sources": {
+    "codex": [
+     43,
+     44
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "buildSceneLayer's flat object lists ignore level-of-detail crossfades",
+   "where": "packages/core/src/canvas/buildSceneLayer.ts:232 (buildSceneLayer)",
+   "severity": "medium",
+   "scenario": "Use a SceneCanvas scene slot with objects and a node whose ladder fades between a box and full paint. Zoom across the rung threshold. lod.pick returns the old and new rung plus blend progress, but the flat loop paints only the new rung, or immediately skips when that rung is none. The hierarchy branch blends the two representations over the configured time.",
+   "size": "function",
+   "cause": "flat paint ignores the fade carried by the rung choice",
+   "confidence": "sure",
+   "firstOccasion": 43,
+   "sightings": [
+    43,
+    46
+   ],
+   "sources": {
+    "codex": [
+     43,
+     46
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/buildSceneLayer.ts",
+    "packages/core/src/canvas/buildSceneTree.ts"
+   ]
+  },
+  {
+   "id": "D44",
+   "claim": "A second pointer can move the refusal label away from the refused drag",
+   "where": "packages/core/src/canvas/GestureReason.tsx:58 (GestureReason)",
+   "severity": "low",
+   "scenario": "On a custom clientToWorld surface, drag with one finger over a refusal target, then touch or move a second finger without ending the first action. The capture listener stores the second finger's client point. A frame or dispatcher update reads the first drag's reason and displays it at the second finger. The position should belong to the pointer that owns the refused action.",
+   "size": "design",
+   "cause": "a single document-wide pointer position serves every active handle",
+   "confidence": "sure",
+   "firstOccasion": 43,
+   "sightings": [
+    43,
+    44,
+    46
+   ],
+   "sources": {
+    "codex": [
+     43,
+     44,
+     46
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/GestureReason.tsx"
+   ]
+  },
+  {
+   "id": "D45",
+   "claim": "Strict Mode's effect replay clears the published canvas refs on mount, leaving them empty",
+   "where": "packages/core/src/canvas/Canvas.tsx:219 (usePublishedRefs)",
+   "severity": "medium",
+   "scenario": "Mount a SceneCanvas with a helpersRef under React Strict Mode in development. The layout effect's simulated teardown clears the ref. React replays the layout effect, which only installs cleanup, while the insertion effect that wrote the ref is not replayed. Consumers read null until another render commits.",
+   "size": "function",
+   "cause": "publication and teardown use different effect lifecycles",
+   "confidence": "sure",
+   "firstOccasion": 44,
+   "sightings": [
+    44
+   ],
+   "sources": {
+    "codex": [
+     44
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Bare-adapter picking reads node accessors through a derived candidate object, breaking accessors that depend on the original receiver",
+   "where": "packages/core/src/canvas/adapterPickSource.ts:62 (candidateOf)",
+   "severity": "medium",
+   "scenario": "Implement a bare adapter whose getNode returns a class instance with a data getter backed by an ECMAScript private field. The painter reads data successfully from that instance. During shape picking, nodeMemo reads data from an Object.create wrapper, so the accessor runs with the wrapper as its receiver and throws on private-field access. The getter should run on the adapter's node.",
+   "size": "function",
+   "cause": "prototype delegation changes the accessor receiver",
+   "confidence": "sure",
+   "firstOccasion": 44,
+   "sightings": [
+    44,
+    45
+   ],
+   "sources": {
+    "codex": [
+     44,
+     45
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Derived geometry is dropped when the point picker asks the painter for ink, so the pick tests the wrong geometry",
+   "where": "packages/core/src/canvas/NodeShape.ts:284 (shapeCoversPoint)",
+   "severity": "medium",
+   "scenario": "Register a painter for derived nodes that uses NodeInkCtx.derivedPath to report whether its current derived polygon is filled or only stroked. Pick inside a filled polygon supplied as opts.derivedPath. The outline and the scene picker's prefilter receive the path, but the narrow ink check receives undefined and can reject the visible interior.",
+   "size": "line",
+   "cause": "derivedPath omitted from the ink context",
+   "confidence": "sure",
+   "firstOccasion": 44,
+   "sightings": [
+    44,
+    45
+   ],
+   "sources": {
+    "codex": [
+     44,
+     45
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "The cursor HUD reports display ticks as canvas frames",
+   "where": "packages/core/src/canvas/CursorCoordsHud.tsx:59 (CursorCoordsHud)",
+   "severity": "low",
+   "scenario": "Leave a demand-painted SceneCanvas idle with the cursor HUD enabled. The renderer has no frames to paint, but the recurring animation frame callback increments the FPS counter and reports the display refresh rate as the canvas frame rate.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas.tsx"
+   ],
+   "size": "function",
+   "cause": "counts animation callbacks instead of paint notifications",
+   "confidence": "sure",
+   "firstOccasion": 45,
+   "sightings": [
+    45
+   ],
+   "sources": {
+    "codex": [
+     45
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Derived view cameras never notify camera subscribers",
+   "where": "packages/core/src/canvas/CanvasView.tsx:149 (CanvasView)",
+   "severity": "medium",
+   "scenario": "Subscribe through cameraRef on a loupe whose view is derived from the surface camera. Pan the surface. The loupe paints through its new camera and getView reads the new value, but the camera subscriber receives nothing. The controlled announcement path only publishes concrete view props, so a watcher also misses changes to an aim-held camera.",
+   "fix": [
+    "packages/core/src/canvas/useViewAim.ts",
+    "packages/core/src/canvas/useCanvasView.ts"
+   ],
+   "size": "design",
+   "cause": "derived cameras have no notification path",
+   "confidence": "sure",
+   "firstOccasion": 45,
+   "sightings": [
+    45
+   ],
+   "sources": {
+    "codex": [
+     45
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "The pick HUD keeps hits from a layer the view has stopped drawing",
+   "where": "packages/core/src/canvas/SceneCanvas.tsx:176 (SceneCanvasInner)",
+   "severity": "low",
+   "scenario": "Leave the pointer over a rectangle and hide its layer through the SceneCanvas layerVisibility prop. The view's picker now excludes the rectangle, but the HUD keeps displaying it until the pointer or camera moves. The HUD only receives the scene version, which a view-local visibility prop change does not increment.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/DevHuds.tsx",
+    "packages/core/src/canvas/useHudPointer.ts"
+   ],
+   "size": "function",
+   "cause": "HUD invalidation omits view-local picking state",
+   "confidence": "sure",
+   "firstOccasion": 45,
+   "sightings": [
+    45,
+    46
+   ],
+   "sources": {
+    "codex": [
+     45,
+     46
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Canvas theme watches stop at the first foreign-document ancestor",
+   "where": "packages/core/src/canvas/accentColor.ts:57 (themeScopeOf)",
+   "severity": "low",
+   "scenario": "Render a canvas into a same-origin iframe through a React portal, then switch a theme class on its iframe wrapper. The wrapper belongs to the iframe's Element realm, so the watch omits it. The stylesheet and tree observers also watch the outer document. Idle canvas chrome keeps the old color after the class change.",
+   "size": "function",
+   "cause": "global DOM constructors and document used for a foreign element",
+   "confidence": "sure",
+   "firstOccasion": 45,
+   "sightings": [
+    45
+   ],
+   "sources": {
+    "codex": [
+     45
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Rebuilding a tiled scene layer with a new post-processor keeps old pixels",
+   "where": "packages/core/src/canvas/buildSceneLayer.ts:277 (buildSceneLayers)",
+   "severity": "medium",
+   "scenario": "Bake a tiled layer, then rebuild the same layer with a postProcess callback that colors its output differently. Keep the same scene, tile settings and collapse threshold. The tiles keep their previous pixels because the tile dependency key only records the collapse threshold and the scene damage feed has no change to report.",
+   "size": "line",
+   "cause": "tile invalidation omits postProcess",
+   "confidence": "sure",
+   "firstOccasion": 45,
+   "sightings": [
+    45
+   ],
+   "sources": {
+    "codex": [
+     45
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Dashed stroke picking caches the stroke region's geometry across changes to a painter's ink, so picks test stale geometry",
+   "where": "packages/core/src/canvas/NodeShape.ts:329 (strokeRegionIn)",
+   "severity": "medium",
+   "scenario": "Call shapeStrokeRegions for the same node and pose with two NodeInk arguments, first a 2-unit stroke and then a 10-unit stroke, with the same options and silhouette. The second query returns the first stroke's region. The cache compares the silhouette, inherited paint and dash scale and ignores the explicit stroke geometry argument.",
+   "fix": [
+    "packages/core/src/canvas/NodeShape.ts"
+   ],
+   "size": "function",
+   "cause": "stroke omitted from region cache key",
+   "confidence": "sure",
+   "firstOccasion": 46,
+   "sightings": [
+    46
+   ],
+   "sources": {
+    "codex": [
+     46
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A bare adapter can pick nodes on layers its paint walk omits, so undrawn nodes are pickable",
+   "where": "packages/core/src/canvas/adapterPickSource.ts:88 (adapterPickSource)",
+   "severity": "medium",
+   "scenario": "Use a bare adapter for a two-layer document and change getLayers to report only the active layer while getChildren and getNode still expose both layers' nodes. buildSceneTree has no paint bucket for the omitted layer. The pick source only checks explicitly hidden layers and puts nodes on the omitted layer after the painted layers in its candidate order, so an omitted node can win a click over a visible one.",
+   "fix": [
+    "packages/core/src/canvas/adapterPickSource.ts"
+   ],
+   "size": "function",
+   "cause": "an unlisted layer passes the adapter pick layer gate",
+   "confidence": "sure",
+   "firstOccasion": 46,
+   "sightings": [
+    46
+   ],
+   "sources": {
+    "codex": [
+     46
     ]
    }
   }
@@ -1336,6 +1903,24 @@
    "to": "884994ed93b6599345a342c882095dec1ea60d70"
   }
  ],
- "reviewAt": "884994ed93b6599345a342c882095dec1ea60d70",
- "firstArea": "core.canvas.part1_1"
+ "reviewAt": "0612902756e6c6858928e7c10742cb9a50f2cef8",
+ "firstArea": "core.canvas.part1_1",
+ "fixMoves": [
+  {
+   "run": 567,
+   "after": 41,
+   "from": "884994ed93b6599345a342c882095dec1ea60d70",
+   "to": "95da8950d3b1faf038233bed7c49b058ea568e8e",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 41,
+   "from": "95da8950d3b1faf038233bed7c49b058ea568e8e",
+   "to": "0612902756e6c6858928e7c10742cb9a50f2cef8",
+   "kept": 0.806,
+   "gained": 3
+  }
+ ]
 }

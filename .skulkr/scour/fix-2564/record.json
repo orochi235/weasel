@@ -1,0 +1,346 @@
+{
+ "run": 2564,
+ "areas": [
+  {
+   "area": "font.glyphs",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "1a142caa813afd2f07263aa8d5b0403c5cf0024b",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/machineFonts.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/machineFonts.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/machineFonts.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/machineFonts.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": true,
+       "files": [
+        "packages/font/src/machineFonts.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/resolveGlyph.ts",
+        "packages/font/src/canvasFallback.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/glyphWarnings.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/resolveGlyph.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/dynamic/fontLoads.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/dynamic/fontLoads.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/dynamic/glyphRasterizer.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/dynamic/glyphRasterizer.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/faceMetrics.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/faceMetrics.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/fetchAtlasFace.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/fetchAtlasFace.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Worker font discovery (scour) | fixed f9d03624e1",
+       "sha": "f9d03624e1"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Non-Latin font discovery across sampled scripts (scour) | fixed f9d03624e1",
+       "sha": "f9d03624e1"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] CJK font alias detection (scour) | fixed f9d03624e1",
+       "sha": "f9d03624e1"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Generic keywords enrolled as named families (scour) | fixed f9d03624e1",
+       "sha": "f9d03624e1"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Canceled outline upgrades reported as successful (scour) | fixed f9d03624e1",
+       "sha": "f9d03624e1"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Unavailable canvas reported as missing glyph coverage (scour) | fixed f9d03624e1",
+       "sha": "f9d03624e1"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Warning key collisions for family names containing pipes (scour) | fixed f9d03624e1",
+       "sha": "f9d03624e1"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Shared warnings across atlas variants (scour) | fixed f9d03624e1",
+       "sha": "f9d03624e1"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Stale glyphs after loading a family name containing a comma (scour) | fixed f9d03624e1",
+       "sha": "f9d03624e1"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Slow font loads delay unrelated face refreshes (scour) | fixed f9d03624e1",
+       "sha": "f9d03624e1"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Incorrect empty outline bounds documentation (scour) | fixed f9d03624e1",
+       "sha": "f9d03624e1"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Pale and translucent intrinsic glyph color (scour) | fixed f9d03624e1",
+       "sha": "f9d03624e1"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Missing measured canvas face metrics (scour) | fixed f9d03624e1",
+       "sha": "f9d03624e1"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Inconsistent handling of partial vertical metrics (scour) | fixed f9d03624e1",
+       "sha": "f9d03624e1"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Atlas HTTP failures wait for the companion request (scour) | fixed f9d03624e1",
+       "sha": "f9d03624e1"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Atlas decoding can convert distance channels (scour) | fixed f9d03624e1",
+       "sha": "f9d03624e1"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour2564-font.glyphs-b1",
+     "verify": {
+      "ok": false,
+      "why": "unhandled errors or a failed step outside the test files",
+      "files": 40,
+      "testFiles": {
+       "failed": 410,
+       "passed": 3822,
+       "total": 4232
+      },
+      "baseline": [
+       "apps/draw/src/dev/AssetsPage.test.tsx",
+       "apps/site/__tests__/kitSettingsSchemas.test.tsx",
+       "apps/site/demos/__tests__/AddExtremesLabDemo.test.tsx",
+       "apps/site/demos/__tests__/AnchorFieldsLabDemo.test.tsx",
+       "apps/site/demos/__tests__/AnchorSelectLabDemo.test.tsx",
+       "apps/site/demos/__tests__/BendAlongLabDemo.test.tsx",
+       "apps/site/demos/__tests__/BridgeLabDemo.test.tsx",
+       "apps/site/demos/__tests__/ClothWarpLabDemo.test.tsx",
+       "apps/site/demos/__tests__/CurvatureCombLabDemo.test.tsx",
+       "apps/site/demos/__tests__/DrapeLabDemo.test.tsx",
+       "apps/site/demos/__tests__/FairingLabDemo.test.tsx",
+       "apps/site/demos/__tests__/FilletLabDemo.test.tsx",
+       "apps/site/demos/__tests__/HandleLockLabDemo.test.tsx",
+       "apps/site/demos/__tests__/HandleSnapLabDemo.test.tsx",
+       "apps/site/demos/__tests__/KitSettingsDemo.test.tsx",
+       "apps/site/demos/__tests__/KneadLabDemo.test.tsx",
+       "apps/site/demos/__tests__/MeasureLabDemo.test.tsx",
+       "apps/site/demos/__tests__/ParallaxDemo.test.tsx",
+       "apps/site/demos/__tests__/PathConstraintsLabDemo.test.tsx",
+       "apps/site/demos/__tests__/PathDirectionLabDemo.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 0.6231415,
+     "minutes": 7.531583333333334
+    },
+    {
+     "n": 2,
+     "on": "d7e0a7a1e6bfc20dce5fd1d2a8eba7696f17de95",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/dynamic/dynamicFace.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/emojiCluster.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Stale sharp glyph sources after font refresh (scour) | fixed `cf1cb1d282`",
+       "sha": "f9d03624e1"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Unqualified emoji ZWJ sequences skip whole-cluster rasterization (scour) | fixed `e70aa63b0a`",
+       "sha": "f9d03624e1"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour2564-font.glyphs-b2-v",
+     "verify": {
+      "ok": false,
+      "why": "unhandled errors or a failed step outside the test files",
+      "files": 40,
+      "testFiles": {
+       "failed": 410,
+       "passed": 3822,
+       "total": 4232
+      },
+      "baseline": [
+       "apps/draw/src/dev/AssetsPage.test.tsx",
+       "apps/site/__tests__/kitSettingsSchemas.test.tsx",
+       "apps/site/demos/__tests__/AddExtremesLabDemo.test.tsx",
+       "apps/site/demos/__tests__/AnchorFieldsLabDemo.test.tsx",
+       "apps/site/demos/__tests__/AnchorSelectLabDemo.test.tsx",
+       "apps/site/demos/__tests__/BendAlongLabDemo.test.tsx",
+       "apps/site/demos/__tests__/BridgeLabDemo.test.tsx",
+       "apps/site/demos/__tests__/ClothWarpLabDemo.test.tsx",
+       "apps/site/demos/__tests__/CurvatureCombLabDemo.test.tsx",
+       "apps/site/demos/__tests__/DrapeLabDemo.test.tsx",
+       "apps/site/demos/__tests__/FairingLabDemo.test.tsx",
+       "apps/site/demos/__tests__/FilletLabDemo.test.tsx",
+       "apps/site/demos/__tests__/HandleLockLabDemo.test.tsx",
+       "apps/site/demos/__tests__/HandleSnapLabDemo.test.tsx",
+       "apps/site/demos/__tests__/KitSettingsDemo.test.tsx",
+       "apps/site/demos/__tests__/KneadLabDemo.test.tsx",
+       "apps/site/demos/__tests__/MeasureLabDemo.test.tsx",
+       "apps/site/demos/__tests__/ParallaxDemo.test.tsx",
+       "apps/site/demos/__tests__/PathConstraintsLabDemo.test.tsx",
+       "apps/site/demos/__tests__/PathDirectionLabDemo.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 2,
+     "costUsd": 1.4740093,
+     "minutes": 2.9585833333333333,
+     "byHand": true
+    }
+   ]
+  }
+ ],
+ "commit": "1a142caa813afd2f07263aa8d5b0403c5cf0024b",
+ "on": "main",
+ "started": "2026-12-30T12:52:40.434Z",
+ "finished": "2026-12-30T13:48:12.943Z",
+ "landing": "main merged f9d03624e1 by hand",
+ "landedAt": "2026-12-30T15:52:30.000Z"
+}
