@@ -214,7 +214,7 @@ describe('a retained group, in a real context', () => {
     const canvas = document.createElement('canvas');
     canvas.width = DW * 2;
     canvas.height = DH;
-    gl = canvas.getContext('webgl2', { stencil: true, antialias })!;
+    gl = canvas.getContext('webgl2', { stencil: true })!;
     const r = renderer = new WeaselRenderer({ gl, width: W, height: H, dpr: DPR });
     r.setTarget({ origin: { x: W, y: 0 } });
     const read = (commands: DrawCommand[]): Uint8Array => {

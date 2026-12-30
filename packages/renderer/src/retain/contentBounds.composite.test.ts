@@ -47,7 +47,7 @@ describe('bounds around a resolved surface', () => {
     const transform = mat3.identity();
     const ordinary = contentBox([path], transform, [{ path: clip, transform }], 1);
     expect(ordinary.x0).toBe(Infinity);
-    const isolated = { kind: 'group', isolate: true, children: [path] } as const;
+    const isolated: DrawCommand = { kind: 'group', isolate: true, children: [path] };
     const enclosing = contentBox([isolated], transform, [{ path: clip, transform }], 1);
     expect(enclosing.x0).toBeLessThanOrEqual(10);
     expect(enclosing.x1).toBeGreaterThanOrEqual(11);

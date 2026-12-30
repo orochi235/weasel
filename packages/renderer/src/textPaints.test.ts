@@ -64,7 +64,9 @@ it('refreshes converted text paints before classifying retained movement and fra
     programs: { raw: { glsl: { vert: 'void main() {}', frag: 'void main() { vec4 p = gl_FragCoord; }' } } },
   });
   const stopConverter = registerPaintDrawKind({
-    ...kind, toLocalUnits: (paint) => ({ ...paint, kind: anchor, units: 'local' }) as unknown as Paint,
+    id: ID,
+    toLocalUnits: (paint: Paint) => ({ ...paint, kind: anchor, units: 'local' }) as unknown as Paint,
+    toBoundsUnits: (paint: Paint) => ({ ...paint, units: 'bounds' }) as Paint,
   });
   try {
     expect(movesWithView(commands, true)).toBe(false);
