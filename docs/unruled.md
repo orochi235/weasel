@@ -12142,3 +12142,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Isolation and raw fragment coordinates
 
 - 2026-12-30 (scour fix 2589, renderer.paints D88): Isolation uses the exact drawing buffer for content that reads raw fragment coordinates. Effects on that content stop at the drawing buffer edges.
+
+## Image loads inside shadow trees
+
+- 2026-12-30 (scour fix 2589, renderer.text D49): After a source attribute changes on an observed shadow-tree image, a complete image may upload again until the load listener runs or decoding settles. This keeps an earlier load listener's synchronous draw current even when the event is hidden from the window.
