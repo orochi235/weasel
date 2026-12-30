@@ -8,6 +8,7 @@ import {
   isFrame,
   type Linear,
 } from './elementMap';
+import { objectOffset } from './objectPosition';
 
 /** A 2D affine map, as a `DOMMatrix` lays one out: x' = a·x + c·y + e, y' = b·x + d·y + f. */
 export interface Affine {
@@ -99,22 +100,8 @@ export function uprightPlacement(
   };
 }
 
-/** A length or percentage of `room`, or a simple `calc(P% ± Lpx)` of it, as a computed `object-position` gives one;
- *  the middle where it is none of those. */
-function offsetOf(token: string | undefined, room: number): number {
-  if (!token) return room / 2;
-  if (token.endsWith('%')) return (parseFloat(token) / 100) * room;
-  if (token.endsWith('px')) return parseFloat(token);
-  const calc = /^calc\(\s*(-?[\d.]+)%\s*([+-])\s*(-?[\d.]+)px\s*\)$/.exec(token);
-  if (calc) {
-    const px = parseFloat(calc[3] as string) * (calc[2] === '-' ? -1 : 1);
-    return (parseFloat(calc[1] as string) / 100) * room + px;
-  }
-  return room / 2;
-}
-
 /** Where `el` draws a `natural`-sized bitmap in a `content`-sized content box, in content px, by its computed
- *  `object-fit` and `object-position`: all of the box for `fill`, the default. */
+ *  `object-fit` and `object-position`. */
 export function fittedRect(
   el: Element,
   content: { width: number; height: number },
@@ -122,9 +109,7 @@ export function fittedRect(
 ): Rect {
   const style = (el.ownerDocument.defaultView ?? window).getComputedStyle(el);
   const fit = style.objectFit || 'fill';
-  if (fit === 'fill' || !(natural.width > 0 && natural.height > 0)) {
-    return { x: 0, y: 0, width: content.width, height: content.height };
-  }
+  const fill = fit === 'fill' || !(natural.width > 0 && natural.height > 0);
   const contain = Math.min(content.width / natural.width, content.height / natural.height);
   const k =
     fit === 'contain'
@@ -134,15 +119,14 @@ export function fittedRect(
         : fit === 'scale-down'
           ? Math.min(1, contain)
           : 1;
-  const width = natural.width * k;
-  const height = natural.height * k;
-  const [px, py] = (style.objectPosition || '50% 50%').trim().split(/\s+(?![^(]*\))/);
-  return {
-    x: offsetOf(px, content.width - width),
-    y: offsetOf(py, content.height - height),
-    width,
-    height,
-  };
+  const width = fill ? content.width : natural.width * k;
+  const height = fill ? content.height : natural.height * k;
+  const position = objectOffset(
+    style.objectPosition,
+    content.width - width,
+    content.height - height,
+  );
+  return { ...position, width, height };
 }
 
 /** `a` and `b` overlapping; no area where they do not. */

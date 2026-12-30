@@ -244,3 +244,14 @@ describe('drawSourceLens on a mirrored canvas', () => {
     expect(invertAffine(toLens)).not.toBeNull();
   });
 });
+
+it.each([
+  ['fill', '10px 0px', 10, 0],
+  ['none', 'right 10px bottom 20px', 90, 80],
+  ['none', 'calc(10px + 50%) center', 60, 50],
+])('positions a %s bitmap using %s', (fit, position, x, y) => {
+  const canvas = canvasIn(document.body, 100, 100);
+  fitStyle(canvas, fit, position);
+  lay(canvas, rect(0, 0, 200, 200));
+  expect(bitmapAt(placementOf(canvas, null), x, y)).toEqual({ x: 0, y: 0 });
+});
