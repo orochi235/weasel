@@ -1,0 +1,243 @@
+{
+ "run": 2527,
+ "areas": [
+  {
+   "area": "geom.constraints",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3d2df6a4b1afc5fd5e650931e4bd89c629831f71",
+     "defects": [
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/conflicts.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/constraints/pathConstraints.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/solve.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/solve.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/solve.ts"
+       ]
+      },
+      {
+       "id": "D103",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/solve.ts",
+        "packages/geom/src/constraints/conflicts.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/residuals.ts",
+        "packages/geom/src/constraints/solve.ts"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/check.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/check.ts",
+        "packages/geom/src/constraints/rounding.ts"
+       ]
+      },
+      {
+       "id": "D102",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/check.ts"
+       ]
+      },
+      {
+       "id": "D101",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/pathsEdit.ts",
+        "packages/geom/src/paths/anchors.ts",
+        "packages/geom/src/paths/anchorWrite.ts"
+       ]
+      },
+      {
+       "id": "D100",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/pathConstraints.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/anchorOrigins.ts",
+        "packages/geom/src/paths/anchorSources.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/constraints/constraintLinks.ts"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/constraints/system.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] Missing projection options in conflict diagnosis (scour) | fixed `4e477445bd`",
+       "sha": "7fe9a5ea07"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] Stored rounding omitted from path conflict diagnosis (scour) | fixed `4e477445bd`",
+       "sha": "7fe9a5ea07"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] Stale curve parameter prevented convergence (scour) | fixed `ef134c46c3`",
+       "sha": "48f9abfc42"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] Sliding displaced a held anchor unnecessarily (scour) | fixed `d7f65d7a41`",
+       "sha": "58f705a312"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] Sliding iterations were omitted from the solve count (scour) | fixed `9f98fbe3cb`",
+       "sha": "48fe5a2dd6"
+      },
+      {
+       "id": "D103",
+       "verdict": "fixed",
+       "line": "[D103] Overlapping length tolerances were reported as conflicts (scour) | fixed `1e4342fa59`",
+       "sha": "1079de3743"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] Flattened tangent views could stall on the wrong handle direction (scour) | fixed `62d6a60cf2`",
+       "sha": "f172eddb0d"
+      },
+      {
+       "id": "D99",
+       "verdict": "fixed",
+       "line": "[D99] On-path checks missed valid positions within storage rounding (scour) | fixed `d6df7320a1`",
+       "sha": "0929d49286"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] Length checks underestimated rounding near a collapsed segment (scour) | fixed `d6df7320a1`",
+       "sha": "0929d49286"
+      },
+      {
+       "id": "D102",
+       "verdict": "fixed",
+       "line": "[D102] Old rounding allowance excused a newly introduced tilt (scour) | fixed `f5d5ac5755`",
+       "sha": "9422617b74"
+      },
+      {
+       "id": "D101",
+       "verdict": "fixed",
+       "line": "[D101] Closing seams could erase authored handles (scour) | fixed `0906d981fa`, with command typing in `f48343d7c4`. Encoding recorded in `docs/unruled.md`.",
+       "sha": "f7e6bd6d3c"
+      },
+      {
+       "id": "D100",
+       "verdict": "fixed",
+       "line": "[D100] Open endpoints silently dropped handles on unused sides (scour) | fixed `f5832ac1e1`. Error behavior recorded in `docs/unruled.md`.",
+       "sha": "af86472560"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] Tracked edits lost constraints on implicit subpath starts (scour) | fixed `ced67bd28f`",
+       "sha": "984955e5b4"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] Repeated path views counted storage rounding twice (scour) | fixed `73af428e49`",
+       "sha": "5be0bb583a"
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "[D98] Held status overrode still priority (scour) | fixed `bcc4697489`",
+       "sha": "99277c2ef9"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour2527-geom.constraints-b1",
+     "verify": {
+      "ok": true,
+      "files": 40,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "flaky": [
+       "packages/ui/src/components/Transport/Transport.browser.test.tsx"
+      ],
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.3194398,
+     "minutes": 64.43198333333333
+    }
+   ]
+  }
+ ],
+ "commit": "3d2df6a4b1afc5fd5e650931e4bd89c629831f71",
+ "on": "main",
+ "started": "2026-12-30T05:05:54.828Z"
+}
