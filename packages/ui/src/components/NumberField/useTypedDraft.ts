@@ -111,7 +111,10 @@ export function useTypedDraft({ value, reads, disabled, mixed = false, provision
     }
     if (!changed || (typed.edit?.open && answering)) return;
     if (!typed.edit?.open && typed.kept === typed.text) take();
-    else typing.current = { ...typed, at: value };
+    else {
+      typed.edit?.rebase(value);
+      typing.current = { ...typed, at: value };
+    }
   });
 
   return {

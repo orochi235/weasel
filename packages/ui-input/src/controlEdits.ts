@@ -35,6 +35,8 @@ export interface Edit<P> {
   /** The part as the first input found it, which a cancel puts back. */
   readonly from: P;
   readonly open: boolean;
+  /** Moves the rollback and commit baseline to a value independently written by the owner. */
+  rebase(next: P): void;
   /** Where the edit has reached: what the owner wrote back since the last input, else that input. */
   now(): P;
   /** A value to preview, sent to `onInput`, or drawn by the control for a caller with none. */
@@ -193,6 +195,11 @@ function openEdit<V, P>(
     get from() { return touched || !open ? from : now(); },
     get open() { return open; },
     now,
+    rebase(next) {
+      if (!open) return;
+      from = next;
+      drawn = null;
+    },
     draft: (next) => { if (ready()) draft(next); },
     input(next) {
       if (!ready()) return;
