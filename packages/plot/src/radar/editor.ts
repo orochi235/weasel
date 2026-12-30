@@ -1,5 +1,7 @@
 /** Dragging a radar's points along their axes, and its title and labels edited in place. */
 import { withTitle } from '../chartTitle';
+import { clamp } from '@weasel-js/geom';
+import { stayedAt } from '../editing/dragPosition';
 import type { PlotEditor } from '../editing/editors';
 import { compileRadar, radarDomain } from './compile';
 import { radarValueAt, setRadarAxisLabel, setRadarCurveLabel, setRadarValue } from './edit';
@@ -21,8 +23,17 @@ export const radarEditor: PlotEditor<RadarData> = {
     const which = curveAxis(trait.datum);
     if (which === null) return null;
     const { layout } = compileRadar(data, size, theme, measure);
-    // With no `max`, the rim is the largest value, so a drag past it raises the value rather than stopping there.
-    return (at) => setRadarValue(data, which.curve, which.axis, radarValueAt(layout, which.axis, at, data.max === undefined));
+    const value = data.curves[which.curve]?.values[which.axis];
+    if (value === undefined) return null;
+    const { scale } = layout;
+    const [a, b] = scale.domain;
+    const original = scale.point(which.axis, clamp(value, Math.min(a, b), Math.max(a, b)));
+    const angle = scale.angle(which.axis);
+    const dx = Math.sin(angle), dy = -Math.cos(angle);
+    return (at) => {
+      const delta = (at.x - original.x) * dx + (at.y - original.y) * dy;
+      return stayedAt(0, delta) ? data : setRadarValue(data, which.curve, which.axis, radarValueAt(layout, which.axis, at, data.max === undefined));
+    };
   },
   hold: (data) => ({ domain: radarDomain(data) }),
   text(data, datum, text) {
