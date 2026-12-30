@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { act, render } from '@testing-library/react';
-import { SceneCanvas, type Bounds, type BoundsConstraint, type FeaturePreset } from '@weasel-js/core';
+import { SceneCanvas, type BoundsConstraint, type FeaturePreset } from '@weasel-js/core';
 import { asNodeId, createScene } from '@weasel-js/core/engine';
 import { clampMinSize } from '../../actions/resize/behaviors/clampMinSize';
 import { transformPreset } from '../../presets/composites';

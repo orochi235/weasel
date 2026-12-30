@@ -102,6 +102,17 @@ describe('createDebugSink', () => {
     expect(sink.snapshot().bounds).toHaveLength(0);
   });
 
+  it('drops held hitboxes when the live config disables them before the next paint', () => {
+    const flags = { hitboxes: true };
+    const sink = createDebugSink(flags);
+    sink.beginFrame();
+    sink.endFrame?.();
+    sink.recordHitbox('held', 'body', { kind: 'rect', x: 0, y: 0, width: 2, height: 2 });
+    flags.hitboxes = false;
+    sink.beginFrame();
+    expect(sink.snapshot().hitboxes).toEqual([]);
+  });
+
   it('stamps each paint opened while fps is on, and forgets the stamps once it is off', () => {
     const config: { fps?: boolean } = { fps: true };
     const sink = createDebugSink(config);

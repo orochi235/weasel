@@ -43,7 +43,9 @@ describe('<Canvas> debug overlay', () => {
     }
     const fpsLine = (): string => {
       const commands = render_.mock.calls[render_.mock.calls.length - 1]![0];
-      return stringsIn(commands).find((s) => s.startsWith('fps'))!;
+      const strings = stringsIn(commands);
+      const label = strings.indexOf('fps');
+      return strings.slice(label, label + 12).join(' ');
     };
     expect(fpsLine()).toMatch(/\d/);
 
@@ -70,6 +72,28 @@ describe('<Canvas> debug overlay', () => {
     const cover_ = strings.indexOf('#123456');
     expect(cover_).toBeGreaterThanOrEqual(0);
     expect(strings.findIndex((s) => s.startsWith('fps'))).toBeGreaterThan(cover_);
+  });
+
+  it('holds debug input until a paint can bind the renderer', async () => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    let available = false;
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement, ...args) {
+      return available ? Reflect.apply(original, this, args) : null;
+    });
+    const ref = createRef<CanvasExtensionApi>();
+    const sinkRef = { current: null as CanvasDebugSink | null };
+    render(<Canvas ref={ref} width={100} height={100} layers={{}} debug={{ fps: true, hitboxes: true }} debugSinkRef={sinkRef} />);
+    const sink = sinkRef.current!;
+    sink.recordHitbox('held', 'body', { kind: 'rect', x: 0, y: 0, width: 10, height: 10 });
+    ref.current!.requestRedraw();
+    await act(waitForFrame);
+    expect(sink.snapshot().paints).toEqual([]);
+
+    available = true;
+    ref.current!.requestRedraw();
+    await act(waitForFrame);
+    expect(sink.snapshot().paints!.length).toBeGreaterThan(0);
+    expect(sink.snapshot().hitboxes.map(({ id }) => id)).toContain('held');
   });
 
   it('records each painted layer, bottom first, and not the overlay itself', async () => {
