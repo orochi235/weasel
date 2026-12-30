@@ -1,4 +1,4 @@
-import { createEmitter } from '@weasel-js/registry';
+import { createEmitter, createPart } from '@weasel-js/registry';
 import { createContext, useCallback, useContext, useSyncExternalStore } from 'react';
 import type { A11yOutcome, CssVarReport, ToFrame } from '../protocol/messages';
 
@@ -70,20 +70,14 @@ function createHighlightClaims(send: TrialFrameCalls['send']) {
 }
 
 const frameClaims = new WeakMap<TrialFrame, ClaimHighlight>();
-const externalClaims = new WeakMap<TrialFrameCalls['send'], ClaimHighlight>();
+/** Custom frame providers expose only the sender, which serves as their connection identity. */
+const externalClaimOf = createPart((send: TrialFrameCalls['send']) => createHighlightClaims(send).claim);
 
 /** Highlights targets until released, then restores the latest remaining claim. */
 export function highlightClaimFor(frame: TrialFrame): ClaimHighlight | null {
   const own = frameClaims.get(frame);
   if (own) return own;
-  const { send } = frame;
-  if (!send) return null;
-  // Custom frame providers expose only the sender, which serves as their connection identity.
-  const existing = externalClaims.get(send);
-  if (existing) return existing;
-  const { claim } = createHighlightClaims(send);
-  externalClaims.set(send, claim);
-  return claim;
+  return frame.send && externalClaimOf(frame.send);
 }
 
 export function createTrialFrames(): TrialFrames {
