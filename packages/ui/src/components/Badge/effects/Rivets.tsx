@@ -86,7 +86,7 @@ const Rivets: EffectModule<BadgeRivetsEffectParams> = {
             <path d={sampler.bodyPath} />
           </clipPath>
         </defs>
-        <g clipPath={`url(#${clipId})`}>
+        <g clipPath={`url(#${clipId})`} fillRule="nonzero">
           {positions.length > 0 && <>
             <path className="badge-bevel-dark" d={positions.map(([cx, cy]) => ellipsePath(cx, cy, rx, ry)).join(' ')} />
             <path className="badge-bevel-medium-dark" d={positions.map(([cx, cy]) => ellipsePath(cx - litDx * 0.6 * sx, cy - litDy * 0.6 * sy, rx * 0.75, ry * 0.75)).join(' ')} />

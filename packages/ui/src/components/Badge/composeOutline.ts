@@ -21,10 +21,6 @@ function pathThrough(pts: readonly Pt[]): string {
   return `${d} Z`;
 }
 
-function closedPath(at: (sCss: number) => Pt, stations: readonly number[]): string {
-  return pathThrough(stations.map(at));
-}
-
 /** Each base's `insetLimit` at its stations, by the box it was drawn for: a base is rebuilt only when its box changes. */
 const LIMITS = new WeakMap<BaseSampler, { width: number; height: number; stations: number[]; limits: number[] }>();
 
@@ -147,16 +143,12 @@ export function composeOutline(
   const sx = 100 / box.width;
   const sy = 100 / box.height;
   const totalCss = base.totalCss;
-  const rawXY = (sCss: number): Pt => {
-    const { pt, dx, dy } = moved.at(wrapPositive(sCss, totalCss));
-    return { x: pt.x + dx * sx, y: pt.y + dy * sy };
-  };
+  const point = ({ pt, dx, dy }: Moved): Pt => ({ x: pt.x + dx * sx, y: pt.y + dy * sy });
+  const rawXY = (sCss: number): Pt => point(moved.at(wrapPositive(sCss, totalCss)));
   const stations = stationsOf({ totalCss, breaks: moved.breaks, stations: moved.stations }, SAMPLES);
-  const raw = stations.map(rawXY);
-  const moves = stations.map((s) => {
-    const { dx, dy } = moved.at(s);
-    return Math.hypot(dx, dy);
-  });
+  const sampled = stations.map(moved.at);
+  const raw = sampled.map(point);
+  const moves = sampled.map(({ dx, dy }) => Math.hypot(dx, dy));
   const loops = findCornerLoops(base, stations, raw, moves, totalCss / SAMPLES);
   const warpedXY = (sCss: number): Pt => {
     for (const loop of loops) if (inLoop(loop, sCss, totalCss)) return loop.at;
@@ -184,7 +176,8 @@ export function composeOutline(
     // by sx/sy, the convention base perimeters use.
     return { x: pt.x, y: pt.y, nx: ty / tl, ny: -tx / tl };
   };
-  const bodyPath = closedPath((s) => warpedXY(s), stations);
+  const bodyPath = pathThrough(loops.length === 0 ? raw : stations.map((s, i) =>
+    loops.find((loop) => inLoop(loop, s, totalCss))?.at ?? raw[i]));
   return { bodyPath, perimeterAt, totalCss, breaks, stations: moved.stations };
 }
 

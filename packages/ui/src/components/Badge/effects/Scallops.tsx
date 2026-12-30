@@ -1,6 +1,6 @@
 import type { EffectModule } from '../bases/types';
 import { finiteOr } from '@weasel-js/registry';
-import { BUMP_ANGLES, bumpStations, bumpBreaks, bumpRadius, nearestBump } from './bumps';
+import { BUMP_ANGLES, bumpStations, bumpRadius, nearestBump } from './bumps';
 import { rangeBreaks, rangeMask, type BadgeRangeMaskParams } from './rangeMask';
 
 /** What an effect of type `scallops` takes as `params`. */
@@ -41,7 +41,11 @@ const Scallops: EffectModule<BadgeScallopsEffectParams> = {
     const cfg = { ...DEFAULTS, ...params };
     const { radius, count } = scallopLayout(cfg, totalCss);
     const step = totalCss / count;
-    return [...bumpBreaks(totalCss, count, phase, (k) => bumpRadius(radius, cfg.irregularity, k, step)), ...rangeBreaks(totalCss, cfg.range)];
+    const feet = bumpStations(totalCss, count, phase, (index) => {
+      const r = bumpRadius(radius, cfg.irregularity, index, step);
+      return [-r, r];
+    }, (s) => rangeMask(s, totalCss, cfg.range) === 1);
+    return [...feet, ...rangeBreaks(totalCss, cfg.range)];
   },
   stationsAt: ({ params, phase, totalCss }, spacing) => {
     const { radius, count } = scallopLayout(params, totalCss);
