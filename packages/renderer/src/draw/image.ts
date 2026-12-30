@@ -26,8 +26,13 @@ function isMinified(ctx: DrawContext, cmd: ImageDrawCommand): boolean {
   if (det === 0 || !Number.isFinite(det)) return false;
   const src = cmd.source ?? cmd.image;
   const u = src.width / cmd.width / det, v = src.height / cmd.height / det;
-  const footprint = Math.max(Math.hypot(d * u, b * v), Math.hypot(c * u, a * v));
-  return Number.isFinite(footprint) && footprint >= MINIFIED;
+  const du = d * u, bv = b * v, cu = c * u, av = a * v;
+  const x = du * du + bv * bv, y = cu * cu + av * av;
+  if (!Number.isFinite(x + y)) return false;
+  // The largest squared stretch reaches the threshold when T²I − AᵀA ceases to be positive definite.
+  const xx = MINIFIED * MINIFIED - x, yy = MINIFIED * MINIFIED - y;
+  const xy = du * cu + bv * av;
+  return xx <= 0 || yy <= 0 || xx * yy <= xy * xy;
 }
 
 /** The device pixels all of `cmd`'s image would cover, drawn as its shown part is. */
