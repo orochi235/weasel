@@ -4,7 +4,7 @@
  */
 
 import { useMemo, useState } from 'react';
-import type { NodeId } from '@weasel-js/routing';
+import type { NodeId, SelectionApi } from '@weasel-js/routing';
 import { useLatest } from '@weasel-js/react';
 
 type Modifiers = { shift: boolean; meta: boolean; ctrl: boolean };
@@ -12,7 +12,7 @@ type Modifiers = { shift: boolean; meta: boolean; ctrl: boolean };
 export function useSolidSelection() {
   const [selection, setSelection] = useState<readonly NodeId[]>([]);
   const selectionRef = useLatest(selection);
-  const selectionApi = useMemo(
+  const selectionApi = useMemo<SelectionApi>(
     () => ({
       get current() {
         return selectionRef.current;
@@ -25,10 +25,12 @@ export function useSolidSelection() {
       toggle: (id: NodeId) =>
         setSelection((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id])),
       contains: (id: NodeId) => selectionRef.current.includes(id),
-      applyClick: (id: NodeId, modifiers: Modifiers) =>
+      applyClick: (id, modifiers, _between, selectable) =>
         setSelection((prev) => {
-          if (!modifiers.shift) return [id];
-          return prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+          const next = modifiers.shift
+            ? (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id])
+            : [id];
+          return selectable ? selectable(next) : next;
         }),
       intentOf: (modifiers: Modifiers) => (modifiers.shift ? 'toggle' as const : 'replace' as const),
       adapterMethods: {

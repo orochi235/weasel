@@ -12166,3 +12166,37 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (scour fix 2588): Straight patch edges with the same endpoints share handles even when their controls
   sit at different points on the segment. Moving a shared endpoint or control aligns the edge copies to the first
   patch’s controls before applying the move.
+
+## Scene history fingerprints
+
+- 2026-12-30 (the ruling's direction): Pair history by encoded scene content, ignoring JSON object member order
+  and preserving array order. Accept the original text fingerprint when restoring an existing pairing.
+
+## Cycle targets in stable JSON
+
+- 2026-12-30 (the ruling's direction): A stable JSON cycle marker carries the distance to its target ancestor.
+  A self-reference has distance zero.
+
+## Streamed node identity
+
+- 2026-12-30 (the ruling's direction): A scene source supplies each node's stable ID. A cell with a missing ID fails
+  before applying any of its nodes, so a later load can match each source node to its adopted copy.
+
+## Streamed cell dependency order
+
+- 2026-12-30 (the ruling's direction): A cell's specs can name parents or dependencies arriving later in the same
+  cell or in another wanted cell. Cells with unresolved references wait while wanted loads are still running.
+  Ready cells that need one another land together, with each cell's sibling order preserved. Unresolved cells
+  fail after those loads settle, and dropping a cell discards its pending specs.
+
+## Pointer hover eligibility
+
+- 2026-12-30 (scour fix 2595): Stylus hover reflects every pointer still inside the target that the current
+  filter accepts. Switching filters updates hover immediately, including when a pointer entered under a filter
+  that excluded it. Leaving always removes the pointer (core.core~b2 D27).
+
+## Snapshot bigint arrays
+
+- 2026-12-30 (the ruling's direction, scour fix 2595): The snapshot codec preserves signed and unsigned 64-bit typed
+  arrays with decimal strings under the `i64` and `u64` tags. Malformed entries read as zero. Bare and boxed bigint
+  values remain outside the JSON codec's scalar types (core.core~b2 D41).

@@ -115,6 +115,25 @@ describe('buildChromeState', () => {
     expect(state.unionBounds!.y).toBeCloseTo(-15);
     expect(state.unionBounds!.y + state.unionBounds!.height).toBeCloseTo(25);
   });
+  it('builds multi-selection chrome only from drawn members', () => {
+    const selection = [asNodeId('a'), asNodeId('b')];
+    let drawsB = false;
+    const state = buildChromeState({
+      selection,
+      multiActive: true,
+      effectiveBoundsOf: (id) => ({ x: id === 'a' ? 0 : 10, y: 0, width: 1, height: 1 }),
+      modifiers: NO_MOD,
+      drawnNow: () => (id) => id === 'a' || drawsB ? 'full' : null,
+    });
+    expect(state.selection).toEqual([asNodeId('a')]);
+    expect(state.multiActive).toBe(false);
+    expect(state.unionBounds).toBeNull();
+    drawsB = true;
+    expect(state.selection).toBe(selection);
+    expect(state.multiActive).toBe(true);
+    expect(state.unionBounds).toEqual({ x: 0, y: 0, width: 11, height: 1 });
+  });
+
   it('drops from the selection every id on a layer the view does not paint', () => {
     const layers: Record<string, string> = { a: 'base', b: 'fx', c: 'base' };
     const state = buildChromeState({

@@ -7,7 +7,8 @@ import { runs, timeoutFor } from './pbt.fixture';
 
 const RUNS = runs(300);
 const TIMEOUT = timeoutFor(300, 1);
-const TAGS = Object.keys(TYPED_ARRAY_CONSTRUCTORS) as TypedArrayTag[];
+const TAGS = (Object.keys(TYPED_ARRAY_CONSTRUCTORS) as TypedArrayTag[])
+  .filter((tag) => tag !== 'i64' && tag !== 'u64');
 
 /** Any number, the ones JSON cannot write included. */
 const anyNumber = fc.oneof(fc.double(), fc.constantFrom(Number.NaN, Infinity, -Infinity, -0, 0));

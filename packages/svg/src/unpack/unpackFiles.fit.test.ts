@@ -17,7 +17,7 @@ async function drop(bodies: string | string[], view: RectPose = VIEW, perPx = { 
   let batches = 0;
   const ctx = {
     point: null, viewportWorldRect: () => view, worldPerPx: () => perPx, scene,
-    applyOps: (ops: Op[], label: string) => { batches++; scene.batch(label, () => applyOpsTo(sceneToAdapter(scene), ops)); },
+    applyOps: (ops: Op[], label?: string) => { batches++; scene.batch(label ?? 'Unpack', () => applyOpsTo(sceneToAdapter(scene), ops)); },
   } as unknown as IngestCtx;
   await unpackSvgFiles([bodies].flat().map((body) =>
     new File([`<svg xmlns="http://www.w3.org/2000/svg" xmlns:wzs="urn:weasel-js:scene">${body}</svg>`], 'a.svg', { type: 'image/svg+xml' })), ctx);

@@ -1,11 +1,9 @@
-import { getOwn, hasOwnKey, setOwn } from '@weasel-js/registry';
+import { getOwn, setOwn } from '@weasel-js/registry';
 
 // ES2022's lib, which this repo compiles against, has no `Float16Array`; its API is `Float32Array`'s.
 const Float16 = (globalThis as unknown as { Float16Array?: typeof Float32Array }).Float16Array;
 
-/** The constructor of each typed array of numbers, under the tag its type is written by. `f16` is there where the
- *  platform has a `Float16Array` (Node 24, current browsers). */
-export const TYPED_ARRAY_CONSTRUCTORS = {
+const numberArrays = {
   i8: Int8Array,
   u8: Uint8Array,
   u8c: Uint8ClampedArray,
@@ -18,11 +16,16 @@ export const TYPED_ARRAY_CONSTRUCTORS = {
   ...(Float16 ? { f16: Float16 } : {}),
 } as const;
 
+const bigintArrays = { i64: BigInt64Array, u64: BigUint64Array } as const;
+
+/** A typed array's constructor by its JSON tag. `f16` is present on platforms with `Float16Array`. */
+export const TYPED_ARRAY_CONSTRUCTORS = { ...numberArrays, ...bigintArrays } as const;
+
 /** The name a typed array's type is written under. */
 export type TypedArrayTag = keyof typeof TYPED_ARRAY_CONSTRUCTORS;
 
 /** A typed array of numbers: what a `Path` keeps its commands and coords in. */
-export type NumberTypedArray = InstanceType<NonNullable<(typeof TYPED_ARRAY_CONSTRUCTORS)[TypedArrayTag]>>;
+export type NumberTypedArray = InstanceType<NonNullable<(typeof numberArrays)[keyof typeof numberArrays]>>;
 
 /** A number JSON cannot write, by the name it is written under instead: `JSON.stringify` writes a non-finite
  *  number as `null` and `-0` as `0`. */
@@ -36,35 +39,44 @@ export const numberName = (n: number): NumberName | undefined =>
 export const namedNumber = (v: unknown): number | undefined =>
   v === 'NaN' || v === 'Infinity' || v === '-Infinity' || v === '-0' ? Number(v) : undefined;
 
-/** A typed array as JSON holds it: its type's tag and its numbers, each one JSON cannot write by its name. */
-export interface TaggedTypedArray {
-  __ta: TypedArrayTag;
-  data: (number | NumberName)[];
-}
+/** A typed array as JSON holds it, with named non-finite numbers or decimal strings for bigint entries. */
+export type TaggedTypedArray =
+  | { __ta: keyof typeof numberArrays; data: (number | NumberName)[] }
+  | { __ta: keyof typeof bigintArrays; data: string[] };
 
-const written = (n: number): TaggedTypedArray['data'][number] => numberName(n) ?? n;
+const written = (n: number): number | NumberName => numberName(n) ?? n;
 
 const TAGS = new Map<string, TypedArrayTag>(
-  (Object.keys(TYPED_ARRAY_CONSTRUCTORS) as TypedArrayTag[]).map((tag) => [TYPED_ARRAY_CONSTRUCTORS[tag]!.name, tag]),
+  Object.entries(TYPED_ARRAY_CONSTRUCTORS).map(([tag, ctor]) => [ctor.name, tag as TypedArrayTag]),
 );
 
 // By its string tag rather than `instanceof`, which is false for an array made in another realm.
 const classOf = (value: unknown): string => Object.prototype.toString.call(value).slice(8, -1);
+const isBigIntTag = (tag: string) => tag === 'i64' || tag === 'u64';
 
-/** `value` as a tag and its numbers where it is a typed array of numbers, else `undefined`. */
+/** `value` as a tag and its entries where it is a typed array, else `undefined`. */
 export function tagTypedArray(value: unknown): TaggedTypedArray | undefined {
   if (!ArrayBuffer.isView(value)) return undefined;
   const tag = TAGS.get(classOf(value));
-  return tag && { __ta: tag, data: Array.from(value as NumberTypedArray, written) };
+  if (tag === undefined) return undefined;
+  return isBigIntTag(tag)
+    ? { __ta: tag, data: Array.from(value as BigInt64Array | BigUint64Array, String) }
+    : { __ta: tag, data: Array.from(value as NumberTypedArray, written) };
 }
 
 /** The typed array a `TaggedTypedArray` describes, or `undefined` for anything else. */
-export function untagTypedArray(value: unknown): NumberTypedArray | undefined {
+export function untagTypedArray(value: unknown): NumberTypedArray | BigInt64Array | BigUint64Array | undefined {
   if (value === null || typeof value !== 'object') return undefined;
   const { __ta: tag, data } = value as Partial<TaggedTypedArray>;
-  if (typeof tag !== 'string' || !hasOwnKey(TYPED_ARRAY_CONSTRUCTORS, tag) || !Array.isArray(data)) return undefined;
-  return TYPED_ARRAY_CONSTRUCTORS[tag]?.from(data.map(entryNumber));
+  if (typeof tag !== 'string' || !Array.isArray(data)) return undefined;
+  if (tag === 'i64') return bigintArrays.i64.from(data, entryBigInt);
+  if (tag === 'u64') return bigintArrays.u64.from(data, entryBigInt);
+  return getOwn(numberArrays, tag)?.from(data.map(entryNumber));
 }
+
+/** The writer emits at most 20 digits for a 64-bit entry. Invalid entries read as zero. */
+const entryBigInt = (value: unknown): bigint =>
+  typeof value === 'string' && /^-?\d{1,20}$/.test(value) ? BigInt(value) : 0n;
 
 /** A tagged array's entry as a number: an object, which no writer puts there, is `NaN` rather than coerced, since
  *  coercing one runs whatever `valueOf` and `toString` it holds and throws when neither is a function. */

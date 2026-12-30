@@ -1,7 +1,7 @@
 import { deepEqual } from '@weasel-js/registry';
 import { createSetPoseOp } from 'core/ops/setPose';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from 'core/geometry/poseDescriptor';
-import type { Op } from 'core/ops/types';
+import type { ApplyOps } from 'core/applyOps';
 import type { PoseAnimationHistory } from 'core/adapters/types';
 import type {
   AnimationHandle, Animator, KeyEasing, SpringPresetName,
@@ -21,7 +21,7 @@ export interface PoseAnimationAdapter<TPose> {
   getDocumentPose?(id: string): TPose | undefined;
   /** The adapter’s default geometry for pose animation. */
   poseDescriptor?: PoseDescriptor<TPose>;
-  applyOps?(ops: Op[], label: string): void;
+  applyOps?: ApplyOps;
   /** Lets a rewinding move follow its own history entry. */
   poseHistory?: PoseAnimationHistory;
   /** See `MoveAdapter.untracked`. */

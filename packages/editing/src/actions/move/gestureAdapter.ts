@@ -7,7 +7,7 @@
 import type { Op } from '@weasel-js/core';
 import type { CommitSelectionMethods, SceneNode as Node, PoseOverride, Scene, MoveAdapter, PoseDescriptor } from '@weasel-js/core/engine';
 import { asNodeId, defaultCommitAdapter } from '@weasel-js/core/engine';
-import { scenePoseTarget } from '@weasel-js/core';
+import { applyOpsTo, scenePoseTarget } from '@weasel-js/core';
 
 export type MoveGestureAdapter<TPose> = MoveAdapter<Node<unknown, string, TPose>, TPose>
   & ReturnType<typeof defaultCommitAdapter<TPose>>
@@ -25,7 +25,7 @@ export function moveGestureAdapter<TPose>(
   const previews = new Map<string, PoseOverride<TPose>>();
   const adapter: MoveGestureAdapter<TPose> = {
     ...defaultCommitAdapter(scene, selection),
-    ...(commit ? { applyOps: (ops: Op[], label: string) => commit(ops, label, adapter) } : {}),
+    ...(commit ? { applyOps: (ops: Op[], label?: string) => label === undefined ? applyOpsTo(adapter, ops) : commit(ops, label, adapter) } : {}),
     previewPoses: (poses) => {
       const { overrides } = scene;
       for (const [id, pose] of poses) {

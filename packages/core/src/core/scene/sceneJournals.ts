@@ -182,6 +182,7 @@ export function createSceneJournals(env: SceneHistoryEnv): SceneJournals {
     if (tracked) return tracked;
     const wrapped = open.wrap(raw);
     adopted.add(wrapped);
+    journalChanged.emit();
     return wrapped;
   }
 

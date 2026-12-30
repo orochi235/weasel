@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createSelectionStore } from '@weasel-js/select';
 import { asNodeId, type NodeId } from 'core/scene/types';
+import { legalSelection } from './legalSelection';
 import { readOnlySelection } from './readOnlySelection';
 import type { SelectionApi } from '@weasel-js/routing';
 
@@ -51,6 +52,19 @@ describe('readOnlySelection', () => {
     expect(view.adapterMethods.getSelection()).toEqual([B]);
   });
 
+  it('keeps the receiver of wrapped reads', () => {
+    const api: SelectionApi = {
+      ...makeApi(),
+      get() { expect(this).toBe(api); return this.current; },
+      contains(id) { expect(this).toBe(api); return this.current.includes(id); },
+      intentOf() { return this === api ? 'replace' : 'toggle'; },
+    };
+    const view = readOnlySelection(api);
+    expect(view.get()).toEqual([A]);
+    expect(view.contains(A)).toBe(true);
+    expect(view.intentOf({ shift: false, meta: false, ctrl: false })).toBe('replace');
+  });
+
   it('answers one view per api', () => {
     const api = makeApi();
     expect(readOnlySelection(api)).toBe(readOnlySelection(api));
@@ -65,4 +79,20 @@ describe('readOnlySelection', () => {
     expect(second).not.toBe(first);
     expect(second.adapterMethods).toBe(first.adapterMethods);
   });
+});
+
+it('keeps the receiver of legal selection methods', () => {
+  const api: SelectionApi = {
+    ...makeApi(),
+    remove(id) { expect(this).toBe(api); this.set(this.current.filter((selected) => selected !== id)); },
+    clear() { expect(this).toBe(api); this.set([]); },
+    intentOf() { return this === api ? 'replace' : 'toggle'; },
+  };
+  const view = legalSelection(api, (ids) => ids);
+  view.remove(A);
+  expect(api.get()).toEqual([]);
+  api.set([B]);
+  view.clear();
+  expect(api.get()).toEqual([]);
+  expect(view.intentOf({ shift: false, meta: false, ctrl: false })).toBe('replace');
 });
