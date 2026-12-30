@@ -138,6 +138,7 @@ function autoAttrs(leaf: PrefLeaf): KindAttrs {
 }
 
 const READOUT = flag('Readout', 'Shows its value but cannot be edited.');
+const LAYERS = strings('Layers', 'In a store of several layers, the only ones that may hold it, by name. A write that names no layer goes to the first of them that can be written. Empty: any layer.');
 
 /** The leaf kinds a menu draws a row for, besides a label, and so can give a letter. */
 const LETTERED: ReadonlySet<string> = new Set(['action', 'boolean', 'alias']);
@@ -155,7 +156,7 @@ function sharedAttrs(leaf: PrefLeaf): KindAttrs {
   }
   const { access, ...noLetter } = LEAF_BASE;
   const base = LETTERED.has(kind) ? { ...noLetter, access: access! } : noLetter;
-  return prefHoldsValue(leaf) ? { ...base, readout: READOUT } : base;
+  return prefHoldsValue(leaf) ? { ...base, readout: READOUT, layers: LAYERS } : base;
 }
 
 /** What every leaf carries and nothing draws for a separator, so no row lists it. */

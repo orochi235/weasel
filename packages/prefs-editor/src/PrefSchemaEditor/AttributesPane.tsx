@@ -4,8 +4,9 @@ import { isPrefLeaf, type PrefLeaf, type PrefList, type PrefMap } from '@weasel-
 import { Code, DetailList, DetailRow, type LeafContext, type LeafRenderer, renderPrefControl } from '@weasel-js/ui';
 import {
   aggregateAttributes, type AutoRow, catalogAttributes, changeKind, choiceOf, CONDITION_KIND, containsCode, convertLeaf,
-  type CustomKinds, entryChoices, entryOf, isObjectField, KEEP, keyOf, keysOf, kindChoices, leafOf, normalizeAttr, parentPath,
+  type CustomKinds, entryChoices, entryOf, type EnumMember, type EnumMembers, isEnumMembersAttr, isObjectField, KEEP, keyOf, keysOf, kindChoices, leafOf, normalizeAttr, parentPath,
   aliasAttributes, type PrefTypes, printValue, type SchemaRoot, setAttribute, setAutoRow, setObjectField, STUB, typeNamed,
+  replaceNode, withEnumMembers,
 } from '@weasel-js/prefs/edit';
 import {
   attrOf, AUTO, AUTO_VALUE_KIND, ENTRY, ENTRY_IS, ENTRY_KIND, formRowsFor, KEY_KIND, KIND_KIND, markedRowsFor, mixedRowsFor,
@@ -15,6 +16,7 @@ import { followedKeyFor, keyProblemFor, useKeyDraft } from './attributeKey';
 import { conditionRenderer, keyRenderer, kindPickerRenderer, nameRenderer } from './attributeRenderers';
 import { autoValueRenderer } from './autoValueRenderer';
 import { ATTR_RENDERERS } from './attrRenderers';
+import { enumMemberRenderers } from './enumMembers';
 import type { EditorAction } from './editorActions';
 import { PaneHeader } from './PaneHeader';
 import { useSelectedNodes } from './useSelectedNodes';
@@ -103,6 +105,9 @@ export function AttributesPane({ schema, onChange, paths, onRename, added = fals
   /** One attribute set on every node, as one edit. */
   const writeAll = (attr: string, value: unknown) =>
     onChange(targets.reduce<SchemaRoot>((root, p) => setAttribute(root, p, attr, value), schema));
+  /** An enum's options or groups set on every node, with whatever follows one of them. */
+  const writeMembers = (attr: 'options' | 'groups', value: readonly EnumMember[]) =>
+    onChange(targets.reduce<SchemaRoot>((root, p) => replaceNode(root, p, (node) => withEnumMembers(node as PrefLeaf, attr, value)), schema));
   const writeAuto = (row: AutoRow, value: unknown) => onChange(setAutoRow(schema, targets, row, value));
   // Each leaf's auto value starts from its own default, which the aggregate leaves out where they differ.
   const startAutoValues = () =>
@@ -145,6 +150,7 @@ export function AttributesPane({ schema, onChange, paths, onRename, added = fals
   const identity: Record<string, LeafRenderer> = {
     // It holds a suffix not yet named, which belongs to the nodes it was typed for.
     unit: Object.assign((ctx: LeafContext) => <Fragment key={compositeKey([...targets, ctx.path])}>{ATTR_RENDERERS.unit(ctx)}</Fragment>, { ...ATTR_RENDERERS.unit }),
+    ...enumMemberRenderers((ctx) => (ctx.path.startsWith(`${ENTRY}.`) ? item : held) as EnumMembers),
     [AUTO_VALUE_KIND]: autoValueRenderer(noAutoValue, (on) => (on ? startAutoValues() : writeAuto('value', undefined)),
       // Only a renderer is told: a built-in control is dimmed by the fieldset around it, and would dim twice.
       (ctx) => renderPrefControl({ ...ctx, pref: auto.value!, ...(noAutoValue && getOwn(drawn, auto.value!.kind) ? OFF : {}) }, drawn)),
@@ -169,6 +175,7 @@ export function AttributesPane({ schema, onChange, paths, onRename, added = fals
         onChange={(p, value) => {
           if (item && p.startsWith(`${ENTRY}.`) && p !== ENTRY_IS) {
             const attr = p.slice(ENTRY.length + 1);
+            if (item.kind === 'enum' && isEnumMembersAttr(attr)) { setEntry(withEnumMembers(item, attr, (value ?? []) as EnumMember[])); return; }
             const next: Record<string, unknown> = { ...item, [attr]: normalizeAttr(attr, value, getOwn(entry, attr)) };
             if (getOwn(next, attr) === undefined) delete next[attr];
             setEntry(next as unknown as PrefLeaf);
@@ -176,6 +183,7 @@ export function AttributesPane({ schema, onChange, paths, onRename, added = fals
           }
           if (p.startsWith(`${AUTO}.`)) { writeAuto(attrOf(p) as AutoRow, value); return; }
           const attr = attrOf(p);
+          if (agg.kind === 'enum' && isEnumMembersAttr(attr)) { writeMembers(attr, (value ?? []) as EnumMember[]); return; }
           if (isObjectField(agg.schema, attr)) onChange(setObjectField(schema, targets, attr, value, agg.schema)); else writeAll(attr, normalizeAttr(attr, value, getOwn(own, attr)));
         }}
       />

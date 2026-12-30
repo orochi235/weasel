@@ -65,6 +65,7 @@ export const KIND_ATTRS: Record<PrefKind, KindAttrs> = {
   string: { control: control(['input', 'textarea']) },
   enum: {
     options: { kind: 'enum-options', name: 'Options', description: 'The values it can take, each with the label shown for it, in order.', default: [] },
+    groups: { kind: 'enum-groups', name: 'Groups', description: 'Parents for its options that are not options themselves. A pref kept separately per option can hold a value for a group, which the options following it read until they hold their own.', default: [] },
     clearable: flag('Clearable', 'Can be cleared back to no value.'),
     control: control(['select', 'radio', 'toggle', 'menu']),
   },

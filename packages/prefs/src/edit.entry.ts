@@ -8,6 +8,7 @@
  */
 export { actionCatalog, dissolve, fileActions, firedBy, keyTails, NO_CATALOG } from './edit/actionCatalog';
 export { actionLeaf, actionLeafKey, deadActionPaths, type ActionIdentity, type SchemaAction } from './edit/actionLeaves';
+export { type EnumMember, type EnumMembers, type EnumMembersAttr, enumParentsFor, isEnumMembersAttr, withEnumMembers } from './edit/enumParents';
 export { exportOf, type AssetExport } from './edit/assetExport';
 export { pathsIn, scopedPath } from './edit/assetScope';
 export {
