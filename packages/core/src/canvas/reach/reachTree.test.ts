@@ -388,3 +388,28 @@ it('filters contained children by their reach tags and whether they paint', () =
   tree.ensure();
   expect(tree.childrenMeeting(null, ['g', 'c', 'empty'], { wanted: 1, regions: [{ box: [-1, -1, 20, 20] }] })).toEqual(['g']);
 });
+
+it('refreshes and damages parent paint on child-list edits', () => {
+  const source = copiedSource([1, 0, 0, 1, 0, 0]);
+  let children: NodeId[] = [];
+  source.childrenOf = (id) => id === null ? ['g'] : id === 'g' ? children : [];
+  source.parentOf = (id) => id === 'g' ? null : children.includes(asNodeId(id)) ? 'g' : undefined;
+  source.imagesOf = () => null;
+  source.ownBox = (id, out, at) => writeBounds({
+    x: id === 'g' ? children.length * 100 : 1000, y: 0, width: 10, height: 10,
+  }, null, out, at);
+  let token = 0;
+  source.changesSince = () => ({ token, ids: new Set([asNodeId('c')]), parents: new Set([asNodeId('g')]), structural: true });
+  const seen: (number[] | 'all')[] = [];
+  const tree = createReachTree(source, undefined, (box) => seen.push(box === 'all' ? box : Array.from(box)));
+  tree.ensure();
+  for (const next of [[asNodeId('c')], []]) {
+    seen.length = 0;
+    children = next;
+    token++;
+    tree.ensure();
+    expect(covers(seen, [0, 0, 10, 10])).toBe(true);
+    expect(covers(seen, [100, 0, 110, 10])).toBe(true);
+    expect(tree.reachOf('g')?.[0]).toBe(next.length * 100);
+  }
+});

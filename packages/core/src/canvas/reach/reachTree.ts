@@ -114,7 +114,9 @@ class Tree implements ReachTree {
     for (const p of parents) {
       if (p === null || ids.has(p)) continue;
       const rec = this.boxes.recs.get(p);
-      if (rec?.images) this.reportBox(rec.reach, slab.reachAt(rec), rec.parent, undefined, undefined, rec.growth);
+      if (rec === undefined) continue;
+      if (rec.images) this.reportBox(rec.reach, slab.reachAt(rec), rec.parent, undefined, undefined, rec.growth);
+      this.reportBox(rec.own, slab.ownAt(rec), rec.parent, p, rec.tags, 1);
     }
   }
 
@@ -159,6 +161,7 @@ class Tree implements ReachTree {
     for (const p of parents) {
       const rec = boxes.recOf(p);
       if (rec === undefined) continue;
+      rec.ownStale = true;
       rec.childrenStale = true;
       boxes.enqueue(rec);
     }
