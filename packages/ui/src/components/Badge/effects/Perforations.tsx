@@ -64,22 +64,33 @@ function along(walk: DrawnWalk, len: number): { s: number; x: number; y: number 
   return { s: lerp(s0, s1, t), x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) };
 }
 
+/** The drawn length at a range endpoint, interpolated on the same walk as the holes. */
+function drawnAt(walk: DrawnWalk, fraction: number): number {
+  const s = wrapPositive(fraction * walk.total, walk.total);
+  const i = Math.max(0, lastAtOrBefore(walk.s, s));
+  const end = walk.s[i + 1] ?? walk.total;
+  return lerp(walk.at[i], walk.at[i + 1], (s - walk.s[i]) / (end - walk.s[i]));
+}
+
 /**
  * How many holes fit round `walk` a drawn `pitch` apart, fewer where a tight corner would bring two
  * neighbors closer than `clearance` in a straight line wherever along the outline they sit, so the
  * count holds as the holes crawl. Each station is tried as the first hole, the second, and the
  * midpoint between them: two holes straddling a corner come closest when they sit evenly about it.
  */
-function holeCount(walk: DrawnWalk, pitch: number, clearance: number): number {
+function holeCount(walk: DrawnWalk, pitch: number, clearance: number, range: BadgeRangeMaskParams['range']): number {
   let n = Math.max(1, Math.floor(walk.drawn / pitch));
+  const ends = range?.every(Number.isFinite) ? range.map((fraction) => drawnAt(walk, fraction)) : [];
   const clear = (count: number) => {
     const gap = walk.drawn / count;
     const apart = (from: number) => {
       const a = along(walk, from);
       const b = along(walk, from + gap);
+      if (rangeMask(a.s, walk.total, range) === 0 || rangeMask(b.s, walk.total, range) === 0) return true;
       return Math.hypot(b.x - a.x, b.y - a.y) >= clearance - 1e-9;
     };
-    return walk.at.every((len) => apart(len) && apart(len - gap) && apart(len - gap / 2));
+    return walk.at.every((len) => apart(len) && apart(len - gap) && apart(len - gap / 2))
+      && ends.every((len) => apart(len) && apart(len - gap));
   };
   while (n > 1 && !clear(n)) n--;
   return n;
@@ -96,13 +107,13 @@ const Perforations: EffectModule<BadgePerforationsEffectParams> = {
     const pitch = Math.max(MIN_HOLE_PITCH, 2 * holeRadius, holeSpacing);
     // Holes sit evenly along the outline as drawn, which a composed outline's arc length is not.
     const walk = walkOf(sampler, boxW, boxH);
-    const N = holeCount(walk, pitch, 2 * holeRadius);
+    const N = holeCount(walk, pitch, 2 * holeRadius, cfg.range);
     const step = walk.drawn / N;
     const holes: { cx: number; cy: number }[] = [];
     const shift = wrapPositive(phase, N);
     for (let i = 0; i < N; i++) {
       const at = along(walk, (i + 0.5 + shift) * step);
-      if (rangeMask(at.s, sampler.totalCss, params?.range) === 0) continue;
+      if (rangeMask(at.s, sampler.totalCss, cfg.range) === 0) continue;
       holes.push({ cx: at.x * sx, cy: at.y * sy });
     }
     const rx = holeRadius * sx;
