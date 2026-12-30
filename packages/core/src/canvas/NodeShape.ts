@@ -107,7 +107,8 @@ export function findNodeShape<TData, TPose>(
     ? (rect ? PAINTER_SLOT_DERIVED : PAINTER_SLOT_DERIVED_NONRECT)
     : (rect ? PAINTER_SLOT : PAINTER_SLOT_NONRECT);
   // `kind` is what most painters' `matches` read, and an op can change it without replacing `data`.
-  return nodeMemo(node as { data?: unknown }, slotFor(slot, registry), custom ? pose : undefined, () =>
+  const key = registry.serial === 0 ? slot : `${slot}#${registry.serial}`;
+  return nodeMemo(node as { data?: unknown }, key, custom ? pose : undefined, () =>
     matchNodeShape(node, registry), node.kind);
 }
 
