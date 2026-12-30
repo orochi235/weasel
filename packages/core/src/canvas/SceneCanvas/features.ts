@@ -26,7 +26,7 @@ import type { PathEditExtension } from 'domains/paths/pathEditExtension';
 import type { SnapSource } from 'domains/snap/types';
 import type { SurfaceContribution } from '../surfaceContribution';
 import type { CustomLayerEntry } from '../layerSlots';
-import { getOwn } from '@weasel-js/registry';
+import { getOwn, setOwn } from '@weasel-js/registry';
 import { mergeByKey, type RefinesRelation } from './presetMerge';
 import { orderPresets } from './presetOrder';
 import type { NodeRoutingEntry } from 'core/scene/NodeRouting';
@@ -328,10 +328,16 @@ export function presetBuiltinTools(enabled: EnabledPresets): Set<string> {
 
 /** Each preset's tools of its own, by id, in preset order: what {@link mergeByKey} takes. */
 export function presetOwnToolPools(presets: readonly FeaturePreset[]): { preset: string; values: Record<string, Tool> }[] {
-  return presets.map((p) => ({
-    preset: p.id,
-    values: Object.fromEntries((p.tools ?? []).filter((t): t is Tool => !namesBuiltins(t)).map((t) => [t.id, t])),
-  }));
+  return presets.map((p) => {
+    const values: Record<string, Tool> = {};
+    for (const tool of p.tools ?? []) {
+      if (namesBuiltins(tool)) continue;
+      const prior = getOwn(values, tool.id);
+      if (prior && prior !== tool) throw new Error(`[SceneCanvas] preset "${p.id}" gives tool "${tool.id}" twice, as two different values. Give it once.`);
+      setOwn(values, tool.id, tool);
+    }
+    return { preset: p.id, values };
+  });
 }
 
 /** The tools of their own the given presets mount, by id. */

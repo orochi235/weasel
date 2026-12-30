@@ -63,6 +63,13 @@ describe('usePresetBuilds with preset tools of their own', () => {
     return resolveToolRegistry({ builtins: {} as BuiltinTools, offered: result.current.tools, enabled, patch: null });
   };
 
+  it('validates duplicate tool definitions within one preset', () => {
+    const own = tool('x');
+    expect(mounted(resolveFeatures([{ id: 'p', tools: [own, own] }])).x).toBe(own);
+    expect(() => mounted(resolveFeatures([{ id: 'p', tools: [own, tool('x')] }])))
+      .toThrow(/preset "p" gives tool "x" twice/);
+  });
+
   it.each([false, true])('keeps both owners of a shared build (reverse order: %s)', (reverse) => {
     const shared = vi.fn(() => ({ tools: { x: tool('x') } }));
     const a = { id: 'a', build: shared };
