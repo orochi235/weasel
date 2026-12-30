@@ -8,12 +8,13 @@ import { hitTestRect, hitTestLassoPolygon } from './hitTestArea';
 import { createScene } from 'core/scene/scene';
 import type { Scene, NodeId } from 'core/scene/types';
 
-type P = { x: number; y: number; width: number; height: number };
+type P = { x: number; y: number; width: number; height: number; rotation?: number };
 const box = (x: number, y: number): P => ({ x, y, width: 10, height: 10 });
 
 function edgeScene(
   derive: (from: P, to: P) => Path = (from, to) => linePath({ x: from.x, y: from.y }, { x: to.x, y: to.y }),
   parent?: NodeId,
+  edgePose: P = { x: 0, y: 0, width: 0, height: 0 },
 ): Scene<unknown, string, unknown> {
   const scene = createScene<unknown, 'default', P>({
     systemLayers: [{ id: 'default' }],
@@ -25,7 +26,7 @@ function edgeScene(
       { id: 'a' as NodeId, kind: 'mark', layer: 'default', pose: box(0, 500), data: {} },
       { id: 'b' as NodeId, kind: 'mark', layer: 'default', pose: box(200, 500), data: {} },
       {
-        id: 'edge' as NodeId, kind: 'mark', layer: 'default', pose: { x: 0, y: 0, width: 0, height: 0 },
+        id: 'edge' as NodeId, kind: 'mark', layer: 'default', pose: edgePose,
         data: {}, ...(parent ? { parent } : {}), dependsOn: ['a' as NodeId, 'b' as NodeId],
         derivePath: (_n: unknown, deps: readonly ({ pose: P } | undefined)[]) => {
           const [from, to] = [deps[0]?.pose, deps[1]?.pose];
@@ -58,6 +59,19 @@ describe('hitTestRect — a derived node', () => {
     const scene = edgeScene((from, to) => ({ kind: 'rect', x: from.x, y: from.y, width: to.x - from.x, height: 20 }));
     expect(hitTestRect(scene, { x: 95, y: 495, width: 10, height: 10 })).toContain('edge');
     expect(hitTestRect(scene, { x: -5, y: -5, width: 10, height: 10 })).not.toContain('edge');
+  });
+
+  it('finds a derived path on the indexed walk after its pose frame turns it', () => {
+    const scene = edgeScene(
+      () => ({ kind: 'rect', x: 0, y: 0, width: 150, height: 10 }),
+      undefined, { x: 0, y: 0, width: 0, height: 0, rotation: Math.PI / 2 },
+    );
+    scene.batch('Populate', () => {
+      for (let i = 0; i < 600; i++) scene.add({ kind: 'mark', layer: 'default', pose: box(1000 + i, 1000), data: {} });
+    });
+    const area = { x: -8, y: 100, width: 4, height: 4 };
+    expect(hitTestRect(scene, area)).toContain('edge');
+    expect(hitTestRect(scene, area)).toContain('edge');
   });
 
   it('gates a derived node by its container\'s clip at the path, not the placeholder', () => {
