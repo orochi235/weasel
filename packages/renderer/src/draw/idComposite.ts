@@ -53,7 +53,7 @@ export function compositeIds(
   } else {
     program.set4f('u_blendSource', 0, 0, 0, 0);
   }
-  compositeOver(ctx, program, color, rect, operator ? composite : composeMapping(ids.owed, composite), { stencil, colorWrite: false, ids: true });
+  compositeOver(ctx, program, color, rect, operator ? composite : composeMapping(ids.owed, composite), { stencil, colorWrite: false, ids: true, blend: null });
 }
 
 /** A blend factor as `c0 + ca * a + cd * d` of the group's alpha `a` and the parent's `d`. */
@@ -126,7 +126,6 @@ void main() {
   float a = src.a > 0.0 ? mapped.a * u_alpha : 0.0;
   vec4 inner = texelFetch(u_ids, ivec2(v_uv * u_resolution), 0);
   vec4 claim = inner.a > 0.5 ? inner : u_groupId.r >= 0.0 ? vec4(u_groupId.rgb, 1.0) : vec4(0.0);
-  o_id = vec4(0.0);
   if (u_blendSource.w > 0.5) {
     // Each factor is c0 + ca * a + cd * d, of the group's alpha a and the parent's d.
     float d = parent.a;
@@ -134,9 +133,12 @@ void main() {
     float added = a * dot(u_blendSource.xyz, k);
     float left = d * dot(u_blendDest.xyz, k);
     if (claim.a > 0.5 && shows(owedAlpha(mapped.rgb, added))) o_id = claim;
-    else if (!shows(owedAlpha(parent.rgb / (d > 0.0 ? d : 1.0), left))) o_id = vec4(0.0, 0.0, 0.0, 1.0);
-  } else if (shows(a)) {
+    else if (!shows(owedAlpha(parent.rgb / (d > 0.0 ? d : 1.0), left))) o_id = vec4(0.0);
+    else discard;
+  } else if (claim.a > 0.5 && shows(a)) {
     o_id = claim;
+  } else {
+    discard;
   }
 }
 `;

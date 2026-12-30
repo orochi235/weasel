@@ -45,7 +45,6 @@ fn shows(a: f32) -> bool {
     claim = vec4f(u.u_groupId.rgb, 1.0);
   }
   var o: IdOut;
-  o.id = vec4f(0.0);
   if (u.u_blendSource.w > 0.5) {
     // Each factor is c0 + ca * a + cd * d, of the group's alpha a and the parent's d.
     let d = parent.a;
@@ -55,10 +54,14 @@ fn shows(a: f32) -> bool {
     if (claim.a > 0.5 && shows(owedAlpha(mapped.rgb, added))) {
       o.id = claim;
     } else if (!shows(owedAlpha(parent.rgb / select(1.0, d, d > 0.0), left))) {
-      o.id = vec4f(0.0, 0.0, 0.0, 1.0);
+      o.id = vec4f(0.0);
+    } else {
+      discard;
     }
-  } else if (shows(a)) {
+  } else if (claim.a > 0.5 && shows(a)) {
     o.id = claim;
+  } else {
+    discard;
   }
   return o;
 }
