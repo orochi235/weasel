@@ -105,3 +105,32 @@ it('restores a layout’s arrangement when a later pose restore is refused', () 
   expect(scene.layoutOf(C)).toBeNull();
   expect(scene.get(B)?.pose).toEqual(LOOSE);
 });
+
+it('restores a sibling displaced by the parent’s reflow when a nested layout is undone', () => {
+  const parent = asNodeId('parent');
+  const sibling = asNodeId('sibling');
+  const parentLayout: LayoutStrategy<RectPose> = {
+    ...strategy(true),
+    childPoses: () => new Map([[sibling, { ...LOOSE, x: 100 }]]),
+  };
+  const grows: LayoutStrategy<RectPose> = {
+    ...strategy(true),
+    fit: (container) => ({ bounds: { ...container.bounds, width: 80 }, poses: new Map() }),
+  };
+  const scene = createScene<null, 'l', RectPose>({
+    systemLayers: [{ id: 'l' }],
+    initial: [
+      { id: parent, kind: 'group', layer: 'l', pose: { x: 0, y: 0, width: 200, height: 200 }, data: null, layout: parentLayout },
+      { id: C, kind: 'group', layer: 'l', parent, pose: { x: 0, y: 0, width: 50, height: 50 }, data: null },
+      { id: sibling, kind: 'mark', layer: 'l', parent, pose: LOOSE, data: null },
+    ],
+  });
+  const history = createHistory(sceneMutators(scene));
+  history.apply(createSetLayoutOp({ id: C, from: null, to: grows }));
+  const arranged = scene.get(sibling)?.pose;
+  expect(arranged).not.toEqual(LOOSE);
+  history.undo();
+  expect(scene.get(sibling)?.pose).toEqual(LOOSE);
+  history.redo();
+  expect(scene.get(sibling)?.pose).toEqual(arranged);
+});

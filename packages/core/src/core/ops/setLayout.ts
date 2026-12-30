@@ -21,6 +21,7 @@ interface SetLayoutAdapter<TPose> {
   setPose?(id: string, pose: unknown): void;
   /** Write a pose as a layout write. The scene's adapters have it. */
   setLayoutPose?(id: string, pose: unknown): void;
+  restoreLayoutPose?(id: string, pose: unknown): void;
 }
 
 /** A stored pose an arrangement moved, as it was before. */
@@ -99,7 +100,7 @@ export function createSetLayoutOp<TPose = unknown>(args: SetLayoutArgs<TPose>): 
           if (node) before.set(nid, { id: nid, pose: node.pose, parent: node.parent });
         }
       }
-      const setPose = a.setLayoutPose ?? a.setPose;
+      const setPose = a.restoreLayoutPose ?? a.setLayoutPose ?? a.setPose;
       const holder = a.getNode?.(id);
       const replaced = holder ? (holder.layout ?? null) as LayoutRef<TPose> : prior;
       const writeBack = [...(restore ?? []), ...(argsForSerial.laidOut ?? [])];

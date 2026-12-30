@@ -9,6 +9,7 @@ import { asNodeId, type NodeId } from './types';
 interface LayoutWrites {
   /** Run `fn` with the pose writes it makes reported as a layout's. */
   bracket<T>(fn: () => T): T;
+  restore<T>(fn: () => T): T;
   /** Take `ids`, containers the open edit's writes have arranged, out of what its own layouts are to arrange. */
   noteArranged(ids: readonly NodeId[]): void;
   handlerInstalled(): boolean;
@@ -29,10 +30,14 @@ export function arrangedNoteOf(scene: object): (ids: readonly string[]) => void 
 /** How `scene` writes an arranged pose: its own `setPose`, inside the bracket of the document it reads, so an
  *  editing session or a document reading reports a layout write and a read-only session still refuses. A plain
  *  `setPose` for a scene with no bracket. */
-export function layoutWriterOf<TPose>(scene: { setPose(id: NodeId, pose: TPose): void }): (id: string, pose: TPose) => void {
+export function layoutWriterOf<TPose>(
+  scene: { setPose(id: NodeId, pose: TPose): void },
+  restore = false,
+): (id: string, pose: TPose) => void {
   const writes = layoutWrites.get(documentScene(scene));
   const write = (id: string, pose: TPose): void => scene.setPose(asNodeId(id), pose);
-  return writes === undefined ? write : (id, pose) => writes.bracket(() => write(id, pose));
+  if (writes === undefined) return write;
+  return (id, pose) => restore ? writes.restore(() => write(id, pose)) : writes.bracket(() => write(id, pose));
 }
 
 

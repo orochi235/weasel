@@ -45,6 +45,7 @@ export interface ArrivalWindow<TPose> {
   noteDeparture(id: NodeId, from: NodeId | null, to: NodeId | null): void;
   /** A container's child set or order changed, it changed size, or a child was posed. */
   noteChange(id: NodeId | null): void;
+  withoutChanges<T>(fn: () => T): T;
   /** Forget what the open edit has done to `ids` but bring nodes in: its own writes have arranged them for it. */
   noteArranged(ids: readonly NodeId[]): void;
   /** Whether a bare scene call has to run as a batch of its own, so the
@@ -219,6 +220,7 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
   const { nodes } = env;
   let installed: { handler: SceneArrivalHandler<TPose> } | null = null;
   let hasLayouts = false;
+  let suppressChanges = false;
   let current: ArrivalNotes | null = null;
   let enclosing: ArrivalNotes[] = [];
   const reflowListeners = createEmitter<[moves: readonly LayoutMove<TPose>[]]>();
@@ -291,7 +293,16 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
       if (!takeOut(owner.arrivals, from, id)) noteIn(owner.departures, from, id);
     },
     noteChange(id) {
-      if (current !== null && id !== null) change(id);
+      if (!suppressChanges && current !== null && id !== null) change(id);
+    },
+    withoutChanges(fn) {
+      const previous = suppressChanges;
+      suppressChanges = true;
+      try {
+        return fn();
+      } finally {
+        suppressChanges = previous;
+      }
     },
     noteArranged(ids) {
       if (current === null) return;
@@ -303,7 +314,7 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
       }
     },
     handlerInstalled: () => installed !== null,
-    bareLayoutEdit: () => activeHandler() !== null && current === null && env.recordsBareEdits(),
+    bareLayoutEdit: () => !suppressChanges && activeHandler() !== null && current === null && env.recordsBareEdits(),
     open,
     settle,
     emitReflow,
