@@ -1,4 +1,4 @@
-import { accumulatedTransformOf, fixedSeat, type FixedSeat, shownLayoutOf } from '@weasel-js/gestures';
+import { accumulatedTransformOf, fixedSeat, type FixedSeat, ghostCopy, shownLayoutOf } from '@weasel-js/gestures';
 import type { DragPayload } from './pointerDrag';
 
 /** The lengths `el`'s own edges are drawn at, in client px. A turned element's client box is larger than either. */
@@ -20,14 +20,10 @@ function drawnEdges(el: HTMLElement): { width: number; height: number } {
 export function defaultGhost(source: HTMLElement, payload: DragPayload, seat: FixedSeat): HTMLElement {
   const edges = drawnEdges(source);
   const doc = source.ownerDocument;
-  const clone = source.cloneNode(true) as HTMLElement;
-  // A named clone would join the page's radio groups and forms: a checked
-  // radio's copy unchecks the original as it is appended.
-  for (const el of [clone, ...clone.querySelectorAll('[id], [name]')]) {
-    el.removeAttribute('id');
-    el.removeAttribute('name');
-  }
-  clone.style.boxSizing = 'border-box';
+  const clone = ghostCopy(source);
+  Object.assign(clone.style, {
+    boxSizing: 'border-box', minWidth: '0', minHeight: '0', maxWidth: 'none', maxHeight: 'none',
+  });
   clone.style.width = `${edges.width / Math.abs(seat.scale.x)}px`;
   clone.style.height = `${edges.height / Math.abs(seat.scale.y)}px`;
   // The source's own are in the size already, and would move the copy off the pointer.

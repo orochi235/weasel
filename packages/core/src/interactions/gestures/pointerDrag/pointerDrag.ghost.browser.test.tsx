@@ -94,3 +94,28 @@ it('centers a custom ghost with its own transform origin and translation', () =>
   } });
   expectCentered(ghost, 120, 90);
 });
+
+it('preserves canvas pixels and excludes copied controls from the surrounding form', () => {
+  const view = render(<form><div data-wzl-portal-host="" data-testid="host"><Row /></div></form>);
+  const source = view.getByTestId('row');
+  const canvas = source.appendChild(document.createElement('canvas'));
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#ff0000';
+  ctx.fillRect(0, 0, 1, 1);
+  const input = source.appendChild(document.createElement('input'));
+  input.required = true;
+  const form = source.closest('form')!;
+  fireEvent.pointerDown(source, { ...pointer, buttons: 1, clientX: 5, clientY: 5 });
+  move(120, 90);
+  const ghost = view.getByTestId('host').lastElementChild!;
+  expect(ghost.querySelector('canvas')!.getContext('2d')!.getImageData(0, 0, 1, 1).data[0]).toBe(255);
+  expect(ghost.querySelector('input')!.form).toBeNull();
+  input.value = 'ready';
+  expect(form.checkValidity()).toBe(true);
+});
+
+it('keeps the default ghost at the source’s measured size despite cloned constraints', () => {
+  const ghost = drag({}, { style: { maxWidth: 100, maxHeight: 60, scale: '1.5' } });
+  expect(ghost.offsetWidth).toBe(150);
+  expect(ghost.offsetHeight).toBe(90);
+});
