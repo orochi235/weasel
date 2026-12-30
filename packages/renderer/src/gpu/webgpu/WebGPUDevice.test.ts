@@ -91,6 +91,38 @@ describe('a WebGPU device drawing with a program the GPU refuses', () => {
     return issued;
   }
 
+  it.each(['refused', 'accepted', 'overwritten'])('keeps or drops mipmaps when a provisional draw is %s', async (outcome) => {
+    const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const target = gpu.createTarget({ width: 16, height: 16 }) as WgpuTarget;
+    const color = target.color!;
+    gpu.generateMipmaps(color);
+    expect(color.mipmapped).toBe(true);
+    const program = gpu.createProgram({ wgsl: KIT_WGSL.pathFill.code });
+    const geometry = gpu.createGeometry({
+      vertexBuffers: [{
+        buffer: gpu.createBuffer('vertex', new Float32Array(6), 'static'),
+        stride: 8, attributes: [{ location: 0, components: 2, offset: 0 }],
+      }],
+      indexBuffer: gpu.createBuffer('index', new Uint32Array([0, 1, 2]), 'static'), indexFormat: 'uint32',
+    });
+    fake.failPipelines = outcome !== 'accepted';
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      gpu.beginPass({ target, viewport: { x: 0, y: 0, width: 16, height: 16 } });
+      expect(gpu.draw({ program, blend: null, colorWrite: true, stencil: null, ids: false }, geometry, 3)).toBe(true);
+      gpu.endPass();
+      expect(color.mipmapped).toBe(false);
+      if (outcome === 'overwritten') gpu.writeSubTexture(color, 0, 0, 1, 1, new Uint8Array(4));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(color.mipmapped).toBe(outcome === 'refused');
+    } finally {
+      error.mockRestore();
+      gpu.dispose();
+    }
+  });
+
   it('stops drawing with it once the refusal arrives, which would void every command beside it', async () => {
     const fake = fakeGpuDevice();
     fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
