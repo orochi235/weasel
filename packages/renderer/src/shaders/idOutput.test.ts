@@ -95,6 +95,19 @@ void main() {`);
     expect(withIdOutput(CUSTOM_VERT_SRC, source)?.frag.startsWith(expected)).toBe(true);
   });
 
+  it('wraps position-dependent integer macros in ordinary expressions', () => {
+    for (const expression of ['__LINE__', '__FILE__', 'AT_LINE']) {
+      const frag = `#version 300 es
+#define AT_LINE __LINE__
+out vec4 color;
+void main() { color = vec4(float(${expression})); }`;
+      expect(withIdOutput({ vert: '', frag })?.frag).toContain('void weasel_main()');
+    }
+    const frag = '#version 300 es\nout vec4 color;\nvoid main() { color = vec4(1.0); }';
+    expect(withIdOutput({ vert: '', frag: frag.replace('out vec4', 'layout(location = __LINE__) out vec4') })).toBeNull();
+    expect(withIdOutput({ vert: '', frag: frag.replace('out vec4 color;', '#if __LINE__ > 1\nout vec4 color;\n#endif') })).toBeNull();
+  });
+
   it('leaves entry points gated by an unknown extension alone', () => {
     const source = FRAG.replace('void main()', '#ifdef GL_UNKNOWN_extension\nvoid main()') + '\n#endif';
     expect(withIdOutput(CUSTOM_VERT_SRC, source)).toBeNull();

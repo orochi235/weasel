@@ -22,6 +22,7 @@ interface Spelled extends Span {
 export interface GlslMacro {
   params: readonly string[] | null;
   body: readonly Spelled[] | null;
+  positionDependent?: true;
 }
 
 export type GlslMacros = ReadonlyMap<string, GlslMacro>;
@@ -90,6 +91,7 @@ interface Tok extends Spelled {
   seg: number;
   /** A macro the kit cannot expand, standing for whatever it expands to. */
   unknown?: true;
+  positionDependent?: true;
 }
 
 const NONE: ReadonlySet<string> = new Set();
@@ -124,7 +126,7 @@ function expandTokens(input: readonly Tok[], budget: { left: number }): Tok[] | 
   const out: Tok[] = [];
   const queue = [...input].reverse();
   for (let tok = queue.pop(); tok; tok = queue.pop()) {
-    const macro = tok.unknown || tok.hide.has(tok.text) ? undefined : tok.macros.get(tok.text);
+    const macro = tok.unknown || tok.positionDependent || tok.hide.has(tok.text) ? undefined : tok.macros.get(tok.text);
     if (!macro || (macro.params && queue.at(-1)?.text !== '(')) {
       out.push(tok);
       continue;
@@ -134,7 +136,7 @@ function expandTokens(input: readonly Tok[], budget: { left: number }): Tok[] | 
     const end = collected?.close.end ?? tok.end;
     const call = tok.call ? { start: tok.call.start, end: Math.max(tok.call.end, end) } : { start: tok.start, end };
     if (!macro.body) {
-      out.push({ ...tok, call, unknown: true });
+      out.push(macro.positionDependent ? { ...tok, call, positionDependent: true } : { ...tok, call, unknown: true });
       continue;
     }
     const params = macro.params ?? [];
@@ -192,7 +194,7 @@ function conditionHolds(words: Tok[], macros: GlslMacros, uses: Map<number, numb
   if (!expanded) return null;
   countUses(expanded, uses);
   const operands = expanded.map((t): Operand => {
-    if (t.unknown || t.text === 'defined') return { text: t.text, unknown: true };
+    if (t.unknown || t.positionDependent || t.text === 'defined') return { text: t.text, unknown: true };
     if (!IDENT.test(t.text)) return t;
     return defined(t.text, macros) === '0' ? { text: '0' } : { text: t.text, unknown: true };
   });
@@ -205,7 +207,8 @@ function conditionHolds(words: Tok[], macros: GlslMacros, uses: Map<number, numb
 const known = (value: string): GlslMacro => ({ params: null, body: [{ text: value, start: -1, end: -1 }] });
 const PREDEFINED: GlslMacros = new Map<string, GlslMacro>([
   ['__VERSION__', known('100')], ['GL_ES', known('1')], ['GL_FRAGMENT_PRECISION_HIGH', known('1')],
-  ['__LINE__', { params: null, body: null }], ['__FILE__', { params: null, body: null }],
+  ['__LINE__', { params: null, body: null, positionDependent: true }],
+  ['__FILE__', { params: null, body: null, positionDependent: true }],
 ]);
 
 /** Parse a `#define`'s tail after its name: `null` for one the driver rejects. */
