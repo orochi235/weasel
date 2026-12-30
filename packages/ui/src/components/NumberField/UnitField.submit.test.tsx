@@ -5,14 +5,16 @@ import { NumberField } from './NumberField';
 import { UnitField, type UnitFieldProps } from './UnitField';
 
 /** A form holding one named UnitField's value in state, reporting what each submit sends. */
-function Form({ round, submitOnBlur, onSent, ...props }: Partial<UnitFieldProps> & {
+function Form({ round, submitOnBlur, noValidate, onSent, ...props }: Partial<UnitFieldProps> & {
   round?: boolean;
   submitOnBlur?: boolean;
+  noValidate?: boolean;
   onSent: (sent: FormDataEntryValue | null) => void;
 }) {
   const [value, setValue] = useState(20);
   return (
     <form
+      noValidate={noValidate}
       onSubmit={(e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         onSent(new FormData(e.currentTarget).get('w'));
@@ -116,6 +118,15 @@ describe('UnitField, submitted mid-edit', () => {
     act(() => formOf().requestSubmit());
     expect(onSent).not.toHaveBeenCalled();
     expect(input().validity.valueMissing).toBe(true);
+  });
+
+  it('honors a form that bypasses validation when the host declines a draft', () => {
+    const onSent = vi.fn();
+    render(<Form onSent={onSent} required noValidate value={NaN} onChange={() => {}} />);
+    input().focus();
+    fireEvent.change(input(), { target: { value: '12' } });
+    act(() => formOf().requestSubmit());
+    expect(onSent).toHaveBeenCalledWith('');
   });
 
   it('serializes a typed offset from the value before the live preview', () => {

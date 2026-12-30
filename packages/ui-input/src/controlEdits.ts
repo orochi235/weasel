@@ -125,9 +125,11 @@ function inTurn(first: () => void, second: () => void): void {
 
 function editBaseline<P>(initial: P, opts: BeginOptions<P>, same: (a: P, b: P) => boolean) {
   let from = initial;
+  let mixed = opts.mixed ?? false;
   let drawn = opts.drawn === undefined ? null : { at: opts.drawn };
   return {
     get from() { return from; },
+    get mixed() { return mixed; },
     touch(at: P) {
       if (!same(at, from)) drawn = null;
       from = at;
@@ -135,9 +137,10 @@ function editBaseline<P>(initial: P, opts: BeginOptions<P>, same: (a: P, b: P) =
     rebase(at: P) {
       from = at;
       drawn = null;
+      mixed = false;
     },
     matches(final: P) {
-      return same(final, from) || (drawn !== null && same(final, drawn.at));
+      return !mixed && (same(final, from) || (drawn !== null && same(final, drawn.at)));
     },
   };
 }
@@ -145,7 +148,7 @@ function editBaseline<P>(initial: P, opts: BeginOptions<P>, same: (a: P, b: P) =
 function openEdit<V, P>(
   host: EditHost<V>, part: EditPart<V, P>, opts: BeginOptions<P>, onClose: () => void,
 ): { edit: Edit<P>; running: Running<V> } {
-  const { mixed = false, same = deepEqual } = opts;
+  const { same = deepEqual } = opts;
   const read = (): P => part.read(host.value()) as P;
   let open = true;
   let touched = false;
@@ -176,7 +179,7 @@ function openEdit<V, P>(
     last = to;
     if (onRollback) { onRollback(); return; }
     inTurn(() => {
-      if (sent && !back && !mixed && holds(part, host.value())) onInput?.(part.write(host.value(), to));
+      if (sent && !back && !baseline.mixed && holds(part, host.value())) onInput?.(part.write(host.value(), to));
     }, () => onCancel?.());
   };
   const settle = (): void => {
@@ -234,7 +237,7 @@ function openEdit<V, P>(
       const fresh = !touched;
       const final = given ? (end[0] as P) : now();
       touch();
-      if (!mixed && baseline.matches(final)) {
+      if (baseline.matches(final)) {
         // Nothing was sent, so there is nothing to take back.
         if (fresh) touched = false;
         putBack(baseline.from);

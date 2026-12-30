@@ -55,7 +55,7 @@ export function bumpBreaks(totalCss: number, count: number, phase: number, halfW
   return out;
 }
 
-/** Interior profile points at up to 15 degrees apart over a half wave. */
+/** Arc lengths at the requested profile offsets for each visible bump. */
 export function bumpStations(
   total: number, count: number, phase: number,
   offsets: (index: number) => readonly number[],

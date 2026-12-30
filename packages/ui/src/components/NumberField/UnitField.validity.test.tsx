@@ -1,4 +1,4 @@
-import { createRef, useState } from 'react';
+import { Activity, createRef, useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { UnitField } from './UnitField';
@@ -37,6 +37,22 @@ describe('UnitField, a caller validity message beside the required value', () =>
     expect(input.validity.customError).toBe(true);
     rerender(field(false));
     expect(input.validationMessage).toBe('Server says no');
+  });
+
+  it('retains the caller error when an Activity hides and reveals a read-only field', () => {
+    const ref = createRef<HTMLInputElement>();
+    const view = (hidden: boolean, readOnly: boolean) => (
+      <Activity mode={hidden ? 'hidden' : 'visible'}>
+        <UnitField ref={ref} readOnly={readOnly} value={5} onChange={() => {}} />
+      </Activity>
+    );
+    const { rerender } = render(view(false, true));
+    act(() => ref.current!.setCustomValidity('Server says no'));
+    rerender(view(true, true));
+    rerender(view(false, true));
+    expect(ref.current!.validity.customError).toBe(true);
+    rerender(view(false, false));
+    expect(ref.current!.validationMessage).toBe('Server says no');
   });
 
   it('keeps a message the caller set before the value went missing, through the missing state and after', () => {

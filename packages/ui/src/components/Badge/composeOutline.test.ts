@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { composeOutline, inwardReach, outlineRegion } from './composeOutline';
 import { polygonSampler } from './bases/polygonSampler';
 import RoundedRect from './bases/RoundedRect';
+import type { BadgeEffectSpec } from './effects';
 
 describe('inwardReach', () => {
   const BOX = { width: 80, height: 24 };
@@ -152,4 +153,17 @@ describe('curved badge effects on a long straight edge', () => {
     const outline = composeOutline(base, [{ type: 'scallops', params: { scallopRadius: 1, scallopSpacing: 10 } }], 0, box, 0);
     expect(outline.bodyPath).toMatch(/-2\.5(?: |L)/);
   });
+});
+
+it.each<[BadgeEffectSpec['type'], number]>([
+  ['bites', 60.9 / 8],
+  ['puffs', 60.9 / (600 / 33) - 0.5],
+  ['scallops', 60.9 / 10],
+  ['spikes', 60.9 / (600 / 44)],
+])('keeps a ranged %s effect on its own side of the start', (type, phase) => {
+  const box = { width: 250, height: 50 };
+  const base = polygonSampler([[0, 0], [100, 0], [100, 100], [0, 100]], box.width, box.height);
+  const outline = composeOutline(base, [{ type, params: { range: [0.1015, 0.4] } }], 0, box, phase);
+  expect(outline.bodyPath).toMatch(/L 24\.36 0 L 24\.36 -?[1-9]/);
+  expect(outline.perimeterAt(60.9 - 0.0000005).ny).toBeCloseTo(-1);
 });
