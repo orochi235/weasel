@@ -107,8 +107,9 @@ Each builder returns a `Display` of the kind named for it. A kind reads its own 
 - **An instant and a duration share a space.** An instant plus a duration is an instant, and two instants
   apart are a duration, by plain arithmetic. `secondsPer(unit)` is the seconds in one of a time unit.
 
-`nearestFraction(x, maxDenominator)` answers `[numerator, denominator]` in lowest terms. `toRoman` and
-`fromRoman` convert Roman numerals.
+`nearestFraction(x, maxDenominator)` answers `[numerator, denominator]` in lowest terms. `toRoman` rounds to the
+nearest whole number, with halves away from zero, and returns Roman numerals for rounded values from 1 to 3999.
+`fromRoman` reads Roman numerals.
 
 ### Infinity
 
