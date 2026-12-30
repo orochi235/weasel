@@ -222,6 +222,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     engine,
     journal: () => targetJournal(),
     runOp: ops.runRemembered,
+    captureRemoval: (kind, payload) => kind === 'kit:remove' && log.open() ? env.preimage(kind, payload, true) : undefined,
     makeOp: ops.op,
     ranOp: ops.ran,
     unrecorded: (kind, payload) => {

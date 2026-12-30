@@ -29,6 +29,7 @@ export interface RecorderEnv {
   journal(): Journal | null;
   /** Apply a registered op's forward half, and answer what `ranOp` makes it from. */
   runOp(kind: string, payload: unknown): OpMemory;
+  captureRemoval(kind: string, payload: unknown): unknown;
   /** A registered op as the engine holds it: one to run, or one `runOp` has. */
   makeOp(kind: string, payload: unknown): Op;
   ranOp(ran: OpMemory): Op;
@@ -312,7 +313,11 @@ export function createRecorder(env: RecorderEnv): Recorder {
     // is logged, for a throw to take back, but goes in no entry.
     if (runningOp > 0 && !mode.untracked()) {
       passes.note(kind, payload);
-      env.labeled(label, 'call', () => log.logApplied(env.runOp(kind, payload), false));
+      env.labeled(label, 'call', () => {
+        const restore = env.captureRemoval(kind, payload);
+        const memory = env.runOp(kind, payload);
+        log.logApplied(memory, false, restore);
+      });
       return void notifier.notify();
     }
     // While passes listen, a bare edit is a batch of its own, so their ops land in its entry.
@@ -334,11 +339,12 @@ export function createRecorder(env: RecorderEnv): Recorder {
         const into = mode.records() ? slot.collecting!.ops : mode.untracked() ? null : captured;
         // As on the bare path, a throw partway through a handler takes back what it wrote; once it ran, its writes
         // join the enclosing edit's log.
-        const ran = into && !kind.startsWith('kit:')
+        const restore = env.captureRemoval(kind, payload);
+        const memory = into && !kind.startsWith('kit:')
           ? log.atomically(() => asOwnOp(() => env.runOp(kind, payload)), () => false)
           : env.runOp(kind, payload);
-        log.logApplied(ran, false);
-        if (into) into.push(env.ranOp(ran));
+        log.logApplied(memory, false, restore);
+        if (into) into.push(env.ranOp(memory));
         else env.unrecorded(kind, payload);
       });
     }

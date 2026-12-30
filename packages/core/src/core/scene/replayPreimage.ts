@@ -18,8 +18,7 @@ export interface ReplayPreimageEnv<TData, TLayer extends string, TPose> {
   siblingsOf(parent: NodeId | null): readonly NodeId[];
   /** The strategies a live `kit:setLayout` payload swaps between, by payload. */
   layoutRefs: WeakMap<object, { from: LayoutStrategy<TPose> | null; to: LayoutStrategy<TPose> | null }>;
-  /** Mark a `kit:remove` payload as one made from live nodes, whose function fields ride on the nodes themselves. */
-  noteLiveRemove(payload: object): void;
+  captureDeparture(nodes: readonly { id: NodeId }[], detached: readonly { id: NodeId }[]): unknown;
 }
 
 /**
@@ -58,25 +57,6 @@ export function createReplayPreimage<TData, TLayer extends string, TPose>(
   function nodeField(read: (node: Payload) => unknown, payload: Payload, side: 'from' | 'to'): Payload | undefined {
     const node = nodeOf(payload);
     return node && { ...payload, [side]: read(node) };
-  }
-
-  /** The receiver's own copies of the nodes a removal takes, where each stood. */
-  function liveRemoval(payload: RemoveSnapshot<TData, TLayer, TPose>): RemoveSnapshot<TData, TLayer, TPose> | undefined {
-    const nodes: Node<TData, TLayer, TPose>[] = [];
-    for (const { id } of payload.nodes) {
-      const n = env.nodes.get(id);
-      if (n) nodes.push(n.children ? { ...n, children: [...n.children] } : { ...n });
-    }
-    const detached: RemoveSnapshot<TData, TLayer, TPose>['detached'] = [];
-    for (const { id } of payload.detached) {
-      const n = env.nodes.get(id);
-      if (!n) return undefined;
-      detached.push({ id, parent: n.parent, index: indexIn(n.parent, id) });
-    }
-    detached.sort((l, r) => l.index - r.index);
-    const live = { nodes, detached, ...(payload.dependedBy ? { dependedBy: payload.dependedBy } : {}) };
-    env.noteLiveRemove(live);
-    return live;
   }
 
   function liveLayer(id: unknown): { record: LayerRecord<TLayer>; index: number } | undefined {
@@ -127,8 +107,16 @@ export function createReplayPreimage<TData, TLayer extends string, TPose>(
         env.layoutRefs.set(copy, { from: layout, to: layout });
         return copy;
       }
-      case 'kit:remove':
-        return forward ? liveRemoval(payload as unknown as RemoveSnapshot<TData, TLayer, TPose>) : undefined;
+      case 'kit:remove': {
+        if (!forward) return undefined;
+        const removal = payload as unknown as RemoveSnapshot<TData, TLayer, TPose>;
+        return env.captureDeparture(removal.nodes, removal.detached);
+      }
+      case 'kit:add': {
+        if (forward) return undefined;
+        const node = { id: payload.id as NodeId };
+        return env.captureDeparture([node], [node]);
+      }
       case 'kit:removeLayer':
         return forward ? liveLayer((payload.record as Payload | undefined)?.id) : undefined;
       case 'kit:addLayer':

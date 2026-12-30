@@ -790,8 +790,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-26 (the ruling's direction, scour fix 1917): a refused replay (a peer's ops, or an own undo, redo or jump)
   takes each kit op back to what this scene held just before the op ran, read from the live scene then, rather than
   to the other half of its payload: a field, a node's parent and index, a layer, a layer record, a document value, and
-  the receiver's own copies of the nodes a removal took. Each op has one owner taking it back, the applied log for the
-  scene's own kinds. A peer op whose `from` differs from the receiver's value is not refused: a replay that lands
+  the receiver's original node objects and sibling order after a forward removal or backward add. A throwing
+  batch also restores the original node objects after a removal. Each op has one owner taking it back, the applied
+  log for the scene's own kinds (`core.core.scene.recording` D51, D55, D60). A peer op whose `from` differs from the receiver's value is not refused: a replay that lands
   still writes last. A consumer's registered kind may supply a live rollback payload through `preimage`. With no
   preimage it uses the original payload (`core.core.scene.recording` D33, D40, D61).
 

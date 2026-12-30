@@ -1,3 +1,4 @@
+import { captureDeparture } from './captureDeparture';
 /**
  * The scene's edits to its document — tree, node fields, layers, and document values — with
  * the kit ops they record.
@@ -131,7 +132,8 @@ export function createSceneEdits<TData, TLayer extends string, TPose>(
 
   const preimage = createReplayPreimage<TData, TLayer, TPose>({
     nodes: state.nodes, layers: state.layers, layerIndex: state.layerIndex, docValues: state.docValues,
-    siblingsOf: store.siblingsOf, layoutRefs, noteLiveRemove: store.noteLiveRemove,
+    siblingsOf: store.siblingsOf, layoutRefs,
+    captureDeparture: (nodes, detached) => captureDeparture(env, nodes, detached),
   });
 
   return { construct, preimage, methods: { ...treeEdits, ...fieldEdits, ...layerEdits, ...flagEdits, ...declaredEdits, doc } };

@@ -256,6 +256,48 @@ describe('Scene.replay', () => {
     expect(b.canUndo()).toBe(true);
   });
 
+  it('restores the receiver tree and its incarnations after a refused removal', () => {
+    const sender = make();
+    const receiver = make();
+    let ops: SerializedOp[] = [];
+    sender.history.observe((step) => { ops = wire(step); });
+    const a = sender.add({ kind: 'group', layer: 'main', pose: box(0), data: { fill: 'red' } });
+    receiver.replay(ops);
+    const b = sender.add({ kind: 'group', layer: 'main', pose: box(1), data: { fill: 'blue' } });
+    receiver.replay(ops);
+    receiver.move(b, a);
+    const before = [receiver.incarnation(a), receiver.incarnation(b)];
+    sender.removeMany([a, b]);
+    receiver.registerOp('app:refuse', { apply: () => { throw new Error('refused'); }, revert: () => {} });
+    expect(() => receiver.replay([...ops, { name: 'app:refuse', args: null }])).toThrow('refused');
+    expect(receiver.childrenOf(a)).toEqual([b]);
+    expect([receiver.incarnation(a), receiver.incarnation(b)]).toEqual(before);
+
+    expect(() => receiver.batch('Remove', () => {
+      receiver.remove(a);
+      throw new Error('refused');
+    })).toThrow('refused');
+    expect(receiver.childrenOf(a)).toEqual([b]);
+    expect([receiver.incarnation(a), receiver.incarnation(b)]).toEqual(before);
+  });
+
+  it('restores the current node and sibling order after a refused undo of an add', () => {
+    const sender = make();
+    const receiver = make();
+    let ops: SerializedOp[] = [];
+    sender.history.observe((step) => { ops = wire(step); });
+    const id = sender.add({ kind: 'mark', layer: 'main', pose: box(0), data: { fill: 'red' } });
+    receiver.replay(ops);
+    const other = receiver.add({ kind: 'mark', layer: 'main', pose: box(3), data: { fill: 'green' } });
+    receiver.update(id, { data: { fill: 'blue' } });
+    receiver.move(id, null, 1);
+    sender.undo();
+    receiver.registerOp('app:refuse', { apply: () => { throw new Error('refused'); }, revert: () => {} });
+    expect(() => receiver.replay([...ops, { name: 'app:refuse', args: null }])).toThrow('refused');
+    expect(receiver.get(id)?.data.fill).toBe('blue');
+    expect(receiver.renderOrder()).toEqual([other, id]);
+  });
+
   it('records a scene subscriber edit after a refused replay', () => {
     const scene = make();
     const id = scene.add({ kind: 'mark', layer: 'main', pose: box(0), data: { fill: 'red' } });

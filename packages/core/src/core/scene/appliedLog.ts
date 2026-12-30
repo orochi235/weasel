@@ -29,6 +29,10 @@ export interface AppliedLogEnv {
   savepoint(): () => void;
 }
 
+export class RestoreAppliedNodes {
+  constructor(readonly restore: () => void) {}
+}
+
 export interface AppliedLog {
   /**
    * Run `fn` as all-or-nothing: if it throws, every logged write is
@@ -99,11 +103,12 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
                 continue;
               }
               const { op, reverted, restore } = entry;
-              const payload = restore ?? op.payload;
+              const payload = restore instanceof RestoreAppliedNodes ? op.payload : restore ?? op.payload;
               const handler = env.registered.get(kind)!;
               op.running(reverted);
               env.touching(kind, payload);
-              if (reverted) handler.apply(payload);
+              if (restore instanceof RestoreAppliedNodes) restore.restore();
+              else if (reverted) handler.apply(payload);
               else handler.revert(payload);
               env.touched(kind, payload);
               op.ran(reverted);
