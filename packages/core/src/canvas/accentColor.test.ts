@@ -224,7 +224,7 @@ describe('watchThemeOf', () => {
   });
 });
 
-it('watches ancestors and stylesheets in the element’s document', async () => {
+it.each(['ancestor', 'stylesheet'] as const)('watches a foreign-document %s', async (change) => {
   const frame = document.createElement('iframe');
   document.body.append(frame);
   const doc = frame.contentDocument!;
@@ -237,10 +237,29 @@ it('watches ancestors and stylesheets in the element’s document', async () => 
   const changed = vi.fn();
   const stop = watchThemeOf(() => canvas, changed);
   try {
-    wrapper.className = 'dark';
+    if (change === 'ancestor') wrapper.className = 'dark';
+    else sheet.textContent = '.dark { --wzl-accent: red }';
     await Promise.resolve();
     expect(changed).toHaveBeenCalledTimes(1);
-    sheet.textContent = '.dark { --wzl-accent: red }';
+  } finally {
+    stop();
+    frame.remove();
+  }
+});
+
+it('attaches to a popout that opens after the theme watch begins', async () => {
+  let canvas: HTMLCanvasElement | undefined;
+  const changed = vi.fn();
+  const stop = watchThemeOf(() => canvas, changed);
+  const frame = document.createElement('iframe');
+  try {
+    document.body.append(frame);
+    const doc = frame.contentDocument!;
+    canvas = doc.createElement('canvas');
+    doc.body.append(canvas);
+    await Promise.resolve();
+    expect(changed).toHaveBeenCalledTimes(1);
+    doc.body.className = 'dark';
     await Promise.resolve();
     expect(changed).toHaveBeenCalledTimes(2);
   } finally {
