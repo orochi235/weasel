@@ -167,7 +167,7 @@ export function useDragRadial<TScratch>(
   });
 
   const start = useCallback((worldX: number, worldY: number, modifiers: ModifierState) => {
-    pressRef.current = { point: { x: worldX, y: worldY }, modifiers };
+    pressRef.current = { point: { x: worldX, y: worldY }, modifiers: { ...modifiers } };
     gesture.start({ worldX, worldY, clientX: worldX, clientY: worldY }, modifiers);
   }, [gesture]);
 

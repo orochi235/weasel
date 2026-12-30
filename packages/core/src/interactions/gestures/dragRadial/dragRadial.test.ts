@@ -119,3 +119,15 @@ it.each(['cancel', 'end'] as const)('uses the press when onGestureStart calls %s
   }));
   expect(result.current.overlay).toBeNull();
 });
+
+it('keeps the press modifiers when the caller reuses its event buffer', () => {
+  const onStart = vi.fn();
+  const onMove = vi.fn();
+  const { result } = renderHook(() => useDragRadial({ onStart, onMove }));
+  const modifiers = { ...NO_MODS };
+  act(() => result.current.start(0, 0, modifiers));
+  modifiers.shift = true;
+  act(() => result.current.move(10, 10, modifiers));
+  expect(onStart.mock.calls[0][0].modifiers.shift).toBe(false);
+  expect(onMove.mock.calls[0][0].modifiers.shift).toBe(true);
+});

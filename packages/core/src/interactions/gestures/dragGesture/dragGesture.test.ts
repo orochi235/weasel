@@ -424,3 +424,25 @@ it('stays closed when scratch initialization unmounts the hook', () => {
   expect(controller.phase).toBe('idle');
   expect(onGestureStart).not.toHaveBeenCalled();
 });
+
+it('keeps pointer samples and modifiers when a caller reuses its event buffers', () => {
+  const onMove = vi.fn();
+  const { result } = renderHook(() => useDragGesture({
+    thresholdReached: ({ start, current }) => current.worldX > start.worldX,
+    onMove,
+  }));
+  const point = P(0, 0);
+  const modifiers = { ...NO_MODS };
+  act(() => {
+    result.current.start(point, modifiers);
+    point.worldX = 10;
+    result.current.move(point, modifiers);
+  });
+  expect(onMove).toHaveBeenCalledOnce();
+  const ctx = onMove.mock.calls[0][0] as DragGestureCtx;
+  point.worldX = 20;
+  modifiers.shift = true;
+  expect(ctx.start.worldX).toBe(0);
+  expect(ctx.current.worldX).toBe(10);
+  expect(ctx.modifiers.shift).toBe(false);
+});

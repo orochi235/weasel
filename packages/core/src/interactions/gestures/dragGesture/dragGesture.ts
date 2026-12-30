@@ -130,11 +130,13 @@ export function useDragGesture<TScratch>(
   const start = useCallback((point: DragGesturePoint, modifiers: ModifierState) => {
     if (closedRef.current) return;
     const opts = optsRef.current;
+    const startPoint = { ...point };
+    const startModifiers = { ...modifiers };
     const scratch = newDragScratch<TScratch>(opts);
     if (closedRef.current) return;
     const initialPhase: 'pending' | 'active' = opts.thresholdReached ? 'pending' : 'active';
     const restart = stateRef.current !== null;
-    const s: InternalState<TScratch> = { phase: initialPhase, start: point, current: point, modifiers, scratch };
+    const s: InternalState<TScratch> = { phase: initialPhase, start: startPoint, current: { ...startPoint }, modifiers: startModifiers, scratch };
     stateRef.current = s;
     bumpPhase();
     try {
@@ -155,8 +157,8 @@ export function useDragGesture<TScratch>(
   const move = useCallback((point: DragGesturePoint, modifiers: ModifierState): boolean => {
     const s = stateRef.current;
     if (closedRef.current || !s) return false;
-    s.current = point;
-    s.modifiers = modifiers;
+    s.current = { ...point };
+    s.modifiers = { ...modifiers };
     const opts = optsRef.current;
     if (s.phase === 'pending') {
       const reached = opts.thresholdReached?.(buildCtx()) ?? true;
