@@ -91,8 +91,7 @@ describe('childrenVersion over random edits', () => {
     await fc.assert(fc.property(fc.array(spec, { minLength: 3, maxLength: 14 }), fc.array(edit, { minLength: 1, maxLength: 12 }), (specs, edits) => {
       const built = build(specs);
       const parents: (NodeId | null)[] = [null, ...built.ids];
-      const look = () => new Map(parents.filter((p) => p === null || built.scene.get(p) !== undefined)
-        .map((p) => [p, { version: built.scene.childrenVersion(p), read: childrenRead(built, p) }]));
+      const look = () => new Map(parents.map((p) => [p, { version: built.scene.childrenVersion(p), read: childrenRead(built, p) }]));
       let before = look();
       for (const e of edits) {
         apply(built, e);
@@ -100,6 +99,7 @@ describe('childrenVersion over random edits', () => {
         for (const [p, now] of after) {
           const was = before.get(p);
           if (was === undefined) continue;
+          expect(now.version).toBeGreaterThanOrEqual(was.version);
           if (was.version === now.version) { expect(now.read, `${String(p)} after ${JSON.stringify(e)}`).toBe(was.read); stood++; } else moved++;
         }
         before = after;

@@ -1,3 +1,5 @@
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 /**
  * Another scene's op that does not fit this one is refused whole, whichever kind it is and whichever way it runs, by
  * the check undo and redo skip a stale op with.
@@ -108,4 +110,66 @@ describe('two scenes that agree', () => {
     for (let i = depth; i > 0; i--) { a.undo(); same(); }
     for (let i = 0; i < depth; i++) { a.redo(); same(); }
   });
+});
+
+it('restores the original node lineage when a peer deletes two incarnations of one id', () => {
+  const sender = make();
+  const receiver = make();
+  const n = put(receiver, 'reused');
+  put(sender, 'reused');
+  sender.history.clear();
+  sender.history.observe((step) => receiver.replay(JSON.parse(JSON.stringify(
+    step.entries.flatMap((entry) => entry.applied.map((op) => ({ name: op.name, args: op.args }))),
+  ))));
+  sender.remove(n);
+  put(sender, 'reused');
+  sender.remove(n);
+  sender.undo();
+  sender.undo();
+  sender.undo();
+  expect(receiver.get(n)).toBeDefined();
+  receiver.undo();
+  expect(receiver.get(n)).toBeUndefined();
+});
+
+it('releases intermediate peer-restored nodes while keeping the original undo lineage', async () => {
+  setFlagsFromString('--expose-gc');
+  const gc = runInNewContext('gc') as () => void;
+  const scene = make();
+  const n = put(scene, 'reused');
+  const args = removal(n);
+  const deletes = [{ name: 'kit:remove', args }];
+  const restores = [{ name: revertName('kit:remove'), args }];
+  const intermediate = (): WeakRef<object> => {
+    for (let i = 0; i < 20; i++) {
+      scene.replay(deletes);
+      scene.replay(restores);
+    }
+    const ref = new WeakRef(scene.get(n)!);
+    scene.replay(deletes);
+    return ref;
+  };
+  const ref = intermediate();
+  for (let i = 0; i < 10 && ref.deref(); i++) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    gc();
+  }
+  expect(ref.deref()).toBeUndefined();
+  scene.replay(restores);
+  scene.undo();
+  expect(scene.get(n)).toBeUndefined();
+});
+
+it('keeps a peer departure available when the replay restoring it rolls back', () => {
+  const scene = make();
+  const n = put(scene, 'reused');
+  const args = removal(n);
+  const restore = { name: revertName('kit:remove'), args };
+  scene.replay([{ name: 'kit:remove', args }]);
+  const invalid = { name: 'kit:setPose', args: { id: 'missing', from: pose, to: pose } };
+  expect(() => scene.replay([restore, invalid])).toThrow(/unknown node id/);
+  expect(scene.get(n)).toBeUndefined();
+  scene.replay([restore]);
+  scene.undo();
+  expect(scene.get(n)).toBeUndefined();
 });

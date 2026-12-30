@@ -444,3 +444,27 @@ describe('a node\'s stated fields through a snapshot', () => {
     expect(node).not.toHaveProperty('hidden');
   });
 });
+
+it('requires the page run to be a root and clears nested page run metadata on load', () => {
+  const scene = makeScene();
+  const spec = { kind: 'group' as const, layer: 'structures' as const, pose: POSE, data: { label: 'group' } };
+  const parent = scene.add(spec);
+  const child = scene.add({ ...spec, parent });
+  expect(() => scene.setPageRun(child, {})).toThrow(/setPageRun.*root/);
+  expect(() => scene.add({ ...spec, parent, pageRun: {} })).toThrow(/add.*root/);
+  scene.setPageRun(child, null);
+  scene.move(child, null);
+  scene.setPageRun(child, {});
+  expect(() => scene.move(child, parent)).toThrow(/move.*root/);
+  const saved = scene.toJSON();
+  const nested = { ...saved, nodes: saved.nodes.map((node) => node.id === child ? { ...node, parent } : node) };
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    const restored = loadScene(nested);
+    expect(restored.get(child)?.parent).toBe(parent);
+    expect(restored.get(child)?.pageRun).toBeUndefined();
+    expect(warn).toHaveBeenCalled();
+  } finally {
+    warn.mockRestore();
+  }
+});

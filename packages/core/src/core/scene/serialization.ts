@@ -14,7 +14,7 @@ import { foldable } from './rigidFoldable';
 import { withKitRegistry } from './kitRegistry';
 import { assertSnapshotShape, SnapshotKeyError } from './snapshotShape';
 import { isPageStructure } from './nodeGates';
-import { tiltOf, uprightPose } from './uprightPages';
+import { nestedPageRun, tiltOf, uprightPose } from './uprightPages';
 import { detach } from './owned';
 import { statedFields } from './statedFields';
 import type { SavedNode } from './sceneRegistry';
@@ -200,6 +200,10 @@ function currentSpecs<TData, TLayer extends string, TPose>(
     };
     if (n.parent !== undefined) spec.parent = n.parent as NodeId;
     Object.assign(spec, statedFields(n, detach));
+    if (nestedPageRun(spec.parent, spec.pageRun)) {
+      console.warn(`[weasel] Scene: "${spec.id}" has nested page run metadata, which is dropped; a page run must be a root`);
+      delete spec.pageRun;
+    }
     if (spec.pageRun !== undefined) {
       const { origin, ...info } = spec.pageRun as typeof spec.pageRun & { origin?: unknown };
       if (origin !== undefined) {

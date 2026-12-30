@@ -44,3 +44,12 @@ export function uprightPose<TPose>(pose: TPose): TPose {
   const { rotation: _rotation, transform: _transform, ...rest } = pose as TPose & { rotation?: unknown; transform?: unknown };
   return rest as TPose;
 }
+
+/** A page run is discovered among the roots. */
+export function nestedPageRun(parent: string | null | undefined, pageRun: unknown): boolean {
+  return parent != null && pageRun != null;
+}
+
+export function refuseNestedPageRun(method: string, id: string, parent: string | null, pageRun: unknown): void {
+  if (nestedPageRun(parent, pageRun)) throw new TypeError(`Scene.${method}: page run "${id}" must be a root`);
+}

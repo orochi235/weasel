@@ -2,7 +2,7 @@ import { normalizeZoom, rectBetween, type Rect } from '@weasel-js/geom';
 import type { View } from './view';
 
 /** One value for both axes, or a separate value per axis. */
-export type ScalarOrXY = number | { x: number; y: number };
+export type ScalarOrXY = number | Readonly<{ x: number; y: number }>;
 
 /** How a parallax plane tracks the camera: `pan` is the fraction of the
  *  camera's translation it follows (1 = locked to the scene, 0 = fixed to the
@@ -10,12 +10,12 @@ export type ScalarOrXY = number | { x: number; y: number };
  *  (`view.x` / `view.y`) the translation is measured from — every plane lines
  *  up when the camera sits there. */
 export interface ParallaxOptions {
-  pan: ScalarOrXY;
-  zoom?: ScalarOrXY;
-  anchor?: { x: number; y: number };
+  readonly pan: ScalarOrXY;
+  readonly zoom?: ScalarOrXY;
+  readonly anchor?: Readonly<{ x: number; y: number }>;
 }
 
-function asXY(v: ScalarOrXY): { x: number; y: number } {
+function asXY(v: ScalarOrXY): Readonly<{ x: number; y: number }> {
   return typeof v === 'number' ? { x: v, y: v } : v;
 }
 

@@ -193,10 +193,16 @@ interface CommonMemo { path?: Path; next: Map<Path, CommonMemo> }
  * node ranks where the last of it the query lands on was painted. Under a view that moves its layers, the
  * layers' order there comes first.
  */
-export function pickWalk<TPose>(
-  src: PickSource<TPose>,
-  q: PickQuery<TPose>,
-): string[] {
+export function pickWalk<TPose>(src: PickSource<TPose>, q: PickQuery<TPose>): string[] {
+  return walkHits(src, q, false);
+}
+
+/** The final hit, stopping early when paint order follows the source order. */
+export function pickTopmost<TPose>(src: PickSource<TPose>, q: PickQuery<TPose>): string | undefined {
+  return walkHits(src, q, true)[0];
+}
+
+function walkHits<TPose>(src: PickSource<TPose>, q: PickQuery<TPose>, topmostOnly: boolean): string[] {
   const includeGroups = q.includeGroups ?? true;
   const out: string[] = [];
 
@@ -270,7 +276,12 @@ export function pickWalk<TPose>(
   let places: Map<string, PaintPlace> | null = null;
   const ranks = src.layerRanks?.() ?? null;
   const layers = new Map<string, string | undefined>();
-  for (const node of visit) {
+  const reverse = topmostOnly && !copying && overOf === undefined && ranks === null;
+  const start = reverse ? visit.length - 1 : 0;
+  const end = reverse ? -1 : visit.length;
+  const step = reverse ? -1 : 1;
+  for (let i = start; i !== end; i += step) {
+    const node = visit[i]!;
     if (!includeGroups && node.kind === 'group' && lod?.skips(node.id) !== true) continue;
     if (!passesPickGates(src, node, q.includeLocked === true, q.includeUnpickable === true)) continue;
 
@@ -284,6 +295,7 @@ export function pickWalk<TPose>(
     if (passes === null) continue;
     // Not drawn, or drawn as part of a collapsed ancestor, which answers for it as its own candidate.
     if (lod !== undefined && (lod.rungOf(node.id) === 'none' || lod.collapsedAbove(src.parentsOf(node)) !== null)) continue;
+    if (reverse) return [node.id];
     out.push(node.id);
     if (ranks !== null) layers.set(node.id, node.layer);
     if (passes !== AS_AUTHORED) (places ??= new Map()).set(node.id, { passes, over: false });
@@ -297,9 +309,11 @@ export function pickWalk<TPose>(
   }
 
   const hits = places === null ? out : inPaintOrder(out, visit, places, parentsOf);
-  if (ranks === null) return hits;
-  const rankOf = (id: string): number => ranks.get(layers.get(id) ?? '') ?? Infinity;
-  return hits.sort((a, b) => rankOf(a) - rankOf(b));
+  if (ranks !== null) {
+    const rankOf = (id: string): number => ranks.get(layers.get(id) ?? '') ?? Infinity;
+    hits.sort((a, b) => rankOf(a) - rankOf(b));
+  }
+  return topmostOnly ? hits.slice(-1) : hits;
 }
 
 /** Whether any of `nodes` draws copies. A plain loop: it runs over the whole scene. */

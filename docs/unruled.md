@@ -11857,3 +11857,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   group with a runnable effect can tile because the group supplies its own backdrop.
 - 2026-12-30 (the ruling's direction, scour fix 2528): Tile drawing uses CSS pixels at the canvas's device pixel ratio.
   Screen-sized strokes and damage reach use the same units as live drawing. Changing density stales the layer's tiles.
+
+## Unregistered envelope poses in saved history
+
+- 2026-12-30 (scour fix 2549): `kit:unnamedEnvelopePose` is reserved for an envelope restored without a
+  registered pose derivation. It keeps the stored fallback pose and leaves its children in their original frame
+  when the scene is saved and loaded again.

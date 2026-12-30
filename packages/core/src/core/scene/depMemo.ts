@@ -10,26 +10,27 @@
  *
  * What is recorded is what a derivation may read of a dependency: its node (an
  * identity), its pose (by value), its `data` (a reference, which every edit
- * replaces), its `layer`, and its path and inherited paint where the
+ * replaces), its scene field revision, and its path and inherited paint where the
  * derivation read them. Anything
  * else on the node — its parent, its children — still needs a push. A
  * derivation that read glyph outlines also records the face generation, since
  * a face landing changes its result with nothing in the scene changed.
  */
 import type { Affine, Path } from '@weasel-js/geom';
+import { nodeFieldRevision } from './nodeMemo';
 import type { InheritedPaint } from './inheritedPaint';
 import { noteOutsideRead, outsideGeneration, withOutsideReads } from './outsideReads';
 import { samePoseValue, snapshotPose } from './poseSnapshot';
 import type { DerivedDep, Node, NodeId } from './types';
 
 /** Each dependency's node — an identity, so a restored clone is a different
- *  one — with a copy of the pose it resolved to, its `data` and `layer`, and
+ *  one — with a copy of the pose it resolved to, its `data` and field revision, and
  *  the path it answered, `undefined` where the derivation never asked. */
 export interface DepRecord<TPose> {
   nodes: (object | undefined)[];
   poses: (TPose | undefined)[];
   data: unknown[];
-  layers: (string | undefined)[];
+  fields: (number | string | undefined)[];
   paths: (Path | null | undefined)[];
   frames: Map<number, Affine | null> | null;
   /** The paint each dependency inherited, {@link UNREAD} where the derivation never asked. */
@@ -46,7 +47,7 @@ export interface DepRecord<TPose> {
 export const UNREAD: unique symbol = Symbol('unread');
 
 export function emptyDepRecord<TPose>(): DepRecord<TPose> {
-  return { nodes: [], poses: [], data: [], layers: [], paths: [], frames: null, inherited: [], children: [], outside: null };
+  return { nodes: [], poses: [], data: [], fields: [], paths: [], frames: null, inherited: [], children: [], outside: null };
 }
 
 /** A dependency as the derivation is handed it, noting a read of its path. A
@@ -103,6 +104,11 @@ class RecordedDep<TPose> implements DerivedDep<TPose> {
   }
 }
 
+function fieldKey(node: Node<unknown, string, unknown>): number | string | undefined {
+  // A standalone pose source can still provide its own layer without scene edits.
+  return nodeFieldRevision(node) ?? node.layer;
+}
+
 /** `deps` wrapped to note what is read of them in `into`, which is cleared first. */
 function recordDeps<TPose>(
   into: DepRecord<TPose>,
@@ -111,7 +117,7 @@ function recordDeps<TPose>(
   into.nodes.length = 0;
   into.poses.length = 0;
   into.data.length = 0;
-  into.layers.length = 0;
+  into.fields.length = 0;
   into.paths.length = 0;
   into.frames?.clear();
   into.inherited.length = 0;
@@ -120,7 +126,7 @@ function recordDeps<TPose>(
     into.nodes.push(dep?.node);
     into.poses.push(dep === undefined ? undefined : snapshotPose(dep.pose));
     into.data.push(dep?.node.data);
-    into.layers.push(dep?.node.layer);
+    into.fields.push(dep === undefined ? undefined : fieldKey(dep.node));
     into.paths.push(undefined);
     into.inherited.push(UNREAD);
     into.children.push(undefined);
@@ -182,7 +188,7 @@ const sameFrame = (a: Affine | null, b: Affine | null): boolean =>
 function sameDep<TPose>(record: DepRecord<TPose>, i: number, dep: DerivedDep<TPose> | undefined): boolean {
   if (record.nodes[i] !== (dep === undefined ? undefined : dep.node)) return false;
   if (dep === undefined) return true;
-  if (record.data[i] !== dep.node.data || record.layers[i] !== dep.node.layer) return false;
+  if (record.data[i] !== dep.node.data || record.fields[i] !== fieldKey(dep.node)) return false;
   if (!samePoseValue(record.poses[i], dep.pose)) return false;
   const path = record.paths[i];
   if (path !== undefined && path !== dep.path) return false;

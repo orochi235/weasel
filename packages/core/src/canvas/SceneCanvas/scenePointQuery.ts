@@ -1,5 +1,5 @@
 import { invert, transformPoint, meanScale, pathContainsPoint } from '@weasel-js/geom';
-import type { PickBroad, PickQuery } from 'canvas/pickWalk';
+import type { PickBroad, PickCandidate, PickQuery } from 'canvas/pickWalk';
 import { findNodeShape, findShapeSilhouette, mayOverflow, outsetInWorld, overflowMeeting, shapeCoversPoint } from 'canvas/NodeShape';
 import { toPlane } from 'core/viewport/parallax';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
@@ -12,6 +12,7 @@ export function scenePointQuery<TPose>(
   d: PoseDescriptor<unknown>,
   shapePicking: boolean,
   pickTolerancePx: number,
+  descriptorOf?: (node: PickCandidate<TPose>) => PoseDescriptor<unknown>,
 ): (px: number, py: number, s: { x: number; y: number }) => PickQuery<TPose> {
   // `s` makes the slop a screen distance, so the grab zone stays the same
   // apparent thickness at any zoom and on every axis. A `{ px }` stroke's
@@ -36,9 +37,10 @@ export function scenePointQuery<TPose>(
         // The path is the region to test instead, and `poseContains` already
         // reads a path-like pose as one.
         const slop = { ...tolerance, px: tolerance.px + (ink?.outsetPx ?? 0), reach: ink?.outset ?? 0 };
+        const descriptor = descriptorOf?.(n) ?? d;
         const admitted = derived
-          ? poseContains(derived as never, px, py, slop, d as PoseDescriptor<unknown>)
-          : poseContainsRotated(pose, px, py, slop, d as PoseDescriptor<unknown>);
+          ? poseContains(derived, px, py, slop, descriptor)
+          : poseContainsRotated(pose, px, py, slop, descriptor);
         // Ink past the box, as overflowing text's, is for the silhouette alone to judge.
         if (!admitted) {
           if (!mayOverflow(painter)) return false;

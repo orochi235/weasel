@@ -7,7 +7,7 @@ import { createChildrenVersions } from './childrenVersions';
 import type { DependentsIndex } from './dependents';
 import { nodeMemoGeneration } from './nodeMemo';
 import { outsideGeneration } from './outsideReads';
-import { TOUCH_CHILDREN, TOUCH_CONTENT, TOUCH_ORDER, type TouchJournal } from './touchJournal';
+import { TOUCH_CHILDREN, TOUCH_CONTENT, TOUCH_MEMBERSHIP, TOUCH_ORDER, type TouchJournal } from './touchJournal';
 import type { NodeId } from './types';
 
 /** What changed in a scene since a token: see {@link SceneTouchesMembers.changesSince}. */
@@ -93,11 +93,11 @@ export function createSceneTouches(env: SceneTouchesEnv): SceneTouchesFeed {
     }
     switch (kind) {
       case 'kit:add':
-        journal.note(p.id as NodeId, TOUCH_CONTENT);
+        journal.note(p.id as NodeId, TOUCH_CONTENT | TOUCH_MEMBERSHIP);
         journal.note(p.parent ?? null, TOUCH_CHILDREN);
         return;
       case 'kit:remove':
-        for (const n of p.nodes ?? []) journal.note(n.id, TOUCH_CONTENT);
+        for (const n of p.nodes ?? []) journal.note(n.id, TOUCH_CONTENT | TOUCH_MEMBERSHIP);
         for (const d of p.detached ?? []) journal.note(d.parent, TOUCH_CHILDREN);
         return;
       case 'kit:move':

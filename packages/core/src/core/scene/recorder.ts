@@ -8,7 +8,7 @@ import type { History, Journal, RecordEntryOptions } from '@weasel-js/history';
 import type { ArrangedPose } from 'core/ops/arrange';
 import type { Op } from 'core/ops/types';
 import type { AppliedLog } from './appliedLog';
-import type { ArrivalMark, ArrivalWindow } from './arrivalWindow';
+import type { ArrivalWindow } from './arrivalWindow';
 import { bindOpToAdapter } from './boundOps';
 import type { EditMode } from './editMode';
 import type { EditPasses } from './editPass';
@@ -34,7 +34,7 @@ export interface RecorderEnv {
   /** An op ran that no entry will hold. */
   unrecorded(kind: string, payload: unknown): void;
   log: AppliedLog;
-  arrivals: Pick<ArrivalWindow<unknown>, 'bareLayoutEdit' | 'open' | 'settle' | 'emitReflow' | 'abandon' | 'nest' | 'settleNested' | 'unnest'>;
+  arrivals: Pick<ArrivalWindow<unknown>, 'bareLayoutEdit' | 'open' | 'settle' | 'emitReflow' | 'abandon' | 'nest' | 'unnest'>;
   passes: Pick<EditPasses, 'any' | 'open' | 'note' | 'run' | 'abandon'>;
   selection(): readonly NodeId[];
   /** Write one pose an arrival settle decided. */
@@ -66,6 +66,7 @@ export interface Recorder {
   joins(): boolean;
   /** Whether an outermost `batch` is open and collecting its entry, whatever drives the edit made now. */
   collecting(): boolean;
+  pendingOps(): readonly Op[];
   /** Apply ops built outside the scene as part of the open `batch`, all or
    *  none. Its entry holds the kit ops they cause, and beside them, bound to
    *  `adapter`, any op that wrote no scene state. */
@@ -192,24 +193,17 @@ function runUntracked<T>(env: RecorderEnv, fn: () => T, hold: (moves: ArrangedPo
   const enclosing = arrivals.nest();
   const ownsArrivals = enclosing !== null || arrivals.open(true);
   const settled = ownsArrivals ? [] as ArrangedPose[] : null;
-  let carry: ArrivalMark | null = null;
   let landed = false;
   return notifier.deferred(() => mode.during('untracked', () => {
     const result = log.atomically(() => {
       const out = fn();
-      if (enclosing !== null) {
-        const nested = arrivals.settleNested(enclosing);
-        writeSettled(env, nested.poses, settled!);
-        carry = nested.carry;
-      } else if (settled !== null) {
-        writeSettled(env, arrivals.settle(), settled);
-      }
+      if (settled !== null) writeSettled(env, arrivals.settle(), settled);
       return out;
     }, () => false);
     landed = true;
     return result;
   }), () => {
-    if (enclosing !== null) arrivals.unnest(enclosing, carry ?? undefined);
+    if (enclosing !== null) arrivals.unnest(enclosing, landed);
     else if (ownsArrivals) arrivals.abandon();
     if (notifier.version() !== versionBefore) sealAll(env);
     if (landed && settled !== null && !hold(settled)) arrivals.emitReflow(settled);
@@ -359,6 +353,7 @@ export function createRecorder(env: RecorderEnv): Recorder {
     }),
     joins: () => mode.records() && slot.collecting !== null,
     collecting: () => slot.collecting !== null,
+    pendingOps: () => slot.collecting?.ops ?? [],
     join: (ops, adapter) => void joinBatch(env, slot.collecting!, ops, adapter),
     joinApplied(ops) {
       if (slot.collecting === null) return false;

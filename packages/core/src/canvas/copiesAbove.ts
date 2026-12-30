@@ -8,19 +8,13 @@
  */
 import { mat3, multiply, type Affine } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { CopiesFromPoseFn, Node, NodeId, Scene } from 'core/scene/types';
+import type { Node, NodeId, Scene } from 'core/scene/types';
 import type { PlaneMap } from 'core/viewport/parallax';
 import { copyCarrier } from './planeClips';
 
-/** What a node's copies are read from. */
-export interface CopyBearing<TPose> { copiesFromPose?: CopiesFromPoseFn<TPose> }
+import { ownCopiesOf, type CopyBearing } from 'core/scene/ownCopies';
 
-const NONE: readonly Affine[] = [];
-
-/** The copies `node` draws of its children, painted at `pose`; empty for none. */
-export function ownCopiesOf<TPose>(node: CopyBearing<TPose>, pose: TPose): readonly Affine[] {
-  return typeof node.copiesFromPose === 'function' ? node.copiesFromPose(pose, node as never) ?? NONE : NONE;
-}
+export { ownCopiesOf, type CopyBearing } from 'core/scene/ownCopies';
 
 /** The copies one container draws, with the layer whose world they are made in. */
 export interface CopyLevel {

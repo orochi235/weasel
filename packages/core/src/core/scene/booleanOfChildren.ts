@@ -3,6 +3,9 @@ import { pathThroughPoseFrame, type Path } from '@weasel-js/geom';
 import { isRectPose } from '../geometry/autoPoseDescriptor';
 import { booleanOfPaths, type BooleanShapeOp } from '../geometry/booleanOfPaths';
 import { boxPath, builtInOutline } from './builtInOutlines';
+import { carryPathBy } from './depFrame';
+import { DRAWS_CHILDREN, DRAWS_SELF, drawnParts } from './drawnParts';
+import { ownCopiesOf } from './ownCopies';
 import { nodeMemo } from './nodeMemo';
 import type { ClipFromPoseFn, NodeClip } from './types';
 import { derivedPartsOf } from './derivedParts';
@@ -64,24 +67,43 @@ export function depClipOf(dep: DerivedDep<unknown>): Path | null {
   return ownClipBy(dep.node as ClipBearing<unknown> & { kind?: string }, dep.pose, () => outlineOf(dep));
 }
 
-/**
- * `dep`'s outline as one operand: a group's is the union of everything shown inside it, cut to its own clip.
- * A group whose clip shows none of it is an operand with an empty region; `null` is for one with no outline.
- */
-export function operandOf(dep: DerivedDep<unknown>): Path | null {
-  if (dep.node.kind !== 'group') return outlineOf(dep);
-  const inside = outlinesOf(dep.children ?? []);
-  const shown = inside.length <= 1 ? inside[0] ?? null : booleanOfPaths('union', inside);
-  if (shown === null) return null;
+const union = (paths: Path[]): Path | null =>
+  paths.length <= 1 ? paths[0] ?? null : booleanOfPaths('union', paths);
+
+function unionParts(paths: Path[]): Path[] {
+  const path = union(paths);
+  return path === null ? [] : [path];
+}
+
+function shownOutlines(dep: DerivedDep<unknown>, combine: (paths: Path[]) => Path[]): Path[] {
+  const parts = drawnParts(dep.node, true);
+  const own = (parts & DRAWS_SELF) === 0 ? null : outlineOf(dep);
+  const shown = own === null ? [] : [own];
+  if ((parts & DRAWS_CHILDREN) === 0) return shown;
+
+  const inside = combine((dep.children ?? []).flatMap((child) => child === undefined ? [] : shownOutlines(child, combine)));
+  if (inside.length === 0) return shown;
   const clip = depClipOf(dep);
-  if (clip === null) return shown;
-  return booleanOfPaths('intersect', [shown, clip]);
+  const clipped = clip === null ? inside : inside.map((path) => booleanOfPaths('intersect', [path, clip]));
+  for (const path of clipped) shown.push(path);
+  for (const copy of ownCopiesOf(dep.node, dep.pose)) for (const path of clipped) shown.push(carryPathBy(path, copy));
+  return shown;
+}
+
+/** An operand's visible parts, individually outlined for entered-group chrome. */
+export function operandParts(dep: DerivedDep<unknown>): Path[] {
+  return shownOutlines(dep, (paths) => paths);
+}
+
+/** An operand's visible region, empty when a clip hides all of its outlines. */
+export function operandOf(dep: DerivedDep<unknown>): Path | null {
+  return union(shownOutlines(dep, unionParts));
 }
 
 function outlinesOf(deps: readonly (DerivedDep<unknown> | undefined)[]): Path[] {
   const paths: Path[] = [];
   for (const dep of deps) {
-    if (dep === undefined || dep.node.hidden === true) continue;
+    if (dep === undefined) continue;
     const outline = operandOf(dep);
     if (outline !== null) paths.push(outline);
   }

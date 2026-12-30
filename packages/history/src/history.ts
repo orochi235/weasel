@@ -10,6 +10,7 @@ import { createRecorder } from './recording';
 import { inWriteOrder } from './writeOrder';
 import { projectCommits } from './projectCommits';
 import { interleavedSave } from './saveOrder';
+import { _journalHistoryInternal, type Journal } from './journal';
 import { createJournalSlot } from './journalSlot';
 import { clearOwn, closeScope, openScope, takeBack, wroteIn, type TakenBack, type WriteScope } from './writeLog';
 import { openSession, selectOrPutBack, type OpenSession } from './session';
@@ -57,16 +58,23 @@ interface JournalAccess {
 
 const JOURNAL_ACCESS = new WeakMap<History, JournalAccess>();
 
-const HELD_ENTRIES = new WeakMap<History, () => Iterable<Entry>>();
+const HELD_ENTRIES = new WeakMap<History, {
+  entries(): Iterable<Entry>;
+  unclosed(): ReadonlySet<Journal>;
+}>();
 
 /** Every op `history` holds, both halves of each undo, redo, and kept-branch entry, so one in both comes twice. Unlike
  *  `serialize`, it leaves out none that could not be saved. For `@weasel-js/core`. */
-export function* _heldOpsInternal(history: History): Generator<Op, void, undefined> {
-  const entries = HELD_ENTRIES.get(history);
-  if (!entries) throw new Error('Not a history built by createHistory');
-  for (const e of entries()) {
+export function* _heldOpsInternal(history: History, includeJournals = false): Generator<Op, void, undefined> {
+  const held = HELD_ENTRIES.get(history);
+  if (!held) throw new Error('Not a history built by createHistory');
+  for (const e of held.entries()) {
     yield* e.forwardOps;
     if (e.baseOps !== e.forwardOps) yield* e.baseOps;
+  }
+  if (includeJournals) for (const journal of held.unclosed()) {
+    const inner = _journalHistoryInternal(journal);
+    if (inner !== undefined) yield* _heldOpsInternal(inner, true);
   }
 }
 
@@ -336,7 +344,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
       return { restored: true, unresolved };
     },
   };
-  HELD_ENTRIES.set(history, heldEntries);
+  HELD_ENTRIES.set(history, { entries: heldEntries, unclosed: journals.unclosed });
   JOURNAL_ACCESS.set(history, {
     // In the order written, which a child's edits between this journal's own can make other than the stacks' order.
     pendingOps: () => inWriteOrder(writes, [

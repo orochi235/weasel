@@ -9,6 +9,7 @@
  */
 import { unionAabb } from '../geometry/unionBounds';
 import type { RectPose, SceneRegistry } from './types';
+import { derivePoseStandIn, UNNAMED_DERIVE_POSE } from './nodeFnFields';
 import { CLIP_NOTHING, clipNothing } from './clipNothing';
 import { BOOLEAN_OF_CHILDREN, booleanOfChildren } from './booleanOfChildren';
 import { PAGE_RUN, PAGE_RUN_LAYOUT } from '../pages/pageRunLayout';
@@ -61,6 +62,8 @@ export function asRectPose(pose: unknown): RectPose | null {
   return rect ? (pose as RectPose) : null;
 }
 
+const unnamedEnvelopePose = derivePoseStandIn();
+
 /** Merge the kit's own entries under a consumer registry. */
 export function withKitRegistry<TPose, TData = unknown, TLayer extends string = string>(
   registry: SceneRegistry<TPose, TData, TLayer>,
@@ -83,6 +86,7 @@ export function withKitRegistry<TPose, TData = unknown, TLayer extends string = 
         SceneRegistry<TPose, TData, TLayer>['derivePose']
       >[string],
       ...registry.derivePose,
+      [UNNAMED_DERIVE_POSE]: unnamedEnvelopePose,
     },
     layout: {
       [PAGE_RUN]: PAGE_RUN_LAYOUT as unknown as NonNullable<SceneRegistry<TPose, TData, TLayer>['layout']>[string],

@@ -5,8 +5,7 @@
  */
 import type { Path } from '@weasel-js/geom';
 import type { NodeId, Scene } from 'core/scene/types';
-import { depClipOf, operandOf } from 'core/scene/booleanOfChildren';
-import { booleanOfPaths } from 'core/geometry/booleanOfPaths';
+import { operandParts } from 'core/scene/booleanOfChildren';
 import { sceneDepLookup } from 'canvas/derivedPath';
 
 /** The world outline of each shown node under the outermost node at or above `entered` that
@@ -22,22 +21,8 @@ export function enteredOperandOutlines<TData, TLayer extends string, TPose>(
   }
   if (top === null) return [];
   const depOf = sceneDepLookup(scene);
-  const out: Path[] = [];
-  const cut = (path: Path, clip: Path | null): Path => (clip === null ? path : booleanOfPaths('intersect', [path, clip]));
-  const walk = (id: NodeId, clip: Path | null): void => {
-    for (const child of scene.childrenOf(id)) {
-      const dep = depOf(child);
-      if (dep === undefined || dep.node.hidden === true) continue;
-      if (dep.node.kind === 'group') {
-        const own = depClipOf(dep as never);
-        walk(child, own === null ? clip : cut(own, clip));
-        continue;
-      }
-      const outline = operandOf(dep as never);
-      if (outline !== null) out.push(cut(outline, clip));
-      walk(child, clip);
-    }
-  };
-  walk(top, null);
-  return out;
+  return scene.childrenOf(top).flatMap((id) => {
+    const dep = depOf(id);
+    return dep === undefined ? [] : operandParts(dep as never);
+  });
 }

@@ -2,21 +2,21 @@
 import { describe, expect, it } from 'vitest';
 import { createScene } from 'core/scene/scene';
 import { booleanGroupFields } from 'core/scene/booleanGroup';
-import { createNestedHitTester } from 'core/scene/nestedHit';
+import { createNestedHitTester } from './nestedHit';
 import type { NodeId, RectPose } from 'core/scene/types';
-import './NodeShape';
 
-type Data = { shape?: string; boolean?: string };
+const fill = { paint: { kind: 'solid', color: '#fff' } };
+type Data = { shape?: string; boolean?: string; fill?: typeof fill };
 const box = (x: number, y: number, width = 100, height = 100): RectPose => ({ x, y, width, height });
 
 describe('nested picking over a boolean group', () => {
   /** A mark behind a boolean difference: a square with a square cut from its middle. */
   function setup() {
     const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
-    const behind = scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0), data: { shape: 'rect' } });
-    const bool = scene.add({ ...booleanGroupFields<RectPose>(), layer: 'main', pose: box(0, 0, 0, 0), data: { boolean: 'subtract' } });
-    scene.add({ kind: 'mark', layer: 'main', parent: bool, pose: box(0, 0), data: { shape: 'rect' } });
-    scene.add({ kind: 'mark', layer: 'main', parent: bool, pose: box(25, 25, 50, 50), data: { shape: 'rect' } });
+    const behind = scene.add({ kind: 'mark', layer: 'main', pose: box(0, 0), data: { shape: 'rect', fill } });
+    const bool = scene.add({ ...booleanGroupFields<RectPose>(), layer: 'main', pose: box(0, 0, 0, 0), data: { boolean: 'subtract', fill } });
+    scene.add({ kind: 'mark', layer: 'main', parent: bool, pose: box(0, 0), data: { shape: 'rect', fill } });
+    scene.add({ kind: 'mark', layer: 'main', parent: bool, pose: box(25, 25, 50, 50), data: { shape: 'rect', fill } });
     const tester = createNestedHitTester(
       {
         getNode: (id) => scene.get(id as NodeId),
