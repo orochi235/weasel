@@ -16,6 +16,7 @@ export class WideChildren {
   private readonly always = new Set<ReachRec>();
   /** Every tag a child carries. It only grows until the next {@link WideChildren.load}. */
   tags = 0;
+  private mayHaveUntagged = false;
   /** The largest `growth` a child carries. It only grows until the next {@link WideChildren.load}. */
   growth = 1;
   /** Whether each child's `rank` still says its place among its siblings. */
@@ -30,10 +31,12 @@ export class WideChildren {
   load(kids: readonly ReachRec[]): void {
     this.always.clear();
     this.tags = 0;
+    this.mayHaveUntagged = false;
     this.growth = 1;
     const entries: [ReachRec, Float64Array][] = [];
     for (const k of kids) {
       this.tags |= k.reachTags;
+      if (k.reachTags === 0) this.mayHaveUntagged = true;
       this.growth = Math.max(this.growth, k.growth);
       if (k.reach === BOX_ALL) this.always.add(k);
       else if (k.reach === BOX_SOME) entries.push([k, this.slab.reachOf(k)]);
@@ -45,6 +48,7 @@ export class WideChildren {
   /** Take `rec`'s reach as it is now. */
   put(rec: ReachRec): void {
     this.tags |= rec.reachTags;
+    if (rec.reachTags === 0) this.mayHaveUntagged = true;
     this.growth = Math.max(this.growth, rec.growth);
     if (rec.reach === BOX_SOME) {
       this.always.delete(rec);
@@ -59,6 +63,10 @@ export class WideChildren {
   drop(rec: ReachRec): void {
     this.bvh.remove(rec);
     this.always.delete(rec);
+  }
+
+  allBoundedAndTagged(count: number): boolean {
+    return !this.mayHaveUntagged && this.bvh.size === count;
   }
 
   /** Write a box holding every child's reach at `out[at…]`: false when none has one, `'all'` when one is unbounded. */

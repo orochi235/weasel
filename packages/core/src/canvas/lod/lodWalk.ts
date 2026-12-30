@@ -121,9 +121,10 @@ export function rungsNodeCanShow(node: LadderNode, shapes: NodeShapes | undefine
   if (node.lod === undefined && !collapses(node) && !anyLadderIn(shapes)) return null;
   const ladder = anyLadderIn(shapes) ? findNodeShape(node as never, shapes)?.ladder as Ladder | undefined : undefined;
   if (node.lod !== undefined) {
+    if (node.lod.length === 0) return null;
     return node.lod.map(({ as }) => (ladder?.rungs.some((r) => r.id === as) || getOwn(BUILT_IN, as) !== undefined ? as : 'full'));
   }
-  if (ladder !== undefined) return ladder.rungs.map((r) => r.id);
+  if (ladder !== undefined) return ladder.rungs.length === 0 ? null : ladder.rungs.map((r) => r.id);
   return collapses(node) ? GROUP_RUNGS : null;
 }
 

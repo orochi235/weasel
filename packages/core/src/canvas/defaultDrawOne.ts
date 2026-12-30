@@ -170,6 +170,9 @@ export function defaultReachBounds<TData, TLayer extends string, TPose>(
 ): Bounds | null {
   const b = defaultPaintBounds(node, pose, view, ctx);
   if (b !== null || node.kind !== 'group') return b;
+  const rung = ctx?.rung;
+  if (rung !== undefined && rung !== 'full' && rung !== 'box' && rung !== 'none'
+    && findNodeShape(node, ctx?.shapes)?.ladder?.rungs.some((r) => r.id === rung && r.paint !== undefined)) return null;
   const data = node.data as { label?: string; text?: string } | null;
   return data?.label && data.text == null ? null : poseBoxBounds(pose, null, undefined);
 }

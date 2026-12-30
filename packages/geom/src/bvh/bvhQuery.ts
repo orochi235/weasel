@@ -81,7 +81,7 @@ function heapPop(sc: Scratch, size: number): void {
 
 /** Closed-interval overlap of the box at `arr[o]` with the query box whose
  *  mins sit at `q[qmin]` and maxes at `q[qmax]`. A NaN or missing query coordinate meets nothing. */
-function meets(arr: Float64Array, o: number, d: number, q: ArrayLike<number>, qmin: number, qmax: number): boolean {
+export function boxOverlapsQuery(arr: Float64Array, o: number, d: number, q: ArrayLike<number>, qmin: number, qmax: number): boolean {
   for (let j = 0; j < d; j++) if (!(arr[o + j] <= q[qmax + j] && q[qmin + j] <= arr[o + d + j])) return false;
   return true;
 }
@@ -98,12 +98,12 @@ export function queryOverlap<K>(tree: BvhTree<K>, pool: Scratch, q: ArrayLike<nu
     stack[sp++] = tree.root;
     while (sp > 0) {
       const n = stack[--sp];
-      if (!meets(tree.nodeBox, n * s, d, q, qmin, qmax)) continue;
+      if (!boxOverlapsQuery(tree.nodeBox, n * s, d, q, qmin, qmax)) continue;
       if (tree.left[n] === -1) {
         const base = n * LEAF_SIZE;
         for (let k = 0; k < tree.leafCount[n]; k++) {
           const it = tree.leafItems[base + k];
-          if (meets(tree.itemBox, it * s, d, q, qmin, qmax) && visit(tree.keys[it] as K) === false) return;
+          if (boxOverlapsQuery(tree.itemBox, it * s, d, q, qmin, qmax) && visit(tree.keys[it] as K) === false) return;
         }
         continue;
       }
@@ -117,7 +117,7 @@ export function queryOverlap<K>(tree: BvhTree<K>, pool: Scratch, q: ArrayLike<nu
 }
 
 /** False when the box at `arr[o]` lies outside some plane by more than rounding, or a plane has a NaN or missing term. */
-function notOutside(arr: Float64Array, o: number, d: number, planes: readonly HalfSpace[]): boolean {
+export function boxMeetsHalfSpaces(arr: Float64Array, o: number, d: number, planes: readonly HalfSpace[]): boolean {
   for (let p = 0; p < planes.length; p++) {
     const { normal, offset } = planes[p];
     let v = offset;
@@ -127,7 +127,7 @@ function notOutside(arr: Float64Array, o: number, d: number, planes: readonly Ha
   return true;
 }
 
-/** The most that rounding can have taken off the support sum `notOutside` finds for the box at `arr[o]`. */
+/** The most that rounding can have taken off the support sum `boxMeetsHalfSpaces` finds for the box at `arr[o]`. */
 function supportSlack(arr: Float64Array, o: number, d: number, { normal, offset }: HalfSpace): number {
   let size = Math.abs(offset);
   for (let j = 0; j < d; j++) size += Math.abs(normal[j] * (normal[j] >= 0 ? arr[o + d + j] : arr[o + j]));
@@ -145,12 +145,12 @@ export function queryHalfSpaces<K>(tree: BvhTree<K>, pool: Scratch, planes: read
     stack[sp++] = tree.root;
     while (sp > 0) {
       const n = stack[--sp];
-      if (!notOutside(tree.nodeBox, n * s, d, planes)) continue;
+      if (!boxMeetsHalfSpaces(tree.nodeBox, n * s, d, planes)) continue;
       if (tree.left[n] === -1) {
         const base = n * LEAF_SIZE;
         for (let k = 0; k < tree.leafCount[n]; k++) {
           const it = tree.leafItems[base + k];
-          if (notOutside(tree.itemBox, it * s, d, planes) && visit(tree.keys[it] as K) === false) return;
+          if (boxMeetsHalfSpaces(tree.itemBox, it * s, d, planes) && visit(tree.keys[it] as K) === false) return;
         }
         continue;
       }
@@ -165,7 +165,7 @@ export function queryHalfSpaces<K>(tree: BvhTree<K>, pool: Scratch, planes: read
 
 /** Slab test: the ray's entry t into the box at `arr[o]`, clamped to
  *  [0, tMax], or -1 when it misses. */
-function entry(arr: Float64Array, o: number, d: number, org: ArrayLike<number>, dir: ArrayLike<number>, tMax: number): number {
+export function rayBoxEntry(arr: Float64Array, o: number, d: number, org: ArrayLike<number>, dir: ArrayLike<number>, tMax: number): number {
   let near = 0;
   let far = tMax;
   for (let j = 0; j < d; j++) {
@@ -198,7 +198,7 @@ export function raycast<K>(
   if (tree.root === -1) return;
   const d = tree.dim;
   const s = 2 * d;
-  const t0 = entry(tree.nodeBox, tree.root * s, d, org, dir, tMax);
+  const t0 = rayBoxEntry(tree.nodeBox, tree.root * s, d, org, dir, tMax);
   if (t0 < 0) return;
   const sc = pool.take();
   try {
@@ -215,16 +215,16 @@ export function raycast<K>(
         const base = id * LEAF_SIZE;
         for (let k = 0; k < tree.leafCount[id]; k++) {
           const it = tree.leafItems[base + k];
-          const ti = entry(tree.itemBox, it * s, d, org, dir, tMax);
+          const ti = rayBoxEntry(tree.itemBox, it * s, d, org, dir, tMax);
           if (ti >= 0) size = heapPush(sc, size, ti, -it - 1);
         }
         continue;
       }
       const l = tree.left[id];
       const r = tree.right[id];
-      const tl = entry(tree.nodeBox, l * s, d, org, dir, tMax);
+      const tl = rayBoxEntry(tree.nodeBox, l * s, d, org, dir, tMax);
       if (tl >= 0) size = heapPush(sc, size, tl, l);
-      const tr = entry(tree.nodeBox, r * s, d, org, dir, tMax);
+      const tr = rayBoxEntry(tree.nodeBox, r * s, d, org, dir, tMax);
       if (tr >= 0) size = heapPush(sc, size, tr, r);
     }
   } finally {

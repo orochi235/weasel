@@ -101,16 +101,24 @@ export function scenePaintedPoseOf<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
 ): (node: Node<TData, TLayer, TPose>) => TPose {
+  return paintedPoseWithLookup(scene, toPose);
+}
+
+export function paintedPoseWithLookup<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>,
+  toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
+  nodeAt: (id: NodeId) => Node<TData, TLayer, TPose> | undefined = (id) => scene.get(id),
+): (node: Node<TData, TLayer, TPose>) => TPose {
   const local = shownLocalPoseOf(scene, toPose);
   if (!composesFrames(scene.composition)) return local;
   const chain: PoseAdapter<TPose> = viewPoseAdapter(scene, {
     getPose: (id) => {
-      const n = scene.get(asNodeId(id));
+      const n = nodeAt(asNodeId(id));
       return n ? local(n) : (undefined as unknown as TPose);
     },
-    getParent: (id) => scene.get(asNodeId(id))?.parent ?? null,
+    getParent: (id) => nodeAt(asNodeId(id))?.parent ?? null,
     definesFrame: (id) => {
-      const n = scene.get(asNodeId(id));
+      const n = nodeAt(asNodeId(id));
       return n === undefined || definesFrame(n);
     },
   } as PoseAdapter<TPose>);

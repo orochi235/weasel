@@ -1,6 +1,6 @@
 /** Where a node's box paints once every container above it that paints copies has painted it again. */
 import type { ReachRec, ReachSlab } from './reachRec';
-import { BOX_ALL, BOX_NONE, type BoxImage } from './reachTypes';
+import { BOX_ALL, BOX_NONE, BOX_SOME, type BoxKind, type BoxImage } from './reachTypes';
 
 /** Boxes past which a copying container's whole reach stands for its copies of one box. */
 const COPIES_MAX = 64;
@@ -29,6 +29,11 @@ export function outward(box: Float64Array, pad: Float64Array, dim: number): numb
   return most;
 }
 
+/** Apply an image, treating a void result as a written finite box. */
+export function readImage(map: BoxImage, box: Float64Array, out: Float64Array): BoxKind {
+  return map(box, 0, out, 0) ?? BOX_SOME;
+}
+
 /** The largest factor any of `images` grows a margin around `box` by: each maps `box` and `box` padded by one
  *  unit, and the widest difference is that copy's factor. Needs nothing from an image but its map, so it holds in
  *  any dimension. `'all'` when an image is unbounded. */
@@ -37,7 +42,10 @@ export function imageGrowth(images: readonly BoxImage[], box: Float64Array, dim:
   const a = new Float64Array(2 * dim), b = new Float64Array(2 * dim);
   let most = 0;
   for (const map of images) {
-    if (map(box, 0, a, 0) === BOX_ALL || map(pad, 0, b, 0) === BOX_ALL) return 'all';
+    const kind = readImage(map, box, a);
+    if (kind === BOX_NONE) continue;
+    const paddedKind = readImage(map, pad, b);
+    if (kind === BOX_ALL || paddedKind !== BOX_SOME) return 'all';
     most = Math.max(most, outward(a, b, dim));
   }
   return most;
@@ -70,7 +78,9 @@ export function copiedBoxes(slab: ReachSlab, from: ReachRec | null, box: Float64
     for (const map of images) {
       for (const b of out) {
         const o = new Float64Array(span), p = new Float64Array(span);
-        if (map(b.box, 0, o, 0) === BOX_ALL || map(b.pad, 0, p, 0) === BOX_ALL) return 'all';
+        const kind = readImage(map, b.box, o);
+        if (kind === BOX_NONE) continue;
+        if (kind === BOX_ALL || readImage(map, b.pad, p) !== BOX_SOME) return 'all';
         next.push({ box: o, pad: p });
       }
     }

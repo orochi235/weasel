@@ -86,7 +86,7 @@ export function wireSceneSlotToScene<TData, TLayer extends string, TPose>(
     alphaFor: composeAlphaFor(scene, alphaFor),
     flagsOf: () => flagsAsShown(scene.overrides),
     shapes: nodeShapesOf(scene),
-    proposed: () => proposedWalkOf(scene),
+    proposed: () => proposedWalkOf(scene, slot.toPose),
     ...(lodState ? { lodState } : {}),
     ...(slot.cache ? { stampOf: createSceneLayerStamps(scene, overrides) } : {}),
     ...(slot.tiles ? { tileSourceFor: tileSources ?? createSceneTileSources(scene, tilePaintBounds(slot.drawOne, slot.paintBounds), slot.toPose, () => overrides) } : {}),
