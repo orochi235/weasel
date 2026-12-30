@@ -8,7 +8,6 @@
  * consumer wired is connectable on the same terms as a rect.
  */
 import type { Vec2 } from '@weasel-js/core/math';
-import { normalToWorld } from '@weasel-js/core';
 import { transformPoint, type Affine } from '@weasel-js/geom';
 import { frameFor, paintedFrameOf, type FrameOptions } from './layoutFrame';
 import { outlineRings, paintedBoundsOf, rayHit } from './onOutline';
@@ -138,8 +137,11 @@ export function facing<P extends PlacedPort>(ports: readonly P[], toward: Vec2):
   return best;
 }
 
-function paintedNormal(map: Affine, normal: Vec2): Vec2 | null {
-  const n = normalToWorld({ identity: false, toWorld: map, toLocal: null }, normal);
+/** `normal` carried through `map` by its inverse transpose, so it stays square to a skewed edge. Written out because
+ *  core's `normalToWorld` is only on its main entry, which `@weasel-js/diagram/layout` must not reach. */
+function paintedNormal([a, b, c, d]: Affine, normal: Vec2): Vec2 | null {
+  const side = Math.sign(a * d - b * c) || 1;
+  const n = { x: (d * normal.x - b * normal.y) * side, y: (a * normal.y - c * normal.x) * side };
   const length = Math.hypot(n.x, n.y);
   return length === 0 ? null : { x: n.x / length || 0, y: n.y / length || 0 };
 }
