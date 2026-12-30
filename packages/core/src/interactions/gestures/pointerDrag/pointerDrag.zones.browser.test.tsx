@@ -91,7 +91,7 @@ it.each(['document', 'open root'])('finds closed-root zones mounted in the %s an
   const outer = vi.fn();
   function Fixture() {
     const bind = useDropZone({ accepts: () => true, onDrop: outer });
-    return <><Source />{createPortal(<Zone left={80} {...inner} />, root)}<i ref={() => bind(host)} /></>;
+    return <><Source />{createPortal(<Zone left={80} {...inner} />, root)}<i ref={(el) => bind(el ? host : null)} /></>;
   }
   const view = render(<Fixture />);
   dragOnto(view.getByTestId('source'), 100);
