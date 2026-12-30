@@ -153,7 +153,7 @@ The **document envelope** holds both as one JSON value. `encodeSceneDocument(sce
 | `format` | `'weasel/scene-document'`. |
 | `version` | `1`: the envelope's own version. |
 | `scene` | The snapshot, encoded by the codec. |
-| `history` | The history, encoded, with a **fingerprint** of the snapshot: its encoded text's length and a hash of it. |
+| `history` | The history, encoded, with a **fingerprint** of the snapshot: a hash and length of the encoded content with object members sorted. |
 
 `decodeSceneDocument(value)` checks an envelope and answers the snapshot, decoded and ready to load, beside the
 history still encoded. `restorePairedHistory(scene, history)` compares the fingerprint with the scene's current

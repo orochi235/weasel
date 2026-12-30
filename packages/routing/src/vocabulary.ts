@@ -53,12 +53,14 @@ export interface SelectionApi {
    * from that start to `id` (a canvas: the nodes in the box the two span). Without it a range walks the
    * selection's configured `order`, else the scene's paint order, so it can take in ids not selected
    * now. With neither order, or with an end that is not in it, the press replaces the selection with
-   * `[id]`.
+   * `[id]`. Apply `selectable`, when supplied, to the proposed ids before writing them to the store
+   * and remembering the resulting snapshot for the range anchor.
    */
   applyClick(
     id: NodeId,
     modifiers: { shift: boolean; meta: boolean; ctrl: boolean },
     between?: (from: NodeId, to: NodeId) => readonly NodeId[],
+    selectable?: (ids: readonly NodeId[]) => readonly NodeId[],
   ): void;
   /** What a click with `modifiers` would do under the configured mode and keys: the one
    *  answer every press reads, so a tool never assumes which key extends. */

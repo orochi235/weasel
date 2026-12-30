@@ -17,6 +17,8 @@ export type { PressTargetTree } from '../canvas/pressTarget';
 export { rangeAmong } from '../canvas/selectRange';
 export type { RangeBetween, SelectRangeDep } from '../canvas/selectRange';
 export type { AreaSelectAdapter, ClipboardSnapshot, InsertAdapter, LassoHitMode, LassoSelectAdapter, LayerEnumerableAdapter, MoveAdapter, OrderedAdapter, PasteCtx, PasteOmission, PickingView, PoseAnimationHistory, SnapTarget } from '../core/adapters/types';
+export { applyOpsTo, dispatchApplyBatch } from '../core/applyOps';
+export type { ApplyOps } from '../core/applyOps';
 export { AUTO_POSE_DESCRIPTOR, isPathLike, isRectPose } from '../core/geometry/autoPoseDescriptor';
 export { booleanOfPaths } from '../core/geometry/booleanOfPaths';
 export type { BooleanShapeOp } from '../core/geometry/booleanOfPaths';
@@ -173,7 +175,7 @@ export type { SelectionFactory, SelectionOptions, SelectionStore } from '../core
 export { useSeedSelection } from '../core/selection/useSeedSelection';
 export { viewerSelection } from '../core/selection/viewerSelection';
 export { KIT_SHAPE_KINDS, SHAPE_KINDS, kitShapeKindsOf, shapeKindInfo, shapeKindsWhere } from '../core/shapeKinds';
-export type { BuiltinShapeToolId, KitInsertShape, ShapeKind, ShapeKindDescriptor, ShapeKindsWhere } from '../core/shapeKinds';
+export type { BuiltinShapeToolId, KitInsertShape, ShapeKind, ShapeKindDescriptor, ShapeKindFlag, ShapeKindsWhere } from '../core/shapeKinds';
 export { stableStringify } from '../core/stableStringify';
 export { fitViewToBounds, hasExtent } from '../core/viewport/fitViewToBounds';
 export type { FitViewToBoundsOptions, ViewportDims } from '../core/viewport/fitViewToBounds';

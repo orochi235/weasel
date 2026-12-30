@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { after } from '@weasel-js/registry';
 import { solid } from '@weasel-js/paint';
 import {
-  SceneCanvas, asNodeId, useScene, useSceneStream, type AddNodeSpec, type Fill, type RectPose, type SceneCell, type SceneSource, type View,
+  SceneCanvas, asNodeId, useScene, useSceneStream, type Fill, type RectPose, type SceneCell, type SceneSource, type View,
 } from '@weasel-js/core';
 import * as presets from '@weasel-js/editing/presets';
 import { DemoStage } from './DemoStage';
@@ -26,7 +26,7 @@ export const WORLD: SceneSource<Data, 'main', RectPose> = {
     const onAbort = () => { cancel(); resolve([]); };
     const cancel = after(80, () => {
       signal.removeEventListener('abort', onAbort);
-      const out: AddNodeSpec<Data, 'main', RectPose>[] = [];
+      const out: Awaited<ReturnType<SceneSource<Data, 'main', RectPose>['load']>>[number][] = [];
       for (let i = 0; i < 36; i++) {
         out.push({
           id: asNodeId(`n${cell.x}_${cell.y}_${i}`), kind: 'mark', layer: 'main',

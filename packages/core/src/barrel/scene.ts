@@ -6,6 +6,7 @@
 
 // ─── Op model: every scene mutation routes through here ─────────────────────
 export { applyOpsTo, dispatchApplyBatch } from '../core/applyOps';
+export type { ApplyOps } from '../core/applyOps';
 export type { SetPoseArgs } from '../core/ops/setPose';
 export type { ArrangeArgs, ArrangedPose } from '../core/ops/arrange';
 export type { ReparentArgs } from '../core/ops/reparent';

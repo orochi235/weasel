@@ -15,6 +15,7 @@ import type { EditPasses } from './editPass';
 import type { OpMemory } from './opMemory';
 import type { Notifier } from './notifier';
 import type { NodeId } from './types';
+import { commitAwareUntracked } from './untrackedCommit';
 
 /** What the recorder needs from the scene it records for. */
 export interface RecorderEnv {
@@ -192,15 +193,18 @@ function writeSettled(env: Pick<RecorderEnv, 'writePose'>, poses: readonly Arran
 /** `Recorder.untracked`. Its arrivals settle in a window of its own, nested over an enclosing edit's, so what it
  *  arranges is settled here, unrecorded, and a throw leaves the enclosing window as it was. `hold` takes what it
  *  settled, to report once an enclosing batch lands, and answers false to have it reported now. */
-function runUntracked<T>(env: RecorderEnv, fn: () => T, hold: (moves: ArrangedPose[]) => boolean): T {
+function runUntracked<T>(
+  env: RecorderEnv, fn: () => T, hold: (moves: ArrangedPose[]) => boolean, commit?: (result: T) => void,
+): T {
   const { notifier, mode, log, arrivals } = env;
   const versionBefore = notifier.version();
   const enclosing = arrivals.nest();
   const ownsArrivals = enclosing !== null || arrivals.open(true);
   const settled = ownsArrivals ? [] as ArrangedPose[] : null;
   let landed = false;
+  let result: T;
   return notifier.deferred(() => mode.during('untracked', () => {
-    const result = log.atomically(() => {
+    result = log.atomically(() => {
       const out = fn();
       if (settled !== null) writeSettled(env, arrivals.settle(), settled);
       return out;
@@ -210,6 +214,7 @@ function runUntracked<T>(env: RecorderEnv, fn: () => T, hold: (moves: ArrangedPo
   }), () => {
     if (enclosing !== null) arrivals.unnest(enclosing, landed);
     else if (ownsArrivals) arrivals.abandon();
+    if (landed) commit?.(result);
     if (landed && notifier.version() !== versionBefore) sealAll(env);
     if (landed && settled !== null && !hold(settled)) arrivals.emitReflow(settled);
   });
@@ -347,15 +352,17 @@ export function createRecorder(env: RecorderEnv): Recorder {
     notifier.notify();
   }
 
+  const untracked = commitAwareUntracked((fn, commit) => runUntracked(env, fn, (moves) => {
+    if (slot.collecting === null) return false;
+    slot.held.push(moves);
+    return true;
+  }, commit));
+
   return {
     record,
     edit: (label, touchesLayout, fn) => (touchesLayout && arrivals.bareLayoutEdit() ? batch(label, fn) : fn()),
     batch: (label, fn, options) => batch(label, fn, options),
-    untracked: (fn) => runUntracked(env, fn, (moves) => {
-      if (slot.collecting === null) return false;
-      slot.held.push(moves);
-      return true;
-    }),
+    untracked,
     joins: () => mode.records() && slot.collecting !== null,
     collecting: () => slot.collecting !== null,
     pendingOps: () => slot.collecting?.ops ?? [],

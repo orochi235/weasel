@@ -9,6 +9,7 @@ import { SCENE_HISTORY_FORM, type SerializedSceneHistory } from '../scene/histor
 import type { SavedScene, SerializedScene } from '../scene/serializedTypes';
 import { SnapshotShapeError, assertSnapshotShape } from '../scene/snapshotShape';
 import { decodeSnapshot, stringifySnapshot, type Encoded } from './codec';
+import { stableStringify } from '../stableStringify';
 import { isPlainObject } from '@weasel-js/registry';
 
 /** What a {@link SceneDocumentEnvelope} names its format. */
@@ -69,12 +70,14 @@ function fingerprintText(text: string): string {
   return `${text.length.toString(36)}.${hash.toString(36)}`;
 }
 
-/** A fingerprint of `snapshot`'s state: equal for two snapshots that encode to the same JSON. */
-export const sceneFingerprint = (snapshot: SerializedScene<unknown, string, unknown>): string =>
-  fingerprintText(stringifySnapshot(snapshot));
+const fingerprintContent = (encoded: unknown): string => fingerprintText(stableStringify(encoded));
 
-const pairOf = (text: string, history: SerializedSceneHistory): PairedHistory =>
-  ({ scene: fingerprintText(text), history: JSON.parse(stringifySnapshot(history)) as Encoded<SerializedSceneHistory> });
+/** A fingerprint of the encoded scene content, independent of JSON object member order. */
+export const sceneFingerprint = (snapshot: SerializedScene<unknown, string, unknown>): string =>
+  fingerprintContent(JSON.parse(stringifySnapshot(snapshot)));
+
+const pairOf = (encoded: unknown, history: SerializedSceneHistory): PairedHistory =>
+  ({ scene: fingerprintContent(encoded), history: JSON.parse(stringifySnapshot(history)) as Encoded<SerializedSceneHistory> });
 
 /** `scene`'s undo history, encoded and paired with its current state. Do not call mid-`batch`. `options` are
  *  `serializeHistory`'s: `keepSessionOnly` for a history put back in this session beside what its session-only ops
@@ -82,7 +85,7 @@ const pairOf = (text: string, history: SerializedSceneHistory): PairedHistory =>
 export function pairHistory(
   scene: Omit<PersistedScene<unknown, string, unknown>, 'restoreHistory'>, options?: SerializeOptions,
 ): PairedHistory {
-  return pairOf(stringifySnapshot(scene.toJSON()), scene.serializeHistory(options));
+  return pairOf(JSON.parse(stringifySnapshot(scene.toJSON())), scene.serializeHistory(options));
 }
 
 /** `scene` as a document envelope, with its history paired unless `opts.history` is `false`. The scene is encoded
@@ -97,7 +100,7 @@ export function encodeSceneDocument<TData, TLayer extends string, TPose>(
     version: SCENE_DOCUMENT_VERSION,
     scene: JSON.parse(text) as Encoded<SerializedScene<TData, TLayer, TPose>>,
   };
-  if (opts.history !== false) envelope.history = pairOf(text, scene.serializeHistory());
+  if (opts.history !== false) envelope.history = pairOf(envelope.scene, scene.serializeHistory());
   return envelope;
 }
 
@@ -132,8 +135,12 @@ export function restorePairedHistory(
   options?: RestoreOptions,
 ): HistoryRestore {
   if (!isPaired(paired)) return { status: 'unpaired' };
-  if (paired.scene !== sceneFingerprint(scene.toJSON())) return { status: 'mismatched' };
+  const text = stringifySnapshot(scene.toJSON());
+  if (paired.scene !== fingerprintContent(JSON.parse(text)) && paired.scene !== fingerprintText(text)) {
+    return { status: 'mismatched' };
+  }
   const history = decodeSnapshot(paired.history);
+  if (!isPlainObject(history)) return { status: 'unpaired' };
   if (history.form !== SCENE_HISTORY_FORM) return { status: 'stale' };
   return { status: 'restored', report: scene.restoreHistory(history, options) };
 }

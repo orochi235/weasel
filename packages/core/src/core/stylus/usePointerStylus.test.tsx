@@ -68,6 +68,19 @@ describe('usePointerStylus', () => {
       expect(result.current.pressure).toBeCloseTo(0.9);
     });
 
+    it('drops a queued mouse sample when the hook switches to pen only', () => {
+      vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] });
+      const { result, rerender } = renderHook(({ stylusOnly }) =>
+        usePointerStylus(undefined, { maxFps: 30, stylusOnly }), { initialProps: { stylusOnly: false } });
+      act(() => { dispatchMove(window, { pointerType: 'pen', pressure: 0.2 }); });
+      vi.advanceTimersByTime(20);
+      act(() => { dispatchMove(window, { pointerType: 'mouse', pressure: 0.5 }); });
+      rerender({ stylusOnly: true });
+      act(() => { vi.advanceTimersByTime(14); });
+      expect(result.current.pointerType).toBe('pen');
+      expect(result.current.pressure).toBe(0.2);
+    });
+
     it('holds the last throttled sample for the whole of a gap longer than one timer holds', () => {
       vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] });
       const { result } = renderHook(() => usePointerStylus(undefined, { maxFps: 1000 / 2 ** 32 }));
@@ -101,11 +114,28 @@ describe('usePointerStylus', () => {
   });
 
   // As a browser dispatches them: to the element entered, without bubbling, never to `window`.
-  const hover = (target: EventTarget, type: 'pointerenter' | 'pointerleave') => {
+  const hover = (target: EventTarget, type: 'pointerenter' | 'pointerleave', pointerId = 1, pointerType = 'pen') => {
     const e = new Event(type, { bubbles: false });
-    Object.assign(e, { pointerType: 'pen' });
+    Object.assign(e, { pointerId, pointerType });
     target.dispatchEvent(e);
   };
+
+  it('keeps hover while any eligible pointer stays over the target', () => {
+    const target = document.createElement('div');
+    const { result, rerender } = renderHook(({ stylusOnly }) =>
+      usePointerStylus(target, { stylusOnly }), { initialProps: { stylusOnly: false } });
+    act(() => {
+      hover(target, 'pointerenter', 1, 'mouse');
+      hover(target, 'pointerenter', 2, 'touch');
+      hover(target, 'pointerleave', 2, 'touch');
+    });
+    expect(result.current.hovering).toBe(true);
+    rerender({ stylusOnly: true });
+    expect(result.current.hovering).toBe(false);
+    act(() => { hover(target, 'pointerleave', 1, 'mouse'); });
+    rerender({ stylusOnly: false });
+    expect(result.current.hovering).toBe(false);
+  });
 
   it('tracks hover over the page with no target', () => {
     const { result } = renderHook(() => usePointerStylus(undefined, { maxFps: Infinity }));
