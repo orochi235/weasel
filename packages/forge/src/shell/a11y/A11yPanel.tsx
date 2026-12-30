@@ -75,7 +75,7 @@ function Finding({ group, finding, point }: { group: Group; finding: A11yFinding
         </a>
         {finding.impact ? <span className="fg-a11y__impact" data-impact={finding.impact}>{finding.impact}</span> : null}
       </p>
-      <ul className="fg-a11y__nodes">
+      <ul className="fg-a11y__nodes" role="list">
         {finding.nodes.map((node) => {
           const reason = plainReason(node.reason);
           const item: Item = { group, finding: finding.id, target: node.target };
@@ -115,7 +115,7 @@ function Findings({ title, group, findings, point }: { title: string; group: Gro
       <h3 className={`fg-a11y__group-title ${num.numeric}`}>
         {title} ({findings.length})
       </h3>
-      <ul className="fg-a11y__findings">
+      <ul className="fg-a11y__findings" role="list">
         {findings.map((finding) => (
           <Finding key={finding.id} group={group} finding={finding} point={point} />
         ))}
