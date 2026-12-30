@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useReducer, useState } from 'react';
-import type { PrefGroup } from '@weasel-js/prefs';
+import type { PrefGroup, PrefSection } from '@weasel-js/prefs';
 import { useLatest } from '@weasel-js/react';
 import { useActionsRegistry } from '@weasel-js/routing/react';
 
@@ -15,7 +15,7 @@ export function useRedrawOnChange(
     writes: number;
     values: unknown;
     schema: PrefGroup;
-    over: PrefGroup | undefined;
+    over: PrefGroup | PrefSection | undefined;
     canWrite: boolean;
   },
   redraw: () => void,
