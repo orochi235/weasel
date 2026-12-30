@@ -2,17 +2,11 @@ import { composedParentOf } from '@weasel-js/gestures';
 import { createEmitter, getOwn, sameList } from '@weasel-js/registry';
 import type { LensSourceKind } from '../lens/lensTypes';
 import type { Remeasurable } from '../lens/useLensRemeasure';
-import type {
-  LensCapture,
-  LensSampler,
-  LensSource,
-  LensSourceHandle,
-  LensSourceRequest,
-  LensSourceStatus,
-} from '../sources/lensSource';
+import type { LensCapture, LensSampler, LensSource, LensSourceStatus } from '../sources/lensSource';
 import { NO_CAPTURE } from '../sources/lensSource';
 import type { LensRegions } from './lensRegions';
 import { elementsBeneath } from './probeUnderLens';
+import { createRoutedCells, reportDelegateError } from './routedCells';
 
 /** Why a routed source has nothing to show: no region offers its kind, and it has no fallback. */
 export const noRegionOffers = (kind: LensSourceKind): string => `nothing here offers ${kind}`;
@@ -53,37 +47,45 @@ function holds(outer: Element, el: Element): boolean {
   return false;
 }
 
-/** One lens cell: its slot, its latest request, the source it was handed to, and that source's handle. */
-interface RoutedCell<C> {
-  slot: HTMLElement;
-  request: LensSourceRequest<C>;
-  chosen: LensSource<C> | null;
-  handle: LensSourceHandle<C> | null;
-  placing: boolean;
-  pending: boolean;
-}
-
-function takeHandle<C>(cell: RoutedCell<C>): LensSourceHandle<C> | null {
-  const handle = cell.handle;
-  cell.handle = null;
-  cell.chosen = null;
-  return handle;
-}
-
-function reportDelegateError(error: unknown): void {
-  console.error('weasel: a lens source threw', error);
-}
-
-function detachDelegate<C>(handle: LensSourceHandle<C> | null): void {
-  try {
-    handle?.detach();
-  } catch (error) {
-    reportDelegateError(error);
-  }
-}
-
-function detachCell<C>(cell: RoutedCell<C>): void {
-  detachDelegate(takeHandle(cell));
+function createStatusWatch<C>(
+  offeredNow: () => LensSource<C>[],
+  samplers: () => LensSampler[],
+  changed: () => void,
+) {
+  let off: (() => void)[] = [];
+  let statuses: (LensSourceStatus | false)[] = [];
+  const statusKey = (offered: LensSource<C>[], points: LensSampler[]) =>
+    points.flatMap((at) =>
+      offered.map((source) => {
+        try {
+          return source.status(at);
+        } catch (error) {
+          reportDelegateError(error);
+          return false;
+        }
+      }),
+    );
+  return {
+    refresh() {
+      statuses = statusKey(offeredNow(), samplers());
+    },
+    watch() {
+      for (const unsubscribe of off) unsubscribe();
+      const offered = offeredNow();
+      const points = samplers();
+      statuses = statusKey(offered, points);
+      off = points.length
+        ? offered.map((s) =>
+            s.subscribe(() => {
+              const now = statusKey(offeredNow(), samplers());
+              if (sameList(now, statuses)) return;
+              statuses = now;
+              changed();
+            }),
+          )
+        : [];
+    },
+  };
 }
 
 /**
@@ -97,59 +99,21 @@ export function createRoutedSource<C>(
   kind: LensSourceKind,
   fallback: LensSource<C> | null,
 ): LensSource<C> & Remeasurable {
-  const cells = new Set<RoutedCell<C>>();
   // Client px name a point only within one document: a lens's slot says which, else the caller does. A lab spanning an
   // opener and a popout has regions in both, so no registered region can stand in for that.
   const route = (slot: HTMLElement | null, at: LensSampler): Route<C> => {
     const found = chooseAt(regions, kind, slot, at);
     return found.source ? found : { source: fallback, refusal: found.refusal };
   };
-  const cellOf = (lensId: string) => {
-    for (const cell of cells) if (cell.request.lensId === lensId) return cell;
-    return null;
-  };
-  const resolveAt = <T extends LensSampler>(at: T, slot = cellOf(at.lensId)?.slot): T => ({
-    ...at,
-    doc: slot?.ownerDocument ?? at.doc ?? document,
-  });
+  const { cells, cellOf, resolveAt, placeAll, attach } = createRoutedCells<C>(
+    (slot, at) => route(slot, at).source,
+    () => {
+      watch();
+      statusWatch.refresh();
+    },
+    () => told.emit(),
+  );
   const routeFor = (at: LensSampler) => route(cellOf(at.lensId)?.slot ?? null, at);
-
-  const place = (cell: RoutedCell<C>): boolean => {
-    if (cell.placing) {
-      cell.pending = true;
-      return false;
-    }
-    cell.placing = true;
-    let changed = false;
-    let sent: LensSourceRequest<C> | undefined;
-    try {
-      do {
-        cell.pending = false;
-        const current = cell.request;
-        const request = resolveAt(current, cell.slot);
-        const next = route(cell.slot, request).source;
-        if (!cells.has(cell)) break;
-        if (next === cell.chosen) {
-          if (sent !== current) cell.handle?.update(request);
-        } else {
-          changed = true;
-          detachCell(cell);
-          if (!cells.has(cell)) break;
-          const handle = next?.attach(cell.slot, request) ?? null;
-          if (!cells.has(cell)) {
-            detachDelegate(handle);
-            break;
-          }
-          cell.handle = handle;
-          cell.chosen = next;
-        }
-        sent = current;
-      } while (cells.has(cell) && cell.pending);
-      return changed;
-    } finally {
-      cell.placing = false;
-    }
-  };
   // A lens handed to another source changes its label, which only a subscriber's render shows.
   const told = createEmitter();
   // A region change re-places every cell first, then each subscriber re-subscribes to what is offered, then hears of
@@ -162,58 +126,19 @@ export function createRoutedSource<C>(
     return cell ? cell.chosen : route(null, at).source;
   };
 
-  const placeAll = () => {
-    let changed = false;
-    for (const cell of [...cells]) {
-      if (!cells.has(cell)) continue;
-      try {
-        changed = place(cell) || changed;
-      } catch (error) {
-        detachCell(cell);
-        reportDelegateError(error);
-      }
-    }
-    return changed;
-  };
   const offeredNow = () => [
     ...new Set([
       ...regions.all().flatMap((r) => getOwn(r.sources, kind) ?? []),
       ...(fallback ? [fallback] : []),
     ]),
   ];
-  // An offered source that starts or stops answering changes where a still lens routes. A stack source tells its
-  // subscribers on every paint and each placement is a hit test, so cells are placed again only when a status moved.
-  let offStatuses: (() => void)[] = [];
-  let statuses: (LensSourceStatus | false)[] = [];
-  const statusKey = () => {
-    const offered = offeredNow();
-    return [...cells].flatMap((cell) => {
-      const at = resolveAt(cell.request, cell.slot);
-      return offered.map((source) => {
-        try {
-          return source.status(at);
-        } catch (error) {
-          reportDelegateError(error);
-          return false;
-        }
-      });
-    });
-  };
-  const watchStatuses = () => {
-    for (const off of offStatuses) off();
-    statuses = statusKey();
-    offStatuses =
-      cells.size > 0
-        ? offeredNow().map((s) =>
-            s.subscribe(() => {
-              const now = statusKey();
-              if (sameList(now, statuses)) return;
-              statuses = now;
-              if (placeAll()) told.emit();
-            }),
-          )
-        : [];
-  };
+  const statusWatch = createStatusWatch(
+    offeredNow,
+    () => [...cells].map((cell) => resolveAt(cell.request, cell.slot)),
+    () => {
+      if (placeAll()) told.emit();
+    },
+  );
 
   // A region mounting or leaving under a still lens changes what it shows.
   let unwatch: (() => void) | null = null;
@@ -222,7 +147,7 @@ export function createRoutedSource<C>(
     if (cells.size > 0 || listening > 0)
       unwatch ??= regions.subscribe(() => {
         placeAll();
-        if (cells.size > 0) watchStatuses();
+        if (cells.size > 0) statusWatch.watch();
         reoffered.emit();
         told.emit();
       });
@@ -232,17 +157,82 @@ export function createRoutedSource<C>(
     }
     if (cells.size > 0 !== watchingStatuses) {
       watchingStatuses = cells.size > 0;
-      watchStatuses();
+      statusWatch.watch();
     }
   };
 
+  function subscribe(listener: () => void) {
+    let offs: (() => void)[] = [];
+    const rewatch = () => {
+      for (const off of offs) off();
+      offs = offeredNow().map((s) => s.subscribe(listener));
+    };
+    rewatch();
+    const offReoffered = reoffered.subscribe(rewatch);
+    const offTold = told.subscribe(listener);
+    listening++;
+    watch();
+    let live = true;
+    return () => {
+      if (!live) return;
+      live = false;
+      offReoffered();
+      offTold();
+      for (const off of offs) off();
+      listening--;
+      watch();
+    };
+  }
+
+  return makeSource(kind, {
+    placeAll,
+    notify: told.emit,
+    subscribe,
+    attach,
+    resolveAt,
+    routeFor,
+    shownFor,
+    route,
+    fallback,
+    regions,
+  });
+}
+
+interface RoutedSourceOps<C> {
+  placeAll(): boolean;
+  notify(): void;
+  subscribe(listener: () => void): () => void;
+  attach: LensSource<C>['attach'];
+  resolveAt<T extends LensSampler>(at: T): T;
+  routeFor(at: LensSampler): Route<C>;
+  shownFor(at: LensSampler): LensSource<C> | null;
+  route(slot: HTMLElement | null, at: LensSampler): Route<C>;
+  fallback: LensSource<C> | null;
+  regions: LensRegions<C>;
+}
+
+function makeSource<C>(
+  kind: LensSourceKind,
+  {
+    placeAll,
+    notify,
+    subscribe,
+    attach,
+    resolveAt,
+    routeFor,
+    shownFor,
+    route,
+    fallback,
+    regions,
+  }: RoutedSourceOps<C>,
+): LensSource<C> & Remeasurable {
   const source: Omit<LensSource<C>, 'produces' | 'capture'> & Remeasurable = {
     kind,
     remeasure() {
       const changed = placeAll();
       // What lies under a still reticle may have moved, which only a new capture shows: a Difference view or Pixel grid
       // captures with no cell attached, so a pixels kind tells its subscribers every time.
-      if (changed || kind !== 'live') told.emit();
+      if (changed || kind !== 'live') notify();
     },
     label(request) {
       const at = resolveAt(request);
@@ -263,28 +253,7 @@ export function createRoutedSource<C>(
         ? true
         : noRegionOffers(kind);
     },
-    subscribe(listener) {
-      let offs: (() => void)[] = [];
-      const rewatch = () => {
-        for (const off of offs) off();
-        offs = offeredNow().map((s) => s.subscribe(listener));
-      };
-      rewatch();
-      const offReoffered = reoffered.subscribe(rewatch);
-      const offTold = told.subscribe(listener);
-      listening++;
-      watch();
-      let live = true;
-      return () => {
-        if (!live) return;
-        live = false;
-        offReoffered();
-        offTold();
-        for (const off of offs) off();
-        listening--;
-        watch();
-      };
-    },
+    subscribe,
     sample: (client, through, doc) => {
       if (through) {
         const at = resolveAt({ ...through, doc: doc ?? through.doc });
@@ -293,46 +262,7 @@ export function createRoutedSource<C>(
       const at = { lensId: '', reticle: client, doc: doc ?? document };
       return route(null, at).source?.sample?.(client, undefined, at.doc) ?? null;
     },
-    attach(slot, request) {
-      const cell: RoutedCell<C> = {
-        slot,
-        request,
-        chosen: null,
-        handle: null,
-        placing: false,
-        pending: false,
-      };
-      cells.add(cell);
-      try {
-        place(cell);
-      } catch (error) {
-        // The caller gets no handle to detach, so nothing of this cell may stay behind.
-        cells.delete(cell);
-        detachCell(cell);
-        watch();
-        throw error;
-      }
-      watch();
-      statuses = statusKey();
-      return {
-        update(next) {
-          // A detached handle is done: a late update attaches nothing.
-          if (!cells.has(cell)) return;
-          cell.request = next;
-          const changed = place(cell);
-          statuses = statusKey();
-          if (changed) told.emit();
-        },
-        detach() {
-          if (!cells.delete(cell)) return;
-          try {
-            takeHandle(cell)?.detach();
-          } finally {
-            watch();
-          }
-        },
-      };
-    },
+    attach,
   };
   // A routed Live source draws DOM wherever it routes, and has no capture of its own to offer.
   if (kind === 'live') return { ...source, produces: 'dom' };

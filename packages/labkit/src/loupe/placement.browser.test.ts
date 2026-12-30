@@ -190,3 +190,15 @@ test.each(['none', 'rotate(15deg)'])(
     expect(outside.captured[3]).toBe(0);
   },
 );
+
+test.each([
+  ['width:200px;height:100px;object-fit:fill;object-position:10px 0', 55, 50, 0],
+  ['width:300px;height:200px;object-fit:none;object-position:right 10px bottom 20px', 130, 110, 0],
+])('every pixel reader honors %s', async (style, x, y, band) => {
+  const canvas = bands(document, `position:fixed;left:0;top:0;${style}`);
+  const result = await readings(canvas, x, y);
+  const color = BANDS[band] as [number, number, number];
+  expect(result.sample).toBe(hex(color));
+  expect(result.lensPx).toEqual(opaque(color));
+  expect(result.captured).toEqual(opaque(color));
+});

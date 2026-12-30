@@ -516,16 +516,18 @@ it('routes past a point-specific refusal and rechecks it on notification', () =>
 it('passes the attached slot document to a nested fallback with no cell yet', () => {
   const frame = document.createElement('iframe');
   document.body.append(frame);
-  const doc = frame.contentDocument!;
+  const doc = frame.contentDocument;
+  if (!doc) throw new Error('iframe has no document');
   const region = doc.createElement('div');
+  const liveOnly = doc.createElement('div');
   const slot = doc.createElement('div');
-  doc.body.append(region, slot);
-  doc.elementsFromPoint = () => [region];
+  doc.body.append(region, liveOnly, slot);
+  doc.elementsFromPoint = (x) => [x > 10 ? liveOnly : region];
   const regions = createLensRegions<null>();
   const live = fakeSource('live');
   const pixels = fakeSource('pixels', 'pixels');
-  pixels.status = (at) => (at && at.reticle.x > 10 ? 'no pixels here' : true);
-  regions.register(region, { live, pixels });
+  regions.register(region, { pixels });
+  regions.register(liveOnly, { live });
   const routed = createRoutedSource(regions, 'pixels', createRoutedSource(regions, 'live', null));
   const handle = routed.attach(slot, request(5, 5));
   expect(routed.status(request(20, 5))).toBe(true);

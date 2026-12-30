@@ -54,7 +54,11 @@ export function createLensRegions<C>(): LensRegions<C> {
       }
       return null;
     },
-    all: () => [...byElement].map(([element, claims]) => ({ element, sources: claims.current()! })),
+    all: () =>
+      [...byElement].flatMap(([element, claims]) => {
+        const sources = claims.current();
+        return sources ? [{ element, sources }] : [];
+      }),
     subscribe: (fn) => changes.subscribe(fn),
   };
 }
