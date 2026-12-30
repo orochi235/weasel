@@ -94,20 +94,9 @@ function neighbors(sub: readonly Point[], closed: boolean, i: number): [Point | 
   return [prev, next];
 }
 
-function handleCommands(a: Point, handle: Point, style: Required<PathEditingOverlayStyle>): DrawCommand[] {
-  return [
-    { kind: 'path', path: linePath(a, handle), stroke: { paint: { kind: 'solid', color: style.handleStroke }, width: 1 } },
-    {
-      kind: 'path',
-      path: circlePath(handle.x, handle.y, style.handleDotRadiusPx),
-      fill: { paint: { kind: 'solid', color: style.handleDotFill } },
-    },
-  ];
-}
-
 /**
- * The open path's outline, then its anchors in walk order — each anchor's
- * handles under its marker. A selected anchor's marker is filled, an
+ * The open path's outline, handle lines, anchor markers, and control dots.
+ * A selected anchor's marker is filled, an
  * unselected one's hollow, or a dot where its neighbors crowd it. The marker
  * is a square, or the shape `markers` gives the anchor's flat index. Flat
  * indices count the way `enumerateAnchors` does, as the selection does.
@@ -125,25 +114,35 @@ export function anchorMarkerCommands(
     stroke: { paint: { kind: 'solid', color: style.outlineStroke }, width: style.outlineWidthPx },
   }];
   const { anchors, closed } = pathToAnchors(path);
+  const markersInOrder: DrawCommand[] = [];
+  const controlDots: DrawCommand[] = [];
   let flat = 0;
+  function drawHandle(anchor: Point, handle: Point): void {
+    out.push({ kind: 'path', path: linePath(anchor, handle), stroke: { paint: { kind: 'solid', color: style.handleStroke }, width: 1 } });
+    controlDots.push({
+      kind: 'path',
+      path: circlePath(handle.x, handle.y, style.handleDotRadiusPx),
+      fill: { paint: { kind: 'solid', color: style.handleDotFill } },
+    });
+  }
+
   anchors.forEach((sub: PenAnchor[], s) => {
     const screen = sub.map((a) => viewWorldToScreen(view, a));
-    const isClosed = closed[s];
     sub.forEach((a, i) => {
       const shape = markers?.[flat] ?? null;
       const isSelected = selected.has(flat++);
       const at = screen[i];
-      if (a.inHandle) out.push(...handleCommands(at, viewWorldToScreen(view, a.inHandle), style));
-      if (a.outHandle) out.push(...handleCommands(at, viewWorldToScreen(view, a.outHandle), style));
+      if (a.inHandle) drawHandle(at, viewWorldToScreen(view, a.inHandle));
+      if (a.outHandle) drawHandle(at, viewWorldToScreen(view, a.outHandle));
       if (!isSelected && crowded(screen, closed[s], i, style.anchorSizePx)) {
-        out.push({
+        markersInOrder.push({
           kind: 'path',
           path: circlePath(at.x, at.y, style.denseDotRadiusPx),
           fill: { paint: { kind: 'solid', color: style.anchorStroke } },
         });
         return;
       }
-      out.push({
+      markersInOrder.push({
         kind: 'path',
         path: shape ? shape(at, style.anchorSizePx, ...neighbors(screen, isClosed, i)) : squarePath(at.x, at.y, style.anchorSizePx),
         fill: { paint: { kind: 'solid', color: isSelected ? style.anchorFillSelected : style.anchorFill } },
@@ -151,5 +150,5 @@ export function anchorMarkerCommands(
       });
     });
   });
-  return out;
+  return out.concat(markersInOrder, controlDots);
 }

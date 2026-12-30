@@ -12067,3 +12067,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction): A departure uses the nearest ancestor that the listening view can place
   and whose frame can carry its last shown pose. It uses a world pose if no ancestor qualifies. Keeping the old
   local pose in a newly singular frame would move the departure away from where it was shown.
+
+## Anchor and control paint order
+
+- 2026-12-30 (the ruling's direction): Control dots paint above anchor markers, matching the control-first hit
+  order. Giving anchors priority at an overlap would hide short handles and make them unreachable.
