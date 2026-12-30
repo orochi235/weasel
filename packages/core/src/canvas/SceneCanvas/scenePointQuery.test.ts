@@ -1,3 +1,4 @@
+import { linePath } from '@weasel-js/geom';
 import { describe, it, expect } from 'vitest';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { scenePointQuery } from './scenePointQuery';
@@ -25,6 +26,14 @@ describe('scenePointQuery in a copy', () => {
     const off = (px: number) => queryAt(15 + px / Math.SQRT2, 5 - px / Math.SQRT2).inCopy!(unshear);
     expect(off(3)!.hits(node, pose as never, undefined, undefined, undefined as never)).toBe(true);
     expect(off(5)!.hits(node, pose as never, undefined, undefined, undefined as never)).toBe(false);
+  });
+
+  it('uses the cross term for a diagonal edge in a shear', () => {
+    const line = linePath({ x: 0, y: 0 }, { x: 10, y: 10 });
+    const unshear = [1, 0, -1, 1, 0, 0] as const;
+    const off = (px: number) => queryAt(10 + px / Math.sqrt(5), 5 - 2 * px / Math.sqrt(5)).inCopy!(unshear)!;
+    expect(off(3.9).hits(node, line as never, undefined, undefined, undefined as never)).toBe(true);
+    expect(off(4.1).hits(node, line as never, undefined, undefined, undefined as never)).toBe(false);
   });
 
   it('skips a copy collapsed to a line', () => {

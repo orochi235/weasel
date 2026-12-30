@@ -15,6 +15,8 @@ import type { Scale2 } from '@weasel-js/geom';
 export interface ScreenSlop {
   px: number;
   scale: Scale2;
+  /** Linear map from the queried plane to screen pixels, where the axes may be sheared. */
+  toScreen?: Affine;
 }
 
 /** A slop in world units (a number, the view-less form) or on screen. */
@@ -32,7 +34,7 @@ export function slopForStrokeHit(
 ): { extra: number; opts: { slop?: { px: number; transform: Affine } } } {
   if (slop === undefined) return { extra: 0, opts: {} };
   if (typeof slop === 'number') return { extra: slop, opts: {} };
-  const s = scaleMat(slop.scale.x, slop.scale.y);
+  const s = slop.toScreen ?? scaleMat(slop.scale.x, slop.scale.y);
   return {
     extra: 0,
     opts: { slop: { px: slop.px, transform: frame ? multiply(s, frame) : s } },

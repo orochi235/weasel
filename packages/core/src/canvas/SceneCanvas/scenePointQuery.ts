@@ -1,8 +1,9 @@
-import { invert, transformPoint, meanScale, pathContainsPoint } from '@weasel-js/geom';
+import { invert, multiply, scale as scaleMat, transformPoint, meanScale, pathContainsPoint, type Affine } from '@weasel-js/geom';
 import type { PickBroad, PickCandidate, PickQuery } from 'canvas/pickWalk';
 import { findNodeShape, findShapeSilhouette, mayOverflow, outsetInWorld, overflowMeeting, shapeCoversPoint } from 'canvas/NodeShape';
 import { toPlane } from 'core/viewport/parallax';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
+import type { ScreenSlop } from 'core/viewport/screenSlop';
 import { poseContainsInFrame, poseContainsRotated } from './poseGeometry';
 
 /** The point query `<SceneCanvas>`'s default pick asks: a world point with
@@ -20,9 +21,9 @@ export function scenePointQuery<TPose>(
   const pointQuery = (px: number, py: number, s: { x: number; y: number }): PickQuery<TPose> =>
     ({ ...bareQuery(px, py, s), broad: pointBroad(px, py, s, pickTolerancePx) });
   // A copy is tested by every walk, so the query carried into one asks no index.
-  const bareQuery = (px: number, py: number, s: { x: number; y: number }): PickQuery<TPose> => {
+  const bareQuery = (px: number, py: number, s: { x: number; y: number }, toScreen?: Affine): PickQuery<TPose> => {
     const scale = meanScale(s);
-    const tolerance = { px: pickTolerancePx, scale: s };
+    const tolerance: ScreenSlop = toScreen === undefined ? { px: pickTolerancePx, scale: s } : { px: pickTolerancePx, scale: s, toScreen };
     return {
       scale,
       hits: (n, pose, derived, inherited, shapes) => {
@@ -60,7 +61,9 @@ export function scenePointQuery<TPose>(
       clipAdmits: (clip) => pathContainsPoint(clip, px, py),
       inPlane: (m) => {
         const p = toPlane(m, { x: px, y: py });
-        return pointQuery(p.x, p.y, { x: s.x / m.scale.x, y: s.y / m.scale.y });
+        const next = { x: s.x / m.scale.x, y: s.y / m.scale.y };
+        return toScreen === undefined ? pointQuery(p.x, p.y, next)
+          : bareQuery(p.x, p.y, next, multiply(toScreen, scaleMat(1 / m.scale.x, 1 / m.scale.y)));
       },
       inCopy: (m) => {
         // A copy collapsed to a line or a point paints nothing to pick.
@@ -69,11 +72,12 @@ export function scenePointQuery<TPose>(
         const [x, y] = transformPoint(m, px, py);
         // Screen pixels per source unit across each source axis's edges: a step along x moves a point off a
         // line of constant x by |det| over the screen length of the y axis, which a shear leaves longer.
-        const area = Math.abs(s.x * s.y * (drawn[0] * drawn[3] - drawn[1] * drawn[2]));
+        const [a, b, c, d] = multiply(toScreen ?? scaleMat(s.x, s.y), drawn);
+        const area = Math.abs(a * d - b * c);
         return bareQuery(x, y, {
-          x: area / Math.hypot(s.x * drawn[2], s.y * drawn[3]),
-          y: area / Math.hypot(s.x * drawn[0], s.y * drawn[1]),
-        });
+          x: area / Math.hypot(c, d),
+          y: area / Math.hypot(a, b),
+        }, [a, b, c, d, 0, 0]);
       },
     };
   };
