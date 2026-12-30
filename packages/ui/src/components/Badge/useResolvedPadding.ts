@@ -38,6 +38,7 @@ export function substitute(ref: string, cs: Pick<CSSStyleDeclaration, 'getProper
 export interface ResolvedPadding {
   padding: Padding;
   style: CSSProperties | undefined;
+  override: CSSProperties | undefined;
   writingMode: string;
   direction: string;
   decorationBreak: string | undefined;
@@ -56,13 +57,13 @@ export interface ResolvedPadding {
  * follow the live CSS as native padding would. An edit to a stylesheet's own rules shows at the next commit.
  */
 export function useResolvedPadding(
-  root: RefObject<HTMLElement | null>, padding: Padding, style: CSSProperties | undefined, layout = false,
+  root: RefObject<HTMLElement | null>, padding: Padding, style: CSSProperties | undefined, layout = false, override?: CSSProperties,
 ): ResolvedPadding {
   const [resolved, setResolved] = useState<Read>(() => ({
     vars: new Map(), writingMode: 'horizontal-tb', direction: 'ltr', decorationBreak: undefined,
   }));
-  const refs = [padding, ...KEYS.map((key) => style?.[key])].filter((v): v is string => varReference(v as Padding) !== null);
-  const readMode = layout || LOGICAL.some((key) => style?.[key] !== undefined);
+  const refs = [padding, ...KEYS.flatMap((key) => [style?.[key], override?.[key]])].filter((v): v is string => varReference(v as Padding) !== null);
+  const readMode = layout || LOGICAL.some((key) => style?.[key] !== undefined || override?.[key] !== undefined);
   const read = useLatest(() => {
     const el = root.current;
     if (!el) return;
@@ -97,9 +98,12 @@ export function useResolvedPadding(
     };
   } : null);
   const { writingMode, direction, decorationBreak } = resolved;
-  if (refs.length === 0) return { padding, style, writingMode, direction, decorationBreak };
   const sub = <T,>(value: T): T => (typeof value === 'string' ? (resolved.vars.get(value) as T | undefined) ?? value : value);
-  const own: CSSProperties = { ...style };
-  for (const key of KEYS) if (own[key] !== undefined) own[key] = sub(own[key]) as never;
-  return { padding: sub(padding), style: style && own, writingMode, direction, decorationBreak };
+  const resolve = (source: CSSProperties | undefined) => {
+    if (!source || refs.length === 0) return source;
+    const own = { ...source };
+    for (const key of KEYS) if (own[key] !== undefined) own[key] = sub(own[key]) as never;
+    return own;
+  };
+  return { padding: sub(padding), style: resolve(style), override: resolve(override), writingMode, direction, decorationBreak };
 }

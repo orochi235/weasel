@@ -196,3 +196,8 @@ describe('axesIn', () => {
     }
   });
 });
+
+it('applies a badge shorthand over the label’s physical and logical padding', () => {
+  expect(liftPadding({ paddingLeft: 20, paddingBlockEnd: 12 }, undefined, 'vertical-rl', 'ltr', { padding: 4 }))
+    .toEqual({ '--badge-pad-top': '4px', '--badge-pad-right': '4px', '--badge-pad-bottom': '4px', '--badge-pad-left': '4px' });
+});

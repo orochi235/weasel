@@ -119,17 +119,17 @@ const breakOf = (style: CSSProperties | undefined, breakStyle: 'slice' | 'clone'
 
 function badgeStyle(
   appearance: CSSProperties | undefined, insets: { top: number; right: number; bottom: number; left: number },
-  padding: number | string | undefined, breakStyle: 'slice' | 'clone' | undefined, override: CSSProperties | undefined,
+  padding: number | string | undefined, brk: CSSProperties['boxDecorationBreak'],
+  labelStyle: CSSProperties | undefined, override: CSSProperties | undefined,
   writingMode: string, direction: string,
 ): CSSProperties {
-  const brk = breakOf(override, breakStyle);
   return {
     ...appearance,
     ['--badge-inset-top' as never]: `${insets.top}px`,
     ['--badge-inset-right' as never]: `${insets.right}px`,
     ['--badge-inset-bottom' as never]: `${insets.bottom}px`,
     ['--badge-inset-left' as never]: `${insets.left}px`,
-    ...liftPadding(override, padding, writingMode, direction),
+    ...liftPadding(labelStyle, padding, writingMode, direction, override),
     // One break on both properties, the style's over the prop's: the two are aliases, and given apart, which one a
     // browser keeps depends on the order it applies them.
     ...(brk !== undefined && { boxDecorationBreak: brk, WebkitBoxDecorationBreak: brk }),
@@ -244,13 +244,13 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
     composeBase ? { effects: resolvedEffects, bloat: bloat ?? 0 } : undefined,
   );
   // Unsplit, the label's style is the root's, under the badge's own, so its padding lifts like any other.
-  const ownStyle = own?.style === undefined ? styleOverride : { ...own.style, ...styleOverride };
+  const brk = breakOf(styleOverride, undefined) ?? breakOf(own?.style, breakStyle);
   // A split pill or plain label's hit area maps the root's physical padding onto its logical sides.
   const hitArea = split && !compose.fromProp && (resolvedShape === 'pill' || resolvedShape === 'plain');
   const powerline = base === 'powerline';
-  const resolved = useResolvedPadding(rootRef, padding, ownStyle, hitArea || powerline);
+  const resolved = useResolvedPadding(rootRef, padding, own?.style, hitArea || powerline, styleOverride);
   const style = {
-    ...badgeStyle(appearance.style, insets, resolved.padding, breakStyle, resolved.style, resolved.writingMode, resolved.direction),
+    ...badgeStyle(appearance.style, insets, resolved.padding, brk, resolved.style, resolved.override, resolved.writingMode, resolved.direction),
     ...(hitArea && hitSides(resolved.writingMode, resolved.direction)),
   };
 
@@ -267,7 +267,7 @@ export const Badge = forwardRef(function Badge(props: BadgeProps, ref: Ref<HTMLE
     'data-size': size,
     // What the break resolves to, so the label's hit area follows one a class or stylesheet sets. Until the root
     // has laid out, what the props and style say.
-    'data-break': resolved.decorationBreak ?? breakOf(ownStyle, breakStyle),
+    'data-break': resolved.decorationBreak ?? brk,
     'data-focused': focused ? 'true' : undefined,
     onFocus: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocusOwner(e.currentTarget); own?.onFocus?.(e); onFocus?.(e); },
     onBlur: (e: FocusEvent<HTMLElement>) => { if (!split && e.target === e.currentTarget) setFocusOwner(null); own?.onBlur?.(e); onBlur?.(e); },
