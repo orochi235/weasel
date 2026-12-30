@@ -49,6 +49,10 @@ interface Press {
   session: PointerSession;
 }
 
+function vetoed(press: Pick<Press, 'down' | 'mouse'>): boolean {
+  return press.down.defaultPrevented || press.mouse?.defaultPrevented === true;
+}
+
 const isShadowRoot = (node: Node): node is ShadowRoot => node.nodeType === Node.DOCUMENT_FRAGMENT_NODE && 'host' in node;
 
 /** The open edit and the press of one input. */
@@ -159,7 +163,7 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
         else if (reason === 'blur' && kind !== 'plain') deaden(false);
         else letGo(false);
       })(),
-    }, { capture: false, escape: kind === 'live', blur: known });
+    }, { capture: false, escape: kind === 'live' && (() => self.sawValue || !vetoed(self)), blur: known });
     press = self;
     mark();
   };
@@ -201,7 +205,7 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     if (!VALUE_KEYS.has(ev.key)) return;
     released = null;
     recover();
-    if (press === null) inPlace.keyDown(ev);
+    if (press === null || (!press.sawValue && vetoed(press))) inPlace.keyDown(ev);
     // The browser would step the value under the drag.
     else ev.preventDefault();
   };
@@ -324,7 +328,7 @@ function createInPlace(el: HTMLInputElement, edits: ControlEdits<number>, now: (
       if (ev.detail === 0) return;
       if ('pointerId' in ev && typeof ev.pointerId === 'number' && ev.pointerId !== arm.down.pointerId) return;
       // Read now: the caller's handlers run at the root, after this element's own listener heard the press.
-      if (arm.down.defaultPrevented || arm.mouse?.defaultPrevented === true) return;
+      if (vetoed(arm)) return;
       commit();
     },
     onKeyUp: (ev: KeyboardEvent): void => {
