@@ -11876,3 +11876,5 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   type or its incoming wire has an authored label. Copying the label onto a replacement edge would change what it names.
 - 2026-12-30 (the ruling's direction): an image evaluator reports an error naming a required input declared with
   `many`. Picking one value would discard the others, and the image evaluators define no reduction.
+- 2026-12-30 (the ruling's direction): the editor lets distinct outputs rejoin a single-value input when a decision's
+  disjoint exits reach the two sources. Accepting every distinct feed would let the runner silently ignore a value.

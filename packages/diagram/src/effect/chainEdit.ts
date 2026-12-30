@@ -2,7 +2,7 @@
  *  signal between neighbors, and the rewiring that moves a stage along it. */
 import { isNoopDrop, moveItems } from '@weasel-js/ui-input';
 import { drawableWires, isControl } from './draw';
-import { canWire, inputFed, nextWireId, pruneRoutes, takesMany } from './edit';
+import { canWire, inputFed, nextWireId, pruneRoutes } from './edit';
 import { mainChain } from './mainChain';
 import { runOrder } from './runner/order';
 import type { EffectDoc, EffectPipeline, EffectPort, EffectWire } from './types';
@@ -72,14 +72,13 @@ export function moveRunInChain(doc: EffectDoc, first: string, last: string, to: 
   const wAB = to > 0 && to < chain.length ? between[to - 1] : undefined;
   const gone = new Set([wIn, wOut, wAB].filter((k): k is number => k !== undefined));
   const kept = p.wires.filter((_, k) => !gone.has(k));
-  const open = (ref: Ref) => takesMany(p, ref) || !kept.some((w) => w.to.stage === ref.stage && w.to.port === ref.port);
   const candidates = (stage: string, side: 'inputs' | 'outputs', fixed: string | undefined) =>
     portsOf(p, stage, side).filter((port) => !isControl(p, port.type) && (fixed === undefined || fixed === port.id));
   const joints = (reuse: number | undefined, source: string, target: string, output?: string, input?: string): Joint[] =>
     candidates(source, 'outputs', output).flatMap((out) => candidates(target, 'inputs', input).flatMap((into) => {
       const from = { stage: source, port: out.id };
       const to = { stage: target, port: into.id };
-      return open(to) && canWire(p, from, to) ? [{ reuse, from, to }] : [];
+      return canWire(p, from, to) ? [{ reuse, from, to }] : [];
     }));
 
   const bridge: Joint[] = [];
@@ -111,8 +110,8 @@ function rewireChain(
   looped: ReadonlySet<string>,
 ): EffectDoc | null {
   const p = doc.pipeline;
-  if (made.some((m) => !canWire(p, m.from, m.to) || inputFed(p, kept, m.from, m.to))) return null;
-  if (new Set(made.map((m) => JSON.stringify([m.to.stage, m.to.port]))).size !== made.length) return null;
+  if (made.some((m) => !canWire(p, m.from, m.to))) return null;
+  if (made.some((m) => inputFed(p, [...kept, ...made.filter((other) => other !== m)], m.from, m.to))) return null;
 
   const wires: EffectWire[] = p.wires.flatMap((w, k) => {
     if (!gone.has(k)) return [w];

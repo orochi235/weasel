@@ -32,7 +32,7 @@ function orient(p: EffectPipeline, a: Ref, b: Ref): EffectWire | null {
 const fed = (p: EffectPipeline, from: Ref, to: Ref, except?: string) =>
   inputFed(p, except === undefined ? p.wires : p.wires.filter((w) => w.id !== except), from, to);
 
-/** A wire may join only an output to an input of its type that is free, or takes many. */
+/** A wire may join only an output to an input of its type that can take the feed. */
 function wireFor(p: EffectPipeline, a: Ref, b: Ref): EffectWire | null {
   const wire = orient(p, a, b);
   return wire !== null && !fed(p, wire.from, wire.to) ? wire : null;
