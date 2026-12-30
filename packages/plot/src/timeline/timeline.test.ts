@@ -134,6 +134,11 @@ describe('compileTimeline', () => {
 });
 
 describe('timeline edits', () => {
+  it('removes a preexisting empty event when cleared', () => {
+    const data: TimelineData = { kind: 'timeline', sections: [{ periods: [{ label: 'One', events: ['', 'Finish'] }] }] };
+    expect(setTimelineEvent(data, 0, 0, '').sections[0]!.periods[0]!.events).toEqual(['Finish']);
+  });
+
   it('locates a flat period index', () => {
     expect(timelinePeriodAt(HISTORY, 2)).toEqual({ section: 1, index: 1 });
     expect(timelinePeriodAt(HISTORY, 4)).toBeNull();

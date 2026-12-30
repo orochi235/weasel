@@ -51,6 +51,8 @@ export function setTimelinePeriodLabel(data: TimelineData, period: number, label
   return withPeriod(data, at, { ...target, label: text });
 }
 
+export const clearsTimelineEvent = (value: unknown): boolean => typeof value === 'string' && value.trim() === '';
+
 /** `data` with event `event` of period `period` set to `text`, trimmed; an empty one removes the event. */
 export function setTimelineEvent(data: TimelineData, period: number, event: number, text: string): TimelineData {
   const at = locate(data, period, 'setTimelineEvent');
@@ -59,8 +61,9 @@ export function setTimelineEvent(data: TimelineData, period: number, event: numb
     throw new Error(`setTimelineEvent: period ${period} holds no event ${event}`);
   }
   const value = text.trim();
-  if (value === target.events[event]) return data;
-  const events = value === '' ? target.events.filter((_, i) => i !== event) : target.events.map((e, i) => (i === event ? value : e));
+  const remove = clearsTimelineEvent(value);
+  if (!remove && value === target.events[event]) return data;
+  const events = remove ? target.events.filter((_, i) => i !== event) : target.events.map((e, i) => (i === event ? value : e));
   return withPeriod(data, at, { ...target, events });
 }
 
