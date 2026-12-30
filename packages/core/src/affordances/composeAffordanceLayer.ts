@@ -6,7 +6,7 @@ import { viewToTransform } from 'core/viewport/view';
 import { worldToScreen } from 'core/viewport/viewTransform';
 import { isRigid, pxExtentIn, targetCorners } from 'core/geometry/targetFrame';
 import type { DebugSink } from '../debug/types';
-import { boundsOfPath, polygonFromPoints, type Path, type Rect } from '@weasel-js/geom';
+import { boundsOfPath, polygonFromPoints, transformPath, type Path, type Rect } from '@weasel-js/geom';
 import { annulusCommands } from './annulusPaint';
 import {
   angleOf,
@@ -269,7 +269,11 @@ function worldOf(region: AffordanceRegion, xf: TargetTransform, view: View): Cus
   }
   // Rect: under rotation, width/height describe the AABB of the rotated rect. Affordances
   // needing exact rotated geometry can read `local` and reapply the rotation themselves.
-  const r = region.shape.kind === 'outline' ? boundsOfPath(region.shape.path) : region.shape;
+  if (region.shape.kind === 'outline') {
+    const { path } = region.shape;
+    return boundsOfPath(xf.identity ? path : transformPath(path, xf.toWorld));
+  }
+  const r = region.shape;
   const a = localToWorld(xf, r.x, r.y);
   const b = localToWorld(xf, r.x + r.width, r.y);
   const c = localToWorld(xf, r.x, r.y + r.height);
