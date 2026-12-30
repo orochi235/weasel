@@ -33,7 +33,9 @@ export function isVectorImageSrc(src: string): boolean {
   if (/^data: *image\/svg\+xml *$/i.test(header)) return end >= 0;
   if (/^(data|blob):/i.test(header)) return false;
   try {
-    return /\.svgz?$/i.test(new URL(src, 'https://base.invalid/').pathname);
+    const path = new URL(src, 'https://base.invalid/').pathname;
+    const end = path.slice(-15).replace(/%([0-7][0-9a-f])/gi, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
+    return /\.svgz?$/i.test(end);
   } catch {
     return false;
   }

@@ -157,6 +157,8 @@ describe('isVectorImageSrc', () => {
     expect(isVectorImageSrc('https://x.test/a/logo.svg')).toBe(true);
     expect(isVectorImageSrc('logo.SVG?v=2')).toBe(true);
     expect(isVectorImageSrc('logo.svg#frag')).toBe(true);
+    expect(isVectorImageSrc('/assets/logo%2E%73vg?size=2')).toBe(true);
+    expect(isVectorImageSrc('/assets/100%.svg')).toBe(true);
     expect(isVectorImageSrc('icons/a.svgz')).toBe(true);
   });
 
