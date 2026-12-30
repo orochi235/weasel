@@ -11,6 +11,7 @@ interface Path {
   id: string;
   rest: Path | null;
   length: number;
+  cut: boolean;
 }
 
 /** A stage the walk is in: what it leads to, how many of those it has walked, and the longest path found on from it. */
@@ -52,7 +53,7 @@ export function mainChain(pipeline: EffectPipeline): string[] {
       const known = best.get(id);
       // A stage already on the path closes a loop; the path stops there.
       if (known !== undefined || walking.has(id)) {
-        answer = known !== undefined ? { path: known, cut: false } : { path: null, cut: true };
+        answer = known !== undefined ? { path: known, cut: known.cut } : { path: null, cut: true };
         return;
       }
       budget--;
@@ -66,7 +67,7 @@ export function mainChain(pipeline: EffectPipeline): string[] {
         top.cut ||= answer.cut;
         // Only a path kept past the budget can hold a stage still being walked:
         // short of it, a path through a loop is cut and never kept.
-        if (lengthOf(answer.path) > lengthOf(top.tail) && (budget > 0 || !holds(answer.path, top.id))) top.tail = answer.path;
+        if (lengthOf(answer.path) > lengthOf(top.tail) && (budget > 0 || !answer.path?.cut || !holds(answer.path, top.id))) top.tail = answer.path;
         answer = undefined;
       }
       if (top.k < top.next.length) {
@@ -75,7 +76,7 @@ export function mainChain(pipeline: EffectPipeline): string[] {
       }
       stack.pop();
       walking.delete(top.id);
-      const path: Path = { id: top.id, rest: top.tail, length: lengthOf(top.tail) + 1 };
+      const path: Path = { id: top.id, rest: top.tail, length: lengthOf(top.tail) + 1, cut: top.cut };
       if (!top.cut || budget <= 0) best.set(top.id, path);
       answer = { path, cut: top.cut };
     }
