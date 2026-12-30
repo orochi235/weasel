@@ -102,7 +102,7 @@ function useEditorLayerGesture(
   useEffect(() => {
     const view = plotRef.current?.svg?.ownerDocument.defaultView;
     return view ? watchMenuKeys(view) : undefined;
-  }, []);
+  }, [plotRef]);
   useLayoutEffect(() => { onLeaveRef.current = cancel; }, [onLeaveRef, cancel]);
   useLayoutEffect(() => { if (held) cancel(); }, [held, presses, cancel]);
   const arrived = useCallback((entry: LayerEntry, prev: unknown) => {
