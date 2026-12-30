@@ -129,7 +129,7 @@ function badgeStyle(
     ['--badge-inset-right' as never]: `${insets.right}px`,
     ['--badge-inset-bottom' as never]: `${insets.bottom}px`,
     ['--badge-inset-left' as never]: `${insets.left}px`,
-    ...liftPadding(labelStyle, padding, writingMode, direction, override),
+    ...liftPadding(labelStyle, padding, writingMode, direction, override, true),
     // One break on both properties, the style's over the prop's: the two are aliases, and given apart, which one a
     // browser keeps depends on the order it applies them.
     ...(brk !== undefined && { boxDecorationBreak: brk, WebkitBoxDecorationBreak: brk }),

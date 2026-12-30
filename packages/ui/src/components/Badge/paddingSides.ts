@@ -55,6 +55,8 @@ export function paddingStyle(padding: number | string | undefined): CSSPropertie
 
 type Length = number | string;
 
+const isLayerReset = (value: Length) => typeof value === 'string' && value.trim().toLowerCase() === 'revert-layer';
+
 /** A side's value as the stylesheet's `calc()` can add to: a bare `0`, valid padding but no length, as `0px`. */
 const withUnit = (part: string) => (/^[+-]?0*\.?0+$/.test(part) ? '0px' : part);
 
@@ -110,7 +112,7 @@ export function logicalPaddingOf(side: PhysicalSide, writingMode: string, direct
  */
 export function liftPadding(
   style: CSSProperties | undefined, padding?: Length, writingMode = 'horizontal-tb', direction = 'ltr',
-  override?: CSSProperties,
+  override?: CSSProperties, resolveLayer = false,
 ): CSSProperties {
   const out: Record<string, Length> = {};
   const plain = new Set<PhysicalSide>();
@@ -121,7 +123,7 @@ export function liftPadding(
     for (const key of paddingKeys) Reflect.deleteProperty(out, key);
     paddingKeys.clear();
     plain.clear();
-    const full = paddingStyle(value);
+    const full = resolveLayer && isLayerReset(value) ? {} : paddingStyle(value);
     for (const [key, part] of Object.entries(full)) {
       setOwn(out, key, part as Length);
       paddingKeys.add(key);
@@ -133,6 +135,11 @@ export function liftPadding(
     setOwn(out, key, value);
     paddingKeys.add(key);
   };
+  const reset = (side: PhysicalSide) => {
+    const prop = `--badge-pad-${side}`;
+    Reflect.deleteProperty(out, prop);
+    if (plain.has(side)) write(`padding${side[0].toUpperCase()}${side.slice(1)}`, 'revert-layer');
+  };
   const set = (side: PhysicalSide, value: string) => {
     if (plain.has(side)) write(`padding${side[0].toUpperCase()}${side.slice(1)}`, value);
     else write(`--badge-pad-${side}`, value);
@@ -140,6 +147,11 @@ export function liftPadding(
   const { block, inline } = axesIn(writingMode, direction);
   const axis = (prop: 'paddingBlock' | 'paddingInline', value: Length | undefined, [from, to]: [PhysicalSide, PhysicalSide]) => {
     if (value === undefined) return;
+    if (resolveLayer && isLayerReset(value)) {
+      reset(from);
+      reset(to);
+      return;
+    }
     const wide = cssWide(value);
     const parts = parse(wide === 'zero' ? 0 : value);
     const [start, end = start] = parts;
@@ -153,6 +165,10 @@ export function liftPadding(
   type Longhand = keyof typeof SIDES | 'paddingBlockStart' | 'paddingBlockEnd' | 'paddingInlineStart' | 'paddingInlineEnd';
   const longhand = (prop: Longhand, value: Length | undefined, side: PhysicalSide) => {
     if (value === undefined) return;
+    if (resolveLayer && isLayerReset(value)) {
+      reset(side);
+      return;
+    }
     const wide = cssWide(value);
     if (wide === 'native') {
       write(prop, value);

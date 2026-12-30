@@ -1,24 +1,31 @@
 import { useLayoutEffect, useState, type CSSProperties, type RefObject } from 'react';
 import { useLatest, useListenOn } from '@weasel-js/react';
 import { varReference } from './paddingSides';
+import { drawnParentOf } from '../../drawnParentOf';
 import { watchStyled } from '../../watchStyled';
 
 type Padding = number | string | undefined;
-const KEYS = ['padding', 'paddingBlock', 'paddingInline'] as const;
+const SHORTHANDS = ['padding', 'paddingBlock', 'paddingInline'] as const;
+const PHYSICAL = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'] as const;
 /** The logical paddings, whose physical sides the root's writing mode and direction decide. */
 const LOGICAL = ['paddingBlock', 'paddingInline', 'paddingBlockStart', 'paddingBlockEnd', 'paddingInlineStart', 'paddingInlineEnd'] as const;
+const KEYS = [...new Set([...SHORTHANDS, ...PHYSICAL, ...LOGICAL])];
 
 interface Read {
   vars: ReadonlyMap<string, string>;
+  keywords: ReadonlyMap<string, string>;
   writingMode: string;
   direction: string;
   /** The root's computed `box-decoration-break`, or `undefined` where it was not read. */
   decorationBreak: string | undefined;
 }
 
+const sameValues = (a: ReadonlyMap<string, string>, b: ReadonlyMap<string, string>) =>
+  a.size === b.size && [...a].every(([key, value]) => b.get(key) === value);
+
 const sameRead = (a: Read, b: Read) =>
   a.writingMode === b.writingMode && a.direction === b.direction && a.decorationBreak === b.decorationBreak
-  && a.vars.size === b.vars.size && [...a.vars].every(([key, value]) => b.vars.get(key) === value);
+  && sameValues(a.vars, b.vars) && sameValues(a.keywords, b.keywords);
 
 /**
  * What the lone `var()` `ref` holds at `cs`: the property's computed value, else its fallback, followed while that
@@ -60,21 +67,25 @@ export function useResolvedPadding(
   root: RefObject<HTMLElement | null>, padding: Padding, style: CSSProperties | undefined, layout = false, override?: CSSProperties,
 ): ResolvedPadding {
   const [resolved, setResolved] = useState<Read>(() => ({
-    vars: new Map(), writingMode: 'horizontal-tb', direction: 'ltr', decorationBreak: undefined,
+    vars: new Map(), keywords: new Map(), writingMode: 'horizontal-tb', direction: 'ltr', decorationBreak: undefined,
   }));
-  const refs = [padding, ...KEYS.flatMap((key) => [style?.[key], override?.[key]])].filter((v): v is string => varReference(v as Padding) !== null);
+  const values = [padding, ...KEYS.flatMap((key) => [style?.[key], override?.[key]])];
+  const refs = values.filter((value): value is string => varReference(value) !== null);
+  const hasKeywords = values.some((value) => paddingKeyword(value) !== undefined);
   const readMode = layout || LOGICAL.some((key) => style?.[key] !== undefined || override?.[key] !== undefined);
   const read = useLatest(() => {
     const el = root.current;
     if (!el) return;
     const vars = new Map<string, string>();
-    const cs = refs.length > 0 || readMode ? getComputedStyle(el) : null;
+    const cs = refs.length > 0 || readMode || hasKeywords ? getComputedStyle(el) : null;
     for (const ref of refs) {
       const value = substitute(ref, cs!);
       if (value) vars.set(ref, value);
     }
     const next: Read = {
       vars,
+      keywords: hasKeywords || [...vars.values()].some((value) => paddingKeyword(value) !== undefined)
+        ? readKeywords(el, cs!, [...values, ...vars.values()]) : new Map(),
       writingMode: (readMode && cs!.writingMode) || 'horizontal-tb',
       direction: (readMode && cs!.direction) || 'ltr',
       decorationBreak: (readMode
@@ -87,7 +98,7 @@ export function useResolvedPadding(
   // An ancestor can change the property with no prop here, so every commit rereads it.
   useLayoutEffect(() => read.current());
   // Only while there is something to read, on the root as it is now, so a replaced root is followed.
-  useListenOn(root, refs.length > 0 || readMode ? (el) => {
+  useListenOn(root, refs.length > 0 || readMode || hasKeywords ? (el) => {
     const reread = (): void => read.current();
     const unstyled = watchStyled(el, reread);
     const win = el.ownerDocument.defaultView;
@@ -98,12 +109,49 @@ export function useResolvedPadding(
     };
   } : null);
   const { writingMode, direction, decorationBreak } = resolved;
-  const sub = <T,>(value: T): T => (typeof value === 'string' ? (resolved.vars.get(value) as T | undefined) ?? value : value);
+  const sub = (key: typeof KEYS[number], value: Padding): Padding => {
+    const resolvedValue = typeof value === 'string' ? resolved.vars.get(value) ?? value : value;
+    const word = paddingKeyword(resolvedValue);
+    return word === 'revert-layer' ? word : word ? resolved.keywords.get(`${word}:${key}`) ?? resolvedValue : resolvedValue;
+  };
   const resolve = (source: CSSProperties | undefined) => {
-    if (!source || refs.length === 0) return source;
+    if (!source || (!hasKeywords && refs.length === 0)) return source;
     const own = { ...source };
-    for (const key of KEYS) if (own[key] !== undefined) own[key] = sub(own[key]) as never;
+    for (const key of KEYS) if (own[key] !== undefined) own[key] = sub(key, own[key]) as never;
     return own;
   };
-  return { padding: sub(padding), style: resolve(style), override: resolve(override), writingMode, direction, decorationBreak };
+  return { padding: sub('padding', padding), style: resolve(style), override: resolve(override), writingMode, direction, decorationBreak };
+}
+
+function paddingKeyword(value: Padding): 'inherit' | 'revert' | 'revert-layer' | undefined {
+  const word = typeof value === 'string' ? value.trim().toLowerCase() : undefined;
+  return word === 'inherit' || word === 'revert' || word === 'revert-layer' ? word : undefined;
+}
+
+function readKeywords(el: HTMLElement, style: CSSStyleDeclaration, values: readonly Padding[]): ReadonlyMap<string, string> {
+  const result = new Map<string, string>();
+  const save = (word: string, source: CSSStyleDeclaration | undefined) => {
+    if (!source) return;
+    for (const key of KEYS) {
+      const value = source[key].trim();
+      if (value) result.set(`${word}:${key}`, value);
+    }
+  };
+  const words = new Set(values.map(paddingKeyword));
+  const parent = drawnParentOf(el);
+  if (words.has('inherit') && parent) save('inherit', getComputedStyle(parent));
+  if (words.has('revert') && parent) {
+    const probe = el.ownerDocument.createElement(el.localName);
+    probe.style.cssText = 'all: revert !important; position: fixed !important; visibility: hidden !important; pointer-events: none !important';
+    probe.style.setProperty('padding', 'revert', 'important');
+    probe.style.setProperty('writing-mode', style.writingMode, 'important');
+    probe.style.setProperty('direction', style.direction, 'important');
+    parent.append(probe);
+    try {
+      save('revert', getComputedStyle(probe));
+    } finally {
+      probe.remove();
+    }
+  }
+  return result;
 }
