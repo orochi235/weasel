@@ -88,3 +88,20 @@ it('rounds tagged and untagged half bytes alike', () => {
     }
   }
 });
+
+it('reads live byte symbols and keeps the standard symbols available', () => {
+  const display = quantity.bytes();
+  const release = quantity.registerUnit({ name: 'megabyte', symbol: 'Mo' });
+  const releaseForeign = quantity.registerUnit({ name: 'foreign', symbol: { text: 'MB', aliases: ['foreign-byte'] } });
+  try {
+    expect(parseAs('2 Mo', display)).toBe(2_000_000);
+    expect(parseAs('2 Mo', display, { unit: 'Mo' })).toBe(2);
+    expect(parseAs('2 MB', display)).toBe(2_000_000);
+    expect(parseAs('2 foreign-byte', display)).toBeNaN();
+  } finally {
+    releaseForeign();
+    release();
+  }
+  expect(parseAs('2 Mo', display)).toBeNaN();
+  expect(parseAs('2 MB', display)).toBe(2_000_000);
+});

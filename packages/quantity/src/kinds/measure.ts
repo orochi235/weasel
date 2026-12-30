@@ -237,6 +237,18 @@ function bytesPer(unit: string | undefined): number {
   return (u && getOwn(BYTES_BY_NAME, u.name)) ?? 1;
 }
 
+function byteTerms(): UnitTable {
+  const terms = new Map(Object.entries(BYTE_UNITS));
+  for (const name of Object.keys(BYTES_BY_NAME)) {
+    const u = unitNamed(name);
+    if (u === undefined) continue;
+    for (const key of [u.name, u.symbol.text, u.compact?.text, ...u.symbol.aliases, ...(u.compact?.aliases ?? [])]) {
+      if (key !== undefined && catalogUnit(key) === u && !terms.has(key)) terms.set(key, bytesPer(key));
+    }
+  }
+  return Object.fromEntries(terms);
+}
+
 /** The built-in `bytes` kind, to spread into a `registerDisplayKind` replacement. */
 export const bytesKind: DisplayKind<BytesDisplay> = {
   kind: 'bytes',
@@ -255,5 +267,5 @@ export const bytesKind: DisplayKind<BytesDisplay> = {
     const name = (d.base === 1024 ? BINARY_BYTE_NAMES : DECIMAL_BYTE_NAMES)[step]!;
     return speakAs(scaled, unitNamed(name), name, ctx.locale, { places, grouping: true });
   },
-  parse: (text, _d, ctx) => parseNumberIn(text, BYTE_UNITS, ctx.locale) / bytesPer(ctx.unit),
+  parse: (text, _d, ctx) => parseNumberIn(text, byteTerms(), ctx.locale, undefined, false) / bytesPer(ctx.unit),
 };

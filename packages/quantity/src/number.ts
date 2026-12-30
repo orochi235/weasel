@@ -87,7 +87,9 @@ export function parseNumberIn(
   units: Readonly<UnitTable> | undefined,
   locale: string,
   format?: Intl.NumberFormatOptions,
+  expandUnits = true,
 ): number {
+  if (units !== undefined && expandUnits) units = withSpellings(units);
   const latin = latinDigits(text, locale);
   if (format !== undefined) {
     const n = readNumber(latin, units, shapeOf(locale, format));
@@ -106,7 +108,6 @@ export const finiteOrNaN = (n: number): number => (Number.isFinite(n) ? n : Numb
  */
 function readNumber(text: string, units: Readonly<UnitTable> | undefined, shape: NumberShape): number {
   if (units) {
-    units = withSpellings(units);
     const trimmed = text.trim();
     const named = unitNames(units);
     const unit = unitEndingAt(trimmed, trimmed.length, named);
