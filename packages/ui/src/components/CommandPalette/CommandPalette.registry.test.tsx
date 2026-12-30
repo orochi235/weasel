@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Action, ActionsRegistry } from '@weasel-js/routing';
 import { renderWithIcons } from '../../testing/withIcons';
@@ -62,4 +62,20 @@ describe('CommandPalette with nothing to list', () => {
     expect(screen.queryByRole('listbox')).toBeNull();
     expect(input).not.toHaveAttribute('aria-controls');
   });
+});
+
+it('keeps the fallback after a previously picked command returns', async () => {
+  scope.registry = registryOf(['Alpha', 'Beta']);
+  const { rerender } = renderWithIcons(<CommandPalette open onOpenChange={() => {}} />);
+  const input = screen.getByRole('combobox');
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  expect(selected()).toHaveTextContent('Beta');
+  scope.registry = registryOf(['Alpha']);
+  rerender(<CommandPalette open onOpenChange={() => {}} />);
+  const restored = registryOf(['Alpha', 'Beta']);
+  scope.registry = restored;
+  rerender(<CommandPalette open onOpenChange={() => {}} />);
+  fireEvent.keyDown(input, { key: 'Enter' });
+  await act(async () => {});
+  expect(restored.trigger).toHaveBeenCalledWith('alpha', undefined);
 });

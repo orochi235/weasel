@@ -193,6 +193,7 @@ export function CommandPalette({ open, onOpenChange, reasonLabels }: CommandPale
   const { registry, filtered } = items;
 
   const pickedAt = picked === null ? -1 : filtered.findIndex((i) => paletteRowKey(i) === picked);
+  if (picked !== null && pickedAt < 0) setPicked(null);
   const highlight = pickedAt >= 0 ? pickedAt : Math.max(0, filtered.findIndex((i) => items.enabledOf(i).enabled));
   const pick = (idx: number) => {
     const item = filtered[idx];
