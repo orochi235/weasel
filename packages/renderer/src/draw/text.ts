@@ -128,7 +128,14 @@ function drawAlignedGlyphStroke(
     const single = { ...group, glyphs: [glyph] };
     const fill = outlineGroupMesh(single, dx, dy);
     const ribbon = outlineGroupStrokeMesh(single, dx, dy, ctx.state.transform, doubled);
-    if (!fill || !ribbon) continue;
+    if (!ribbon) continue;
+    if (!fill) {
+      if (align === 'outer') {
+        if (ribbon.anchorA) drawStrokeRibbon(ctx, paint.paint, paint.vertexColors, ribbon);
+        else drawOutlineMesh(ctx, paint.paint, ribbon);
+      }
+      continue;
+    }
     drawRibbonOnSide(
       ctx, ribbon.anchorA ? paint : { paint: paint.paint }, align,
       fill, cache.uploadTransient(fill), ribbon, cache.uploadTransient(ribbon),
