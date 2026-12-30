@@ -55,3 +55,17 @@ describe('a value kept per a closed selector in PrefsForm', () => {
     expect(screen.queryByRole('button', { name: /^(Split|Join) / })).toBeNull();
   });
 });
+
+it('uses the default in a split row for a proposal split by its own selector', () => {
+  const schema: PrefGroup = { ...SCHEMA, children: {
+    mode: SCHEMA.children.mode!,
+    limit: {
+      kind: 'number', name: 'Limit', description: '', default: 9,
+      scopes: [{ selector: 'mode', overrides: { types: { $by: 'mode', $in: {} } } }],
+    },
+  } };
+  const scope: PrefScope = { $by: 'mode', $in: {}, [PREF_ELSE]: 5 };
+  render(<PrefsForm schema={schema} layout="list" values={{ limit: 5 }} scopes={new Map([['limit', scope]])} onChange={vi.fn()} onChangeAt={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Limit by Mode' }));
+  expect(screen.getByRole('spinbutton', { name: 'Limit, Types' })).toHaveValue('9');
+});

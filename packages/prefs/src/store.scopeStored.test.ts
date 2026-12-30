@@ -185,3 +185,17 @@ describe('a write to a pref whose scopes the schema refuses in part', () => {
     warn.mockRestore();
   });
 });
+
+it('clears a nested default independently of a proposal for the same option', () => {
+  const { store } = make({
+    defaultScope: byMode({ dark: { $by: 'density', $in: { compact: 7, roomy: 11 } } }),
+    scopes: [
+      { selector: 'mode', overrides: { dark: { $by: 'density', $in: { compact: 2, roomy: 4 } } } },
+      { selector: 'density' },
+    ],
+  });
+  expect(store.get('gap')).toBe(7);
+  store.set('gap', 5);
+  store.set('gap', undefined);
+  expect([store.get('gap'), store.get('gap', at('roomy', 'density'))]).toEqual([8, 11]);
+});

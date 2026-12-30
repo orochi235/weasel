@@ -1,3 +1,4 @@
+import { prefIsEncoded } from '@weasel-js/prefs-kernel/internal';
 import {
   applyPrefConditions, createAliasTargets, isPrefLeaf, PREF_ENTRY, prefChildrenOf, prefJudge, prefLeafAt, prefObjectField, prefObjectOf, prefSchemaHolding,
   prefSectionLeaves, prefSectionPath, prefVariantOf, prefVariantsOf,
@@ -29,9 +30,11 @@ function fieldShown(leaf: PrefLeaf, value: unknown, rest: string): unknown {
   if (best === undefined) return UNKNOWN;
   const [key, child] = best;
   const held = prefObjectOf(fields, value);
-  const shown = held === undefined ? undefined : nodeLeafValue(child, prefObjectField(held, key));
+  const shown = held === undefined ? undefined : conditionValue(child, prefObjectField(held, key));
   return fieldShown(child, shown, rest.slice(key.length + 1));
 }
+
+const conditionValue = (leaf: PrefLeaf, stored: unknown): unknown => prefIsEncoded(leaf) ? stored : nodeLeafValue(leaf, stored);
 
 /** What `record` shows at `path` as a panel over `schema` draws it: read at the leaf holding the path, the longest
  *  leaf key it lies under, and down through that leaf's fields. What no leaf answers for is read as held. */
@@ -41,7 +44,7 @@ function shownAt(schema: PrefGroup | PrefSection, record: PanelRecord, path: str
     const at = i === segments.length ? path : segments.slice(0, i).join('.');
     const leaf = prefLeafAt(schema, at);
     if (leaf === undefined) continue;
-    const shown = fieldShown(leaf, nodeLeafValue(leaf, record.valueAt(at)), path.slice(at.length + 1));
+    const shown = fieldShown(leaf, conditionValue(leaf, record.valueAt(at)), path.slice(at.length + 1));
     return shown === UNKNOWN ? record.valueAt(path) : shown;
   }
   return record.valueAt(path);

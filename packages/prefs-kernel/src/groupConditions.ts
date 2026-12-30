@@ -4,7 +4,7 @@
 import { createPart, setOwn } from '@weasel-js/registry';
 import { isPrefCondition, prefConditionInGroup } from './condition';
 import type { PrefGroup, PrefSection } from './groups';
-import { isPrefLeaf, isPrefSection } from './helpers';
+import { isPrefLeaf, isPrefSection, refuseSectionMark } from './helpers';
 import { prefConditionFieldsOf } from './judge';
 import type { PrefLeaf } from './schema';
 
@@ -53,14 +53,20 @@ function resolveNode(node: Node, group: string, path: string, as?: 'object'): No
     const next = prefConditionInGroup(condition, readIn);
     if (next !== condition) set(key, next);
   }
-  const inGroup = (_key: string, child: Node) => resolveNode(child, group, path);
+  const inGroup = (key: string, child: Node) => {
+    if (isPrefLeaf(child as unknown as PrefLeaf | PrefSection)) refuseSectionMark(key);
+    return resolveNode(child, group, path);
+  };
   const within = (field: 'children' | 'members' | 'variants', each: (key: string, child: Node) => Node) => {
     const held = node[field];
     if (!isNode(held)) return;
     const next = mapNodes(held, each);
     if (next !== held) set(field, next);
   };
-  if (isGroupNode) within('children', (key, child) => resolveNode(child, path, under(path, key)));
+  if (isGroupNode) within('children', (key, child) => {
+    refuseSectionMark(key);
+    return resolveNode(child, path, under(path, key));
+  });
   else if (isSection) within('members', inGroup);
   else if (kind === 'object') within('children', inGroup);
   else if (kind === 'union') within('variants', (_key, variant) => resolveNode(variant, group, path, 'object'));

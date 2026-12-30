@@ -1,6 +1,7 @@
+import { prefReader } from './judge';
 import { describe, expect, it } from 'vitest';
 import { PREF_ELSE, dropUnlisted, prefStoredSelectors, prefScopeValue, repairScope, weighScope, writeDeclared, type PrefOverridesLookup, type PrefOverrides } from './scope';
-import { prefOverridesOf, prefScopedDefault, prefScopesOf } from './scopeSpec';
+import { prefOverridesLookup, prefOverridesOf, prefScopedDefault, prefScopesOf } from './scopeSpec';
 import type { PrefLeaf } from './schema';
 
 const MODE = 'mode';
@@ -108,4 +109,21 @@ describe('a leaf with per', () => {
     expect(prefScopedDefault({ ...leaf, defaultScope: given } as PrefLeaf)).toBe(given);
     expect(prefScopedDefault({ kind: 'number', name: 'N', description: '', default: 1 } as PrefLeaf)).toBeUndefined();
   });
+});
+
+it('reads proposals split by their own or an outer selector as the default', () => {
+  const leaf: PrefLeaf = {
+    kind: 'number', name: '', description: '', default: 8,
+    scopes: [
+      { selector: MODE, overrides: { dark: scope(MODE, {}) } },
+      { selector: LAYOUT, overrides: { grid: scope(MODE, {}) } },
+    ],
+  };
+  const overridesOf = prefOverridesLookup(leaf);
+  expect(overridesOf(MODE)).toEqual({ dark: 8 });
+  expect(overridesOf(LAYOUT)).toEqual({ grid: 8 });
+  const schema = { name: '', children: { gap: leaf } };
+  expect(prefReader(schema, { mode: 'dark' })('gap')).toBe(8);
+  expect(prefReader(schema, { layout: 'grid' })('gap')).toBe(8);
+  expect(prefOverridesOf(leaf, MODE)).toEqual({ dark: scope(MODE, {}) });
 });
