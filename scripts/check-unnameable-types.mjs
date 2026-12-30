@@ -5,6 +5,9 @@
  * but cannot annotate a variable, extend it, or name it in their own API.
  * This reads each package's built `.d.ts` entries and fails on a new one.
  *
+ * Core is a facade for its @weasel-js dependencies, so the check also follows their re-exports and expects
+ * any referenced sibling type already public there to be nameable from core. Other packages expose selected APIs.
+ *
  * `typeof` references are not counted: a consumer never names the value
  * behind them. Wildcard subpaths are skipped; their barrels re-export from the root.
  * `test-seams`, `internal` and `testing/` subpaths are neither read nor counted as exporting.
@@ -20,7 +23,8 @@
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join, relative, resolve as resolvePath, sep } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, join, relative, resolve as resolvePath, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import { buildGraph } from './build-workspaces.mjs';
@@ -57,25 +61,48 @@ function typedEntries(dir, manifest) {
   return entries;
 }
 
+/** The declarations behind core's direct sibling dependencies, as a consumer resolves them. */
+function siblingEntries(dir, manifest) {
+  if (manifest.name !== '@weasel-js/core') return [];
+  const require = createRequire(join(dir, 'package.json'));
+  return Object.keys(manifest.dependencies ?? {}).flatMap((name) => {
+    if (!name.startsWith('@weasel-js/')) return [];
+    let file;
+    try {
+      file = require.resolve(`${name}/package.json`);
+    } catch (error) {
+      if (error.code === 'MODULE_NOT_FOUND' || error.code === 'ERR_PACKAGE_PATH_NOT_EXPORTED') return [];
+      throw error;
+    }
+    return typedEntries(dirname(file), JSON.parse(readFileSync(file, 'utf8'))).filter((entry) => existsSync(entry));
+  });
+}
+
 /** Names of types declared in `dist` that a public declaration references and no entry exports. */
 export function unnameableTypes(dir, manifest) {
   const files = typedEntries(dir, manifest).filter((f) => existsSync(f));
   if (files.length === 0) return [];
-  const dist = join(dir, 'dist');
-  const program = ts.createProgram(files, OPTIONS);
+  const dist = join(dir, 'dist') + sep;
+  const siblings = siblingEntries(dir, manifest);
+  const program = ts.createProgram([...files, ...siblings], OPTIONS);
   const checker = program.getTypeChecker();
   const resolve = (s) => (s && s.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(s) : s);
 
-  const exported = new Set();
+  const exportsOf = (file) => {
+    const source = program.getSourceFile(file);
+    const moduleSymbol = source && checker.getSymbolAtLocation(source);
+    return moduleSymbol ? checker.getExportsOfModule(moduleSymbol).map(resolve) : [];
+  };
+  const internal = (decl) => ts.getJSDocTags(decl).some((tag) => tag.tagName.text === 'internal');
+  const siblingDirs = [...new Set(siblings.map((file) => file.split(`${sep}dist${sep}`)[0] + `${sep}dist${sep}`))];
+  const siblingExports = new Set(siblings.flatMap(exportsOf).filter((s) =>
+    s.declarations?.some((decl) => siblingDirs.some((dir) => decl.getSourceFile().fileName.startsWith(dir))),
+  ));
+  const exported = new Set(files.flatMap(exportsOf));
   const publicDecls = [];
-  for (const file of files) {
-    const moduleSymbol = checker.getSymbolAtLocation(program.getSourceFile(file));
-    if (!moduleSymbol) continue;
-    for (const s of checker.getExportsOfModule(moduleSymbol).map(resolve)) {
-      exported.add(s);
-      for (const decl of s.declarations ?? []) {
-        if (decl.getSourceFile().fileName.startsWith(dist)) publicDecls.push(decl);
-      }
+  for (const s of exported) {
+    for (const decl of s.declarations ?? []) {
+      if ((decl.getSourceFile().fileName.startsWith(dist) || siblingExports.has(s)) && !internal(decl)) publicDecls.push(decl);
     }
   }
 
@@ -91,7 +118,8 @@ export function unnameableTypes(dir, manifest) {
         !exported.has(s) &&
         !(s.parent && exported.has(s.parent)) &&
         !(s.flags & ts.SymbolFlags.TypeParameter) &&
-        decl.getSourceFile().fileName.startsWith(dist)
+        !internal(decl) &&
+        (decl.getSourceFile().fileName.startsWith(dist) || siblingExports.has(s))
       ) {
         found.add(bare(s.name));
       }
