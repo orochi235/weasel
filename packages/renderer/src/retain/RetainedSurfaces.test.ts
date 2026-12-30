@@ -214,6 +214,20 @@ describe('RetainedSurfaces, scratch buffers of each sample count', () => {
 });
 
 describe('RetainedSurfaces, the device\'s largest texture', () => {
+  it('tiles scratch separately when a retained texture is larger than the renderbuffer limit', () => {
+    const gpu = webglDevice(createGLRecorder().gl);
+    Object.defineProperties(gpu.limits, {
+      maxTextureSize: { value: 8192 },
+      maxRenderTargetSize: { value: 512 },
+    });
+    const store = new RetainedSurfaces(gpu, Infinity);
+    store.beginFrame([]);
+    const draw = store.reserve('strip', 5000, 300, { x: 0, y: 0, width: 5000, height: 300 });
+    expect(draw?.rect.width).toBe(5000);
+    expect(draw?.target?.width).toBe(512);
+    expect(draw?.tiles.every((tile) => tile.width <= 512)).toBe(true);
+  });
+
   it('cuts a panning surface back to the buffer when its margin is past the largest texture side', () => {
     const made: { width: number; height: number }[] = [];
     const gpu = {

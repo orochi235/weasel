@@ -97,6 +97,7 @@ export class RetainedSurfaces {
   private budget: number;
   private readonly samples: number;
   private readonly maxSide: number | undefined;
+  private readonly maxScratchSide: number;
   private readonly surfaces = new Map<string, Surface>();
   private readonly scratches: RetainScratches;
   private width = 0;
@@ -115,7 +116,8 @@ export class RetainedSurfaces {
     const samples = gpu.limits.samples;
     this.samples = samples !== undefined && samples > 1 ? samples : 0;
     this.scratches = new RetainScratches(gpu);
-    this.maxSide = gpu.limits.maxRenderTargetSize ?? gpu.limits.maxTextureSize;
+    this.maxSide = gpu.limits.maxTextureSize ?? gpu.limits.maxRenderTargetSize;
+    this.maxScratchSide = gpu.limits.maxRenderTargetSize ?? this.maxSide ?? Infinity;
   }
 
   /** GPU memory held now, scratch buffer included. */
@@ -260,14 +262,15 @@ export class RetainedSurfaces {
     surface.frame = this.frame;
     surface.samples = samples;
     this.redrawn++;
+    const tileSide = Math.min(this.tile, this.maxScratchSide);
     const scratch = surface.target && !empty
-      ? this.scratches.targetFor(samples, Math.min(rect.width, this.tile), Math.min(rect.height, this.tile))
+      ? this.scratches.targetFor(samples, Math.min(rect.width, tileSide), Math.min(rect.height, tileSide))
       : null;
     const at = surface.rect;
     return {
       target: scratch,
       rect: at,
-      tiles: scratch ? tilesOf(at, this.tile) : [],
+      tiles: scratch ? tilesOf(at, tileSide) : [],
       resolve: (tile) => {
         if (!scratch || !surface.target) return;
         this.gpu.resolve(scratch, surface.target, tile.width, tile.height, tile.x - at.x, at.y + at.height - tile.y - tile.height);
