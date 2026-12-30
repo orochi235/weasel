@@ -118,3 +118,32 @@ describe('adapterPickSource', () => {
     expect(src.derivedPathOf?.(order.find((n) => n.id === 'edge')!)).toMatchObject({ points: [{ x: 50, y: 0 }, { x: 0, y: 0 }] });
   });
 });
+
+it('keeps separate candidates and poses for IDs backed by the same metadata', () => {
+  const raw = Object.freeze({ kind: 'mark' });
+  const source = adapterPickSource({
+    getNode: () => raw,
+    getPose: (id) => ({ ...POSE, x: id === 'a' ? 10 : 50 }),
+    getChildren: (id) => id === null ? ['a', 'b'] : [],
+  });
+  const order = source.order();
+  expect(order.map((node) => [node.id, source.poseOf(node).x])).toEqual([['a', 10], ['b', 50]]);
+  expect(source.order()[0]).toBe(order[0]);
+});
+
+it('reads metadata with the original node as its receiver', () => {
+  class Mark {
+    #data = { fill: 'red' };
+    get data() { return this.#data; }
+    readData() { return this.#data; }
+  }
+  const raw = new Mark();
+  const source = adapterPickSource({
+    getNode: () => raw,
+    getPose: () => POSE,
+    getChildren: (id) => id === null ? ['a'] : [],
+  });
+  const [node] = source.order();
+  expect(node!.data).toBe(raw.data);
+  expect((node as unknown as Mark).readData()).toBe(raw.data);
+});

@@ -19,8 +19,8 @@ export interface PickAdapter<TPose> extends ComposingAdapter<TPose> {
 /** The flags the gates read, off the adapter's own node so its accessors run on it. */
 interface GateFlags { hidden?: boolean; locked?: boolean; consumesChildren?: boolean; layer?: string; page?: unknown; pageRun?: unknown }
 
-/** Each adapter's candidates, one per node object, so a node's memoized shape outlives a walk. */
-const candidatesOf = createPart((_adapter: object) => new WeakMap<object, PickCandidate<unknown>>());
+/** Each adapter's candidates, one per node object and ID, so a node's memoized shape outlives a walk. */
+const candidatesOf = createPart((_adapter: object) => new WeakMap<object, Map<string, PickCandidate<unknown>>>());
 /** Each composing adapter's reads for deriving, shared so its derived-path memo is too. */
 const readsOf = createPart((adapter: PickAdapter<unknown>) =>
   composedReads(adapter, (id) => adapter.getPose(id)));
@@ -53,19 +53,39 @@ export function adapterPickSource<TPose>(
   const worldPose = (id: string): TPose =>
     walkedPoses.get(id) ?? (reads.getWorldPose ? reads.getWorldPose(id) : adapter.getPose(id));
   const derived = adapterDerivedPathOf(reads);
-  const candidates = candidatesOf(adapter) as WeakMap<object, PickCandidate<TPose>>;
+  const candidates = candidatesOf(adapter) as WeakMap<object, Map<string, PickCandidate<TPose>>>;
 
-  /** `raw` as a candidate at `pose`: the same object every walk while `raw` is, its reads falling through to `raw`. */
   const candidateOf = (raw: object, id: string, pose: TPose): PickCandidate<TPose> => {
-    const found = candidates.get(raw);
-    if (found === undefined) {
-      const made = Object.create(raw, { id: { value: id, writable: true, enumerable: true }, pose: { value: pose, writable: true, enumerable: true } });
-      candidates.set(raw, made);
-      return made;
+    let byId = candidates.get(raw);
+    if (byId === undefined) {
+      byId = new Map();
+      candidates.set(raw, byId);
     }
-    found.id = id;
-    found.pose = pose;
-    return found;
+    const found = byId.get(id);
+    if (found !== undefined) {
+      found.pose = pose;
+      return found;
+    }
+    const methods = new WeakMap<object, unknown>();
+    const made = new Proxy({ id, pose }, {
+      get(target, key) {
+        if (key === 'id') return target.id;
+        if (key === 'pose') return target.pose;
+        const value = Reflect.get(raw, key, raw);
+        if (typeof value !== 'function') return value;
+        let bound = methods.get(value);
+        if (bound === undefined) {
+          bound = value.bind(raw);
+          methods.set(value, bound);
+        }
+        return bound;
+      },
+      has(target, key) {
+        return Reflect.has(target, key) || Reflect.has(raw, key);
+      },
+    });
+    byId.set(id, made);
+    return made;
   };
 
   return {
