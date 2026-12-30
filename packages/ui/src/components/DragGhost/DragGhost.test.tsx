@@ -29,6 +29,12 @@ it("places the ghost in its host's own px when the host draws its fixed boxes at
   expect([ghost.style.left, ghost.style.top, ghost.style.width]).toEqual(['30px', '20px', '40px']);
 });
 
+it.each([['ltr', 'rtl'], ['rtl', 'ltr']])('keeps the source direction %s in a %s portal host', (direction, hostDirection) => {
+  document.body.innerHTML = `<div data-wzl-theme="x" dir="${hostDirection}"><i id="from" style="direction: ${direction}"></i></div>`;
+  render(<DragGhost at={{ left: 0, top: 0 }} from={document.getElementById('from')!}>row</DragGhost>);
+  expect(document.querySelector('[data-wzl-theme] > [inert]')).toHaveAttribute('dir', direction);
+});
+
 it('keeps its padding inside the width it is given', () => {
   const css = readFileSync(resolve(__dirname, 'DragGhost.module.css'), 'utf8');
   expect(css).toMatch(/\.ghost \{[^}]*box-sizing: border-box;[^}]*padding: 1px;/);

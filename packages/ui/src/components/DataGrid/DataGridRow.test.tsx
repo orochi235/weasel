@@ -279,3 +279,53 @@ describe('DataGridRow while dragging', () => {
     expect(ghost?.textContent).toBe('Alpha');
   });
 });
+
+it.each([false, true])('keeps a pending open request until detail arrives (controlled: %s)', (controlled) => {
+  const onExpandedChange = vi.fn();
+  const view = (ready: boolean) => (
+    <DataGrid rows={ROWS} columns={[{ id: 'name', header: 'Name' }]}
+      {...(controlled ? { expandedIds: new Set(['a']) } : { defaultExpandedIds: ['a'] })}
+      rowExpandable={(r) => r.id === 'a'} pressExpands
+      renderDetail={() => ready ? 'Loaded details' : null} onExpandedChange={onExpandedChange} />
+  );
+  const { rerender } = render(view(false));
+  fireEvent.click(screen.getByRole('button', { name: 'Show details' }));
+  fireEvent.click(screen.getByText('Alpha'));
+  expect(onExpandedChange).not.toHaveBeenCalled();
+  rerender(view(true));
+  expect(screen.getByText('Loaded details')).toBeInTheDocument();
+});
+
+it('leaves clicks on shadow controls to the controls while plain shadow content activates the row', () => {
+  const onRowClick = vi.fn();
+  const onExpandedChange = vi.fn();
+  render(<DataGrid rows={ROWS} columns={[{ id: 'name', header: 'Name', render: (r) => <div data-testid={r.id}><button slot="action" type="button">Slotted</button></div> }]}
+    onRowClick={onRowClick} pressExpands renderDetail={(r) => r.name} onExpandedChange={onExpandedChange} />);
+  const host = screen.getByTestId('a');
+  const shadow = host.attachShadow({ mode: 'open' });
+  const button = document.createElement('button');
+  const slot = document.createElement('slot');
+  slot.name = 'action';
+  const plain = document.createElement('span');
+  shadow.append(button, slot, plain);
+  fireEvent.click(button);
+  fireEvent.click(host.querySelector('button')!);
+  expect(onRowClick).not.toHaveBeenCalled();
+  expect(onExpandedChange).not.toHaveBeenCalled();
+  fireEvent.click(plain);
+  expect(onRowClick).toHaveBeenCalledWith(ROWS[0]);
+  expect(onExpandedChange).toHaveBeenCalledWith(new Set(['a']));
+});
+
+it.each<{ content: ReactNode }>([{ content: [] }, { content: [null, false] }, { content: <></> }])(
+  'shows no detail row for empty React content $content', ({ content }) => {
+    for (const explicit of [false, true]) {
+      const { container, unmount } = render(
+        <DataGrid rows={ROWS} columns={[{ id: 'name', header: 'Name' }]}
+          defaultExpandedIds={['a']} renderDetail={() => content} rowExpandable={explicit ? () => true : undefined} />,
+      );
+      expect(container.querySelector('[data-detail-of]')).toBeNull();
+      expect(screen.queryAllByRole('button', { name: 'Show details' })).toHaveLength(explicit ? ROWS.length : 0);
+      unmount();
+    }
+});

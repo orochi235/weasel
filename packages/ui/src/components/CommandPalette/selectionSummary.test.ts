@@ -59,3 +59,12 @@ describe('describeSelection', () => {
     expect(describeSelection({ selection: ['a', 'b'], kinds: ['rect'] })).toBe('2 objects selected');
   });
 });
+
+it('keeps the capitalization of irregular nouns and the suffix of an initialism', () => {
+  const two = (kind: string) => describeSelection({ selection: ['a', 'b'], kinds: [kind, kind] });
+  expect(two('VERTEX')).toBe('2 VERTICES selected');
+  expect(two('Vertex')).toBe('2 Vertices selected');
+  expect(two('vertex')).toBe('2 vertices selected');
+  expect(two('CONTROL VERTEX')).toBe('2 CONTROL VERTICES selected');
+  expect(two('SVG')).toBe('2 SVGs selected');
+});

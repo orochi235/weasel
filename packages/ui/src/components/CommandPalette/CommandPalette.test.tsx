@@ -2,8 +2,8 @@ import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { renderWithIcons } from '../../testing/withIcons';
 import { Profiler, useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { ActionDisabledReason } from '@weasel-js/routing';
-import { ActionsProvider, useAction } from '@weasel-js/routing/react';
+import { ActionDisabledReason, type DepRegistry } from '@weasel-js/routing';
+import { ActionsProvider, DepRegistryProvider, useAction, useDepRegistry } from '@weasel-js/routing/react';
 import { CommandPalette } from './CommandPalette';
 
 afterEach(cleanup);
@@ -423,4 +423,37 @@ describe('CommandPalette: an entry refused when run', () => {
     expect(options()[0].getAttribute('aria-disabled')).toBe('true');
     expect(options()[0].textContent).toContain('Nothing to undo');
   });
+});
+
+it('updates availability on a dependency notice while keeping the default highlight', async () => {
+  let deps: DepRegistry | undefined;
+  let canUndo = false;
+  const undo = vi.fn();
+  const redo = vi.fn();
+  function Commands() {
+    deps = useDepRegistry();
+    useAction({ id: 'undo', label: 'Undo', enabled: () => canUndo || ActionDisabledReason.NotApplicable, invoker: { timing: 'immediate', run: undo } });
+    useAction({ id: 'redo', label: 'Redo', invoker: { timing: 'immediate', run: redo } });
+    return null;
+  }
+  renderWithIcons(
+    <DepRegistryProvider>
+      <ActionsProvider>
+        <Commands />
+        <CommandPalette open onOpenChange={() => {}} />
+      </ActionsProvider>
+    </DepRegistryProvider>,
+  );
+  expect(selected()).toHaveTextContent('Redo');
+  expect(screen.getByRole('option', { name: /^Undo/ })).toHaveAttribute('aria-disabled', 'true');
+  act(() => {
+    canUndo = true;
+    deps?.changed?.();
+  });
+  expect(screen.getByRole('option', { name: /^Undo/ })).toHaveAttribute('aria-disabled', 'false');
+  expect(selected()).toHaveTextContent('Redo');
+  fireEvent.keyDown(search(), { key: 'Enter' });
+  await flush();
+  expect(redo).toHaveBeenCalledOnce();
+  expect(undo).not.toHaveBeenCalled();
 });

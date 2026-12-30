@@ -5,7 +5,7 @@ import { useFieldLocale } from '../../useFieldLocale';
  * inline editing.
  */
 import { useCallback, useId, useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefCallback } from 'react';
 import { useReorderDragList } from '../../useReorderDragList';
 import { rowElements } from '../../reorderRows';
 import type { HoldProps } from '../Disabled';
@@ -76,7 +76,7 @@ export interface DataGridProps<Row extends { id: string }> extends HoldProps {
   /**
    * Content for a full-width detail row under `row`, shown while the row is
    * expanded. Setting it adds a leading disclosure column. Return `null`,
-   * `undefined`, `false`, or `''` for no detail row.
+   * `undefined`, a boolean, an empty string, or an array or fragment with no content for no detail row.
    */
   renderDetail?: (row: Row) => ReactNode;
   /** Which rows offer the disclosure. Default: every row `renderDetail` draws something for, which then renders
@@ -122,21 +122,11 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
   // Without it a disabled row leaves its keys to the page.
   const onRowClick = hold.disabled ? undefined : calls.onRowClick;
   const [sort, setSort] = useSort(defaultSort ?? null, columns);
-  const [expanded, toggleExpanded] = useExpanded(expandedIds, defaultExpandedIds, onExpandedChange, rows);
+  const [expanded, setExpanded] = useExpanded(expandedIds, defaultExpandedIds, onExpandedChange, rows);
   const detailIdBase = useId();
-  const [table, setTable] = useState<HTMLTableElement | null>(null);
 
   const locale = useFieldLocale();
-  const groups = useMemo(() => {
-    const grouped = groupedRows(sortedRows(rows, columns, sort, locale), rows, groupOf);
-    const out: (typeof grouped[number] & { start: number })[] = [];
-    for (const g of grouped) {
-      const prev = out[out.length - 1];
-      out.push({ ...g, start: prev ? prev.start + prev.rows.length : 0 });
-    }
-    return out;
-  }, [rows, columns, sort, groupOf, locale]);
-  const shownRows = useMemo(() => groups.flatMap((g) => g.rows), [groups]);
+  const { groups, shownRows, reorderItems } = useGridRows(rows, columns, sort, locale, groupOf);
 
   const cycleSort = (columnId: string) => {
     if (hold.disabled) return;
@@ -151,7 +141,7 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
   // `label` is unused: the hook only reads id, locked, and group.
   const drag = useReorderDragList({
     // Each group a wall to the others, so a drag, a nudge and an edge scroll all stay where `groupOf` draws the row.
-    items: groups.flatMap((g) => g.rows.map((r) => ({ id: r.id, label: '', group: g.key ?? undefined }))),
+    items: reorderItems,
     selectedIds: [],
     // The hook's gap counts shown rows; the callback's counts `rows`.
     onReorder: (ids, target) => {
@@ -167,11 +157,7 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
   const dropGroup = groupHolding(groups, drag.state.draggedIds?.[0]);
   const dropAt = (g: (typeof groups)[number], j: number) =>
     g === dropGroup && drag.state.targetIndex !== null ? dropSide(drag.state.targetIndex - g.start, j, g.rows.length) : undefined;
-  const dragRef = drag.containerProps.ref;
-  const setTableRef = useCallback((el: HTMLTableElement | null) => {
-    dragRef(el);
-    setTable(el);
-  }, [dragRef]);
+  const [table, setTableRef] = useGridDragTable(drag.containerProps.ref);
   const detailEnabled = !!renderDetail;
   const colCount = columns.length + (dragEnabled ? 1 : 0) + (detailEnabled ? 1 : 0);
 
@@ -223,7 +209,7 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
                     expanded: expanded.has(row.id),
                     id: `${detailIdBase}-detail-${idTokenFor(row.id)}`,
                     render: renderDetail,
-                    onToggle: () => toggleExpanded(row.id),
+                    onOpenChange: (open) => setExpanded(row.id, open),
                   }}
                 />
               );
@@ -236,7 +222,8 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
           ghost={drag.state.ghost}
           from={table}
           rows={() => draggedRowsIn(table, shownRows, drag.state.ghost?.ids ?? [])}
-          layout={`${colCount}\n${columns.map((c) => c.id).join('\n')}`}
+          columns={columns}
+          colCount={colCount}
         />
       )}
     </div>,
@@ -269,14 +256,42 @@ function useSort<Row>(initial: SortState, columns: readonly DataGridColumn<Row>[
   return [sort, setHeld];
 }
 
-/** The expanded rows, held here unless `given` is, and a toggle of one that reports the next set either way. A row
+function useGridDragTable(dragRef: RefCallback<HTMLElement>) {
+  const [table, setTable] = useState<HTMLTableElement | null>(null);
+  const ref = useCallback((el: HTMLTableElement | null) => {
+    dragRef(el);
+    setTable(el);
+  }, [dragRef]);
+  return [table, ref] as const;
+}
+
+function useGridRows<Row extends { id: string }>(
+  rows: readonly Row[], columns: readonly DataGridColumn<Row>[], sort: SortState,
+  locale: ReturnType<typeof useFieldLocale>, groupOf: DataGridProps<Row>['groupOf'],
+) {
+  return useMemo(() => {
+    const grouped = groupedRows(sortedRows(rows, columns, sort, locale), rows, groupOf);
+    const groups: (typeof grouped[number] & { start: number })[] = [];
+    for (const group of grouped) {
+      const prev = groups.at(-1);
+      groups.push({ ...group, start: prev ? prev.start + prev.rows.length : 0 });
+    }
+    return {
+      groups,
+      shownRows: groups.flatMap((group) => group.rows),
+      reorderItems: groups.flatMap((group) => group.rows.map((row) => ({ id: row.id, label: '', group: group.key ?? undefined }))),
+    };
+  }, [rows, columns, sort, locale, groupOf]);
+}
+
+/** The expanded rows, held here unless `given` is, and a setter that reports changes to the set. A row
  *  that leaves `rows` leaves the set it holds, so an id that comes back starts closed. */
 function useExpanded(
   given: ReadonlySet<string> | undefined,
   initial: Iterable<string> | undefined,
   onChange: ((ids: ReadonlySet<string>) => void) | undefined,
   rows: readonly { id: string }[],
-): [ReadonlySet<string>, (id: string) => void] {
+): [ReadonlySet<string>, (id: string, open: boolean) => void] {
   const [own, setOwn] = useState<ReadonlySet<string>>(() => new Set(initial));
   const [rowsSeen, setRowsSeen] = useState(rows);
   let held = own;
@@ -286,14 +301,15 @@ function useExpanded(
     if (held !== own) setOwn(held);
   }
   const expanded = given ?? held;
-  const toggle = (id: string) => {
+  const setExpanded = (id: string, open: boolean) => {
+    if (expanded.has(id) === open) return;
     const next = new Set(expanded);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
+    if (open) next.add(id);
+    else next.delete(id);
     if (!given) setOwn(next);
     onChange?.(next);
   };
-  return [expanded, toggle];
+  return [expanded, setExpanded];
 }
 
 /** `ids` without those that were rows in `before` and are not in `after`; an id no row has held yet, such as an

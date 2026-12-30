@@ -19,7 +19,7 @@ function Knob() {
 
 function setup(props: { items?: ReorderItem[]; onReorder?(): void } = {}) {
   const heard: unknown[][] = [];
-  function List({ items = ITEMS, onReorder }: { items?: ReorderItem[]; onReorder?(): void }) {
+  function List({ items = ITEMS, mount = 0, onReorder }: { items?: ReorderItem[]; mount?: number; onReorder?(): void }) {
     const drag = useReorderDragList({
       items, selectedIds: [],
       onReorder: (ids, to) => { heard.push(['reorder', ids, to]); onReorder?.(); },
@@ -29,7 +29,7 @@ function setup(props: { items?: ReorderItem[]; onReorder?(): void } = {}) {
       <>
         <div data-testid="list" data-dragging={drag.state.draggedIds?.join()} ref={drag.containerProps.ref as RefCallback<HTMLDivElement>}>
           {items.map((it, i) => (
-            <div key={it.id} data-testid={it.id} {...drag.rowProps(it.id, i)} onClick={() => { heard.push(['click', it.id]); }}>{it.id}{it.id === 'd' && <Knob />}</div>
+            <div key={`${it.id}:${mount}`} data-testid={it.id} {...drag.rowProps(it.id, i)} onClick={() => { heard.push(['click', it.id]); }}>{it.id}{it.id === 'd' && <Knob />}</div>
           ))}
         </div>
         <span data-testid="grip" {...drag.rowProps('a', 0)} />
@@ -44,7 +44,7 @@ function setup(props: { items?: ReorderItem[]; onReorder?(): void } = {}) {
     });
   };
   stamp();
-  return { heard, list, unmount: view.unmount, rerender: (items: ReorderItem[]) => { view.rerender(<List items={items} />); stamp(); } };
+  return { heard, list, unmount: view.unmount, remountRows: () => { view.rerender(<List {...props} mount={1} />); stamp(); } };
 }
 
 const at = (y: number, buttons = 1) => ({ pointerId: 1, pointerType: 'mouse', button: 0, buttons, clientX: 50, clientY: y });
@@ -156,12 +156,11 @@ describe('a press on a row', () => {
   });
 
   it('outlives the element it began on', () => {
-    const { heard, rerender } = setup();
+    const { heard, remountRows } = setup();
     const began = row('a');
     fireEvent.pointerDown(began, at(15));
     move(40);
-    rerender(ITEMS.slice(1));
-    rerender(ITEMS);
+    remountRows();
     expect(began.isConnected).toBe(false);
     release(80);
     expect(heard).toEqual(REORDERED);

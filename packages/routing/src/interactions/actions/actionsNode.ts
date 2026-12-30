@@ -16,6 +16,7 @@ import { showPreview } from './showPreview';
 import { heldActionId, holdingLive } from './holdPreview';
 import { eligibleNow } from '../dispatcher/ranking';
 import { createScopeOperationHost, depsFor } from './scopeOperationHost';
+import type { ActionEnabledResult } from './actionEnabled';
 import { eligibleViewFor, enabledFor } from './runGates';
 
 /**
@@ -51,7 +52,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
   ) {
     super(parent, descends);
     this.lastOperation = parent ? parent.lastOperation : new LastOperationKeeper(() => this.changed());
-    for (const store of [this.actions, this.tunings, this.overrides]) store.subscribe(() => this.changed());
+    for (const store of [this.actions, this.tunings, this.overrides, this.dispatchers]) store.subscribe(() => this.changed());
     NODES.set(this.registry, this);
   }
 
@@ -205,7 +206,7 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     const src = {
       actions: () => this.registry.list(),
       depsFor: (a: Action) => this.depsOf(a),
-      eligible: (a: Action, viewId?: string | null) => this.eligibleNow(a, viewId),
+      runState: (a: Action, params?: Readonly<Record<string, unknown>>) => this.runState(a, params),
       trigger: (id: string, params?: Record<string, unknown>) => this.registry.trigger(dynamicActionId(id), params),
       begin: (id: string, params?: Record<string, unknown>) => this.registry.begin(dynamicActionId(id), params),
       activeTool: () => this.start().deps()?.get('activeTool')?.active ?? null,
@@ -228,20 +229,29 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     return null;
   }
 
-  private admittedDeps(action: Action, params: Record<string, unknown> | undefined): ActionDeps | null {
-    if (!this.eligibleNow(action, eligibleViewFor(action, params))) return null;
+  runState(action: Action, params?: Readonly<Record<string, unknown>>): ActionEnabledResult & { ineligible?: true } {
+    return this.start().readRun(action, params).state;
+  }
+
+  private readRun(action: Action, params?: Readonly<Record<string, unknown>>, preview = false): {
+    state: ActionEnabledResult & { ineligible?: true };
+    deps?: ActionDeps;
+    dispatcher?: Dispatcher | null;
+  } {
+    if (!this.eligibleNow(action, eligibleViewFor(action, params))) return { state: { enabled: false, ineligible: true } };
+    const dispatcher = !preview && action.invoker?.timing === 'ongoing' ? this.dispatcher() : undefined;
+    if (dispatcher === null) return { state: { enabled: false } };
     const deps = this.depsOf(action);
-    return enabledFor(action, deps, params).enabled ? deps : null;
+    return { state: enabledFor(action, deps, params), deps, dispatcher };
   }
 
   private admission(id: string, params: Record<string, unknown> | undefined): (UiOngoingStart & { dispatcher: Dispatcher }) | null {
     const leaf = this.start();
     try {
       const action = leaf.resolve(id);
-      const dispatcher = leaf.dispatcher();
-      if (!dispatcher || action?.invoker?.timing !== 'ongoing') return null;
-      const deps = leaf.admittedDeps(action, params);
-      return deps === null ? null : { action, deps, dispatcher };
+      if (action?.invoker?.timing !== 'ongoing') return null;
+      const { state, deps, dispatcher } = leaf.readRun(action, params);
+      return state.enabled && deps && dispatcher ? { action, deps, dispatcher } : null;
     } catch (err) {
       console.error(`weasel ActionsRegistry: action "${id}" threw during admission`, err);
       return null;
@@ -287,8 +297,8 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
       try {
         const a = leaf.resolve(id);
         if (a?.invoker?.timing !== 'immediate') return false;
-        const deps = leaf.admittedDeps(a, params);
-        return deps !== null && a.invoker.run(deps, params) !== 'pass';
+        const { state, deps } = leaf.readRun(a, params);
+        return state.enabled && deps !== undefined && a.invoker.run(deps, params) !== 'pass';
       } catch (err) {
         console.error(`weasel ActionsRegistry: action "${id}" threw`, err);
         return false;
@@ -297,7 +307,10 @@ export class ActionsNode extends ScopeNode<ActionsNode> {
     preview: <Id extends string>(id: Id, given?: InvokeParams<Id>) => {
       const params = given as Record<string, unknown> | undefined;
       const leaf = this.start();
-      return showPreview(leaf.resolve(id), (action) => leaf.admittedDeps(action, params), params);
+      return showPreview(leaf.resolve(id), (action) => {
+        const { state, deps } = leaf.readRun(action, params, true);
+        return state.enabled ? deps ?? null : null;
+      }, params);
     },
     subscribe: (listener: () => void) => this.tree.listeners.subscribe(listener),
     setDispatcher: (d: Dispatcher | null) => (d ? this.dispatchers.claim(d).release : () => {}),

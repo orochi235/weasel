@@ -35,7 +35,7 @@ function block(el: Element): boolean {
 }
 
 /** The words `node` contributes to a name, less what is drawn in `frame`. */
-function words(node: Node, frame: Element | null, out: string[]): void {
+function words(node: Node, frame: Element | null, out: string[], includeHidden = false): void {
   if (frame?.contains(node)) return;
   if (node.nodeType === 3 /* TEXT_NODE */) {
     out.push(node.nodeValue ?? '');
@@ -43,7 +43,7 @@ function words(node: Node, frame: Element | null, out: string[]): void {
   }
   if (node.nodeType !== 1 /* ELEMENT_NODE */) return;
   const el = node as Element;
-  if (unnamed(el)) return;
+  if (!includeHidden && unnamed(el)) return;
   if (el.tagName === 'BR') {
     out.push(' ');
     return;
@@ -53,7 +53,7 @@ function words(node: Node, frame: Element | null, out: string[]): void {
   const own = el.getAttribute('aria-label')?.trim();
   if (own) out.push(own);
   else if (el.tagName === 'IMG') out.push(el.getAttribute('alt') ?? '');
-  else for (const child of el.childNodes) words(child, frame, out);
+  else for (const child of el.childNodes) words(child, frame, out, includeHidden);
   if (apart) out.push(' ');
 }
 
@@ -181,38 +181,12 @@ export function useLabelledByText(node: RefObject<Element | null>, ids: string |
     const out: string[] = [];
     for (const id of ids.split(/\s+/)) {
       const label = id === '' ? null : byId(root, id);
-      if (label) words(label, null, out);
+      if (label) words(label, null, out, unnamed(label));
       out.push(' ');
     }
     return out.join('').replace(/\s+/g, ' ').trim();
   };
   return useSyncExternalStore(subscribe, read, () => '');
-}
-
-/**
- * Whether any element an `aria-labelledby` list names is in `node`'s document or shadow root, followed as elements
- * come, go, or change id; false while `ids` is undefined or names nothing there. A list that names nothing leaves the
- * accessible name to `aria-label`.
- */
-export function useLabelledByResolves(node: RefObject<Element | null>, ids: string | undefined): boolean {
-  const subscribe = useCallback((changed: () => void) => followIds(node, ids, changed), [node, ids]);
-  const read = (): boolean => {
-    const el = node.current;
-    if (el === null || ids === undefined) return false;
-    const root = el.getRootNode();
-    return ids.split(/\s+/).some((id) => id !== '' && byId(root, id) !== null);
-  };
-  return useSyncExternalStore(subscribe, read, () => false);
-}
-
-/** Calls `changed` whenever an element in `node`'s root comes, goes, or changes id, while `ids` names any; returns the
- *  unsubscribe. */
-function followIds(node: RefObject<Element | null>, ids: string | undefined, changed: () => void): () => void {
-  const el = node.current;
-  if (el === null || ids === undefined) return () => {};
-  const leave = labelSetOf(el.getRootNode())(changed);
-  changed();
-  return leave;
 }
 
 function followLabelledBy(node: RefObject<Element | null>, ids: string | undefined, changed: () => void): () => void {

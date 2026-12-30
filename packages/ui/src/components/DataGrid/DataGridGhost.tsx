@@ -12,7 +12,8 @@ interface DataGridGhostProps {
   /** The dragged rows' live `<tr>`s, in the order they are drawn. */
   rows: () => readonly HTMLTableRowElement[];
   /** Changes whenever the grid's columns do, which takes the copy again. */
-  layout: string;
+  columns: readonly unknown[];
+  colCount: number;
 }
 
 /**
@@ -20,16 +21,16 @@ interface DataGridGhostProps {
  * mount a second time, its columns as wide as the grid's header cells are now, its drag handle and disclosure cells
  * left empty.
  */
-export function DataGridGhost({ ghost, from, rows, layout }: DataGridGhostProps) {
-  const widths = useHeaderWidths(from, layout);
+export function DataGridGhost({ ghost, from, rows, columns, colCount }: DataGridGhostProps) {
+  const { widths, width } = useTableWidths(from, columns, colCount);
   const body = useRef<HTMLTableSectionElement>(null);
   const liveRows = useLatest(rows);
   const dragged = ghost.ids.join('\n');
   useLayoutEffect(() => {
     body.current?.replaceChildren(...liveRows.current().map(ghostRow));
-  }, [liveRows, dragged, layout]);
+  }, [liveRows, dragged, columns, colCount]);
   return (
-    <DragGhost at={ghost} from={from}>
+    <DragGhost at={{ ...ghost, width }} from={from}>
       <table className={`${s.table} ${s.ghostTable}`}>
         <colgroup>
           {/* Each width is measured off the live grid, known only at runtime. */}
@@ -59,16 +60,22 @@ function headerCells(table: HTMLTableElement): HTMLTableCellElement[] {
   return Array.from(table.tHead?.rows[0]?.cells ?? []);
 }
 
-/** The widths of `table`'s header cells, read again whenever one of them resizes or `layout` changes. */
-function useHeaderWidths(table: HTMLTableElement, layout: string): number[] {
-  const [widths, setWidths] = useState(() => headerCells(table).map((c) => c.offsetWidth));
+function measureTable(table: HTMLTableElement) {
+  return {
+    widths: headerCells(table).map((cell) => cell.offsetWidth),
+    width: table.getBoundingClientRect().width,
+  };
+}
+
+function useTableWidths(table: HTMLTableElement, columns: readonly unknown[], colCount: number) {
+  const [size, setSize] = useState(() => measureTable(table));
   useLayoutEffect(() => {
-    const read = () => setWidths((was) => {
-      const now = headerCells(table).map((c) => c.offsetWidth);
-      return sameList(was, now) ? was : now;
-    });
+    const read = () => {
+      const next = measureTable(table);
+      setSize((prev) => prev.width === next.width && sameList(prev.widths, next.widths) ? prev : next);
+    };
     read();
-    return watchResize(headerCells(table), read, { box: 'border-box' });
-  }, [table, layout]);
-  return widths;
+    return watchResize([table, ...headerCells(table)], read, { box: 'border-box' });
+  }, [table, columns, colCount]);
+  return size;
 }

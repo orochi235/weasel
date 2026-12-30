@@ -715,11 +715,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   command palette stops using it as identity: its enabled and tag maps, its rows, and its picked row key by
   `paletteRowKey`, which names a plain action apart from a variant (`ui.components.part2_2` D55). The ruling said the
   entry object for the maps; a string lets an equal entry another read of the registry built find its state.
-- 2026-12-26 (the ruling's direction, scour fix 1959): `CycleButton` references its hidden state text after a caller's
-  `aria-labelledby` only while one of the caller's ids names an element in the button's document or shadow root,
-  followed as elements come, go, or change id. While none does, `aria-labelledby` is left off and the full
-  `aria-label` (`Theme: Auto — click for Light`) names it, the fallback every other button has. It never references
-  itself, which would double the name in the usual case (`ui.components.part2_2` D42).
+- 2026-12-30 (the ruling's direction, scour fix 2559): `CycleButton` appends its hidden state to a caller's
+  `aria-labelledby` when the references supply text, including directly referenced hidden labels. Empty references
+  leave the full `aria-label` in use. An explicit self-reference already reads that full label, so the caller's list
+  stands on its own (D65, D82).
 
 ## Audit scour fix 1959 (2026-12-26): marker heads as commands
 
@@ -7168,10 +7167,9 @@ Calls the lanes made without a ruling:
   with the reason "Clear the sort to reorder rows", since the sort state is the grid's own and a moved row would draw
   back in its sorted place. Clearing the sort when a drag starts, or reporting the target in input order, were the
   alternatives.
-- 2026-12-06 (the fixer's call): an open `CommandPalette` reads the registry again whenever it changes, so an action
-  registered after the palette opened (by the same mount, say) appears and one unregistered drops out, along with every
-  row's `enabled` state; a registry that does not change leaves the list as read on opening. Checking only at selection
-  whether the chosen action still exists was the alternative, and would have left the mount's own actions missing.
+- 2026-12-30 (the ruling's direction, scour fix 2559): an open `CommandPalette` follows action registrations and
+  notices from the active scope's deps. An attempt rereads admission, including changes from deps that give no
+  notice. The default highlight holds while its row is present and enabled and the query stays the same (D64).
 
 ## Audit scour fix 295 (2026-12-06): preference conditions
 
@@ -11937,3 +11935,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - A number field validates the value the host keeps after settling a submit. If a required field's host declines
   a draft and leaves the field empty, submission stops before the form's handlers unless native validation was
   bypassed. Accepting the draft's earlier validation would let a required field submit empty.
+
+## Audit scour fix 2559 (2026-12-30): DataGrid detail requests
+
+- 2026-12-30 (the ruling's direction): a disclosure or row press asks for the opposite of the detail's displayed
+  state. A row already requested open whose detail has yet to appear keeps that request, without firing
+  `onExpandedChange` again (D74).
