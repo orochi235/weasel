@@ -170,6 +170,18 @@ void main() { gl_Position = vec4(a_position + u_offsets[0], 0.0, 1.0); }
     expect(one('uniformMatrix4fv')[0]).toBe(locationOf(rec, 'u_m4[0]'));
   });
 
+  it('preserves fractional boolean array flags in full and padded uploads', () => {
+    const h = registerProgram('arr-bool', { glsl: { frag: frag('uniform bool u_flags[2];') } });
+    r.registerProgram(h);
+    for (const flags of [[0.5], [0.5, -0.5]]) {
+      mark();
+      r.render([shader(h, { u_flags: flags })]);
+      const loc = locationOf(rec, 'u_flags[0]');
+      const write = uploads(rec, 'uniform1fv').find((call) => call.args[0] === loc);
+      expect(Array.from(write!.args[1] as ArrayLike<number>)).toEqual([0.5, flags[1] ?? 0]);
+    }
+  });
+
   it('zero-fills every slot after a short array upload', () => {
     const h = registerProgram('arr-short', { glsl: { frag: frag('uniform vec3 u_ripples[8];') } });
     r.registerProgram(h);
