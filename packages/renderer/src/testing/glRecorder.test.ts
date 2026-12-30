@@ -561,3 +561,26 @@ it('records no vertex reads for an indexed draw made entirely of restart markers
   gl.drawElements(gl.TRIANGLES, 2, gl.UNSIGNED_SHORT, 0);
   expect(recordedDraw(calls.at(-1)!)).toBeUndefined();
 });
+
+it('leaves bindings intact when a deleted object is bound again', () => {
+  const { gl } = createGLRecorder();
+  const buffer = gl.createBuffer();
+  const array = gl.createVertexArray();
+  const framebuffer = gl.createFramebuffer();
+  gl.deleteBuffer(buffer);
+  gl.deleteVertexArray(array);
+  gl.deleteFramebuffer(framebuffer);
+
+  const boundBuffer = gl.createBuffer();
+  const boundArray = gl.createVertexArray();
+  const boundFramebuffer = gl.createFramebuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, boundBuffer);
+  gl.bindVertexArray(boundArray);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, boundFramebuffer);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bindVertexArray(array);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+  expect(gl.getParameter(gl.ARRAY_BUFFER_BINDING)).toBe(boundBuffer);
+  expect(gl.getParameter(gl.VERTEX_ARRAY_BINDING)).toBe(boundArray);
+  expect(gl.getParameter(gl.FRAMEBUFFER_BINDING)).toBe(boundFramebuffer);
+});
