@@ -7,19 +7,24 @@ import {
 const modifierNamed = (part: string): ModifierKey | undefined =>
   modifierOfKey(part) ?? VALID_MOD_NAMES.find((name) => name === part.toLowerCase());
 
+const trimFormatting = (part: string) => part.replace(/^[ \t\n]+|[ \t\n]+$/g, '');
+const isSpaceKey = (part: string) => /^ +$/.test(part);
+
 /** A chord's parts, each trimmed. A `+` opening a part is the plus key itself (`Mod++`), and a part of nothing but
  *  spaces is the space key, as `KeyboardEvent.key` names it (`' '`, `Ctrl+ `). */
 function chordParts(chord: string): string[] {
   const parts: string[] = [];
   let part = '';
+  let offset = 0;
   for (const c of chord) {
-    if (c === '+' && part.trim()) {
+    offset += c.length;
+    if (c === '+' && (trimFormatting(part) || (isSpaceKey(part) && trimFormatting(chord.slice(offset))))) {
       parts.push(part);
       part = '';
     } else part += c;
   }
   parts.push(part);
-  return parts.map((p) => p.trim() || (p.includes(' ') ? ' ' : '')).filter(Boolean);
+  return parts.map((p) => trimFormatting(p) || (isSpaceKey(p) ? ' ' : '')).filter(Boolean);
 }
 
 /**
@@ -29,7 +34,7 @@ function chordParts(chord: string): string[] {
  * `KeyboardEvent.key` names it (`' '` for the space bar), drawn after them as written.
  */
 export function keyLegendsFromChord(chord: string, opts: KeyLegendOptions = {}): readonly KeyLegend[] {
-  if (!chord.trim() && chord !== ' ') return [];
+  if (!trimFormatting(chord) && chord !== ' ') return [];
   const platform = opts.platform ?? detectPlatform();
   const legendOpts = { ...opts, platform };
   const written = new Map<ModifierKey, string>();

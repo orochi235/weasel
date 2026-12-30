@@ -66,3 +66,13 @@ describe('keyLegendsFromChord', () => {
     expect(keyLegendsFromChord('Control+Z', { platform: 'windows', labels: { ctrl: 'Strg' } }).map((k) => k.label)).toEqual(['Strg', 'Z']);
   });
 });
+
+it('keeps literal space keys distinct from chord formatting', () => {
+  expect(labels('Ctrl+ +K', 'windows')).toEqual(['Ctrl', 'Space', 'K']);
+  expect(labels('Mod + +', 'windows')).toEqual(['Ctrl', '+']);
+  for (const key of ['\u00a0', '\u202f']) {
+    const opts = { platform: 'macos', labels: { [key]: 'NBSP' } } as const;
+    expect(keyLegendsFromChord(key, opts)).toEqual([{ label: 'NBSP' }]);
+    expect(keyLegendsFromChord(`Alt+${key}`, opts).map((k) => k.label)).toEqual(['⌥', 'NBSP']);
+  }
+});
