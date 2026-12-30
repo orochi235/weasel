@@ -115,6 +115,7 @@ export interface PoseWriteLog<TPose, TNode = unknown> {
   /** Run `fn` with nothing it writes reported. */
   quiet<T>(fn: () => T): T;
   savepoint(): () => void;
+  afterEdit(fn: () => void): void;
   /** `register` with the kit's pose-bearing ops reporting what they write. */
   reporting(register: (kind: string, handler: RegisteredOp<unknown>) => void):
     (kind: string, handler: RegisteredOp<unknown>) => void;
@@ -250,17 +251,42 @@ export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPo
     }),
   };
 
-  function flush(): void {
-    if (pending.size === 0 && !removals.held()) return;
+  const reports: (() => void)[] = [];
+
+  function closeReport(): (() => void) | undefined {
+    if (pending.size === 0 && !removals.held()) return undefined;
     const removed = removals.drain();
     const writes = [...pending.values()].filter((w) => !deepEqual(w.from, w.to));
     pending.clear();
-    listeners.emit(writes, removed);
+    return () => listeners.emit(writes, removed);
+  }
+
+  function flush(): void {
+    const report = closeReport();
+    if (reports.length === 0) {
+      report?.();
+      return;
+    }
+    if (report) reports.push(report);
+    while (reports.length) reports.shift()!();
   }
   env.changes.subscribe(flush);
 
   return {
     subscribe: listeners.subscribe,
+    afterEdit(fn) {
+      const report = closeReport();
+      if (report) reports.push(report);
+      const label = editLabel;
+      const via = editVia;
+      editLabel = null;
+      try {
+        fn();
+      } finally {
+        editLabel = label;
+        editVia = via;
+      }
+    },
     savepoint() {
       const previous = pending.size ? new Map(pending) : undefined;
       const restoreRemovals = removals.savepoint();

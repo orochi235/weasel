@@ -211,7 +211,10 @@ function buildScene<TData, TLayer extends string, TPose>(
     writePose,
     refuses: (id) => !locks.isLifted() && locks.isLocked(id),
     locksLifted: locks.isLifted,
-    outside: sessions.outside,
+    outside: (fn) => sessions.outside(() => {
+      if (mode.open()) fn();
+      else poseWrites.afterEdit(fn);
+    }),
   });
 
   // `recording` is assigned below, before anything mints an id.
