@@ -61,9 +61,9 @@ function createSessionState(
   outside: (fn: () => void) => void,
   announce?: (emit: () => void) => void,
 ): SessionState {
-  const settled = (emit: () => void): void => env.whenSettled(() => outside(emit));
+  const settled = env.whenSettled;
   return {
-    selection: createSceneSelection(env.reachable, env.parentOf, announce ? (emit) => announce(() => outside(emit)) : (emit) => outside(emit)),
+    selection: createSceneSelection(env.reachable, env.parentOf, announce ?? outside),
     overrides: createSceneOverrides<unknown, unknown>(env.getNode, env.invalidateDependents, settled),
     scroll: createScrollOffsets(settled),
   };
