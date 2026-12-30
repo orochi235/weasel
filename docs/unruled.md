@@ -8027,8 +8027,10 @@ Calls the lanes made without a ruling:
   data, since a listener may be saving it.
 - 2026-12-16 (the builder's call): nodes leaving at different fades carry their fade on each node, so they are one walk.
   Nodes leaving together still fade as one group.
-- 2026-12-16 (the builder's call): a level-of-detail rung on a container above a ghost's root is left out, as a clip and
-  a boolean group above it are.
+- 2026-12-30 (the ruling's direction, scour fix 2586): Preview ghosts start outside ancestor clips. Departure ghosts
+  retain each ancestor clip inside copies above it and outside copies below it, including when the ancestor later
+  leaves the scene. Ancestor level-of-detail rungs and consuming groups are omitted for both ghosts
+  (`core.canvas.SceneCanvas.hooks` D40).
 
 ## Format coverage, the sweep (2026-12-23)
 
