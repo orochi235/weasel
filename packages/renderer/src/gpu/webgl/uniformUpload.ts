@@ -4,10 +4,13 @@ type UniformCall = Extract<keyof WebGL2RenderingContext, `uniform${string}v`>;
 
 /** The `uniform*v` call each element type is written with, and whether it
  *  takes a transpose flag. */
-const UPLOADS: Readonly<Record<GpuUniformType, { fn: UniformCall; matrix?: true }>> = {
+const UPLOADS: Readonly<Record<GpuUniformType, { fn: UniformCall; intFn?: UniformCall; matrix?: true }>> = {
   float: { fn: 'uniform1fv' }, vec2: { fn: 'uniform2fv' }, vec3: { fn: 'uniform3fv' }, vec4: { fn: 'uniform4fv' },
   int: { fn: 'uniform1iv' }, ivec2: { fn: 'uniform2iv' }, ivec3: { fn: 'uniform3iv' }, ivec4: { fn: 'uniform4iv' },
-  bool: { fn: 'uniform1fv' }, bvec2: { fn: 'uniform2fv' }, bvec3: { fn: 'uniform3fv' }, bvec4: { fn: 'uniform4fv' },
+  bool: { fn: 'uniform1fv', intFn: 'uniform1iv' },
+  bvec2: { fn: 'uniform2fv', intFn: 'uniform2iv' },
+  bvec3: { fn: 'uniform3fv', intFn: 'uniform3iv' },
+  bvec4: { fn: 'uniform4fv', intFn: 'uniform4iv' },
   uint: { fn: 'uniform1uiv' }, uvec2: { fn: 'uniform2uiv' }, uvec3: { fn: 'uniform3uiv' }, uvec4: { fn: 'uniform4uiv' },
   mat2: { fn: 'uniformMatrix2fv', matrix: true },
   mat3: { fn: 'uniformMatrix3fv', matrix: true },
@@ -30,8 +33,9 @@ export function setUniformData(
   data: GpuUniformData, offset: number | undefined, length: number,
 ): void {
   const upload = UPLOADS[type];
-  const fn = gl[upload.fn] as (...args: unknown[]) => void;
-  data = asDeclared(upload.fn, data);
+  const name = upload.intFn && data instanceof Int32Array ? upload.intFn : upload.fn;
+  const fn = gl[name] as (...args: unknown[]) => void;
+  data = asDeclared(name, data);
   const ranged = offset !== undefined || length !== data.length;
   const args: unknown[] = upload.matrix ? [loc, false, data] : [loc, data];
   if (ranged) args.push(offset ?? 0, length);
