@@ -33,7 +33,7 @@ is only ever offered probes of the roles it names:
 |---|---|---|
 | `origin` | each moved root's pose origin, read through an `OriginProjection` | grid, on a turned container's lattice |
 | `box` | the subject's drawn box (stroke included): its min, center and max corners; on a resize, the moving edges | grid, ruler guides, alignment, equal spacing |
-| `geometry` | the point of the subject's own outline nearest the press, on a move, looked for only when a source answering the gesture names this role; otherwise, or when no outline is in reach, the press | path targets, 3D boxes |
+| `geometry` | on a move, the subject's own snap target nearest the press within reach, then its nearest outline point within reach, then the press. If no source answering the gesture names this role, the probe stays at the press. | path targets, 3D boxes |
 | `pointer` | the pointer, for point gestures; the dragged corner, for a resize | path targets, measurement ends, grid, ruler guides, alignment, 3D sources |
 | `anchor` | points a node declares in its own box frame (`snap={{ anchors }}`), on a move | grid, which then lands them in place of the box |
 

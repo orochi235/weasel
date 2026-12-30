@@ -69,8 +69,8 @@ export function drawsNoPath(drawnAs: SnapDetail['drawnAs'], id: string): boolean
   return rung === null || rung === 'box';
 }
 
-/** The point of the nodes `ids`' own geometry nearest `press`, within
- *  `reachPx` screen px, or null: where a move's `geometry` probe sits. A node
+/** The nodes' own snap target nearest `press` within `reachPx` screen px, or the nearest
+ *  point of their outline in reach if no target qualifies. Returns null if neither is in reach. A node
  *  `drawnAs` shows no path of (`drawsNoPath`) offers none, as path targets do. Leaves no mark. */
 export function ownGeometryAt(
   scene: Scene<unknown, string, unknown>,

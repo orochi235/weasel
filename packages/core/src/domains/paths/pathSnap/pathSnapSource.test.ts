@@ -207,7 +207,7 @@ describe('what a node offers to snap to', () => {
 });
 
 describe('ownGeometryAt', () => {
-  it("is the subject's own nearest geometry point, from the shared index", () => {
+  it("prefers the subject's own snap target in reach over a nearer outline point", () => {
     expect(ownGeometryAt(cross, { x: 3, y: 2 }, ['a'], ONE)).toEqual({ x: 0, y: 0 });
     expect(ownGeometryAt(cross, { x: 3, y: 2 }, ['zzz'], ONE)).toBeNull();
   });
