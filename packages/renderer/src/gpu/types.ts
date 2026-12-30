@@ -334,8 +334,9 @@ export interface GpuDevice {
   createBuffer<K extends GpuBuffer['kind']>(kind: K, init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer<K>;
   /** Respecify the whole buffer: `init` bytes of nothing, or this data. */
   resizeBuffer(buffer: GpuBuffer, init: number | ArrayBufferView, usage: GpuBufferUsage): void;
-  /** Write `length` elements of `data` from `srcOffset` (all of it by
-   *  default) at `dstByteOffset`. WebGPU throws on a write that does not start
+  /** Write `length` elements of `data` from `srcOffset` at `dstByteOffset`. The length defaults to the
+   *  remainder of `data` after `srcOffset`. Both count elements of a typed array or bytes of a `DataView`.
+   *  A range outside `data` throws `RangeError`. WebGPU throws on a write that does not start
    *  on a multiple of 4 bytes, or that ends off one before the buffer's end. */
   writeBuffer(buffer: GpuBuffer, dstByteOffset: number, data: ArrayBufferView, srcOffset?: number, length?: number): void;
   deleteBuffer(buffer: GpuBuffer): void;
