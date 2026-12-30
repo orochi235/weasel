@@ -108,7 +108,8 @@ function FocusFollow({ state, children }: { state: KeyframeLayerState; children:
   const ref = useRef<SVGGElement>(null);
   useLayoutEffect(() => {
     const group = ref.current?.parentElement;
-    if (group) return () => { pendingFocus.delete(group); };
+    if (!group) return undefined;
+    return () => { pendingFocus.delete(group); };
   }, []);
   useLayoutEffect(() => {
     const group = ref.current?.parentElement;
@@ -273,7 +274,7 @@ export function buildKeyframeLayer(
     const moved = nudgedKey(state, index, move, ctx.modelRange, cfg);
     if (!moved) return;
     // Set before the commit, which may draw the move at once.
-    if (moved.selectedKey !== index) {
+    if (extra.group && moved.selectedKey !== index) {
       pendingFocus.set(extra.group, {
         keyEl, before: state.keys, original: k, index: moved.selectedKey, proposed: moved.keys[moved.selectedKey],
       });
@@ -287,7 +288,7 @@ export function buildKeyframeLayer(
     ctx: LayerCtx,
     extra: KeyDownArgs<KeyframeLayerState>,
   ): void {
-    pendingFocus.delete(extra.group);
+    if (extra.group) pendingFocus.delete(extra.group);
     const target = keyTargetIn(e, extra.group);
     if (!target) return;
     const move = modelMove(e, ctx);
