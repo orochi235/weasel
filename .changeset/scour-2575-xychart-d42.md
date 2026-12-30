@@ -1,5 +1,5 @@
 ---
-'@weasel-js/plot': patch
+'@weasel-js/plot': minor
 '@weasel-js/ui-canvas': patch
 ---
 

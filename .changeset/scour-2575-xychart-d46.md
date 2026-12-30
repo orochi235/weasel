@@ -1,5 +1,5 @@
 ---
-'@weasel-js/plot': patch
+'@weasel-js/plot': minor
 ---
 
 Default plot series colors follow Weasel’s categorical swatch order.
