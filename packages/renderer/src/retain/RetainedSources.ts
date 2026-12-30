@@ -3,6 +3,7 @@ import { largerOf, UNSIZED, type DrawnSize } from '../cache/GLImageCache';
 import { showsOther } from '../cache/GLTextureCache';
 import type { ImageTexSource } from '../cache/uploadPremultiplied';
 import { closed } from '../draw/closedBitmap';
+import { noteTextureDrawnAt } from '../textures/registerTexture';
 
 const refTo = createPart((source: object) => new WeakRef(source));
 
@@ -11,6 +12,19 @@ export class RetainedSources {
   /** Each bitmap, by the largest it was drawn. */
   private readonly bitmaps = new Map<WeakRef<object>, DrawnSize>();
   private readonly registered = new Map<string, { ref: WeakRef<object>; shown: string | undefined; displayed?: WeakRef<object>; size: DrawnSize }>();
+
+  private patternSizes?: Map<string, DrawnSize>;
+
+  addPatternSize(id: string, size: DrawnSize): void {
+    const sizes = this.patternSizes ??= new Map();
+    const previous = sizes.get(id);
+    sizes.set(id, previous ? largerOf(previous, size) : size);
+  }
+
+  requestPatternSizes(): void {
+    if (!this.patternSizes) return;
+    for (const [id, size] of this.patternSizes) noteTextureDrawnAt(id, size);
+  }
 
   /** Add a bitmap drawn as itself, at `size`, or at one the draw cannot say. */
   addBitmap(bitmap: ImageBitmap, size: DrawnSize = UNSIZED): void {

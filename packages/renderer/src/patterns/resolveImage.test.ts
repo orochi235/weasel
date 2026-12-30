@@ -219,9 +219,17 @@ describe('drawing an image pattern', () => {
       ] };
       r.render([group]);
       expect(latest()).toMatchObject({ width: 12, height: 6 });
-      r.render([group]);
-      expect(r.lastFrameStats().retained.composited).toBe(1);
-      expect(latest()).toMatchObject({ width: 12, height: 6 });
+      if (paint.kind !== 'texture') throw new Error('expected texture paint');
+      const drawnAt = vi.fn();
+      const close = ownTextureIds(paint.texture.id, { revive() {}, drawnAt });
+      try {
+        r.render([group]);
+        expect(r.lastFrameStats().retained.composited).toBe(1);
+        expect(latest()).toMatchObject({ width: 12, height: 6 });
+        expect(drawnAt).toHaveBeenCalledWith(paint.texture.id, { width: 12, height: 6 });
+      } finally {
+        close();
+      }
     } finally {
       r.dispose();
     }

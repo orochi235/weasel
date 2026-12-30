@@ -104,6 +104,7 @@ export function drawRetainedGroup(
       if (!texture || rect.x >= x + (window?.width ?? width) || rect.y >= y + (window?.height ?? height)
         || rect.x + rect.width <= x || rect.y + rect.height <= y) return true;
       found.sources.forEach((source, size) => ctx.imageCache.noteDrawn(source, size));
+      found.sources.requestPatternSizes();
     } else {
       // Inside an effects buffer, what it holds, which may reach past the
       // drawing buffer: a blur there reads what lies just past the edge.
