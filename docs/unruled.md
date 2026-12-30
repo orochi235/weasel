@@ -11880,3 +11880,5 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   disjoint exits reach the two sources. Accepting every distinct feed would let the runner silently ignore a value.
 - 2026-12-30 (the ruling's direction): collapsed skips and shortcuts to the main input get individual, typed ports
   and tracks on the side away from hung stages. Drawing them on the line would obscure the stages they pass.
+- 2026-12-30 (the ruling's direction): wire picks follow authored IDs, or the logical ports at both ends for an unnamed
+  wire. An unnamed pick clears if its old scene ID changes meaning and the logical ports do not identify one drawn wire.

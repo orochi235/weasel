@@ -28,11 +28,12 @@ function pickedWire(built: EditorScene, id: string) {
 type WirePick = NonNullable<ReturnType<typeof pickedWire>>;
 
 function resolveWire(built: EditorScene, pick: WirePick): WirePick | null {
-  if (!positional(pick.id)) {
-    return built.wireOf(pick.id) === undefined ? null : pick;
-  }
+  if (!positional(pick.id)) return built.wireOf(pick.id) === undefined ? null : pick;
+  const sameEnds = (edge: DataEdge) => wireEnds(edge).every((end, i) => end === pick.ends[i]);
+  const current = built.data.edges.find((edge) => edgeIdOf(edge) === pick.id);
+  if (current !== undefined && built.wireOf(pick.id) !== undefined && sameEnds(current)) return pick;
   const matches = built.data.edges.filter((edge) =>
-    built.wireOf(edgeIdOf(edge)) !== undefined && wireEnds(edge).every((end, i) => end === pick.ends[i]),
+    built.wireOf(edgeIdOf(edge)) !== undefined && sameEnds(edge),
   );
   if (matches.length !== 1) return null;
   const id = edgeIdOf(matches[0]!);
@@ -43,13 +44,12 @@ function resolveWire(built: EditorScene, pick: WirePick): WirePick | null {
  * Turns `DiagramView`'s picks into stage and cluster picks. Each of the three
  * is kept here while its prop leaves it uncontrolled, so a controlled
  * `selected` of null does not clear a picked cluster or wire. `shown` is
- * `undefined` while neither prop is given and there are no wire picks.
+ * `undefined` until selection is controlled or a wire has been picked.
  */
 export function useEditorPicks(built: EditorScene, given: Given) {
   const [stage, setStage] = useState<string | null>(null);
   const [cluster, setCluster] = useState<string | null>(null);
-  const [edges, setEdges] = useState<readonly WirePick[]>([]);
-  const [parts, setParts] = useState<readonly string[]>([]);
+  const [selection, setSelection] = useState<readonly (string | WirePick)[]>([]);
   const [mirror, setMirror] = useState(false);
   const latest = useLatest({ built, given });
   const pick = useCallback((id: string | null, ids: readonly string[] = id === null ? [] : [id]) => {
@@ -58,25 +58,31 @@ export function useEditorPicks(built: EditorScene, given: Given) {
     const k = id === null ? undefined : b.clusterOf(id);
     setStage(s ?? null);
     setCluster(k ?? null);
-    const wires = ids.flatMap((i) => pickedWire(b, i) ?? []);
     const nodes = ids.filter((i) => isPart(b, i));
-    setEdges(wires);
-    setParts(nodes);
-    if (wires.length > 0) setMirror(true);
+    const next = ids.flatMap((i): (string | WirePick)[] => {
+      if (isPart(b, i)) return [i];
+      const edge = pickedWire(b, i);
+      return edge === null ? [] : [edge];
+    });
+    setSelection(next);
+    if (next.some((i) => typeof i !== 'string')) setMirror(true);
     g.onSelect?.(s ?? null, nodes);
     g.onSelectCluster?.(k ?? null);
   }, [latest]);
-  const unpick = useCallback(() => setEdges([]), []);
+  const unpick = useCallback(() => setSelection((ids) => ids.filter((id) => typeof id === 'string')), []);
   const shownStage = given.selected !== undefined ? given.selected : stage;
   const shownCluster = given.selectedCluster !== undefined ? given.selectedCluster : cluster;
-  const resolved = edges.flatMap((edge) => resolveWire(built, edge) ?? []);
-  const wire = resolved.at(-1)?.id ?? null;
   const controlled = given.selected !== undefined || given.selectedCluster !== undefined;
   const live = (id: string | null) => (id !== null && isPart(built, id) ? id : null);
   const part = controlled ? live(shownStage) ?? live(shownCluster) : null;
-  // A controlled selection moving onto a part replaces the wire pick, so it can't resurface once that selection clears.
-  if (edges.length > 0 && part !== null) setEdges([]);
-  else if (edges.length !== resolved.length || resolved.some((edge, i) => edge !== edges[i])) setEdges(resolved);
-  const shown = controlled ? part ?? wire : mirror ? [...parts.filter((id) => live(id) !== null), ...resolved.map((edge) => edge.id)] : undefined;
+  const resolved = selection.flatMap((item): (string | WirePick)[] => {
+    if (typeof item === 'string') return live(item) === null ? [] : [item];
+    const wire = part === null ? resolveWire(built, item) : null;
+    return wire === null ? [] : [wire];
+  });
+  if (selection.length !== resolved.length || resolved.some((item, i) => item !== selection[i])) setSelection(resolved);
+  const wire = resolved.findLast((item) => typeof item !== 'string');
+  const shown = controlled ? part ?? wire?.id ?? null
+    : mirror ? resolved.map((item) => typeof item === 'string' ? item : item.id) : undefined;
   return { pick, unpick, shown };
 }
