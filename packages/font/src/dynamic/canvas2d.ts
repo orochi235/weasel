@@ -1,5 +1,5 @@
 export function createCanvas2D(width: number, height: number) {
-  const options = { willReadFrequently: true };
+  const options: CanvasRenderingContext2DSettings = { willReadFrequently: true };
   if (typeof OffscreenCanvas !== 'undefined') {
     try {
       const canvas = new OffscreenCanvas(width, height);
