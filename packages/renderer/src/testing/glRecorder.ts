@@ -130,6 +130,24 @@ function fixedAnswer(name: string, args: readonly unknown[], options: GLRecorder
   }
 }
 
+function recordParameters() {
+  const enabled = new Set<unknown>();
+  const pixelStores = new Map<unknown, unknown>();
+  return {
+    record(name: string, args: readonly unknown[]): unknown {
+      switch (name) {
+        case 'enable': enabled.add(args[0]); break;
+        case 'disable': enabled.delete(args[0]); break;
+        case 'isEnabled': return enabled.has(args[0]);
+        case 'pixelStorei': pixelStores.set(args[0], args[1]); break;
+        case 'getParameter': return pixelStores.get(args[0]);
+      }
+      return undefined;
+    },
+    lose() { enabled.clear(); pixelStores.clear(); },
+  };
+}
+
 /** A WebGL2 stand-in that records every call and draws nothing. */
 export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   const calls: GLCall[] = [];
@@ -139,8 +157,7 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   // Not `calls.length`, which a reset rewinds: handles minted after it would equal earlier ones.
   let minted = 0;
   const textures = recordTextures();
-  const enabled = new Set<unknown>();
-  const pixelStores = new Map<unknown, unknown>();
+  const parameters = recordParameters();
   const uniforms = recordUniforms(() => minted++);
   const {
     drawingBufferWidth = 800,
@@ -148,7 +165,7 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   } = options;
 
   const canvas = Object.assign(new EventTarget(), { width: drawingBufferWidth, height: drawingBufferHeight });
-  const generations = watchGenerations(canvas, [textures, framebuffers, vertices, attributes, uniforms, { lose() { enabled.clear(); pixelStores.clear(); } }]);
+  const generations = watchGenerations(canvas, [textures, framebuffers, vertices, attributes, uniforms, parameters]);
   // Context properties must resolve to data through the proxy.
   const DATA_PROPERTIES: Readonly<Record<string, unknown>> = {
     get drawingBufferWidth() { return canvas.width; },
@@ -222,21 +239,17 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
       case 'deleteFramebuffer':
         framebuffers.remove(args[0]);
         break;
-      case 'enable': enabled.add(args[0]); break;
-      case 'disable': enabled.delete(args[0]); break;
-      case 'isEnabled': result = enabled.has(args[0]); break;
-      case 'pixelStorei': pixelStores.set(args[0], args[1]); break;
       case 'getParameter':
         switch (args[0]) {
           case GL_CONSTANTS.CURRENT_PROGRAM: result = vertices.currentProgram(); break;
           case GL_CONSTANTS.VERTEX_ARRAY_BINDING: result = vertices.currentVertexArray(); break;
           case GL_CONSTANTS.ELEMENT_ARRAY_BUFFER_BINDING: result = vertices.bufferAt(GL_CONSTANTS.ELEMENT_ARRAY_BUFFER); break;
           case GL_CONSTANTS.PIXEL_PACK_BUFFER_BINDING: result = vertices.bufferAt(GL_CONSTANTS.PIXEL_PACK_BUFFER); break;
-          default: result = pixelStores.get(args[0]) ?? framebuffers.parameter(args[0]);
+          default: result = parameters.record(name, args) ?? framebuffers.parameter(args[0]);
         }
         break;
       default:
-        result = fixedAnswer(name, args, options);
+        result = parameters.record(name, args) ?? fixedAnswer(name, args, options);
     }
     return result;
   };

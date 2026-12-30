@@ -56,8 +56,6 @@ export class WgpuProgram implements GpuProgram {
   readonly module: GPUShaderModule;
   readonly entries: WgslEntries;
   readonly layout: GPUPipelineLayout;
-  /** Bind groups 0 and 1, each binding in order. */
-  readonly groups: readonly (readonly Binding[])[];
   readonly usesNdc: boolean;
   readonly pipelines = new Map<string, PipelineSlot>();
   /** Pipelines whose error scope has not settled, each drawn in a submit of its own until it does, with the promise
@@ -136,7 +134,6 @@ export class WgpuProgram implements GpuProgram {
       }
     }
     for (const list of groups) list.sort((a, b) => a.binding - b.binding);
-    this.groups = groups;
     this.usesNdc = usesNdc;
     this.collectTextureArrays();
     this.bindings = new WgpuGroupBindings(host, groups);
