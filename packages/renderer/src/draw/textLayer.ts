@@ -1,10 +1,10 @@
 import { allocateBuffers } from '../gpu/allocateBuffers';
 import {
-  cachedPaintRuns, QUAD_STRIDE, SYNTHETIC_ITALIC_RADIANS, textEngineGeneration,
+  cachedPaintRuns, glyphOutlineD, QUAD_STRIDE, SYNTHETIC_ITALIC_RADIANS, textEngineGeneration,
   type LaidOutGroup, type LaidOutRuns, type PaintRunsOptions,
 } from '@weasel-js/text';
 import {
-  dynamicPageTextureId, ensureFontTexture, glyphFieldScale, glyphGeneration, glyphNeedsArea, hasFontOutlines,
+  dynamicPageTextureId, ensureFontTexture, glyphFieldScale, glyphGeneration, glyphNeedsArea, outlineStatus,
   syncDynamicPageTexture, textureCacheKey, GLYPH_MODE_MSDF, GLYPH_MODE_R8,
   type GlyphPxPerUv,
 } from '@weasel-js/font';
@@ -210,7 +210,6 @@ export class TextLayers {
       atlases = [];
     };
     for (const text of texts) {
-      if (text.runs.some((r) => r.stroke !== undefined)) return this.fallBack(layer);
       if (origin === null || Math.abs(text.x - origin[0]) > SPAN_REACH || Math.abs(text.y - origin[1]) > SPAN_REACH) {
         close();
         origin = [text.x, text.y];
@@ -294,10 +293,15 @@ function outlineSizeOf(laid: LaidOutRuns, runs: TextDrawCommand['runs']): number
   let size = -Infinity;
   for (const line of laid.lines) {
     for (const g of line.glyphs) {
-      const fontSize = runs[g.run]?.fontSize;
-      if (fontSize === undefined || fontSize <= size) continue;
+      const run = runs[g.run];
+      if (!run || run.fontSize <= size) continue;
       const { family, weight, style } = g.resolved.resolved;
-      if (hasFontOutlines(family, weight, style)) size = fontSize;
+      const status = outlineStatus(family, weight, style);
+      if (!g.shaped && (status === 'idle' || status === 'loading')) {
+        if (!g.glyph?.color && (g.glyph !== null || g.resolved.source === 'outline')) size = run.fontSize;
+      } else if ((g.shaped || status === 'ready') && glyphOutlineD(g, run, 0)) {
+        size = run.fontSize;
+      }
     }
   }
   return size;

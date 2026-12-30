@@ -27,7 +27,7 @@ vi.mock('@weasel-js/font', async (real) => ({
   glyphGeneration: () => handed.generation,
   ensureFontTexture: () => true,
   glyphFieldScale: () => [1, 1],
-  hasFontOutlines: (family: string) => family === 'outlined',
+  outlineStatus: (family: string) => family === 'outlined' ? 'idle' : family === 'failed' ? 'failed' : null,
   textureCacheKey: (family: string) => `atlas:${family}`,
 }));
 vi.mock('../textLayout', () => ({
@@ -163,13 +163,13 @@ describe('a text layer\'s area probes', () => {
 });
 
 describe('a text layer\'s outline size', () => {
-  it('counts only runs with a glyph in a face with outlines', () => {
+  it('counts an idle face for promotion and skips unavailable outlines', () => {
     const { gpu } = countingGpu();
     const layers = new TextLayers(gpu);
     const placed = (run: number, family: string) => ({ run, resolved: { resolved: { family, weight: 400, style: 'normal' } } });
     // A 64 px heading in an atlas-only face, and a 12 px caption in an outlined one, painted as one group.
-    const lines = [{ glyphs: [placed(0, 'atlas-only'), placed(1, 'outlined')] }];
-    const runs = [{ fontFamily: 'outlined', family: 'outlined', fontSize: 64, lines }, { fontSize: 12 }];
+    const lines = [{ glyphs: [placed(0, 'atlas-only'), placed(1, 'outlined'), placed(2, 'failed')] }];
+    const runs = [{ fontFamily: 'outlined', family: 'outlined', fontSize: 64, lines }, { fontSize: 12 }, { fontSize: 56 }];
     const layer = layers.layerFor({} as DrawContext, [{ kind: 'text', x: 0, y: 0, runs } as unknown as TextDrawCommand]);
     expect(layer.outlineSize).toBe(12);
   });
@@ -267,4 +267,15 @@ it('splits a single glyph group at the device buffer limit', () => {
     layers.dispose();
   }
   expect(live.size).toBe(0);
+});
+
+it('keeps a layer instanced when a run has a zero-width stroke', () => {
+  const layers = new TextLayers(countingGpu().gpu);
+  const cmd = text('a');
+  const runs = [{ ...cmd.runs[0], stroke: { width: 0, paint: { color: '#fff' } } }];
+  try {
+    expect(layers.layerFor({} as DrawContext, [{ ...cmd, runs }]).spans).toHaveLength(1);
+  } finally {
+    layers.dispose();
+  }
 });
