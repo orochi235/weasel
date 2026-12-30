@@ -25,6 +25,7 @@ import { useViewColorAt } from './useViewColorAt';
 import { useViewPicking } from './useViewPicking';
 import { useViewDispatchDeps, useViewOwnDeps } from './useViewOwnDeps';
 import { useViewDispatcher } from './useViewDispatcher';
+import type { DepRegistry } from '@weasel-js/routing';
 import { useOptionalDepRegistry } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
 import { useOptionalViewInputs, type SurfaceViewInputs } from './viewInputs';
@@ -144,6 +145,19 @@ function useViewRegistrationEffects(registry: ViewRegistry | null, registration:
   });
 }
 
+function useViewDebug(
+  id: string, registry: ViewRegistry | null, depRegistryRef: { readonly current: DepRegistry | null },
+) {
+  const debugRoot = useRef<DebugSink | null>(null);
+  useEffect(() => () => releaseDebugView(debugRoot.current, id), [id]);
+  const getDebug = useCallback(() => {
+    const sink = depRegistryRef.current?.get('debug') ?? debugSinkFrom(registry?.surface()?.helpers?.());
+    if (sink) debugRoot.current = sink;
+    return debugInView(sink, id) ?? undefined;
+  }, [depRegistryRef, id, registry]);
+  return { debugRoot, getDebug };
+}
+
 /**
  * One view on a shared canvas. Owns a camera, contributes the viewport node
  * that paints it, and registers the dispatch record that sends gestures inside
@@ -162,13 +176,7 @@ export function CanvasView(props: CanvasViewProps): null {
   const registry = useOptionalViewRegistry();
   const depRegistry = useOptionalDepRegistry();
   const depRegistryRef = useLatest(depRegistry);
-  const debugRoot = useRef<DebugSink | null>(null);
-  useEffect(() => () => releaseDebugView(debugRoot.current, id), [id]);
-  const getDebug = useCallback(() => {
-    const sink = depRegistryRef.current?.get('debug') ?? debugSinkFrom(registry?.surface()?.helpers?.());
-    if (sink) debugRoot.current = sink;
-    return debugInView(sink, id) ?? undefined;
-  }, [depRegistryRef, id, registry]);
+  const { debugRoot, getDebug } = useViewDebug(id, registry, depRegistryRef);
 
   // A view acts on its surface's session; one outside a surface has no selection.
   const inputs = useOptionalViewInputs();

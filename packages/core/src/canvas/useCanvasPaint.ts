@@ -70,6 +70,19 @@ export interface PaintStack {
 }
 const NO_STACK = { current: null };
 
+function usePaintCache() {
+  const layerCacheRef = useRef<LayerCommandCache>(new Map());
+  const lastFrameRef = useRef<IdFrame | null>(null);
+  useEffect(() => {
+    const layerCache = layerCacheRef.current;
+    return () => {
+      layerCache.clear();
+      lastFrameRef.current = null;
+    };
+  }, []);
+  return { layerCacheRef, lastFrameRef };
+}
+
 /**
  * Publish the canvas's paint into `paintRef`, which the frame loop calls. The paint binds the
  * leased renderer to whichever canvas pixels go to and draws the layer stack through the
@@ -91,9 +104,8 @@ export function useCanvasPaint(
   const { paintTargetRef, ownCanvasRef, paintRectRef, detached, canvasRef } = target;
   const { repaint } = loop;
   const { inputsRef, viewRef, gateRef, helpersRef } = frame;
-  const layerCacheRef = useRef<LayerCommandCache>(new Map());
+  const { layerCacheRef, lastFrameRef } = usePaintCache();
   const snapRef = useRef(new ViewSnap());
-  const lastFrameRef = useRef<IdFrame | null>(null);
 
   const paint = useCallback((): boolean => {
     const c = paintTargetRef.current ?? ownCanvasRef.current;
@@ -185,14 +197,6 @@ export function useCanvasPaint(
   useInsertionEffect(() => {
     paintRef.current = paint;
   });
-
-  useEffect(() => {
-    const layerCache = layerCacheRef.current;
-    return () => {
-      layerCache.clear();
-      lastFrameRef.current = null;
-    };
-  }, []);
 
   useIdReaders(lastFrameRef, readIdsRef, loop);
 }
