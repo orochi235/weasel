@@ -2,9 +2,9 @@ import {
   composedParentOf,
   type FixedSeat,
   fixedSeatIn,
+  nearestPortalHost,
   showInTopLayer,
   topLayerSeatIn,
-  nearestPortalHost,
 } from '@weasel-js/gestures';
 
 /** The `data-wzl-*` attributes a lens carries from a themed element it could not be seated in, by name. */

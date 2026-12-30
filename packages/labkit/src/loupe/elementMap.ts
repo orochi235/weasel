@@ -1,9 +1,4 @@
-import {
-  elementMapOf,
-  isElement,
-  type LinearMap,
-  shownLayoutOf,
-} from '@weasel-js/gestures';
+import { elementMapOf, isElement, type LinearMap, shownLayoutOf } from '@weasel-js/gestures';
 import { insetOf } from '@weasel-js/routing/internal';
 
 /** A 2D linear map, `[a, b, c, d]`, as gestures' `LinearMap`. */
