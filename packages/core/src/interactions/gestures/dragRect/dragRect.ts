@@ -143,6 +143,7 @@ export function useDragRect<TScratch>(
       opts.onStart?.(buildConsumerCtx(ctx.scratch));
     },
     onMove: (ctx) => {
+      scratchRef.current = ctx.scratch;
       const opts = optsRef.current;
       ctx.scratch.current = { x: ctx.current.worldX, y: ctx.current.worldY };
       ctx.scratch.modifiers = ctx.modifiers;

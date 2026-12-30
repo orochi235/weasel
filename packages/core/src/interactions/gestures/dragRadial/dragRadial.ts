@@ -123,6 +123,7 @@ export function useDragRadial<TScratch>(
       opts.onStart?.(buildCtx(ctx.scratch));
     },
     onMove: (ctx) => {
+      scratchRef.current = ctx.scratch;
       const opts = optsRef.current;
       ctx.scratch.current = { x: ctx.current.worldX, y: ctx.current.worldY };
       ctx.scratch.modifiers = ctx.modifiers;
