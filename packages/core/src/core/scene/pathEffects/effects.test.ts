@@ -36,3 +36,11 @@ it('rejects unused sources when building a live effect', () => {
   const fx = createPathEffectDerivations(() => source(0));
   expect(() => pathEffectNode({ kind: 'roughen', size: 3 }, ['a', 'b'].map(asNodeId), 'main', fx)).toThrow(/roughen/);
 });
+
+it('paints each repeat copy in source part order', () => {
+  const fill = { paint: { kind: 'solid', color: '#000' } } as const;
+  const shape = { ...source(0), parts: [{ path: rectPath(0, 0, 10, 10), fill }, { path: rectPath(8, 0, 2, 10) }] };
+  const spine = { ...source(0), world: rectPath(0, 0, 30, 10) };
+  const effect = { kind: 'repeatAlong', count: 2, spacing: 5 } as const;
+  expect(effectParts(effect, [shape, spine])?.map((part) => part.fill)).toEqual([fill, undefined, fill, undefined]);
+});

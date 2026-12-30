@@ -5,7 +5,8 @@
  * or puckered and bloated.
  */
 import {
-  boundsOfPath, type Path, bendAlongPath, puckerBloatPath, repeatAlongPath, roughenPath, zigzagPath, type BendAlongPathOptions,
+  boundsOfPath, type Path, bendAlongPath, puckerBloatPath, roughenPath, zigzagPath, type BendAlongPathOptions,
+  multiply, rotate, stationsAlongPath, transformPath, translate, type Rect,
   type PuckerBloatPathOptions, type RepeatAlongPathOptions, type RoughenPathOptions, type ZigzagPathOptions,
 } from '@weasel-js/geom';
 import { getOwn, isFiniteNumber, isPlainObject } from '@weasel-js/registry';
@@ -169,8 +170,18 @@ export function effectParts(effect: PathEffect, sources: readonly (EffectSource 
       return parts.length === 0 ? null : parts;
     }
     case 'repeatAlong':
-      return each((part) => repeatAlongPath(part, path, frame ? { ...effect, frame } : effect));
+      return repeatParts(pieces, path, frame ?? boundsOfPath(a.world), effect);
   }
   // A kind this build does not know, as a document saved before a rename holds.
   return null;
+}
+
+function repeatParts(parts: readonly DerivedPart[], path: Path, frame: Rect, effect: RepeatAlongEffect): DerivedPart[] {
+  if (parts.length === 0) return [];
+  const origin = translate(-(frame.x + frame.width / 2), -(frame.y + frame.height / 2));
+  return stationsAlongPath(path, effect, frame.width).flatMap(({ point, angle }) => {
+    const place = translate(point.x, point.y);
+    const transform = effect.orient === false ? multiply(place, origin) : multiply(place, multiply(rotate(angle), origin));
+    return parts.map((part) => ({ ...part, path: transformPath(part.path, transform) }));
+  });
 }
