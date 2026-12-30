@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { asNodeId } from 'core/scene/types';
 import { createScene } from 'core/scene/scene';
 import { buildSceneViewCommands } from './sceneViewRender';
 import { defaultDrawOne } from './defaultDrawOne';
@@ -38,7 +39,7 @@ describe('buildSceneViewCommands — overrides', () => {
       { id: 'a', kind: 'mark', layer: 'main', pose: { ...POSE, x: 10 }, data: { label: 'a' } },
       { id: 'b', kind: 'mark', layer: 'main', pose: { ...POSE, x: 50 }, data: { label: 'b' } },
       { id: 'edge', kind: 'mark', layer: 'main', pose: POSE, data: { label: 'edge' },
-        dependsOn: ['a', 'b'], derivePath: (_node: unknown, deps: readonly unknown[]) => deps.every(Boolean) ? path : null },
+        dependsOn: [asNodeId('a'), asNodeId('b')], derivePath: (_node: unknown, deps: readonly unknown[]) => deps.every(Boolean) ? path : null },
     ]);
     const drawn: (Path | null | undefined)[] = [];
     buildSceneViewCommands(scene, VIEW, (node, _pose, _view, ctx) => {

@@ -1,4 +1,4 @@
-import { createPart, identityKeyOf } from '@weasel-js/registry';
+import { identityKeyOf } from '@weasel-js/registry';
 import { useInsertionEffect, useMemo, type RefObject } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { SelectionApi, WorldPoint } from '@weasel-js/routing';
@@ -86,11 +86,6 @@ export interface PresetBuildSource {
   canvasApiRef: RefObject<{ requestRedraw(): void } | null>;
 }
 
-/** Each build's output in one context, so turning one preset on or off runs no other preset's build again. */
-const buildsMadeIn = createPart(
-  (_ctx: PresetBuildContext) => new WeakMap<NonNullable<FeaturePreset['build']>, PresetBuild>(),
-);
-
 type ContextValues = {
   source: PresetBuildSource;
   enabled: Pick<EnabledPresets, 'presets' | 'builds' | 'buildOwners' | 'refines'>;
@@ -125,6 +120,15 @@ function presetContext(toolOptions: SceneCanvasToolOptions, read: () => ContextV
   };
 }
 
+/** Once the render or synchronous build ends, any retained getters read the live canvas. */
+function scopedPresetContext(toolOptions: SceneCanvasToolOptions, values: ContextValues, live: () => ContextValues) {
+  let active: ContextValues | null = values;
+  return {
+    ctx: presetContext(toolOptions, () => active ?? live()),
+    release: () => { active = null; },
+  };
+}
+
 
 /** What every enabled preset's `build` makes on this canvas: the tools offered by id, a refining preset's winning
  *  an id two offer, and the contributions in preset order. A preset's own tools are weighed with the offered ones,
@@ -136,49 +140,38 @@ export function usePresetBuilds(
   const values = { source, enabled };
   const live = useLatest(values);
   const toolOptions = useStableToolOptions(source.toolOptions);
-  const context = useMemo(() => {
-    let building: ContextValues | null = null;
-    const ctx = presetContext(toolOptions, () => building ?? live.current);
-    return {
-      ctx,
-      build: (build: NonNullable<FeaturePreset['build']>, values: ContextValues) => {
-        const before = building;
-        building = values;
-        try {
-          return build(ctx);
-        } finally {
-          building = before;
-        }
-      },
-    };
-  }, [toolOptions, live]);
-  let rendering: ContextValues | null = values;
-  const ctx = presetContext(toolOptions, () => rendering ?? live.current);
-  useInsertionEffect(() => { rendering = null; });
+  // A change of tool options starts a new build cache.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const made = useMemo(() => new WeakMap<NonNullable<FeaturePreset['build']>, PresetBuild>(), [toolOptions]);
+  const component = scopedPresetContext(toolOptions, values, () => live.current);
+  useInsertionEffect(component.release);
   const { presets, builds, buildOwners, refines } = enabled;
   // Source values are sampled only when a preset build needs to run.
   const built = useMemo(() => {
     const pending: [NonNullable<FeaturePreset['build']>, PresetBuild][] = [];
     const offered: { preset: string; values: Readonly<Record<string, Tool>> | undefined }[] = [];
     const contributions: SurfaceContribution[] = [];
-    const made = buildsMadeIn(context.ctx);
     builds.forEach((build, i) => {
       let out = made.get(build);
       if (!out) {
-        out = context.build(build, values);
-        pending.push([build, out]);
+        const current = scopedPresetContext(toolOptions, values, () => live.current);
+        try {
+          out = build(current.ctx);
+          pending.push([build, out]);
+        } finally {
+          current.release();
+        }
       }
       for (const preset of buildOwners[i]!) offered.push({ preset, values: out.tools });
       contributions.push(...(out.contributions ?? []));
     });
     return { tools: mergeByKey([...offered, ...presetOwnToolPools(presets)], refines, 'tool'), contributions, pending };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [presets, builds, buildOwners, refines, context]);
+  }, [presets, builds, buildOwners, refines, made, toolOptions, live]);
   useInsertionEffect(() => {
-    const made = buildsMadeIn(context.ctx);
     for (const [build, out] of built.pending) made.set(build, out);
-  }, [built, context]);
-  return { tools: built.tools, contributions: built.contributions, ctx };
+  }, [built, made]);
+  return { tools: built.tools, contributions: built.contributions, ctx: component.ctx };
 }
 
 /** `options`, kept while every entry's fields are the same values: an inline `toolOptions={{ lasso: { mode } }}`

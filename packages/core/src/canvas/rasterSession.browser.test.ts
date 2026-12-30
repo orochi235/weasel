@@ -4,7 +4,7 @@
  * leftovers in a buffer the session reuses.
  */
 import { describe, it, expect } from 'vitest';
-import { createScene, createRasterSession, renderSceneToPixels, type RasterImage } from '@weasel-js/core';
+import { CANVAS_CONTEXT_ATTRIBUTES, createScene, createRasterSession, renderSceneToPixels, type RasterImage } from '@weasel-js/core';
 import type { RectPose } from 'core/scene/composePose';
 import { blur, registerProgram, type DrawCommand } from '@weasel-js/renderer';
 
@@ -47,7 +47,7 @@ void main() { color = undeclaredColor; }
 
   it('draws a window beyond the viewport limit like a small frame', () => {
     const canvas = new OffscreenCanvas(48, 32);
-    const gl = canvas.getContext('webgl2')!;
+    const gl = canvas.getContext('webgl2', CANVAS_CONTEXT_ATTRIBUTES)!;
     const limit = (gl.getParameter(gl.MAX_VIEWPORT_DIMS) as Int32Array)[0]!;
     const session = createRasterSession({ gl });
     const program = registerProgram('raster-wide-window-test', { glsl: { frag: `#version 300 es
