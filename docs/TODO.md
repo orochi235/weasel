@@ -1353,9 +1353,11 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   writes it includes. Number a story's `setConfig` calls and give `StoryContext` the count its `config` already
   includes, a write the trial drops included. `StoryTrial` and `StoryCell` count what they take; for an isolated story
   `frameLink` counts the messages it receives and sends the count with the config, or alone when the config did not
-  change. `Scoped` retires `pending` and an overlay's covers by the count, in place of the `lastIndexOf` matching.
+  change. `useCopyConfig` (`shell/loupe/LiveCopies.tsx`) counts the writes a comparison drops as taken, and hands the
+  copy its own count (scour forge.csf_2 D40). `Scoped` retires `pending` and an overlay's covers by the count, in place of the `lastIndexOf` matching.
   Closes when tests on a workshop host and a port host, writes both batched and answered one at a time, show that 2,
-  1, 2 then a function keeps the function, and that 2, 1 then a function gives way to a panel edit to 2.
+  1, 2 then a function keeps the function, and that 2, 1 then a function gives way to a panel edit to 2, and when a
+  story in a live comparison that writes the compared arg repeatedly holds no pending writes.
 
 - **(P3) [agent] [scour] The CSS Vars panel keeps old values when a theme rewrites its adopted stylesheet in place
   (scour forge.frame.host D46).** A constructed sheet fires no event, and `watchCssVars`
@@ -1514,3 +1516,11 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   black", beside the swatch or in the chip's menu, while the value is a placeholder. Closes when one use of the action
   on a mixed, an unset, and an unreadable field each commits `#000000` as one edit, from the pointer and the keyboard,
   a read-only or disabled field refuses it, and opening and closing the picker still commits nothing.
+
+- **(P2) [agent] [scour] A raster window sets a GPU viewport as large as the whole frame, so a tiled export past
+  `MAX_VIEWPORT_DIMS` draws at the wrong scale (scour core.canvas.viewHooks D117).** `canvasPassFor`
+  (`packages/renderer/src/targetRect.ts`) makes the whole frame the GL viewport, which WebGL silently clamps. Use only the
+  part of the frame that lies on the buffer, and shift the projection and `fragOrigin` to match, as the offscreen effect
+  and tile windows do. Refusing such a frame would give up the large exports tiling is for. Closes when a window of a
+  frame larger than the context's `MAX_VIEWPORT_DIMS` matches the same pixels drawn as a small frame, with a clip, a
+  custom shader and a group effect, with before and after numbers for an ordinary frame.
