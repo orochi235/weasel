@@ -27,6 +27,17 @@ describe('retag', () => {
   });
 });
 
+it('keeps a unit and display supplied by prototype getters when retagging', () => {
+  const display = { kind: 'unit' };
+  class Measured {
+    value = 1;
+    get unit() { return 'mm'; }
+    get display() { return display; }
+  }
+  expect(retag(new Measured(), 2)).toStrictEqual({ value: 2, unit: 'mm', display });
+  expect(retag({ value: 1 }, 2)).toStrictEqual({ value: 2 });
+});
+
 describe('withInfinity', () => {
   it('widens a literal word to any word, and keeps a display that takes any', () => {
     const display = { kind: 'duration', infinity: 'never' } as const;

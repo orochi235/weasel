@@ -66,11 +66,17 @@ export function amount(q: Quantity): number {
  * handed, so the presentation survives the edit.
  */
 export function retag<Q extends Quantity>(q: Q, next: number): Retagged<Q> {
-  return (typeof q === 'number' ? next : { ...(q as Tagged), value: next }) as unknown as Retagged<Q>;
+  if (typeof q === 'number') return next as Retagged<Q>;
+  const tagged: Tagged = { ...(q as Tagged), value: next };
+  const unit = Object.hasOwn(tagged, 'unit') ? tagged.unit : q.unit;
+  const display = Object.hasOwn(tagged, 'display') ? tagged.display : q.display;
+  if (unit !== undefined) tagged.unit = unit;
+  if (display !== undefined) tagged.display = display;
+  return tagged as Retagged<Q>;
 }
 
 /**
- * What {@link retag} hands back for a `Q`: `number` for a number, and for a tagged one the plain data a spread copies,
+ * What {@link retag} hands back for a `Q`: `number` for a number, and for a tagged one the plain data a spread copies with the unit and display read from the tag,
  * its value widened to `number` (`{ value: 1 }` need not stay 1). Function-valued and private members are left out, so
  * a class instance's result is not typed as the class: the spread copies no prototype, and a {@link Tagged} is plain
  * data that survives JSON and `structuredClone`. A plain shape such as `Tagged` comes out as it went in.
