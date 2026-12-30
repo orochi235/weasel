@@ -43,7 +43,8 @@ const Bevel2: EffectModule<BadgeBevel2EffectParams> = {
     const { lx, ly } = lightDirFor(cfg.lightFrom);
     // (lx, ly) points toward the light, so a face whose outward normal aligns with it is brightest.
     const bucketFor = (nx: number, ny: number) => {
-      const t = Math.max(0, Math.min((1 - (nx * lx + ny * ly)) / 2, 0.9999));
+      const alignment = Math.round((nx * lx + ny * ly) * 1e9) / 1e9;
+      const t = Math.max(0, Math.min((1 - alignment) / 2, 0.9999));
       return SHADE_CLASSES[Math.floor(t * SHADE_CLASSES.length)];
     };
     const bands = bevelBands(sampler, boxW, boxH, cfg.bevelWidth, bucketFor);
