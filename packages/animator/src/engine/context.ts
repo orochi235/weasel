@@ -1,7 +1,7 @@
 import type { AnimationHandle, AnimationInfo, AnimationKind } from '../types';
 import type { TargetState } from '../target';
 import type { Codec } from './codec';
-import type { TargetBook } from './offsets';
+import type { TargetBook } from './targetBook';
 import type { Timed } from './timers';
 
 /** Where a target stands: its committed value's axes, and what waits beside its holds, null for nothing. */

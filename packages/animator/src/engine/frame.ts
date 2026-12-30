@@ -1,7 +1,7 @@
 import type { AnimatorEventHub } from '../observe';
 import type { Codec } from './codec';
 import type { ActiveAnimation } from './context';
-import type { TargetBook } from './offsets';
+import type { TargetBook } from './targetBook';
 import { scaleOf, stillOf } from './schedule';
 import type { Table } from './table';
 import type { Emitter } from '@weasel-js/registry';
