@@ -1,5 +1,5 @@
 ---
-"@weasel-js/geom": patch
+"@weasel-js/geom": minor
 ---
 
 Tracked path edits retain constraints on implicit subpath starts, including starts that share one pen position.
