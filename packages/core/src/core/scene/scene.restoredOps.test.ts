@@ -199,3 +199,26 @@ describe('op registry context', () => {
     expect(cell.value).toBe(0);
   });
 });
+
+it.each([undefined, [{ id: 'unrelated', parent: null, index: 0 }]])(
+  'reports a removal with malformed detached roots (%j)',
+  (detached) => {
+    const a = sceneWith();
+    const id = a.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'removed' } });
+    a.history.clear();
+    a.remove(id);
+    const snapshot = a.serializeHistory();
+    const entry = snapshot.undoStack[0]!;
+    for (const op of [...entry.forwardOps, ...entry.baseOps]) {
+      op.args = { ...(op.args as object), detached };
+    }
+    const b = sceneWith();
+    expect(restoreError(() => b.restoreHistory(snapshot)).report.unresolved).toEqual([
+      expect.objectContaining({ name: 'kit:remove', reason: 'malformed' }),
+    ]);
+    expect(b.restoreHistory(snapshot, { recovery: 'best-effort' }).unresolved).toEqual([
+      expect.objectContaining({ name: 'kit:remove', reason: 'malformed' }),
+    ]);
+    expect(() => b.undo()).not.toThrow();
+  },
+);
