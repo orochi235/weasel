@@ -132,7 +132,7 @@ function useRoomObserver(
       } else if (depth >= 2 && shouldStep()) {
         flushSync(() => setOwn((s) => s + 1));
       }
-      if (room.spentAt !== null || overflows.current(el)) recheck();
+      if (!room.measured || room.spentAt !== null || overflows.current(el)) recheck();
     });
   }, [el, axis, depth, roomRef, shouldStep, recheck, waits, setOwn, overflows]);
 }

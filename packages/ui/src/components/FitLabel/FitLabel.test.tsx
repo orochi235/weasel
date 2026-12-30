@@ -262,6 +262,7 @@ describe('useFitScope', () => {
 
   it('takes its marks off a host it does not own when it unmounts', () => {
     const host = document.body.appendChild(document.createElement('div'));
+    vi.spyOn(host, 'getClientRects').mockReturnValue({ length: 1 } as DOMRectList);
     function Controller({ target, children }: { target: RefObject<HTMLElement | null>; children: ReactNode }) {
       return <FitScope value={useFitScope(target)}>{children}</FitScope>;
     }

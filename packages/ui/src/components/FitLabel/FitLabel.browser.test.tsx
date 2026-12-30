@@ -244,3 +244,18 @@ test('a vertical scope shortens labels along its inline axis', () => {
   const { container } = render(<VerticalRoom />);
   expect(container.textContent).toBe('V');
 });
+
+test('measures full forms when a scope first appears from a hidden ancestor', async () => {
+  function Room({ hidden }: { hidden: boolean }) {
+    const ref = useRef<HTMLDivElement>(null);
+    const fit = useFitScope(ref);
+    return <div hidden={hidden}><div ref={ref} data-testid="natural" style={{ width: 120 }}>
+      <FitScope value={fit}><FitLabel forms={['Tracking', 'Track']} /></FitScope>
+    </div></div>;
+  }
+  const { rerender } = render(<Room hidden />);
+  const el = screen.getByTestId('natural');
+  expect(el.style.getPropertyValue('--fit-natural')).toBe('');
+  rerender(<Room hidden={false} />);
+  await expect.poll(() => el.style.getPropertyValue('--fit-natural')).toBe('120px');
+});

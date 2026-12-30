@@ -87,7 +87,7 @@ export function prepareRoom(el: HTMLElement, room: FitRoom, depth: number, atFul
   if (room.measured) return;
   // Measured without the size the last labels left, which a shorter set would otherwise fill out to.
   el.setAttribute(ROOM, '');
-  if (!atFullForms) return;
+  if (!atFullForms || (!el.getClientRects().length && !el.clientWidth && !el.clientHeight)) return;
   el.style.removeProperty(NATURAL);
   const kind = roomKind(el, axis);
   el.style.setProperty(NATURAL, `${naturalSize(el, axis)}px`);
