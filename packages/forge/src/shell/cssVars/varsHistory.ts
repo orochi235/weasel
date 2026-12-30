@@ -39,18 +39,18 @@ export function useVarsHistory(): { readonly state: VarsState; readonly history:
   const [view] = useState<VarsView>(() => ({ coalesceMs: () => coalesceMs.current }));
   useEffect(() => session.attach(view), [session, view]);
   const { state, canUndo, canRedo } = useSyncExternalStore(session.subscribe, session.shown, session.shown);
-  const history = useMemo<VarsHistory>(
+  // Apart from the flags, so an edit that turns undo on leaves each action the same function.
+  const actions = useMemo<Omit<VarsHistory, 'canUndo' | 'canRedo'>>(
     () => ({
       committed: session.committed,
       commit: (change, key) => session.commit(view, change, key),
       preview: (change) => session.preview(view, change),
       cancel: () => session.cancel(view),
       step: (to) => session.step(view, to),
-      canUndo,
-      canRedo,
       settle: session.settle,
     }),
-    [session, view, canUndo, canRedo],
+    [session, view],
   );
+  const history = useMemo<VarsHistory>(() => ({ ...actions, canUndo, canRedo }), [actions, canUndo, canRedo]);
   return { state, history };
 }

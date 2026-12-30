@@ -3,12 +3,18 @@ import { renderWithIcons } from '../../testing/withIcons';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { toHex } from './color';
+import { resetTokens } from './items';
 import { TokenPanel } from './TokenPanel';
 import type { TokenEntry, TokenScale } from './tokenTypes';
 
 vi.mock('./color', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./color')>();
   return { ...actual, toHex: vi.fn(actual.toHex) };
+});
+
+vi.mock('./items', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./items')>();
+  return { ...actual, resetTokens: vi.fn(actual.resetTokens) };
 });
 
 const tokens: TokenEntry[] = [
@@ -558,6 +564,35 @@ describe('TokenPanel', () => {
       />,
     );
     expect(vi.mocked(toHex).mock.calls.map(([value]) => value)).toEqual(['#123456']);
+  });
+
+  it('redraws only the family and the scale a changed token is in when a consumer rebuilds its entries and scales', () => {
+    const sizes = (group: string): TokenEntry[] =>
+      [4, 8, 16].map((n) => ({ name: `--${group}-${n}`, type: 'dimension', group, value: `${n}px` }));
+    const colors = (group: string): TokenEntry[] =>
+      [1, 2, 3].map((n) => ({ name: `--${group}-${n}`, type: 'color', group, value: `#00000${n}` }));
+    const all = [...sizes('space'), ...sizes('radius'), ...colors('gray'), ...colors('accent')];
+    const onChange = () => {};
+    const onScaleChange = () => {};
+    const panel = (edited: readonly string[]) => (
+      <TokenPanel
+        tokens={all.map((t) => (edited.includes(t.name) ? { ...t, value: t.type === 'color' ? '#123456' : '9px', overridden: true } : { ...t }))}
+        scales={{ space: { tokens: sizes('space').map((t) => t.name), base: 8, rule: { kind: 'factors', factors: [0.5, 1, 2] } } }}
+        onChange={onChange}
+        onScaleChange={onScaleChange}
+      />
+    );
+    const { rerender } = renderWithIcons(panel([]));
+    // Each family and scale asks once a render what its reset covers.
+    const redrawn = (edited: readonly string[]) => {
+      vi.mocked(resetTokens).mockClear();
+      rerender(panel(edited));
+      return new Set(vi.mocked(resetTokens).mock.calls.map(([, drawn]) => drawn[0]?.group));
+    };
+    expect(redrawn([])).toEqual(new Set());
+    expect(redrawn(['--radius-8'])).toEqual(new Set(['radius']));
+    expect(redrawn(['--radius-8', '--gray-2'])).toEqual(new Set(['gray']));
+    expect(redrawn(['--gray-2', '--space-4'])).toEqual(new Set(['radius', 'space']));
   });
 
   it('draws names without namePrefix and keeps the full name in the tooltip', () => {
