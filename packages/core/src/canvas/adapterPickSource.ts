@@ -26,6 +26,41 @@ const candidatesOf = createPart((_adapter: object) => new WeakMap<object, Map<st
 const readsOf = createPart((adapter: PickAdapter<unknown>) =>
   composedReads(adapter, (id) => adapter.getPose(id)));
 
+function candidateOf<TPose>(
+  candidates: WeakMap<object, Map<string, PickCandidate<TPose>>>, raw: object, id: string, pose: TPose,
+): PickCandidate<TPose> {
+  let byId = candidates.get(raw);
+  if (byId === undefined) {
+    byId = new Map();
+    candidates.set(raw, byId);
+  }
+  const found = byId.get(id);
+  if (found !== undefined) {
+    found.pose = pose;
+    return found;
+  }
+  const methods = new WeakMap<object, unknown>();
+  const made = new Proxy({ id, pose }, {
+    get(target, key) {
+      if (key === 'id') return target.id;
+      if (key === 'pose') return target.pose;
+      const value = Reflect.get(raw, key, raw);
+      if (typeof value !== 'function') return value;
+      let bound = methods.get(value);
+      if (bound === undefined) {
+        bound = value.bind(raw);
+        methods.set(value, bound);
+      }
+      return bound;
+    },
+    has(target, key) {
+      return Reflect.has(target, key) || Reflect.has(raw, key);
+    },
+  });
+  byId.set(id, made);
+  return made;
+}
+
 /**
  * A source over a bare `SelectAdapter`, for consumers with no `Scene`.
  *
@@ -56,40 +91,6 @@ export function adapterPickSource<TPose>(
     walkedPoses.get(id) ?? (reads.getWorldPose ? reads.getWorldPose(id) : adapter.getPose(id));
   const derived = adapterDerivedPathOf(reads);
   const candidates = candidatesOf(adapter) as WeakMap<object, Map<string, PickCandidate<TPose>>>;
-
-  const candidateOf = (raw: object, id: string, pose: TPose): PickCandidate<TPose> => {
-    let byId = candidates.get(raw);
-    if (byId === undefined) {
-      byId = new Map();
-      candidates.set(raw, byId);
-    }
-    const found = byId.get(id);
-    if (found !== undefined) {
-      found.pose = pose;
-      return found;
-    }
-    const methods = new WeakMap<object, unknown>();
-    const made = new Proxy({ id, pose }, {
-      get(target, key) {
-        if (key === 'id') return target.id;
-        if (key === 'pose') return target.pose;
-        const value = Reflect.get(raw, key, raw);
-        if (typeof value !== 'function') return value;
-        let bound = methods.get(value);
-        if (bound === undefined) {
-          bound = value.bind(raw);
-          methods.set(value, bound);
-        }
-        return bound;
-      },
-      has(target, key) {
-        return Reflect.has(target, key) || Reflect.has(raw, key);
-      },
-    });
-    byId.set(id, made);
-    return made;
-  };
-
   return {
     order() {
       const listed = adapter.getLayers?.();
@@ -115,7 +116,7 @@ export function adapterPickSource<TPose>(
           const pose = answersWorld ? adapter.getWorldPose!(childId)
             : compose && frame !== null ? compose(frame, local) : local;
           poses.set(childId, pose);
-          const node = candidateOf(raw, childId, pose);
+          const node = candidateOf(candidates, raw, childId, pose);
           if (parent) next.set(childId, parent);
           const isLocked = lockedAbove || raw.locked === true
             || (raw.layer !== undefined && lockedLayers.has(raw.layer) && !isPageStructure(raw));
