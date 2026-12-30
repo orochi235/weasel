@@ -162,14 +162,17 @@ it('cancels at the displayed value from inside a retarget setter', () => {
   expect(target.read()).toBeCloseTo(before, 8);
 });
 
-it('reconciles a live spring when its retarget setter throws after writing', () => {
+it.each([false, true])('preserves a spring when a retarget setter throws (stored: %s)', (writes) => {
   const h = clocked();
   let value = 0;
   const target = createTarget({
     get: () => value,
     set: (v: number) => {
-      value = v === 200 ? 199 : v;
-      if (v === 200) throw new Error('subscriber');
+      if (v === 200) {
+        if (writes) value = 199;
+        throw new Error('subscriber');
+      }
+      value = v;
     },
   });
   const spring = h.animator.physics({ target, to: 100 });
@@ -178,5 +181,5 @@ it('reconciles a live spring when its retarget setter throws after writing', () 
   expect(() => spring.setTarget(200)).toThrow('subscriber');
   expect(target.read()).toBeCloseTo(before, 8);
   h.at(3000);
-  expect(target.read()).toBe(199);
+  expect(target.read()).toBe(writes ? 199 : 100);
 });

@@ -2,7 +2,7 @@ import { discards, stateOf, type Behind, type TargetState } from '../target';
 import type { AnimationKind, PhysicsHandle, TargetPhysicsOptions } from '../types';
 import type { AnimationContext, AnimationSeed } from './context';
 import { axesFor, comeOut, commitOffset, startAttached, standingAxes, leaveTarget, goBehind, setBeside, stoppedAt, takeUp } from './offsets';
-import { applyOffset, composeOffsets, isZeroOffset, offsetBetween, offsetVelocity, restOffset, rotationBlocks, scaleOffsetBy, zeroOffset } from './offsetMath';
+import { applyOffset, composeOffsets, composeVelocities, isZeroOffset, offsetBetween, offsetVelocity, restOffset, rotationBlocks, scaleOffsetBy, zeroOffset } from './offsetMath';
 import { lengthOf, resolveSpringConstants } from './physicsAnimation';
 import { createSpringVoices, type SpringVoices, type SpringVoicesOptions } from './springVoices';
 import { showingOfMove, velocityFor } from './carried';
@@ -134,19 +134,35 @@ function steerCommit<T>(s: TargetState<T>, live: () => boolean) {
     write(value: T, before: number[], reconcile: (stored: number[], shift: number[]) => void): void {
       const outer = pending;
       pending = before;
-      let returned = false;
+      let failure: { error: unknown } | undefined;
       try {
         s.set(value);
-        returned = true;
+      } catch (error) {
+        failure = { error };
       } finally {
         pending = outer;
-        if (live()) {
-          const stored = ax.to(s.get());
-          const shift = offsetBetween(ax, before, stored);
-          if (returned || !isZeroOffset(ax, shift)) reconcile(stored, shift);
-        }
+      }
+      try {
+        if (!live()) return;
+        const stored = ax.to(s.get());
+        const shift = offsetBetween(ax, before, stored);
+        if (!failure || !isZeroOffset(ax, shift)) reconcile(stored, shift);
+      } finally {
+        if (failure) throw failure.error;
       }
     },
+  };
+}
+
+/** The part of the move a setter left on screen follows the rest into the coast. */
+function coastResidual(
+  s: TargetState, behind: Behind, top: Along, kept: Along, shift: Along, velocity: Along,
+): { value: number[]; velocity: number[] } {
+  const ax = s.axes;
+  const visible = scaleOffsetBy(ax, composeOffsets(ax, kept, shift), showingOfMove(s, behind, false));
+  return {
+    value: composeOffsets(ax, top, visible),
+    velocity: composeVelocities(ax, top, velocity, visible, new Array<number>(ax.count).fill(0)),
   };
 }
 
@@ -269,11 +285,10 @@ function runOffsetPhysics<T>(
     const kept = behind.kept ? scaleOffsetBy(ax, moved, behind.kept) : moved;
     const velocity = voices.velocityShowing(showingOfMove(s as never, behind));
     const coast = (_stored: number[], shift: number[]): void => {
-      const residual = composeOffsets(ax, kept, shift);
-      const visible = scaleOffsetBy(ax, residual, showingOfMove(s as never, behind, false));
-      const rest = composeOffsets(ax, restOffset(ax, own, moved), visible);
+      const top = restOffset(ax, own, moved);
+      const rest = coastResidual(s as never, behind, top, kept, shift, velocity);
       dest = null;
-      voices.rest(rest, velocity, true);
+      voices.rest(rest.value, rest.velocity, true);
       voices.settleMove();
       accepted();
     };
