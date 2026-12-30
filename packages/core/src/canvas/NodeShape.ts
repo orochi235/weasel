@@ -14,6 +14,7 @@
  * where the caller draws or picks for a scene, and `defaultNodeShapes` where it passes none.
  */
 import { boundsOfPath, pathThroughPoseFrame, poseFrameOf, type Path } from '@weasel-js/geom';
+import { deepEqual } from '@weasel-js/registry';
 import { strokeTrimKey, type Stroke, type StrokeTrim } from '@weasel-js/paint';
 import { nodeMemo } from 'core/scene/nodeMemo';
 import { setDepOutlineReader } from 'core/scene/booleanOfChildren';
@@ -83,7 +84,7 @@ interface VaryingSilhouette { generation: number; key: number; path: Path | null
 const TRIM_PICK_SLOT = 'shape:trim-pick';
 interface TrimmedPick { sil: Path; outline: TrimmedOutline }
 const STROKE_PICK_SLOT = 'shape:stroke-pick';
-interface StrokePick { sil: Path; scale: DashScale; region: Path }
+interface StrokePick { sil: Path; stroke: Stroke; scale: DashScale; region: Path }
 
 /** Memo slot names for `shapes`'s lookups; the default registry keeps the bare names. */
 const slotFor = (slot: string, shapes: NodeShapes): string => {
@@ -319,8 +320,7 @@ function trimmedOutlineOf<TData, TPose>(
 
 /**
  * The world region `node`'s stroke paints, memoized as its silhouette is: building it walks every dash, and
- * a hover picks once per pointer move. The stroke and outline follow from `data`, the pose and the inherited paint,
- * which key the memo; the scale and the silhouette (which a varying painter rebuilds) are checked beside it.
+ * a hover picks once per pointer move. The region also depends on the supplied stroke, scale, and current silhouette.
  */
 function strokeRegionIn<TData, TPose>(
   node: Node<TData, string, TPose>, pose: TPose, sil: Path, local: Path, stroke: Stroke, scale: DashScale,
@@ -329,8 +329,10 @@ function strokeRegionIn<TData, TPose>(
   const build = () => dashedRegion(local, pose, stroke, scale);
   if (opts.derivedPath != null) return build();
   const held = nodeMemo(node as { data?: unknown }, slotFor(STROKE_PICK_SLOT, shapes), pose,
-    (): StrokePick => ({ sil, scale, region: build() }), opts.inherited);
-  if (held.sil !== sil || !sameDashScale(held.scale, scale)) Object.assign(held, { sil, scale, region: build() });
+    (): StrokePick => ({ sil, stroke, scale, region: build() }), opts.inherited);
+  if (held.sil !== sil || !sameDashScale(held.scale, scale) || (held.stroke !== stroke && !deepEqual(held.stroke, stroke))) {
+    Object.assign(held, { sil, stroke, scale, region: build() });
+  }
   return held.region;
 }
 

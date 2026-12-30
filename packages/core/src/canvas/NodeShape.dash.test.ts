@@ -5,7 +5,7 @@ import {
 import { solidStroke, type Stroke } from '@weasel-js/paint';
 import { strokeToPath } from '@weasel-js/stroke';
 import type { Node } from 'core/scene/types';
-import { shapeCoversPoint } from './NodeShape';
+import { shapeCoversPoint, shapeStrokeRegions } from './NodeShape';
 
 const POSE: FramedRect = { x: 0, y: 0, width: 100, height: 60 };
 const nodeOf = (data: Record<string, unknown>, pose: FramedRect) =>
@@ -73,4 +73,16 @@ describe('the dashed pick region a node keeps', () => {
     expect(far).toEqual(freshHits(data, { scale: 4 }));
     expect(far).not.toEqual(near);
   });
+});
+
+it('keys a stroke region by the supplied stroke geometry', () => {
+  const node = nodeOf({ shape: 'rect' }, POSE);
+  const region = (width: number) => shapeStrokeRegions(node, POSE, {
+    filled: false, outset: width, inset: width, stroke: { ...solidStroke('#000', width), dash: [10, 30] },
+  }, {})[0];
+  const narrow = region(2);
+  const wide = region(10);
+  expect(wide).toBeDefined();
+  expect(wide).not.toEqual(narrow);
+  expect(region(10)).toBe(wide);
 });
