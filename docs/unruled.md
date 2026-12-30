@@ -3500,7 +3500,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   with a `NaN` coordinate; a radius or stroke width that is negative or not finite takes the default, and a radius
   past the plot is cut to it. A radar value short of the center's sits at the center, as `valueAt` holds it. A journey
   step scored `NaN` keeps its name and actors and draws no face. A packet field's fractional bit is the bit it falls
-  in. A sankey in a box narrower than a node starts every column at the box's left edge.
+  in.
+- 2026-12-30 (the ruling's direction): Sankey node widths shrink to fit the plot and leave at least one node width
+  between adjacent columns for forward ribbons (plot.xychart D38).
 - 2026-12-22 (the fixer’s call): when a timeline’s event stack exceeds the available height below its title, all
   rows, gaps, and their labels shrink together so the full stack remains in its section.
 - 2026-12-23 (the fixer's call): a journey, pie, or radar legend takes at most a third of the width inside the

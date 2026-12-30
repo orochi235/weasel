@@ -29,6 +29,17 @@ const byKey = (data: SankeyData, size = SIZE) => {
 };
 
 describe('sankeyLayout', () => {
+  it('leaves room for ribbons in dense and narrow layouts', () => {
+    const links = Array.from({ length: 23 }, (_, i) => ({ source: String(i), target: String(i + 1), value: 1 }));
+    for (const width of [280, 8]) {
+      const layout = sankeyLayout({ kind: 'sankey', links }, { ...BOX, width });
+      for (const link of layout.links) expect(link.to.x).toBeGreaterThan(link.from.x);
+      expect(layout.nodes.every((n) => n.x + n.width <= width + 1e-9)).toBe(true);
+      const single = sankeyLayout({ kind: 'sankey', links: [{ source: 'A', target: 'A', value: 1 }] }, { ...BOX, width });
+      expect(single.nodes[0]!.width).toBe(Math.min(12, width));
+    }
+  });
+
   it('puts each node in the column of its longest path from a source', () => {
     const { nodes, columns } = sankeyLayout(ENERGY, BOX);
     expect(nodes.map((n) => [n.label, n.column])).toEqual([['Coal', 0], ['Power', 1], ['Gas', 0], ['Homes', 2], ['Industry', 2]]);
