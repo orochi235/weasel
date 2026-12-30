@@ -11857,3 +11857,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   group with a runnable effect can tile because the group supplies its own backdrop.
 - 2026-12-30 (the ruling's direction, scour fix 2528): Tile drawing uses CSS pixels at the canvas's device pixel ratio.
   Screen-sized strokes and damage reach use the same units as live drawing. Changing density stales the layer's tiles.
+
+## Audit scour fix 2551 (2026-12-30): scene path effects and grid rules
+
+- 2026-12-30 (the ruling's direction): a stored grid rule leaves data alone by omitting it. An own `data`
+  property replaces the stored value, including with `undefined` (D18).

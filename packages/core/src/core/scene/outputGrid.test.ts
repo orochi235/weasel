@@ -195,3 +195,17 @@ it('keeps the receiver of a drawn rule', () => {
   });
   expect(drawnPoseOf(scene)?.({ data: { kind: 'box' } }, ODD).width).toBeCloseTo(10);
 });
+
+it('clears optional data through a stored rule and restores it on undo', () => {
+  const data = { kind: 'box' } as const;
+  const scene = createScene<Data | undefined, 'main', RectPose>({
+    systemLayers: [{ id: 'main' }],
+    doc: { [OUTPUT_GRID_KEY]: GRID },
+    quantize: { stored: ({ pose }) => pose.width === 0 ? { data: undefined } : null },
+  });
+  scene.add({ id: BOX, kind: 'mark', layer: 'main', data, pose: ODD });
+  scene.setPose(BOX, { ...ODD, width: 0 });
+  expect(scene.get(BOX)?.data).toBeUndefined();
+  scene.undo();
+  expect(scene.get(BOX)?.data).toEqual(data);
+});

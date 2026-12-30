@@ -53,7 +53,7 @@ function applied<TData, TPose>(
   const r = rule.stored?.(node, grid, anchor);
   if (!r) return null;
   const pose = r.pose !== undefined && !deepEqual(r.pose, node.pose) ? r.pose : node.pose;
-  const data = r.data !== undefined && !deepEqual(r.data, node.data) ? r.data : node.data;
+  const data = Object.hasOwn(r, 'data') && !deepEqual(r.data, node.data) ? r.data as TData : node.data;
   return pose === node.pose && data === node.data ? null : { pose, data };
 }
 
