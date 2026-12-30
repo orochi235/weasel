@@ -169,7 +169,7 @@ cannot drift apart. A move behavior's `onMove` may return a `BehaviorResult<TPos
   follow them, where the drag shows each. A behavior that claims the commit but places only some nodes returns these beside its own ops. An
   id that is not a dragged root is ignored.
 - `pointer`: where the pointer was let go, in world; the last move's without one on the release. `ctx.pointer`
-  always holds the last move's.
+  holds the last evaluated frame's pointer, including the release frame when one runs.
 
 `MoveBehavior` also has `clone?: CloneBehavior<TPose>`, what the behavior does on an Alt-drag clone. A move
 behavior without one does not run on a clone.

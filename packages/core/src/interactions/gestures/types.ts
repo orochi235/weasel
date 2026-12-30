@@ -124,7 +124,8 @@ export interface MoveEnd extends BehaviorEnd {
    *  dragged root is ignored. */
   translateOps(ids: Iterable<string>): Op[];
   /** Where the pointer was let go, in world coordinates; without one on the
-   *  release, the last move's. `ctx.pointer` always holds the last move's. */
+   *  release, the last move's. `ctx.pointer` holds the last evaluated frame's pointer,
+   * including the release frame when one runs. */
   pointer: { x: number; y: number };
   /** Every node the move carries, by id: the dragged roots and the
    *  descendants that follow them, less any a moving frame carries. For a
