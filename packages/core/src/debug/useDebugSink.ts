@@ -48,12 +48,13 @@ export function useDebugSink(debug: DebugFlags | false | undefined): SurfaceDebu
   const on = resolved !== null;
   const key = resolved ? JSON.stringify(resolved) : null;
   const baseRef = useRef<ReturnType<typeof debugState> | null>(null);
-  const base = baseRef.current ?? (on ? (baseRef.current = debugState()) : null);
+  const base = useMemo(() => baseRef.current ?? (on ? debugState() : null), [on]);
   // The overlay's face, held while debugging is on rather than by each overlay object, which a hover replaces.
   useLayoutEffect(() => (on ? holdDebugFont() : undefined), [on]);
   // In commit, not render: `live` is shared, and a render React throws away must not leave its config there.
   useInsertionEffect(() => {
     if (!base) return;
+    baseRef.current = base;
     publish(base.live, key === null ? {} : JSON.parse(key) as DebugFlags);
     base.sink.forgetDisabled();
   }, [base, key]);

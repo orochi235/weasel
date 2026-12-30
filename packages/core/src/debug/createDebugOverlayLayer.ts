@@ -320,7 +320,7 @@ function emitViewport(
   const stroke = strokeOf(strokes.viewport, theme.viewport);
   // Where the viewport the gesture started from sits in the current camera.
   // Sized as the canvas was when the gesture started, not as it is now.
-  const { from, to } = rec;
+  const { from } = rec;
   const { width, height } = rec.size ?? dims;
   const [fx, fy] = worldToScreen(from.x, from.y, t);
   out.push({
