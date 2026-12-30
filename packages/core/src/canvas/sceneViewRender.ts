@@ -31,7 +31,7 @@ import { noteOnceWalk, sceneSubtreeCull } from './reach/sceneVisibility';
 import { paintMissesView, type CullTally, type PaintBoundsFn } from './paintCull';
 import { paintBoundsFor } from './defaultDrawOne';
 import { pixelScaleCtx } from './pixelScale';
-import { flagsAsShown, nodeAsShown, shownLookup } from 'core/scene/nodeAsShown';
+import { shownNodeReader, shownLookup } from 'core/scene/nodeAsShown';
 import { proposedWalkOf, withProposedLookup } from './proposedWalk';
 import type { TiledViewLayers } from './sceneViewTiles';
 
@@ -198,7 +198,7 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
     const overrideAlpha = scene.overrides.read(node.id as NodeId)?.alpha ?? 1;
     const ctx = pixelScaleCtx(v, dpr);
     return wrapNodeOutput(
-      derived(nodeAsShown(scene.overrides, node), pose, v, rung === undefined ? ctx : { ...ctx, rung, ...(lod?.state ? { viewKey: viewKeyOf(lod.state) } : {}) }),
+      derived(node, pose, v, rung === undefined ? ctx : { ...ctx, rung, ...(lod?.state ? { viewKey: viewKeyOf(lod.state) } : {}) }),
       pose,
       (alphaFor ? alphaFor(node.id) : 1) * overrideAlpha,
     );
@@ -219,9 +219,9 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
     view,
     {
       clipOf: sceneClipOf(scene),
-      flagsOf: flagsAsShown(scene.overrides),
+      flagsOf: shownNodeReader(scene.overrides),
       culled,
-      drawnPose: drawnAt ? (node: Node<TData, TLayer, TPose>, pose: TPose) => drawnAt(nodeAsShown(scene.overrides, node), pose) : undefined,
+      drawnPose: drawnAt,
       camera,
       ...(tiled ? { leave: tiled.layers.ids } : {}),
       shapes: nodeShapesOf(scene),

@@ -18,7 +18,7 @@ import { nodeShapesOf } from './nodeShapeRegistry';
 import { withDerivedPaths, withOverridePathBounds, sceneDerivedPathOf, sceneShownToPose } from './derivedPath';
 import type { PaintBoundsFn } from './paintCull';
 import { withPaintOverrides, type PaintOverrides } from './paintOverrides';
-import { flagsAsShown, nodeAsShown, shownLookup } from 'core/scene/nodeAsShown';
+import { shownNodeReader, nodeAsShown, shownLookup } from 'core/scene/nodeAsShown';
 import { withShownNode } from './shownNodes';
 import { drawnPoseOf } from 'core/scene/outputGrid';
 import type { LodState } from './lod/lodState';
@@ -86,7 +86,7 @@ export function wireSceneSlotToScene<TData, TLayer extends string, TPose>(
     derivedPathOf: (node, pose) => derivedPathOf(node, pose),
     clipOf: sceneClipOf(scene, slot.toPose),
     alphaFor: composeAlphaFor(scene, alphaFor),
-    flagsOf: () => flagsAsShown(scene.overrides),
+    flagsOf: () => shownNodeReader(scene.overrides),
     shapes: nodeShapesOf(scene),
     proposed: () => proposedWalkOf(scene, slot.toPose),
     ...(lodState ? { lodState } : {}),

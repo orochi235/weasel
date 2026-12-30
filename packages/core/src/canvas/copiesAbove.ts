@@ -10,6 +10,7 @@ import { mat3, multiply, type Affine } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import type { PlaneMap } from 'core/viewport/parallax';
+import { nodeAsShown } from 'core/scene/nodeAsShown';
 import { copyCarrier } from './planeClips';
 
 import { ownCopiesOf, type CopyBearing } from 'core/scene/ownCopies';
@@ -35,7 +36,7 @@ export function copyLevels<TData, TLayer extends string, TPose>(
   for (const id of [container, ...scene.ancestorsOf(container)].reverse()) {
     const node = scene.get(id);
     if (!node?.copiesFromPose) continue;
-    const copies = ownCopiesOf(node as CopyBearing<TPose>, poseOf(node));
+    const copies = ownCopiesOf(nodeAsShown(scene.overrides, node) as CopyBearing<TPose>, poseOf(node));
     if (copies.length > 0) levels.push({ container: id, layer: node.layer, copies });
   }
   return levels;

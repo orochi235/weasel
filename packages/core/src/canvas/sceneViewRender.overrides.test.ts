@@ -30,6 +30,22 @@ function posesSeen(scene: ReturnType<typeof setup>['scene']): { x: number; y: nu
 }
 
 describe('buildSceneViewCommands — overrides', () => {
+  it('passes shown data to the copying container', () => {
+    const scene = createScene<{ offset: number }, Layer, typeof POSE>({ systemLayers: [{ id: 'main' }] });
+    const seen: number[] = [];
+    const parent = scene.add({
+      kind: 'group', layer: 'main', pose: POSE, data: { offset: 100 },
+      copiesFromPose: (_pose, node) => {
+        seen.push(node.data.offset);
+        return [[1, 0, 0, 1, node.data.offset, 0]];
+      },
+    });
+    scene.add({ kind: 'mark', layer: 'main', parent, pose: POSE, data: { offset: 0 } });
+    scene.overrides.set(parent, { data: () => ({ offset: 200 }) });
+    buildSceneViewCommands(scene, VIEW, () => []);
+    expect(seen).toEqual([200]);
+  });
+
   it('paints the document pose with no override', () => {
     const { scene } = setup();
     expect(posesSeen(scene)).toEqual([POSE]);

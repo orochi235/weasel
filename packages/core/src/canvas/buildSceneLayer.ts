@@ -51,7 +51,7 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
   derivedPathOf?: (obj: TNode, pose: TPose) => Path | null;
   /** The clip the scene shows at the node's painted pose and layer scale. */
   clipOf?: (obj: TNode, pose: TPose, scale: number, shownPath?: Path) => Path | null;
-  /** Per frame, the node each one's `hidden` is read off, or null for its own: see `flagsAsShown`. `<SceneCanvas>` fills it in. */
+  /** Per frame, the reader of shown nodes, or null if the walk can use stored nodes. `<SceneCanvas>` fills it in. */
   flagsOf?: () => ((obj: TNode) => TNode) | null;
   /** The painters a container's `clip: 'outline'` is read through: the scene's, which
    *  `<SceneCanvas>` fills in. Absent, `defaultNodeShapes`. */
@@ -229,8 +229,9 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
       const flagsOf = cfg.flagsOf?.();
       const draw = (obj: TNode, pose: TPose, v: View, rung?: string) =>
         paintOne(obj, pose, v, dims, rung, debugSink, data, view);
-      for (const obj of cfg.objects ?? []) {
-        const parts = hidden?.has(obj.id) ? DRAWS_NOTHING : drawnParts((flagsOf ? flagsOf(obj) : obj) as PartsNode, true);
+      for (const stored of cfg.objects ?? []) {
+        const obj = flagsOf ? flagsOf(stored) : stored;
+        const parts = hidden?.has(obj.id) ? DRAWS_NOTHING : drawnParts(obj as PartsNode, true);
         if ((parts & DRAWS_SELF) === 0) continue;
         // One pose for its rung, its cull and its paint, as the tree walk has.
         const at = drawnAt(obj, toPose(obj));

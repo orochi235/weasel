@@ -143,6 +143,14 @@ function anyShownIn(overrides: ShownOverridesSource): AnyShown {
   return held;
 }
 
+/** Each node as it is shown, or null when the walk can use stored nodes directly. */
+export function shownNodeReader(
+  overrides: ShownOverridesSource,
+): (<TNode extends { id: NodeId; data?: unknown; hidden?: boolean }>(node: TNode) => TNode) | null {
+  if (isDocument({ overrides })) return nodeAsStored;
+  return anyShownIn(overrides).any ? (node) => nodeAsShown(overrides, node) : null;
+}
+
 /** `(node) => node` with the `hidden` its override gives, for a walk that reads each node's flags, or `null` while no
  *  override gives one, so that the walk pays for the question once. */
 export function flagsAsShown(
