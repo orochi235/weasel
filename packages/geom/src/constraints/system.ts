@@ -119,8 +119,8 @@ export function mobilityOf(
   const hold = (anchors: Iterable<number> | undefined, by: (i: number) => number) => {
     for (const i of anchors ?? []) if (i >= 0 && i < count) mobility.fill(by(i), 2 * i, 2 * i + 2);
   };
-  hold(opts.still, (i) => (firm?.has(i) || rooted?.has(i) ? 0 : stillMobility));
   hold(opts.held, (i) => (firm?.has(i) ? 0 : heldMobility));
+  hold(opts.still, (i) => (firm?.has(i) || rooted?.has(i) ? 0 : stillMobility));
   params.forEach((c, k) => {
     const [a, b] = c.segment.map((i) => points[i]);
     mobility[spaceSize(count) + k] = PARAM_MOBILITY / ((b.x - a.x) ** 2 + (b.y - a.y) ** 2 + 1e-6);
@@ -195,8 +195,9 @@ interface SlidingGroup {
 
 function slidingGroups(rows: readonly OnPathRow[], sys: System, opts: SolveConstraintsOptions): SlidingGroup[] {
   const held = new Set(opts.held);
+  const still = new Set(opts.still);
   const sliding = new Set(rows.map(({ c }) => c.anchor)
-    .filter((a) => held.has(a) && !sys.pinned.has(a) && !opts.locked?.has(a)));
+    .filter((a) => held.has(a) && !still.has(a) && !sys.pinned.has(a) && !opts.locked?.has(a)));
   const touching = new Map<number, OnPathRow[]>();
   for (const row of rows) {
     if (!sliding.has(row.c.anchor)) continue;
