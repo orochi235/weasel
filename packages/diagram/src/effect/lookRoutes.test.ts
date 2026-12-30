@@ -155,11 +155,14 @@ it('reflows lanes when a label is authored without a hand route', () => {
 });
 
 it('gives a withheld lanes label another chance when a hand route holds', () => {
-  const { built } = drawn(DOC, 'lanes');
+  const built = editorScene(DOC, 'lanes', { laneHeight: 240, rankGap: 140 });
   const withheld = { ...built, withheldLabels: new Map([['w3', 'side input']]) };
   const own = diagramScene(withheld.data, withheld.scene);
   const label = edgeLabelIdOf('w3');
   expect(own.some((s) => s.id === label)).toBe(false);
-  const edited = setLookRoute(DOC, 'lanes', 'w3', BEND, wireEnds(own, 'w3')!);
+  const ends = wireEnds(own, 'w3')!;
+  const lane = own.find((s) => s.id === '~lane:image')!.pose;
+  const y = lane.y + 50;
+  const edited = setLookRoute(DOC, 'lanes', 'w3', [{ x: ends[0].x, y }, { x: ends[1].x, y }], ends);
   expect(applyLookRoutes(own, edited, 'lanes', withheld).some((s) => s.id === label)).toBe(true);
 });

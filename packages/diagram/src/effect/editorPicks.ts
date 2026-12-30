@@ -81,7 +81,7 @@ export function useEditorPicks(built: EditorScene, given: Given) {
     return wire === null ? [] : [wire];
   });
   if (selection.length !== resolved.length || resolved.some((item, i) => item !== selection[i])) setSelection(resolved);
-  const wire = resolved.findLast((item) => typeof item !== 'string');
+  const wire = resolved.filter((item) => typeof item !== 'string').at(-1);
   const shown = controlled ? part ?? wire?.id ?? null
     : mirror ? resolved.map((item) => typeof item === 'string' ? item : item.id) : undefined;
   return { pick, unpick, shown };
