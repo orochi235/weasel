@@ -76,3 +76,10 @@ describe('dither (GPU)', () => {
     }
   });
 });
+
+it('marks a pass that paints transparent input as filling its window', () => {
+  expect(dither()[0]?.fills).toBeFalsy();
+  expect(dither({ blank: [255, 255, 255, 255] })[0]?.fills).toBe(true);
+  expect(dither({ background: [0, 0, 0] })[0]?.fills).toBe(true);
+  expect(dither({ method: 'bayer', background: [180, 180, 180] })[0]?.fills).toBe(true);
+});

@@ -52,6 +52,12 @@ function copy(): { program: ReturnType<typeof registerEffect> } {
 }
 
 describe('a group with effects, in a real context', () => {
+  it.each([0, 0.01])('blurs an offscreen strip into the frame after a vignette at amount %s', (amount) => {
+    const strip: DrawCommand = { ...RED, path: { kind: 'rect', x: 0, y: -3, width: SIZE, height: 2 } };
+    const at = paint([{ kind: 'group', effects: [...vignette({ amount }), ...blur({ radius: 3 })], children: [strip] }]);
+    expect(at(4, 0)[0]).toBeGreaterThan(0);
+  });
+
   it('draws its children through the effect', () => {
     const at = paint([{ kind: 'group', effects: [copy()], children: [RED] }]);
     expect(at(4, 4)).toEqual([255, 0, 0, 255]);

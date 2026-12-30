@@ -11993,3 +11993,12 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-30 (the ruling's direction): zoom factors and multipliers share localized multiplier speech for the
   languages with spoken minus words. Other locales use the English multiplier word.
+
+## Effect input margins and output coverage
+
+- 2026-12-30 (the ruling's direction, scour fix 2582): `Effect.reach` gives the local input margin. A pass that also
+  covers the window or needs its coordinate space sets `fills: true`. Its output bounds span the window, including
+  when the group's children are empty. A vignette reads the drawing buffer dimensions so that margin pixels keep
+  their position relative to the visible frame.
+- 2026-12-30 (the ruling's direction, scour fix 2582): dither covers the window when a transparent input can quantize
+  to a visible ink or blank. The usual transparent blank and white background still allow content-sized buffers.

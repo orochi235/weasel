@@ -3,7 +3,7 @@ import type { DrawCommand, GroupDrawCommand } from '../DrawCommand';
 import type { EffectTarget, EffectTargets } from '../effects/EffectTargets';
 import { compositeProgramId } from '../effects/composite';
 import { blendFactorsOf, isOwnComposite, leavesUncovered } from '../effects/compositeOp';
-import { effectsReach, type Effect } from '../effects/types';
+import { effectInputReach, effectsReach, type Effect } from '../effects/types';
 import { boxWithin, contentBox } from '../retain/contentBounds';
 import type { GlMat3, Rect } from '@weasel-js/geom';
 import type { DrawContext, DrawnPrograms } from './drawContext';
@@ -52,6 +52,16 @@ export function effectsWindow(
     const box = contentBox([{ ...cmd, clip: undefined }], transform, [], scale, lookup);
     rect = boxWithin(box, read);
   } else {
+    const inputReach = effectInputReach(cmd.effects!);
+    if (Number.isFinite(inputReach)) {
+      const read = growRect(window, Math.ceil(inputReach));
+      const w = Math.min(maxSide, read.width), h = Math.min(maxSide, read.height);
+      return {
+        x: cappedStart(read.x, read.width, window.x, window.x + window.width, w),
+        y: cappedStart(read.y, read.height, window.y, window.y + window.height, h),
+        width: w, height: h,
+      };
+    }
     rect = { x: 0, y: 0, width, height };
     if (!coversWindow) return rect;
   }

@@ -42,6 +42,7 @@ export function drawFullscreenQuad(
   program.set2f('u_resolution', width, height);
   program.set2f('u_texel', 1 / width, 1 / height);
   program.set2f('u_windowOrigin', pass.windowOrigin?.[0] ?? 0, pass.windowOrigin?.[1] ?? 0);
+  if (pass.windowOrigin) program.set2f('u_canvasSize', ctx.deviceWidth ?? width, ctx.deviceHeight ?? height);
   // A pass maps its own colors: the wrap a custom program drawn as a shader command was given stays at identity.
   setKitColor(program, 1, IDENTITY_COLOR_MATRIX);
 

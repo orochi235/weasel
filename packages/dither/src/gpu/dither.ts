@@ -1,5 +1,5 @@
 import { registerEffect, type Effect, type TextureHandle } from '@weasel-js/renderer';
-import { DEFAULT_THRESHOLD, DITHER_METHODS, WHITE, checkMethod, checkThreshold } from '../shared';
+import { DEFAULT_THRESHOLD, DITHER_METHODS, LUMA, WHITE, checkMethod, checkThreshold } from '../shared';
 import type { Rgb, Rgba } from '../types';
 import { DITHER_FRAG, DITHER_WGSL } from './frag';
 import type { DeviceGrid } from './deviceGrid';
@@ -64,19 +64,25 @@ export function dither(options: DitherOptions = {}): Effect[] {
     throw new Error('dither: a protect mask is in dots, so it needs an output grid, not the screen');
   }
   const background = options.background ?? WHITE;
+  const ink = options.ink ?? INK, blank = options.blank ?? BLANK;
+  const gray = background[0] * LUMA[0] + background[1] * LUMA[1] + background[2] * LUMA[2];
+  const cutoffSpread = method === 'bayer' ? 120 : 0;
+  const fills = (ink[3] > 0 && gray < threshold + cutoffSpread)
+    || (blank[3] > 0 && gray >= threshold - cutoffSpread);
   const reach = grid === SCREEN ? 0 : Math.ceil(Math.max(Math.abs(grid.pitch[0]), Math.abs(grid.pitch[1])));
   const [originX, offsetX] = reduceOrigin(grid.origin[0], grid.pitch[0]);
   const [originY, offsetY] = reduceOrigin(grid.origin[1], grid.pitch[1]);
   return [{
     program: PROGRAM,
     reach,
+    fills,
     screenAnchored: method === 'bayer' || grid !== SCREEN,
     uniforms: {
       u_method: method === 'bayer' ? 1 : 0,
       u_threshold: threshold,
       u_background: [background[0] / 255, background[1] / 255, background[2] / 255],
-      u_ink: premultiplied(options.ink ?? INK),
-      u_blank: premultiplied(options.blank ?? BLANK),
+      u_ink: premultiplied(ink),
+      u_blank: premultiplied(blank),
       u_pitch: [grid.pitch[0], grid.pitch[1]],
       u_gridOrigin: [originX, originY],
       u_dotOffset: [offsetX, offsetY],

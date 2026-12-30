@@ -16,19 +16,19 @@ export interface EffectProgramHandle extends ShaderProgramHandle {
  *
  * Omitted effect uniforms read as zero, and omitted samplers are unset.
  * The uniforms are the effect's own; the renderer sets `EFFECT_KIT_UNIFORMS`
- * (`u_source`, `u_resolution`, `u_texel`, and `u_windowOrigin`), which must not
+ * (`u_source`, `u_resolution`, `u_texel`, `u_windowOrigin`, and `u_canvasSize`), which must not
  * be passed here.
  */
 export interface Effect {
   program: EffectProgramHandle;
   uniforms?: Record<string, ShaderUniform>;
   /**
-   * How far, in device pixels, the pass can carry a pixel from where it was
-   * drawn — a blur's radius. Unset when its result depends on more than the
-   * pixels that near, such as how far it lies from the buffer's edges: such a
-   * pass is bounded only by the buffer, and so is every group that runs it.
+   * How far, in device pixels, the pass reads or carries a pixel, such as a blur's radius.
+   * Leave unset when the pass needs the full drawing buffer as its source.
    */
   reach?: number;
+  /** The pass may paint transparent pixels or depend on its location in the full drawing buffer. */
+  fills?: boolean;
   /**
    * The pass's result depends on where in the drawing buffer each pixel lies
    * (it reads `u_windowOrigin`), as a Bayer dither picks its cell: its output
@@ -40,13 +40,22 @@ export interface Effect {
 /**
  * How far, in device pixels, `effects` run in order can carry a pixel from
  * where a group drew it: the sum of each pass's `reach`, and `Infinity` when
- * any pass leaves it unset. A group's effects change nothing outside its
+ * any pass fills its window or leaves its reach unset. Otherwise the effects change nothing outside the group's
  * painted bounds grown by this much.
  */
 export function effectsReach(effects: readonly Effect[]): number {
+  return sumReach(effects, true);
+}
+
+/** The input margin, including for passes whose output spans the window. */
+export function effectInputReach(effects: readonly Effect[]): number {
+  return sumReach(effects, false);
+}
+
+function sumReach(effects: readonly Effect[], output: boolean): number {
   let total = 0;
   for (const effect of effects) {
-    if (effect.reach === undefined || !(effect.reach >= 0)) return Infinity;
+    if ((output && effect.fills) || effect.reach === undefined || !(effect.reach >= 0)) return Infinity;
     total += effect.reach;
   }
   return total;
@@ -63,7 +72,7 @@ export type EffectProgramSource =
  * samples its source upside down.
  *
  * The GLSL fragment shader reads `v_uv` and `u_source`, may declare
- * `u_resolution`, `u_texel`, and `u_windowOrigin`, and must write premultiplied alpha. See
+ * `u_resolution`, `u_texel`, `u_windowOrigin`, and `u_canvasSize`, and must write premultiplied alpha. See
  * `effectPrelude.ts`. The WGSL one supplies `fn effect(in: EffectVaryings) -> vec4f`
  * and uses the entry points in `gpu/webgpu/wgsl/effectPrelude.ts`. Each backend
  * draws an effect from its own language alone.
