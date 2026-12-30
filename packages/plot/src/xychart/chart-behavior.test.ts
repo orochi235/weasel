@@ -128,6 +128,21 @@ it('breaks a line at an interior missing row', () => {
   expect(marks.filter((mark) => mark.key.startsWith('line:'))).toHaveLength(2);
 });
 
+it('keeps isolated and connected line samples visible at fitted ends of a held summary', () => {
+  for (const orientation of ['vertical', 'horizontal'] as const) {
+    for (const value of [-1, 11]) {
+      const hold = { domain: [0, 10] as const };
+      const data: XyChartData = { kind: 'xychart', orientation, series: [{ kind: 'line', values: [NaN, value, NaN] }] };
+      expect(xySummary(data, size, PLOT_THEME, measure, 4, hold)).toHaveLength(2);
+      const fixed = { ...data, y: value < 0 ? { min: 0 } : { max: 10 } };
+      expect(xySummary(fixed, size, PLOT_THEME, measure, 4, hold)).toEqual([]);
+      const connected: XyChartData = { ...data, series: [{ kind: 'line', values: [NaN, value, 5] }] };
+      const result = xySummary(connected, size, PLOT_THEME, measure, 4, hold);
+      expect(subpaths(result[1])).toHaveLength(2);
+    }
+  }
+});
+
 it('keeps summary bin geometry inside the category range', () => {
   const data = { kind: 'xychart' as const, series: [{ kind: 'bar' as const, values: [1, 2] }] };
   const { layout: { plot } } = compileXyChart(data, size, PLOT_THEME, measure);
