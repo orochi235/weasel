@@ -90,6 +90,9 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
       open.changed();
       notify();
     },
+    ...(raw.observeJournal && {
+      observeJournal: (listener: () => void) => env.deliver(listener, (heard) => raw.observeJournal!(heard)),
+    }),
     getVersion: () => raw.getVersion(),
     subscribe: (listener) => env.deliver(listener, (heard) => raw.subscribe(heard)),
     commit(label) {

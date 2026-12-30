@@ -20,6 +20,21 @@ function makeScene() {
 }
 
 describe('Scene — openJournals', () => {
+  it('reports child journal lifecycle changes through the parent journal', () => {
+    const { scene } = makeScene();
+    const parent = scene.history.beginJournal({ label: 'parent' });
+    let changes = 0;
+    const off = parent.observeJournal!(() => { changes++; });
+    const child = parent.beginJournal({ label: 'child' });
+    child.suspend();
+    parent.resumeJournal(child);
+    expect(changes).toBe(3);
+    off();
+    child.cancel();
+    expect(changes).toBe(3);
+    parent.cancel();
+  });
+
   it('answers the journals loadState refuses for: suspended ones, and the accessor\'s', () => {
     const { scene } = makeScene();
     const saved = scene.toJSON();
