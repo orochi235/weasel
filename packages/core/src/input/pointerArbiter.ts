@@ -80,6 +80,19 @@ function createArbiter(store: PointerContextValue) {
     if (clear) store.set(null, later);
   };
 
+  const hiddenHover = (e: PointerEvent, doc: Document | null, path: EventTarget[]): Publisher | null => {
+    const target = path[0] as Node | undefined;
+    if (!target || target.nodeType !== 1) return null;
+    let inner: Publisher | null = null;
+    for (const p of publishers) {
+      if (p.doc !== doc || path.includes(p.el) || !containsComposed(target, p.el)) continue;
+      const root = p.el.getRootNode() as Partial<ShadowRoot>;
+      if (root.mode !== 'closed' || !over(p.el, e.clientX, e.clientY, () => false)) continue;
+      if (!inner || containsComposed(inner.el, p.el)) inner = p;
+    }
+    return inner;
+  };
+
   const speaker = (e: PointerEvent): Publisher | null => {
     const doc = eventDocument(e);
     follow();
@@ -91,7 +104,10 @@ function createArbiter(store: PointerContextValue) {
       if (p.held.has(e.pointerId) && (!holder || containsComposed(holder.el, p.el))) holder = p;
     }
     if (holder) return holder;
-    for (const node of e.composedPath()) {
+    const path = e.composedPath();
+    const hidden = hiddenHover(e, doc, path);
+    if (hidden) return hidden;
+    for (const node of path) {
       const p = byElement.get(node);
       if (p && p.doc === doc) return p;
     }
@@ -108,7 +124,7 @@ function createArbiter(store: PointerContextValue) {
     const before = store.getVersion();
     const next: Owner = {
       pub, pointerId: e.pointerId, version: before + 1,
-      clientX: e.clientX, clientY: e.clientY, overElement: e.composedPath().includes(pub.el),
+      clientX: e.clientX, clientY: e.clientY, overElement: e.composedPath().includes(pub.el) || over(pub.el, e.clientX, e.clientY, () => false),
     };
     owner = next;
     store.set(at);
