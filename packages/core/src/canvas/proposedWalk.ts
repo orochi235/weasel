@@ -5,6 +5,7 @@
  */
 import { createPart } from '@weasel-js/registry';
 import { readingWith } from 'core/scene/editingSession';
+import { nodeAsShown } from 'core/scene/nodeAsShown';
 import { effectivePose } from 'core/scene/effectivePose';
 import { proposedTree, type ProposedTree } from 'core/scene/proposedNodes';
 import type { Node, NodeId, Scene } from 'core/scene/types';
@@ -87,8 +88,9 @@ function proposesCrossing<TData, TLayer extends string, TPose>(
   const lookup = (id: string) => tree.get(id) ?? scene.get(id as NodeId);
   const nodeAt = lookup as (id: string) => Node<unknown, string, unknown> | undefined;
   const drawn = drawnScenePoseOf(scene, toPose, lookup) as (node: Node<unknown, string, unknown>) => unknown;
+  const shown = (node: Node<unknown, string, unknown>) => nodeAsShown(scene.overrides, node);
   for (const node of tree.nodes()) {
-    if (node.layer === layer && crossesPlanes(node as Node<unknown, string, unknown>, planes, nodeAt, drawn)) return true;
+    if (node.layer === layer && crossesPlanes(node as Node<unknown, string, unknown>, planes, nodeAt, drawn, shown)) return true;
   }
   return false;
 }

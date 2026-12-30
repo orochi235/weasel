@@ -4,6 +4,7 @@
  * cannot be kept as tiles.
  */
 import type { LayerRecord, Node, Scene } from 'core/scene/types';
+import { nodeAsShown } from 'core/scene/nodeAsShown';
 import { asNodeId } from 'core/scene/types';
 import { ownCopiesOf } from '../copiesAbove';
 import { drawnScenePoseOf } from '../drawnScenePose';
@@ -40,6 +41,7 @@ export function layerPlanes(layers: readonly Pick<LayerRecord<string>, 'id' | 'p
 export function crossesPlanes(
   node: AnyNode, planes: ReadonlyMap<string, string>,
   nodeAt: (id: string) => AnyNode | undefined, poseOf: (node: AnyNode) => unknown,
+  shown: (node: AnyNode) => AnyNode,
 ): boolean {
   const own = planes.get(node.layer);
   for (let up = node.parent; up !== null;) {
@@ -48,7 +50,7 @@ export function crossesPlanes(
     if (planes.get(above.layer) !== own && (above.clip || above.clipFromPose || above.copiesFromPose)) {
       const pose = poseOf(above);
       const clips = above.clipFromPose ? above.clipFromPose(pose) != null : above.clip === 'outline';
-      if (clips || ownCopiesOf(above, pose).length > 0) return true;
+      if (clips || ownCopiesOf(shown(above), pose).length > 0) return true;
     }
     up = above.parent;
   }
@@ -66,11 +68,12 @@ export function createPlaneCrossings<TData, TLayer extends string, TPose>(
     return planes;
   };
   const drawn = drawnScenePoseOf(scene, toPose) as (node: AnyNode) => unknown;
+  const shown = (node: AnyNode) => nodeAsShown(scene.overrides, node);
   const check = (id: string) => {
     const by = planesNow();
     if (by === null) return;
     const node = nodeAt(id);
-    if (node && crossesPlanes(node, by, nodeAt, drawn)) crossing.add(id);
+    if (node && crossesPlanes(node, by, nodeAt, drawn, shown)) crossing.add(id);
     else crossing.delete(id);
   };
   return {

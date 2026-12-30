@@ -11,7 +11,11 @@ it.each([false, true])('admits a derived path through the node rotation (shape p
   const query = scenePointQuery(AUTO_POSE_DESCRIPTOR, shapePicking, 4)(0, 60, { x: 1, y: 1 });
   const path = linePath({ x: 20, y: 0 }, { x: 100, y: 0 });
   const pose = { x: 0, y: 0, width: 0, height: 0, rotation: Math.PI / 2 };
-  expect(query.hits(node, pose, path, undefined, undefined)).toBe(true);
+  const edge = {
+    id: 'edge', kind: 'mark', dependsOn: ['source'], derivePath: () => path,
+    data: { stroke: { width: 2, paint: { kind: 'solid', color: '#000' } } },
+  } as never;
+  expect(query.hits(edge, pose, path, undefined, undefined)).toBe(true);
 });
 
 describe('scenePointQuery in a copy', () => {

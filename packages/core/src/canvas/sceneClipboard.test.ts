@@ -58,6 +58,21 @@ describe('pasting at a drop point', () => {
 });
 
 describe('pasting onto a page', () => {
+  it('keeps a subtree together when pasting it into a container on a page', () => {
+    const scene: S = createScene({ systemLayers: [{ id: 'main' }] });
+    const run = createPageRun(scene, [{ id: 'page', width: 100, height: 100 }], { layer: 'main' });
+    const target = scene.add({
+      kind: 'group', layer: 'main', parent: scene.childrenOf(run)[0]!, pose: rect(0), data: { label: 'target' },
+    });
+    const group = scene.add({ kind: 'group', layer: 'main', pose: rect(10), data: { label: 'group' } });
+    scene.add({ kind: 'mark', layer: 'main', parent: group, pose: rect(40), data: { label: 'child' } });
+    const adapter = sceneToAdapter(scene, { pasteInto: () => target });
+    const [root, child] = adapter.commitPaste(adapter.snapshotSelection([group]), { dx: 200, dy: 0 });
+    expect(root!.parent).toBe(target);
+    expect(root!.pose.x).toBeLessThan(110);
+    expect(child!.pose.x - root!.pose.x).toBe(30);
+  });
+
   it('puts each root on its page\'s layer, as an insert there would', () => {
     type L = 'back' | 'main';
     const scene = createScene<D, L, RectPose>({ systemLayers: [{ id: 'back' }, { id: 'main' }] });
