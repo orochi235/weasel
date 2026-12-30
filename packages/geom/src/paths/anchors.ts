@@ -157,7 +157,7 @@ const onPoint = (h: Point | undefined, p: Point): boolean => h !== undefined && 
  * reader that folds a closing curve into the first anchor asks this, so the
  * encoding has one definition.
  */
-export function isSpelledClosingEdge(prev: Point, seam: Point, prevOut: Point | undefined, seamIn: Point | undefined, command = PATH_C): boolean {
+export function isSpelledClosingEdge(prev: Point, seam: Point, prevOut: Point | undefined, seamIn: Point | undefined, command: number = PATH_C): boolean {
   return command === PATH_C && onPoint(seam, prev) && onPoint(prevOut, prev) && onPoint(seamIn, seam);
 }
 
