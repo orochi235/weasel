@@ -191,7 +191,7 @@ export function startOffsetPhysics<T>(
     return true;
   };
   /** What it shows, for `onTick`. */
-  const shows = (own: readonly number[]): T => ax.from(applyOffset(ax, dest ?? ax.to(s.get()), own));
+  const shows = (own: readonly number[]): T => ax.from(applyOffset(ax, dest ?? takeUp(s), own));
 
   /** A coast too slow to move, which ends on its first tick rather than emit one and wait a frame. */
   let still = dest == null && lengthOf(starts ?? []) < restThreshold;
