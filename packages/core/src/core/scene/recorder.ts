@@ -12,7 +12,7 @@ import type { ArrivalWindow } from './arrivalWindow';
 import { bindOpToAdapter, recordedAdapterOp } from './boundOps';
 import type { EditMode } from './editMode';
 import type { EditPasses } from './editPass';
-import type { OpMemory } from './opMemory';
+import { OpMemory } from './opMemory';
 import type { Notifier } from './notifier';
 import type { NodeId } from './types';
 
@@ -139,10 +139,11 @@ function joinBatch(env: RecorderEnv, into: Collecting, ops: readonly Op[], adapt
       const result = op.apply(adapter);
       if (result === false || result === 'noop') continue;
       applied++;
-      if (into.ops.length > before) continue;
+      const own = op.replayMemory instanceof OpMemory;
+      if (own && into.ops.length > before) continue;
       const bound = bindOpToAdapter(op, adapter);
-      env.log.logOutside(bound);
-      appendAll(into.ops, asRecorded(bound));
+      if (!own) env.log.logOutside(bound);
+      if (into.ops.length === before) appendAll(into.ops, own ? [bound] : asRecorded(bound));
     }
   }, () => false);
   return applied;
@@ -158,10 +159,10 @@ function applyCapturing(log: AppliedLog, ops: readonly Op[], adapter: unknown, c
     const result = op.apply(adapter);
     if (result === false || result === 'noop') continue;
     applied++;
-    if (captured === null || captured.length > before) continue;
+    if (op.replayMemory instanceof OpMemory) continue;
     const bound = bindOpToAdapter(op, adapter);
     log.logOutside(bound);
-    appendAll(captured, asRecorded(bound));
+    if (captured !== null && captured.length === before) appendAll(captured, asRecorded(bound));
   }
   return applied;
 }
@@ -367,7 +368,7 @@ export function createRecorder(env: RecorderEnv): Recorder {
     joinApplied(ops) {
       if (slot.collecting === null) return false;
       for (const op of ops) {
-        log.logOutside(op);
+        if (!(op.replayMemory instanceof OpMemory)) log.logOutside(op);
         appendAll(slot.collecting.ops, asRecorded(op));
       }
       return true;

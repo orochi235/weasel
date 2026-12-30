@@ -792,7 +792,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   to the other half of its payload: a field, a node's parent and index, a layer, a layer record, a document value, and
   the receiver's original node objects and sibling order after a forward removal or backward add. A throwing
   batch also restores the original node objects after a removal. Each op has one owner taking it back, the applied
-  log for the scene's own kinds (`core.core.scene.recording` D51, D55, D60). A peer op whose `from` differs from the receiver's value is not refused: a replay that lands
+  log for the scene's own kinds (`core.core.scene.recording` D51, D55, D60). The same log runs adapter inverses
+  in reverse execution order and discards any scene writes made by those inverses before continuing
+  (`core.core.scene.recording` D54). A peer op whose `from` differs from the receiver's value is not refused: a replay that lands
   still writes last. A consumer's registered kind may supply a live rollback payload through `preimage`. With no
   preimage it uses the original payload (`core.core.scene.recording` D33, D40, D61).
 

@@ -158,10 +158,11 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     // creates, and reverting it would leave that entry describing nothing. A replay that is logged reads what it
     // replaces first, so a refused one goes back to what this scene held, not to its payload's other half.
     preimage(kind, payload, forward, handler) {
-      if (mode.records() || !log.open()) return undefined;
+      if (!log.open()) return undefined;
+      if (mode.records() && kind !== 'kit:remove') return undefined;
       return handler.preimage ? handler.preimage(payload, forward) : env.preimage(kind, payload, forward);
     },
-    applied: (op, reverted, restore) => { if (!mode.records()) logApplied(op, reverted, restore); },
+    applied: (op, reverted, restore) => logApplied(op, reverted, restore),
   });
 
   const outer = createOuterOps({
@@ -301,7 +302,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
       setHistoryAdapter: outer.setHistoryAdapter, opRegistry: outer.opRegistry, registeredOps: ops.handlers,
       addEditPass: passes.add,
       replay: (serialized) => replayOps({
-        open: mode.open, own: ops.rebuild, rebuild: outer.rebuild, seal: history.seal, notify, replaying: (step) => replay(step, true),
+        open: mode.open, own: ops.rebuild, rebuild: outer.rebuild, logOutside: log.logOutside, seal: history.seal, notify, replaying: (step) => replay(step, true),
       }, serialized),
     },
   };

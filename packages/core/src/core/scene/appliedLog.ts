@@ -67,7 +67,19 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
   let applied: Applied[] | null = null;
   let skips: Skip[] | null = null;
 
-  return {
+  const discardInverseWrites = {};
+  function undoOutside(op: Op): void {
+    try {
+      logApi.atomically(() => {
+        op.invert().apply(undefined);
+        throw discardInverseWrites;
+      }, () => false);
+    } catch (err) {
+      if (err !== discardInverseWrites) throw err;
+    }
+  }
+
+  const logApi: AppliedLog = {
     atomically(fn, ownsEntry) {
       const outer = applied;
       const outerSkips = skips;
@@ -99,7 +111,7 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
             const kind = 'outside' in entry ? entry.outside.name ?? '?' : entry.op.kind;
             try {
               if ('outside' in entry) {
-                entry.outside.invert().apply(undefined);
+                undoOutside(entry.outside);
                 continue;
               }
               const { op, reverted, restore } = entry;
@@ -137,4 +149,5 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
     logSkip(op) { skips?.push({ op, skipped: op.skipped }); },
     open: () => applied !== null,
   };
+  return logApi;
 }

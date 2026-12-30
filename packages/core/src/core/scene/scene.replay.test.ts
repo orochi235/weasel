@@ -141,6 +141,33 @@ describe('Scene.replay', () => {
     expect(counter.at).toBe(1);
   });
 
+  it('restores a removed node before taking back the outside op that read it', () => {
+    const sender = make();
+    const id = sender.add({ kind: 'mark', layer: 'main', pose: box(0), data: { fill: 'red' } });
+    let removal: SerializedOp[] = [];
+    sender.history.observe((step) => { removal = wire(step); });
+    sender.remove(id);
+    const registry = createOpRegistry();
+    const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }], opRegistry: registry });
+    scene.add({ id, kind: 'mark', layer: 'main', pose: box(0), data: { fill: 'red' } });
+    scene.setHistoryAdapter(() => ({}));
+    const indexed = new Set<string>();
+    const index = (add: boolean): Op => ({
+      apply: () => {
+        const key = scene.get(id)!.data.fill;
+        if (add) indexed.add(key);
+        else indexed.delete(key);
+      },
+      invert: () => index(!add),
+    });
+    registry.register('app:index', () => index(true));
+    scene.registerOp('app:refuse', { apply: () => { throw new Error('refused'); }, revert: () => {} });
+    expect(() => scene.replay([{ name: 'app:index', args: null }, ...removal, { name: 'app:refuse', args: null }]))
+      .toThrow('refused');
+    expect(indexed.size).toBe(0);
+    expect(scene.get(id)?.data.fill).toBe('red');
+  });
+
   it('takes back a registered op once when a later op throws: one apply, one revert, one round of its notices', () => {
     const b = make();
     const heard: string[] = [];
