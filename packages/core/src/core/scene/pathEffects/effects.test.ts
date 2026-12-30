@@ -26,3 +26,7 @@ describe('a path effect of a kind this build does not know', () => {
 it('validates the earlier name of a tween', () => {
   expect(pathEffectFault({ kind: 'blend', steps: 2 }, 2)).toBeNull();
 });
+
+it('validates an unlimited repeat count', () => {
+  expect(pathEffectFault({ kind: 'repeatAlong', spacing: 8, count: Infinity }, 2)).toBeNull();
+});

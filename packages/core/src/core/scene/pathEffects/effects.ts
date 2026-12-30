@@ -58,6 +58,7 @@ type KindRules = {
 
 const optional = (check: OptionCheck): OptionCheck => (value) => value === undefined || check(value);
 const number = optional(isFiniteNumber);
+const numberWithFallback = optional((value) => typeof value === 'number');
 const boolean = optional((value) => typeof value === 'boolean');
 const oneOf = (...choices: string[]): OptionCheck => optional((value) => typeof value === 'string' && choices.includes(value));
 const align = oneOf('start', 'center', 'end');
@@ -70,7 +71,7 @@ const KINDS: KindRules = {
   textAlong: {
     laysItems: true, sources: [2, 2],
     options: {
-      align, start: number, shift: number, anchor: oneOf('baseline', 'center'),
+      align, start: number, shift: numberWithFallback, anchor: oneOf('baseline', 'center'),
       overflow: oneOf('clip', 'fit'), side: oneOf('auto', 'path', 'flipped'),
     },
   },
@@ -82,9 +83,9 @@ const KINDS: KindRules = {
     },
   },
   bendAlong: { sources: [2, 2], options: { fit: oneOf('stretch', 'natural'), baseline: number, flip: boolean, tolerance: number } },
-  repeatAlong: { sources: [2, 2], options: { count: number, spacing: optional((value) => value === Infinity || isFiniteNumber(value)), align, offset: number, orient: boolean } },
-  roughen: { sources: [1, 1], options: { size: isFiniteNumber, detail: number, seed: number } },
-  zigzag: { sources: [1, 1], options: { size: isFiniteNumber, ridges: number, smooth: boolean } },
+  repeatAlong: { sources: [2, 2], options: { count: numberWithFallback, spacing: optional((value) => value === Infinity || isFiniteNumber(value)), align, offset: number, orient: boolean } },
+  roughen: { sources: [1, 1], options: { size: isFiniteNumber, detail: numberWithFallback, seed: number } },
+  zigzag: { sources: [1, 1], options: { size: isFiniteNumber, ridges: numberWithFallback, smooth: boolean } },
   puckerBloat: { sources: [1, 1], options: { amount: isFiniteNumber } },
 };
 
