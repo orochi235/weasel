@@ -25,7 +25,7 @@ import {
 } from './failedImages';
 import { isVectorImageSrc, loadImageBitmap, type ImageLoader } from './imageLoader';
 import { openImage } from './openImage';
-import { forgetMissedScales, landVectorRaster, rasterTarget, vectorRasterSize, type VectorRaster } from './vectorRaster';
+import { exceedsVectorRasterCap, forgetMissedScales, landVectorRaster, rasterTarget, vectorRasterSize, type VectorRaster } from './vectorRaster';
 import { nextToDrop } from './imageBudget';
 import { noteImageRead } from './imageReads';
 import { _resetImageReadyForTests, notifyImageReady } from './imageReady';
@@ -201,8 +201,8 @@ function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: Imag
  *
  *  `drawnAt` is the size in device pixels the image is about to cover. A
  *  vector source ({@link isVectorImageSrc}) uses it to re-rasterize in
- *  power-of-two steps — the current raster is returned until the sharper one
- *  is ready. Raster sources ignore it.
+ *  power-of-two steps — the current raster is returned until its replacement
+ *  is ready, provided it fits the active texture limit. Raster sources ignore it.
  *
  *  The bitmap is valid until the cache drops it: when a load lands and it
  *  goes to fit the budget or gives way to a sharper raster, or on
@@ -220,7 +220,9 @@ export function getImageBitmap(src: string, drawnAt?: ImageRasterSize): ImageBit
     if (drawnAt && entry.vector) maybeReraster(src, entry, entry.vector, drawnAt);
   }
   // Looked up again: a loader may release `src`, or adopt a bitmap for it, before it returns.
-  return cache.get(src)?.bitmap;
+  const current = cache.get(src);
+  const bitmap = current?.bitmap;
+  return drawnAt && current?.vector && bitmap && exceedsVectorRasterCap(bitmap) ? undefined : bitmap;
 }
 
 /**

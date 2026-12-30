@@ -74,15 +74,15 @@ export function createVectorRaster(
 }
 
 /** Whether a raster is past what {@link scaleCap} allows, by its side or by its pixels. */
-const exceedsCap = ({ width, height }: ImageRasterSize): boolean =>
+export const exceedsVectorRasterCap = ({ width, height }: ImageRasterSize): boolean =>
   Math.max(width, height) > maxImageTextureSide() || width * height > MAX_VECTOR_RASTER_PIXELS;
 
 /** Whether `answer` serves a picture asked for at `target` better than `held`. One a renderer may be unable to upload
  *  loses to any that fits; then one covering `target` beats one short of it, the smaller of two that cover it wins,
  *  and the larger of two short of it. `held` keeps a tie. */
 function servesBetter(natural: ImageRasterSize, target: number, answer: ImageRasterSize, held: ImageRasterSize): boolean {
-  const over = exceedsCap(answer);
-  if (over !== exceedsCap(held)) return !over;
+  const over = exceedsVectorRasterCap(answer);
+  if (over !== exceedsVectorRasterCap(held)) return !over;
   const exactSize = vectorRasterSize(natural, target);
   const to = sameSize(exactSize, answer) ? target : fitOf(natural, answer);
   const from = sameSize(exactSize, held) ? target : fitOf(natural, held);
@@ -171,7 +171,7 @@ export function rasterTarget(
     }
   }
 
-  const over = bitmap !== undefined && exceedsCap(bitmap);
+  const over = bitmap !== undefined && exceedsVectorRasterCap(bitmap);
   const target = grow && !over ? wanted : Math.max(wanted, floor);
   if (!grow && !over && target * SHRINK_SLACK > raster.scale) return undefined;
   const asked = missedTarget(raster, target, bitmap, grow);

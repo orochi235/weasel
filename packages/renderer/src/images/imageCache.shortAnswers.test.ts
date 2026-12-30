@@ -45,6 +45,21 @@ describe('an SVG re-raster answered at another size', () => {
     },
   );
 
+  it('withholds a preloaded vector raster that exceeds a new renderer’s texture limit', async () => {
+    const asked = loader({ width: 4096, height: 1024 }, sized);
+    const original = await drawnAt(4096, 1024);
+    const device = webglDevice(createGLRecorder().gl);
+    const cache = new GLImageCache({ limits: { ...device.limits, maxTextureSize: 2048 } } as typeof device);
+    try {
+      expect(getImageBitmap(SVG, { width: 4096, height: 1024 })).toBeUndefined();
+      expect(getImageBitmap(SVG)).toBe(original);
+      expect(await drawnAt(4096, 1024)).toMatchObject({ width: 2048, height: 512 });
+      expect(asked).toEqual([2048]);
+    } finally {
+      cache.dispose();
+    }
+  });
+
   it('keeps the raster it has over a smaller one, and closes that', async () => {
     const small = sized({ width: 256, height: 256 });
     const asked = loader({ width: 512, height: 512 }, () => small);
