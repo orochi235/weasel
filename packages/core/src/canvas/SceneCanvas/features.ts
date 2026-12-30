@@ -162,7 +162,7 @@ export interface FeaturePreset {
   readonly contentHandlers?: readonly ContentHandlerEntry[];
   /**
    * The parts it makes from the canvas it runs on: tools it offers by id, and contributions. Not a hook: the
-   * canvas calls it once per canvas and preset, and again only when `toolOptions` changes; everything else the
+   * canvas calls each distinct build once per canvas and tool options, on the first preset that supplies it. Everything else the
    * context gives is read live through it.
    */
   readonly build?: (ctx: PresetBuildContext) => PresetBuild;
@@ -206,8 +206,8 @@ export interface EnabledPresets {
   readonly contentHandlers: readonly ContentHandlerEntry[];
   /** Their `build`s, in order, each once. */
   readonly builds: readonly NonNullable<FeaturePreset['build']>[];
-  /** The id of the preset each of `builds` came from, by index. */
-  readonly buildOwners: readonly string[];
+  /** The presets that give each build, in order. */
+  readonly buildOwners: readonly (readonly FeaturePreset[])[];
   /** Whether preset `a` refines preset `b`, directly or through presets between them. */
   readonly refines: (a: string, b: string) => boolean;
   /** The one selection factory they give, if any. */
@@ -251,8 +251,13 @@ export function resolveFeatures(
 
   const { ordered, refines } = orderPresets(listed);
   const presets = opts.selectRotates === false ? ordered.map(withoutSelectRotate) : ordered;
-  const builds = new Map<NonNullable<FeaturePreset['build']>, string>();
-  for (const p of presets) if (p.build && !builds.has(p.build)) builds.set(p.build, p.id);
+  const builds = new Map<NonNullable<FeaturePreset['build']>, FeaturePreset[]>();
+  for (const p of ordered) {
+    if (!p.build) continue;
+    const owners = builds.get(p.build);
+    if (owners) owners.push(p);
+    else builds.set(p.build, [p]);
+  }
   return {
     presets,
     pathEdit: presets.flatMap((p) => p.pathEdit ?? []),
@@ -289,7 +294,7 @@ function withoutSelectRotate(p: FeaturePreset): FeaturePreset {
     ...p,
     ...(ambient ? {
       ambient: (o: FeatureBindingOptions): Contribution => {
-        const c = ambient(o);
+        const c = ambient.call(p, o);
         return c.bindings ? { ...c, bindings: c.bindings.filter((b) => b.actionId !== 'rotate') } : c;
       },
     } : {}),
