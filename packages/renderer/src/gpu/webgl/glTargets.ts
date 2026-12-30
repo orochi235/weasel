@@ -23,14 +23,14 @@ export interface GlTarget extends GpuTarget {
 function emptyTexture(
   gl: WebGL2RenderingContext, cache: GlCache, width: number, height: number, storageWidth: number, storageHeight: number,
   filter: GpuFilter, opaque = false,
-): GlTexture {
+): GlTexture | null {
   // Clamped, so a kernel reaching past the edge repeats the border instead of
   // wrapping the opposite side of the buffer into frame.
   // RGB8: blending reads its destination alpha as 1, and sampling its alpha as 1, after any draw, a `copy` or a
   // zero factor included, as an opaque canvas's, and after a write to it, which drops the alpha given.
   const texture = createTexture(gl, cache, 'rgba8', { min: filter, mag: filter, wrapS: 'clamp', wrapT: 'clamp' },
-    { width: storageWidth, height: storageHeight, data: null }, opaque ? 'rgb8' : 'rgba8');
-  texture.attachment = true;
+    { width: storageWidth, height: storageHeight, data: null }, opaque ? 'rgb8' : 'rgba8', true);
+  if (!texture) return null;
   texture.width = width;
   texture.height = height;
   return texture;
@@ -140,9 +140,9 @@ export function createTarget(gl: WebGL2RenderingContext, cache: GlCache, desc: G
   if (requested > 0 && desc.opaque) throw new Error('weasel: an opaque target is single-sampled');
   const chosen = supportedSamples(gl, requested, desc.stencil === true);
   return allocating(gl, cache, (made) => {
-    const texture = (filter: GpuFilter, opaque?: boolean): GlTexture => {
+    const texture = (filter: GpuFilter, opaque?: boolean): GlTexture | null => {
       const t = emptyTexture(gl, cache, width, height, storageWidth, storageHeight, filter, opaque);
-      made.textures.push(t);
+      if (t) made.textures.push(t);
       return t;
     };
     const color = chosen > 0 ? null : texture(desc.filter ?? 'nearest', desc.opaque);
@@ -153,7 +153,12 @@ export function createTarget(gl: WebGL2RenderingContext, cache: GlCache, desc: G
     const samples = colorRb ? allocatedSamples(gl, colorRb, chosen) : chosen;
     const stencilSamples = stencil && chosen > 0 ? allocatedSamples(gl, stencil, chosen) : 1;
     const fbo = framebuffer(gl, made);
-    if (fbo) attach(gl, cache, fbo, { color: color ?? colorRb, stencil, ids });
+    if (!fbo || !(color ?? colorRb) || (desc.ids && !ids) || (desc.stencil && !stencil) || gl.isContextLost()) {
+      free(gl, cache, made);
+      return { kind: 'target', width, height, samples, fbo: null, color: null, ids: null,
+        renderbuffers: [], resolved: null, bytes: 0 };
+    }
+    attach(gl, cache, fbo, { color: color ?? colorRb, stencil, ids });
     // The color and ids textures are counted with every mip level they hold.
     const perPixel = samples * 4 + (stencil ? stencilSamples * 4 : 0);
     return {
@@ -255,7 +260,7 @@ export function resolve(gl: WebGL2RenderingContext, cache: GlCache, source: GlTa
 
 export function readIds(gl: WebGL2RenderingContext, cache: GlCache, target: GlTarget, rect: GpuRect): Uint8Array {
   const bytes = new Uint8Array(rect.width * rect.height * 4);
-  if (!target.ids) return bytes;
+  if (!target.fbo || !target.ids) return bytes;
   cache.readingFrom(target.fbo, () => {
     gl.readBuffer(gl.COLOR_ATTACHMENT1);
     readRgba(gl, cache, rect, bytes);

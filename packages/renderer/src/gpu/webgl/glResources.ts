@@ -232,16 +232,27 @@ function checkTextureSize(cache: GlCache, width: number, height: number): void {
 
 export function createTexture(
   gl: WebGL2RenderingContext, cache: GlCache, format: GpuTextureFormat, sampling: GpuSampling, data: GpuTextureData,
-  storage: GlStorage = format,
-): GlTexture {
+  storage?: GlStorage,
+): GlTexture;
+export function createTexture(
+  gl: WebGL2RenderingContext, cache: GlCache, format: GpuTextureFormat, sampling: GpuSampling, data: GpuTextureData,
+  storage: GlStorage, attachment: true,
+): GlTexture | null;
+export function createTexture(
+  gl: WebGL2RenderingContext, cache: GlCache, format: GpuTextureFormat, sampling: GpuSampling, data: GpuTextureData,
+  storage: GlStorage = format, attachment = false,
+): GlTexture | null {
   const source = normalizedTextureData(format, data);
   const size = textureSize(data);
   checkTextureSize(cache, size.width, size.height);
   const handle = gl.createTexture();
-  if (!handle) throw new Error('createTexture returned null');
+  if (!handle) {
+    if (attachment && gl.isContextLost()) return null;
+    throw new Error('createTexture returned null');
+  }
   const texture: GlTexture = {
     kind: 'texture', handle, format, storage, sampling: { ...sampling }, deleted: false, ...size,
-    storageWidth: size.width, storageHeight: size.height, mipmapped: false, mipLevels: 1, attachment: false,
+    storageWidth: size.width, storageHeight: size.height, mipmapped: false, mipLevels: 1, attachment,
   };
   try {
     cache.withTexture(handle, () => {
