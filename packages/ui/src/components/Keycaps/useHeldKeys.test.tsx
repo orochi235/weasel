@@ -114,3 +114,22 @@ it('lets go when focus leaves its target though the field left stops focusout fr
   editor.remove();
   outside.remove();
 });
+
+it('keeps keys held as focus moves between controls slotted into the target', () => {
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = host.attachShadow({ mode: 'open' });
+  const target = root.appendChild(document.createElement('div'));
+  target.appendChild(document.createElement('slot'));
+  const first = host.appendChild(document.createElement('button'));
+  const second = host.appendChild(document.createElement('button'));
+  const { result } = renderHook(() => useHeldKeys(target));
+  act(() => {
+    first.focus();
+    fireEvent.keyDown(first, { code: 'ShiftLeft' });
+    second.focus();
+  });
+  expect([...result.current]).toEqual(['ShiftLeft']);
+  act(() => second.blur());
+  expect([...result.current]).toEqual([]);
+  host.remove();
+});

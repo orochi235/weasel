@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { isApplePlatform, isNode } from '@weasel-js/gestures';
+import { containsComposed, isApplePlatform, isNode } from '@weasel-js/gestures';
 
 const MODIFIER_CODE = /^(Shift|Control|Alt|Meta)(Left|Right)$/;
 
@@ -43,7 +43,7 @@ export function useHeldKeys(target?: EventTarget | null): ReadonlySet<string> {
     // Focus leaving an element target sends the key-ups to wherever it went.
     const left = (e: Event) => {
       const to = (e as FocusEvent).relatedTarget;
-      if (!(isNode(on) && isNode(to) && on.contains(to))) clear();
+      if (!(isNode(on) && isNode(to) && containsComposed(on, to))) clear();
     };
     const view = windowOf(on);
     // Captured, so a handler under the target that stops an event's propagation cannot hide it.
