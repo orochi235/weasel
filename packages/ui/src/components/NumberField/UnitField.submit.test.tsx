@@ -153,6 +153,18 @@ describe('UnitField, submitted mid-edit', () => {
 });
 
 describe('NumberField, submitted mid-edit', () => {
+  it('blocks a required submit when the host declines the only value', () => {
+    const onSubmit = vi.fn((event: FormEvent<HTMLFormElement>) => event.preventDefault());
+    render(<form onSubmit={onSubmit}>
+      <NumberField aria-label="Width" name="w" required value={NaN} onChange={() => {}} />
+    </form>);
+    input().focus();
+    fireEvent.change(input(), { target: { value: '12' } });
+    act(() => formOf().requestSubmit());
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(input().validity.valueMissing).toBe(true);
+  });
+
   it.each([false, true])('settles before document capture (inserted after mounting: %o)', (detached) => {
     const onSent = vi.fn();
     const onCapture = vi.fn((event: Event) => new FormData(event.target as HTMLFormElement).get('w'));

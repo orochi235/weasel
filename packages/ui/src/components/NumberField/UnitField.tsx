@@ -220,7 +220,7 @@ function UnitFieldBody({
   useSettleOnSubmit(input, typing.settle);
 
   const { 'aria-label': ariaLabel, 'aria-labelledby': ids } = field;
-  const labelledBy = useLabelledByResolves(input, ids) ? ids : undefined;
+  const labelledBy = useLabelledByResolves(input, steppers ? ids : undefined) ? ids : undefined;
   const nativeLabel = useNativeLabel(input, !!steppers && !labelledBy && !ariaLabel);
 
   // The latest `spin` and `spent`, for the listeners below, which outlive a render.

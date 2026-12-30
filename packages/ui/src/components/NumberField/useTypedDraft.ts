@@ -1,4 +1,5 @@
-import { useEffectEvent, useLayoutEffect, useReducer, useRef, useState } from 'react';
+import { useLayoutEffect, useReducer, useRef, useState } from 'react';
+import { useLatest } from '@weasel-js/react';
 import type { Edit } from '@weasel-js/ui-input';
 import { useControlEdits } from '../../useControlEdits';
 
@@ -81,7 +82,7 @@ export function useTypedDraft({ value, reads, disabled, mixed = false, provision
   // caller kept: typing goes on from that one, and text that committed another gives way to it. Any other change is
   // another writer's (an undo, another control) unless it answers this typing's own open preview: the typing goes on
   // from it, so an offset applies to it, and text a pause committed, untouched since, gives way to it.
-  const reconcile = useEffectEvent(() => {
+  const reconcile = useLatest(() => {
     const typed = typing.current;
     const changed = !sameNumber(seen.current, value);
     const answering = previewed.current;
@@ -105,7 +106,7 @@ export function useTypedDraft({ value, reads, disabled, mixed = false, provision
       typing.current = { ...typed, at: value };
     }
   });
-  useLayoutEffect(() => reconcile());
+  useLayoutEffect(() => reconcile.current());
 
   return {
     draft, base, typing, take, commit,

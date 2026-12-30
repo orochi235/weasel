@@ -1,4 +1,4 @@
-import { useRef, forwardRef, useContext, useId, useMemo, useState, type Ref, type RefObject } from 'react';
+import { forwardRef, useContext, useId, useMemo, useRef, useState, type Ref, type RefObject } from 'react';
 import { useObjectRef } from 'react-aria';
 import {
   NumberField as RACNumberField,
@@ -102,7 +102,7 @@ export const NumberField = forwardRef(function NumberField(
   // A `<label htmlFor>` or one wrapped around the field names the input natively, and nothing tells React Aria's
   // buttons, so the steppers read it themselves where nothing else names the field.
   const ids = field['aria-labelledby'];
-  const resolved = useLabelledByResolves(input, ids) ? ids : undefined;
+  const resolved = useLabelledByResolves(input, hideSteppers ? undefined : ids) ? ids : undefined;
   const native = useNativeLabel(input, !hideSteppers && !shows(label) && !rest['aria-label'] && !resolved);
   const labelledBy = resolved ?? native?.labelledBy;
   const fieldLabel = rest['aria-label'] ?? native?.text;
@@ -156,7 +156,7 @@ function Stepper({ slot, label, own, labelledBy, fieldLabel, glyph }: {
   const id = context?.id ?? ownId;
   const visible = context?.['aria-labelledby']?.split(' ').filter((ref) => ref !== id).join(' ');
   const button = useRef<HTMLButtonElement>(null);
-  const visibleResolves = useLabelledByResolves(button, visible);
+  const visibleResolves = useLabelledByResolves(button, own || labelledBy || fieldLabel ? undefined : visible);
   const refs = labelledBy || (!fieldLabel && visibleResolves ? visible : undefined);
   if (own) return <RACButton ref={button} slot={slot} className={s.stepper} data-wzl-subordinate="" aria-label={own}>{glyph}</RACButton>;
   const { id: named, ...name } = stepperName(label, id, refs ? { labelledBy: refs } : { fieldLabel: fieldLabel ?? '' });
