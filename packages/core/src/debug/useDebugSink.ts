@@ -52,7 +52,9 @@ export function useDebugSink(debug: DebugFlags | false | undefined): SurfaceDebu
   useLayoutEffect(() => (on ? holdDebugFont() : undefined), [on]);
   // In commit, not render: `live` is shared, and a render React throws away must not leave its config there.
   useInsertionEffect(() => {
-    if (base && key !== null) publish(base.live, JSON.parse(key) as DebugFlags);
+    if (!base || key === null) return;
+    publish(base.live, JSON.parse(key) as DebugFlags);
+    base.sink.forgetDisabled();
   }, [base, key]);
   const state = useMemo(() => {
     if (!base || key === null) return OFF;

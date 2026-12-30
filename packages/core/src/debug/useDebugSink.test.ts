@@ -96,7 +96,6 @@ describe('useDebugSink across a change of flags', () => {
     const { sink } = result.current;
     sink!.recordViewport('pan', view, moved);
     rerender({ debug: { layers: true } });
-    beginDebugFrame(sink, false, [], {}, undefined);
     rerender({ debug: { viewport: true } });
     expect(sink!.snapshot().viewport).toBeNull();
   });

@@ -109,7 +109,7 @@ region, so pointer moves with no repaint cannot grow it.
 | `snapshot()` | Everything collected, as a `DebugSnapshot`. Its optional `paints` are the `performance.now()` stamps of the recent paints opened while `fps` is on, oldest first. |
 
 - **What outlives a frame.** Snap candidates last until `clearSnap`. The viewport record and the frame stats
-  last until the next one replaces them. Each is dropped at the next `beginFrame` once its feature is off.
+  last until the next one replaces them. A feature’s held records and history are discarded when the canvas commits a configuration that disables it. The sink also checks its live flags at `beginFrame`.
 - **`snapshot()` answers live arrays, not a copy.** Read it and draw; do not hold it across a frame.
 - **`highlight` is read on every call**, so an owner may replace `config.highlight` or change its entries in place.
 
