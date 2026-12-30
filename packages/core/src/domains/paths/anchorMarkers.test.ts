@@ -22,6 +22,15 @@ const square = (x: number, y: number) => squarePath(x, y, STYLE.anchorSizePx);
 const dot = (x: number, y: number) => circlePath(x, y, STYLE.denseDotRadiusPx);
 
 describe('pathOverlayStyleOf', () => {
+  it('uses the same defaults for omitted and undefined settings', () => {
+    expect(pathOverlayStyleOf(null, {
+      anchorSizePx: undefined, anchorFill: undefined, handleDotRadiusPx: undefined,
+      handleStroke: undefined, handleDotFill: undefined, outlineStroke: undefined,
+      outlineWidthPx: undefined, denseDotRadiusPx: undefined, marqueeStroke: undefined,
+      marqueeFill: undefined, anchorStroke: undefined, anchorFillSelected: undefined,
+    })).toEqual(STYLE);
+  });
+
   it('fills a selected anchor in the anchor stroke a style sets, unless it sets that fill too', () => {
     expect(pathOverlayStyleOf(null, { anchorStroke: 'red' }).anchorFillSelected).toBe('red');
     expect(pathOverlayStyleOf(null, { anchorStroke: 'red', anchorFillSelected: 'blue' }).anchorFillSelected).toBe('blue');

@@ -48,14 +48,16 @@ export function pathOverlayStyleOf(source: unknown, style: PathEditingOverlaySty
   const anchor = color(CHROME_COLORS.anchor);
   const anchorStroke = style.anchorStroke ?? anchor;
   return {
-    ...PATH_OVERLAY_SIZES,
-    anchorFill: color(CHROME_COLORS.anchorFill),
-    handleStroke: color(CHROME_COLORS.control),
-    handleDotFill: color(CHROME_COLORS.controlFill),
-    outlineStroke: anchor,
-    marqueeStroke: anchor,
-    marqueeFill: color(CHROME_COLORS.anchorMarqueeFill),
-    ...style,
+    anchorSizePx: style.anchorSizePx ?? PATH_OVERLAY_SIZES.anchorSizePx,
+    handleDotRadiusPx: style.handleDotRadiusPx ?? PATH_OVERLAY_SIZES.handleDotRadiusPx,
+    outlineWidthPx: style.outlineWidthPx ?? PATH_OVERLAY_SIZES.outlineWidthPx,
+    denseDotRadiusPx: style.denseDotRadiusPx ?? PATH_OVERLAY_SIZES.denseDotRadiusPx,
+    anchorFill: style.anchorFill ?? color(CHROME_COLORS.anchorFill),
+    handleStroke: style.handleStroke ?? color(CHROME_COLORS.control),
+    handleDotFill: style.handleDotFill ?? color(CHROME_COLORS.controlFill),
+    outlineStroke: style.outlineStroke ?? anchor,
+    marqueeStroke: style.marqueeStroke ?? anchor,
+    marqueeFill: style.marqueeFill ?? color(CHROME_COLORS.anchorMarqueeFill),
     anchorStroke,
     anchorFillSelected: style.anchorFillSelected ?? anchorStroke,
   };
