@@ -28,6 +28,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/core/src/core/scene/nodeMemo.ts', 'entries are replaced on drop and read in several functions'],
   ['packages/core/src/core/scene/owned.ts', 'set from an argument in one function and read in another'],
   ['packages/core/src/core/scene/sessionHost.ts', 'set by serve() to an outside host and read without being made'],
+  ['packages/core/src/core/scene/untrackedCommit.ts', 'set by each recorder to its own untracked runner, and read with a fallback without being made'],
   ['packages/core/src/core/selection/legalSelection.ts', 'the view turns on the selectable argument and is replaced when it changes'],
   ['packages/core/src/core/selection/readOnlySelection.ts', 'replaced when the api\'s adapter methods change identity'],
   ['packages/core/src/interactions/actions/pathCommands/pathNodes.ts', 'the entry turns on the world path and is replaced on every miss'],
