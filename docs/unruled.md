@@ -12138,3 +12138,31 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction): A rounded corner's arc takes no segment press. The adjoining segments
   accept presses along their drawn spans and keep their authored numbering. Assigning an arc to the nearest
   segment would let a press bend geometry other than the arc the user touched.
+
+## Runtime names and bitmap cache eviction
+
+- 2026-12-30 (scour fix 2588): An automatic cache drop releases the entry and its textures while a runtime bitmap name
+  still refers to the bitmap. An explicit release of the last cache entry can close the bitmap and retire the
+  name, including when the close waits for a load or a hold.
+
+## Clamped bitmap pieces
+
+- 2026-12-30 (scour fix 2588): Clamped bitmap pieces expose the sampled quad coordinates and flip flags. Callers with placement
+  metadata combine those coordinates with their own placement.
+
+## Unresolved colors in mesh conversion
+
+- 2026-12-30 (scour fix 2588): A seeded mesh carries an unresolved CSS color at all four corners. A clipped ramp
+  reads only the stops bracketing an edge and carries the nearer stop’s token when that blend cannot be read.
+
+## Fragment wrapper macro expansion
+
+- 2026-12-30 (scour fix 2588): Fragment wrappers emit the active GLSL expansion before inserting layout
+  qualifiers and renaming the entry point. Emitting the expansion keeps shader macros from changing the kit’s
+  declarations while preserving the source line count.
+
+## Straight mesh seam handles
+
+- 2026-12-30 (scour fix 2588): Straight patch edges with the same endpoints share handles even when their controls
+  sit at different points on the segment. Moving a shared endpoint or control aligns the edge copies to the first
+  patch’s controls before applying the move.

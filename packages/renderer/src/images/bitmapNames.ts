@@ -74,10 +74,17 @@ export function namedBitmap(src: string): ImageBitmap | undefined {
   return undefined;
 }
 
+/** Whether a runtime name still refers to this bitmap. */
+export function hasBitmapName(bitmap: ImageBitmap): boolean {
+  return srcOfBitmap.has(bitmap);
+}
+
 /** Retire the name of `bitmap`, if it has one, for an owner closing it. */
-export function retireNameOf(bitmap: ImageBitmap): void {
+export function retireNameOf(bitmap: ImageBitmap): boolean {
   const src = srcOfBitmap.get(bitmap);
-  if (src !== undefined) retireBitmapName(src);
+  if (src === undefined) return false;
+  retireBitmapName(src);
+  return true;
 }
 
 /** Retire `src`, and return the bitmap it named, if it still did. */

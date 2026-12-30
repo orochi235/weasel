@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { cachedMarkerHeads } from './cache/markerCommandCache';
 import { registerPaintDrawKindLoader, warmPaintKinds, type PaintDrawKind } from './paintKinds';
 import type { Paint } from '@weasel-js/paint';
-import { markerDrawCommands, placedMarkerCommands } from './markerCommands';
+import { markerDrawCommands, placedMarkerCommands, shapeDrawsFor } from './markerCommands';
 import { resolveStrokeLengths, type ResolvedCommandStroke } from './strokeLengths';
 import { markerHeads, markerPlacementMap, markerPlacements, markerReach, markerShape, strokeMetricOf, type StrokeSpaces } from '@weasel-js/stroke';
 import { registerMarker, type MarkerEntry } from '@weasel-js/stroke';
@@ -343,6 +343,30 @@ describe('a rounded head sized on screen', () => {
 });
 
 describe('a head painted in a kind that loads on first use', () => {
+  it('leaves a disabled outline’s paint unloaded and the fill resolved', () => {
+    const id = 'marker-test-disabled-outline';
+    let requested = false;
+    const off = registerPaintDrawKindLoader(id, () => {
+      requested = true;
+      return new Promise<PaintDrawKind>(() => {});
+    });
+    const shape = pathFromD('M0 0L-4 2L-4 -2Z') as PolygonPath;
+    try {
+      const head: MarkerEntry = {
+        id: 'app:disabled-outline',
+        outline: { width: 0, paint: { kind: id, units: 'bounds' } as unknown as Paint },
+        path: () => shape,
+      };
+      const { resolved, draws } = shapeDrawsFor(head, shape, 1, BASE);
+      expect(resolved).toBe(true);
+      expect(draws).toHaveLength(1);
+      expect(draws[0].cmd.stroke).toBeUndefined();
+      expect(requested).toBe(false);
+    } finally {
+      off();
+    }
+  });
+
   it('is converted on the first draw after the kind lands, and cached from then on', async () => {
     const id = 'marker-test-lazy-wash';
     const kind = {

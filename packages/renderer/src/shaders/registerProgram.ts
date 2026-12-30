@@ -19,16 +19,19 @@ export interface ShaderProgramHandle {
  *
  * | TS type                 | GL call                              |
  * |-------------------------|--------------------------------------|
- * | number                  | uniform1f                            |
- * | [n, n]                  | uniform2fv                           |
- * | [n, n, n]               | uniform3fv                           |
- * | [n, n, n, n]            | uniform4fv                           |
+ * | number                  | uniform1f, uniform1iv (int), or uniform1uiv (uint) |
+ * | [n, n]                  | uniform2fv, uniform2iv (ivec2), or uniform2uiv (uvec2) |
+ * | [n, n, n]               | uniform3fv, uniform3iv (ivec3), or uniform3uiv (uvec3) |
+ * | [n, n, n, n]            | uniform4fv, uniform4iv (ivec4), or uniform4uiv (uvec4) |
  * | Float32Array length 9   | uniformMatrix3fv (column-major)      |
  * | Float64Array            | as the Float32Array of its values    |
  * | Float32Array length 16  | uniformMatrix4fv (column-major)      |
  * | Int32Array length 1–4   | uniform1iv … uniform4iv              |
  * | Uint32Array length 1–4  | uniform1uiv … uniform4uiv            |
  * | TextureHandle           | bind to next tex unit + uniform1i    |
+ *
+ * Typed arrays carry their own type. An incompatible typed value throws in
+ * development and is skipped in production.
  *
  * **Array uniforms.** Keyed by an array's bare name (`u_ripples` for
  * `uniform vec3 u_ripples[8]`), a flat `number[]`, `Float32Array`,

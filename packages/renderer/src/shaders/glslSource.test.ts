@@ -85,8 +85,7 @@ describe('scanGlsl expansion', () => {
     expect(out.start).toBe(source.indexOf('out'));
     expect(source.slice(type.start, type.end)).toBe('vec4');
     expect(out.call && source.slice(out.call.start, out.call.end)).toBe('DECL(vec4)');
-    expect([out.first, type.first]).toEqual([true, false]);
-    expect(scan.uses.get(out.start)).toBe(1);
+    expect(type.call).toBe(out.call);
   });
 
   it('is null where a macro the kit cannot expand is used, a call is unclosed, or its arguments miscount', () => {
@@ -97,8 +96,10 @@ describe('scanGlsl expansion', () => {
     expect(texts('#define F(x) x\nF\n#define Y\n(1)')).toBeNull();
   });
 
-  it('lists the macros still defined at the end', () => {
-    expect([...scanGlsl('#define A 1\n#define B 2\n#undef A\n')!.defined]).toEqual(['B']);
+  it('records calls whose expansion vanishes', () => {
+    const source = '#define EMPTY\nEMPTY float x;';
+    const scan = scanGlsl(source)!;
+    expect(scan.calls.map(({ start, end }) => source.slice(start, end))).toEqual(['EMPTY']);
   });
 });
 

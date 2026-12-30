@@ -57,38 +57,60 @@ export function inferTypes(tokens: Record<string, RawToken>, provenance: Record<
     readonly cut: boolean;
   }
   const settled = new Map<string, string>();
-  const walkValue = (t: RawToken, seen: ReadonlySet<string>): Walk => {
-    if (t.type !== UNTYPED) return { type: t.type, cut: false };
-    const next = refName(t.value);
-    return next === undefined ? { type: UNTYPED, cut: false } : walk(next, seen);
-  };
-  /** The type a reference to `name` takes; UNTYPED when nothing it reaches says. */
-  const walk = (name: string, seen: ReadonlySet<string>): Walk => {
+  const nothing: Walk = { type: UNTYPED, cut: false };
+  /** The answer for a token or a name when no walk is needed, else the name to walk into. */
+  const look = (at: RawToken | string, seen: ReadonlySet<string>): Walk | string => {
+    const name = typeof at === 'string' ? at : at.type === UNTYPED ? refName(at.value) : undefined;
+    if (name === undefined) return typeof at === 'string' ? nothing : { type: at.type, cut: false };
     const token = getOwn(tokens, name);
-    if (token === undefined) return { type: UNTYPED, cut: false };
+    if (token === undefined) return nothing;
     if (token.type !== UNTYPED) return { type: token.type, cut: false };
     const known = settled.get(name);
     if (known !== undefined) return { type: known, cut: false };
-    if (seen.has(name)) return { type: UNTYPED, cut: true };
-    const on = new Set([...seen, name]);
-    const generated = getOwn(provenance, name)?.generated;
-    const replaced = generated === undefined ? { type: UNTYPED, cut: false } : walkValue(generated, on);
-    let out = replaced;
-    if (replaced.type === UNTYPED) {
-      const next = refName(token.value);
-      const own = next === undefined ? { type: UNTYPED, cut: false } : walk(next, on);
-      out = { type: own.type, cut: replaced.cut || own.cut };
-    }
-    if (!out.cut) settled.set(name, out.type);
-    return out;
+    return seen.has(name) ? { type: UNTYPED, cut: true } : name;
   };
-  const typeOf = (name: string, seen: ReadonlySet<string>) => walk(name, seen).type;
-  const typeOfValue = (t: RawToken, seen: ReadonlySet<string>) => walkValue(t, seen).type;
+  /**
+   * The type `start` takes; UNTYPED when nothing it reaches says. `seen` holds the names being walked, and is handed
+   * back as it came. The names wait in a list rather than on the call stack, which a long chain would overflow.
+   */
+  const typeOf = (start: RawToken | string, seen: Set<string>): string => {
+    /** `own` is the token still to try when what it replaced gives no type. */
+    const waiting: { readonly name: string; own: RawToken | undefined; cut: boolean }[] = [];
+    let at = start;
+    for (;;) {
+      const found = look(at, seen);
+      if (typeof found === 'string') {
+        const token = getOwn(tokens, found)!;
+        const generated = getOwn(provenance, found)?.generated;
+        seen.add(found);
+        waiting.push({ name: found, own: generated && token, cut: false });
+        at = generated ?? token;
+        continue;
+      }
+      let out = found;
+      let retry: RawToken | undefined;
+      while (retry === undefined) {
+        const last = waiting.at(-1);
+        if (last === undefined) return out.type;
+        if (out.type === UNTYPED && last.own !== undefined) {
+          retry = last.own;
+          last.own = undefined;
+          last.cut = out.cut;
+        } else {
+          waiting.pop();
+          seen.delete(last.name);
+          out = { type: out.type, cut: out.cut || last.cut };
+          if (!out.cut) settled.set(last.name, out.type);
+        }
+      }
+      at = retry;
+    }
+  };
 
   const typed = Object.keys(tokens).map((name) => [name, typeOf(name, new Set())] as const);
   const generatedTypes = Object.keys(tokens).map((name) => {
     const generated = getOwn(provenance, name)?.generated;
-    return [name, generated === undefined ? UNTYPED : typeOfValue(generated, new Set([name]))] as const;
+    return [name, generated === undefined ? UNTYPED : typeOf(generated, new Set([name]))] as const;
   });
   for (const [name, type] of typed) {
     const token = getOwn(tokens, name)!;
