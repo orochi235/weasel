@@ -18,7 +18,10 @@ const IRREGULAR: Readonly<Record<string, string>> = {
 function pluralWord(word: string): string {
   const lower = word.toLowerCase();
   const irregular = getOwn(IRREGULAR, lower);
-  if (irregular !== undefined) return word[0] === lower[0] ? irregular : irregular.charAt(0).toUpperCase() + irregular.slice(1);
+  if (irregular !== undefined) {
+    if (word.length > 1 && word === word.toUpperCase()) return irregular.toUpperCase();
+    return word[0] === lower[0] ? irregular : irregular.charAt(0).toUpperCase() + irregular.slice(1);
+  }
   // Greek -sis and -xis (basis, axis) only: iris, mantis, and metropolis take -es whole.
   if (/[sx]is$/i.test(word)) return `${word.slice(0, -2)}es`;
   if (/(s|x|z|ch|sh)$/i.test(word)) return `${word}es`;
