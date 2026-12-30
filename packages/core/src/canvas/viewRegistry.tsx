@@ -152,10 +152,9 @@ export interface ViewRegistration {
   canSetAim(): boolean;
 }
 
-
-/** @internal */
 type SubscribeFrame = (fn: (time: number) => void) => () => void;
 
+/** @internal */
 export interface ViewRegistry extends ViewMarkerRegistry {
   /** Returns an unregister. `owner` is one object per mounted view, the same across the registrations it rebuilds,
    *  which an id handed on in the same task goes back to. */
