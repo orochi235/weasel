@@ -21,6 +21,10 @@ describe('edgeHandlesFit', () => {
     const flat: TargetTransform = { identity: false, toWorld: [1, 0, 0, 0, 0, 0], toLocal: null };
     expect(edgeHandlesFit({ width: 100, height: 100 }, flat, ONE, 8)).toBe(false);
   });
+  it('rejects a singular frame even when screen scaling rounds its determinant', () => {
+    const flat: TargetTransform = { identity: false, toWorld: [3, 1, 9, 3, 0, 0], toLocal: null };
+    expect(edgeHandlesFit({ width: 300, height: 300 }, flat, { x: 0.1, y: 0.1 }, 8)).toBe(false);
+  });
 });
 
 describe('RESIZE_HANDLE_ANCHORS', () => {

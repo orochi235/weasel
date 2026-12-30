@@ -93,14 +93,13 @@ export function edgeHandlesFit(
   scale: { x: number; y: number },
   radiusPx: number,
 ): boolean {
+  if (xf.toLocal === null) return false;
   const need = EDGE_HANDLE_MIN_RADII * radiusPx;
   if (need <= 0) return true;
   // How long each side is on screen: its length along the frame's axis, whose screen length a shear does not shorten.
   const [a, b, c, d] = xf.toWorld;
   const ux = a * scale.x, uy = b * scale.y;
   const vx = c * scale.x, vy = d * scale.y;
-  // A singular frame draws the body as nothing.
-  if (ux * vy - uy * vx === 0) return false;
   return Math.abs(body.width) * Math.hypot(ux, uy) >= need && Math.abs(body.height) * Math.hypot(vx, vy) >= need;
 }
 
