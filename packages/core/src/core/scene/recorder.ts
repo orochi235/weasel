@@ -205,7 +205,7 @@ function runUntracked<T>(env: RecorderEnv, fn: () => T, hold: (moves: ArrangedPo
   }), () => {
     if (enclosing !== null) arrivals.unnest(enclosing, landed);
     else if (ownsArrivals) arrivals.abandon();
-    if (notifier.version() !== versionBefore) sealAll(env);
+    if (landed && notifier.version() !== versionBefore) sealAll(env);
     if (landed && settled !== null && !hold(settled)) arrivals.emitReflow(settled);
   });
 }
