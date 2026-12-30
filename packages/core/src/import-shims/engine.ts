@@ -17,6 +17,8 @@ export type { PressTargetTree } from '../canvas/pressTarget';
 export { rangeAmong } from '../canvas/selectRange';
 export type { RangeBetween, SelectRangeDep } from '../canvas/selectRange';
 export type { AreaSelectAdapter, ClipboardSnapshot, InsertAdapter, LassoHitMode, LassoSelectAdapter, LayerEnumerableAdapter, MoveAdapter, OrderedAdapter, PasteCtx, PasteOmission, PickingView, PoseAnimationHistory, SnapTarget } from '../core/adapters/types';
+export { applyOpsTo, dispatchApplyBatch } from '../core/applyOps';
+export type { ApplyOps } from '../core/applyOps';
 export { AUTO_POSE_DESCRIPTOR, isPathLike, isRectPose } from '../core/geometry/autoPoseDescriptor';
 export { booleanOfPaths } from '../core/geometry/booleanOfPaths';
 export type { BooleanShapeOp } from '../core/geometry/booleanOfPaths';

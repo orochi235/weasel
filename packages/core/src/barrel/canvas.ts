@@ -198,7 +198,7 @@ export type { TileHost, TileBaker, TileHostStats } from '../core/layers/tileHost
 export { tileHostOf } from '../canvas/tileHosts';
 export { createSceneTileSources, type SceneTileSource, type SceneTileSources } from '../canvas/reach/tileDamage';
 export { streamScene } from '../core/stream/streamScene';
-export type { SceneSource, SceneCell, SceneStream, StreamSceneOptions } from '../core/stream/streamScene';
+export type { SceneSource, SceneCell, SceneStream, StreamNodeSpec, StreamSceneOptions } from '../core/stream/streamScene';
 export { useSceneStream } from '../core/stream/useSceneStream';
 export { createWorkspaceTintLayer, createModeDecorationLayer } from '../domains/modes/modeLayers';
 export type { WorkspaceTintLayerOptions } from '../domains/modes/modeLayers';

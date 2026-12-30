@@ -22,7 +22,8 @@ export interface SceneCell {
   readonly box: readonly [number, number, number, number];
 }
 
-type StreamNodeSpec<TData, TLayer extends string, TPose> = AddNodeSpec<TData, TLayer, TPose> & { id: NodeId };
+/** A node a scene source answers: what `scene.add` takes, with its `id` required. */
+export type StreamNodeSpec<TData, TLayer extends string, TPose> = AddNodeSpec<TData, TLayer, TPose> & { id: NodeId };
 
 /** Where a streamed scene's nodes come from. */
 export interface SceneSource<TData, TLayer extends string, TPose> {
