@@ -116,6 +116,34 @@ describe('createAnswerBook', () => {
     release();
   });
 
+  function fullOfHeldAnswers(count: number) {
+    const book = createAnswerBook();
+    const releases = Array.from({ length: count }, (_, n) => {
+      const config = { n };
+      const release = book.hold(config);
+      book.record({ configKey: configKey(config), hidden: ['x'], errors: {} });
+      return release;
+    });
+    return { book, releases };
+  }
+
+  it('retains a released answer when 50 other answers are still held', () => {
+    const { book, releases } = fullOfHeldAnswers(51);
+    releases[0]!();
+    const release = book.hold({ n: 0 });
+    expect(book.hidden('x', { n: 0 })).toBe(true);
+    release();
+  });
+
+  it('retains a late answer alongside 50 held answers', () => {
+    const { book } = fullOfHeldAnswers(50);
+    const config = { n: 50 };
+    const before = book.version();
+    book.record({ configKey: configKey(config), hidden: ['x'], errors: {} });
+    expect(book.hidden('x', config)).toBe(true);
+    expect(book.version()).not.toBe(before);
+  });
+
   it('notifies subscribers when a config’s answer changes, until they unsubscribe', () => {
     const book = createAnswerBook();
     const fn = vi.fn();
