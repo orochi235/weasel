@@ -45,7 +45,7 @@ const meta: Meta<typeof Badge> = {
     },
     crawl: {
       control: { type: 'range', min: 0, max: 2, step: 0.05 },
-      description: 'Continuously shifts perimeter-pattern shapes (beavis, cloud). 0 = off; value = cycles per second.',
+      description: 'Continuously shifts perimeter-pattern shapes (beavis, cloud). 0 = off; value = bump steps per second.',
       table: { disable: true },
     },
     shapeParams: {
