@@ -12133,3 +12133,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-30 (scour fix 2588): A seeded mesh carries an unresolved CSS color at all four corners. A clipped ramp
   reads only the stops bracketing an edge and carries the nearer stop’s token when that blend cannot be read.
+
+## Fragment wrapper macro expansion
+
+- 2026-12-30 (scour fix 2588): Fragment wrappers emit the active GLSL expansion before inserting layout
+  qualifiers and renaming the entry point. Emitting the expansion keeps shader macros from changing the kit’s
+  declarations while preserving the source line count.
