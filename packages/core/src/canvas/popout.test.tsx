@@ -58,7 +58,7 @@ it('a HUD follows the pointer of the popout its canvas is in, and not the opener
   expect(seen).toEqual([{ x: 10, y: 20 }]);
 });
 
-it('a reason sits at the pointer of the popout its canvas is in', () => {
+it('a reason uses the popout canvas in the inverse coordinate map', () => {
   const { container, doc } = popout();
   const subs = new Set<() => void>();
   const dispatcher = {
@@ -66,10 +66,10 @@ it('a reason sits at the pointer of the popout its canvas is in', () => {
     subscribe: (fn: () => void) => { subs.add(fn); return () => subs.delete(fn); },
   } as unknown as Dispatcher;
   const { queryByRole } = render(
-    <GestureReason dispatcher={dispatcher} canvasRef={{ current: doc.createElement('canvas') }} viewRef={VIEW} atPointer />,
+    <GestureReason dispatcher={dispatcher} canvasRef={{ current: doc.createElement('canvas') }} viewRef={VIEW}
+      worldToClient={(el) => el.ownerDocument === doc ? [100, 50] : null} />,
     { container },
   );
-  at(doc, 'pointermove', 100, 50);
   act(() => { for (const fn of subs) fn(); });
   expect(queryByRole('status')?.style.left).toBe('114px');
 });

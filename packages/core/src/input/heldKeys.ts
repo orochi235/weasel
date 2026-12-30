@@ -10,6 +10,7 @@ function modifierOf(id: string): keyof ModifierState | undefined {
   for (const [flag, key] of MODIFIERS) {
     if (id === ` ${key}` || id === `${key}Left` || id === `${key}Right`) return flag;
   }
+  return undefined;
 }
 
 /** Whether Ctrl, Alt, or Meta is held by another key. */
