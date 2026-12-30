@@ -70,7 +70,7 @@ export function timerOffenders(path: string, source: string): Offender[] {
 
 const isSource = (p: string): boolean =>
   /\.(ts|tsx)$/.test(p) &&
-  !/\.(test|spec|stories)\.(ts|tsx)$/.test(p) &&
+  !/\.(test|spec|stories|fixture)\.(ts|tsx)$/.test(p) &&
   !p.endsWith('.d.ts') &&
   !/(^|\/)(node_modules|dist|dist-examples|examples)\//.test(p);
 
