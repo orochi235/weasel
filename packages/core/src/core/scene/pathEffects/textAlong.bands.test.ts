@@ -107,3 +107,19 @@ describe('textAlongParts bands', () => {
 it('joins neighboring bands with equal independent paints', () => {
   expect(lay({}, [item(), item([under({ fill: { paint: { ...INK.paint } } })])])).toHaveLength(1);
 });
+
+it('places either end of a ribbon on its own side of a pen lift', () => {
+  const path = pathFromD('M0 0 L10 0 M20 0 L30 0');
+  expect(lay({ side: 'path' }, [item([]), item()], path).map(box)).toEqual([near(20, 2, 30, 3)]);
+  expect(lay({ side: 'path' }, [item(), item([])], path).map(box)).toEqual([near(0, 2, 10, 3)]);
+  expect(lay({ side: 'flipped' }, [item([]), item()], path).map(box)).toEqual([near(0, -3, 10, -2)]);
+});
+
+it('places both sides of a corner inside a short ribbon on a long path', () => {
+  const path = pathFromD('M0 0 H1000 V1000 H9000');
+  const [part] = lay({ side: 'path', start: 0.0995 }, [item()], path);
+  expect(vertices(part!)).toEqual(expect.arrayContaining([
+    { x: expect.closeTo(1000), y: expect.closeTo(2) },
+    { x: expect.closeTo(998), y: expect.closeTo(0) },
+  ]));
+});

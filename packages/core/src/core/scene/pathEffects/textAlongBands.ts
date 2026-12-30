@@ -63,52 +63,67 @@ const alike = (r: Ribbon, band: EffectBand, y0: number, y1: number): boolean =>
   && (r.band.fill === band.fill || deepEqual(r.band.fill, band.fill))
   && (r.band.stroke === band.stroke || deepEqual(r.band.stroke, band.stroke));
 
-interface Cut {
-  /** Along the run, unwrapped as a ribbon's ends are. */
+interface RibbonBreak {
   d: number;
   before: TrackStation;
   after: TrackStation;
+  lift: boolean;
 }
 
-/** The run's pen lifts strictly inside `from..to`, in order: a ribbon breaks at each rather than bridging the jump. */
-function liftsWithin(run: TrackRun, from: number, to: number): Cut[] {
+function breaksWithin(run: TrackRun, from: number, to: number, hair: number): RibbonBreak[] {
   const L = run.length;
-  if (!run.lifts || !(L > 0)) return [];
-  const laps = run.closed ? [Math.floor(from / L), Math.floor(to / L)] : [0, 0];
-  const out: Cut[] = [];
-  for (let lap = laps[0]!; lap <= laps[1]!; lap++) {
-    for (const { f, before, after } of run.lifts) {
+  if (!(L > 0)) return [];
+  const breaks = [
+    ...(run.lifts ?? []).map((entry) => ({ ...entry, lift: true })),
+    ...(run.corners ?? []).map((entry) => ({ ...entry, lift: false })),
+  ];
+  if (breaks.length === 0) return [];
+  const first = run.closed ? Math.floor((from - hair) / L) - 1 : 0;
+  const last = run.closed ? Math.floor((to + hair) / L) : 0;
+  const out: RibbonBreak[] = [];
+  for (let lap = first; lap <= last; lap++) {
+    for (const { f, before, after, lift } of breaks) {
       const d = (lap + f) * L;
-      if (from < d && d < to) out.push({ d, before: before, after });
+      if (from - hair <= d && d <= to + hair) out.push({ d, before, after, lift });
     }
   }
-  return out;
+  return out.sort((a, b) => a.d - b.d);
 }
 
 function ribbonParts(r: Ribbon, run: TrackRun, shift: number): DerivedPart[] {
+  const L = run.length;
+  const hair = 1e-9 * Math.max(1, L);
+  const n = Math.min(MAX_SAMPLES, Math.max(1, Math.ceil(((r.to - r.from) * PER_PATH) / L)));
   const out: DerivedPart[] = [];
-  let from = r.from;
-  let first: TrackStation | undefined;
-  for (const cut of liftsWithin(run, r.from, r.to)) {
-    out.push(ribbonPart(r, run, shift, from, cut.d, first, cut.before));
-    from = cut.d;
-    first = cut.after;
+  let stations: TrackStation[] = [];
+  let sample = 0;
+  const sampleAt = (i: number): number => i === n ? r.to : r.from + ((r.to - r.from) * i) / n;
+  const appendSamplesBefore = (limit: number): void => {
+    while (sample <= n && sampleAt(sample) < limit) {
+      const d = sampleAt(sample++);
+      stations.push(runPlaceAt(run, run.closed ? wrapPositive(d, L) : d));
+    }
+  };
+  for (const point of breaksWithin(run, r.from, r.to, hair)) {
+    const { d, before, after, lift } = point;
+    appendSamplesBefore(d - hair);
+    while (sample <= n && sampleAt(sample) <= d + hair) sample++;
+    if (d > r.from + hair) stations.push(before);
+    if (lift && stations.length > 1) {
+      out.push(ribbonPart(r, stations, shift));
+      stations = [];
+    }
+    if (d < r.to - hair) stations.push(after);
   }
-  out.push(ribbonPart(r, run, shift, from, r.to, first, undefined));
+  appendSamplesBefore(Infinity);
+  if (stations.length > 1) out.push(ribbonPart(r, stations, shift));
   return out;
 }
 
-/** The ribbon over `from..to`, its end places given where it starts or ends at a lift. */
-function ribbonPart(
-  r: Ribbon, run: TrackRun, shift: number, from: number, to: number, first?: TrackStation, last?: TrackStation,
-): DerivedPart {
-  const L = run.length;
-  const n = Math.min(MAX_SAMPLES, Math.max(1, Math.ceil(((to - from) * PER_PATH) / L)));
+function ribbonPart(r: Ribbon, stations: readonly TrackStation[], shift: number): DerivedPart {
   const top: Point[] = [];
   const bottom: Point[] = [];
-  for (let i = 0; i <= n; i++) {
-    const d = from + ((to - from) * i) / n;
-    const { point, normal } = (i === 0 && first) || (i === n && last) || runPlaceAt(run, run.closed ? wrapPositive(d, L) : d);
+  for (const { point, normal } of stations) {
     const up = (y: number): Point => ({ x: point.x + (shift - y) * normal.x, y: point.y + (shift - y) * normal.y });
     top.push(up(r.y0));
     bottom.push(up(r.y1));
