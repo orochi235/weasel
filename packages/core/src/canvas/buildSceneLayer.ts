@@ -20,7 +20,7 @@ import type { NodePaintCtx } from './NodeShape';
 import { paintMissesView, type PaintBoundsFn } from './paintCull';
 import { sceneLayerKey } from './sceneLayerPaint';
 import { sceneLayerDeps } from './sceneLayerStamps';
-import { sceneSlotWalk, type SceneSlotWalk } from './sceneSlotWalk';
+import { sceneSlotWalk, slotTreeGeometry, type SceneSlotWalk } from './sceneSlotWalk';
 import { createLodWalk, type LadderNode, type LodOptions } from './lod/lodWalk';
 import { paintAtRung } from './lod/fade';
 import type { LodState } from './lod/lodState';
@@ -158,7 +158,7 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
   slot?: { id: string; forLayer: string },
   walk: SceneSlotWalk<TNode, TPose> = sceneSlotWalk(cfg, adapter),
 ): RenderLayer<unknown> {
-  const { toPose, derivedPathOf, adapter: walked } = walk;
+  const { toPose, adapter: walked } = walk;
   const postProcess = cfg.postProcess;
   const drawnAt = cfg.drawnPose ?? ((_obj: TNode, pose: TPose) => pose);
   // A tile bake is culled to its tile whatever the slot says: a tile shows a small part of the scene.
@@ -216,8 +216,8 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
           view,
           {
             ...(dims.bake || dims.inPlane ? { camera: null } : cfg.cameraFor ? { camera: cfg.cameraFor(view) } : {}),
-            forLayer: slot?.forLayer, derivedPathOf, clipOf: cfg.clipOf, flagsOf: cfg.flagsOf?.(), culled: culledIn(view, dims), drawnPose: cfg.drawnPose,
-            shapes: cfg.shapes, prune: proposed ? proposed.keeping(prune) : prune, lod: lodFor(data, dims),
+            ...slotTreeGeometry(cfg, walk), forLayer: slot?.forLayer, culled: culledIn(view, dims),
+            prune: proposed ? proposed.keeping(prune) : prune, lod: lodFor(data, dims),
           } as unknown as Parameters<typeof buildSceneTree>[3],
         );
         return finish(postProcess ? postProcess(tree, view, dims) : tree, view, dims);

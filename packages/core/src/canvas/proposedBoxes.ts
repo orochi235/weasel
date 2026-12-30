@@ -8,7 +8,8 @@ import type { LayerDims } from 'core/layers/dims';
 import type { View } from 'core/viewport/view';
 import type { WiredSceneSlot } from './buildSceneLayer';
 import { buildSceneTree } from './buildSceneTree';
-import type { SceneSlotWalk } from './sceneSlotWalk';
+import { slotTreeGeometry, type SceneSlotWalk } from './sceneSlotWalk';
+import { rungsNodeCanShow } from './lod/lodWalk';
 
 /** Screen pixels a box is widened by, for the edge an antialiased paint spreads into. */
 const EDGE_PX = 1;
@@ -24,17 +25,27 @@ export function proposedBoxes<TNode extends { id: string }, TPose>(
 ): 'all' | readonly TileBox[] {
   const proposed = cfg.proposed?.() ?? null;
   if (proposed === null || walk.adapter === undefined) return [];
-  const drawOne = (obj: TNode, pose: TPose, v: View): DrawCommand[] =>
-    (proposed.has(obj.id) && !hidden?.has(obj.id) && cfg.alphaFor?.(obj.id) !== 0 ? walk.paint(obj, pose, v, { dpr: dims.dpr }) : []);
+  let unbounded = false;
+  const drawOne = (obj: TNode, pose: TPose, v: View): DrawCommand[] => {
+    if (!proposed.has(obj.id) || hidden?.has(obj.id) || cfg.alphaFor?.(obj.id) === 0) return [];
+    const rungs = rungsNodeCanShow(obj, cfg.shapes);
+    if (rungs === null) return walk.paint(obj, pose, v, { dpr: dims.dpr });
+    if ((obj as { copiesFromPose?: unknown }).copiesFromPose !== undefined) {
+      // A stand-in can be copied even though the container's own paint at full detail is not.
+      unbounded = true;
+      return [];
+    }
+    return rungs.flatMap((rung) => rung === 'none' ? [] : walk.paint(obj, pose, v, { dpr: dims.dpr, rung }));
+  };
   const [group] = buildSceneTree(
     proposed.over(walk.adapter) as unknown as Parameters<typeof buildSceneTree>[0],
     drawOne as unknown as Parameters<typeof buildSceneTree>[1],
     view,
     {
-      forLayer, camera: null, derivedPathOf: walk.derivedPathOf, drawnPose: cfg.drawnPose, shapes: cfg.shapes, prune: proposed.only,
-      flagsOf: cfg.flagsOf?.(),
+      ...slotTreeGeometry(cfg, walk), forLayer, camera: null, prune: proposed.only,
     } as unknown as Parameters<typeof buildSceneTree>[3],
   );
+  if (unbounded) return 'all';
   if (group?.kind !== 'group') return [];
   const transform = viewToMat3(view);
   const out: TileBox[] = [];
