@@ -5,6 +5,7 @@ import { hasCustomArrivals } from '../scene/layoutWriters';
 import { asNodeId, type Node, type NodeId, type Scene } from '../scene/types';
 
 type StagedNode = Node<unknown, string, unknown>;
+const defaultFrame = resolveLayoutFrame(undefined);
 
 export function stagedLayouts(
   scene: Scene<unknown, string, unknown>,
@@ -13,7 +14,7 @@ export function stagedLayouts(
 ) {
   let window: ArrivalWindow<unknown> | undefined;
   const custom = hasCustomArrivals(scene);
-  const frame = ownLayoutFrame(scene) ?? resolveLayoutFrame(undefined);
+  const frame = ownLayoutFrame(scene) ?? defaultFrame;
   const notes = () => {
     if (window) return window;
     window = createArrivalWindow({
