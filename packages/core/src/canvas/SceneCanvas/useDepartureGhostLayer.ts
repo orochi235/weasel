@@ -18,8 +18,11 @@ import { nodeAsShown, shownGateSource, withShownData } from 'core/scene/nodeAsSh
 import type { PoseRemoval, RemovedNode } from 'core/scene/poseWrites';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import type { Departures } from '../../animation/departures';
-import { copyLevels, ownCopiesOf, type CopyLevel } from '../copiesAbove';
-import { ghostCommands, sceneGhostCtx, slotDrawnPoseOf, underCopiesAbove, type GhostNode } from '../ghostTree';
+import { ownCopiesOf } from '../copiesAbove';
+import { ghostCommands, sceneGhostCtx, slotDrawnPoseOf, underDepartureLevels, type DepartureLevel, type GhostNode } from '../ghostTree';
+import { ownClipOf } from '../ownClip';
+import { nodeShapesOf } from '../nodeShapeRegistry';
+import type { WiredSceneSlot } from '../buildSceneLayer';
 import { isCustomEntry, type LayersMap } from '../layerSlots';
 
 /** A removed node with the data and the flag it was shown by, the same object every frame so what is memoized on it holds. */
@@ -29,7 +32,7 @@ const shownAsRemoved = createPart((r: RemovedNode<unknown, { data?: unknown }>):
 /** Where a removal's parent last placed it, and what of the containers above it the ghost reads. */
 interface Held<TNode, TPose> {
   frame: TPose | null;
-  levels: readonly CopyLevel[];
+  levels: readonly DepartureLevel[];
   containers: readonly TNode[];
 }
 
@@ -39,6 +42,7 @@ const NOTHING_ABOVE: Held<never, never> = { frame: null, levels: [], containers:
 /** What is above a node whose parent is `parent`, still in `scene`. */
 function heldUnder<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>, parent: NodeId, poseOf: (node: Node<TData, TLayer, TPose>) => TPose,
+  slot: WiredSceneSlot<Node<TData, TLayer, TPose>, TPose>,
 ): Held<Node<TData, TLayer, TPose>, TPose> {
   let frame: TPose | null = null;
   if (composesFrames(scene.composition)) {
@@ -51,7 +55,26 @@ function heldUnder<TData, TLayer extends string, TPose>(
     if (frameId !== null) frame = composeChildFrame(frames, frameId, scene.composition.compose);
   }
   const containers = [...sceneAncestors((id: never) => scene.get(id), { parent } as Node<TData, TLayer, TPose>)];
-  return { frame, levels: copyLevels(scene, parent, poseOf), containers: containers.map((n) => nodeAsShown(scene.overrides, n)) };
+  const shown = containers.map((n) => nodeAsShown(scene.overrides, n));
+  const levels = containers.flatMap((node, i) => {
+    if (!node.copiesFromPose && !node.clipFromPose && !node.clip && !slot.clipOf) return [];
+    const level = departureLevel(scene, shown[i]!, poseOf(node), slot);
+    return level ? [level] : [];
+  }).reverse();
+  return { frame, levels, containers: shown };
+}
+
+function departureLevel<TData, TLayer extends string, TPose>(
+  scene: Scene<TData, TLayer, TPose>, node: Node<TData, TLayer, TPose>, pose: TPose,
+  slot: WiredSceneSlot<Node<TData, TLayer, TPose>, TPose> | undefined,
+): DepartureLevel | null {
+  const copies = ownCopiesOf(node, pose);
+  const clip = slot?.clipOf;
+  if (clip) return { container: node.id, layer: node.layer, copies, clipAt: (scale) => clip(node, pose, scale) };
+  if (!node.clip && !node.clipFromPose) return copies.length === 0 ? null : { container: node.id, layer: node.layer, copies };
+  const shapes = nodeShapesOf(scene);
+  const derived = node.clip === 'outline' ? slot?.derivedPathOf?.(node, pose) : undefined;
+  return { container: node.id, layer: node.layer, copies, clipAt: (scale) => ownClipOf(node, pose, () => derived, shapes, scale) };
 }
 
 /** A report's removed containers, including descendants carried by the reported roots. */
@@ -68,7 +91,7 @@ function removedById<TPose, N>(roots: readonly PoseRemoval<TPose, N>[]): Readonl
 function heldThrough<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>, parent: NodeId | null,
   gone: ReadonlyMap<NodeId, RemovedNode<TPose, Node<TData, TLayer, TPose>>>,
-  drawnPose: ((node: Node<TData, TLayer, TPose>, pose: TPose) => TPose) | undefined,
+  slot: WiredSceneSlot<Node<TData, TLayer, TPose>, TPose> | undefined,
 ): Held<Node<TData, TLayer, TPose>, TPose> {
   type N = Node<TData, TLayer, TPose>;
   const chain: { node: N; pose: TPose; scroll: RemovedNode<TPose, N>['scroll'] }[] = [];
@@ -83,20 +106,20 @@ function heldThrough<TData, TLayer extends string, TPose>(
   const { compose, scroll } = scene.composition;
   const framed = composesFrames(scene.composition);
   let frame: TPose | null = null;
-  const levels: CopyLevel[] = [];
+  const levels: DepartureLevel[] = [];
   for (const reading of [...chain].reverse()) {
     const { node, pose } = reading;
     const world: TPose = frame === null ? pose : compose(frame, pose);
     if (framed && definesFrame(node)) frame = reading.scroll && scroll ? scroll(world, reading.scroll) : world;
-    if (!node.copiesFromPose) continue;
-    const copies = ownCopiesOf(node, drawnPose ? drawnPose(node, world) : world);
-    if (copies.length > 0) levels.push({ container: node.id, layer: node.layer, copies });
+    if (!node.copiesFromPose && !node.clipFromPose && !node.clip && !slot?.clipOf) continue;
+    const level = departureLevel(scene, node, slot?.drawnPose ? slot.drawnPose(node, world) : world, slot);
+    if (level) levels.push(level);
   }
   return { frame, levels, containers: chain.map(({ node }) => node) };
 }
 
 /** Removals next to each other that stand under the same copying container, or under none, drawn in one walk. */
-interface Batch<TNode, TPose> { levels: readonly CopyLevel[]; roots: GhostNode<TNode, TPose>[] }
+interface Batch<TNode, TPose> { levels: readonly DepartureLevel[]; roots: GhostNode<TNode, TPose>[] }
 
 /**
  * `(removed, world pose, parent's frame, fade) => its ghost`, folding what it took along as `buildSceneTree` folds: an
@@ -148,8 +171,7 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
       for (const removal of tracking) {
         const parent = removal.parent;
         if (parent === null || (!scene.get(parent) && !removed.has(parent))) continue;
-        const drawnPose = slot && !isCustomEntry(slot) ? slot.drawnPose : undefined;
-        placed.set(removal, heldThrough(scene, parent, removed, drawnPose));
+        placed.set(removal, heldThrough(scene, parent, removed, slot && !isCustomEntry(slot) ? slot : undefined));
       }
     });
   }, [scene, departures, capture, placed, slotRef]);
@@ -175,7 +197,7 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
           // As the scene paints it: nothing under a hidden container still in the scene.
           if (hiddenAtOrAbove(shownGateSource(sc), parent)) continue;
           // A parent that leaves during the glide leaves its child where, and as, it last drew it.
-          const held: Held<N, TPose> = parent === null ? placed.get(removal) ?? NOTHING_ABOVE : heldUnder(sc, parent, poseOf);
+          const held: Held<N, TPose> = parent === null ? placed.get(removal) ?? NOTHING_ABOVE : heldUnder(sc, parent, poseOf, slot);
           if (parent !== null) placed.set(removal, held);
           const { frame, levels, containers } = held;
           if (containers.length > 0) above.set(removal.id, containers);
@@ -187,7 +209,7 @@ export function useDepartureGhostLayer<TData, TLayer extends string, TPose>(args
         const ctx = sceneGhostCtx(sc, slot, { data, view, dpr: dims.dpr }, (root) => above.get(root.id) ?? NONE);
         return batches.map(({ levels, roots }): DrawCommand => ({
           kind: 'group', ...(together ? { alpha: clamp01(leaving[0]!.alpha) } : {}),
-          children: underCopiesAbove(ghostCommands(roots, slot, ctx), levels, ctx),
+          children: underDepartureLevels(ghostCommands(roots, slot, ctx), levels, ctx),
         }));
       },
     };

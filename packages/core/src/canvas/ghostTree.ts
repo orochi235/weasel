@@ -6,12 +6,12 @@
  * A ghost starts at its root: what is above the root only places it. Its adapter answers no `pickIdOf`, so a ghost never
  * enters an id frame, and its level of detail reads what the view last drew and records nothing.
  */
-import type { Affine } from '@weasel-js/geom';
+import { meanScale, type Affine, type Path } from '@weasel-js/geom';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
 import { inheritedPaintOf, inheritsPaint } from 'core/scene/inheritedPaint';
 import { nodeAsShown } from 'core/scene/nodeAsShown';
 import type { Node, Scene } from 'core/scene/types';
-import type { ParallaxOptions } from 'core/viewport/parallax';
+import { deriveParallaxView, type ParallaxOptions } from 'core/viewport/parallax';
 import type { View } from 'core/viewport/view';
 import { paintsLayer } from 'core/selection/chromeState';
 import type { SceneSlotConfig, WiredSceneSlot } from './buildSceneLayer';
@@ -24,7 +24,7 @@ import type { LodPick, LodState, LodWalkRecord } from './lod/lodState';
 import { nodeShapesOf, type NodeShapes } from './nodeShapeRegistry';
 import type { NodePaintCtx } from './nodeShapeTypes';
 import { createLayerPlaneLookup } from './pickWalk';
-import { copyCarrier } from './planeClips';
+import { clipCarrier, copyCarrier } from './planeClips';
 import { sceneLayerKey } from './sceneLayerPaint';
 import { paintCtxFor } from './sceneSlotWalk';
 import { wrapNodeOutput } from './wrapNodeOutput';
@@ -205,4 +205,34 @@ export function underCopiesAbove(
   const carry = copyCarrier(createLayerPlaneLookup(ctx.layers, ctx.view));
   const copies: Affine[] = composedCopies(levels, (copy, layer) => carry(copy, layer, undefined));
   return commands.flatMap((layer) => [layer, ...contentUnderCopies(copies, [layer])]);
+}
+
+/** A departure keeps the clip at each copying level in its original stacking position. */
+export interface DepartureLevel extends CopyLevel {
+  readonly clipAt?: (scale: number) => Path | null;
+}
+
+export function underDepartureLevels(
+  commands: DrawCommand[], levels: readonly DepartureLevel[],
+  ctx: Pick<GhostCtx<never, never>, 'layers' | 'view'>,
+): DrawCommand[] {
+  if (levels.every((level) => level.clipAt === undefined)) return underCopiesAbove(commands, levels, ctx);
+  const planes = createLayerPlaneLookup(ctx.layers, ctx.view);
+  const carryClip = clipCarrier(planes);
+  const carryCopy = copyCarrier(planes);
+  const wrappers = levels.map(({ layer, copies, clipAt }) => {
+    const parallax = ctx.layers.find((entry) => entry.id === layer)?.parallax;
+    const scale = meanScale((parallax ? deriveParallaxView(ctx.view, parallax) : ctx.view).scale);
+    const clip = clipAt?.(scale);
+    return { copies: copies.map((copy) => carryCopy(copy, layer, undefined)), clip: clip && carryClip(clip, layer, undefined) };
+  });
+  return commands.flatMap((command) => {
+    let content: DrawCommand[] = [command];
+    for (let i = wrappers.length - 1; i >= 0; i--) {
+      const { clip, copies } = wrappers[i]!;
+      const clipped: DrawCommand[] = clip ? [{ kind: 'group', children: content, clip }] : content;
+      content = copies.length > 0 ? [...clipped, ...contentUnderCopies(copies, clipped)] : clipped;
+    }
+    return content;
+  });
 }
