@@ -10,6 +10,7 @@ export const VALUE_KEYS: ReadonlySet<string> = new Set(['ArrowLeft', 'ArrowRight
  *  (`mixed`), whether it is held, and whether it reports edits at all. */
 export interface RangeNow {
   drawn: number;
+  thumb: (value: number) => number;
   mixed: boolean;
   held: boolean;
   reports: boolean;
@@ -70,7 +71,12 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
   const commit = (): void => {
     const open = edit;
     edit = null;
-    open?.commit();
+    if (open?.open) {
+      const value = open.now();
+      const final = now().thumb(value);
+      if (Object.is(final, value)) open.commit();
+      else open.commit(final);
+    }
   };
   const cancel = (): void => {
     const open = edit;

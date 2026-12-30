@@ -34,7 +34,7 @@ export function useRangeEdit(value: number, cb: RangeEditProps, refuses: boolean
   const { shown, edits } = useControlEdits<number>(
     value, { onInput: cb.onValueInput, onChange: cb.onValueChange, onCancel: cb.onValueCancel }, { refuses: refuses || !reports },
   );
-  const now = useLatest(() => ({ drawn: thumb(value), mixed: unset, held: refuses, reports }));
+  const now = useLatest(() => ({ drawn: thumb(value), thumb, mixed: unset, held: refuses, reports }));
   // The edit outlives the ref callback, which a new forwarded ref replaces on the same input mid-drag.
   const session = useRef<RangeSession | null>(null);
   const attach = useCallback((el: HTMLInputElement) => {

@@ -800,3 +800,13 @@ it('describes an unset thumb until it draws a draft', () => {
   expect(range().getAttribute('aria-valuetext')).toBeNull();
   release();
 });
+
+it('commits within the bounds in force at release', () => {
+  const onValueChange = vi.fn();
+  const view = render(<InlineRange aria-label="Width" value={20} onValueChange={onValueChange} />);
+  press();
+  slide(80);
+  view.rerender(<InlineRange aria-label="Width" value={20} max={50} onValueChange={onValueChange} />);
+  release();
+  expect(onValueChange.mock.calls).toEqual([[50]]);
+});
