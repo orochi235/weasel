@@ -128,6 +128,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/ui/src/components/Badge/composeOutline.ts', 'the entry turns on the box the base was drawn for and is replaced when it changes'],
   ['packages/ui/src/components/Bar/useReorderShortcuts.ts', 'set to the shortcuts a bar wrote over a control, overwritten as bars hand the control on, and deleted when the bar stops naming it'],
   ['packages/ui/src/components/ColorField/usePickerClose.ts', 'set to the close of the picker an input is attached for, deleted when it detaches, and read without being made'],
+  ['packages/ui/src/components/CurveEditor/createKeyframeLayer.tsx', 'set to the focus move an arrow key asks for, deleted once it is followed or dropped, and read without being made'],
   ['packages/ui/src/components/Dialog/useContainedDismissal.ts', 'the modals open in one root, deleted when the last of them closes'],
   ['packages/ui/src/components/Prefs/dropTarget.ts', 'replaced with a fresh measurement'],
   ['packages/ui/src/components/Toast/queue.ts', ['set in a constructor and read as a lookup; or read without being made', 2]],
