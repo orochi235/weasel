@@ -5,6 +5,7 @@ import type { Scene } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { PlaneMap } from 'core/viewport/parallax';
 import type { SnapBegin, SnapOutcome, SnapSession } from 'interactions/actions/snapDep';
+import { canLockAspect } from 'interactions/gestures/resizeHandles';
 import { snapAngle } from './angle2d';
 import { inputFlat } from './inputSubspace';
 import { gatherSnapCandidates, resolveHolding, resolvedSnapMarks, snapSourcesFor, type GatheredCandidate } from './gather';
@@ -50,7 +51,7 @@ export interface Session2dInputs {
   /** Nodes that offer no targets. Default `req.ids`. */
   exclude?: readonly string[];
   /** Where each frame's candidates are recorded, cleared at `end`. */
-  debug?: DebugSink;
+  debug?: Pick<DebugSink, 'snapWriter'>;
 }
 
 /** A snap session over a 2D canvas: ctx points are world points. */
@@ -61,15 +62,17 @@ export function createSession2d(given: Session2dInputs): SnapSession {
   const sources = snapSourcesFor(inputs.sources, req.gesture);
   const fixed = collectAtPress(inputs);
   const out = store.writer();
+  const debug = inputs.debug?.snapWriter();
   // An aspect-locked resize's probes, offered while the lock is held.
-  const locked = inputs.resize ? lockedResizeProbes(inputs.probes, inputs.resize) : inputs.probes;
+  const aspectEligible = req.constrain === 'aspect' && inputs.resize != null && canLockAspect(inputs.resize.bounds);
+  const locked = aspectEligible && inputs.resize ? lockedResizeProbes(inputs.probes, inputs.resize) : inputs.probes;
   return {
     at(p, mods) {
       const delta0 = { x: p.x - req.press.x, y: p.y - req.press.y };
       const input = inputFlat(req, mods, delta0, inputs.resize);
       const view = inputs.view();
       const plane = req.plane?.() ?? null;
-      const aspect = mods.constrain && req.constrain === 'aspect';
+      const aspect = mods.constrain && aspectEligible;
       const probesAt = aspect ? locked : inputs.probes;
       const probes = probesAt.map((q) => ({ id: q.id, at: [q.at.x, q.at.y], role: q.role }));
       const toScreen = screenOf(view, plane);
@@ -78,25 +81,25 @@ export function createSession2d(given: Session2dInputs): SnapSession {
       // Where the input holds the gesture with nothing to snap to; the resolver measures reach from there.
       const h = resolve([]).delta;
       if (mods.suspend) {
+        debug?.write([]);
         out.write([], false);
-        inputs.debug?.clearSnap();
         return outcome(req.press, h, false, []);
       }
       const heldTo = { x: h[0]!, y: h[1]! };
       const subject = subjectAt(inputs, heldTo, aspect);
       const candidates = collectAll(sources, probesAt, { ...fixed, ...subject, ...snapDetail(inputs) }, { delta0: heldTo, pointer: { x: p.x, y: p.y }, view, plane }, inputs.reachPx);
       const res = resolveHolding(candidates, resolve, (d) => ({ x: d[0]!, y: d[1]! }));
-      if (inputs.debug) recordSnapCandidates(inputs.debug, candidates, res.satisfied, probesAt, heldTo, plane);
+      if (debug?.enabled()) recordSnapCandidates(debug, candidates, res, resolve, probesAt, h, plane);
       const delta = { x: res.delta[0], y: res.delta[1] };
       const marks = resolvedSnapMarks(res.satisfied, delta);
       const taken = res.members.length > 0;
       out.write(plane ? marks.map((m) => markFromPlane(m, plane)) : marks, taken);
       return outcome(req.press, res.delta, taken, marks);
     },
-    angle: (theta, mods, radius) => snapAngle(inputs, sources, theta, mods, out, radius),
+    angle: (theta, mods, radius) => snapAngle(inputs, sources, theta, mods, out, radius, debug),
     end() {
+      debug?.end();
       out.end();
-      inputs.debug?.clearSnap();
     },
   };
 }

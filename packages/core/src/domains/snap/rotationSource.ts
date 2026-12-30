@@ -1,4 +1,5 @@
-import type { NodeId } from 'core/scene/types';
+import { nodeGates } from 'core/scene/nodeGates';
+import { shownGateSource } from 'core/scene/nodeAsShown';
 import type { AngleCandidate, AngleCollect, SnapSource } from './types';
 
 const QUARTER = Math.PI / 2;
@@ -9,21 +10,23 @@ const QUARTER = Math.PI / 2;
  * Every `<SceneCanvas>` asks it, under the id `'rotation'`.
  */
 export function rotationSnapSource(): SnapSource {
-  let cached: { key: readonly unknown[]; angles: number[] } | null = null;
+  const byScene = new WeakMap<NonNullable<AngleCollect['scene']>, { key: readonly unknown[]; angles: number[] }>();
   const nodeAngles = (q: AngleCollect): readonly number[] => {
     const { scene, rotationOf } = q;
     if (!scene || !rotationOf) return [];
-    const key = [scene, scene.getVersion(), scene.overrides?.getGeneration(), rotationOf, q.exclude, q.drawnGeneration];
+    const cached = byScene.get(scene);
+    const key = [scene.getVersion(), scene.overrides?.getGeneration(), rotationOf, q.exclude, q.drawnGeneration];
     // `===`, not `Object.is`: a `drawnGeneration` of NaN, a record that cannot say, must never match.
     if (cached && key.every((k, i) => k === cached!.key[i])) return cached.angles;
     const exclude = new Set(q.exclude);
     const angles: number[] = [];
+    const gates = nodeGates(shownGateSource(scene));
     for (const id of scene.nodes.keys()) {
-      if (exclude.has(id) || scene.isHidden(id as NodeId) || q.drawnAs?.(id) === null) continue;
+      if (exclude.has(id) || gates.hidden(id) || q.drawnAs?.(id) === null) continue;
       const angle = rotationOf(id);
       if (angle !== undefined && Number.isFinite(angle)) angles.push(angle);
     }
-    cached = { key, angles };
+    byScene.set(scene, { key, angles });
     return angles;
   };
   return {

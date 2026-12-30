@@ -4,6 +4,7 @@ import { createSnapOutcomeStore } from './outcomeStore';
 import { rotationSnapSource } from './rotationSource';
 import { createSession2d } from './session2d';
 import type { SnapSource } from './types';
+import { createDebugSink } from 'debug/createDebugSink';
 import { DEG_TO_RAD } from '@weasel-js/geom';
 
 const FREE: SnapMods = { suspend: false, constrain: false };
@@ -123,4 +124,43 @@ describe('SnapSession.angle', () => {
     expect(session({ press: { x: 0, y: 0 } }, [at(25 * DEG_TO_RAD)]).angle(25.001 * DEG_TO_RAD, FREE).theta)
       .toBeCloseTo(25.001 * DEG_TO_RAD, 9);
   });
+});
+
+it('shows a source mark at the Shift landing even when the raw angle is out of reach', () => {
+  const source: SnapSource = {
+    ...at(15 * DEG_TO_RAD),
+    *angles() { yield { angle: 15 * DEG_TO_RAD, mark: { kind: 'point', at: { x: 9, y: 4 }, glyph: 'anchor', label: 'Target' } }; },
+  };
+  const s = session({ constrain: { step: 15 * DEG_TO_RAD } }, [source]);
+  expect(s.angle(22 * DEG_TO_RAD, SHIFT).marks).toMatchObject([{ label: 'Target' }]);
+});
+
+it('shows Shift feedback without claiming a target hold when suspended', () => {
+  const store = createSnapOutcomeStore();
+  const s = createSession2d({
+    req: { gesture: 'rotate', press: { x: 100, y: 0 }, pivot: { x: 0, y: 0 }, constrain: { step: 15 * DEG_TO_RAD } },
+    sources: [], probes: [], view: () => null, reachPx: 8, store,
+  });
+  expect(s.angle(22 * DEG_TO_RAD, { ...SHIFT, suspend: true }).theta).toBeCloseTo(15 * DEG_TO_RAD, 9);
+  expect(store.held()).toBe(false);
+});
+
+it('measures angular reach along the screen tangent in a stretched view', () => {
+  const s = createSession2d({
+    req: { gesture: 'rotate', press: { x: 100, y: 0 }, pivot: { x: 0, y: 0 } },
+    sources: [at(0)], probes: [], view: () => ({ x: 0, y: 0, scale: { x: 4, y: 1 } }),
+    reachPx: 8, store: createSnapOutcomeStore(),
+  });
+  expect(s.angle(4 * DEG_TO_RAD, FREE).theta).toBeCloseTo(0, 9);
+});
+
+it('records the accepted rotation target and its alternatives', () => {
+  const debug = createDebugSink({ snap: true });
+  const s = createSession2d({
+    req: { gesture: 'rotate', press: { x: 100, y: 0 }, pivot: { x: 0, y: 0 } },
+    sources: [rotationSnapSource()], probes: [], view: () => null, reachPx: 8, store: createSnapOutcomeStore(), debug,
+  });
+  s.angle(89 * DEG_TO_RAD, FREE);
+  expect(debug.snapshot().snap.map(({ accepted }) => accepted)).toEqual([false, true, false, false]);
+  expect(debug.snapshot().snap[1]?.point).toEqual({ x: expect.closeTo(0, 9), y: 100 });
 });

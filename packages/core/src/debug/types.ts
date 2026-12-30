@@ -181,7 +181,7 @@ export interface DebugSnapshot {
   handles: RecordedHandle[];
   bounds: RecordedBounds[];
   origins: RecordedOrigin[];
-  snap: RecordedSnap[];
+  snap: readonly RecordedSnap[];
   layers: RecordedLayer[];
   /** Latest viewport change; survives frames until replaced. */
   viewport: RecordedViewport | null;

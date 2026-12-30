@@ -5,7 +5,7 @@ import type {
   HandleKind,
   HitShape,
 } from './types';
-import type { View } from '@weasel-js/routing';
+import type { SnapDebugCandidate, SnapDebugWriter, View } from '@weasel-js/routing';
 import { stampPaint } from './frameStats';
 
 /** The records a paint shows once and the next paint drops. */
@@ -47,6 +47,7 @@ export function createDebugSink(config: DebugFlags): CanvasDebugSink {
     frame: null,
     paints: [],
   };
+  const snapDebug = createSnapDebugFrames(config, (frame) => { snap.snap = frame; });
   let painting = false;
   let viewportGesture: object | undefined;
   // The canvas's size at the last paint, which a viewport record is stamped with.
@@ -85,10 +86,7 @@ export function createDebugSink(config: DebugFlags): CanvasDebugSink {
       if (!config.origins) return;
       add('origins', { id, point }, (o) => o.id === id);
     },
-    recordSnapCandidate(point, accepted) {
-      if (!config.snap) return;
-      snap.snap.push({ point, accepted });
-    },
+    snapWriter: snapDebug.writer,
     recordLayer(id, label, space, index) {
       if (!config.layers) return;
       add('layers', { id, label, space, index }, (l) => l.id === id);
@@ -112,7 +110,7 @@ export function createDebugSink(config: DebugFlags): CanvasDebugSink {
         snap.viewport = null;
         viewportGesture = undefined;
       }
-      if (!config.snap) snap.snap.length = 0;
+      if (!config.snap) snapDebug.clear();
       if (config.fps) stampPaint(snap.paints, now());
       else {
         snap.frame = null;
@@ -133,11 +131,41 @@ export function createDebugSink(config: DebugFlags): CanvasDebugSink {
     wantsNodeRecords() {
       return config.bounds === true || config.ids === true || config.origins === true || (config.highlight?.length ?? 0) > 0;
     },
-    clearSnap() {
-      snap.snap.length = 0;
-    },
     snapshot() {
       return snap;
+    },
+  };
+}
+
+function createSnapDebugFrames(
+  config: DebugFlags,
+  show: (frame: readonly SnapDebugCandidate[]) => void,
+): { writer(): SnapDebugWriter; clear(): void } {
+  const frames = new Map<object, readonly SnapDebugCandidate[]>();
+  const publish = () => {
+    let latest: readonly SnapDebugCandidate[] = [];
+    for (const frame of frames.values()) latest = frame;
+    show(latest);
+  };
+  return {
+    writer() {
+      const owner = {};
+      return {
+        enabled: () => config.snap === true,
+        write(candidates) {
+          if (!config.snap) return;
+          frames.set(owner, candidates);
+          publish();
+        },
+        end() {
+          if (frames.delete(owner)) publish();
+        },
+      };
+    },
+    clear() {
+      if (frames.size === 0) return;
+      frames.clear();
+      publish();
     },
   };
 }

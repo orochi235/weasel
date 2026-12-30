@@ -81,3 +81,8 @@ describe('an aspect-locked edge drag', () => {
   });
 });
 
+
+it('maps world drags into a small invertible frame', () => {
+  const s = resizeSubject({ bounds: BOX, toWorld: ({ x, y }) => ({ x: x * 1e-5, y: y * 1e-5 }) }, { x: 'min', y: 'free' });
+  expect(resizedBox(s, { x: 1, y: 0 }).width).toBeCloseTo(1.001, 9);
+});

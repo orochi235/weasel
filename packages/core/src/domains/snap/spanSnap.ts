@@ -17,9 +17,8 @@ export interface SpanSnap {
   anchor(p: Point): boolean;
   /** Whether a target holds the start. */
   startHeld(): boolean;
-  /** The host's landing (`SnapOutcome.landing`) for an end at `p`: the start's
-   *  or the end's, when `p` is where that one last snapped to. */
-  landingAt(p: Point): unknown;
+  /** The host's landing for the specified endpoint, if it last snapped to `p`. */
+  landingAt(endpoint: 'start' | 'end', p: Point): unknown;
   /** Clears the gesture's marks. */
   close(): void;
 }
@@ -99,8 +98,10 @@ export function createSpanSnap(
     carry: (dx, dy, mods) => place({ x: raw.x + dx, y: raw.y + dy }, mods),
     end(p, mods, about = start) {
       settle();
-      const leg = about.x === start.x && about.y === start.y ? (live = open(live, start)) : (aside = open(aside, about));
+      const regular = about.x === start.x && about.y === start.y;
+      const leg = regular ? (live = open(live, start)) : (aside = open(aside, about));
       endOut = leg.session.at(p, mods);
+      (regular ? aside : live)?.session.end();
       return endOut;
     },
     anchor(p) {
@@ -112,7 +113,7 @@ export function createSpanSnap(
       return true;
     },
     startHeld: () => held,
-    landingAt: (p) => at(startOut, p) ?? at(endOut, p),
+    landingAt: (endpoint, p) => at(endpoint === 'start' ? startOut : endOut, p),
     close: drop,
   };
 }

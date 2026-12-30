@@ -1,4 +1,4 @@
-import { nodeAsShown } from 'core/scene/nodeAsShown';
+import { nodeAsShown, shownGateSource } from 'core/scene/nodeAsShown';
 import { createPart } from '@weasel-js/registry';
 import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
 import {
@@ -50,7 +50,7 @@ export function createSceneSnapIndexer(scene: SnapScene): (also?: SnapGeometry) 
       && cached.layers === layers && cached.also === also
     ) return cached.built;
     const notes = new Set(layers.filter(isAnnotationLayer).map((l) => l.id));
-    const gates = nodeGates({ layers, get: (id) => scene.nodes.get(id) });
+    const gates = nodeGates(shownGateSource({ layers, overrides: scene.overrides, get: (id) => scene.nodes.get(id) }));
     const ids: (string | null)[] = [];
     const paths: Path[] = [];
     const extra: PathSnapTarget[] = [];
