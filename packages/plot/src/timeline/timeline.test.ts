@@ -26,6 +26,22 @@ const byKey = (data: TimelineData) => {
 };
 
 describe('compileTimeline', () => {
+  it('keeps dense period and event boxes even when their full labels cannot fit', () => {
+    const data: TimelineData = { kind: 'timeline', sections: [{
+      periods: Array.from({ length: 60 }, () => ({ label: 'A', events: ['Release candidate'] })),
+    }] };
+    const sized = (text: string, font: PlotFont) => ({ width: Math.ceil(text.length * font.fontSize), height: font.fontSize });
+    const { marks } = compileTimeline(data, { width: 360, height: 300 }, PLOT_THEME, sized);
+    expect(marks.filter((m) => m.key.endsWith(':box'))).toHaveLength(120);
+    expect(marks.filter((m) => m.key.startsWith('event:') && m.key.endsWith(':label'))).toHaveLength(0);
+    const labels = marks.filter((m) => m.key.startsWith('period:') && m.key.endsWith(':label'));
+    expect(labels).toHaveLength(60);
+    for (const label of labels) {
+      const box = marks.find((m) => m.key === label.key.replace(':label', ':box'))!;
+      expect(label.pose.width).toBeLessThanOrEqual(box.pose.width + 1e-9);
+    }
+  });
+
   it('fits each dot inside its period column', () => {
     const data: TimelineData = { kind: 'timeline', sections: [{
       periods: Array.from({ length: 30 }, () => ({ label: 'A', events: [] })),
