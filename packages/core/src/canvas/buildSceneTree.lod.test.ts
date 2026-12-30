@@ -114,9 +114,13 @@ describe('a rung that skips children', () => {
     };
     const ids = new Map(nodes.map((n, i) => [n.id, i + 1]));
     const adapter = { ...adapterOf(nodes, [{ id: 'a', visible: true }]), pickIdOf: (id: string) => ids.get(id) };
-    const out = buildSceneTree(adapter, drawOne, VIEW, { camera: VIEW, lod });
+    const out = buildSceneTree(adapter, (node, pose, view, rung) => {
+      const body = drawOne(node, pose, view, rung);
+      return rung === 'header' ? [...body, overChildren(drawOne(node, pose, view, 'label'))] : body;
+    }, VIEW, { camera: VIEW, lod });
     expect(painted(out)).toEqual([
-      { label: 'g:header', dx: 0 }, { label: 'g:header', dx: 100 }, { label: 'title', dx: 0 }, { label: 'title', dx: 100 }, { label: 'moved', dx: 0 },
+      { label: 'g:header', dx: 0 }, { label: 'g:header', dx: 100 }, { label: 'title', dx: 0 }, { label: 'title', dx: 100 },
+      { label: 'g:label', dx: 100 }, { label: 'g:label', dx: 0 }, { label: 'moved', dx: 0 },
     ]);
     const named = JSON.stringify(out).match(/"pickId":\d+/g);
     expect(new Set(named)).toEqual(new Set(['"pickId":1', '"pickId":4']));

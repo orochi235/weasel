@@ -81,18 +81,16 @@ function wrapperFor(
   };
 }
 
-/** Push the paint `standIn` draws in place of a subtree under each of `copies`, as the subtree is drawn. */
-function pushUnderCopies(
+function pushStandInCopies(
   bucket: DrawCommand[],
   copies: readonly Affine[],
-  standIn: () => DrawCommand[],
+  cmds: DrawCommand[],
   pickId: number | undefined,
   ancestorClips: readonly ChainEntry[],
   layer: string,
   carry: Carriers,
 ): void {
-  if (copies.length === 0) return;
-  const cmds = standIn();
+  if (cmds.length === 0) return;
   for (const copy of copies) bucket.push(wrapperFor(pickId, [...ancestorClips, { copy, layer }], layer, carry)(cmds));
 }
 
@@ -363,11 +361,13 @@ export function buildSceneTree<
     const wrap = wrapperFor(pickId, ancestorClips, node.layer, carry);
     if (bucket) bucket.push(wrap(self));
     if ((parts & DRAWS_CHILDREN) !== 0) visitBelow(id, adapter.getChildren(id), node, pose, drawn, v, ancestorClips, parentFrame, copied, as, outgoing);
-    else if (bucket && (parts & DRAWS_STAND_IN) !== 0) pushUnderCopies(bucket, ownCopiesOf(node as CopyBearing<TPose>, drawn), () => painted ?? paintAt(drawOne, node, drawn, v, pick), pickId, ancestorClips, node.layer, carry);
+    const standInCopies = bucket && (parts & DRAWS_STAND_IN) !== 0 ? ownCopiesOf(node as CopyBearing<TPose>, drawn) : [];
+    if (bucket) pushStandInCopies(bucket, standInCopies, self, pickId, ancestorClips, node.layer, carry);
     const kept = pick?.keeps !== undefined && (parts & DRAWS_STAND_IN) !== 0 ? keptOf(adapter, id, node, pick.keeps, lod?.selected ?? NO_IDS) : NO_IDS;
     if (kept.length > 0) visitBelow(id, kept, node, pose, drawn, v, ancestorClips, parentFrame, copied, pickId ?? null, outgoing);
 
     if (bucket && over.length > 0) {
+      pushStandInCopies(bucket, standInCopies, over, pickId, ancestorClips, node.layer, carry);
       bucket.push(wrap(over));
       if (!outgoing) lod?.paintedOver?.(id, over);
     }
