@@ -1,8 +1,8 @@
-import { stateOf, type Behind, type TargetState } from '../target';
+import { discards, stateOf, type Behind, type TargetState } from '../target';
 import type { AnimationKind, PhysicsHandle, TargetPhysicsOptions } from '../types';
 import type { AnimationContext, AnimationSeed } from './context';
-import { absorb, axesFor, comeOut, commitOffset, startAttached, standingAxes, leaveTarget, goBehind, setBeside, stoppedAt, takeUp } from './offsets';
-import { applyOffset, isZeroOffset, offsetBetween, offsetVelocity, restOffset, rotationBlocks, scaleOffsetBy, zeroOffset } from './offsetMath';
+import { axesFor, comeOut, commitOffset, startAttached, standingAxes, leaveTarget, goBehind, setBeside, stoppedAt, takeUp } from './offsets';
+import { applyOffset, composeOffsets, isZeroOffset, offsetBetween, offsetVelocity, restOffset, rotationBlocks, scaleOffsetBy, zeroOffset } from './offsetMath';
 import { lengthOf, resolveSpringConstants } from './physicsAnimation';
 import { createSpringVoices, type SpringVoices, type SpringVoicesOptions } from './springVoices';
 import { showingOfMove, velocityFor } from './carried';
@@ -123,6 +123,33 @@ function claimKey(
   return { replaces, carried, starts };
 }
 
+/** The committed basis stays available to a cancel that runs inside the setter. */
+function steerCommit<T>(s: TargetState<T>, live: () => boolean) {
+  const ax = s.axes;
+  let pending: number[] | null = null;
+  return {
+    cancelShift(): number[] | null {
+      return pending && offsetBetween(ax, pending, ax.to(s.get()));
+    },
+    write(value: T, before: number[], reconcile: (stored: number[], shift: number[]) => void): void {
+      const outer = pending;
+      pending = before;
+      let returned = false;
+      try {
+        s.set(value);
+        returned = true;
+      } finally {
+        pending = outer;
+        if (live()) {
+          const stored = ax.to(s.get());
+          const shift = offsetBetween(ax, before, stored);
+          if (returned || !isZeroOffset(ax, shift)) reconcile(stored, shift);
+        }
+      }
+    },
+  };
+}
+
 /** A call whose interrupt ran already, by `id`, and the velocity it read ahead of it. */
 export interface Interrupted {
   id: number;
@@ -170,16 +197,17 @@ export function startOffsetPhysics<T>(
   const { voices, behind } = placed;
 
   let left = false;
-  /** The committed value has taken what is left of the move, which its voice still plays. */
-  let taken = false;
-  const leave = (commit: boolean): void => {
+  const commit = steerCommit(s, () => !left);
+  const leave = (save: boolean): void => {
     if (left) return;
     left = true;
     waits.drop();
     const moved = voices.moved();
     const shown = comeOut(s, behind, moved);
-    const commits = taken ? zeroOffset(ax) : shown;
-    leaveTarget(ctx, s as never, commit ? () => commitOffset(s, voices.own().value, moved, commits) : null, () => voices.stop());
+    leaveTarget(ctx, s as never, save ? () => {
+      const shift = commit.cancelShift();
+      commitOffset(s, voices.own().value, moved, shift ? composeOffsets(ax, shown, shift) : shown);
+    } : null, () => voices.stop());
   };
   /** It ended on its own: the frame, or whatever takes it off the table, runs its `onDone` then. */
   let done = false;
@@ -231,43 +259,37 @@ export function startOffsetPhysics<T>(
       // Let go to coast where it coasts already, nothing changes: it has not been steered.
       if (left || (next == null && dest == null)) return;
       const own = voices.own();
+      const before = ax.to(s.get());
       if (next == null) {
-        // The committed value stops where the spring had brought it; the coast carries the rest,
-        // at the speed of what showed: none of the move a hold covered.
         const moved = voices.moved();
+        const kept = behind.kept ? scaleOffsetBy(ax, moved, behind.kept) : moved;
         const velocity = voices.velocityShowing(showingOfMove(s as never, behind));
-        taken = true;
-        try {
-          absorb(s, behind.kept ? scaleOffsetBy(ax, moved, behind.kept) : moved);
-          // A setter that ended it leaves nothing to carry on.
-          if (left) return;
+        const coast = (_stored: number[], shift: number[]): void => {
+          const residual = composeOffsets(ax, kept, shift);
+          const visible = scaleOffsetBy(ax, residual, showingOfMove(s as never, behind, false));
+          const rest = composeOffsets(ax, restOffset(ax, own.value, moved), visible);
           dest = null;
-          voices.rest(restOffset(ax, own.value, moved), velocity, true);
+          voices.rest(rest, velocity, true);
           voices.settleMove();
-        } finally {
-          taken = false;
-        }
-        accepted();
+          accepted();
+        };
+        if (discards(s as never)) coast(before, zeroOffset(ax));
+        else commit.write(ax.from(applyOffset(ax, before, kept)), before, coast);
         return;
       }
       axesFor(ax, next, 'setTarget');
       if (!(constants.stiffness > 0)) throw new Error(`${kind}: setTarget needs a positive stiffness`);
-      // The committed value moves under the voices, which shift back; what waited beside it
-      // goes on showing on top of the holds, in the rest.
       const beside = s.beside;
-      const was = ax.to(s.get());
-      s.set(next);
-      if (left) return;
-      const to = ax.to(s.get());
-      const shift = offsetBetween(ax, was, to);
-      if (beside) setBeside(s as never, null);
-      if (dest == null) voices.rest(own.value, own.velocity, false);
-      dest = to;
-      if (behind.kept) unkeep(s as never, voices, behind);
-      voices.move(shift);
-      if (beside) voices.lift(beside);
-      accepted();
-      ctx.targets.showNow(s as never);
+      commit.write(next, before, (stored, shift) => {
+        if (beside) setBeside(s as never, null);
+        if (dest == null) voices.rest(own.value, own.velocity, false);
+        dest = stored;
+        if (behind.kept) unkeep(s as never, voices, behind);
+        voices.move(shift);
+        if (beside) voices.lift(beside);
+        accepted();
+        ctx.targets.showNow(s as never);
+      });
     },
     setVelocity(v) {
       if (left) return;

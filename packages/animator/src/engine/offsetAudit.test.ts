@@ -134,3 +134,45 @@ it('rolls back a tween when its initial easing sample throws', () => {
   expect(stateOf(target).behind).toHaveLength(0);
   expect(() => clocked().animator.tween({ target, to: 20, ms: 100 })).not.toThrow();
 });
+
+it('carries the rounding residual when a spring starts coasting', () => {
+  const h = clocked();
+  const target = box(0, Math.round);
+  const spring = h.animator.physics({ target, to: 10 });
+  h.at(63);
+  const before = target.read();
+  spring.setTarget(null);
+  expect(target.read()).toBeCloseTo(before, 8);
+});
+
+it('cancels at the displayed value from inside a retarget setter', () => {
+  const h = clocked();
+  let value = 0;
+  let afterSet: (v: number) => void = () => {};
+  const target = createTarget({ get: () => value, set: (v: number) => { value = v; afterSet(v); } });
+  const spring = h.animator.physics({ target, to: 100 });
+  h.at(60);
+  const before = target.read();
+  afterSet = (v) => { if (v === 200) spring.cancel(); };
+  spring.setTarget(200);
+  expect(target.read()).toBeCloseTo(before, 8);
+});
+
+it('reconciles a live spring when its retarget setter throws after writing', () => {
+  const h = clocked();
+  let value = 0;
+  const target = createTarget({
+    get: () => value,
+    set: (v: number) => {
+      value = v === 200 ? 199 : v;
+      if (v === 200) throw new Error('subscriber');
+    },
+  });
+  const spring = h.animator.physics({ target, to: 100 });
+  h.at(60);
+  const before = target.read();
+  expect(() => spring.setTarget(200)).toThrow('subscriber');
+  expect(target.read()).toBeCloseTo(before, 8);
+  h.at(3000);
+  expect(target.read()).toBe(199);
+});
