@@ -96,7 +96,7 @@ export function drawIdFrame(
       const dst = row * read.width;
       for (let col = 0; col < read.width; col++) data[dst + col] = idOfTexel(texels, src + col * 4);
     }
-    return { ...read, data };
+    return { ...read, data, scaleX, scaleY };
   };
   return bytes instanceof Uint8Array ? decode(bytes) : bytes.then(decode);
 }

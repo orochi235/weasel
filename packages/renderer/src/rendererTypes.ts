@@ -49,6 +49,9 @@ export interface RenderIdsOptions extends Pick<RenderOptions, 'screen'> {
 /** What an id frame read back: for each device pixel, the `pickId` of the
  *  last thing that carries one to paint it, 0 where nothing did. */
 export interface IdBuffer {
+  /** Device pixels per CSS pixel along each axis in the drawing that was read. */
+  scaleX?: number;
+  scaleY?: number;
   /** Where the buffer's top-left pixel sits, device pixels from the drawing's top-left. */
   x: number;
   y: number;

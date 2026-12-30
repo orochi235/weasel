@@ -35,7 +35,7 @@ export function pixelPickEvery(
   orderOf: (id: string) => number,
 ): string[] | null {
   const r = Math.max(0, radius);
-  const stacks = peelPixels(readIds, { x: screen.x - r, y: screen.y - r, width: 2 * r, height: 2 * r });
+  const stacks = peelPixels(readIds, { x: screen.x - r, y: screen.y - r, width: 2 * r, height: 2 * r }, screen);
   if (stacks === null) return null;
   const found = new Map<number, string>();
   for (const stack of stacks) {
@@ -50,16 +50,17 @@ export function pixelPickEvery(
 }
 
 /**
- * What each pixel of `rect` showed, topmost first, the pixel nearest its middle (the point) first; null with no frame
+ * What each pixel of `rect` showed, topmost first, the pixel nearest the pointer first; null with no frame
  * to read. Pixels that have shown the same ids share one read with those left out, and each takes its own next id
  * from it; a pixel is finished when that read shows it nothing. The pixels nearest the point are peeled first, so the
  * cap on reads cuts the far ones short.
  */
-function peelPixels(readIds: ReadIds, rect: Rect): number[][] | null {
+function peelPixels(readIds: ReadIds, rect: Rect, screen: { x: number; y: number }): number[][] | null {
   const first = readIds(rect);
   if (!first || first.width === 0 || first.height === 0) return null;
   const { width, height } = first;
-  const cx = (width - 1) / 2, cy = (height - 1) / 2;
+  const cx = screen.x * (first.scaleX ?? 1) - first.x - 0.5;
+  const cy = screen.y * (first.scaleY ?? 1) - first.y - 0.5;
   const order = [...Array(width * height).keys()]
     .map((i) => ({ i, far: ((i % width) - cx) ** 2 + (Math.floor(i / width) - cy) ** 2 }))
     .sort((a, b) => a.far - b.far)
