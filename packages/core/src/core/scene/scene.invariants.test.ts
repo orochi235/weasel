@@ -9,7 +9,7 @@ import { reconcileSpecs } from './reconcileSpecs';
 import { asNodeId, type RectPose } from './types';
 
 const pose: RectPose = { x: 0, y: 0, width: 10, height: 10 };
-const layer = 'main';
+const layer = 'main' as const;
 const spec = { kind: 'group' as const, pose, layer, data: {} };
 const make = () => createScene({ systemLayers: [{ id: layer }] });
 
