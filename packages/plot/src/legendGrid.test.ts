@@ -15,6 +15,11 @@ describe('legendGridFor', () => {
     const grid = legendGridFor(12, entry, { width: 400, height: 90 });
     expect(grid).toMatchObject({ columns: 3, rows: 4, width: 162, height: 74, scale: 1 });
     expect(legendCellAt(grid, 5)).toEqual({ x: 56, y: 20 });
+    const uneven = legendGridFor(7, entry, { width: 162, height: 54 });
+    expect(Array.from({ length: 7 }, (_, k) => legendCellAt(uneven, k))).toEqual([
+      { x: 0, y: 0 }, { x: 0, y: 20 }, { x: 0, y: 40 },
+      { x: 56, y: 0 }, { x: 56, y: 20 }, { x: 112, y: 0 }, { x: 112, y: 20 },
+    ]);
     expect(legendGridFor(3, entry, { width: 400, height: 90 })).toMatchObject({ columns: 1, rows: 3 });
     expect(legendGridFor(3, entry, { width: 400, height: 0 })).toMatchObject({ columns: 0, width: 0, height: 0 });
     expect(legendGridFor(0, entry, { width: 400, height: 90 })).toMatchObject({ columns: 0, width: 0, height: 0 });

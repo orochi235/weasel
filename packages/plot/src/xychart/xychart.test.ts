@@ -197,6 +197,21 @@ describe('xyScales', () => {
     }
   });
 
+  it('preserves a value when the drag returns to the same value-axis pixel', () => {
+    for (const orientation of ['vertical', 'horizontal'] as const) {
+      for (const [min, max, original] of [[0, 10, 1.23], [10, 0, 1.23], [0, 10, 12]] as const) {
+        const data: XyChartData = { kind: 'xychart', orientation, y: { min, max }, series: [{ kind: 'bar', values: [original] }] };
+        const { layout, marks } = compileXyChart(data, SIZE, PLOT_THEME, measure);
+        const trait = marks.find((m) => m.key === 'bar:0:0')!.data.plotMark;
+        const drag = xyEditor.drag(data, trait, SIZE, PLOT_THEME, measure)!;
+        const position = layout.value.position(Math.min(original, 10));
+        const at = (valuePixel: number) => orientation === 'vertical' ? { x: 42, y: valuePixel } : { x: valuePixel, y: 42 };
+        expect(drag(at(layout.value.position(6)))).not.toBe(data);
+        expect(drag(at(position))).toBe(data);
+      }
+    }
+  });
+
   it('a drag holds a value inside a set value-axis end, and past a fitted one lets it grow', () => {
     const { layout, get } = byKey(SALES);
     const bar = get('bar:0:2')!;

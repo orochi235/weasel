@@ -24,6 +24,10 @@ export const quadrantAt = (layout: QuadrantLayout, x: number, y: number): PlotPo
   x: layout.plot.x + x * layout.plot.width, y: layout.plot.y + (1 - y) * layout.plot.height,
 });
 
+/** The drawn position of a point, including points outside the unit square. */
+export const quadrantPointPosition = (layout: QuadrantLayout, point: { x: number; y: number }): PlotPoint =>
+  quadrantAt(layout, Math.min(1, Math.max(0, point.x)), Math.min(1, Math.max(0, point.y)));
+
 /** The point in the unit square under `at`, clamped to it and rounded to hundredths. */
 export function quadrantValueAt(layout: QuadrantLayout, at: PlotPoint): { x: number; y: number } {
   const unit = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 100) / 100;
@@ -101,7 +105,7 @@ function pointMarks(data: QuadrantData, layout: QuadrantLayout, width: number, t
     const style = quadrantStyleOf(data, p);
     if (Number.isNaN(p.x) || Number.isNaN(p.y)) return;
     // Held to the unit square, as a drag holds it.
-    const at = quadrantAt(layout, Math.min(1, Math.max(0, p.x)), Math.min(1, Math.max(0, p.y)));
+    const at = quadrantPointPosition(layout, p);
     // Past the plot's size a dot covers it all, and a radius near float32's end overflows its path.
     const radius = Math.min(lengthOr(style.radius, RADIUS), Math.max(layout.plot.width, layout.plot.height));
     const mark = pointMark({ key: `point:${i}`, ...at, radius, color: style.color ?? theme.text, datum: { point: i } });

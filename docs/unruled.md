@@ -3500,7 +3500,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   with a `NaN` coordinate; a radius or stroke width that is negative or not finite takes the default, and a radius
   past the plot is cut to it. A radar value short of the center's sits at the center, as `valueAt` holds it. A journey
   step scored `NaN` keeps its name and actors and draws no face. A packet field's fractional bit is the bit it falls
-  in. A sankey in a box narrower than a node starts every column at the box's left edge.
+  in.
+- 2026-12-30 (the ruling's direction): Sankey node widths shrink to fit the plot and leave at least one node width
+  between adjacent columns for forward ribbons (plot.xychart D38).
 - 2026-12-22 (the fixer’s call): when a timeline’s event stack exceeds the available height below its title, all
   rows, gaps, and their labels shrink together so the full stack remains in its section.
 - 2026-12-23 (the fixer's call): a journey, pie, or radar legend takes at most a third of the width inside the
@@ -9765,6 +9767,8 @@ Calls the lanes made without a ruling:
   node name and value are set smaller until each fits between its anchor and the chart's padding on the side it grows
   toward, before the overlap pass. Both are written whole, as a chart title is (2026-12-23 above), through one shared
   `fittedFont` (plot.xychart D22, D23).
+- 2026-12-30 (the ruling's direction): a timeline label still wider than its box at the font size floor is omitted.
+  Its box stays visible and its full text remains editable in the table (plot.xychart D39).
 - 2026-12-24 (the ruling's direction): a summarized line bins each piece the plot leaves of it on its own, holds the
   first and last bin of a piece to the piece's own reach along the category axis, and draws all of a series' pieces as
   one reach path and one mean path. Only the line's own samples inside the plot count toward a bin's mean and count;
@@ -10157,12 +10161,17 @@ Calls the lanes made without a ruling:
   apart from content requests, so hover reads do not force a paint each. The worker drops `painting.last` when a
   paint throws (core.canvas.part4 D25).
 
+## Audit scour fix 2575 (2026-12-30): plot packet edits
+
+- 2026-12-30 (the ruling's direction): packet insert, move, resize, and start edits throw a RangeError if an inserted
+  field ends past bit 4095 or an existing field's end advances past that limit. The table leaves the packet unchanged
+  when it encounters this error. Imported fields already past the limit can keep their ends or shrink (plot.marks D43, D47).
+
 ## Audit scour fix 1768 (2026-12-25): plot's marks, packet, pie, journey and gantt
 
 - 2026-12-25 (the ruling's direction, scour fix 1768): `insertPacketField` moves the fields after the insertion point
-  by the new field's width, or further only where a field given to it starts in the gap and would still overlap them,
-  so a gap after the insertion point is kept and removing the field gives the packet back. Insertion used to fill the
-  gap, which the removal it pairs with does not reopen (plot.marks D30, D22).
+  by the new field's width, so removing it gives the packet back. An explicit field must start at or after the first
+  free bit following the preceding field and at or before the following field's start (plot.marks D30, D22, D40).
 - 2026-12-25 (the ruling's direction, scour fix 1768): a packet field's label too wide or tall for the piece it is drawn
   in is set smaller until it fits, and written whole, never cut, as a chart title is; one that would come out under
   1 px is not drawn, and the table still edits it (plot.marks D26).

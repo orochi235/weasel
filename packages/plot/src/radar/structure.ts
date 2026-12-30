@@ -7,23 +7,28 @@
 import { checkDistinctEnds, freshName, insertAt, moveAt, removeAt, updateAt, withOptional } from '../editing/lists';
 import type { RadarAxis, RadarCurve, RadarData } from './types';
 
+function curveReach(values: readonly (number | undefined)[]): number {
+  let length = values.length;
+  while (length > 0 && !Number.isFinite(values[length - 1])) length--;
+  return length;
+}
+
 /** A curve's values with axis `from` moved to index `to`: a short curve padded only as far as the move needs, a gap
  *  the move opens missing (`NaN`), and no padding left trailing. */
 function movedValues(values: readonly number[], from: number, to: number, who: string): number[] {
   const padded: (number | undefined)[] = Array.from({ length: Math.max(values.length, from + 1, to + 1) }, (_, i) => values[i]);
   const moved = moveAt(padded, from, to, who);
-  while (moved.length > 0 && moved[moved.length - 1] === undefined) moved.pop();
-  return moved.map((v) => v ?? Number.NaN);
+  return moved.slice(0, curveReach(moved)).map((v) => v ?? Number.NaN);
 }
 
-const ID = /^\w+$/;
+export const isRadarId = (id: string): boolean => /^[\w-]+$/.test(id);
 
 /** `data` with `axis` inserted before axis `at`, 0 on it in every curve that reaches it (holds values up to `at`); absent,
  *  an axis under a fresh id. */
 export function insertRadarAxis(data: RadarData, at: number, axis?: RadarAxis): RadarData {
   const next = axis ?? { id: freshName('axis', data.axes.map((a) => a.id), data.axes.length + 1, '') };
   const axes = insertAt(data.axes, at, next, 'insertRadarAxis');
-  const curves = data.curves.map((c) => (at > c.values.length ? c : { ...c, values: insertAt(c.values, at, 0, 'insertRadarAxis') }));
+  const curves = data.curves.map((c) => (at > curveReach(c.values) ? c : { ...c, values: insertAt(c.values, at, 0, 'insertRadarAxis') }));
   return { ...data, axes, curves };
 }
 
@@ -55,23 +60,23 @@ export const removeRadarCurve = (data: RadarData, curve: number): RadarData =>
 export const moveRadarCurve = (data: RadarData, from: number, to: number): RadarData =>
   (from === to ? data : { ...data, curves: moveAt(data.curves, from, to, 'moveRadarCurve') });
 
-/** `items` with item `index`'s id `id`. Throws on an id that is not a word or that another item holds. */
+/** `items` with item `index`'s id `id`. Throws on an invalid id or that another item holds. */
 function reid<T extends { id: string }>(items: readonly T[], index: number, id: string, who: string): readonly T[] {
   const target = items[index];
   if (target === undefined) throw new Error(`${who}: no item ${index}`);
   if (target.id === id) return items;
-  if (!ID.test(id)) throw new Error(`${who}: an id is letters, digits and underscores, and "${id}" is not`);
+  if (!isRadarId(id)) throw new Error(`${who}: an id is letters, digits, underscores, and hyphens, and "${id}" is not`);
   if (items.some((x) => x.id === id)) throw new Error(`${who}: an item already has id "${id}"`);
   return updateAt(items, index, (x) => ({ ...x, id }), who);
 }
 
-/** `data` with axis `axis`'s id set to `id`. Throws on an id that is not a word or another axis holds. */
+/** `data` with axis `axis`'s id set to `id`. Throws on an invalid id or another axis holds. */
 export function setRadarAxisId(data: RadarData, axis: number, id: string): RadarData {
   const axes = reid(data.axes, axis, id, 'setRadarAxisId');
   return axes === data.axes ? data : { ...data, axes };
 }
 
-/** `data` with curve `curve`'s id set to `id`. Throws on an id that is not a word or another curve holds. */
+/** `data` with curve `curve`'s id set to `id`. Throws on an invalid id or another curve holds. */
 export function setRadarCurveId(data: RadarData, curve: number, id: string): RadarData {
   const curves = reid(data.curves, curve, id, 'setRadarCurveId');
   return curves === data.curves ? data : { ...data, curves };
