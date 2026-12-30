@@ -1,5 +1,6 @@
 import type { MenuEntry, MenuItemEntry, MenuSubmenuEntry } from '@weasel-js/menu';
-import { isPrefLeaf, type PrefGroup, type PrefIcon, type PrefLeaf, pref } from '@weasel-js/prefs';
+import { isPrefLeaf, type PrefGroup, type PrefLeaf, pref } from '@weasel-js/prefs';
+import type { PrefIcon } from '@weasel-js/prefs-schema';
 import { setOwn } from '@weasel-js/registry';
 import { mergedMenuSchema, mergeMenuDefs } from '@weasel-js/routing';
 import { SHORTCUT_SHEET_ID } from '@weasel-js/ui/components/ShortcutSheet';
