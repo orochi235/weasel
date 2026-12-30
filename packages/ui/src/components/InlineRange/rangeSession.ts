@@ -239,10 +239,15 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
  */
 function createInPlace(el: HTMLInputElement, edits: ControlEdits<number>, now: () => RangeNow, idle: () => boolean) {
   let clicked: { down: PointerEvent; mouse: MouseEvent | null; stop: () => void } | null = null;
-  let keyed: KeyboardEvent | null = null;
+  const keyed = new Map<string, KeyboardEvent>();
+  const keyId = (ev: KeyboardEvent) => ev.code || ev.key;
   const commit = (): void => {
     const { drawn, mixed, held } = now();
-    if (idle() && mixed && !held) edits.begin(undefined, { drawn, mixed })?.commit(Number(el.value));
+    if (!idle() || !mixed || held) return;
+    const edit = edits.begin(undefined, { drawn, mixed });
+    if (!edit) return;
+    keyed.clear();
+    edit.commit(Number(el.value));
   };
   const dropClick = (): void => {
     clicked?.stop();
@@ -269,14 +274,14 @@ function createInPlace(el: HTMLInputElement, edits: ControlEdits<number>, now: (
     /** A value event came, or a new press: nothing is pending. */
     disarm: (): void => {
       dropClick();
-      keyed = null;
+      keyed.clear();
     },
     dropClick,
     /** The range lost focus: a key step waiting on its keyup is dropped. */
-    dropKey: (): void => { keyed = null; },
+    dropKey: (): void => { keyed.clear(); },
     keyDown: (ev: KeyboardEvent): void => {
       dropClick();
-      keyed = ev;
+      keyed.set(keyId(ev), ev);
     },
     onClick: (ev: MouseEvent): void => {
       const arm = clicked;
@@ -290,11 +295,10 @@ function createInPlace(el: HTMLInputElement, edits: ControlEdits<number>, now: (
       commit();
     },
     onKeyUp: (ev: KeyboardEvent): void => {
-      const was = keyed;
-      if (was === null) return;
-      // Another key's keyup leaves this one pending.
-      if (was.code !== '' ? ev.code !== was.code : ev.key !== was.key) return;
-      keyed = null;
+      const id = keyId(ev);
+      const was = keyed.get(id);
+      if (!was) return;
+      keyed.delete(id);
       if (!was.defaultPrevented) commit();
     },
   };

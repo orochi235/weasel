@@ -821,3 +821,14 @@ it('drops a value key that crosses a hold', () => {
   fireEvent.keyUp(range(), { key: 'Home' });
   expect(onValueChange).not.toHaveBeenCalled();
 });
+
+it('keeps the first value key pending when a second key is vetoed', () => {
+  const onValueChange = vi.fn();
+  render(<InlineRange aria-label="Width" value={0} unset onValueChange={onValueChange}
+    onKeyDown={(e) => { if (e.key === 'ArrowLeft') e.preventDefault(); }} />);
+  fireEvent.keyDown(range(), { key: 'Home' });
+  fireEvent.keyDown(range(), { key: 'ArrowLeft' });
+  fireEvent.keyUp(range(), { key: 'ArrowLeft' });
+  fireEvent.keyUp(range(), { key: 'Home' });
+  expect(onValueChange.mock.calls).toEqual([[0]]);
+});
