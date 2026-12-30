@@ -1,6 +1,6 @@
 import { cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
-import { cssColorLiteral } from '@weasel-js/theme';
+import { cssColorLiteral } from '@weasel-js/paint';
 import { Badge } from './Badge';
 
 afterEach(cleanup);
