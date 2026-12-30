@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { createHolds } from '@weasel-js/registry';
 import { useKitSettings, useLatest } from '@weasel-js/react';
-import { fixedSeat, isPrimaryPress } from '@weasel-js/gestures';
+import { composedParentOf, fixedSeat, isElement, isPrimaryPress, pressedElementOf } from '@weasel-js/gestures';
 import { heldWithin, openPointerSession, pastDragThreshold, type PointerSession, type PointerSessionCancelReason, swallowNextClick, swallowRelease } from '@weasel-js/routing';
 import { defaultGhost, mountGhost, positionGhost } from './dragGhost';
 import { type DropZone, findZone, zoneCall } from './dropZones';
@@ -108,6 +108,15 @@ export interface DragHandleOptions {
   createGhost?: (source: HTMLElement, payload: DragPayload) => HTMLElement;
 }
 
+function pressIsOnControl(event: React.PointerEvent<HTMLElement>): boolean {
+  const pressed = event.nativeEvent ? pressedElementOf(event.nativeEvent) : event.target;
+  for (let el = isElement(pressed) ? pressed : null; el; el = composedParentOf(el)) {
+    if (el.matches('input, button, select, textarea')) return true;
+    if (el === event.currentTarget) break;
+  }
+  return event.currentTarget.closest('input, button, select, textarea') !== null;
+}
+
 /** Attach a pointer-driven drag handle: `getPayload` is read at threshold-cross time and a ghost follows the pointer. */
 export function useDragHandle(
   getPayload: () => DragPayload | null,
@@ -138,9 +147,7 @@ export function useDragHandle(
     // the ref while the first drag runs on with nothing to cancel it.
     if (live.current) return;
     const target = e.currentTarget as HTMLElement;
-    // Not `instanceof Element`: a source in another window's document has that window's Element.
-    const pressed = e.target as Partial<Element> | null;
-    if (pressed?.closest?.('input, button, select, textarea')) return;
+    if (pressIsOnControl(e)) return;
     const start = { clientX: e.clientX, clientY: e.clientY };
     const { pointerId } = e;
     let ghost: GhostDrag | null = null;

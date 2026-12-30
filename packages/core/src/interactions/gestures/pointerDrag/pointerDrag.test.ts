@@ -583,3 +583,26 @@ describe('pointerDrag — abandoned render', () => {
     el.remove();
   });
 });
+
+it('ignores a press on a form control inside an open shadow root', () => {
+  const getPayload = vi.fn(() => ({ kind: 'item', ids: ['a'] }));
+  const { result } = renderHook(() => useDragHandle(getPayload));
+  const target = document.createElement('div');
+  const host = document.createElement('div');
+  const control = document.createElement('input');
+  host.attachShadow({ mode: 'open' }).append(control);
+  target.append(host);
+  document.body.append(target);
+  target.addEventListener('pointerdown', (nativeEvent) => result.current.onPointerDown({
+    nativeEvent, currentTarget: target, target: nativeEvent.target,
+    pointerType: 'mouse', pointerId: 1, button: 0, clientX: 0, clientY: 0,
+  } as unknown as React.PointerEvent<HTMLElement>));
+  try {
+    control.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+    firePointer('pointermove', { clientX: 100 });
+    expect(getPayload).not.toHaveBeenCalled();
+  } finally {
+    firePointer('pointercancel');
+    target.remove();
+  }
+});
