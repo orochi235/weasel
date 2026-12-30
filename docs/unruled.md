@@ -12002,3 +12002,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   their position relative to the visible frame.
 - 2026-12-30 (the ruling's direction, scour fix 2582): dither covers the window when a transparent input can quantize
   to a visible ink or blank. The usual transparent blank and white background still allow content-sized buffers.
+
+## Effect handles on shader commands
+
+- 2026-12-30 (the ruling's direction, scour fix 2582): a shader draw command accepts a regular shader program.
+  Effect handles belong in effect passes, whose vertex stage and source texture the renderer supplies. Program
+  precompilation accepts both kinds of handle.

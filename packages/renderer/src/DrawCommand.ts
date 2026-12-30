@@ -347,7 +347,7 @@ export interface SpritesDrawCommand {
  */
 export interface ShaderDrawCommand {
   kind: 'shader';
-  program: ShaderProgramHandle;
+  program: ShaderProgramHandle & { readonly effect?: undefined };
   uniforms: Record<string, ShaderUniform>;
   /** Screen-space bounds in CSS pixels. The built-in vertex shader limits
    *  coverage to this rect. A custom vertex shader controls its own coverage. */
