@@ -11876,3 +11876,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction): a canvas scrolled entirely out of its iframe is unavailable to a lens outside
   the frame. A partly visible canvas shows only the portion inside the intervening frame viewports. Reading beyond
   those viewports was the alternative (labkit.loupe.regions~b1 D45).
+
+## Audit scour fix 2555 (2026-12-30): late loupe shadow roots
+
+- 2026-12-30 (the ruling's direction, scour fix 2555): the loupe discovers open shadow roots attached to existing
+  hosts on composed input or an observed host mutation. A programmatic scroll inside a root before discovery can
+  go unheard.
