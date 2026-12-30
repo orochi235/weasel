@@ -11,7 +11,8 @@ import { createSetPoseOp } from 'core/ops/setPose';
 import type { Op } from 'core/ops/types';
 import type { SceneEditPass } from './editPass';
 import { isNodeLocked, type GatedLayer, type GatedNode } from './nodeGates';
-import type { AddNodeSpec, NodeId, RectPose, Scene } from './types';
+import type { ConstructionSpec } from './treeEdits';
+import type { NodeId, RectPose, Scene } from './types';
 import type { QuantizeRule } from './useSceneOptions';
 
 /** The `scene.doc` key holding the document's {@link OutputGrid}. Absent,
@@ -94,23 +95,21 @@ export function quantizePass<TData, TPose>(
  *  loaded with the document values `doc` on `layers`. A spec locked as
  *  `Scene.isLocked` reads it (by its own flag, an ancestor's, or its layer's)
  *  keeps what it holds, as the edit pass leaves a locked node. */
-export function quantizedSpecs<T extends readonly AddNodeSpec<TData, TLayer, TPose>[] | undefined, TData, TLayer extends string, TPose>(
-  specs: T,
+export function quantizedSpecs<TData, TLayer extends string, TPose>(
+  specs: readonly ConstructionSpec<TData, TLayer, TPose>[],
   rule: QuantizeRule<TData, TPose> | undefined,
   doc: Readonly<Record<string, unknown>> | undefined,
   layers: readonly GatedLayer[],
-): T {
+): readonly ConstructionSpec<TData, TLayer, TPose>[] {
   const grid = doc?.[OUTPUT_GRID_KEY] as OutputGrid | undefined;
-  if (!specs || !rule?.stored || !grid) return specs;
-  // An id-less spec is no one's parent, so a key no id can be stands for it.
-  const keys = specs.map((spec, i) => spec.id ?? `\u0000${i}`);
-  const byKey = new Map<string, GatedNode>(keys.map((key, i) => [key, specs[i] as GatedNode]));
-  const source = { layers, get: (id: NodeId) => byKey.get(id) };
-  return specs.map((spec, i) => {
-    if (isNodeLocked(source, keys[i] as NodeId)) return spec;
+  if (!rule?.stored || !grid) return specs;
+  const byId = new Map<NodeId, GatedNode>(specs.map((spec) => [spec.id, spec]));
+  const source = { layers, get: (id: NodeId) => byId.get(id) };
+  return specs.map((spec) => {
+    if (isNodeLocked(source, spec.id)) return spec;
     const next = storedOf(rule, spec, grid);
     return next ? { ...spec, pose: next.pose, data: next.data } : spec;
-  }) as unknown as T;
+  });
 }
 
 export interface QuantizePreviewScene<TPose> extends Partial<Pick<Scene<unknown, string, TPose>, 'doc' | 'quantize' | 'isLocked'>> {

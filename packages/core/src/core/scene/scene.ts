@@ -23,6 +23,7 @@ import { createSceneState } from './sceneState';
 import { systemLayerRecord } from './layerStack';
 import { layerFromSerialized, specsFromSerialized, type SpecsFromSerializedOptions } from './serialization';
 import { assertSnapshotShape } from './snapshotShape';
+import { assignConstructionIds, freshIds } from './treeEdits';
 import { foldable } from './rigidFoldable';
 import { resolveLayoutFrame, runLayoutPass, sceneLayoutSource } from './layoutPass';
 import type { PoseComposition } from './composeFrame';
@@ -90,21 +91,6 @@ let defaultIdCounter = 0;
 const defaultGenerateId = (): NodeId =>
   asNodeId(`n${(defaultIdCounter++).toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
 
-/** `mint`, passing over any id `taken` already holds: a document and history reloaded into a new session keep the ids
- *  the last session minted, and a generator restarted with the session can mint them again. */
-function freshIds(mint: () => NodeId, taken: (id: NodeId) => boolean): () => NodeId {
-  return () => {
-    // Only a stuck generator repeats itself; one that keeps giving new ids passes the finite taken set.
-    const seen = new Set<NodeId>();
-    for (let repeats = 0; repeats < 1000;) {
-      const id = mint();
-      if (!taken(id)) return id;
-      if (seen.has(id)) repeats++;
-      else seen.add(id);
-    }
-    throw new Error('scene: generateId keeps giving ids the scene already holds');
-  };
-}
 
 /** Build a scene outside React from a flat list of items: one layer named
  *  `'default'`, each item added as a leaf with `pose === data === item`. */
@@ -291,10 +277,10 @@ function buildScene<TData, TLayer extends string, TPose>(
       // Validate + map up front: throws on a bad shape, version or registry key before live state is touched.
       assertSnapshotShape(json);
       const layers = json.systemLayers.map(layerFromSerialized);
-      const specs = quantizedSpecs(
-        foldable(specsFromSerialized(json, registry, { ...opts, composition: scene.composition }), options.composition),
-        options.quantize, json.doc, layers,
+      const loaded = foldable(
+        specsFromSerialized(json, registry, { ...opts, composition: scene.composition }), options.composition,
       );
+      const specs = quantizedSpecs(assignConstructionIds(loaded, generateId), options.quantize, json.doc, layers);
       refuseLoadMidEdit(mode.open(), recording.journalOpen());
       buildScene(options, json.systemLayers.map(layerFromSerialized), () => specs, json.doc); // a dry run: a bad snapshot keeps the document
       // One notification for the load, a write a history listener makes included. A view-state listener hears of its
@@ -325,9 +311,10 @@ function buildScene<TData, TLayer extends string, TPose>(
   registerOwnFrame(scene, layoutFrame as never);
 
   if (options.quantize) recording.passes.setTerminal(quantizePass(scene, options.quantize));
-  const initial = quantizedSpecs(initialNodes(registry, scene), options.quantize, initialDoc, scene.layers);
+  const initial = initialNodes(registry, scene);
   if (initial) {
-    poseWrites.quiet(() => edits.construct(initial));
+    const specs = quantizedSpecs(assignConstructionIds(initial, generateId), options.quantize, initialDoc, scene.layers);
+    poseWrites.quiet(() => edits.construct(specs));
     notifier.notify();
   }
 

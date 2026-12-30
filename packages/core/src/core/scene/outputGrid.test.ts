@@ -92,6 +92,25 @@ describe('the quantize pass', () => {
     expect(scene.get(BOX)!.pose).toEqual(before);
   });
 
+  it('preserves the saved pose under a locked parent with a generated id', () => {
+    let generated = 0;
+    const parent = asNodeId('node-1');
+    const scene = createScene<Data, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }],
+      quantize: RULE,
+      doc: { [OUTPUT_GRID_KEY]: GRID },
+      generateId: () => asNodeId(`node-${++generated}`),
+      initial: [
+        { kind: 'group', layer: 'main', data: { kind: 'free' }, pose: ODD, locked: true },
+        { id: BOX, kind: 'mark', layer: 'main', parent, data: { kind: 'box' }, pose: ODD },
+      ],
+    });
+
+    expect(generated).toBe(1);
+    expect(scene.isLocked(BOX)).toBe(true);
+    expect(scene.get(BOX)!.pose).toEqual(ODD);
+  });
+
   it('snaps a data edit: a stroke width', () => {
     const scene = makeScene();
     scene.update(STROKE, { data: { kind: 'stroke', strokeWidth: 1.7 } });
