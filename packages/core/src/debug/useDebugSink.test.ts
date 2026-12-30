@@ -100,6 +100,20 @@ describe('useDebugSink across a change of flags', () => {
     expect(sink!.snapshot().viewport).toBeNull();
   });
 
+  it('keeps a held sink through a full disable and re-enable', () => {
+    const { result, rerender } = renderHook(({ debug }: { debug: DebugFlags | false }) => useDebugSink(debug), {
+      initialProps: { debug: { viewport: true } },
+    });
+    const held = result.current.getDebug()!;
+    rerender({ debug: false });
+    expect(result.current.getDebug()).toBeNull();
+    held.recordViewport('pan', view, moved);
+    expect(held.snapshot().viewport).toBeNull();
+    rerender({ debug: { viewport: true } });
+    held.recordViewport('pan', view, moved);
+    expect(result.current.getDebug()!.snapshot().viewport).toMatchObject({ to: moved });
+  });
+
   it("hands a child's layout effect the highlight of the commit it runs in", () => {
     const seen: string[][] = [];
     let sink: ReturnType<typeof useDebugSink>['sink'] = null;

@@ -1,4 +1,4 @@
-import { useCallback, useInsertionEffect, useLayoutEffect, useMemo } from 'react';
+import { useCallback, useInsertionEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { paintedLayers, type LayerDrawSpan, type RenderLayer } from 'core/layers/render';
 import type { CanvasDebugSink, DebugFlags } from './types';
@@ -22,6 +22,12 @@ export interface SurfaceDebug {
 
 const OFF = { sink: null, overlay: null, frameStats: false };
 
+function debugState() {
+  const live: DebugFlags = {};
+  const sink = createDebugSink(live);
+  return { live, sink, overlay: createDebugOverlayLayer({ sink, config: live }) };
+}
+
 /** Write `config` into `live` whole: every key it has, and none it lacks. */
 function publish(live: DebugFlags, config: DebugFlags): void {
   for (const k of Object.keys(live) as (keyof DebugFlags)[]) delete live[k];
@@ -31,9 +37,8 @@ function publish(live: DebugFlags, config: DebugFlags): void {
 /**
  * Resolve a surface's `debug` prop and hold what it turns on. `undefined`
  * reads `?debug=…` from the URL, `false` forces it off, and a config forces it
- * on. The sink and the config it reads are made once when debugging turns on
- * and kept while it stays on, so what the sink has accumulated, and a gesture
- * holding it, outlive any change of flags, highlight, theme, or strokes. The
+ * on. The first enabled render creates a sink that lasts for the surface's
+ * lifetime, so a gesture holding it can resume recording when debug returns. The
  * resolved config is written into the live one at commit, ahead of every
  * layout effect, any of which may ask for a sync paint; the overlay object is
  * replaced on every change of it, so the stack recomposes and repaints.
@@ -42,18 +47,14 @@ export function useDebugSink(debug: DebugFlags | false | undefined): SurfaceDebu
   const resolved = resolveDebugFlags(debug);
   const on = resolved !== null;
   const key = resolved ? JSON.stringify(resolved) : null;
-  const base = useMemo(() => {
-    if (!on) return null;
-    const live: DebugFlags = {};
-    const sink = createDebugSink(live);
-    return { live, sink, overlay: createDebugOverlayLayer({ sink, config: live }) };
-  }, [on]);
+  const baseRef = useRef<ReturnType<typeof debugState> | null>(null);
+  const base = baseRef.current ?? (on ? (baseRef.current = debugState()) : null);
   // The overlay's face, held while debugging is on rather than by each overlay object, which a hover replaces.
   useLayoutEffect(() => (on ? holdDebugFont() : undefined), [on]);
   // In commit, not render: `live` is shared, and a render React throws away must not leave its config there.
   useInsertionEffect(() => {
-    if (!base || key === null) return;
-    publish(base.live, JSON.parse(key) as DebugFlags);
+    if (!base) return;
+    publish(base.live, key === null ? {} : JSON.parse(key) as DebugFlags);
     base.sink.forgetDisabled();
   }, [base, key]);
   const state = useMemo(() => {
