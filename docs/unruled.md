@@ -11949,3 +11949,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## GPU resolve rectangles
 
 - 2026-12-30 (renderer.gpu D72): Resolve truncates its destination coordinates and copy dimensions toward zero in bottom-left space before clipping, as viewport and scissor do. Rejecting fractional rectangles would make resolve require a different coordinate convention.
+
+## Portable boolean uniforms
+
+- 2026-12-30 (renderer.gpu D64): GLSL boolean uniforms accept unsigned integer writes, so use an unsigned integer declaration in WGSL and the same unsigned write on both backends. The GLSL boolean type names remain available for reflection and for writes to GLSL boolean declarations.

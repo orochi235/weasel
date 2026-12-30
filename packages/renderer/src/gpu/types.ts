@@ -165,7 +165,7 @@ export interface GpuDrawState {
   readonly ids: boolean;
 }
 
-/** A uniform's element type, as GLSL names it. */
+/** A uniform's element type, as GLSL names it. `bool` and `bvecN` describe GLSL declarations only. */
 export type GpuUniformType =
   | 'float' | 'vec2' | 'vec3' | 'vec4'
   | 'int' | 'ivec2' | 'ivec3' | 'ivec4'
@@ -214,7 +214,8 @@ export interface GpuProgram {
    *  element type (`uniformType`; `mat3` and `mat3x3` alike, an array or a single-member struct by its element, and a
    *  `bool` or `bvecN` also taking the int, uint or float type of its width), or the write throws `TypeError` and
    *  changes nothing, on both backends; where the backend cannot report the declaration, it is not checked. A
-   *  matrix is column-major. */
+   *  matrix is column-major. For flags shared with WGSL, declare unsigned integer storage in WGSL and write
+   *  `uint` or `uvecN` to both backends. */
   set(name: string, type: GpuUniformType, data: GpuUniformData, offset?: number, count?: number): void;
   /** The element type the program declares for uniform `name`, as GLSL names it: an array's element for the array
    *  or one of its elements, a single-member struct's member. `undefined` for a name it does not declare, or where
