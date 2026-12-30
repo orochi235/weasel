@@ -6,6 +6,7 @@
 import type { Op } from 'core/ops/types';
 import type { UnresolvableOp } from '@weasel-js/history';
 import { createReflectable, ExtensionConflictError, type Reflection } from '@weasel-js/registry';
+import { ADAPTER_OP_PREFIX } from './boundOps';
 import { validNodeOpPayload, OpMemory, type OpMemoryEnv } from './opMemory';
 import type { RegisteredOp } from './types';
 
@@ -126,6 +127,7 @@ export function createOpTable(env: OpTableEnv): OpTable {
   return {
     handlers: handlers.reflection,
     register: (kind, handler, options) => {
+      if (kind.startsWith(ADAPTER_OP_PREFIX)) throw new Error(`Scene: op kind "${kind}" is reserved (${ADAPTER_OP_PREFIX}* names an adapter op)`);
       if (kind.startsWith(REVERT)) throw new Error(`Scene: op kind "${kind}" is reserved (${REVERT}* names a kind's revert)`);
       const held = handlers.get(kind);
       if (held === handler) return;

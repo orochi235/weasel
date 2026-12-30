@@ -1,6 +1,23 @@
 import type { RebuildContext } from '@weasel-js/history';
 import type { Op } from 'core/ops/types';
 
+/** The history name namespace for an op recorded through an adapter. */
+export const ADAPTER_OP_PREFIX = 'adapter:';
+
+export function recordedAdapterOp(op: Op): Op {
+  return {
+    get name() { return op.name !== undefined ? `${ADAPTER_OP_PREFIX}${op.name}` : undefined; },
+    get args() { return op.args; },
+    get label() { return op.label; },
+    get coalesceKey() { return op.coalesceKey; },
+    get elideNoop() { return op.elideNoop; },
+    get sessionOnly() { return op.sessionOnly; },
+    get replayMemory() { return op.replayMemory; },
+    apply: (adapter) => op.apply(adapter),
+    invert: () => recordedAdapterOp(op.invert()),
+  };
+}
+
 /** Rebind an external op to the adapter supplied at the `applyBatch` call
  *  site — the scene's engine was constructed without an adapter, so ops
  *  it stores and later replays must close over the right one. Forwards

@@ -10,7 +10,7 @@ import { _ownJournalInternal as engineJournal } from '@weasel-js/history';
 import type { History, Journal, RebuildContext, UnresolvableOp } from '@weasel-js/history';
 import type { Op } from 'core/ops/types';
 import { defaultOpRegistry, type OpRegistry } from 'core/ops/registry';
-import { bindOpToAdapter, bindOpToHistoryAdapter } from './boundOps';
+import { ADAPTER_OP_PREFIX, bindOpToAdapter, bindOpToHistoryAdapter, recordedAdapterOp } from './boundOps';
 import type { Recorder } from './recorder';
 
 /** What the outer ops need from the scene they are applied to. */
@@ -69,7 +69,7 @@ export function createOuterOps(env: OuterOpsEnv): OuterOps {
 
   function causing(op: Op, given: Op = op): Op {
     if (given.caused) return given;
-    let caused: Op[] = [given];
+    let caused: Op[] = [recordedAdapterOp(given)];
     return {
       get name() { return op.name; },
       get args() { return op.args; },
@@ -94,12 +94,15 @@ export function createOuterOps(env: OuterOpsEnv): OuterOps {
 
   return {
     rebuild(name, args, context) {
-      const own = env.own(name, args);
-      if (own !== null) return own;
-      const rebuilt = opRegistry.rebuild(name, args);
-      if (rebuilt === null) return null;
+      const adapterOp = name.startsWith(ADAPTER_OP_PREFIX);
+      if (!adapterOp) {
+        const own = env.own(name, args);
+        if (own !== null) return own;
+      }
+      const rebuilt = opRegistry.rebuild(adapterOp ? name.slice(ADAPTER_OP_PREFIX.length) : name, args);
+      if (rebuilt === null) return adapterOp ? { unresolved: 'unknown' } : null;
       if (historyAdapter === null) return { unresolved: 'no-adapter' };
-      return bindOpToHistoryAdapter(rebuilt, () => historyAdapter, context);
+      return recordedAdapterOp(bindOpToHistoryAdapter(rebuilt, () => historyAdapter, context));
     },
     causing: (op) => causing(op),
     apply(engine, ops, label, adapter) {

@@ -329,7 +329,7 @@ describe('Scene — what an applyBatch entry holds', () => {
     const { scene, adapter, move } = fixture();
     scene.applyBatch([move(A, 0, 5), createSetSelectionOp({ from: [], to: [A] })], 'Move', adapter);
     const [entry] = scene.serializeHistory().undoStack;
-    expect(entry!.forwardOps.map((op) => op.name)).toEqual(['kit:setPose', 'setSelection']);
+    expect(entry!.forwardOps.map((op) => op.name)).toEqual(['kit:setPose', 'adapter:setSelection']);
   });
 
   it('is not restored from a snapshot in another form', () => {

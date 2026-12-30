@@ -207,7 +207,7 @@ interface RegisteredOp<P> {
 | `scene.registeredOps` | A `Reflection` of every kind the scene knows, the `kit:` kinds included. |
 | `ops` (scene option) | `Record<string, RegisteredOp<unknown>>`, registered as the scene is built. |
 
-- **`kit:` and `revert:` kinds throw.** The handler already registered under a kind is no change; a different
+- **`kit:`, `revert:`, and `adapter:` kinds throw.** The handler already registered under a kind is no change; a different
   one throws `ExtensionConflictError` unless `replace` is set, as for hot reload, and history already recorded
   under the kind then replays through the new handler.
 - **`recordOp` on a kind nothing registered throws.**
