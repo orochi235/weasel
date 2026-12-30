@@ -2680,6 +2680,7 @@
     "pathIntersect": "function",
     "pathIntersectsPolygon": "function",
     "pathIntersectsRect": "function",
+    "pathLayerIndexKey": "function",
     "pathMotion": "function",
     "pathNode": "function",
     "pathNodesOf": "function",

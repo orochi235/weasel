@@ -42,7 +42,7 @@ export {
   poseLinearOf,
   pathThroughPoseFrame,
   rotatePathAbout,
-  createPathLayer,
+  createPathLayer, pathLayerIndexKey,
   flattenCubic,
   flattenQuadratic,
   flattenCubicWithArcLen,

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createPathLayer } from './pathLayer';
+import { createPathLayer, pathLayerIndexKey } from './pathLayer';
 import { polygonFromPoints, rectPath, type Path } from '@weasel-js/geom';
 import type { CommandStroke, CommandFill } from '@weasel-js/paint';
 import { createColorOverrideRegistry, createTrimOverrideRegistry } from '@weasel-js/animator';
@@ -189,6 +189,28 @@ describe('createPathLayer color overrides', () => {
   const baseFillColors = [255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255];
   const view = { x: 0, y: 0, scale: { x: 1, y: 1 } } as any;
   const size = { width: 100, height: 100, dpr: 1 };
+
+  it('keeps an explicit numeric ID separate from an anonymous path at that index', () => {
+    const colorOverrides = createColorOverrideRegistry();
+    const trimOverrides = createTrimOverrideRegistry();
+    colorOverrides.set('1', 'fill', baseFillColors);
+    trimOverrides.set('1', { end: 0.5 });
+    const layer = createPathLayer({
+      getNodes: () => [{ id: '1' }, {}],
+      getPath: () => triangle,
+      getStroke: () => ({ paint: { color: '#fff' }, width: 2 }),
+      colorOverrides, trimOverrides,
+    });
+    const [explicit, anonymous] = layer.draw(undefined, view, size);
+    expect(explicit).toMatchObject({ vertexColors: baseFillColors, stroke: { trim: { end: 0.5 } } });
+    expect(anonymous).not.toHaveProperty('vertexColors');
+    expect(anonymous).not.toHaveProperty('stroke.trim');
+    colorOverrides.set(pathLayerIndexKey(1), 'fill', baseFillColors);
+    trimOverrides.set(pathLayerIndexKey(1), { end: 0.25 });
+    expect(layer.draw(undefined, view, size)[1]).toMatchObject({
+      vertexColors: baseFillColors, stroke: { trim: { end: 0.25 } },
+    });
+  });
 
   it('passes the stroke descriptor palette to a function override', () => {
     const registry = createColorOverrideRegistry();

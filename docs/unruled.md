@@ -12177,3 +12177,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-30 (the ruling's direction, scour fix 2597): a `PathEditHost` supplies both anchor-selection methods
   when it owns the selection. When both are omitted, the canvas owns it (`core.canvas.SceneCanvas.props D18`).
+
+## Anonymous path-layer animation keys
+
+- 2026-12-30 (the ruling's direction, scour fix 2597): anonymous tokens in `createPathLayer` use
+  `pathLayerIndexKey(index)` for color and trim overrides. Its prefix is reserved for anonymous tokens, so
+  numeric node IDs and positional keys can coexist (`core.domains.paths.snap D30`).

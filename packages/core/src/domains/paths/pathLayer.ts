@@ -22,7 +22,9 @@ const PLACEHOLDER_STROKE: CommandStroke = { paint: { color: '#ffffff' }, width: 
 /** Options for `createPathLayer`. Its animated paint, typically an animator,
  *  comes before `getVertexColors`, `getStrokeVertexColors` and `getStroke`'s
  *  trim; a function-form color override receives the base colors and the
- *  timestamp `now` gives. The layer repaints for a `set` or `clear` on either registry. */
+ *  timestamp `now` gives. Both registries use a node's string ID or {@link pathLayerIndexKey}
+ *  for an anonymous token. The `@weasel-js/path-layer/index/` prefix is reserved for these keys.
+ *  The layer repaints for a `set` or `clear` on either registry. */
 export interface CreatePathLayerOptions<T> extends PaintOverrides {
   id?: string;
   label?: string;
@@ -82,11 +84,16 @@ function strokeWith(
   return stroke;
 }
 
+/** The animation key of an anonymous path-layer token at `index` in `getNodes()`. */
+export function pathLayerIndexKey(index: number): string {
+  return `@weasel-js/path-layer/index/${index}`;
+}
+
 /** The id overrides key `node` by: its string `id` where it has one, else its index. A token is opaque, so
  *  `null` or a primitive is as good as an object. */
 function tokenId(node: unknown, idx: number): string {
   const id = node == null ? undefined : (node as { id?: unknown }).id;
-  return typeof id === 'string' ? id : String(idx);
+  return typeof id === 'string' ? id : pathLayerIndexKey(idx);
 }
 
 /** Build a `RenderLayer` that fills/strokes `Path` instances enumerated from a node list. */
