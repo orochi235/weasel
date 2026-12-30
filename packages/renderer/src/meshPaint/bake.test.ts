@@ -62,6 +62,15 @@ describe('bakeMesh', () => {
     expect(texel(bakeMesh([red], 'rgb', 1)!, 0, 0)).toEqual([255, 0, 0, 255]);
   });
 
+  it('skips a document patch with a null corner color', () => {
+    const valid = squarePatch();
+    const invalid = squarePatch(
+      { x: 2, y: 0, width: 1, height: 1 }, ['#f00', '#f00', '#f00', null as unknown as string],
+    );
+    expect(meshBounds([valid, invalid])).toEqual(meshBounds([valid]));
+    expect(bakeMesh([valid, invalid])).toEqual(bakeMesh([valid]));
+  });
+
   it('returns null when every patch has an invalid color', () => {
     const invalid = squarePatch(undefined, ['#f00', '#f00', '#f00', 'invalid-mesh-color']);
     expect(bakeMesh([invalid])).toBeNull();

@@ -50,11 +50,17 @@ type Rgba = readonly [number, number, number, number];
  *  collapsed to no area, or one with a color that does not parse, which warns once. */
 function drawableColors(patch: MeshPatch): Rgba[] | null {
   if (!isValidPatch(patch)) return null;
-  const corners = patch.colors.map((color) => tryParseColor(color));
-  const unread = patch.colors.find((_, i) => corners[i] === null);
-  if (unread === undefined) return hasArea(patch) ? corners as Rgba[] : null;
-  warnOnce(`mesh-color:${unread}`, `weasel: a mesh patch's color '${unread}' does not parse; the patch is not drawn`);
-  return null;
+  const corners: Rgba[] = [];
+  for (const color of patch.colors) {
+    const rgba = typeof color === 'string' ? tryParseColor(color) : null;
+    if (!rgba) {
+      const label = typeof color === 'string' ? color : typeof color;
+      warnOnce(`mesh-color:${label}`, `weasel: a mesh patch's color '${label}' does not parse; the patch is not drawn`);
+      return null;
+    }
+    corners.push(rgba);
+  }
+  return hasArea(patch) ? corners : null;
 }
 
 /** The union of the bounds of every patch that is drawn, or `null` when none is: a patch with a color that
