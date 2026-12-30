@@ -73,6 +73,8 @@ export const NODE_FN_FIELDS: readonly NodeFnFieldSpec[] = [
 ];
 
 /** The key a {@link derivePoseStandIn} stands for, on the stand-in itself. */
+export const UNNAMED_DERIVE_POSE = 'kit:unnamedEnvelopePose';
+
 const STANDS_FOR = Symbol('weasel.derivePoseStandsFor');
 
 /**
@@ -82,7 +84,7 @@ const STANDS_FOR = Symbol('weasel.derivePoseStandsFor');
  * container stays an envelope and draws at its stored pose, its children where they were, and a save writes `key`
  * back, so a build that registers the function gets the envelope again.
  */
-export function derivePoseStandIn(key?: string): NodeFn {
+export function derivePoseStandIn(key = UNNAMED_DERIVE_POSE): () => null {
   const standIn = (): null => null;
   Object.defineProperty(standIn, STANDS_FOR, { value: key });
   return standIn;
