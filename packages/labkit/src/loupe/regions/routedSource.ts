@@ -59,6 +59,31 @@ interface RoutedCell<C> {
   request: LensSourceRequest<C>;
   chosen: LensSource<C> | null;
   handle: LensSourceHandle<C> | null;
+  placing: boolean;
+  pending: boolean;
+}
+
+function takeHandle<C>(cell: RoutedCell<C>): LensSourceHandle<C> | null {
+  const handle = cell.handle;
+  cell.handle = null;
+  cell.chosen = null;
+  return handle;
+}
+
+function reportDelegateError(error: unknown): void {
+  console.error('weasel: a lens source threw', error);
+}
+
+function detachDelegate<C>(handle: LensSourceHandle<C> | null): void {
+  try {
+    handle?.detach();
+  } catch (error) {
+    reportDelegateError(error);
+  }
+}
+
+function detachCell<C>(cell: RoutedCell<C>): void {
+  detachDelegate(takeHandle(cell));
 }
 
 /**
@@ -89,26 +114,41 @@ export function createRoutedSource<C>(
   });
   const routeFor = (at: LensSampler) => route(cellOf(at.lensId)?.slot ?? null, at);
 
-
-  /**
-   * Hands `cell` to the source under its reticle; true when that is a different source than before. The cell names a
-   * source only once that source's `attach` has returned, so one that throws leaves the cell unrouted and the next
-   * update or remeasure tries it again.
-   */
   const place = (cell: RoutedCell<C>): boolean => {
-    const request = resolveAt(cell.request, cell.slot);
-    const next = route(cell.slot, request).source;
-    if (next === cell.chosen) {
-      cell.handle?.update(request);
+    if (cell.placing) {
+      cell.pending = true;
       return false;
     }
-    const was = cell.handle;
-    cell.handle = null;
-    cell.chosen = null;
-    was?.detach();
-    if (next) cell.handle = next.attach(cell.slot, request);
-    cell.chosen = next;
-    return true;
+    cell.placing = true;
+    let changed = false;
+    let sent: LensSourceRequest<C> | undefined;
+    try {
+      do {
+        cell.pending = false;
+        const current = cell.request;
+        const request = resolveAt(current, cell.slot);
+        const next = route(cell.slot, request).source;
+        if (!cells.has(cell)) break;
+        if (next === cell.chosen) {
+          if (sent !== current) cell.handle?.update(request);
+        } else {
+          changed = true;
+          detachCell(cell);
+          if (!cells.has(cell)) break;
+          const handle = next?.attach(cell.slot, request) ?? null;
+          if (!cells.has(cell)) {
+            detachDelegate(handle);
+            break;
+          }
+          cell.handle = handle;
+          cell.chosen = next;
+        }
+        sent = current;
+      } while (cells.has(cell) && cell.pending);
+      return changed;
+    } finally {
+      cell.placing = false;
+    }
   };
   // A lens handed to another source changes its label, which only a subscriber's render shows.
   const told = createEmitter();
@@ -124,7 +164,15 @@ export function createRoutedSource<C>(
 
   const placeAll = () => {
     let changed = false;
-    for (const cell of cells) changed = place(cell) || changed;
+    for (const cell of [...cells]) {
+      if (!cells.has(cell)) continue;
+      try {
+        changed = place(cell) || changed;
+      } catch (error) {
+        detachCell(cell);
+        reportDelegateError(error);
+      }
+    }
     return changed;
   };
   const offeredNow = () => [
@@ -136,12 +184,19 @@ export function createRoutedSource<C>(
   // An offered source that starts or stops answering changes where a still lens routes. A stack source tells its
   // subscribers on every paint and each placement is a hit test, so cells are placed again only when a status moved.
   let offStatuses: (() => void)[] = [];
-  let statuses: LensSourceStatus[] = [];
+  let statuses: (LensSourceStatus | false)[] = [];
   const statusKey = () => {
     const offered = offeredNow();
     return [...cells].flatMap((cell) => {
       const at = resolveAt(cell.request, cell.slot);
-      return offered.map((source) => source.status(at));
+      return offered.map((source) => {
+        try {
+          return source.status(at);
+        } catch (error) {
+          reportDelegateError(error);
+          return false;
+        }
+      });
     });
   };
   const watchStatuses = () => {
@@ -239,13 +294,21 @@ export function createRoutedSource<C>(
       return route(null, at).source?.sample?.(client, undefined, at.doc) ?? null;
     },
     attach(slot, request) {
-      const cell: RoutedCell<C> = { slot, request, chosen: null, handle: null };
+      const cell: RoutedCell<C> = {
+        slot,
+        request,
+        chosen: null,
+        handle: null,
+        placing: false,
+        pending: false,
+      };
       cells.add(cell);
       try {
         place(cell);
       } catch (error) {
         // The caller gets no handle to detach, so nothing of this cell may stay behind.
         cells.delete(cell);
+        detachCell(cell);
         watch();
         throw error;
       }
@@ -262,10 +325,11 @@ export function createRoutedSource<C>(
         },
         detach() {
           if (!cells.delete(cell)) return;
-          cell.handle?.detach();
-          cell.handle = null;
-          cell.chosen = null;
-          watch();
+          try {
+            takeHandle(cell)?.detach();
+          } finally {
+            watch();
+          }
         },
       };
     },
