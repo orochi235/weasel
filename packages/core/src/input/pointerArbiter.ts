@@ -135,7 +135,7 @@ function createArbiter(store: PointerContextValue) {
   };
 
   const hear = (e: PointerEvent): void => {
-    // Asked again at each hearing: a closed shadow tree shows its surfaces only to the listeners inside it.
+    // An inner listener can still identify a closed-root surface when hit testing is unavailable.
     const chosen = heard(e);
     const pub = speaker(e);
     if (!pub || chosen.get(arbiter) === pub) return;
@@ -210,10 +210,10 @@ function createArbiter(store: PointerContextValue) {
       el.addEventListener('pointermove', onMove, true);
       el.addEventListener('pointerleave', onLeave);
       return () => {
+        if (!publishers.delete(pub)) return;
         el.removeEventListener('pointerdown', onDown, true);
         el.removeEventListener('pointermove', onMove, true);
         el.removeEventListener('pointerleave', onLeave);
-        publishers.delete(pub);
         if (byElement.get(el) === pub) {
           byElement.delete(el);
           for (const p of publishers) if (p.el === el) { byElement.set(el, p); break; }

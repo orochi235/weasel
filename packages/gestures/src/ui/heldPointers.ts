@@ -60,7 +60,10 @@ function attach(element: Element): Tracker {
     },
     // A window that loses focus may never deliver the release.
     blur: (): void => {
-      for (const id of [...held.keys()]) drop(id);
+      const ids = [...held.keys()];
+      held.clear();
+      for (const id of ids) ends.emit(id);
+      changed(ids.length);
     },
   };
   // The element can move to another document, whose releases bubble only there. A press taken in the old one has
