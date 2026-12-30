@@ -61,14 +61,27 @@ export interface SpringVoices {
   stop(): void;
 }
 
+interface SpringVoice {
+  id: number;
+  settle: number;
+}
+
+/** A voice already playing alone takes its share of a newly paired threshold. */
+function splitBudget(codec: Codec, voice: SpringVoice, half: number, to: number[]): void {
+  if (voice.settle === half) return;
+  const motion = codec.own(voice.id)!;
+  codec.recue(voice.id, motion.value, motion.velocity, to, half);
+  voice.settle = half;
+}
+
 export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoicesOptions): SpringVoices {
   const n = s.axes.count;
   const ax = s.axes;
   /** No offset, and no velocity. */
   const rest = (): number[] => zeroOffset(ax);
   const still = (): number[] => new Array<number>(n).fill(0);
-  const moving = { id: -1, settle: o.threshold };
-  const resting = { id: -1, settle: o.threshold };
+  const moving: SpringVoice = { id: -1, settle: o.threshold };
+  const resting: SpringVoice = { id: -1, settle: o.threshold };
   let first = true;
   let coasting = false;
 
@@ -80,20 +93,12 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     if (v === moving) bumpOn(s, o.behind, delta, sign);
     else bump(s, delta, sign);
   };
-  /** Voices sharing a destination split its threshold so their sum lands within it. */
-  const paired = (v: typeof moving): boolean =>
-    v === moving ? resting.id >= 0 : moving.id >= 0 || (first && o.moveAtStart);
   const half = o.threshold / 2;
-  const splitBudget = (v: typeof moving): void => {
-    if (v.settle === half) return;
-    const m = of(v);
-    codec.recue(v.id, m.value, m.velocity, rest(), half);
-    v.settle = half;
-  };
   const cue = (
-    v: typeof moving, from: readonly number[], velocity: readonly number[], to: number[] | null, replaces?: string,
+    v: SpringVoice, from: readonly number[], velocity: readonly number[], to: number[] | null, replaces?: string,
   ): void => {
-    v.settle = to !== null && paired(v) ? half : o.threshold;
+    const paired = v === moving ? resting.id >= 0 : moving.id >= 0 || (first && o.moveAtStart);
+    v.settle = to !== null && paired ? half : o.threshold;
     if (v.id >= 0) {
       const was = codec.own(v.id)!.value;
       codec.recue(v.id, from.slice(), velocity.slice(), to, v.settle);
@@ -120,7 +125,7 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     if (!ordered || moving.id < 0) {
       const joinsMove = resting.id < 0 && moving.id >= 0 && !coasting;
       cue(resting, from, velocity, to, replaces);
-      if (joinsMove) splitBudget(moving);
+      if (joinsMove) splitBudget(codec, moving, half, rest());
       return;
     }
     const m = codec.own(moving.id)!;
@@ -149,7 +154,7 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     leaving: () => of(moving).velocity,
     move(delta) {
       const m = of(moving);
-      if (moving.id < 0 && resting.id >= 0) splitBudget(resting);
+      if (moving.id < 0 && resting.id >= 0) splitBudget(codec, resting, half, rest());
       cue(moving, composeOffsets(ax, m.value, delta), composeVelocities(ax, m.value, m.velocity, delta, still()), rest());
     },
     settleMove: () => drop(moving),
