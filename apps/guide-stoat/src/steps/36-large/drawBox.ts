@@ -83,6 +83,7 @@ export const BOX_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
     };
     return [body];
   },
+  boundsShrinkWithZoom: true,
   bounds: boxBounds,
   // What a press picks: the same rounded rect `paint` draws.
   silhouette: (_node, pose) => boxOutline(pose),
@@ -99,6 +100,7 @@ export const BOX_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
         id: 'block',
         fromPx: 0,
         // The rect and, when it is outlined, the stroke's reach: within the box's own bounds, so culling can skip it.
+        boundsShrinkWithZoom: true,
         bounds: boxBounds,
         paint(node, pose, ctx) {
           if (node.data?.role !== 'box') return [];
@@ -160,6 +162,7 @@ export const LANE_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
   // past the wrap width, and several lines in a narrow lane run above and below the row they are centered in. Where
   // only a layout could say how far the title reaches, the lane is unbounded, which is never culled wrongly. A canvas
   // that culls skips a lane whose bounds miss the view.
+  boundsShrinkWithZoom: true,
   bounds(node, pose, ctx) {
     if (node.data?.role !== 'lane') return null;
     const reach = strokeReach(node.data.stroke, ctx);

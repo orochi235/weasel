@@ -1008,7 +1008,9 @@ Its readers:
 visited, so it emits no painter, no clip chain and no per-node wrapper group; the per-node cull still
 judges each node walked, and children under a copy are walked whole. A screen-sized stroke widens a box
 as the view zooms out, so paint boxes are taken at the view's scale rounded down to a power of two and a
-tree is kept per octave (three at most). A group the default painter paints nothing for is placed at
+tree is kept per octave (three at most). Bounds that read scale can declare `boundsShrinkWithZoom` when their box
+at one scale also holds the paint at larger scales. Without the declaration, the index leaves scale-dependent boxes
+to the exact per-frame cull. A group the default painter paints nothing for is placed at
 its pose box (`defaultReachBounds`). A scene under 512 nodes is walked whole, where the walk costs less
 than asking. The pick index still walks the first pick after a change the feed cannot name, and builds
 on the next pick that finds the scene unchanged. The render worker's scene diff and `createPoseFeed`

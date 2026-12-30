@@ -21,6 +21,7 @@ export const RECT_FALLBACK_PAINTER: NodeShapeEntry<unknown, RectPose> = {
     const ink = SHAPE_PAINTER.ink!(node, pose, ctx);
     return ink && { ...ink, filled: true, ...(ink.filled ? {} : { hollow: true }) };
   },
+  boundsShrinkWithZoom: true,
   bounds: SHAPE_PAINTER.bounds!,
   drawnBounds: SHAPE_PAINTER.drawnBounds!,
 };

@@ -65,7 +65,9 @@ supplies `defaultPaintBounds`, which asks each node's painter for its `bounds`. 
 step culling never skipped a box. Its `bounds` is the pose box grown by the stroke's whole width, and the lane painter
 takes the same, with room for its title. A box too small
 makes a node vanish before it leaves the screen, so it errs wide; `strokeReach`, above it in the file, converts a
-width in screen pixels to world units at the view's scale.
+width in screen pixels to world units at the view's scale. Stoat's bounds declare `boundsShrinkWithZoom` because
+their boxes hold the paint at every larger scale. A scale-dependent painter without that declaration uses the
+exact per-frame cull.
 
 ```ts
 --8<-- "stoat/src/steps/36-large/drawBox.ts:bounds"

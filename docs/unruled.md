@@ -12107,3 +12107,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (scour fix 2586): Nested application joins the running registered edit or history step. Its writes
   can be rolled back with that step and create no history entry of their own. Refusing nested application was the
   alternative (`core.core.scene.recording` D59).
+
+
+## Scale-dependent paint bounds
+
+- 2026-12-30 (scour fix 2586): Bounds that read view scale use the exact per-frame cull unless the provider declares
+  that its box at one scale encloses its paint at larger scales. This applies to the render index and tile reach.
+  Rebuilding the index on every zoom frame was the alternative (`core.canvas.reach` D29).

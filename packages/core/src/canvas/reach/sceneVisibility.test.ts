@@ -277,6 +277,38 @@ describe('render visibility: a pruned walk paints what the full walk paints', ()
     }
   });
 
+  it('keeps paint that grows as the view zooms within the same octave', () => {
+    const memo = new WeakMap<object, Pose>();
+    const resize = (pose: Pose, scale: number): Pose =>
+      scale < 1.5 ? pose : { ...pose, x: pose.x - 100, width: pose.width + 100 };
+    const off = registerNodeShape<Data, Pose>({
+      id: 'test:scale-growth',
+      matches: (node) => node.data?.background === 'scale-growth',
+      paint: (_node, pose, ctx) => [{ kind: 'path', path: { kind: 'rect', ...resize(pose, ctx?.scale ?? 1) } }],
+      bounds: (_node, pose, ctx) => {
+        if (ctx === undefined) return pose;
+        const cached = memo.get(ctx);
+        if (cached) return cached;
+        const box = resize(pose, ctx.scale ?? 1);
+        memo.set(ctx, box);
+        return box;
+      },
+    }, { priority: 'high' });
+    try {
+      const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'a' }] });
+      for (let i = 0; i < 512; i++) scene.add({ kind: 'mark', layer: 'a', pose: { x: 9000 + i, y: 9000, width: 5, height: 5 }, data: { shape: 'rect', stroke: STROKE } });
+      const mark = scene.add({ kind: 'mark', layer: 'a', pose: { x: 420, y: 20, width: 10, height: 10 }, data: { background: 'scale-growth' } });
+      const view = { x: 100, y: 0, scale: { x: 1, y: 1 } };
+      frame(scene, view);
+      const zoomed = { ...view, scale: { x: 1.5, y: 1.5 } };
+      const indexed = frame(scene, zoomed);
+      expect(indexed.ids).toEqual([mark]);
+      expect(indexed.cmds).toBe(__withoutSubtreeCullForTest(() => frame(scene, zoomed)).cmds);
+    } finally {
+      off();
+    }
+  });
+
   it('keeps full paint in the index when node LOD is cleared', () => {
     const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'a' }, { id: 'b' }] });
     for (let i = 0; i < 512; i++) scene.add({ kind: 'mark', layer: 'a', pose: { x: 9000 + i, y: 9000, width: 5, height: 5 }, data: { shape: 'rect' } });

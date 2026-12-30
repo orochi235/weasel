@@ -42,6 +42,7 @@ export const PATH_PAINTER: NodeShapeEntry<unknown, RectPose> = {
     return { filled: fill !== null, ...inkReach(stroke ?? null, ctx?.scale), ...inkStroke(stroke ?? null) };
   },
   // `pathInPoseBox` fits the path's own bounds to the pose box; a path in parts strokes each part its own way.
+  boundsShrinkWithZoom: true,
   bounds: (node, pose, ctx) => {
     const stroke = resolveStroke((node.data as PathData).stroke, ctx?.inherited?.stroke);
     if (ctx?.derivedPath == null) return poseBoxBounds(pose, stroke, ctx);
