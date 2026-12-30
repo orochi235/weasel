@@ -463,7 +463,7 @@
   }
  ],
  "lines": 357,
- "reviewAt": "0f7ad4a6e0b209a0083966b5abe44f0e30c068a5",
+ "reviewAt": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
  "fixMoves": [
   {
    "run": 766,
@@ -486,6 +486,17 @@
    "from": "32eef14ba55b456e6c01e34c4450ce9be77d7b5b",
    "to": "dde820baac513d2989994116e55498f84d3e8f73",
    "kept": 0.986
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 16,
+   "from": "0f7ad4a6e0b209a0083966b5abe44f0e30c068a5",
+   "to": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
+   "changed": false
   }
  ]
 }

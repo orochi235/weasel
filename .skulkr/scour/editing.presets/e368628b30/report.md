@@ -5,7 +5,7 @@ Repeated blind reviews of the area `editing.presets` (13 files, 357 lines) at th
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
-Stopped: D7 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.83. `skulkr ledger report editing.presets` rewrites this file from the ledger.
+Stopped: the next defect would cost about $0.83, over the limit of $0.37 (4× the $0.09 going rate). The next defect should cost about $0.83. `skulkr ledger report editing.presets` rewrites this file from the ledger.
 
 ## Yield by occasion
 
