@@ -58,7 +58,8 @@
 
 .textRow {
   display: grid;
-  grid-template-columns: 200px 1fr;
+  grid-template-columns: min(200px, 45%) minmax(0, 1fr);
+  overflow-wrap: anywhere;
   align-items: center;
   gap: 16px;
 }
