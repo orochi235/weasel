@@ -11878,3 +11878,5 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   `many`. Picking one value would discard the others, and the image evaluators define no reduction.
 - 2026-12-30 (the ruling's direction): the editor lets distinct outputs rejoin a single-value input when a decision's
   disjoint exits reach the two sources. Accepting every distinct feed would let the runner silently ignore a value.
+- 2026-12-30 (the ruling's direction): collapsed skips and shortcuts to the main input get individual, typed ports
+  and tracks on the side away from hung stages. Drawing them on the line would obscure the stages they pass.

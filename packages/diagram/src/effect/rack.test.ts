@@ -47,7 +47,7 @@ describe('rack', () => {
     expect(data.nodes.map((n) => n.id)).toEqual(['src', 'blur', 'mix', 'out', 'osc']);
     expect(edge('src', 'blur')).toHaveLength(1);
     const [arc] = edge('src', 'mix');
-    expect(arc).toMatchObject({ fromPort: '~skip-out', toPort: '~skip-in', label: 'high quality?: no' });
+    expect(arc).toMatchObject({ fromPort: expect.stringMatching(/^~bypass:/), toPort: expect.stringMatching(/^~bypass:/), label: 'high quality?: no' });
     expect(scene.edgeStyle!(arc!)!.dash).toEqual([5, 4]);
   });
 
@@ -263,8 +263,9 @@ describe('rack direction: down', () => {
   });
 
   it('runs a collapsed skip\'s arc down the edge away from the side stages', () => {
-    expect(port(drawn, 'src', '~skip-out').at).toEqual({ u: 0, v: 0.75 });
-    expect(port(drawn, 'mix', '~skip-in').at).toEqual({ u: 0, v: 0.25 });
+    const arc = drawn.data.edges.find((e) => e.from === 'src' && e.to === 'mix')!;
+    expect(port(drawn, 'src', arc.fromPort!).at).toEqual({ u: 0, v: 0.5 });
+    expect(port(drawn, 'mix', arc.toPort!).at).toEqual({ u: 0, v: 0.5 });
     expect(danglingEnds(drawn.data)).toEqual([]);
     expect(danglingEnds(rack(ADJACENT, { direction: 'down' }).data)).toEqual([]);
   });
@@ -374,7 +375,7 @@ describe('rack collapse', () => {
       ? { ...s, inputs: [{ id: 'in', type: 'image' }, { id: 'base', type: 'image' }], outputs: [{ id: 'out', type: 'mask' }] }
       : s.id === 'out' ? { ...s, inputs: [{ id: 'in', type: 'mask' }] } : s)) };
     expect(collapsed(mix)).toEqual(['q']);
-    const inlet = rack(mix).data.nodes.find((n) => n.id === 'mix')!.ports!.find((port) => port.id === '~skip-in')!;
+    const inlet = rack(mix).data.nodes.find((n) => n.id === 'mix')!.ports!.find((port) => port.id.startsWith('~bypass:'))!;
     expect(inlet.type).toBe('image');
   });
 
