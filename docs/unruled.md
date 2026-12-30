@@ -11857,3 +11857,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   group with a runnable effect can tile because the group supplies its own backdrop.
 - 2026-12-30 (the ruling's direction, scour fix 2528): Tile drawing uses CSS pixels at the canvas's device pixel ratio.
   Screen-sized strokes and damage reach use the same units as live drawing. Changing density stales the layer's tiles.
+
+## Scene snapshot layer names
+
+- 2026-12-30: Only user layers may declare a name in a snapshot. A layer without a kind is a legacy system layer.
+  Loading refuses names on system layers.

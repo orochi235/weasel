@@ -71,6 +71,7 @@ const LAYER_KINDS: readonly unknown[] = [undefined, 'system', 'user'];
 function layerShapeFault(layer: unknown): string | null {
   if (!isPlainObject(layer) || typeof layer.id !== 'string') return 'has no string `id`';
   if (!LAYER_KINDS.includes(layer.kind)) return `has kind ${JSON.stringify(layer.kind)}; expected system or user`;
+  if (layer.name !== undefined && layer.kind !== 'user') return 'has a `name`, which only a user layer can have';
   if (layer.name !== undefined && typeof layer.name !== 'string') return 'has a `name` that is not a string';
   for (const flag of ['visible', 'locked', 'annotation'] as const) {
     if (layer[flag] !== undefined && typeof layer[flag] !== 'boolean') return `has a \`${flag}\` that is not a boolean`;

@@ -102,15 +102,13 @@ export function serializeScene<TData, TLayer extends string, TPose>(
   const nodes: SerializedNode<TData, TLayer, TPose>[] = [];
   for (const n of treePreorder(state.roots, state.nodes)) nodes.push(serializeNode(n, fnFields, copy));
   const systemLayers = state.layers.map((l) => {
-    const layer: SerializedLayer<TLayer> = { id: l.id };
+    const layer: SerializedLayer<TLayer> = l.kind === 'user'
+      ? { id: l.id, kind: 'user', name: l.name }
+      : { id: l.id };
     if (l.visible === false) layer.visible = false;
     if (l.locked === true) layer.locked = true;
     if (l.parallax) layer.parallax = copy(l.parallax);
     if (l.annotation) layer.annotation = true;
-    if (l.kind === 'user') {
-      layer.kind = 'user';
-      layer.name = l.name;
-    }
     return layer;
   });
   return { version: 3, systemLayers, nodes, ...(doc ? { doc } : {}) };
