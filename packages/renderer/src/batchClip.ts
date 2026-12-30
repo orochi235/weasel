@@ -28,7 +28,8 @@
 
 import type { Path, GlMat3 } from '@weasel-js/geom';
 import { ringSignedArea, lerp } from '@weasel-js/geom';
-import { cornersOf, isConvex, reduceRing, reverse } from './batchHull';
+import { cornersOf, isConvex, reverse } from './batchHull';
+import { reduceRing } from './clipRing';
 
 /** In the space batch vertices are staged in: after the model transform,
  *  before the projection. */

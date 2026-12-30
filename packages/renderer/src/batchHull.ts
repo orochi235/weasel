@@ -13,7 +13,9 @@
  * no `gl_SampleMask`, so a fragment cannot keep some of its samples and drop
  * the rest, and scaling its alpha by the samples covered instead leaves the
  * color underneath showing through at the clip's edge wherever two layers
- * stack inside it. On multisampled targets, supported slanted convex clips
+ * stack inside it. The ring is cut to the viewport before snapping, so the
+ * stencil rasterizer never has to generate and snap its own crossings.
+ * On multisampled targets, supported slanted convex clips
  * cut batched geometry on the CPU. Other draws and clips that cannot use
  * that cut use the stencil when a scissor cannot represent the clip.
  *
@@ -30,6 +32,7 @@ import type { GlMat3, Path, PolygonPath } from '@weasel-js/geom';
 import { PATH_L, PATH_M, PATH_Z, polygonFromPoints, ringSignedArea } from '@weasel-js/geom';
 import type { ClipBox } from './batchClip';
 import { createPart } from '@weasel-js/registry';
+import { clipToViewport, reduceRing } from './clipRing';
 
 /** Half-planes one set of clips can hold, nested clips' together once
  *  planes facing the same way are merged (`meetHulls`). */
@@ -168,26 +171,25 @@ function buildHull(path: Path, m: GlMat3, map: WindowMap): Hull | null {
   if (local === null || local.length < 3 * 2) return null;
   reduceRing(local);
   if (m[0] * m[4] === m[1] * m[3] || local.length < 6) return { set: EMPTY, path: polygonFromPoints([]) };
-  const pts: number[] = [];
   for (let i = 0; i < local.length; i += 2) {
     const sx = m[0] * local[i] + m[3] * local[i + 1] + m[6];
     const sy = m[1] * local[i] + m[4] * local[i + 1] + m[7];
-    const wx = Math.round((map.ax * sx + map.bx * sy + map.cx) * UNITS);
-    const wy = Math.round((map.ay * sx + map.by * sy + map.cy) * UNITS);
-    if (!(Math.abs(wx) < MAX_UNITS && Math.abs(wy) < MAX_UNITS)) return null;
-    const n = pts.length;
-    if (n >= 2 && pts[n - 2] === wx && pts[n - 1] === wy) continue;
-    pts.push(wx, wy);
+    local[i] = map.ax * sx + map.bx * sy + map.cx;
+    local[i + 1] = map.ay * sx + map.by * sy + map.cy;
+    if (!Number.isFinite(local[i]) || !Number.isFinite(local[i + 1])) return null;
   }
-  while (pts.length >= 4 && pts[0] === pts[pts.length - 2] && pts[1] === pts[pts.length - 1]) {
-    pts.length -= 2;
+  if (ringSignedArea(local) < 0) reverse(local);
+  if (!isConvex(local)) return null;
+  const pts = clipToViewport(local, map);
+  for (let i = 0; i < pts.length; i++) {
+    pts[i] = Math.round(pts[i] * UNITS);
+    if (Math.abs(pts[i]) >= MAX_UNITS) return null;
   }
-  if (ringSignedArea(pts) < 0) reverse(pts);
-  const kept = dropCollinear(pts);
-  const stencil = screenPolygon(kept.length >= 6 ? kept : pts, map);
-  if (kept.length < 6) return { set: EMPTY, path: stencil };
-  if (kept.length / 2 > HULL_PLANES || !isConvex(kept)) return null;
-  const set = planesOf(kept, map);
+  reduceRing(pts);
+  const stencil = screenPolygon(pts, map);
+  if (pts.length < 6) return { set: EMPTY, path: stencil };
+  if (!isConvex(pts)) return null;
+  const set = planesOf(pts, map);
   return set === null ? null : { set, path: stencil };
 }
 
@@ -277,41 +279,6 @@ function cross(p: number[], i: number, j: number, k: number): number {
   return (p[j] - p[i]) * (p[k + 1] - p[j + 1]) - (p[j + 1] - p[i + 1]) * (p[k] - p[j]);
 }
 
-/** Remove exact straight-through corners and retraces in place before snapping can bend them. */
-export function reduceRing(points: number[]): void {
-  let end = 0;
-  for (let i = 0; i < points.length; i += 2) {
-    const x = points[i], y = points[i + 1];
-    while (end >= 4) {
-      const ax = points[end - 2] - points[end - 4], ay = points[end - 1] - points[end - 3];
-      if (ax * (y - points[end - 1]) !== ay * (x - points[end - 2])) break;
-      end -= 2;
-    }
-    if (end >= 2 && points[end - 2] === x && points[end - 1] === y) continue;
-    points[end++] = x;
-    points[end++] = y;
-  }
-
-  let start = 0;
-  while (end - start >= 6) {
-    if (cross(points, end - 4, end - 2, start) === 0) end -= 2;
-    else if (cross(points, end - 2, start, start + 2) === 0) start += 2;
-    else break;
-  }
-  if (start !== 0) points.copyWithin(0, start, end);
-  points.length = end - start;
-}
-
-/** The corners where the outline actually turns. */
-export function dropCollinear(p: number[]): number[] {
-  const out: number[] = [];
-  const n = p.length;
-  for (let i = 0; i < n; i += 2) {
-    if (cross(p, (i - 2 + n) % n, i, (i + 2) % n) !== 0) out.push(p[i], p[i + 1]);
-  }
-  return out;
-}
-
 /** Every turn the same way, and once round: the edges' x direction changes
  *  sign at most twice, which a star's does not. */
 export function isConvex(p: number[]): boolean {
@@ -359,16 +326,21 @@ function originInterval(at: number, step: number, bound: number): [number, numbe
 
 /** One half-plane per edge of the counterclockwise polygon `p`, in units. */
 function planesOf(p: number[], map: WindowMap): HullSet | null {
-  const count = p.length / 2;
-  const planes = new Int32Array(count * 4);
+  const edges = p.length / 2;
+  const planes = new Int32Array(Math.min(edges, HULL_PLANES) * 4);
+  const left = (map.midX - map.halfWidth) * UNITS, right = (map.midX + map.halfWidth) * UNITS;
+  const bottom = (map.midY - map.halfHeight) * UNITS, top = (map.midY + map.halfHeight) * UNITS;
+  let count = 0;
   // Fragments land inside the viewport, so each plane's origin is taken near
   // where its line passes the viewport's center: the constant stays small.
   const centerX = map.midX * UNITS;
   const centerY = map.midY * UNITS;
-  for (let e = 0; e < count; e++) {
+  for (let e = 0; e < edges; e++) {
     const vx = p[2 * e], vy = p[2 * e + 1];
     const dx = p[(2 * e + 2) % p.length] - vx;
     const dy = p[(2 * e + 3) % p.length] - vy;
+    if ((dx === 0 && (vx === left || vx === right)) || (dy === 0 && (vy === bottom || vy === top))) continue;
+    if (count === HULL_PLANES) return null;
     const a = -dy;
     const b = dx;
     const tie = a > 0 || (a === 0 && (b > 0) === map.tieUp) ? 0 : 1;
@@ -385,9 +357,9 @@ function planesOf(p: number[], map: WindowMap): HullSet | null {
       if (distance - reach < 0 && distance + reach >= 0) return null;
       plane = [0, 0, distance >= 0 ? 0 : -1, packOrigin(0, 0)];
     }
-    planes.set(plane, e * 4);
+    planes.set(plane, count++ * 4);
   }
-  return { planes, count };
+  return count === 0 ? ALL : { planes: planes.subarray(0, count * 4), count };
 }
 
 /** The snapped corners back in screen space, for a stencil drawn at identity

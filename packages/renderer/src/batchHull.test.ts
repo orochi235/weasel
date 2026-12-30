@@ -53,6 +53,14 @@ describe('hullOf', () => {
     expect(inside(hullOf(polygon(-100), ID, tile)!.set, 17500, 100)).toBe(false);
   });
 
+  it('clips corners to the viewport before snapping a shared stencil edge', () => {
+    const map = windowMap(mat3.toUniform(mat3.screenToClip(64, 64)), [0, 0], 64, 64);
+    const hull = hullOf(pathFromD('M -1 64 L 10 63 L 10 54 Z'), ID, map)!;
+    expect(Math.min(...hull.path.coords)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...hull.path.coords)).toBeLessThanOrEqual(64);
+    expect(inside(hull.set, 4, 0)).toBe(true);
+  });
+
   it('keeps a diagonal through the far corner when its center projection is outside the viewport', () => {
     const map = windowMap(mat3.toUniform(mat3.screenToClip(16384, 16384)), [0, 0], 16384, 16384);
     const hull = hullOf(pathFromD('M 15000 1384 L 17000 6384 L 17000 1384 Z'), ID, map)!;
