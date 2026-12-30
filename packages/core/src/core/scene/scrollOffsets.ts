@@ -78,7 +78,7 @@ export function createScrollOffsets(announce: (emit: () => void) => void = (emit
 
 /** A composition that can scroll: `scroll` is a method of it and may read `this`. */
 type Scrolling<TPose> = PoseComposition<TPose> & { scroll: NonNullable<PoseComposition<TPose>['scroll']> };
-const memos = createPart((_composition: object) => new WeakMap<object, { offset: ScrollOffset; edits: number; out: unknown }>());
+const memos = createPart((_composition: object) => new WeakMap<object, WeakMap<ScrollOffset, { edits: number; out: unknown }>>());
 
 /** `composition.scroll(frame, offset)`, answering the same object while the frame and the
  *  offset objects are the same and the frame has not been edited in place: a
@@ -88,11 +88,16 @@ const memos = createPart((_composition: object) => new WeakMap<object, { offset:
 function memoScroll<TPose>(composition: Scrolling<TPose>, frame: TPose, offset: ScrollOffset): TPose {
   if (typeof frame !== 'object' || frame === null) return composition.scroll(frame, offset);
   const byFrame = memos(composition);
-  const held = byFrame.get(frame);
+  let byOffset = byFrame.get(frame);
+  if (byOffset === undefined) {
+    byOffset = new WeakMap();
+    byFrame.set(frame, byOffset);
+  }
+  const held = byOffset.get(offset);
   const edits = poseEditsOf(frame);
-  if (held !== undefined && held.offset === offset && held.edits === edits) return held.out as TPose;
+  if (held !== undefined && held.edits === edits) return held.out as TPose;
   const out = composition.scroll(frame, offset);
-  byFrame.set(frame, { offset, edits, out });
+  byOffset.set(offset, { edits, out });
   return out;
 }
 
