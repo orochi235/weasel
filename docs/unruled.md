@@ -10160,9 +10160,8 @@ Calls the lanes made without a ruling:
 ## Audit scour fix 1768 (2026-12-25): plot's marks, packet, pie, journey and gantt
 
 - 2026-12-25 (the ruling's direction, scour fix 1768): `insertPacketField` moves the fields after the insertion point
-  by the new field's width, or further only where a field given to it starts in the gap and would still overlap them,
-  so a gap after the insertion point is kept and removing the field gives the packet back. Insertion used to fill the
-  gap, which the removal it pairs with does not reopen (plot.marks D30, D22).
+  by the new field's width, so removing it gives the packet back. An explicit field must start at or after the first
+  free bit following the preceding field and at or before the following field's start (plot.marks D30, D22, D40).
 - 2026-12-25 (the ruling's direction, scour fix 1768): a packet field's label too wide or tall for the piece it is drawn
   in is set smaller until it fits, and written whole, never cut, as a chart title is; one that would come out under
   1 px is not drawn, and the table still edits it (plot.marks D26).

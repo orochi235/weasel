@@ -13,10 +13,9 @@ const width = (f: PacketField): number => packetFieldBits(f).count;
 const shifted = (fields: readonly PacketField[], from: number, by: number): PacketField[] =>
   fields.map((f, i) => (i < from || by === 0 ? f : { ...f, start: f.start + by, end: f.end + by }));
 
-/** `data` with `field` inserted before field `at`, the fields after it moved along by its width, or further where
- *  `field` starts in the gap after the one before and would still overlap them, so a gap there is kept and removing
- *  the field again gives back `data`. Absent, `field` is an 8-bit one just after the one before, under a fresh label.
- *  Throws on a field that is not a whole range of bits, end at or after start, or starts inside the one before. */
+/** `data` with `field` inserted before field `at`, the fields after it moved along by its width. Removing the field again gives back `data`.
+ *  Absent, `field` is an 8-bit one just after the one before, under a fresh label.
+ *  Throws if an explicit field is not a whole range of bits or starts outside the gap at `at`. */
 export function insertPacketField(data: PacketData, at: number, field?: PacketField): PacketData {
   const before = data.fields[at - 1];
   const start = at === 0 || before === undefined ? 0 : packetFieldEnd(before);
@@ -26,7 +25,10 @@ export function insertPacketField(data: PacketData, at: number, field?: PacketFi
   if (field !== undefined && field.start < start) throw new Error(`insertPacketField: a field at ${at} starts at bit ${start} or later, and ${field.start} is earlier`);
   const next = field ?? { start, end: start + 7, label: freshName('Field', data.fields.map((f) => f.label), data.fields.length + 1) };
   const after = data.fields[at];
-  const room = after === undefined ? 0 : Math.max(width(next), next.end + 1 - packetFieldBits(after).first);
+  if (field !== undefined && after !== undefined && field.start > packetFieldBits(after).first) {
+    throw new Error(`insertPacketField: a field at ${at} starts at bit ${packetFieldBits(after).first} or earlier, and ${field.start} is later`);
+  }
+  const room = width(next);
   return { ...data, fields: insertAt(shifted(data.fields, at, room), at, next, 'insertPacketField') };
 }
 

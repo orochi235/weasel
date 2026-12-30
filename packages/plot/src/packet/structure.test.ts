@@ -32,7 +32,7 @@ describe('packet structure', () => {
     const added = insertPacketField(G, 1);
     expect(bits(added)).toEqual(['a:0-7', 'Field 3:8-15', 'b:24-31']);
     expect(removePacketField(added, 1)).toEqual(G);
-    expect(bits(insertPacketField(G, 1, { start: 20, end: 21, label: 'x' }))).toEqual(['a:0-7', 'x:20-21', 'b:22-29']);
+    expect(() => insertPacketField(G, 1, { start: 20, end: 21, label: 'x' })).toThrow(/bit 16 or earlier/);
   });
 
   it('lays fields again in their new order, each keeping its width, each place its gap', () => {
