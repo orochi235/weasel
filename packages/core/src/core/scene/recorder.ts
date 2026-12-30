@@ -9,7 +9,7 @@ import type { ArrangedPose } from 'core/ops/arrange';
 import type { Op } from 'core/ops/types';
 import type { AppliedLog } from './appliedLog';
 import type { ArrivalWindow } from './arrivalWindow';
-import { bindOpToAdapter } from './boundOps';
+import { bindOpToAdapter, recordedAdapterOp } from './boundOps';
 import type { EditMode } from './editMode';
 import type { EditPasses } from './editPass';
 import type { OpMemory } from './opMemory';
@@ -117,7 +117,7 @@ function sealAll(env: RecorderEnv): void {
 
 /** What an entry records for `op`: the ops it names as caused, as a push records them, else itself. */
 function asRecorded(op: Op): Op[] {
-  return op.caused?.() ?? [op];
+  return op.caused?.() ?? [recordedAdapterOp(op)];
 }
 
 /** The outermost open batch's entry, as it collects. */

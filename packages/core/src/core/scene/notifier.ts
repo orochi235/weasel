@@ -11,8 +11,8 @@ export interface Notifier {
   version(): number;
   subscribe(listener: () => void): () => void;
   /** Run `fn` with the calls it causes held, then make one for all of them
-   *  once the outermost holder is done. `settle` runs between the two: after
-   *  this holder has let go, before any subscriber is called. */
+   *  once the outermost holder is done. `settle` runs while the hold is
+   *  still open, before any subscriber is called. */
   deferred<T>(fn: () => T, settle?: () => void): T;
   /** Run `fn` with the calls it causes held and then dropped: its caller
    *  notifies once itself, and what `whenSettled` queued runs after that call.
@@ -54,8 +54,9 @@ export function createNotifier(around: (fn: () => void) => void = (fn) => fn()):
       emitting--;
     }
   };
+  const busy = (): boolean => held > 0 || emitting > 0;
   const flush = (): void => {
-    if (held > 0 || emitting > 0) return;
+    if (busy()) return;
     for (const fn of settled) {
       settled.delete(fn);
       run(fn);
@@ -79,13 +80,16 @@ export function createNotifier(around: (fn: () => void) => void = (fn) => fn()):
       try {
         return fn();
       } finally {
-        held--;
-        settle?.();
-        if (held === 0 && pending) {
-          pending = false;
-          emit();
+        try {
+          settle?.();
+        } finally {
+          held--;
+          if (held === 0 && pending) {
+            pending = false;
+            emit();
+          }
+          flush();
         }
-        flush();
       }
     },
     muted(fn) {
@@ -109,8 +113,8 @@ export function createNotifier(around: (fn: () => void) => void = (fn) => fn()):
       return result;
     },
     whenSettled(fn) {
-      if (held === 0) run(fn);
-      else settled.add(fn);
+      if (busy()) settled.add(fn);
+      else run(fn);
     },
   };
 }

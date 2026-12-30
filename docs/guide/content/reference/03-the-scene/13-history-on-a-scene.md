@@ -146,7 +146,8 @@ only onto that state.
 ### Op factories
 
 A restored external op is rebuilt from its `name` and `args` by a factory, `(args: unknown) => Op`, looked up
-in an `OpRegistry`. The registration rules are `ExtensionRegistry`'s
+in an `OpRegistry`. Scene history reserves the `adapter:` prefix to route these names to the adapter registry,
+including when a scene handler uses the same name. The registration rules are `ExtensionRegistry`'s
 ([§2.3](../02-foundations/03-registries.md)).
 
 | Export | Meaning |

@@ -1,5 +1,6 @@
-import type { ActionDeps, ProposedNode } from '@weasel-js/routing';
+import type { ActionDeps, ProposedNode, ResizeAnchor } from '@weasel-js/routing';
 import type { Op } from 'core/ops/types';
+import { quantizedHeldPreview, type QuantizePreviewScene } from 'core/scene/outputGrid';
 import type { NodeId } from 'core/scene/types';
 import { commitOps } from './defaultCommitAdapter';
 
@@ -171,7 +172,7 @@ export interface TransformPreview {
   poses(): ReadonlyMap<NodeId, unknown>;
   /** The handle's `previewIds`: the frame's ids, then the followers'. */
   previewIds(): Iterable<string>;
-  /** The handle's `previewData`: what the followers preview for `id`, `null` included, or `undefined` where none
+  /** The handle's `previewData`: what the grid rule and followers preview for `id`, `null` included, or `undefined` where none
    *  previews its data. */
   previewData(id: string): unknown;
   /** The handle's `previewAdds`: the nodes the followers would add. */
@@ -190,25 +191,29 @@ export interface TransformPreview {
  */
 export function createTransformPreview(
   deps: ActionDeps | undefined,
-  scene: { get(id: NodeId): { pose: unknown } | undefined },
+  scene: QuantizePreviewScene<unknown>,
   previews: () => ReadonlyMap<NodeId, unknown>,
+  anchor?: ResizeAnchor,
 ): TransformPreview {
   const followers = deps?.transformFollowers ?? [];
   for (const follower of followers) follower.begin?.();
   let seen: ReadonlyMap<NodeId, unknown> | null = null;
   let following = NOTHING_FOLLOWS;
   let posed: ReadonlyMap<NodeId, unknown> = new Map();
+  const gridData = new Map<NodeId, unknown>();
   const read = (): FollowersPreview => {
     const now = previews();
     // The close empties the frame in place, keeping its identity: an empty frame is a closed one, whatever is memoized.
     if (now.size === 0) {
       seen = null;
+      gridData.clear();
       following = NOTHING_FOLLOWS;
       posed = now;
       return following;
     }
     if (now !== seen) {
       seen = now;
+      gridData.clear();
       try {
         following = followers.length === 0
           ? NOTHING_FOLLOWS
@@ -242,7 +247,17 @@ export function createTransformPreview(
       const own = previews();
       return more.size === 0 ? own.keys() : [...own.keys(), ...[...more.keys()].filter((id) => !own.has(id as NodeId))];
     },
-    previewData: (id) => read().others.get(id)?.data,
+    previewData: (id) => {
+      const data = read().others.get(id)?.data;
+      if (data !== undefined) return data;
+      const nid = id as NodeId;
+      if (!scene.quantize?.stored || !seen?.has(nid)) return undefined;
+      if (!gridData.has(nid)) {
+        const next = quantizedHeldPreview(scene, nid, posed.get(nid), anchor);
+        gridData.set(nid, next && next.data !== scene.get(nid)?.data ? next.data : undefined);
+      }
+      return gridData.get(nid);
+    },
     previewAdds: () => read().adds,
     previewRemoves: () => read().removes,
   };

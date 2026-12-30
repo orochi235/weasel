@@ -119,6 +119,7 @@ export { createNodeMemoScope, nodeMemo } from '../core/scene/nodeMemo';
 export type { NodeMemoScope } from '../core/scene/nodeMemo';
 export type { AddNodeSpec, GroupNode, MarkNode, Node as SceneNode, NodeBase as SceneNodeBase, NodeClip } from '../core/scene/nodeTypes';
 export { OUTPUT_GRID_KEY, outputGridOf, quantizeSize, quantizedNodePose, quantizedPreview, quantizedShape } from '../core/scene/outputGrid';
+export type { QuantizePreviewScene } from '../core/scene/outputGrid';
 export { ownCopiesOf } from '../core/scene/ownCopies';
 export type { CopyBearing } from '../core/scene/ownCopies';
 export { PATH_EFFECT, createPathEffectDerivations, pathEffectNode, pathEffectOf, pathEffectParts, registeredPathEffects } from '../core/scene/pathEffects/derive';

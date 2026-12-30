@@ -75,6 +75,8 @@ export interface EditPassEnv {
 export interface EditPasses {
   /** Add a pass after every one of its order or lower. Returns its remover. */
   add(pass: SceneEditPass, opts?: SceneEditPassOptions): () => void;
+  /** Install the scene-owned pass that runs after all ordered passes. */
+  setTerminal(pass: SceneEditPass): void;
   /** Whether any pass is installed. */
   any(): boolean;
   /** Start summarizing an edit when a pass is installed and no enclosing edit
@@ -203,7 +205,9 @@ function noteRemoved(into: Collecting, id: NodeId): void {
 export function createEditPasses(env: EditPassEnv): EditPasses {
   /** Sorted by order; equal orders keep the order they were added in. */
   const passes: { pass: SceneEditPass; order: number }[] = [];
+  let terminal: SceneEditPass | undefined;
   let collecting: Collecting | null = null;
+  const any = () => passes.length > 0 || terminal !== undefined;
 
   function run(): number {
     const summary = collecting;
@@ -212,10 +216,10 @@ export function createEditPasses(env: EditPassEnv): EditPasses {
     try {
       for (const { pass } of [...passes]) {
         const ops = pass(summaryOf(summary));
-        if (ops === null) continue;
-        // An op that reports it changed nothing leaves the edit-pass op elidable.
-        applied += env.apply(ops, env.adapter());
+        if (ops !== null) applied += env.apply(ops, env.adapter());
       }
+      const ops = terminal?.(summaryOf(summary));
+      if (ops != null) applied += env.apply(ops, env.adapter());
     } finally {
       collecting = null;
     }
@@ -232,9 +236,10 @@ export function createEditPasses(env: EditPassEnv): EditPasses {
         if (i >= 0) passes.splice(i, 1);
       };
     },
-    any: () => passes.length > 0,
+    setTerminal(pass) { terminal = pass; },
+    any,
     open() {
-      if (collecting !== null || passes.length === 0) return false;
+      if (collecting !== null || !any()) return false;
       collecting = emptyCollecting();
       return true;
     },

@@ -112,6 +112,7 @@ export interface SceneOptions<TData, TLayer extends string, TPose = RectPose> {
  *   differ by under half a dot.
  */
 export interface QuantizeRule<TData, TPose> {
+  /** Omit `data` to keep it, or return an own `data` property to replace it, including with `undefined`. */
   stored?(
     node: { data: TData; pose: TPose },
     grid: OutputGrid,

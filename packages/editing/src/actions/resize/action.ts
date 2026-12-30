@@ -135,7 +135,7 @@ function openRun(ctx: InvocationCtx, session: ResizeSession, previews: () => Map
   try {
     const subject = [...(ctx.deps.operands?.get() ?? [])] as string[];
     hold = session.scene.overrides.hold();
-    const preview = createTransformPreview(ctx.deps, session.scene, previews);
+    const preview = createTransformPreview(ctx.deps, session.scene, previews, session.box.anchor);
     session.lifecycle.start(session.writeIds as readonly string[]);
     return { subject, hold, preview };
   } catch (err) {
