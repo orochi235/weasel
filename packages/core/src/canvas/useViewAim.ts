@@ -3,7 +3,7 @@
  * A camera-held view answers its aim from its camera; an aim-held one derives
  * its camera from the aim, through the same thunk a derived `view` uses.
  */
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useLayoutEffect } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { Dims } from 'core/layers/render';
 import { IDENTITY_VIEW, normalizeView, type View } from 'core/viewport/view';
@@ -50,6 +50,7 @@ export function useViewAim(args: {
   const { props, id, registry, derivedAt, rectAt, rectNow } = args;
   const { view, defaultView, onViewChange, viewBounds, aim: aimProp, onAimChange } = props;
   const held = aimProp !== undefined ? 'aim' : 'camera';
+  const derived = held === 'aim' || typeof view === 'function';
   const live = useLatest({ view, onViewChange, aimProp, onAimChange });
 
   /** The rect an aim-held view holds, for a surface frame: a framed one as the axis-aligned box it is drawn in. */
@@ -83,7 +84,7 @@ export function useViewAim(args: {
   }, [live, surfaceFrame, heldAt, derivedCamera, rectAt]);
 
   const state = useCanvasView({
-    view: held === 'aim' || typeof view === 'function' ? () => derivedCamera(...surfaceFrame())! : view,
+    view: derived ? () => derivedCamera(...surfaceFrame())! : view,
     defaultView,
     onViewChange: held === 'aim'
       ? onAimChange && reportWrite
@@ -93,7 +94,10 @@ export function useViewAim(args: {
     requestRedraw: () => registry?.surface()?.requestRedraw(),
     controlledBy: held === 'aim' ? 'aim' : 'view',
   });
-  const { getView, setViewFromInput, reclamp } = state;
+  const { getView, setViewFromInput, reclamp, announceDerived } = state;
+  useLayoutEffect(() => {
+    return derived ? registry?.subscribeFrame(announceDerived) : undefined;
+  }, [derived, registry, announceDerived]);
   // A commit can leave the view's rect another size, or its bounds elsewhere, which no write reports.
   useEffect(() => { reclamp(); });
 
