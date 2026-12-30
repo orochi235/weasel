@@ -144,7 +144,7 @@ function CanvasInner<TPose>(
     ...above, extrasRef, extrasVersion,
   }, requestRedraw);
   useViewRegistrySurface(viewRegistry, layers, frame, {
-    requestRedraw, hitTestExtrasIn, pressIn, painted, extrasRef, layerSlots: props.layers,
+    requestRedraw, subscribeFrame, hitTestExtrasIn, pressIn, painted, extrasRef, layerSlots: props.layers,
     clientToWorld: toWorld, setView: viewState.setViewFromInput, canSetView: viewState.writable,
   });
 

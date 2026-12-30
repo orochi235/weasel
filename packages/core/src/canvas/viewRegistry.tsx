@@ -154,6 +154,8 @@ export interface ViewRegistration {
 
 
 /** @internal */
+type SubscribeFrame = (fn: (time: number) => void) => () => void;
+
 export interface ViewRegistry extends ViewMarkerRegistry {
   /** Returns an unregister. `owner` is one object per mounted view, the same across the registrations it rebuilds,
    *  which an id handed on in the same task goes back to. */
@@ -182,7 +184,9 @@ export interface ViewRegistry extends ViewMarkerRegistry {
   /** The hosting surface, or `null` before one attaches. */
   surface(): SurfaceHandle | null;
   /** Returns a detach, which leaves a handle attached since alone. */
-  attachSurface(handle: SurfaceHandle): () => void;
+  attachSurface(handle: SurfaceHandle, subscribeFrame?: SubscribeFrame): () => void;
+  /** Observe completed paints from whichever canvas is attached. */
+  subscribeFrame: SubscribeFrame;
 }
 
 export const AddedViewRegistrationContext = createContext<((layer: ViewRegistration['layer'] | undefined) => void) | null>(null);
@@ -201,6 +205,7 @@ export function ViewRegistryProvider({ children }: { children: ReactNode }) {
 
   const registry = useMemo<ViewRegistry>(() => {
     const listeners = createEmitter();
+    const frames = createEmitter<[number]>();
     const changed = (): void => {
       versionRef.current++;
       listeners.emit();
@@ -309,9 +314,16 @@ export function ViewRegistryProvider({ children }: { children: ReactNode }) {
       getVersion: () => versionRef.current,
       subscribe: listeners.subscribe,
       surface: () => surfaceRef.current,
-      attachSurface: (handle) => {
+      subscribeFrame: frames.subscribe,
+      attachSurface: (handle, subscribeFrame) => {
         surfaceRef.current = handle;
-        return () => { if (surfaceRef.current === handle) surfaceRef.current = null; };
+        const off = subscribeFrame?.((time) => {
+          if (surfaceRef.current === handle) frames.emit(time);
+        });
+        return () => {
+          off?.();
+          if (surfaceRef.current === handle) surfaceRef.current = null;
+        };
       },
     };
     return registry;
