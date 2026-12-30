@@ -89,13 +89,22 @@ export function meshBounds(patches: readonly MeshPatch[]): MeshRect | null {
  * a perceptual space has no meaningful four-way mix. OKLCh's hue is an arc, which only two endpoints define.
  */
 function gridOf(patch: MeshPatch, corners: PatchColors, grid: number, space: ColorSpace, toTexel: (p: MeshPoint) => MeshPoint): PatchVertex[][] {
-  const column = space === 'oklab' || space === 'oklch'
-    ? perceptualColumnBlender(corners, space)
-    : (u: number) => {
-      const bottom = lerpPremultiplied(corners[0], corners[1], u, space);
-      const top = lerpPremultiplied(corners[3], corners[2], u, space);
-      return (v: number) => lerpPremultiplied(bottom, top, v, space);
-    };
+  if (space === 'oklab' || space === 'oklch') return perceptualGridOf(patch, corners, grid, space, toTexel);
+  return Array.from({ length: grid + 1 }, (_, i) => {
+    const u = i / grid;
+    const bottom = lerpPremultiplied(corners[0], corners[1], u, space);
+    const top = lerpPremultiplied(corners[3], corners[2], u, space);
+    return Array.from({ length: grid + 1 }, (__, j) => {
+      const v = j / grid;
+      return { at: toTexel(evalPatch(patch, u, v)), color: lerpPremultiplied(bottom, top, v, space) };
+    });
+  });
+}
+
+function perceptualGridOf(
+  patch: MeshPatch, corners: PatchColors, grid: number, space: 'oklab' | 'oklch', toTexel: (p: MeshPoint) => MeshPoint,
+): PatchVertex[][] {
+  const column = perceptualColumnBlender(corners, space);
   return Array.from({ length: grid + 1 }, (_, i) => {
     const u = i / grid;
     const blend = column(u);
