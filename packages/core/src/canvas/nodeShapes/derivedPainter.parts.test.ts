@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { linePath } from '@weasel-js/geom';
+import { ellipsePath, linePath } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { INHERIT, type Fill, type Stroke, solid, solidStroke } from '@weasel-js/paint';
 import { pathFromParts, type DerivedPart } from 'core/scene/derivedParts';
 import { DERIVED_PAINTER, partsCover } from './derivedPainter';
+import { PATH_PAINTER } from './pathPainter';
+import { SHAPE_PAINTER } from './shapePainter';
 import { nodeBroadBox, type Box2 } from 'canvas/pickIndex/nodeBroadBox';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 
@@ -111,4 +113,22 @@ describe('kit:derived — the ink of a path in parts', () => {
     expect(out[0]).toBeLessThanOrEqual(-10);
     expect(out[1]).toBeLessThanOrEqual(-10);
   });
+});
+
+it('preserves authored vertex colors on a single part with inherited fill', () => {
+  const vertexColors = [1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 1, 1, 1, 1];
+  const node = { id: 'n', data: { fill: { paint: solid('#fff') }, vertexColors } };
+  const pose = { x: 0, y: 0, width: 0, height: 0 };
+  const paint = (fill: DerivedPart['fill']) => DERIVED_PAINTER.paint(node as never, pose, {
+    derivedPath: pathFromParts([{ path: RECT, fill }])!,
+  });
+  expect(paint(INHERIT)[0]).toMatchObject({ vertexColors });
+  expect(paint(NODE_FILL)[0]).not.toHaveProperty('vertexColors');
+});
+
+it('keeps paint memo entries separate when two painters draw the same node and pose', () => {
+  const node = { id: 'n', data: { path: RECT, shape: 'ellipse', fill: NODE_FILL } };
+  const pose = { x: 0, y: 0, width: 10, height: 10 };
+  expect(PATH_PAINTER.paint(node as never, pose)[0]).toMatchObject({ path: { kind: 'rect' } });
+  expect(SHAPE_PAINTER.paint(node as never, pose)[0]).toMatchObject({ path: ellipsePath(pose) });
 });

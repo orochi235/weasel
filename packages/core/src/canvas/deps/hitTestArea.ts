@@ -29,6 +29,8 @@ import { rectToPlane, toPlane, type PlaneMap } from 'core/viewport/parallax';
 import type { PickingView } from 'interactions/actions/depSchema';
 import { findShapeInk, findShapeSilhouette, findShapeOverflow, inkReachInWorld, shapeStrokeRegions, type NodeInk, type NodeShapes } from 'canvas/NodeShape';
 import { unionBounds } from 'core/geometry/unionBounds';
+import { derivedPartsOf } from 'core/scene/derivedParts';
+import { regionTakesParts } from 'canvas/nodeShapes/derivedPainter';
 import { gateSnapshot } from '../sceneLayerPaint';
 import {
   polygonRegion,
@@ -177,6 +179,8 @@ export function regionPickQuery(
       const g = poseDescriptorForNode(descriptor, node);
       const b = extentOf(node, pose, derived, shapes, mode !== 'centers');
       if (b === null) return false;
+      const parts = mode === 'centers' ? undefined : derivedPartsOf(derived);
+      if (parts !== undefined && mode !== 'centers') return regionTakesParts(node, parts, pose, r, mode, scale, inherited);
       const decided = regionTakesByBounds(r, mode, b);
       const ink = shapeRegion(node, pose, derived, inherited, shapes, scale, () =>
         poseOutline(isPolygonPathPose(pose) ? pose : framedBounds(pose, g), b));

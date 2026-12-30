@@ -25,9 +25,9 @@ import type { PickSlop } from 'core/viewport/screenSlop';
 import { derivedPartsOf } from 'core/scene/derivedParts';
 import { partsCover, partsStrokeRegions } from './nodeShapes/derivedPainter';
 import {
-  dashedInkCovers, dashedRegion, dashScaleOf, headRegions, inkCovers, inkReaches, sameDashScale, trimmedOutline, type DashScale, type TrimmedOutline,
+  dashedInkCovers, dashedRegion, dashRegionGeneration, dashScaleOf, headRegions, inkCovers, inkReaches, sameDashScale, trimmedOutline, type DashScale, type TrimmedOutline,
 } from './nodeShapes/pickOutline';
-import { derivesPath } from './nodeShapes/memo';
+import { derivesPath } from 'core/scene/builtInOutlines';
 import { NO_OVERFLOW, paintsPose } from './nodeShapes/poseBox';
 import type { NodeShapeEntry, NodeInk, NodeSilhouetteCtx, NodeInkCtx } from './nodeShapeTypes';
 import {
@@ -84,7 +84,7 @@ interface VaryingSilhouette { generation: number; key: number; path: Path | null
 const TRIM_PICK_SLOT = 'shape:trim-pick';
 interface TrimmedPick { sil: Path; outline: TrimmedOutline }
 const STROKE_PICK_SLOT = 'shape:stroke-pick';
-interface StrokePick { sil: Path; stroke: Stroke; scale: DashScale; region: Path }
+interface StrokePick { sil: Path; stroke: Stroke; scale: DashScale; generation: number; region: Path }
 
 /** Memo slot names for `shapes`'s lookups; the default registry keeps the bare names. */
 const slotFor = (slot: string, shapes: NodeShapes): string => {
@@ -139,7 +139,7 @@ export function findShapeSilhouette<TData, TPose>(
     return sil && pathThroughPoseFrame(sil.kind === 'rect' ? positiveBox(sil) : sil, pose);
   };
   // `SILHOUETTE_SLOT`'s key is (node, pose, data) and cannot see
-  // `ctx.derivedPath` — the same reason `kit:derived` skips `PAINT_SLOT`.
+  // `ctx.derivedPath` — the same reason `kit:derived` skips the paint memo.
   // Memoizing here would serve one caller's silhouette to a caller that
   // passed a different path. Only an actual path skips it: a scene-backed
   // source answers `null` for every ordinary node, and treating that as a
@@ -329,10 +329,12 @@ function strokeRegionIn<TData, TPose>(
 ): Path {
   const build = () => dashedRegion(local, pose, stroke, scale);
   if (opts.derivedPath != null) return build();
+  const generation = dashRegionGeneration();
   const held = nodeMemo(node as { data?: unknown }, slotFor(STROKE_PICK_SLOT, shapes), pose,
-    (): StrokePick => ({ sil, stroke, scale, region: build() }), opts.inherited);
-  if (held.sil !== sil || !sameDashScale(held.scale, scale) || (held.stroke !== stroke && !deepEqual(held.stroke, stroke))) {
-    Object.assign(held, { sil, stroke, scale, region: build() });
+    (): StrokePick => ({ sil, stroke, scale, generation, region: build() }), opts.inherited);
+  if (held.sil !== sil || held.generation !== generation || !sameDashScale(held.scale, scale)
+    || (held.stroke !== stroke && !deepEqual(held.stroke, stroke))) {
+    Object.assign(held, { sil, stroke, scale, generation, region: build() });
   }
   return held.region;
 }

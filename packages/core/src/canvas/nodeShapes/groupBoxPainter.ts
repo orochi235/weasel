@@ -25,7 +25,10 @@ const SLOT = 'shape:group-box';
 
 function boxPaintOf(data: unknown): { fill: ReturnType<typeof resolveFill>; stroke: ReturnType<typeof resolveStroke> } {
   const d = (data ?? {}) as GroupBoxData;
-  return { fill: resolveFill(d.background ?? null), stroke: resolveStroke(d.border ?? null) };
+  const stroke = resolveStroke(d.border ?? null);
+  const width = stroke?.width ?? 1;
+  const amount = typeof width === 'number' ? width : width.px;
+  return { fill: resolveFill(d.background ?? null), stroke: amount > 0 && Number.isFinite(amount) ? stroke : null };
 }
 
 /** Whether a group with `data` at `pose` paints a box. */

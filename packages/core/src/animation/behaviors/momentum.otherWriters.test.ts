@@ -7,6 +7,10 @@ import { moveEnd } from 'interactions/actions/testUtils';
 import type { Op } from 'core/ops/types';
 import type { Rect } from '@weasel-js/geom';
 
+type TestContext<T> = {
+  -readonly [K in keyof GestureContext<T>]: GestureContext<T>[K];
+} & { current: Map<string, T> };
+
 interface RectPose { x: number; y: number; width: number; height: number; rotation?: number }
 
 function makeClock() {
@@ -29,7 +33,7 @@ function flick(ids: string[], opts: { bounds?: Rect; released?: string[] } = {})
   const poses = new Map<string, RectPose>(ids.map((id) => [id, { x: 0, y: 0, width: 10, height: 10 }]));
   const writes = vi.fn((id: string, p: RectPose) => { poses.set(id, p); });
   const applyOps = vi.fn((_ops: Op[], _label: string) => {});
-  const ctx: GestureContext<RectPose> = {
+  const ctx: TestContext<RectPose> = {
     draggedIds: ids,
     origin: new Map(poses),
     current: new Map(poses),

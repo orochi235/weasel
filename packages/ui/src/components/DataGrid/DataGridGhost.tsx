@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { sameList, useLatest, watchResize } from '@weasel-js/react';
 import type { ReorderGhost } from '../../useReorderDragList';
 import { DragGhost } from '../DragGhost';
-import { ghostCopy } from '../DragGhost/ghostCopy';
+import { ghostCopy } from '@weasel-js/gestures';
 import s from './DataGrid.module.css';
 
 interface DataGridGhostProps {

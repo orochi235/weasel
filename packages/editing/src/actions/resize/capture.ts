@@ -1,3 +1,4 @@
+import type { MutableGestureContext } from '../mutableGestureContext';
 import { operandMethods, poseDescriptorOf, unionAabb, fixedCornerOf, framedBounds, visualBoundsViaDescriptor, type PoseDescriptor } from '@weasel-js/core/engine';
 import type { InvocationCtx } from '@weasel-js/routing';
 import { localToWorld, pointerStateOf, sceneGestureFrames, carryPose, invertPlane, planeOf, allShapeSources } from '@weasel-js/core';
@@ -155,7 +156,7 @@ export function buildGestureContext(
   ruleOrigin: Bounds,
   startWorld: { x: number; y: number },
   readers: GestureReaders,
-): ResizeGestureContext {
+): MutableGestureContext<ResizeGestureContext> {
   return {
     draggedIds: ids,
     startBox: ruleOrigin,

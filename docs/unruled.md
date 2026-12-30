@@ -12076,3 +12076,44 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction, scour fix 2582): a shader draw command accepts a regular shader program.
   Effect handles belong in effect passes, whose vertex stage and source texture the renderer supplies. Program
   precompilation accepts both kinds of handle.
+
+## Authored vertex colors on derived path parts
+
+- 2026-12-30 (scour fix 2580): A single derived part that inherits the node's fill also inherits its authored vertex
+  colors. The part has the same anchors and order as the node's derived outline. A joined multipart outline can reverse
+  contours or combine them in a union, so its authored color indices carry no per-part mapping (core.canvas.nodeShapes.painters D22).
+
+## Painter memo ownership
+
+- 2026-12-30 (scour fix 2580): Each painter owns its paint memo slot, so two registries can draw the same node with
+  different painters. The shared `PAINT_SLOT` export is removed because its callers could read another painter's memo
+  entry as their own (core.canvas.nodeShapes.painters D30).
+
+## Resized path corners
+
+- 2026-12-30 (scour fix 2580): A nonuniformly resized path keeps its editable corner specs. Cull, pick, and drawn
+  bounds include the finished outline when those corners draw beyond the pose box (core.canvas.nodeShapes.painters D25).
+
+## Raw drag point coordinates
+
+- 2026-12-30 (scour fix 2580): `dragPointOf` inverts a surface's complete two-dimensional map to locate the press
+  in its content box, including under a turn or skew. Layout box queries keep their axis-aligned measurements
+  (core.interactions.gestures.drags D42).
+
+## Drag ghost seats
+
+- 2026-12-30 (scour fix 2580): A drag ghost keeps the nearest portal host's theme and displays in the top layer,
+  as a lite lens does. Where a popover is unavailable or refused, it stays fixed in the host chosen at mount
+  (core.interactions.gestures.drags D55 and D56).
+
+## Drawn bounds of animated path markers
+
+- 2026-12-30 (scour fix 2580): Drawn bounds hold the whole reach of start and end markers over any trim position.
+  A stable envelope keeps selection chrome from clipping a moving head as its anchor and tangent follow the path
+  (core.canvas.nodeShapes.painters D28).
+
+## Behavior context ownership
+
+- 2026-12-30 (scour fix 2580): Behaviors read the action's frame and pose maps. Scratch contents and an insert's
+  assignable start point remain writable. A move or clone behavior withdraws an invalid snap on release through
+  `withdrawSnap`, which clears only the target that behavior named (core.interactions.gestures.drags D48 and D52).

@@ -5,8 +5,8 @@ import type { Bounds } from 'core/viewport/fitViewToBounds';
  * What a behavior needs to take a pose between the frame a node stores it in
  * and world. A node under a container whose pose is a frame stores its pose
  * in that frame, so a stored pose and a world pose are different values
- * there; under `IDENTITY_POSE_COMPOSITION` they are the same and every
- * method is an identity.
+ * there. Under `IDENTITY_POSE_COMPOSITION`, stored and world poses are
+ * equal. Layer conversion still accounts for each layer’s parallax plane.
  */
 export interface GestureFrames<TPose> {
   /** `id`'s pose in world, as the scene shows it now: the gesture's preview

@@ -1,3 +1,4 @@
+import type { MutableGestureContext } from '../mutableGestureContext';
 import type { InvocationCtx } from '@weasel-js/routing';
 import { pointerStateOf, composeChildFrame, composeWorldPose, frameAtOrAbove, invertPlane, planeOf, sceneGestureFrames, boundsOffset, poseDescriptorOf, translateTargets, followerOpsFor, documentOf, nodeDescriptors, translatePoseViaDescriptor, childVerdict, type CarriedWorld } from '@weasel-js/core';
 import type { PoseDescriptor, ReflowTransition, GestureContext } from '@weasel-js/core/engine';
@@ -131,11 +132,11 @@ export function buildGestureContext(
   startPoses: ReadonlyMap<NodeId, unknown>,
   adapter: MoveGestureAdapter<unknown>,
   readers: GestureReaders,
-): GestureContext<unknown> {
+): MutableGestureContext<GestureContext<unknown>> {
   const origin = new Map<string, unknown>();
   for (const [id, pose] of startPoses) origin.set(id as string, pose);
   const projection = poseDescriptorOf(ctx.deps.poseDescriptor);
-  const gestureCtx: GestureContext<unknown> = {
+  const gestureCtx: MutableGestureContext<GestureContext<unknown>> = {
     draggedIds: ids,
     origin,
     current: new Map(origin),

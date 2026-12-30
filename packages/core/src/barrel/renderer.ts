@@ -236,3 +236,9 @@ export type { EnterModeArgs, ModeMachine } from '@weasel-js/modes';
 export type { OwnedExtensionRegistry, PushOptions, ReflectableOptions } from '@weasel-js/registry';
 export type { DeviceScale, ProgramLookup } from '@weasel-js/renderer';
 export type { CaptureThresholds, ContributionRoles } from '@weasel-js/routing';
+
+export type { DropShadow, ProgramSourceRegistry, ShaderStage } from '@weasel-js/renderer';
+export type {
+  FontVariantCaps, InkCells, LaidOutCell, LaidOutLineBox, LaidOutRuns, PlacedGlyph, ResolvedRun, RunSourceMap, ShapedCluster, StyledRun, TextAlign, TextDirection,
+  TextFit, TextPaint, TextPose, TextStyle, TextTransform, TextVerticalAlign,
+} from '@weasel-js/text';

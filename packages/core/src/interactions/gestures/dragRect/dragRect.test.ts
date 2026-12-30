@@ -299,3 +299,41 @@ it.each(['cancel', 'end'] as const)('uses the press when onGestureStart calls %s
   }));
   expect(result.current.overlay).toBeNull();
 });
+
+it('keeps the press modifiers when the caller reuses its event buffer', () => {
+  const onStart = vi.fn();
+  const onMove = vi.fn();
+  const { result } = renderHook(() => useDragRect({ onStart, onMove }));
+  const modifiers = { ...NO_MODS };
+  act(() => result.current.start(0, 0, modifiers));
+  modifiers.shift = true;
+  expect(onStart.mock.calls[0][0].modifiers.shift).toBe(false);
+  act(() => result.current.move(10, 10, modifiers));
+  expect(onMove.mock.calls[0][0].modifiers.shift).toBe(true);
+});
+
+
+it('clears its overlay when opening throws', () => {
+  const failure = new Error('preview failed');
+  const onGestureEnd = vi.fn();
+  const { result } = renderHook(() => useDragRect({
+    onStart: () => { throw failure; },
+    onGestureEnd,
+  }));
+  act(() => expect(() => result.current.start(10, 10, NO_MODS)).toThrow(failure));
+  expect(result.current.overlay).toBeNull();
+  expect(result.current.isActive).toBe(false);
+  expect(onGestureEnd).toHaveBeenCalledExactlyOnceWith(false);
+});
+
+it('stays closed if scratch initialization unmounts it', () => {
+  const onStart = vi.fn();
+  const { result, unmount } = renderHook(() => useDragRect({
+    initScratch: () => { unmount(); return {}; },
+    onStart,
+  }));
+  const controller = result.current;
+  act(() => controller.start(10, 10, NO_MODS));
+  expect(controller.isActive).toBe(false);
+  expect(onStart).not.toHaveBeenCalled();
+});
