@@ -53,13 +53,13 @@ export function legalSelection(api: SelectionApi, selectable: Selectable): Selec
       api.add(id);
       settle();
     },
-    remove: api.remove.bind(api),
+    remove: (id) => api.remove(id),
     toggle(id) {
       if (!outOfReach(id)) api.toggle(id);
       else if (api.contains(id)) api.remove(id);
       settle();
     },
-    clear: api.clear.bind(api),
+    clear: () => api.clear(),
     applyClick(id, modifiers, between, constrain) {
       const intent = outOfReach(id) ? api.intentOf(modifiers) : null;
       if (intent === 'replace' || intent === 'alone') api.set([]);
@@ -70,7 +70,7 @@ export function legalSelection(api: SelectionApi, selectable: Selectable): Selec
       }
       settle();
     },
-    intentOf: api.intentOf.bind(api),
+    intentOf: (modifiers) => api.intentOf(modifiers),
     adapterMethods: {
       getSelection: () => read(api.adapterMethods.getSelection()),
       setSelection: (ids) => api.adapterMethods.setSelection(narrow(ids)),
