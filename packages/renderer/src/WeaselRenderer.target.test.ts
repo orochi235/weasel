@@ -80,7 +80,7 @@ describe('WeaselRenderer.setTarget', () => {
     const { gl } = recorder;
     const r = new WeaselRenderer({ gl, width: 400, height: 300, dpr: 1 });
     const children: DrawCommand[] = [{
-      kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 399, height: 50 },
+      kind: 'path', path: { kind: 'rect', x: 2, y: 2, width: 397, height: 50 },
       fill: { paint: { kind: 'solid', color: '#f00' } },
     }];
     if (mode === 'pan') r.render([{ kind: 'group', retain: 'pan', children }]);

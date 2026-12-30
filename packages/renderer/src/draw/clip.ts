@@ -141,7 +141,7 @@ function stencilTransform(entry: ClipEntry): GlMat3 {
 /** The geometry chosen by the destination pass, ready to replay in an offscreen pass. */
 export function clipForReplay(ctx: DrawContext, path: Path, transform: GlMat3, entry?: ClipEntry): { path: Path; transform: GlMat3 } {
   if (entry) {
-    if (entry.rect) return replayRect(entry.rect);
+    if (entry.rect && entry.hull) return replayRect(entry.rect);
     return { path: stencilPath(entry), transform: stencilTransform(entry) };
   }
 
