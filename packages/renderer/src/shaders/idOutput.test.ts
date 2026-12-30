@@ -101,11 +101,11 @@ void main() {`);
 #define AT_LINE __LINE__
 out vec4 color;
 void main() { color = vec4(float(${expression})); }`;
-      expect(withIdOutput({ vert: '', frag })?.frag).toContain('void weasel_main()');
+      expect(withIdOutput('', frag)?.frag).toContain('void weasel_main()');
     }
     const frag = '#version 300 es\nout vec4 color;\nvoid main() { color = vec4(1.0); }';
-    expect(withIdOutput({ vert: '', frag: frag.replace('out vec4', 'layout(location = __LINE__) out vec4') })).toBeNull();
-    expect(withIdOutput({ vert: '', frag: frag.replace('out vec4 color;', '#if __LINE__ > 1\nout vec4 color;\n#endif') })).toBeNull();
+    expect(withIdOutput('', frag.replace('out vec4', 'layout(location = __LINE__) out vec4')).toBeNull();
+    expect(withIdOutput('', frag.replace('out vec4 color;', '#if __LINE__ > 1\nout vec4 color;\n#endif')).toBeNull();
   });
 
   it('leaves entry points gated by an unknown extension alone', () => {
