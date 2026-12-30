@@ -195,12 +195,16 @@ function variableCapOutset(path: Path, stroke: Stroke, ctx: NodeInkCtx | undefin
   const { metric } = ribbon;
   const width = resolveScreenLength(sized.width ?? 1, 1);
   const { polylines } = strokePolylines(path, sized, width, flattenFor(path, ctx.scale ?? 1, screen).flatten, metric);
-  let widest = 0;
+  let reach = 0;
   for (const line of polylines) {
-    if (!line.widths) widest = Math.max(widest, width);
-    else for (const w of line.widths) widest = Math.max(widest, w);
+    if (!line.widths) reach = Math.max(reach, width / 2);
+    else {
+      for (let i = 0; i < line.widths.length; i++) {
+        reach = Math.max(reach, line.widths[i]! / 2 + Math.abs(line.offsets?.[i] ?? 0));
+      }
+    }
   }
-  const radius = widest * (stroke.align === 'outer' ? 1 : 0.5);
+  const radius = reach * (stroke.align === 'outer' ? 2 : 1);
   return { x: radius * Math.hypot(metric.r, metric.q), y: radius * Math.hypot(metric.q, metric.p) };
 }
 

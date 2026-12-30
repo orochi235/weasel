@@ -150,10 +150,14 @@ it('uses the snapped pixel width with or without a screen map', () => {
   }
 });
 
-it.each(['round', 'square'] as const)('bounds a %s cap with screen-space vertex widths', (cap) => {
+it.each([
+  ['round', 'center', [20, 20, 20, 20]],
+  ['square', 'center', [20, 20, 20, 20]],
+  ['round', 'outer', [{ left: 0, right: 20 }, 2, { left: 10, right: 0 }, 4]],
+] as const)('bounds a %s cap with %s alignment under unequal screen scaling', (cap, align, widths) => {
   const pose = { x: 0, y: 0, width: 100, height: 100 };
   const path = { kind: 'rect', ...pose } as const;
-  const stroke = { paint: PAINT, width: { px: 2 }, vertexWidths: [20, 20, 20, 20],
+  const stroke = { paint: PAINT, width: { px: 2 }, vertexWidths: [...widths], align,
     join: 'bevel' as const, cap, trim: { end: 0.125 } };
   const screen = [0.25, 0, 0, 1] as const;
   const ink = strokedBounds(path, stroke, 1, screen)!;
