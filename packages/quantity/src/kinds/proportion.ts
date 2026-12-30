@@ -1,4 +1,4 @@
-import { escapeMarkup, intlParts, numberPart, signed, spokenSign, textOf, type DisplayKind, type Part } from '../kind';
+import { escapeMarkup, intlParts, numberPart, signed, spokenMultiplier, spokenSign, textOf, type DisplayKind, type Part } from '../kind';
 import { finiteOrNaN, latinDigits, MINUS_SIGN, parseNumberIn } from '../number';
 import { shiftedDecimal } from '../places';
 
@@ -378,7 +378,7 @@ export const multiplierKind: DisplayKind<MultiplierDisplay> = {
     numberPart(value, ctx.locale, multiplierDigits(d)),
     { type: 'symbol', value: d.symbol ?? '×' },
   ],
-  speak: (value, d, ctx) => spokenSign(`${numberPart(value, ctx.locale, multiplierDigits(d)).value} times`, ctx.locale),
+  speak: (value, d, ctx) => spokenMultiplier(numberPart(value, ctx.locale, multiplierDigits(d)).value, ctx.locale),
   parse: (text, d, ctx) => {
     // The symbol matches without the spaces around it, which typed and displayed text trim differently.
     const t = text.trimEnd();

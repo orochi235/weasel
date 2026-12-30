@@ -219,3 +219,13 @@ it('wakes across the instant boundary in origin-relative units', () => {
     expect(present(quantity.retag(from, from.value + rate * wait)).text).toBe('1970-01-01 00:00:00');
   }
 });
+
+it('speaks multipliers and zoom factors in the readout language', () => {
+  for (const display of [quantity.multiplier(), quantity.zoom()]) {
+    expect(present(2.1, display, { locale: 'fr-FR' }).spoken).toBe('2,1 fois');
+    expect(present(2.1, display, { locale: 'en-US' }).spoken).toBe('2.1 times');
+    expect(present(2.1, display, { locale: 'fi-FI' }).spoken).toBe('2,1 times');
+    expect(present(2.1, display, { locale: 'ja-JP' }).spoken).toBe('2.1倍');
+  }
+  expect(present(-1, quantity.multiplier(), { locale: 'es' }).spoken).toBe('menos 1 vez');
+});
