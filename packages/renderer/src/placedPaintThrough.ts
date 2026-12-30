@@ -106,8 +106,12 @@ function linearEnd(start: Point, from: Point, to: Point, m: Affine): Point {
   const len2 = dx * dx + dy * dy;
   if (det === 0 || len2 === 0) return through(m, to);
   // The gradient's direction through the inverse transpose of `m`'s linear part.
-  const wx = (d * dx - b * dy) / det / len2;
-  const wy = (-c * dx + a * dy) / det / len2;
+  const nx = d * dx - b * dy;
+  const ny = a * dy - c * dx;
+  // Already square to its isolines: the mapped end is the end, with no rounding.
+  if ((a * dx + c * dy) * ny === (b * dx + d * dy) * nx) return through(m, to);
+  const wx = nx / det / len2;
+  const wy = ny / det / len2;
   const w2 = wx * wx + wy * wy;
   return { x: start.x + wx / w2, y: start.y + wy / w2 };
 }
