@@ -118,12 +118,11 @@ describe("a lab takes the body's margin only when it is the page", () => {
   };
 
   test('keeps the host margin with content before or after a viewport-height shell', async () => {
-    const shell = (
-      <div className="lk-shell-margin-host">
-        <LabShell title="Bench">Trial</LabShell>
-      </div>
-    );
-    const { rerender, unmount } = renderWithIcons(shell);
+    // The host is what gives the body its margin, so it outlasts the shell's unmount.
+    const container = document.body.appendChild(document.createElement('div'));
+    container.className = 'lk-shell-margin-host';
+    const shell = <LabShell title="Bench">Trial</LabShell>;
+    const { rerender, unmount } = renderWithIcons(shell, { container });
     expect(margin()).toBe('0px');
     const intro = <div>Introduction</div>;
     rerender(
