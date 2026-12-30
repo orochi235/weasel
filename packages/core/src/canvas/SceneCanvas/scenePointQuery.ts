@@ -39,8 +39,8 @@ export function scenePointQuery<TPose>(
         const slop = { ...tolerance, px: tolerance.px + (ink?.outsetPx ?? 0), reach: ink?.outset ?? 0 };
         const descriptor = descriptorOf?.(n) ?? d;
         const admitted = derived
-          ? poseContains(derived, px, py, slop, descriptor)
-          : poseContainsRotated(pose, px, py, slop, descriptor);
+          ? poseContains(derived, px, py, slop, descriptor, !shapePicking)
+          : poseContainsRotated(pose, px, py, slop, descriptor, !shapePicking);
         // Ink past the box, as overflowing text's, is for the silhouette alone to judge.
         if (!admitted) {
           if (!mayOverflow(painter)) return false;
