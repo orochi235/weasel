@@ -240,7 +240,7 @@ class Tree implements ReachTree {
     const { data, dim } = slab;
     if (boxWithin(rec.reach, rec.reachTags, data, slab.reachAt(rec), dim, q)
       && sameIds(children, this.source.childrenOf(parent))) {
-      if (rec.wide?.boundedCount === children.length && (rec.reachTags & ~q.wanted) === 0) return children;
+      if (rec.wide?.allBoundedAndTagged(children.length) && (rec.reachTags & ~q.wanted) === 0) return children;
       return children.filter((id) => {
         const child = boxes.recs.get(id);
         return child === undefined || (child.reach !== BOX_NONE && (child.reachTags & q.wanted) !== 0);
