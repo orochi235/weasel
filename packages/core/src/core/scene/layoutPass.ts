@@ -31,7 +31,7 @@ import {
 import type { ContainerBounds, LayoutArrival, LayoutChild, LayoutContainer, LayoutStrategy } from '../../layout/types';
 import { createPart } from '@weasel-js/registry';
 import { sceneKeyOf } from '../../layout/sceneKey';
-import { carriedDescendants } from './carryDescendants';
+import { carriedDescendants, heldInFrame } from './carryDescendants';
 import { definesFrame, documentPose, type PoseSource, type PosedNode } from './effectivePose';
 import { asRectPose } from './kitRegistry';
 import { samePoseValue } from './poseSnapshot';
@@ -177,30 +177,16 @@ interface ApplyEnv<TPose> {
   pa: PoseAdapter<TPose>;
   world(id: NodeId): TPose;
   poseOf(id: NodeId): TPose;
-  write(id: NodeId, pose: TPose | null): void;
+  storedPose(id: NodeId): TPose;
+  write(id: NodeId, pose: TPose | null, preserveStored?: boolean): void;
   /** Each container's stored pose when this pass last arranged it, which `apply` records. */
   arrangedAt: Map<NodeId, TPose>;
 }
 
-/** The nodes stored in `id`'s frame that `posed` leaves out: its children, and through a child that is an envelope,
- *  that child's own. One that is a frame takes its descendants along. */
-function heldOmitted<TPose>(source: LayoutPassSource<TPose>, id: NodeId, posed: ReadonlyMap<string, unknown>): NodeId[] {
-  const out: NodeId[] = [];
-  for (const c of source.childrenOf(id)) {
-    const node = source.get(c);
-    if (node === undefined || posed.has(c)) continue;
-    if (definesFrame(node)) out.push(c);
-    else for (const m of heldOmitted(source, c, NO_POSES)) out.push(m);
-  }
-  return out;
-}
-
-const NO_POSES: ReadonlyMap<string, unknown> = new Map();
-
 /** Write one turn's result: the container's new bounds, keeping the world pose of each child the result leaves out,
  *  then each child it places, carrying that child's descendants. */
 function createApply<TPose>(env: ApplyEnv<TPose>) {
-  const { source, frame, pa, world, poseOf, write } = env;
+  const { source, frame, pa, world, poseOf, storedPose, write } = env;
   const { compose, decompose } = source.composition;
   /** Moves `id`'s descendants by however far its write just moved it from `before`. */
   const carry = (id: NodeId, before: ContainerBounds | null): void => {
@@ -222,12 +208,16 @@ function createApply<TPose>(env: ApplyEnv<TPose>) {
   /** Write `containerId` resized to `bounds`, keeping where every child `posed` leaves out is in the world. */
   const resize = (containerId: NodeId, at: StrategyView<TPose> & { container: LayoutContainer }, bounds: ContainerBounds, posed: ReadonlyMap<string, unknown>): void => {
     const node = source.get(containerId)!;
-    const kept = definesFrame(node) ? heldOmitted(source, containerId, posed).map((id) => [id, world(id)] as const) : [];
+    const omitted = definesFrame(node) ? heldInFrame(source, containerId, (id) => posed.has(id)) : [];
+    const kept = omitted.map((id) => {
+      const adapter = { ...pa, getPose: (at: string) => at === id ? storedPose(id) : pa.getPose(at) };
+      return [id, composeWorldPose(adapter, id, compose)] as const;
+    });
     const was = world(containerId);
     const sized = at.toWorld(frame.remap(at.upright, at.container.bounds, bounds, containerId));
     write(containerId, rebaseLocalPose(pa, sized, node.parent, compose, decompose));
     if (kept.length === 0 || samePoseValue(was, world(containerId))) return;
-    for (const [id, w] of kept) write(id, rebaseLocalPose(pa, w, source.get(id)!.parent, compose, decompose));
+    for (const [id, w] of kept) write(id, rebaseLocalPose(pa, w, source.get(id)!.parent, compose, decompose), true);
   };
   return (containerId: NodeId, at: StrategyView<TPose> & { container: LayoutContainer }, result: LayoutArrival<TPose>): void => {
     if (result.bounds) resize(containerId, at, result.bounds, result.poses);
@@ -256,6 +246,7 @@ export function runLayoutPass<TPose>(
   // Poses already decided in this pass, so a container resized here is the
   // frame its children are rebased into.
   const out = new Map<NodeId, TPose>();
+  const storedPose = (id: NodeId): TPose => out.get(id) ?? source.get(id)!.pose;
   const poseOf = (id: NodeId): TPose => out.get(id) ?? documentPose(source, source.get(id)!);
   const pa: PoseAdapter<TPose> = {
     getPose: (id) => poseOf(id as NodeId),
@@ -270,9 +261,9 @@ export function runLayoutPass<TPose>(
   const queue: NodeId[] = [...new Set<NodeId>([...arrivals.keys(), ...changed])];
   const passes = new Map<NodeId, number>();
   // A pose that cannot be stored, under a singular frame, is not written: the node stays where it is.
-  const write = (id: NodeId, pose: TPose | null): void => {
+  const write = (id: NodeId, pose: TPose | null, preserveStored = false): void => {
     if (pose === null) return;
-    const before = poseOf(id);
+    const before = preserveStored ? storedPose(id) : poseOf(id);
     if (samePoseValue(before, pose)) return;
     out.set(id, pose);
     if (!resized(frame, id, before, pose)) return;
@@ -304,7 +295,7 @@ export function runLayoutPass<TPose>(
     if (prior === undefined || samePoseValue(prior, poseOf(containerId))) return undefined;
     return boundsAt(pa, containerId, prior, source.composition, (p) => frame.bounds(p, containerId), view) ?? undefined;
   };
-  const apply = createApply({ source, frame, pa, world, poseOf, write, arrangedAt });
+  const apply = createApply({ source, frame, pa, world, poseOf, storedPose, write, arrangedAt });
 
   while (queue.length > 0) {
     const containerId = queue.shift()!;
@@ -320,6 +311,6 @@ export function runLayoutPass<TPose>(
     arranged?.add(containerId);
   }
   // A node a later turn put back where it was stored is not moved.
-  for (const [id, pose] of out) if (samePoseValue(pose, documentPose(source, source.get(id)!))) out.delete(id);
+  for (const [id, pose] of out) if (samePoseValue(pose, source.get(id)!.pose)) out.delete(id);
   return out;
 }
