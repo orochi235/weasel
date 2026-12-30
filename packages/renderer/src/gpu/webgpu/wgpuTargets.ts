@@ -32,7 +32,7 @@ export interface PassAttachments {
   /** Sample level 0 alone of the textures a write to its color, its ids, or both leaves with stale mipmaps; absent
    *  where nothing drawn into is sampled. */
   dropMips?(color: boolean, ids: boolean): void;
-  /** Encode what has to follow every pass over it. */
+  /** Encode presentation before submitting the commands that draw into it. */
   finish?(encoder: GPUCommandEncoder): void;
 }
 
