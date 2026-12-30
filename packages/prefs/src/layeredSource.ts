@@ -4,7 +4,7 @@
 import { createEmitter, createPart, deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache, RecordChange } from '@weasel-js/storage';
 import { isPrefScope, LOCKS_RECORD, PREF_ELSE, type PrefLeaf, type PrefScope } from '@weasel-js/prefs-schema';
-import { mapScopeValues, prefStoredDefault } from '@weasel-js/prefs-schema/internal';
+import { mapScopeValues, prefStoredDefault, selectionWeights } from '@weasel-js/prefs-schema/internal';
 import { prefStartsAuto } from './autoReset';
 import { FOLD_NOTHING, foldLayers } from './foldLayers';
 import { type JoinedCache, joinLayers } from './joinedCache';
@@ -12,8 +12,9 @@ import { createLayerNotices, type LayerNotices, type LayersReading, type NamedRe
 import { canWriteTo, fitsPrefLeaf, type LayerCache, type LayerState, lockerOf, locksIn, mayHold, type PrefCacheLayers, type StoreCache, type StoreLayer, storeLayersOf } from './layers';
 import { leafRecordOf, readableScope, repairMember } from './leafRecord';
 import { repairedOverridesOf } from './repairedOverrides';
+import { readSelectorsOf } from './selectors';
 import { recordValue } from './stamp';
-import { autoHeldOf, type LeavesHeld, pinnedUnsetHeld, type Snapshot, snapshotOf, type Snapshots, type SnapshotSource } from './snapshot';
+import { autoHeldOf, type LeavesHeld, pinnedUnsetHeld, resolveHeld, type Snapshot, snapshotOf, type Snapshots, type SnapshotSource } from './snapshot';
 
 /** A store's layers as it reads and writes them. */
 export interface OpenedLayers {
@@ -227,6 +228,19 @@ function holdingsReader(source: SnapshotSource, layers: readonly StoreLayer[]): 
   };
 }
 
+/** `now` with the leaf at `path`, no selector, reading `read`, and no other leaf. */
+function leafSnapshot(source: SnapshotSource, now: Snapshot, path: string, { is, value }: LeafRead): Snapshot {
+  const leaf = source.leaves.get(path)!;
+  const only = (holds: boolean): Set<string> => new Set(holds ? [path] : []);
+  return {
+    ...now,
+    held: new Map([[path, value]]),
+    byPath: new Map([[path, resolveHeld(source, leaf, value, selectionWeights(now.selection))]]),
+    unset: only(is === 'unset'),
+    auto: only(is === 'auto' || (is === 'unset' && prefStartsAuto(leaf))),
+  };
+}
+
 /** Several layers as they were read at one moment. */
 export interface LayersView {
   /** The snapshot read from the layer at `index` on: one object while nothing it reads changes. */
@@ -241,8 +255,8 @@ export interface LayersView {
 
 /** The snapshots of a store of several layers. */
 export interface LayerSnapshots extends Snapshots, LayersView, Pick<LayerNotices, 'told' | 'replaced'> {
-  /** What the layers would read as with `record` in place of what the one at `index` stores for the leaf at `path`;
-   *  `undefined` is no record. */
+  /** What the leaf at `path` would read as with `record` in place of what the layer at `index` stores for it; `undefined` is no
+   *  record. The view tells of no other leaf. */
   supposing(index: number, path: string, record: unknown): LayersView;
 }
 
@@ -311,6 +325,20 @@ export function createLayerSnapshots(source: SnapshotSource, layersNow: () => re
     reading = refolded.reading;
     return told === now ? refolded : again(told);
   };
+  const supposingLeaf = (index: number, path: string, record: unknown): LayersView => {
+    const leaf = leaves.get(path)!;
+    const now = current();
+    const was = now.holdings.get(path)!;
+    const all = was.all.map((held) => (held.index === index ? holdingOf(source, index, new Map([[path, record]]), path, leaf) : held));
+    const holding: LeafHoldings = { ...was, all, reads: new Map() };
+    const views = viewOf(() => now);
+    return {
+      from: (from) => leafSnapshot(source, views.from(from), path, readLeaf(leaf, askedOf(holding, from))),
+      holdings: () => all,
+      asked: (_, from) => askedOf(holding, from),
+      lock: () => holding.lock,
+    };
+  };
   const { told, replaced, reread } = createLayerNotices<Reading>({ paths, records, current, read, refold });
 
   const viewOf = (readingNow: () => Reading): LayersView => ({
@@ -337,6 +365,8 @@ export function createLayerSnapshots(source: SnapshotSource, layersNow: () => re
     reread,
     ...viewOf(current),
     supposing: (index, path, record) => {
+      // Nothing is read under a leaf that is no selector, so only it is read again: a form asks this of every leaf.
+      if (!readSelectorsOf(source).has(path)) return supposingLeaf(index, path, record);
       const supposed = read(records().map((each, i) => (i === index ? withRecords(each, new Map([[path, record]])) : each)), current());
       return viewOf(() => supposed);
     },

@@ -42,9 +42,9 @@ interface Target {
   now: Snapshot;
 }
 
-function targetOf(store: PrefsStore<PrefGroup>, places: FormPlaces, path: string, leaf: PrefLeaf): Target {
-  const over = sourceOf(store)!;
-  return { over, path, leaf, index: places.layer ? places.layers.indexOf(places.layer) : 0, now: over.from(places.layer?.name) };
+function targetOf(store: PrefsStore<PrefGroup>, places: FormPlaces, path: string, leaf: PrefLeaf): Target | undefined {
+  const over = sourceOf(store);
+  return over && { over, path, leaf, index: places.layer ? places.layers.indexOf(places.layer) : 0, now: over.from(places.layer?.name) };
 }
 
 /** The values the layers behind the form's hold. */
@@ -153,6 +153,7 @@ export function canEditMember(store: PrefsStore<PrefGroup>, places: FormPlaces, 
   if (selector === undefined) return true;
   if ((held && held.why !== 'selector') || (getOwn(at, selector) ?? option) !== option || store.blocked(path as never, { layer: layer?.name })) return false;
   const target = targetOf(store, places, path, place.leaf);
+  if (!target) return false;
   const { source } = target.over;
   const before = heldNow(target);
   const after = heldAfter(target, { ...place.edit.at, ...at });
@@ -178,6 +179,7 @@ export function canEditMember(store: PrefsStore<PrefGroup>, places: FormPlaces, 
 export function memberGrounds(store: PrefsStore<PrefGroup>, places: FormPlaces, path: string, formLeaf: FormLeaf): unknown {
   const { leaf } = formLeaf.place;
   const target = targetOf(store, places, path, leaf);
+  if (!target) return undefined;
   const { over, index, now } = target;
   const isBlocked = store.blocked(path as never, { layer: places.layer?.name }) !== undefined;
   const mayBlank = !canPinEmpty(leaf) && now.auto.has(path);

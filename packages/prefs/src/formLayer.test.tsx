@@ -173,6 +173,18 @@ describe('a form bound to one layer', () => {
     expect([form().values.n, store.get('n'), store.get('n', { at: { where: 'weasel' } })]).toEqual([5, undefined, 5]);
   });
 
+  it('reads and edits a store the app wraps', () => {
+    const { store } = make(group({ mode: MODE, n: scoped('where', 'mode') }), { user: { n: where({ weasel: mode({ dark: 1 }, 2) }, 3) } });
+    for (const wrapped of [{ ...store }, new Proxy(store, {})]) {
+      const { form } = bind(wrapped as typeof store, { layer: 'user', scope: { selector: 'where', option: 'weasel' } });
+      expect([form().values.n, form().scope!.canEditAt('n', { mode: 'dark' })]).toEqual([1, true]);
+    }
+    // One that only passes calls on can't be asked what each layer holds, so its split rows take no edit.
+    const passing = Object.fromEntries(Object.entries(store).map(([name, member]) => [name, member])) as unknown as typeof store;
+    const { form } = bind(passing, { layer: 'user', scope: { selector: 'where', option: 'weasel' } });
+    expect([form().values.n, form().scope!.canEditAt('n', { mode: 'dark' })]).toEqual([1, false]);
+  });
+
   it('holds no row for a branch of a record split in another order, which an edit makes over', () => {
     const { store } = make(group({ size: { ...MODE, name: 'Size' } as PrefLeaf, mode: MODE, n: scoped('mode', 'where') }), { user: { n: { ...where({ dark: 9 }, mode({ dark: 4 }, 3)), $by: 'size' } } });
     const { form, scopeRow } = bind(store, { scope: { selector: 'where', option: 'b' } });

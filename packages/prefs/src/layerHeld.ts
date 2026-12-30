@@ -23,16 +23,17 @@ export interface HeldSource {
   editsOf(cache: LayerCache, index: number): LeafEdits;
 }
 
-const known = new WeakMap<object, HeldSource>();
+/** On the store itself, so that one an app wraps, by a spread or a proxy, still answers. */
+const HELD = Symbol('held in layers');
 
 /** Lets a form over `store` ask what each layer itself holds. */
-export const answerHeldIn = (store: object, over: HeldSource): void => void known.set(store, over);
+export const answerHeldIn = (store: object, over: HeldSource): void => void Object.assign(store, { [HELD]: over });
 
-/** What a form over `store` was let ask over. */
-export const sourceOf = (store: object): HeldSource | undefined => known.get(store);
+/** What a form over `store` was let ask over: nothing of an object that only passes calls on to one. */
+export const sourceOf = (store: object): HeldSource | undefined => (store as { [HELD]?: HeldSource })[HELD];
 
 const heldIn = (store: object, path: string, layer: string): OwnHeld | undefined => {
-  const over = known.get(store);
+  const over = sourceOf(store);
   const cache = over?.caches[over.layersNow().findIndex(({ name }) => name === layer)];
   return cache && ownHeldOf(over!.source, over!.source.leaves.get(path)!, cache.get(path));
 };
@@ -50,7 +51,7 @@ const besideValue = (held: unknown, kept: (held: unknown) => unknown): unknown =
 export function splitInLayer(store: object, path: string, layer: string): unknown {
   const own = heldIn(store, path, layer);
   if (!own) return undefined;
-  const { source, from } = known.get(store)!;
+  const { source, from } = sourceOf(store)!;
   const now = from(layer);
   return besideValue(now.auto.has(path) ? pinnedOf(source, source.leaves.get(path)!, now.held.get(path)) : own.stored, own.layer.kept);
 }
