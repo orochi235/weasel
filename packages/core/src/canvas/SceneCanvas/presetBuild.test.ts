@@ -88,7 +88,7 @@ describe('usePresetBuilds with preset tools of their own', () => {
     const preset: FeaturePreset = {
       id: 'p',
       tools: ['x'],
-      ambient() { return { id: this.id }; },
+      ambient() { return { id: this.id, eligibility: { always: true } }; },
       build() {
         expect(this).toBe(preset);
         return { tools: { x: own } };
