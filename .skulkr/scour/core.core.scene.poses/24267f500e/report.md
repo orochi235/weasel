@@ -1,10 +1,10 @@
 # core.core.scene.poses: saturation
 
-Repeated blind reviews of the area `core.core.scene.poses` (16 files, 1545 lines) at the frozen commit
+Repeated blind reviews of the area `core.core.scene.poses` (15 files, 1545 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
 Stopped: D31 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.28. `skulkr ledger report core.core.scene.poses` rewrites this file from the ledger.
 
 ## Yield by occasion
@@ -32,7 +32,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       20 |       22.1 |    2.1 |     7.6% |       – |
 | all sources | Chao2     |        10 |       38 |        9.0 |   16.4 |    24.8% |       – |
 
 ## Defects

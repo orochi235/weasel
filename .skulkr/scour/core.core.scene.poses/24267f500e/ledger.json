@@ -16,8 +16,7 @@
   "packages/core/src/core/scene/readOnlyGate.ts",
   "packages/core/src/core/scene/reconcileSpecs.ts",
   "packages/core/src/core/scene/recorder.ts",
-  "packages/core/src/core/scene/registeredOp.ts",
-  "packages/core/src/core/scene/renderOrder.ts"
+  "packages/core/src/core/scene/registeredOp.ts"
  ],
  "occasions": [
   {
@@ -763,6 +762,10 @@
      14,
      15
     ]
+   },
+   "movedTo": {
+    "area": "core.core.scene.recording",
+    "id": "D50"
    }
   },
   {
@@ -1261,7 +1264,7 @@
  },
  "lines": 1545,
  "firstArea": "core.core.scene.part2_3",
- "reviewAt": "2b3f69eeaa03505042499c9cbc620e4a0819d545",
+ "reviewAt": "0dfe9e602d84b2472a7f7a9b21177c82f605b1c1",
  "fixMoves": [
   {
    "run": 446,
@@ -1289,6 +1292,13 @@
    "after": 4,
    "from": "92408d2fbb2bb03811cfcdcdc3e2565dfbbc2f61",
    "to": "2b3f69eeaa03505042499c9cbc620e4a0819d545",
+   "changed": true
+  },
+  {
+   "run": 2221,
+   "after": 9,
+   "from": "2b3f69eeaa03505042499c9cbc620e4a0819d545",
+   "to": "0dfe9e602d84b2472a7f7a9b21177c82f605b1c1",
    "changed": true
   }
  ],
