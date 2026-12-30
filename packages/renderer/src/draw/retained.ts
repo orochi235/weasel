@@ -98,7 +98,11 @@ export function drawRetainedGroup(
     }
     if (found.kind === 'kept') {
       pixels = found.pixels;
-      // Its images are on screen though only the surface is bound.
+      const { rect, texture } = pixels;
+      const window = key.window;
+      const x = window?.x ?? 0, y = window?.y ?? 0;
+      if (!texture || rect.x >= x + (window?.width ?? width) || rect.y >= y + (window?.height ?? height)
+        || rect.x + rect.width <= x || rect.y + rect.height <= y) return true;
       found.sources.forEach((source, size) => ctx.imageCache.noteDrawn(source, size));
     } else {
       // Inside an effects buffer, what it holds, which may reach past the

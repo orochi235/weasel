@@ -1,3 +1,5 @@
+import { mat3 } from '@weasel-js/geom';
+import { rendererParts } from '../rendererParts';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DrawCommand } from '../DrawCommand';
 import { createGLRecorder } from '../testing/glRecorder';
@@ -59,6 +61,18 @@ describe('the raster behind a picture on screen', () => {
       await flush();
       expect(asked[3]).toBe(last);
     });
+
+  it('does not count an entirely offscreen retained pan as drawing the bitmap', () => {
+    const view = renderer();
+    const image = square(64);
+    const children: DrawCommand[] = [{ kind: 'image', image, x: 0, y: 0, width: 64, height: 64 }];
+    view.render([{ kind: 'group', retain: 'g', children }]);
+    const cache = rendererParts(view).imageCache;
+    expect(cache.latestDraw(image)).toBeDefined();
+    view.render([{ kind: 'group', retain: 'g', transform: mat3.translated(mat3.identity(), 900, 0), children }]);
+    expect(view.lastFrameStats().retained.composited).toBe(1);
+    expect(cache.latestDraw(image)).toBeUndefined();
+  });
 
   it('is kept past the budget from when its sharper raster lands until a frame leaves it out', async () => {
     setImageCacheBudget(1);
