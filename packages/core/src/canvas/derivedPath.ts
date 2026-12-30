@@ -324,9 +324,10 @@ export function withOverridePathBounds<TData, TLayer extends string, TPose>(
  */
 export function withoutInheritedFrame(path: Path, painted: unknown, own: unknown): Path {
   const undo = poseFrameInverseOf(painted);
-  if (undo === null) return path;
-  const redo = poseFrameOf(derivedFramePose(painted, own));
-  return carryPathBy(path, redo === null ? undo : multiply(undo, redo));
+  if (undo === null && poseFrameOf(painted) !== null) return path;
+  const redo = poseFrameOf(withOwnFrame(painted, own));
+  const frame = undo === null ? redo : redo === null ? undo : multiply(undo, redo);
+  return frame === null ? path : carryPathBy(path, frame);
 }
 
 /**
@@ -336,7 +337,11 @@ export function withoutInheritedFrame(path: Path, painted: unknown, own: unknown
  * path against this pose finds it where it shows.
  */
 export function derivedFramePose<TPose>(painted: TPose, own: unknown): TPose {
-  if (poseFrameInverseOf(painted) === null) return painted;
+  if (poseFrameOf(painted) !== null && poseFrameInverseOf(painted) === null) return painted;
+  return withOwnFrame(painted, own);
+}
+
+function withOwnFrame<TPose>(painted: TPose, own: unknown): TPose {
   const o = own as { rotation?: number; transform?: unknown } | null;
   return { ...painted, rotation: o?.rotation, transform: o?.transform };
 }

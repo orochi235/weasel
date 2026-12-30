@@ -155,3 +155,18 @@ it('carries an absolute pose override path into the painted box', () => {
   } }, scene);
   slot.drawOne(scene.get(leaf)!, rect(1, 0), VIEW);
 });
+
+it('keeps a computed path turned when its parent cancels the pose rotation', () => {
+  const { scene, box, edge } = makeFramedEdgeScene(RIGID_POSE_COMPOSITION);
+  scene.setPose(box, { ...rect(100, 100), rotation: -Math.PI / 2 });
+  const child = scene.add({
+    kind: 'mark', layer: 'main', parent: box, pose: { ...rect(0, 0), rotation: Math.PI / 2 },
+    data: {}, dependsOn: [edge], derivePath: () => WORLD_LINE,
+  });
+  const node = scene.get(child)!;
+  const painted = worldPoseOf(scene, child)!;
+  const slot = wireSceneSlotToScene({ drawOne: defaultDrawOne }, scene);
+  expect(paths(slot.drawOne(node, painted, VIEW))).not.toEqual([WORLD_LINE]);
+  expect(scenePickSource(scene).poseOf(node).rotation).toBeCloseTo(Math.PI / 2);
+  expect(drawnBoundsOf(drawnBoundsScene(scene), child, painted).rotation).toBeCloseTo(Math.PI / 2);
+});
