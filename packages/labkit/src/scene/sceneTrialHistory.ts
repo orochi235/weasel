@@ -1,6 +1,5 @@
-import type { Journal, Op, Scene, SerializedSceneHistory } from '@weasel-js/core';
+import type { Journal, Scene, SerializedSceneHistory } from '@weasel-js/core';
 import { createPart } from '@weasel-js/registry';
-import { TRIAL_EDIT_OP } from '../trial/trialEditOp';
 import type { TrialHistorySource } from '../trial/trialHistory';
 import { entryIdOf, restoringStamps, stampEdits, stampOf } from '../undo/historyStamps';
 import { sceneArrivalsOf } from './sceneArrivals';
@@ -51,19 +50,6 @@ export function stampSceneEdits(scene: AnyScene, stamps: Map<number, number>): (
     for (const stop of stops) stop();
   };
 }
-
-type Rebuild = (name: string, args: unknown) => Op | null;
-
-/** The one `TRIAL_EDIT_OP` handler registered on each scene, rebuilding through the latest restore's `rebuild`:
- *  the op table refuses a second, different handler for a kind. */
-const trialEditKindOf = createPart((scene: Pick<Scene<unknown, string, unknown>, 'registerOp'>) => {
-  const kind = { rebuild: null as Rebuild | null };
-  scene.registerOp<unknown>(TRIAL_EDIT_OP, {
-    apply: (args) => kind.rebuild?.(TRIAL_EDIT_OP, args)?.apply(null),
-    revert: (args) => kind.rebuild?.(TRIAL_EDIT_OP, args)?.invert().apply(null),
-  });
-  return kind;
-});
 
 /** What `sceneTrialHistory` saves: the scene's history, and the stamps kept for its entries. */
 interface SavedSceneHistory {
@@ -135,16 +121,16 @@ export function sceneTrialHistory<TData, TLayer extends string, TPose>(
     restore: (data, rebuild) => {
       const saved = data as Partial<SavedSceneHistory> | null;
       if (!saved?.history) return;
-      // The scene rebuilds an entry the trial recorded through a kind registered on it, which hands
-      // undo and redo the same args.
-      trialEditKindOf(scene).rebuild = rebuild;
       // Saved by an earlier session, it may name an op this one no longer registers: that entry steps nothing.
       const history = saved.history;
       arrivals.restore({
         data,
         run: () =>
           restoringStamps(stamps, saved.stamps, history, () =>
-            scene.restoreHistory(history, { recovery: 'best-effort' }),
+            scene.restoreHistory(history, {
+              recovery: 'best-effort',
+              rebuildOp: (name, args) => rebuild(name, args),
+            }),
           ),
         clear,
       });
