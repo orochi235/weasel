@@ -102,25 +102,25 @@ export function tileGeometry(given: TilePatternSpec): TileGeometry {
       if (spec.bg !== undefined) {
         shapes.push({ kind: 'rect', x: 0, y: 0, width: s, height: s, color: spec.bg });
       }
-      for (let i = 0; i < count; i++) {
+      const tile: TileShape = { kind: 'rect', x: 0, y: 0, width: s, height: s, color };
+      const opaque = count > 0 && isOpaque(color);
+      for (let i = 0; i < count && shapes.length < MAX_CHUNKS; i++) {
         const cx = rand() * s;
         const cy = rand() * s;
-        const w = chunkSize * (0.5 + rand());
-        const h = chunkSize * (0.5 + rand());
+        const rx = chunkSize * (0.5 + rand()) / 2;
+        const ry = chunkSize * (0.5 + rand()) / 2;
         const rotation = rand() * Math.PI;
-        // A chunk this wide covers the tile from anywhere in it, and copying it at every period it reaches
-        // would only multiply shapes.
-        if (Math.min(w, h) / 2 >= s * Math.SQRT2) {
-          shapes.push({ kind: 'rect', x: 0, y: 0, width: s, height: s, color });
-          continue;
-        }
-        // A chunk crossing an edge is drawn again past the opposite one, so
-        // the tile repeats without cutting it off at the seam.
-        const reach = Math.max(w, h) / 2;
-        for (const oy of wraps(cy, reach, s)) {
-          for (const ox of wraps(cx, reach, s)) {
-            shapes.push({ kind: 'ellipse', cx: cx + ox, cy: cy + oy, rx: w / 2, ry: h / 2, rotation, color });
+        const inner = Math.min(rx, ry);
+        if (opaque && coversTile(cx, cy, inner, s)) return { size: s, shapes: [tile] };
+        const reach = Math.max(rx, ry);
+        const xs = wraps(cx, reach, s, MAX_CHUNKS);
+        for (const oy of wraps(cy, reach, s, MAX_CHUNKS)) {
+          for (const ox of xs) {
+            if (shapes.length === MAX_CHUNKS) break;
+            const x = cx + ox, y = cy + oy;
+            shapes.push(coversTile(x, y, inner, s) ? tile : { kind: 'ellipse', cx: x, cy: y, rx, ry, rotation, color });
           }
+          if (shapes.length === MAX_CHUNKS) break;
         }
       }
       return { size: s, shapes };
@@ -148,6 +148,12 @@ function dots(s: number, r: number, color: string): TileShape[] {
     }
   }
   return shapes;
+}
+
+function coversTile(x: number, y: number, radius: number, size: number): boolean {
+  if (radius < size * Math.SQRT1_2) return false;
+  const dx = Math.max(Math.abs(x), Math.abs(size - x)), dy = Math.max(Math.abs(y), Math.abs(size - y));
+  return dx * dx + dy * dy <= radius * radius;
 }
 
 /** The offsets, whole periods of a tile `s` wide, that place a copy of something at `c` reaching `r` either

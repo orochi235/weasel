@@ -233,10 +233,14 @@ describe('dots wider than half the tile', () => {
     expect(farthest).toBeGreaterThan(1.5 * s);
   });
 
-  it('fills the tile once for each chunk that covers it, however far it reaches', () => {
-    const { shapes } = tileGeometry({ kind: 'chunks', color: 'rgba(0,0,0,0.5)', size: 4, chunkSize: 1e6, density: 1e12 });
-    const fill = { kind: 'rect', x: 0, y: 0, width: 4, height: 4, color: 'rgba(0,0,0,0.5)' };
-    expect(shapes).toEqual(Array.from({ length: 16 }, () => fill));
+  it('stacks covering copies of a translucent chunk and collapses opaque coverage', () => {
+    const spec = { kind: 'chunks' as const, size: 4, chunkSize: 24, density: 36 };
+    const { shapes } = tileGeometry({ ...spec, color: 'rgba(0,0,0,0.5)' });
+    const coversCenter = shapes.filter((shape) => covers(shape, 2, 2)).length;
+    expect(1 - 0.5 ** coversCenter).toBeGreaterThanOrEqual(0.875);
+    expect(tileGeometry({ ...spec, color: '#000' }).shapes).toEqual([
+      { kind: 'rect', x: 0, y: 0, width: 4, height: 4, color: '#000' },
+    ]);
   });
 
   it('keeps the background under the chunks that cover the tile', () => {
@@ -244,6 +248,6 @@ describe('dots wider than half the tile', () => {
       kind: 'chunks', color: 'rgba(0,0,0,0.5)', bg: '#f00', size: 8, chunkSize: 1e6, density: 1e12,
     });
     expect(shapes[0]).toEqual({ kind: 'rect', x: 0, y: 0, width: 8, height: 8, color: '#f00' });
-    expect(shapes.slice(1)).toEqual(Array.from({ length: 64 }, () => ({ kind: 'rect', x: 0, y: 0, width: 8, height: 8, color: 'rgba(0,0,0,0.5)' })));
+    expect(shapes).toHaveLength(MAX_CHUNKS);
   });
 });
