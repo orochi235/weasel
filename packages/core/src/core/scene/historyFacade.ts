@@ -11,6 +11,7 @@
 import { _heldOpsInternal, HistoryRestoreError, type History, type Journal, type RecordEntryOptions } from '@weasel-js/history';
 import type { Op } from 'core/ops/types';
 import { dwarn } from 'debug/flag';
+import { rebuildingAdapterOps } from './boundOps';
 import { SCENE_HISTORY_FORM, type SerializedSceneHistory } from './historyForm';
 import { idsNamedBy } from './historyIds';
 import { createSceneJournals } from './sceneJournals';
@@ -184,8 +185,10 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
         return report;
       }
       // Only the stacks are rebuilt: no op applies.
+      const { rebuildOp } = options;
+      const given = rebuildOp ? { ...options, rebuildOp: rebuildingAdapterOps(rebuildOp) } : options;
       const report = env.restoring(() => {
-        const result = engine.restore(snapshot, options);
+        const result = engine.restore(snapshot, given);
         if (result.restored) restored.read();
         return result;
       });

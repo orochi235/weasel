@@ -236,3 +236,23 @@ it('restores an adapter op through its factory when a scene handler shares its n
   b.redo();
   expect(cell.value).toBe(7);
 });
+
+it("asks a restore's own rebuildOp for an adapter op by the name its maker gave it, and saves it again as it was", () => {
+  const { opRegistry, cell, adapter } = fixture();
+  const snap = saved(opRegistry, adapter);
+  const b = sceneWith();
+  const asked: string[] = [];
+  b.restoreHistory(snap.history, {
+    rebuildOp: (name, args) => {
+      asked.push(name);
+      const { from, to } = args as { from: number; to: number };
+      const op = cellOp(name, from, to);
+      return { ...op, apply: () => op.apply(adapter), invert: () => ({ ...op.invert(), apply: () => op.invert().apply(adapter) }) };
+    },
+  });
+  expect(new Set(asked)).toEqual(new Set([NAME]));
+  expect(b.serializeHistory().undoStack).toEqual(snap.history.undoStack);
+  cell.value = 7;
+  b.undo();
+  expect(cell.value).toBe(0);
+});

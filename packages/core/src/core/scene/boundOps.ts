@@ -1,4 +1,4 @@
-import type { RebuildContext } from '@weasel-js/history';
+import type { RebuildContext, RebuildOp } from '@weasel-js/history';
 import type { Op } from 'core/ops/types';
 
 /** The history name namespace for an op recorded through an adapter. */
@@ -15,6 +15,16 @@ export function recordedAdapterOp(op: Op): Op {
     get replayMemory() { return op.replayMemory; },
     apply: (adapter) => op.apply(adapter),
     invert: () => recordedAdapterOp(op.invert()),
+  };
+}
+
+/** A restore's own `rebuildOp`, asked for an op recorded through an adapter by the name its maker gave it. What it
+ *  answers keeps the recorded name, so the history saves again as it was. */
+export function rebuildingAdapterOps(rebuild: RebuildOp): RebuildOp {
+  return (name, args, context) => {
+    if (!name.startsWith(ADAPTER_OP_PREFIX)) return rebuild(name, args, context);
+    const op = rebuild(name.slice(ADAPTER_OP_PREFIX.length), args, context);
+    return op === null || 'unresolved' in op ? op : recordedAdapterOp(op);
   };
 }
 
