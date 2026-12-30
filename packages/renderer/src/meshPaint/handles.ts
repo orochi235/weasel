@@ -90,7 +90,7 @@ function straightEdge([a, b, c, d]: Edge, tolerance: number): boolean {
 function edgeMatch(a: Edge, b: Edge, tolerance: number): 'controls' | 'straight' | undefined {
   if (!pointsMatch(a[0], b[0], tolerance) || !pointsMatch(a[3], b[3], tolerance)) return undefined;
   if (pointsMatch(a[1], b[1], tolerance) && pointsMatch(a[2], b[2], tolerance)) return 'controls';
-  if (straightEdge(a, tolerance) && straightEdge(b, tolerance)) return 'straight';
+  return straightEdge(a, tolerance) && straightEdge(b, tolerance) ? 'straight' : undefined;
 }
 
 interface Gathered {
