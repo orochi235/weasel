@@ -1,3 +1,4 @@
+import type { MutableGestureContext } from '../mutableGestureContext';
 import type { ActionDeps, BindingOptions, InvocationCtx } from '@weasel-js/routing';
 import type { Op, NodeId, Scene } from '@weasel-js/core';
 import { childVerdict, gestureReaders, type GestureReaders, sceneGestureFrames, reduceBehaviorEnd, runBehaviorStart, pointerStateOf, boundsOffset, poseDescriptorOf } from '@weasel-js/core';
@@ -9,7 +10,7 @@ import { openDrop } from '../move/dropClaim';
 /** A clone drag's behaviors and the context they are told. */
 export interface CloneBehaviors {
   readonly list: readonly CloneBehavior<unknown>[];
-  readonly gctx: GestureContext<unknown>;
+  readonly gctx: MutableGestureContext<GestureContext<unknown>>;
   /** Where the drag `raw` takes the copies as the behaviors reshape it, each seeing the one before. */
   shape(moveCtx: InvocationCtx, raw: { dx: number; dy: number }): CloneDelta;
   /** What the behaviors answer for the commit; see `reduceBehaviorEnd`. */
@@ -33,7 +34,7 @@ export function startCloneBehaviors(
   const list = (opts?.behaviors ?? []) as CloneBehavior<unknown>[];
   const readers: GestureReaders = gestureReaders(ctx.deps as Pick<ActionDeps, 'view' | 'kitSettings'>);
   const origin = new Map<string, unknown>(origins as ReadonlyMap<string, unknown>);
-  const gctx: GestureContext<unknown> = {
+  const gctx: MutableGestureContext<GestureContext<unknown>> = {
     draggedIds: roots,
     origin,
     current: new Map(origin),
@@ -88,7 +89,10 @@ export function startCloneBehaviors(
     },
     end(delta, copyOps) {
       place(delta);
-      return reduceBehaviorEnd<GestureContext<unknown>, CloneEnd>(list, gctx, { copyOps });
+      return reduceBehaviorEnd<GestureContext<unknown>, CloneEnd>(list, gctx, {
+        copyOps,
+        withdrawSnap: (target) => { if (gctx.snap === target) gctx.snap = null; },
+      });
     },
   };
 }

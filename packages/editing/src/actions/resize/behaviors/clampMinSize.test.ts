@@ -1,3 +1,4 @@
+import type { MutableGestureContext } from '../../mutableGestureContext';
 import { describe, expect, it } from 'vitest';
 import { clampMinSize, clampToMinSizeKeepingAspect } from './clampMinSize';
 import type {
@@ -9,7 +10,7 @@ import type { Bounds } from '@weasel-js/core';
 
 type P = Bounds;
 
-function ctx(): ResizeGestureContext<P> {
+function ctx(): MutableGestureContext<ResizeGestureContext<P>> {
   const box = { x: 0, y: 0, width: 10, height: 10 };
   return {
     draggedIds: ['a', 'b'],

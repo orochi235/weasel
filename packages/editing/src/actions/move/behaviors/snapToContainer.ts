@@ -179,7 +179,7 @@ export function snapToContainer<TPose>(args: {
     onCancel: cancel,
     onEnd(ctx, end) {
       if (end.answered) return cancel(ctx);
-      const held = released<TPose>(ctx, key, 'clone');
+      const held = released<TPose>(ctx, key, 'clone', end.withdrawSnap);
       if (!held) return undefined;
       // The clone lands each copy where its frame posed it, which a singular frame leaves its slot out of.
       return end.copyOps({ parentId: held.target.parentId, poses: new Map([...held.slots].filter(([id]) => !held.posed.has(id))) });
@@ -192,7 +192,7 @@ export function snapToContainer<TPose>(args: {
     onCancel: cancel,
     onEnd(ctx, end) {
       if (end.answered) return cancel(ctx);
-      const held = released<TPose>(ctx, key, 'move');
+      const held = released<TPose>(ctx, key, 'move', end.withdrawSnap);
       return held ? plantOps(ctx, end, held.target, landings(ctx, held), moveLabel, reparentLabel) : undefined;
     },
   };
@@ -215,13 +215,16 @@ function inContainersPlane<TPose>(ctx: GestureContext<TPose>, snap: SnapTarget<T
 
 /** What this behavior's own snap lets a drag go into, if anything: another behavior's snap, or a container that no
  *  longer takes it, is none, and the target it announced is withdrawn. Its dwell timer stops either way. */
-function released<TPose>(ctx: GestureContext<TPose>, key: StateKey, gesture: Gesture): Held<TPose> | null {
+function released<TPose>(
+  ctx: GestureContext<TPose>, key: StateKey, gesture: Gesture,
+  withdrawSnap: ((target: SnapTarget<TPose>) => void) | undefined,
+): Held<TPose> | null {
   const s = getState<TPose>(ctx, key);
   stopDwell(s);
   const { held } = s;
   if (held === null || (draggedRoots(ctx).length > 0 && takes(ctx, held.target, gesture))) return held;
   s.held = null;
-  if (ctx.snap === held.target) ctx.snap = null;
+  withdrawSnap?.(held.target);
   return null;
 }
 

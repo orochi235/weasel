@@ -40,6 +40,8 @@ export const moveReads: MoveBehavior<Bounds> = {
     ctx.origin.set(id, { x: 0, y: 0, width: 1, height: 1 });
     // @ts-expect-error the current map belongs to the move action
     ctx.current.clear();
+    // @ts-expect-error only the action publishes the current snap target
+    ctx.snap = null;
     // @ts-expect-error the modifier sample belongs to the action
     ctx.modifiers.shift = true;
     const at: Bounds | undefined = ctx.current.get(id) ?? ctx.origin.get(id);

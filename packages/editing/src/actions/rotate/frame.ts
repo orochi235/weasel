@@ -1,3 +1,4 @@
+import type { MutableGestureContext } from '../mutableGestureContext';
 import type { InvocationCtx } from '@weasel-js/routing';
 import { pointerStateOf, carryPose, planeOf, quantizedPreview } from '@weasel-js/core';
 import type { NodeId, GestureReaders } from '@weasel-js/core';
@@ -37,7 +38,7 @@ export function turnedWorlds(turn: Turn, delta: number): Map<NodeId, unknown> {
 
 /** Write the poses a turn by `delta` gives into `gctx.current`. */
 export function syncGestureCurrent(
-  gctx: GestureContext<unknown>,
+  gctx: MutableGestureContext<GestureContext<unknown>>,
   turn: Turn,
   delta: number,
 ): Map<NodeId, unknown> {
@@ -50,7 +51,7 @@ export function syncGestureCurrent(
 function shapeDelta(
   turn: Turn,
   behaviors: readonly RotateBehavior<unknown>[],
-  gctx: GestureContext<unknown>,
+  gctx: MutableGestureContext<GestureContext<unknown>>,
   readers: GestureReaders,
   moveCtx: InvocationCtx,
   raw: number,

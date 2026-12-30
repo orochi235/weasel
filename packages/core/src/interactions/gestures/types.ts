@@ -116,6 +116,8 @@ export interface BehaviorResult<TPose> {
 
 /** What a move behavior's `onEnd` is told. */
 export interface MoveEnd extends BehaviorEnd {
+  /** Withdraw a snap this behavior announced if its target no longer accepts the release. */
+  withdrawSnap?(target: SnapTarget<unknown>): void;
   /** The action's default translate commit for the dragged roots in `ids`
    *  and the descendants that follow them, where the drag as the behaviors
    *  shaped it shows each. For a behavior that claims the commit but places only some of
@@ -354,6 +356,8 @@ export type CloneBehavior<TPose> = ActionBehavior<TPose, GroupTransform, CloneBe
 
 /** What a clone behavior's `onEnd` is told. */
 export interface CloneEnd<TPose = unknown> extends BehaviorEnd {
+  /** Withdraw a snap this behavior announced if its target no longer accepts the release. */
+  withdrawSnap?(target: SnapTarget<unknown>): void;
   /** The ops that make the copies, select them, and put each copied root under
    *  `parentId`: at its pose in `poses`, in world, or where the drag left it
    *  when it has none there. Keyed by the original's id. For a behavior that

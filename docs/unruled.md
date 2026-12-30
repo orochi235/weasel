@@ -12017,3 +12017,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (scour fix 2580): Drawn bounds hold the whole reach of start and end markers over any trim position.
   A stable envelope keeps selection chrome from clipping a moving head as its anchor and tangent follow the path
   (core.canvas.nodeShapes.painters D28).
+
+## Behavior context ownership
+
+- 2026-12-30 (scour fix 2580): Behaviors read the action's frame and pose maps. Scratch contents and an insert's
+  assignable start point remain writable. A move or clone behavior withdraws an invalid snap on release through
+  `withdrawSnap`, which clears only the target that behavior named (core.interactions.gestures.drags D48 and D52).

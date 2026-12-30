@@ -1,3 +1,4 @@
+import type { MutableGestureContext } from '../mutableGestureContext';
 import type { BindingOptions, InvocationCtx, OngoingOverlay } from '@weasel-js/routing';
 import { operandMethods, nodeDescriptors, poseDescriptorForGesture, poseDescriptorOf, isPaged } from '@weasel-js/core/engine';
 import { isPathEditPart, resolveParams } from '@weasel-js/routing';
@@ -55,7 +56,7 @@ export interface MoveSession extends DragSnap {
   /** The one of {@link behaviors} whose commit still moves the dragged roots by the drag: reparent-on-drop. */
   readonly translatingDrop: MoveBehavior<unknown>;
   /** Reused across the drag; behaviors mutate its `scratch`. */
-  readonly gestureCtx: GestureContext<unknown>;
+  readonly gestureCtx: MutableGestureContext<GestureContext<unknown>>;
   /** Rewritten as each frame's behaviors answer: where the drag stands for the one running now. */
   readonly folding: { delta: MoveDelta };
   readonly adapter: MoveGestureAdapter<unknown>;
