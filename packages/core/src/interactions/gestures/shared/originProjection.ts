@@ -7,8 +7,8 @@ import { boundsOfPath, translatePath } from '@weasel-js/geom';
  * and `translate` moves the pose by the resulting delta.
  */
 export interface OriginProjection<TPose> {
-  getOrigin(pose: TPose): { x: number; y: number };
-  translate(pose: TPose, dx: number, dy: number): TPose;
+  getOrigin: (pose: TPose) => { x: number; y: number };
+  translate: (pose: TPose, dx: number, dy: number) => TPose;
 }
 
 type XY = { x: number; y: number };

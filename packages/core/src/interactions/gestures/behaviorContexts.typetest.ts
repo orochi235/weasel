@@ -2,6 +2,9 @@
 // and a field another action has is not on it.
 import type { Bounds, BoundsConstraint, InsertBehavior, LassoSelectBehavior, MoveBehavior } from '@weasel-js/core';
 
+import type { Path } from '@weasel-js/geom';
+import type { SceneCanvasSnap } from 'domains/snap/types';
+import { pathOriginProjection } from 'domains/paths/originProjection';
 import { RECT_ORIGIN_PROJECTION, type OriginProjection } from './shared/originProjection';
 
 // An insert with no scene has no adapter, so a behavior checks for one before reading the scene.
@@ -56,3 +59,9 @@ export const lassoReads: LassoSelectBehavior = {
 
 export const translatedBounds: Bounds = RECT_ORIGIN_PROJECTION.translate({ x: 0, y: 0, width: 1, height: 1 }, 2, 3);
 export const boundsProjection: OriginProjection<Bounds> = RECT_ORIGIN_PROJECTION;
+
+export const pathSnap: SceneCanvasSnap<Path> = { originProjection: pathOriginProjection };
+export const mixedSnap: SceneCanvasSnap<Path | Bounds> = {
+  // @ts-expect-error the projection must accept every pose the canvas can supply
+  originProjection: pathOriginProjection,
+};
