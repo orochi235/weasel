@@ -40,6 +40,8 @@ export interface RangeSession {
 interface Press {
   kind: 'live' | 'plain' | 'dead';
   known: boolean;
+  startedHeld: boolean;
+  sawValue: boolean;
   down: PointerEvent;
   /** The press's compatibility `mousedown`, if one came. */
   mouse: MouseEvent | null;
@@ -52,15 +54,17 @@ const isShadowRoot = (node: Node): node is ShadowRoot => node.nodeType === Node.
 export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<number>, now: () => RangeNow): RangeSession {
   let edit: Edit<number> | null = null;
   let press: Press | null = null;
-  // How the last press ended, while the `change` a browser fires after a release, with no input between, may follow:
-  // that drag's echo and not an edit of its own, whatever value the input holds by then. `plain`'s reaches the
-  // caller's native handlers and opens no edit.
-  let echo: 'kept' | 'canceled' | 'plain' | null = null;
+  let released: Press | null = null;
   const inPlace = createInPlace(el, edits, now, () => edit === null);
   const swallowed = new WeakSet<Event>();
   // The shadow hosts the range sits in, as `listen` last found them.
   const hosts = new Set<Element>();
-  const swallows = (type: string) => press?.kind === 'dead' || (type === 'change' && echo === 'canceled');
+  const swallows = (type: string) => {
+    if (type === 'input' || type === 'change') {
+      return press?.kind === 'dead' || (released?.kind === 'dead' && (type === 'change' || !released.sawValue));
+    }
+    return (press ?? released)?.startedHeld === true;
+  };
   const start = () => {
     const { drawn, mixed } = now();
     return { drawn, mixed };
@@ -84,20 +88,25 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     open?.cancel();
   };
   const onInput = (ev: Event): void => {
-    echo = null;
     inPlace.disarm();
     if (swallows(ev.type)) { swallowed.add(ev); return; }
+    released = null;
+    if (press !== null) press.sawValue = true;
     if (press?.kind === 'plain') return;
     if (edit?.open === false && press === null) edit = null;
     edit ??= edits.begin(undefined, start());
     edit?.input(Number(el.value));
   };
   const onChange = (ev: Event): void => {
-    if (swallows(ev.type)) { swallowed.add(ev); echo = null; return; }
+    if (swallows(ev.type)) { swallowed.add(ev); return; }
+    if (press !== null) {
+      press.sawValue = true;
+      if (press.kind === 'plain') return;
+    }
     if (edit === null) {
-      const was = echo;
-      echo = null;
-      if (was !== null || Number(el.value) === now().drawn) return;
+      const echo = released?.sawValue;
+      released = null;
+      if (echo || Number(el.value) === now().drawn) return;
       onInput(ev);
     } else if (!edit.open && press !== null) return;
     commit();
@@ -111,9 +120,9 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     markPressed(el, false);
     if (was === null) return;
     const live = was.kind === 'live';
-    if (was.kind === 'plain') echo = 'plain';
-    else echo = edit !== null || was.kind === 'dead' ? (kept && live ? 'kept' : 'canceled') : null;
-    if (kept && live && edit === null) inPlace.armClick(was.down, was.mouse);
+    if (!kept && live) was.kind = 'dead';
+    released = was;
+    if (kept && live && !was.sawValue) inPlace.armClick(was.down, was.mouse);
     if (kept) commit();
     else cancel();
   };
@@ -124,15 +133,19 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     if (was === null) return;
     press = null;
     was.session.cancel();
-    echo = null;
+    released = null;
     const open = edit;
     edit = null;
-    track(was.down, 'dead', known);
+    track(was.down, 'dead', known, was);
     open?.cancel();
   };
   /** Follows the press `down` to its release, as `kind`. Uncaptured, as the browser runs the drag and holds the pointer. */
-  const track = (down: PointerEvent, kind: Press['kind'], known: boolean): void => {
-    const self = { kind, known, down, mouse: null } as Press;
+  const track = (down: PointerEvent, kind: Press['kind'], known: boolean, previous?: Press): void => {
+    const self = {
+      kind, known, down, mouse: previous?.mouse ?? null,
+      startedHeld: previous?.startedHeld ?? kind === 'dead',
+      sawValue: previous?.sawValue ?? false,
+    } as Press;
     const mine = (fn: () => void) => () => { if (press === self) fn(); };
     self.session = openPointerSession(el, down, {
       onEnd: mine(() => letGo(kind === 'live')),
@@ -156,7 +169,7 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
   const recover = (): void => {
     if (press === null || press.known) return;
     letGo(false);
-    echo = null;
+    released = null;
   };
   const onPress = (ev: PointerEvent): void => {
     // A press that opens the context menu drags nothing, and a second pointer leaves a known first in charge.
@@ -164,8 +177,7 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     recover();
     if (press !== null) return;
     inPlace.disarm();
-    // The last press's canceled echo is not this one's.
-    echo = null;
+    released = null;
     const { held, reports } = now();
     track(ev, held ? 'dead' : reports ? 'live' : 'plain', true);
   };
@@ -183,6 +195,7 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
     // A key after a release is not that release's click.
     inPlace.dropClick();
     if (!VALUE_KEYS.has(ev.key)) return;
+    released = null;
     recover();
     if (press === null) inPlace.keyDown(ev);
     // The browser would step the value under the drag.
@@ -195,10 +208,21 @@ export function createRangeSession(el: HTMLInputElement, edits: ControlEdits<num
   // waiting on its keyup is left unfinished.
   const onBlur = (): void => {
     inPlace.dropKey();
+    released = null;
     if (press === null) commit();
   };
+  const onClick = (ev: MouseEvent): void => {
+    const was = released;
+    if (was !== null && ev.detail !== 0) {
+      if (swallows(ev.type)) swallowed.add(ev);
+      // The browser may deliver the tap's value events after its click.
+      if (was.startedHeld && was.kind !== 'dead') released = null;
+      else was.startedHeld = false;
+    }
+    inPlace.onClick(ev);
+  };
   const listeners = {
-    input: onInput, change: onChange, pointerdown: onPress, mousedown: onMouseDown, click: inPlace.onClick, keydown: onKey,
+    input: onInput, change: onChange, pointerdown: onPress, mousedown: onMouseDown, click: onClick, keydown: onKey,
     keyup: inPlace.onKeyUp, blur: onBlur,
   } as const;
   const listen = () => {

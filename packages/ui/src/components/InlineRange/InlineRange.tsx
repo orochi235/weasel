@@ -107,6 +107,12 @@ export const InlineRange = forwardRef(function InlineRange(
     ...own, ...field,
     onInput: heard(own.onInput), onInputCapture: heard(own.onInputCapture),
     onChange: heard(own.onChange) ?? NOOP, onChangeCapture: heard(own.onChangeCapture),
+    onPointerUp: heard(own.onPointerUp), onPointerUpCapture: heard(own.onPointerUpCapture),
+    onPointerCancel: heard(own.onPointerCancel), onPointerCancelCapture: heard(own.onPointerCancelCapture),
+    onMouseUp: heard(own.onMouseUp), onMouseUpCapture: heard(own.onMouseUpCapture),
+    onTouchEnd: heard(own.onTouchEnd), onTouchEndCapture: heard(own.onTouchEndCapture),
+    onTouchCancel: heard(own.onTouchCancel), onTouchCancelCapture: heard(own.onTouchCancelCapture),
+    onClick: heard(own.onClick), onClickCapture: heard(own.onClickCapture),
   };
   const rest = hold.refuses ? { ...named, ...droppedHeldHandlers(own, { keys: false }), ...HELD } : named;
   const span = max - min;
