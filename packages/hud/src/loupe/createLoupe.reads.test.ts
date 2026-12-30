@@ -28,6 +28,7 @@ function lensOver(opts: Partial<LoupeOptions>) {
   const reads = { picture: 0, color: 0 };
   vi.spyOn(canvas, 'getContext').mockReturnValue({
     drawingBufferHeight: 600, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401,
+    getParameter: () => null, bindBuffer: () => {}, pixelStorei: () => {},
     readPixels: (_x: number, _y: number, w: number, h: number, _f: number, _t: number, out: Uint8Array) => {
       reads[w * h === 1 ? 'color' : 'picture'] += 1;
       for (let i = 0; i < out.length; i++) out[i] = at.pixel[i % 4]!;
