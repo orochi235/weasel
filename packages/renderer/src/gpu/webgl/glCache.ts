@@ -281,24 +281,6 @@ export class GlCache {
     }
   }
 
-  withCpuPixelPack(read: () => void): void {
-    const gl = this.gl;
-    const buffer = gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING) as WebGLBuffer | null;
-    const stores = [[gl.PACK_ALIGNMENT, 4], [gl.PACK_ROW_LENGTH, 0], [gl.PACK_SKIP_ROWS, 0], [gl.PACK_SKIP_PIXELS, 0]] as const;
-    const previous = stores.map(([name, fallback]) => {
-      const value: unknown = gl.getParameter(name);
-      return [name, typeof value === 'number' ? value : fallback] as const;
-    });
-    try {
-      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-      for (const [name, value] of stores) gl.pixelStorei(name, value);
-      read();
-    } finally {
-      for (const [name, value] of previous) gl.pixelStorei(name, value);
-      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer ?? null);
-    }
-  }
-
   /** Bind `textures` to units 0.., each only where the unit holds another. A unit with no texture, a deleted
    *  one, or one of `drawnInto` gets `unset()`, made before any unit is bound. */
   bindTextures(
@@ -375,5 +357,22 @@ function glStencilOp(gl: WebGL2RenderingContext, op: GpuStencilState['pass']): n
     case 'replace': return gl.REPLACE;
     case 'invert': return gl.INVERT;
     case 'zero': return gl.ZERO;
+  }
+}
+
+export function withCpuPixelPack(gl: WebGL2RenderingContext, read: () => void): void {
+  const buffer = gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING) as WebGLBuffer | null;
+  const stores = [[gl.PACK_ALIGNMENT, 4], [gl.PACK_ROW_LENGTH, 0], [gl.PACK_SKIP_ROWS, 0], [gl.PACK_SKIP_PIXELS, 0]] as const;
+  const previous = stores.map(([name, fallback]) => {
+    const value: unknown = gl.getParameter(name);
+    return [name, typeof value === 'number' ? value : fallback] as const;
+  });
+  try {
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    for (const [name, value] of stores) gl.pixelStorei(name, value);
+    read();
+  } finally {
+    for (const [name, value] of previous) gl.pixelStorei(name, value);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer ?? null);
   }
 }

@@ -32,6 +32,7 @@ import type { View } from '../core/viewport/view';
 import type { Node } from 'core/scene/types';
 import { buildSceneViewCommands, type SceneViewCull, type SceneViewDrawOne } from './sceneViewRender';
 import { defaultDrawOne, paintBoundsFor } from './defaultDrawOne';
+import { readWebGlRgba } from '@weasel-js/renderer';
 import { straightTopDown } from './rasterReadback';
 import { annotationLayerIds } from 'core/scene/annotation';
 import { sceneLayerKey } from './sceneLayerPaint';
@@ -277,7 +278,7 @@ export function createRasterSession(options: RasterSessionOptions = {}): RasterS
       throw new Error(`raster session: the WebGL2 context was lost during ${call}`);
     }
     const raw = new Uint8Array(width * height * 4);
-    ctx.readPixels(0, 0, width, height, ctx.RGBA, ctx.UNSIGNED_BYTE, raw);
+    readWebGlRgba(ctx, { x: 0, y: 0, width, height }, raw);
     return { width, height, data: straightTopDown(raw, width, height) };
   }
 

@@ -23,7 +23,6 @@ import { WeaselRenderer } from '../WeaselRenderer';
 import type { DrawCommand } from '../DrawCommand';
 import { BufferUsage, MapMode } from '../gpu/webgpu/flags';
 import { readRgba } from '../gpu/webgl/glTargets';
-import { webglDevice } from '../gpu/webgl/WebGLDevice';
 import { configureCanvas } from '../gpu/webgpu/openWebGPU';
 import { pipelineAnswers } from '../gpu/webgpu/wgpuPipelines';
 import {
@@ -219,7 +218,7 @@ export function releaseDevice(): void {
 
 function readGl(gl: WebGL2RenderingContext, width: number, height: number): Uint8Array {
   const px = new Uint8Array(width * height * 4);
-  readRgba(gl, webglDevice(gl).cache, { x: 0, y: 0, width, height }, px);
+  readRgba(gl, { x: 0, y: 0, width, height }, px);
   const out = new Uint8Array(px.length);
   const row = width * 4;
   for (let y = 0; y < height; y++) out.set(px.subarray((height - 1 - y) * row, (height - y) * row), y * row);
