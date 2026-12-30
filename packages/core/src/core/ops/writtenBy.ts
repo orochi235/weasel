@@ -215,13 +215,14 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
   let selection = legal(sc.getSelection());
   const narrow = () => { selection = legal(selection); };
   const { locked, met: metLock, meet: meetLock, guard, guardLayer } = lockWatch(gates);
-  const setPose = (id: string, pose: unknown, options?: { anchor?: ResizeAnchor }, restore = false) => {
+  let restoringLayout = false;
+  const setPose = (id: string, pose: unknown, options?: { anchor?: ResizeAnchor }) => {
     guard(id);
     const node = requireNode(id);
     posed.add(id);
     if (sameValue(node.pose, pose)) return;
     refuseTiltedPage('setPose', id, pose, node);
-    if (!restore) layouts.pose(node, pose);
+    if (!restoringLayout) layouts.pose(node, pose);
     update(id, { pose });
     writes.add(id);
     if (options?.anchor === undefined) anchors.delete(id);
@@ -263,7 +264,15 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
     resolveLayout,
     setPose,
     setLayoutPose: (id, pose) => setPose(id, pose),
-    restoreLayoutPose: (id, pose) => setPose(id, pose, undefined, true),
+    withLayoutRestore(restore) {
+      const previous = restoringLayout;
+      restoringLayout = true;
+      try {
+        restore();
+      } finally {
+        restoringLayout = previous;
+      }
+    },
     noteArranged: layouts.arranged,
     setData(id, data) {
       guard(id);
@@ -326,7 +335,7 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
       if (resolved === undefined) throw new Error('Unknown layout');
       const node = requireNode(id);
       if ((node.layout ?? null) === resolved) return;
-      layouts.change(node.id, true);
+      if (!restoringLayout) layouts.change(node.id, true);
       update(id, { layout: resolved ?? undefined });
     },
     setHidden: (id, hidden) => { update(id, { hidden }); narrow(); },

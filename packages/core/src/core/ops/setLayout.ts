@@ -21,7 +21,7 @@ interface SetLayoutAdapter<TPose> {
   setPose?(id: string, pose: unknown): void;
   /** Write a pose as a layout write. The scene's adapters have it. */
   setLayoutPose?(id: string, pose: unknown): void;
-  restoreLayoutPose?(id: string, pose: unknown): void;
+  withLayoutRestore?(restore: () => void): void;
 }
 
 /** A stored pose an arrangement moved, as it was before. */
@@ -100,7 +100,11 @@ export function createSetLayoutOp<TPose = unknown>(args: SetLayoutArgs<TPose>): 
           if (node) before.set(nid, { id: nid, pose: node.pose, parent: node.parent });
         }
       }
-      const setPose = a.restoreLayoutPose ?? a.setLayoutPose ?? a.setPose;
+      const setPose = a.setLayoutPose ?? a.setPose;
+      const restoreLayout = (fn: () => void): void => {
+        if (a.withLayoutRestore) a.withLayoutRestore(fn);
+        else fn();
+      };
       const holder = a.getNode?.(id);
       const replaced = holder ? (holder.layout ?? null) as LayoutRef<TPose> : prior;
       const writeBack = [...(restore ?? []), ...(argsForSerial.laidOut ?? [])];
@@ -113,20 +117,20 @@ export function createSetLayoutOp<TPose = unknown>(args: SetLayoutArgs<TPose>): 
           }
         } else a.setLayout(id, to);
         const arranged = [...before.values()];
-        if (!held) onRollback(() => {
+        if (!held) onRollback(() => restoreLayout(() => {
           a.setLayout(id, replaced);
           for (const entry of arranged) {
             const node = a.getNode?.(entry.id);
             if (node && !sameValue(node.pose, entry.pose)) setPose?.call(a, entry.id, entry.pose);
           }
-        });
+        }));
         for (const r of writeBack) {
           const node = a.getNode?.(r.id);
           if (!setPose || (a.getNode && (!node || sameValue(node.pose, r.pose)))) continue;
           if (r.parent !== undefined && node?.parent !== undefined && r.parent !== node.parent) continue;
           const was = node?.pose;
-          setPose.call(a, r.id, r.pose);
-          if (node) onRollback(() => setPose.call(a, r.id, was));
+          restoreLayout(() => setPose.call(a, r.id, r.pose));
+          if (node) onRollback(() => restoreLayout(() => setPose.call(a, r.id, was)));
           if (node && !before.has(r.id)) before.set(r.id, { id: r.id, pose: was, parent: node.parent });
         }
       });

@@ -11,7 +11,7 @@
 import { createPart, getOwn } from '@weasel-js/registry';
 import { dwarn } from 'debug/flag';
 import type { LayoutStrategy } from '../../layout/types';
-import { arrangedNoteOf, layoutWriterOf } from './layoutWriters';
+import { arrangedNoteOf, layoutWriterOf, withLayoutRestore } from './layoutWriters';
 import { requireDocumentPose } from './scenePoseAdapter';
 import { createNodeFnFields, insertedFns, recordedFns, type FnBearingNode, type NodeFnKeys } from './nodeFnFields';
 import { statedFields } from './statedFields';
@@ -39,8 +39,8 @@ export interface SceneMutators<TData, TLayer extends string, TPose> {
   setLayer(id: string, layer: TLayer): void;
   /** What a `setDependsOn` op writes through. */
   setDependsOn(id: string, dependsOn: readonly string[] | 'children' | undefined): void;
-  /** Restore a captured layout pose without scheduling another layout pass for it. */
-  restoreLayoutPose?(id: string, pose: TPose): void;
+  /** Restore captured layout state without scheduling another layout pass for those writes. */
+  withLayoutRestore?(restore: () => void): void;
   /** Set a layout and report the poses it arranged before returning. */
   setLayoutWithMoves?(id: string, layout: LayoutStrategy<TPose> | string | null): readonly LayoutMove<TPose>[];
   setLayout(id: string, layout: LayoutStrategy<TPose> | string | null): void;
@@ -140,7 +140,7 @@ export function sceneMutators<TData, TLayer extends string, TPose>(
     getRemovalClosure: (ids, keep) => [...scene.removalClosure(ids.map(asNodeId), keep && { keep: keep.map(asNodeId) })],
     setPose: (id, pose, options) => scene.setPose(asNodeId(id), pose, options),
     setLayoutPose: (id, pose) => layoutWriterOf(scene)(id, pose),
-    restoreLayoutPose: (id, pose) => layoutWriterOf(scene, true)(id, pose),
+    withLayoutRestore: (restore) => withLayoutRestore(scene, restore),
     noteArranged: arrangedNoteOf(scene),
     setParent: (id, parentId) => scene.move(asNodeId(id), parentId == null ? null : asNodeId(parentId)),
     placeChild: (id, index) => scene.reorder(asNodeId(id), index),
