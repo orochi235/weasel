@@ -792,13 +792,14 @@ these entries are what is left of them.
   now reports a failed step's exit code and signal. Closes when it fails that way again and those say why, or
   after five more full runs without it.
 
-- **(P3) [waiting] Node crashes in a vm worker about one teitou fleet run a day** (2026-12-26). A `vmThreads`
-  WorkerThread jumps to address 0 in JIT code and takes the vitest process with it, by SIGSEGV: 2026-12-22 10:16,
-  2026-12-23 09:47 and 16:55, 2026-12-24 10:47, and 2026-12-26 21:31, all under `vmMemoryLimit: '1gb'`
-  (`~/Library/Logs/DiagnosticReports/node-*.ips` on teitou; `docs/traps/testing.md`, "A vm worker that lives a whole run
-  can segfault V8"). Ruled not to be hunted (2026-11-07); a run it kills exits 70 and is placed again once. Closes when 20
-  full fleet runs in a row on teitou print no `weasel: vitest-crashed`, as after a Node upgrade, or the maintainer
-  rules to hunt it.
+- **(P2) [agent] Node crashes in a vm worker on teitou, and can hold a promotion** (2026-12-26; hunt ruled on 2026-12-29). Eleven
+  crash reports from 2026-12-23 to 2026-12-29 04:13, five of them on 2026-12-27, are one fault: a `vmThreads` worker calls a JS
+  function whose V8 dispatch handle is 0, so it jumps to address 0 (SIGSEGV). Node 24.24.0 has the published Sparkplug fix
+  (nodejs/node#65753), so this is another bug. Five of the eleven call from bytecode offset 0x11d and two from 0x82, so the same
+  call sites recur. What zeroes the handle is not known: V8 asserts against it only in debug builds. Two in a row held the 03:00
+  promotion on 2026-12-29. Reports and the scripts that read them: `~/.local/state/weasel-vm-crash/`. Next: a core dump of one
+  crash, which names the callee (`x1`) and its feedback cell. Closes when the cause is fixed or avoided and 20 full
+  fleet runs in a row on teitou print no `weasel: vitest-crashed`.
 
 - **(P3) [agent] Loose ends of the timeout and load-failure harness** (2026-12-26, its branch's review). Each is small:
   - A contained test's own `afterEach`, where it waits on Testing Library or fires events, adds a second error to it, so
