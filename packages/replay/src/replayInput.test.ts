@@ -29,10 +29,12 @@ describe('replayed pointers', () => {
   it('keeps a second finger secondary after the first lifts, and gives each pointer type its own primary', async () => {
     const canvas = document.body.appendChild(document.createElement('canvas'));
     const seen: string[] = [];
+    const ids = new Set<number>();
     for (const type of ['pointerdown', 'pointermove', 'pointerup']) {
       canvas.addEventListener(type, (e) => {
         const pe = e as PointerEvent;
-        seen.push(`${type}:${pe.pointerId}:${pe.isPrimary}`);
+        ids.add(pe.pointerId);
+        seen.push(`${type}:${[...ids].indexOf(pe.pointerId)}:${pe.isPrimary}`);
       });
     }
     await replayRecording(recordingOf([
@@ -43,7 +45,7 @@ describe('replayed pointers', () => {
       { type: 'pointerdown', t: 0, clientX: 0, clientY: 0, pointerId: 9, buttons: 1, target: 'canvas' },
     ]), { canvas, mode: 'realtime' });
     expect(seen).toEqual([
-      'pointerdown:1:true', 'pointerdown:2:false', 'pointerup:1:true', 'pointermove:2:false', 'pointerdown:9:true',
+      'pointerdown:0:true', 'pointerdown:1:false', 'pointerup:0:true', 'pointermove:1:false', 'pointerdown:2:true',
     ]);
   });
 

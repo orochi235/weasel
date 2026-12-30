@@ -209,6 +209,7 @@ it.each(['follow', 'glass'] as const)(
       api.latched = () => lens;
     }
     const frame = body.appendChild(document.createElement('iframe'));
+    frame.style.border = '0';
     vi.spyOn(frame, 'getBoundingClientRect').mockReturnValue(new DOMRect(20, 30, 300, 200));
     const doc = requireValue(frame.contentDocument);
     const heldCenter = () => centerOf(requireValue(api.heldPose?.(lens)).pose);
@@ -216,7 +217,7 @@ it.each(['follow', 'glass'] as const)(
     expect(heldCenter()).toEqual({ x: 15, y: 30 });
     await act(async () => {});
     fireEvent.pointerMove(doc.body, { clientX: 30, clientY: 40 });
-    expect(heldCenter()).toEqual({ x: 50 + frame.clientLeft, y: 70 + frame.clientTop });
+    expect(heldCenter()).toEqual({ x: 50, y: 70 });
     fireEvent.pointerMove(body, { clientX: 10, clientY: 20 });
     expect(heldCenter()).toEqual({ x: 10, y: 20 });
   },

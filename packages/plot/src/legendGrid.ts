@@ -5,6 +5,7 @@ import { CHART_PAD } from './chartTitle';
 /** How a legend's entries fill the room it has: columns `column` wide and rows `row` tall, `gap` apart, all already
  *  drawn at `scale`, which its text, swatches, and gaps take too. */
 export interface LegendGrid {
+  count: number;
   columns: number;
   rows: number;
   column: number;
@@ -45,13 +46,17 @@ export function legendGridFor(count: number, entry: { column: number; row: numbe
   }
   const rows = columns === 0 ? 0 : Math.ceil(count / columns);
   return {
-    columns, rows, scale, column: entry.column * scale, row: entry.row * scale, gap: entry.gap * scale,
+    count, columns, rows, scale, column: entry.column * scale, row: entry.row * scale, gap: entry.gap * scale,
     width: columns === 0 ? 0 : across(columns) * scale, height: rows === 0 ? 0 : down(rows) * scale,
   };
 }
 
 /** Where entry `k` sits in `grid`, from its top left, filling each column top to bottom. */
-export const legendCellAt = (grid: LegendGrid, k: number): { x: number; y: number } => ({
-  x: Math.floor(k / grid.rows) * (grid.column + grid.gap),
-  y: (k % grid.rows) * (grid.row + grid.gap),
-});
+export function legendCellAt(grid: LegendGrid, k: number): { x: number; y: number } {
+  const short = Math.floor(grid.count / grid.columns);
+  const tallEntries = (grid.count % grid.columns) * (short + 1);
+  const stride = k < tallEntries ? short + 1 : short;
+  const index = k < tallEntries ? k : k - tallEntries;
+  const column = Math.floor(index / stride) + (k < tallEntries ? 0 : grid.count % grid.columns);
+  return { x: column * (grid.column + grid.gap), y: (index % stride) * (grid.row + grid.gap) };
+}

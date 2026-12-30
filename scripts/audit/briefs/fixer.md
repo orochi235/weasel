@@ -55,6 +55,7 @@ What you write ships under the repo owner's name.
 6. A finding that needs a behavior call nobody has made: make the strict call, in the types where you can (misuse
    throws or warns, with an opt-in override, where you can't), record it in `docs/unruled.md` in that file's format,
    and say so in your report.
+7. Leave the code no costlier to run, and flag a fix that does, as "What a fix costs to run" below says.
 
 ## Fix the rule, not the case
 
@@ -66,6 +67,21 @@ outside the area goes in your report.
 A finding marked `recurs` follows fixes that covered one case each. Read those fixes first (`git log --grep` their ids,
 or blame the lines). If it is the same rule again, add no further case: replace what decides it, so one place answers
 for every input. Where that is bigger than this batch, report it as a question that says so.
+
+## What a fix costs to run
+
+Before committing, weigh what the fix adds every time the code runs and for as long as the program lives: CPU, memory,
+GPU, disk, network, and processes.
+
+- On a path that runs per frame, per render, or per element, or inside a loop, a fix adds no allocation, copy, sort,
+  scan, or lookup that was not there, and turns no constant-time step into one that grows with its input. Where the
+  correct fix would cost more there, do the work once, where the value arises, and reuse it.
+- Whatever a fix keeps or starts (a cache, a map, a buffer, a listener, a timer, a worker, a watcher) has a bound and
+  something that releases it. It does not poll where it could be told, or read again what it already holds.
+- Where the correct fix still costs noticeably more, or may at a size you did not measure, make it and flag it: end its
+  commit message with a trailer, `Resource-cost: <what grows, where, and with what>`, beside any others it takes, and
+  say the same on its report line, after the verdict. Flag a doubt too: someone checks each one afterward, and a flag
+  that proves harmless costs a glance. A cost paid once, or too small to measure, takes no flag.
 
 ## Carried findings
 

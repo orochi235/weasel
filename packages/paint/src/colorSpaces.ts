@@ -268,6 +268,55 @@ export function interpolateSrgbSplit(
   return srgbBlender(from, to, space, hue)(t, hueT);
 }
 
+type Rgba = readonly [number, number, number, number];
+
+/** A mesh column's premultiplied color blend in OKLab or OKLCh, mapped to sRGB after both axes have blended. */
+export function perceptualColumnBlender(
+  corners: readonly [
+    readonly [number, number, number, number],
+    readonly [number, number, number, number],
+    readonly [number, number, number, number],
+    readonly [number, number, number, number],
+  ],
+  space: 'oklab' | 'oklch',
+): (u: number) => (v: number) => [number, number, number, number] {
+  const rgb = (c: Rgba): Rgb => [c[0], c[1], c[2]];
+  if (space === 'oklab') {
+    return columnBlender(corners, (c) => srgbToOklabFloat(rgb(c)), lerp3, (lab) => oklabToSrgbClipped(...lab));
+  }
+  return columnBlender(corners, (c) => toPolarLab(rgb(c)), (a, b, t, hueT): Polar => {
+    const [C, H, L] = lerpPolar(a, b, t, 'shorter', hueT);
+    return [C, H, L, C >= OKLCH_ACHROMATIC_EPS];
+  }, polarLabToSrgb);
+}
+
+function columnBlender<T>(
+  corners: readonly Rgba[], convert: (c: Rgba) => T,
+  mix: (a: T, b: T, t: number, hueT: number) => T, render: (c: T) => [number, number, number],
+): (u: number) => (v: number) => [number, number, number, number] {
+  const [a, b, c, d] = corners.map(convert);
+  const [aa, ba, ca, da] = corners.map((color) => color[3]);
+  const share = (t: number, alpha: number, to: number): number => alpha > 0 ? t * to / alpha : t;
+  return (u) => {
+    const al = lerp(aa, ba, u), ar = lerp(da, ca, u);
+    const left = mix(a, b, share(u, al, ba), u), right = mix(d, c, share(u, ar, ca), u);
+    return (v) => {
+      const alpha = lerp(al, ar, v);
+      const [r, g, blue] = render(mix(left, right, share(v, alpha, ar), v));
+      return [r, g, blue, alpha];
+    };
+  };
+}
+
+const toPolarLab = (c: Rgb): Polar => {
+  const [L, C, h] = oklabToOklch(...srgbToOklabFloat(c));
+  return [C, wrapDeg((h * 180) / Math.PI), L, C >= OKLCH_ACHROMATIC_EPS];
+};
+
+function polarLabToSrgb([C, H, L]: Rgb | Polar): [number, number, number] {
+  return oklabToSrgbClipped(...oklchToOklab(L, C, (H * Math.PI) / 180));
+}
+
 /** {@link interpolateSrgbSplit} for many places between two colors, which are taken into `space` once. */
 export function srgbBlender(from: Rgb, to: Rgb, space: ColorSpace, hue: HueInterpolation): (t: number, hueT: number) => [number, number, number] {
   switch (space) {
@@ -290,16 +339,8 @@ export function srgbBlender(from: Rgb, to: Rgb, space: ColorSpace, hue: HueInter
       };
     }
     case 'oklch': {
-      const polar = (c: Rgb): Polar => {
-        const [L, C, h] = oklabToOklch(...srgbToOklabFloat(c));
-        return [C, wrapDeg((h * 180) / Math.PI), L, C >= OKLCH_ACHROMATIC_EPS];
-      };
-      const a = polar(from), b = polar(to);
-      return (t, hueT) => {
-        const [C, H, L] = lerpPolar(a, b, t, hue, hueT);
-        const [l, A, B] = oklchToOklab(L, C, (H * Math.PI) / 180);
-        return oklabToSrgbClipped(l, A, B);
-      };
+      const a = toPolarLab(from), b = toPolarLab(to);
+      return (t, hueT) => polarLabToSrgb(lerpPolar(a, b, t, hue, hueT));
     }
     case 'hsl': {
       const polar = (c: Rgb): Polar => {

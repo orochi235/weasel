@@ -1,3 +1,4 @@
+import { ownsMenuNudge } from '../../ownsMenuNudge';
 import { useLayoutEffect, useMemo, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import type { IconRef } from '@weasel-js/icons';
 import type { ColorSource } from '@weasel-js/paint';
@@ -12,7 +13,8 @@ import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import { EffectCard } from './EffectCard';
 import s from './EffectList.module.css';
 
-/** One operation in a {@link EffectList}: which kind it is, what it is called, and whether it runs. */
+/** One operation in a {@link EffectList}. Items are copied on edit, so classes that rely on private fields
+ *  cannot be used as items. */
 export interface EffectListItem {
   id: string;
   /** A key of the list's `kinds`. */
@@ -29,7 +31,11 @@ export type EffectListEdited<T extends EffectListItem> = {
 type EffectEdit = Partial<Pick<EffectListItem, 'name' | 'on'>>;
 
 function edited<T extends EffectListItem>(item: T, patch?: EffectEdit): EffectListEdited<T> {
-  return (patch ? { ...item, ...patch } : item) as EffectListEdited<T>;
+  if (!patch) return item as EffectListEdited<T>;
+  const descriptors = Object.getOwnPropertyDescriptors<EffectListItem>(item);
+  if (patch.name !== undefined) descriptors.name = { value: patch.name, enumerable: true, configurable: true, writable: true };
+  if (patch.on !== undefined) descriptors.on = { value: patch.on, enumerable: true, configurable: true, writable: true };
+  return Object.create(Object.getPrototypeOf(item), descriptors) as EffectListEdited<T>;
 }
 
 /** How a {@link EffectList} draws one kind of operation. */
@@ -112,6 +118,7 @@ export function EffectList<T extends EffectListItem>({
   const drag = useReorderDragList({
     items: reorderItems,
     selectedIds: [],
+    reorderRefused: held,
     onReorder: ([id], to) => {
       const from = items.findIndex((it) => it.id === id);
       if (from >= 0) onChange(moveItems(items, [from], to).map((item) => edited(item)));
@@ -132,7 +139,7 @@ export function EffectList<T extends EffectListItem>({
     // A list nested in a card's body has already taken the keys for its own card, held or not.
     if (e.defaultPrevented || imeKey(e.nativeEvent) || !e.currentTarget.contains(e.target as Node)) return;
     const by = nudgeOf(e);
-    if (by === null) return;
+    if (by === null || ownsMenuNudge(e.nativeEvent, by)) return;
     e.preventDefault();
     if (held) return;
     if (drag.nudge(item.id, i, by)) refocus(e.target as HTMLElement);
@@ -183,7 +190,8 @@ export function EffectList<T extends EffectListItem>({
             open={selected === item.id}
             dragging={draggedIds?.includes(item.id) ?? false}
             drop={side}
-            onGripDown={held ? undefined : drag.rowProps(item.id, i).onPointerDown}
+            onGripDown={drag.rowProps(item.id, i).onPointerDown}
+            ancestorNudges={!held}
             onToggleOpen={() => onSelectionChange?.(selected === item.id ? null : item.id)}
             focusNumber={() => numbers.current.get(item.id)?.focus()}
             onKeyDown={(e) => nudge(e, item, i)}

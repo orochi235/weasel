@@ -6,8 +6,9 @@
  * A ghost starts at its root: what is above the root only places it. Its adapter answers no `pickIdOf`, so a ghost never
  * enters an id frame, and its level of detail reads what the view last drew and records nothing.
  */
-import type { Affine } from '@weasel-js/geom';
+import type { Affine, Path } from '@weasel-js/geom';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
+import { carryBoxPath } from 'core/scene/depFrame';
 import { inheritedPaintOf, inheritsPaint } from 'core/scene/inheritedPaint';
 import { nodeAsShown } from 'core/scene/nodeAsShown';
 import type { Node, Scene } from 'core/scene/types';
@@ -44,6 +45,8 @@ export interface GhostNode<TNode, TPose> {
   readonly children: readonly GhostNode<TNode, TPose>[];
   /** How opaque it was shown, for a node the slot's `alphaFor` can no longer answer for. Default 1. */
   readonly alpha?: number;
+  readonly path?: Path;
+  readonly pathPose?: TPose;
 }
 
 /** What drawing ghosts reads besides them and the slot, for one frame of one view: the view, and the scene around them. */
@@ -145,10 +148,12 @@ export function ghostCommands<TNode extends GhostableNode, TPose>(
 ): DrawCommand[] {
   const byId = new Map<string, GhostNode<TNode, TPose>>();
   let anyFaded = false;
+  let anyPath = false;
   // The walk asks for a node only after the list it is in, so the lists fill the map.
   const listed = (ghosts: readonly GhostNode<TNode, TPose>[]): string[] => ghosts.map((g) => {
     byId.set(g.node.id, g);
     if (g.alpha !== undefined) anyFaded = true;
+    if (g.path !== undefined) anyPath = true;
     return g.node.id;
   });
   const adapter: HierarchicalAdapter<TNode, TPose> = {
@@ -174,13 +179,21 @@ export function ghostCommands<TNode extends GhostableNode, TPose>(
   }
 
   const drawOne = (node: TNode, pose: TPose, view: View, rung?: string): DrawCommand[] => {
-    const own = ctx.paintCtx(view, ctx.dpr, rung);
+    const ghost = anyFaded || anyPath ? byId.get(node.id) : undefined;
+    const paintCtx = ctx.paintCtx(view, ctx.dpr, rung);
+    const own = ghost?.path ? { ...paintCtx, derivedPath: carryBoxPath(ghost.path, ghost.pathPose, pose) } : paintCtx;
     const cmds = slot.drawOne(node, pose, view, inheritsPaint(node) ? { ...own, inherited: inheritedPaintOf(node, above(node)) } : own);
-    return wrapNodeOutput(cmds, pose, (slot.alphaFor?.(node.id) ?? 1) * (anyFaded ? byId.get(node.id)!.alpha ?? 1 : 1));
+    return wrapNodeOutput(cmds, pose, (slot.alphaFor?.(node.id) ?? 1) * (ghost?.alpha ?? 1));
   };
 
+  const pathAt = (node: TNode, pose: TPose): Path | undefined => {
+    const ghost = anyPath ? byId.get(node.id) : undefined;
+    return ghost?.path && carryBoxPath(ghost.path, ghost.pathPose, pose);
+  };
+  const clipOf = slot.clipOf;
   const drawn = buildSceneTree(adapter, drawOne, ctx.view, {
-    derivedPathOf: slot.derivedPathOf,
+    derivedPathOf: (node, pose) => pathAt(node, pose) ?? slot.derivedPathOf?.(node, pose) ?? null,
+    clipOf: clipOf && ((node, pose, scale) => clipOf(node, pose, scale, pathAt(node, pose))),
     flagsOf: slot.flagsOf?.(),
     drawnPose: slot.drawnPose,
     shapes: ctx.shapes,

@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.core.layers.tiles` (6 files, 522 lines)
 `2ff07587b0`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.26, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.16. `skulkr scour report core.core.layers.tiles` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D34 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.33. `skulkr ledger report core.core.layers.tiles` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -27,6 +27,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  10 | codex  |        7 |   4 |       23 |  14 |   5 |       40.6 |   17.6 |    29.5% | $0.33 |    $0.22 |     1.4 |
 |  11 | codex  |        5 |   1 |       24 |  14 |   4 |       46.3 |   22.3 |    27.0% | $0.34 |    $0.22 |     1.2 |
 |  12 | codex  |        5 |   1 |       25 |  14 |   5 |       43.0 |   18.0 |    24.3% | $0.30 |    $0.23 |     1.2 |
+|  13 | codex  |       10 |  10 |       35 |  24 |   5 |       88.2 |   53.2 |    36.2% | $0.74 |    $0.18 |     3.6 |
+|  14 | codex  |        7 |   4 |       39 |  25 |   8 |       75.3 |   36.3 |    33.6% | $0.45 |    $0.18 |     2.4 |
+|  15 | codex  |        6 |   2 |       41 |  25 |   8 |       77.5 |   36.5 |    31.0% | $0.45 |    $0.18 |     2.4 |
+|  16 | codex  |        8 |   1 |       42 |  22 |  10 |       64.7 |   22.7 |    24.4% | $0.52 |    $0.19 |     2.6 |
+|  17 | codex  |        7 |   1 |       43 |  20 |  13 |       57.5 |   14.5 |    20.3% | $0.48 |    $0.19 |     2.4 |
 
 ## Estimates
 
@@ -35,9 +40,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         4 |       10 |       14.7 |    4.7 |    18.8% |       – |
-| all sources    | Chao2     |        17 |       32 |       12.0 |   13.2 |    19.5% |       – |
-| claude × codex | Chapman   |         – |       25 |       43.0 |   18.0 |        – |       3 |
+| codex          | Chao2     |         5 |       18 |       19.8 |    1.8 |     9.7% |       – |
+| all sources    | Chao2     |        22 |       50 |       17.0 |   29.0 |    36.7% |       – |
+| claude × codex | Chapman   |         – |       43 |       79.0 |   36.0 |        – |       3 |
 
 ## Defects
 
@@ -77,3 +82,21 @@ Each source's column counts the occasions that found the defect.
 | D30 | A pending split bake requests frames even when baking is paused                                                                                                      | packages/core/src/core/layers/tileHost.ts:178 (layerFrame)                                                                        |    10 |      0 |     2 | low      |
 | D31 | An unstarted tile bake can be recorded as edited mid-bake                                                                                                            | packages/core/src/core/layers/tileSplit.ts:144 (bake)                                                                             |    11 |      0 |     1 | low      |
 | D32 | Non-bake work uses up the shared bake time allowance                                                                                                                 | packages/core/src/core/layers/tileHost.ts:163 (layerFrame)                                                                        |    12 |      0 |     1 | medium   |
+| D33 | Editing a backdrop-dependent layer can make it disappear while baking is paused                                                                                      | packages/core/src/core/layers/tileHost.ts:127 (refreshTileLayer)                                                                  |    13 |      0 |     1 | medium   |
+| D34 | Abandoned frames can retain unreachable damage feeds indefinitely                                                                                                    | packages/core/src/core/layers/tileHost.ts:300 (abandonFrame)                                                                      |    13 |      0 |     5 | medium   |
+| D35 | A failed split-bake finish leaves the pyramid waiting for a dead bake                                                                                                | packages/core/src/core/layers/tileSplit.ts:182 (createTileBakes.bake)                                                             |    13 |      0 |     2 | low      |
+| D36 | Screen-sized strokes get thinner on high-DPI canvases when tiled                                                                                                     | packages/core/src/core/layers/tileSplit.ts:113 (createTileBakes.drawn)                                                            |    13 |      0 |     2 | medium   |
+| D37 | Screen-coordinate shaders restart their pattern at each tile                                                                                                         | packages/core/src/core/layers/tileHost.ts:136 (bakeWithoutBackdrop)                                                               |    13 |      0 |     4 | medium   |
+| D38 | A duplicate unknown layer ID gets a warning that says it draws                                                                                                       | packages/core/src/core/layers/unknownOrderIds.ts:12 (warnBadOrderIds)                                                             |    13 |      0 |     3 | low      |
+| D39 | Split bakes and live edit overlays exceed the clip limit for valid scenes                                                                                            | packages/core/src/core/layers/tileSplit.ts:115 (createTileBakes.drawn)                                                            |    13 |      0 |     2 | medium   |
+| D40 | A deferred tile request can use the only slot and cancel a visible partial bake                                                                                      | packages/core/src/core/layers/tileHost.ts:259 (createTileHost.layerFrame)                                                         |    13 |      0 |     1 | medium   |
+| D41 | A locally isolated blend disables tiling when the isolation comes from an effect                                                                                     | packages/core/src/core/layers/tileHost.ts:84 (needsBackdrop)                                                                      |    13 |      0 |     3 | low      |
+| D42 | Replayed damage can lose its screen-pixel reach after an abandoned frame                                                                                             | packages/core/src/core/layers/tileHost.ts:202 (createTileHost.damageOf)                                                           |    13 |      0 |     2 | medium   |
+| D43 | The bounds option's documentation incorrectly says a layer without a floor has no stand-ins                                                                          | packages/core/src/core/layers/tiles.ts:35 (TileOptions.bounds)                                                                    |    14 |      0 |     2 | low      |
+| D44 | Mutating a tile budget object and resubmitting it leaves the old limits in force                                                                                     | packages/core/src/core/layers/tileHost.ts:307 (setBudget)                                                                         |    14 |      0 |     1 | low      |
+| D45 | An abandoned frame can dispose the previous frame's tiles                                                                                                            | packages/core/src/core/layers/tileHost.ts:92 (pyramidIn)                                                                          |    14 |      0 |     1 | low      |
+| D46 | Disposing a tile host leaves its last frame's damage feeds referenced                                                                                                | packages/core/src/core/layers/tileHost.ts:310 (dispose)                                                                           |    14 |      0 |     2 | low      |
+| D47 | A layer waiting for damage to settle can consume the whole canvas bake turn                                                                                          | packages/core/src/core/layers/tileHost.ts:274 (layerFrame)                                                                        |    15 |      0 |     2 | medium   |
+| D48 | Switching between world and plane drawing can reuse tiles baked in the previous mode                                                                                 | packages/core/src/core/layers/tileHost.ts:120 (refreshTileLayer)                                                                  |    15 |      0 |     2 | medium   |
+| D49 | Repeated frame failures can grow one feed's pending damage without a bound                                                                                           | packages/core/src/core/layers/tileHost.ts:346 (joinDamage)                                                                        |    16 |      0 |     1 | medium   |
+| D50 | A backdrop composite in a live preview is cut off at tile boundaries                                                                                                 | packages/core/src/core/layers/tileHost.ts:284 (layerFrame)                                                                        |    17 |      0 |     1 | medium   |

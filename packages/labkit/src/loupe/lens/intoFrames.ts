@@ -1,6 +1,5 @@
-import { contentOf, framesTo, isFrame, outOfFrame } from '../elementMap';
-import { type Affine, applyAffine, frameContentMap, frameMapTo, invertAffine } from '../placement';
-import type { LoupePoint } from './lensTypes';
+import { framesTo, isFrame, outOfFrame } from '../elementMap';
+import { applyAffine, frameContentMap, invertAffine } from '../placement';
 
 export { framesTo, isFrame, outOfFrame };
 
@@ -15,31 +14,6 @@ export interface FramePoint {
 function intoShadow(host: Element, x: number, y: number): Element | null {
   const inner = host.shadowRoot?.elementFromPoint?.(x, y) ?? null;
   return inner === host ? null : inner;
-}
-
-/** A frame's document as a point outside the frame meets it. */
-export interface FrameView {
-  /** The point in the document's client px. */
-  at: LoupePoint;
-  /** From the frame document to outer client px. */
-  map: Affine;
-  /** The viewport the document is laid out in. */
-  width: number;
-  height: number;
-}
-
-/** Where `client`, a client point of `outer`, lies in the document `frame` shows, through every frame between the two,
- *  whether or not it is inside their viewports. Null where the point has no place there. */
-export function frameViewAt(
-  frame: HTMLIFrameElement,
-  client: LoupePoint,
-  outer: Document,
-): FrameView | null {
-  const map = frameMapTo(frame, outer);
-  const inverse = map && invertAffine(map);
-  if (!map || !inverse) return null;
-  const { width, height } = contentOf(frame);
-  return { at: applyAffine(inverse, client), map, width, height };
 }
 
 /**

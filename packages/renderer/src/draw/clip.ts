@@ -13,10 +13,12 @@ import { PARITY_WRITE, clipPop, clipPush } from './stencil';
 import type { GpuStencilState } from '../gpu/types';
 import { flushBatch } from './flushBatch';
 
+export const MAX_GROUP_CLIPS = 7;
+
 /** `enterClip` for a group command, refusing one past the stencil's budget. */
 export function enterGroupClip(ctx: DrawContext, clip: Path, transform: GlMat3 = ctx.state.transform): void {
   const pending = ctx.clipStack.reduce((n, e) => n + (e.depth === 0 ? 1 : 0), 0);
-  if (ctx.clipDepth + pending + 1 > 7) {
+  if (ctx.clipDepth + pending + 1 > MAX_GROUP_CLIPS) {
     throw new Error(
       'weasel: clip nesting depth exceeded (max 7). You can\'t nest more than 7 levels ' +
       'of clipped containers in a single draw tree. Flatten the hierarchy or compose ' +
@@ -134,6 +136,30 @@ function stencilPath(entry: ClipEntry): Path {
 
 function stencilTransform(entry: ClipEntry): GlMat3 {
   return entry.hull ? IDENTITY : entry.transform;
+}
+
+/** The geometry chosen by the destination pass, ready to replay in an offscreen pass. */
+export function clipForReplay(ctx: DrawContext, path: Path, transform: GlMat3, entry?: ClipEntry): { path: Path; transform: GlMat3 } {
+  if (entry) {
+    if (entry.rect && entry.hull) return replayRect(entry.rect);
+    return { path: stencilPath(entry), transform: stencilTransform(entry) };
+  }
+
+  const map = hullMap(ctx);
+  if (!map) return { path, transform };
+  if (axisAlignedClipBox(path, transform)) {
+    const snapped = snappedRectOf(path, transform, map);
+    return snapped ? replayRect(snapped.rect) : { path, transform };
+  }
+  const hull = hullOf(path, transform, map);
+  const below = liveHulls(ctx);
+  return hull && (!below || meetHulls(below, hull.set))
+    ? { path: hull.path, transform: IDENTITY }
+    : { path, transform };
+}
+
+function replayRect({ x0, y0, x1, y1 }: ClipBox): { path: Path; transform: GlMat3 } {
+  return { path: { kind: 'rect', x: x0, y: y0, width: x1 - x0, height: y1 - y0 }, transform: IDENTITY };
 }
 
 /** Give every rect, hull and plane clip on the stack its stencil bit, for a

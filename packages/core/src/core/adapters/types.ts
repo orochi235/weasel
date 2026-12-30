@@ -1,4 +1,4 @@
-import type { Op } from '../ops/types';
+import type { ApplyOps } from '../applyOps';
 import type { ParallaxOptions } from '../viewport/parallax';
 import type { View } from '../viewport/view';
 import type { PoseDescriptor } from '../geometry/poseDescriptor';
@@ -94,7 +94,7 @@ export interface MoveAdapter<TNode extends { id: string }, TPose> {
   /** Optional. The commit point of a gesture. When omitted, ops are applied
    *  against the adapter one by one; an adapter with a history of its own
    *  takes them here as one entry. */
-  applyOps?(ops: Op[], label: string): void | boolean;
+  applyOps?: ApplyOps;
   /** Optional. Show each node at its pose without writing the document, so
    *  nothing is recorded; `null` withdraws a node's preview. What a behavior
    *  that keeps moving nodes after the gesture ends writes each frame. */
@@ -157,10 +157,8 @@ export interface AreaSelectAdapter {
   getSelection?(): readonly string[];
   /** Mutator wired by `setSelection` op. */
   setSelection?(ids: readonly string[]): void;
-  /** Apply ops without checkpointing or pushing a history entry. The optional
-   *  `label` parameter is accepted (and ignored by transient implementations)
-   *  so that this signature is compatible with `MoveAdapter.applyOps`. */
-  applyOps?(ops: Op[], label?: string): void | boolean;
+  /** Apply a batch. Transient implementations can ignore the optional history label. */
+  applyOps?: ApplyOps;
 }
 
 /**
@@ -229,7 +227,7 @@ export interface InsertAdapter<TNode extends { id: string }> {
   /** Mutator wired by `setSelection` ops batched alongside paste. */
   setSelection(ids: readonly string[]): void;
   /** Optional: see MoveAdapter.applyOps. */
-  applyOps?(ops: Op[], label: string): void | boolean;
+  applyOps?: ApplyOps;
   /** Returns the current selection. Used by clone behaviors. */
   getSelection(): readonly string[];
 }

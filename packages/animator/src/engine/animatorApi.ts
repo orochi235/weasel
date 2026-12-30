@@ -159,7 +159,9 @@ export function createAnimatorApi(host: ApiHost): Animator {
         clock.frameT = null;
         host.halt();
         ctx.targets.show();
+        if (ctx.targets.resting) ctx.wake();
         // No frame comes to let go of what the cancels left, so it goes now.
+        ctx.targets.releaseDeparted();
         ctx.codec.sweep();
       });
     },

@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { createRef } from 'react';
 import type { Dispatcher } from '@weasel-js/routing';
@@ -58,7 +58,7 @@ it('a HUD follows the pointer of the popout its canvas is in, and not the opener
   expect(seen).toEqual([{ x: 10, y: 20 }]);
 });
 
-it('a reason sits at the pointer of the popout its canvas is in', () => {
+it('a reason uses the popout canvas in the inverse coordinate map', () => {
   const { container, doc } = popout();
   const subs = new Set<() => void>();
   const dispatcher = {
@@ -66,10 +66,10 @@ it('a reason sits at the pointer of the popout its canvas is in', () => {
     subscribe: (fn: () => void) => { subs.add(fn); return () => subs.delete(fn); },
   } as unknown as Dispatcher;
   const { queryByRole } = render(
-    <GestureReason dispatcher={dispatcher} canvasRef={{ current: doc.createElement('canvas') }} viewRef={VIEW} atPointer />,
+    <GestureReason dispatcher={dispatcher} canvasRef={{ current: doc.createElement('canvas') }} viewRef={VIEW}
+      worldToClient={(el) => el.ownerDocument === doc ? [100, 50] : null} />,
     { container },
   );
-  at(doc, 'pointermove', 100, 50);
   act(() => { for (const fn of subs) fn(); });
   expect(queryByRole('status')?.style.left).toBe('114px');
 });
@@ -92,4 +92,30 @@ it('an anchored panel follows a scroll of the popout it is in', async () => {
   fireEvent.scroll(view);
   await act(async () => { await frame(); });
   expect(style).toMatchObject({ top: 60 });
+});
+
+it('flips the reason inside a narrow popout viewport', () => {
+  const { container, doc, view } = popout();
+  Object.defineProperty(view, 'innerWidth', { value: 180 });
+  const rect = HTMLDivElement.prototype.getBoundingClientRect;
+  const measure = vi.spyOn((view as Window & typeof globalThis).HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    if (this.getAttribute('role') !== 'status') return rect.call(this);
+    const left = Number.parseFloat(this.style.left) || 0;
+    const top = Number.parseFloat(this.style.top) || 0;
+    return { left, top, width: 80, height: 20 } as DOMRect;
+  });
+  const dispatcher = {
+    inFlight: () => new Map([['g', { overlay: () => [{ kind: 'reason', at: { x: 0, y: 0 }, text: 'No' }] }]]),
+    subscribe: () => () => {},
+  } as unknown as Dispatcher;
+  try {
+    const { queryByRole } = render(
+      <GestureReason dispatcher={dispatcher} canvasRef={{ current: doc.createElement('canvas') }} viewRef={VIEW}
+        worldToClient={() => [160, 45]} />,
+      { container },
+    );
+    expect(queryByRole('status')?.style.left).toBe('66px');
+  } finally {
+    measure.mockRestore();
+  }
 });

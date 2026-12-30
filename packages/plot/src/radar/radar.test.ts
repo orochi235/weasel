@@ -229,6 +229,11 @@ describe('radar edits', () => {
     expect(radarEditor.handle(GRADES, { trait: get('curve:1')!.data.plotMark, pose: get('curve:1')!.pose })).toBeNull();
     const drag = radarEditor.drag(GRADES, point.data.plotMark, SIZE, PLOT_THEME, measure)!;
     expect(drag(layout.scale.point(1, 64.3)).curves[1]!.values).toEqual([50, 64, 100, 75]);
+    const offGrid = { ...GRADES, curves: GRADES.curves.map((curve, i) => i === 1 ? { ...curve, values: [50, 64.3, 100, 75] } : curve) };
+    const held = radarEditor.drag(offGrid, point.data.plotMark, SIZE, PLOT_THEME, measure)!;
+    const original = layout.scale.point(1, 64.3);
+    const angle = layout.scale.angle(1);
+    expect(held({ x: original.x + 20 * Math.cos(angle), y: original.y + 20 * Math.sin(angle) })).toBe(offGrid);
   });
 
   it('a drag past the rim raises a value where the rim fits the largest value, and stops at a set max', () => {

@@ -1,6 +1,13 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { defineInstrument, Lab, useLabContext } from '@weasel-js/labkit';
-import { useEffect, useRef } from 'react';
+import {
+  defineInstrument,
+  Lab,
+  LabStoreContext,
+  TrialIdContext,
+  useLabContext,
+  usePresentation,
+} from '@weasel-js/labkit';
+import { useContext, useEffect, useRef } from 'react';
 import { f } from '../config/builder';
 import type { Instrument, RenderContext } from '../instrument/types';
 import type { JobEvent } from '../job/types';
@@ -42,10 +49,15 @@ const markKindOf = (id: string): Mark['kind'] => MARK_KINDS.find((k) => k === id
 
 const PLOT = { width: 240, height: 120 };
 
-function scanSchema(traceColor: string) {
+function scanSchema(traceColor: string, integrationMs: number) {
   return f.schema({
     gain: f.number(1.4).range(0.1, 4).step(0.1),
-    integrationMs: f.number(250).range(10, 2000).step(10).input().label('Integration (ms)'),
+    integrationMs: f
+      .number(integrationMs)
+      .range(10, 2000)
+      .step(10)
+      .input()
+      .label('Integration (ms)'),
     source: f.enum('deuterium', [
       { value: 'deuterium', label: 'Deuterium' },
       { value: 'tungsten', label: 'Tungsten' },
@@ -75,7 +87,6 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
 
 interface SweepSpec {
   count: number;
-  everyMs: number;
   /** Frame indices that report a `failed` event instead of a sample. */
   dropped?: number[];
   /** Frame index at which the whole run throws, and what it throws. */
@@ -83,48 +94,63 @@ interface SweepSpec {
   fault?: string;
 }
 
-async function* sweep(spec: SweepSpec, signal: AbortSignal): AsyncGenerator<JobEvent<Sample>> {
+function sampleValue(frame: number, source: string): number {
+  switch (source) {
+    case 'tungsten':
+      return Math.cos(frame * 0.3) * 25 + 50;
+    case 'xenon':
+      return frame % 3 === 0 ? 98 : 28;
+    default:
+      return Math.sin(frame * 0.55) * 42 + 58;
+  }
+}
+
+async function* sweep(
+  spec: SweepSpec,
+  { integrationMs, source }: ScanConfig,
+  signal: AbortSignal,
+): AsyncGenerator<JobEvent<Sample>> {
   yield { kind: 'total', total: spec.count };
   for (let i = 0; i < spec.count; i++) {
-    await wait(spec.everyMs, signal);
+    await wait(integrationMs, signal);
     if (signal.aborted) return;
     if (i === spec.faultAt) throw new Error(spec.fault ?? 'Sweep failed');
     if (spec.dropped?.includes(i)) {
       yield { kind: 'failed', index: i, error: `Frame ${i}: detector saturated` };
       continue;
     }
-    yield { kind: 'item', item: { frame: i, value: Math.sin(i * 0.55) * 42 + 58 } };
+    yield { kind: 'item', item: { frame: i, value: sampleValue(i, source) } };
   }
 }
 
-// Rendered for its effect alone: marks seeded into a fresh trial give it one undoable edit, so Undo reads live
-// instead of starting grayed out. The flag lives in the trial's state, so a duplicate, which copies it, seeds none.
 function SeedMarks({ ctx }: { ctx: RenderContext<ScanState, ScanConfig> }) {
-  const { seeded } = ctx.state;
+  const store = useContext(LabStoreContext)?.store;
+  const trialId = useContext(TrialIdContext);
   const { setState } = ctx;
   useEffect(() => {
-    if (seeded) return;
-    setState((prev) =>
-      prev.seeded
-        ? prev
-        : {
-            ...prev,
-            seeded: true,
-            marks: [...prev.marks, { kind: 'peak', x: 64, y: 0 }, { kind: 'peak', x: 152, y: 0 }],
-          },
-    );
-  }, [seeded, setState]);
+    if (!store || trialId === null) return;
+    const lab = store.getState();
+    const state = lab.trials.find(({ id }) => id === trialId)?.state as ScanState | undefined;
+    if (!state || state.seeded) return;
+    // Undo restores a snapshot with the flag already set, and duplication copies that flag.
+    lab.updateTrialState(trialId, { ...state, seeded: true });
+    setState((prev) => ({
+      ...prev,
+      marks: [...prev.marks, { kind: 'peak', x: 64, y: 0 }, { kind: 'peak', x: 152, y: 0 }],
+    }));
+  }, [setState, store, trialId]);
   return null;
 }
 
 function scanInstrument(
   name: string,
   traceColor: string,
+  integrationMs: number,
   spec: SweepSpec,
 ): Instrument<ScanState, ScanConfig, Sample> {
   return defineInstrument<ScanState, ScanConfig, Sample>({
     name,
-    config: scanSchema(traceColor),
+    config: scanSchema(traceColor, integrationMs),
     initialState: () => ({ samples: [], marks: [], seeded: false }),
     render: (ctx) => <SeedMarks ctx={ctx} />,
     canvas: {
@@ -133,7 +159,7 @@ function scanInstrument(
       layers: [
         {
           id: 'grid',
-          draw: (c, { zoom }) => {
+          draw: (c, { config, zoom }) => {
             c.strokeStyle = '#8894a8';
             c.globalAlpha = 0.3;
             c.lineWidth = 1 / zoom;
@@ -150,18 +176,23 @@ function scanInstrument(
               c.stroke();
             }
             c.globalAlpha = 1;
+            c.fillStyle = c.strokeStyle;
+            c.fillText(config.channel, 4, 12);
           },
         },
         {
           id: 'trace',
           draw: (c, { state, config, zoom }) => {
             if (state.samples.length === 0) return;
+            const baseline = config.autoBaseline
+              ? Math.min(...state.samples.map(({ value }) => value))
+              : 0;
             c.strokeStyle = config.traceColor;
             c.lineWidth = 2 / zoom;
             c.beginPath();
             state.samples.forEach(({ frame, value }, i) => {
               const x = frame * 10;
-              const y = PLOT.height - Math.min(PLOT.height, value * config.gain * 0.7);
+              const y = PLOT.height - Math.min(PLOT.height, (value - baseline) * config.gain * 0.7);
               if (i === 0) c.moveTo(x, y);
               else c.lineTo(x, y);
             });
@@ -216,22 +247,21 @@ function scanInstrument(
     undo: { snapshotOn: ['state.change', 'canvas.itemAdded', 'guides.change'], maxDepth: 20 },
     job: {
       auto: true,
-      run: ({ signal }) => sweep(spec, signal),
+      key: ({ integrationMs, source }) => [integrationMs, source],
+      run: ({ config, signal }) => sweep(spec, config, signal),
       onItem: (item, state) => ({ ...state, samples: [...state.samples, item] }),
       begin: (state) => ({ ...state, samples: [] }),
     },
   });
 }
 
-const spectrometer = scanInstrument('Spectrometer', '#5ad1ff', { count: 24, everyMs: 1200 });
-const beamProfile = scanInstrument('Beam profile', '#ffd166', {
+const spectrometer = scanInstrument('Spectrometer', '#5ad1ff', 1200, { count: 24 });
+const beamProfile = scanInstrument('Beam profile', '#ffd166', 900, {
   count: 12,
-  everyMs: 900,
   dropped: [4, 9],
 });
-const thermalDrift = scanInstrument('Thermal drift', '#ff8fa3', {
+const thermalDrift = scanInstrument('Thermal drift', '#ff8fa3', 800, {
   count: 8,
-  everyMs: 800,
   faultAt: 3,
   fault: 'Sensor bus timeout on channel 2',
 });
@@ -241,9 +271,11 @@ const thermalDrift = scanInstrument('Thermal drift', '#ff8fa3', {
  *  add to. */
 function SeedTrials() {
   const lab = useLabContext();
+  const { active: presenting } = usePresentation();
   const opened = useRef(false);
   const saved = useRef(false);
   useEffect(() => {
+    if (presenting) return;
     if (!opened.current) {
       opened.current = true;
       lab.addTrial('Beam profile');
@@ -254,12 +286,13 @@ function SeedTrials() {
       saved.current = true;
       for (const trial of lab.trials) lab.saveSnapshot(trial.id, 'Baseline');
     }
-  }, [lab]);
+  }, [lab, presenting]);
   return null;
 }
 
 const runLog = defineInstrument<{ lines: string[] }, Record<string, never>>({
   name: 'Run log',
+  undo: false,
   initialState: () => ({
     lines: ['09:04 lamp warm', '09:06 slit 50 µm', '09:12 calibrated', '09:14 sweep armed'],
   }),

@@ -11,6 +11,7 @@ import {
   type Vec2,
 } from '@weasel-js/core';
 import type { MeasureRowText, RowTextStyle } from '../body';
+import { diagramEdgeOf } from '../edgeTrait';
 import { labelSize } from '../edgeLabel';
 import { frameFor, type FrameOptions } from '../layoutFrame';
 import { subpathOf } from '../subpaths';
@@ -119,9 +120,9 @@ export function offPageTagDerivePose<TPose>(
   const frame = frameFor(opts);
   return (node, deps) => {
     const tag = offPageTagOf(node);
-    const path = deps[0]?.path ?? null;
-    if (tag === null || path === null) return null;
-    const at = stubTip(path, tag.end);
+    const edge = deps[0];
+    if (tag === null || edge?.path == null || diagramEdgeOf(edge.node)?.offPage === undefined) return null;
+    const at = stubTip(edge.path, tag.end);
     if (at === null) return null;
     const b = frame.box(node.pose);
     const reach = GAP + (Math.abs(at.out.x) * b.width + Math.abs(at.out.y) * b.height) / 2;

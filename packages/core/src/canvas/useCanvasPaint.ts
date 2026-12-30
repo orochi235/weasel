@@ -70,6 +70,19 @@ export interface PaintStack {
 }
 const NO_STACK = { current: null };
 
+function usePaintCache() {
+  const layerCacheRef = useRef<LayerCommandCache>(new Map());
+  const lastFrameRef = useRef<IdFrame | null>(null);
+  useEffect(() => {
+    const layerCache = layerCacheRef.current;
+    return () => {
+      layerCache.clear();
+      lastFrameRef.current = null;
+    };
+  }, []);
+  return { layerCacheRef, lastFrameRef };
+}
+
 /**
  * Publish the canvas's paint into `paintRef`, which the frame loop calls. The paint binds the
  * leased renderer to whichever canvas pixels go to and draws the layer stack through the
@@ -91,9 +104,8 @@ export function useCanvasPaint(
   const { paintTargetRef, ownCanvasRef, paintRectRef, detached, canvasRef } = target;
   const { repaint } = loop;
   const { inputsRef, viewRef, gateRef, helpersRef } = frame;
-  const layerCacheRef = useRef<LayerCommandCache>(new Map());
+  const { layerCacheRef, lastFrameRef } = usePaintCache();
   const snapRef = useRef(new ViewSnap());
-  const lastFrameRef = useRef<IdFrame | null>(null);
 
   const paint = useCallback((): boolean => {
     const c = paintTargetRef.current ?? ownCanvasRef.current;
@@ -114,18 +126,18 @@ export function useCanvasPaint(
     }
 
     const { layerVisibility: vis, layerOrder: order } = gateRef.current;
+    const renderer = lease.bind(c, { width: w, height: h, dpr: dprIn }, {
+      tile: rect,
+      flattenTolerance: paintFlattenTolerance,
+      retainBudget: retain ? retain.budget : undefined,
+      imageMinification,
+      shaders: paintShaders,
+    });
+    // No WebGL2 (jsdom), or a context that is lost for now: nothing to paint.
+    if (!renderer) return false;
+
     const debugFrame = beginDebugFrame(sink, timed, paintLayers, vis ?? NO_LAYER_VISIBILITY, order, { width: w, height: h });
     try {
-      const renderer = lease.bind(c, { width: w, height: h, dpr: dprIn }, {
-        tile: rect,
-        flattenTolerance: paintFlattenTolerance,
-        retainBudget: retain ? retain.budget : undefined,
-        imageMinification,
-        shaders: paintShaders,
-      });
-      // No WebGL2 (jsdom), or a context that is lost for now: nothing to paint.
-      if (!renderer) return false;
-
       const dpr = resolveDpr(dprIn);
       // The renderer's own device pixels to the CSS pixel, from its rounded buffer width.
       const view = snapRef.current.draw(viewRef.current, Math.round(w * dpr) / w, retain !== false && retain?.whole !== false);
@@ -181,18 +193,10 @@ export function useCanvasPaint(
     } finally {
       debugFrame?.close();
     }
-  }, [gateRef, helpersRef, inputsRef, lease, markPainted, ownCanvasRef, paintRectRef, paintTargetRef, repaint, viewRef, stackRef, detached, canvasRef]);
+  }, [gateRef, helpersRef, inputsRef, lease, markPainted, ownCanvasRef, paintRectRef, paintTargetRef, repaint, viewRef, stackRef, detached, canvasRef, lastFrameRef, layerCacheRef]);
   useInsertionEffect(() => {
     paintRef.current = paint;
   });
-
-  useEffect(() => {
-    const layerCache = layerCacheRef.current;
-    return () => {
-      layerCache.clear();
-      lastFrameRef.current = null;
-    };
-  }, []);
 
   useIdReaders(lastFrameRef, readIdsRef, loop);
 }

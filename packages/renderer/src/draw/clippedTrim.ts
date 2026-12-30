@@ -26,7 +26,7 @@
 import type { Mesh } from '@weasel-js/geom/tessellate';
 import { isSolidPaint, parseColor, type CommandPaint } from '@weasel-js/paint';
 import { clipWindow, type ClipRibbon, type ClipWindow, type StrokeSpaces } from '@weasel-js/stroke';
-import type { GLMeshHandle } from '../cache/GLMeshCache';
+import { meshGeometryFor, type GLMeshHandle } from '../cache/GLMeshCache';
 import { strokeClipRibbon, strokeMesh } from '../cache/strokeMeshCache';
 import type { ShaderProgram } from '../shaders/ShaderProgram';
 import type { StrokedPathCommand } from '../strokeLengths';
@@ -146,8 +146,8 @@ function markAndCover(
   // A registered paint kind's program may read attributes the trim's slot would answer.
   const kit = drawnByKit(paint.kind);
   const body = kit ? handle : ctx.meshCache.uploadRecurring(coverMesh(ribbon));
-  drawTriangles(ctx, painted, body.geometry, body.indexCount, { stencil: cover });
-  if (ends) drawTriangles(ctx, painted, ends.geometry, ends.indexCount, { stencil: cover });
+  drawTriangles(ctx, painted, meshGeometryFor(ctx.gpu, body, painted), body.indexCount, { stencil: cover });
+  if (ends) drawTriangles(ctx, painted, meshGeometryFor(ctx.gpu, ends, painted), ends.indexCount, { stencil: cover });
   if (!kit) endParityMask(ctx);
 }
 

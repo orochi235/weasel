@@ -28,6 +28,7 @@ export interface ArrivalWindowEnv<TData, TLayer extends string, TPose> {
   writePose(id: string, pose: unknown): void;
   /** Whether a write to `id` would run into a lock right now. */
   refuses(id: NodeId): boolean;
+  locksLifted(): boolean;
   /** Run a call out to a listener with no session acting (`SessionHost.outside`). */
   outside?(fn: () => void): void;
 }
@@ -70,32 +71,37 @@ export interface ArrivalWindow<TPose> {
   mark(): ArrivalMark | null;
   /** Put back what `mark` took, while the window it was taken in is open. */
   restore(mark: ArrivalMark | null): void;
-  /** Open a window of its own over the open one, for an untracked run inside another edit: answers what the
-   *  enclosing window had collected, for `settleNested` and `unnest`; `null`, opening nothing, while none is open. */
+  /** Open an untracked window over the current one and snapshot its enclosing windows. */
   nest(): ArrivalMark | null;
-  /** Close the nested window and ask the handler what its arrivals get, as `settle` does, for every container but
-   *  those `outer` had already noted: those are answered in `carry`, for `unnest` to hand back to the enclosing
-   *  edit's settle. */
-  settleNested(outer: ArrivalMark): { poses: ArrangedPose[]; carry: ArrivalMark };
-  /** Put the enclosing window `nest` answered back exactly as it was, with what `settleNested` carried added. */
-  unnest(outer: ArrivalMark, carry?: ArrivalMark): void;
+  /** Close the untracked window, restoring its snapshot if the edit failed. */
+  unnest(outer: ArrivalMark, landed: boolean): void;
   /** Run an op-driven edit that may carry arrivals: a refusal reverts it and
    *  is swallowed, the way a drop onto a full container is — nothing lands.
    *  Returns whether the edit landed. */
   runEdit(ops: Op[], run: (ops: Op[]) => void): boolean;
 }
 
-/** A copy of what an open window has collected. */
-export interface ArrivalMark {
+interface ArrivalNotes {
   readonly arrivals: Map<NodeId, NodeId[]>;
   readonly departures: Map<NodeId, NodeId[]>;
   readonly changed: Set<NodeId>;
-  /** Each changed container's pose when the edit first changed it; `null` before any changed. */
-  readonly before: ReadonlyMap<NodeId, unknown> | null;
+  readonly before: Map<NodeId, unknown>;
+  readonly unlocked: Set<NodeId>;
 }
+
+export type ArrivalMark = readonly ArrivalNotes[];
 
 const copyLists = (map: ReadonlyMap<NodeId, NodeId[]>): Map<NodeId, NodeId[]> =>
   new Map([...map].map(([key, ids]) => [key, [...ids]]));
+
+const emptyNotes = (): ArrivalNotes => ({
+  arrivals: new Map(), departures: new Map(), changed: new Set(), before: new Map(), unlocked: new Set(),
+});
+
+const copyNotes = (notes: ArrivalNotes): ArrivalNotes => ({
+  arrivals: copyLists(notes.arrivals), departures: copyLists(notes.departures),
+  changed: new Set(notes.changed), before: new Map(notes.before), unlocked: new Set(notes.unlocked),
+});
 
 /** Of the ids noted per container, those the landed edit bears out: still
  *  under it when `joined`, gone from it otherwise. A container that is itself
@@ -164,19 +170,48 @@ function runArrivalEdit(
   });
   try {
     run([...ops, writingThrough(arrange, own)]);
-    arrivals.emitReflow(settled);
-    return true;
   } catch (err) {
     if (!(err instanceof SceneArrivalRefused)) throw err;
     return false;
   } finally {
     arrivals.abandon();
   }
+  arrivals.emitReflow(settled);
+  return true;
 }
 
-const NOTHING_BEFORE: ReadonlyMap<NodeId, unknown> = new Map<NodeId, unknown>();
-/** A window that has collected nothing yet. */
-const EMPTY_MARK: ArrivalMark = { arrivals: new Map(), departures: new Map(), changed: new Set(), before: null };
+function unlockedBy(
+  nodes: ReadonlyMap<NodeId, { parent: NodeId | null }>, unlocked: ReadonlySet<NodeId>, id: NodeId,
+): boolean {
+  if (unlocked.size === 0) return false;
+  for (let at: NodeId | null = id; at !== null; at = nodes.get(at)?.parent ?? null) {
+    if (unlocked.has(at)) return true;
+  }
+  return false;
+}
+
+function settleNotes<TPose>(
+  pending: ArrivalNotes,
+  nodes: ReadonlyMap<NodeId, { parent: NodeId | null; pose: TPose }>,
+  handler: SceneArrivalHandler<TPose>,
+  refuses: (id: NodeId) => boolean,
+): ArrangedPose[] {
+  const landed = heldMoves(nodes, pending.arrivals, true);
+  const left = heldMoves(nodes, pending.departures, false);
+  const touched = new Set([...pending.changed].filter((id) => nodes.has(id)));
+  if (landed.size === 0 && touched.size === 0) return [];
+  for (const id of pending.before.keys()) if (!touched.has(id)) pending.before.delete(id);
+  const poses = handler(landed, touched, left, pending.before as ReadonlyMap<NodeId, TPose>);
+  if (poses === null) throw new SceneArrivalRefused(landed, touched);
+  const out: ArrangedPose[] = [];
+  for (const [id, to] of poses) {
+    const node = nodes.get(id);
+    if (!node || samePoseValue(node.pose, to)) continue;
+    if (refuses(id) && !unlockedBy(nodes, pending.unlocked, id)) throw new SceneArrivalRefused(landed, touched, id);
+    out.push({ id, from: node.pose, to });
+  }
+  return out;
+}
 
 export function createArrivalWindow<TData, TLayer extends string, TPose>(
   env: ArrivalWindowEnv<TData, TLayer, TPose>,
@@ -184,11 +219,8 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
   const { nodes } = env;
   let installed: { handler: SceneArrivalHandler<TPose> } | null = null;
   let hasLayouts = false;
-  let arrivals: Map<NodeId, NodeId[]> | null = null;
-  let departures = new Map<NodeId, NodeId[]>();
-  let changed = new Set<NodeId>();
-  // Each changed container's stored pose when the edit first changed it, made when the edit first changes one.
-  let before: Map<NodeId, TPose> | null = null;
+  let current: ArrivalNotes | null = null;
+  let enclosing: ArrivalNotes[] = [];
   const reflowListeners = createEmitter<[moves: readonly LayoutMove<TPose>[]]>();
   // The arrangement is the scene's own write, so it never leans on what the edit's adapter offers.
   const ownWrites = { setPose: env.writePose, setLayoutPose: env.writePose };
@@ -196,11 +228,8 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
   const activeHandler = (): SceneArrivalHandler<TPose> | null => installed?.handler ?? (hasLayouts ? env.layoutPass : null);
 
   function open(always = false): boolean {
-    if (arrivals !== null || (!always && activeHandler() === null)) return false;
-    arrivals = new Map();
-    departures = new Map();
-    changed = new Set();
-    before = null;
+    if (current !== null || (!always && activeHandler() === null)) return false;
+    current = emptyNotes();
     return true;
   }
 
@@ -213,88 +242,31 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
   }
 
   function settle(): ArrangedPose[] {
-    const pending = arrivals;
-    arrivals = null;
+    const pending = current;
+    current = null;
     const handler = activeHandler();
-    if (pending === null || handler === null) return [];
-    // Only what is still there once the edit's other mutations have landed.
-    const landed = heldMoves(nodes, pending, true);
-    // Only what is gone from the container once the edit has landed: a child
-    // that left and came back did not depart.
-    const left = heldMoves(nodes, departures, false);
-    const touched = new Set([...changed].filter((id) => nodes.has(id)));
-    const was = before ?? NOTHING_BEFORE;
-    departures = new Map();
-    changed = new Set();
-    before = null;
-    if (landed.size === 0 && touched.size === 0) return [];
-    const poses = handler(landed, touched, left, was as ReadonlyMap<NodeId, TPose>);
-    if (poses === null) throw new SceneArrivalRefused(landed, touched);
-    const out: ArrangedPose[] = [];
-    for (const [id, to] of poses) {
+    return pending === null || handler === null ? [] : settleNotes(pending, nodes, handler, env.refuses);
+  }
+
+  function mark(): ArrivalMark | null {
+    return current === null ? null : [...enclosing, current].map(copyNotes);
+  }
+
+  function restore(snapshot: ArrivalMark): void {
+    enclosing = snapshot.map(copyNotes);
+    current = enclosing.pop()!;
+  }
+
+  /** Keep a container with the first edit that noted it. */
+  function change(id: NodeId): ArrivalNotes {
+    const owner = enclosing.find((notes) => notes.changed.has(id) || notes.arrivals.has(id)) ?? current!;
+    owner.changed.add(id);
+    if (env.locksLifted()) owner.unlocked.add(id);
+    if (!owner.before.has(id)) {
       const node = nodes.get(id);
-      if (!node) continue;
-      if (env.refuses(id)) {
-        if (samePoseValue(node.pose, to)) continue;
-        throw new SceneArrivalRefused(landed, touched, id);
-      }
-      out.push({ id, from: node.pose, to });
+      if (node !== undefined) owner.before.set(id, node.pose);
     }
-    return out;
-  }
-
-  function abandon(): void {
-    arrivals = null;
-    departures = new Map();
-    changed = new Set();
-    before = null;
-  }
-
-  /** Make the window hold what `mark` copied, open or not. */
-  function put(mark: ArrivalMark): void {
-    arrivals = copyLists(mark.arrivals);
-    departures = copyLists(mark.departures);
-    changed = new Set(mark.changed);
-    before = mark.before === null ? null : new Map(mark.before as ReadonlyMap<NodeId, TPose>);
-  }
-
-  /** Take every note about a container `outer` holds notes of out of the open window, and answer them. */
-  function carveOut(outer: ArrivalMark): ArrivalMark {
-    const held = (id: NodeId): boolean => outer.changed.has(id) || outer.arrivals.has(id) || outer.departures.has(id);
-    const carry = { arrivals: new Map<NodeId, NodeId[]>(), departures: new Map<NodeId, NodeId[]>(), changed: new Set<NodeId>(), before: new Map<NodeId, unknown>() };
-    for (const [from, into] of [[arrivals!, carry.arrivals], [departures, carry.departures]] as const) {
-      for (const [id, ids] of [...from]) {
-        if (!held(id)) continue;
-        into.set(id, ids);
-        from.delete(id);
-      }
-    }
-    for (const id of [...changed]) {
-      if (!held(id)) continue;
-      carry.changed.add(id);
-      changed.delete(id);
-      if (before?.has(id)) carry.before.set(id, before.get(id));
-    }
-    return carry;
-  }
-
-  /** Note in the open window what `carry` holds, as though made there. */
-  function mergeIn(carry: ArrivalMark): void {
-    for (const [parent, ids] of carry.arrivals) for (const id of ids) if (!takeOut(departures, parent, id)) noteIn(arrivals!, parent, id);
-    for (const [from, ids] of carry.departures) for (const id of ids) if (!takeOut(arrivals!, from, id)) noteIn(departures, from, id);
-    for (const id of carry.changed) {
-      changed.add(id);
-      before ??= new Map();
-      if (!before.has(id) && carry.before?.has(id)) before.set(id, carry.before.get(id) as TPose);
-    }
-  }
-
-  /** Note `id` as changed, keeping the stored pose it had when the edit first changed it. */
-  function change(id: NodeId): void {
-    changed.add(id);
-    before ??= new Map();
-    const node = before.has(id) ? undefined : nodes.get(id);
-    if (node !== undefined) before.set(id, node.pose);
+    return owner;
   }
 
   const self: ArrivalWindow<TPose> = {
@@ -309,58 +281,47 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
     },
     onReflow: reflowListeners.subscribe,
     noteArrival(id, parent, from) {
-      if (arrivals === null || parent === null || parent === from) return;
-      change(parent);
-      // One that left earlier in this edit was there when it opened: it did not arrive.
-      if (!takeOut(departures, parent, id)) noteIn(arrivals, parent, id);
+      if (current === null || parent === null || parent === from) return;
+      const owner = change(parent);
+      if (!takeOut(owner.departures, parent, id)) noteIn(owner.arrivals, parent, id);
     },
     noteDeparture(id, from, to) {
-      if (arrivals === null || from === null || from === to) return;
-      change(from);
-      // One that joined earlier in this edit was never there to leave, and
-      // joins again at the end of the list if it comes back.
-      if (!takeOut(arrivals, from, id)) noteIn(departures, from, id);
+      if (current === null || from === null || from === to) return;
+      const owner = change(from);
+      if (!takeOut(owner.arrivals, from, id)) noteIn(owner.departures, from, id);
     },
     noteChange(id) {
-      if (arrivals !== null && id !== null) change(id);
+      if (current !== null && id !== null) change(id);
     },
     noteArranged(ids) {
-      if (arrivals === null) return;
+      if (current === null) return;
       for (const id of ids) {
-        departures.delete(id);
-        changed.delete(id);
-        before?.delete(id);
+        current.departures.delete(id);
+        current.changed.delete(id);
+        current.before.delete(id);
+        current.unlocked.delete(id);
       }
     },
     handlerInstalled: () => installed !== null,
-    bareLayoutEdit: () => activeHandler() !== null && arrivals === null && env.recordsBareEdits(),
+    bareLayoutEdit: () => activeHandler() !== null && current === null && env.recordsBareEdits(),
     open,
     settle,
     emitReflow,
-    abandon,
-    mark: () => (arrivals === null ? null : {
-      arrivals: copyLists(arrivals), departures: copyLists(departures), changed: new Set(changed),
-      before: before === null ? null : new Map(before),
-    }),
-    restore(mark) {
-      if (mark === null || arrivals === null) return;
-      arrivals = copyLists(mark.arrivals);
-      departures = copyLists(mark.departures);
-      changed = new Set(mark.changed);
-      before = mark.before === null ? null : new Map(mark.before as ReadonlyMap<NodeId, TPose>);
+    abandon() { current = null; },
+    mark,
+    restore(snapshot) {
+      if (snapshot !== null && current !== null) restore(snapshot);
     },
     nest() {
-      const outer = self.mark();
-      if (outer !== null) put(EMPTY_MARK);
+      if (current === null) return null;
+      const outer = mark();
+      enclosing.push(current);
+      current = emptyNotes();
       return outer;
     },
-    settleNested(outer) {
-      const carry = arrivals === null ? EMPTY_MARK : carveOut(outer);
-      return { poses: settle(), carry };
-    },
-    unnest(outer, carry) {
-      put(outer);
-      if (carry !== undefined) mergeIn(carry);
+    unnest(outer, landed) {
+      if (landed) current = enclosing.pop()!;
+      else restore(outer);
     },
     runEdit: (ops, run) => runArrivalEdit(self, ownWrites, ops, run),
   };

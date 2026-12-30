@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { UnitField } from './UnitField';
@@ -73,4 +74,21 @@ describe('UnitField, a stepper held by touch or pen', () => {
     wait(1000);
     expect(onChange.mock.calls.length).toBe(steps);
   });
+});
+
+it('ends a held stepper when Suspense hides it', () => {
+  const onChange = vi.fn();
+  const waiting = new Promise<never>(() => {});
+  function Field({ hidden }: { hidden: boolean }) {
+    if (hidden) throw waiting;
+    return <UnitField value={1} steppers onChange={onChange} aria-label="Width" />;
+  }
+  const tree = (hidden: boolean) => <Suspense fallback="Loading"><Field hidden={hidden} /></Suspense>;
+  const { rerender } = render(tree(false));
+  fireEvent.pointerDown(up(), { pointerId: 1 });
+  expect(onChange.mock.calls).toEqual([[2]]);
+  rerender(tree(true));
+  expect(screen.getByText('Loading')).toBeVisible();
+  wait(1000);
+  expect(onChange.mock.calls).toEqual([[2]]);
 });

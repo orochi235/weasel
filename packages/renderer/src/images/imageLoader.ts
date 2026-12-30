@@ -33,7 +33,9 @@ export function isVectorImageSrc(src: string): boolean {
   if (/^data: *image\/svg\+xml *$/i.test(header)) return end >= 0;
   if (/^(data|blob):/i.test(header)) return false;
   try {
-    return /\.svgz?$/i.test(new URL(src, 'https://base.invalid/').pathname);
+    const path = new URL(src, 'https://base.invalid/').pathname;
+    const end = path.slice(-15).replace(/%([0-7][0-9a-f])/gi, (_, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
+    return /\.svgz?$/i.test(end);
   } catch {
     return false;
   }
@@ -57,15 +59,19 @@ export async function decodeVector(src: string) {
   };
 }
 
-// Drawing the SVG into a canvas rasterizes it at the requested size.
-async function rasterizeVector(img: HTMLImageElement, { width, height }: ImageRasterSize): Promise<ImageBitmap> {
+async function rasterizeVector(img: HTMLImageElement, size: ImageRasterSize): Promise<ImageBitmap> {
+  return createImageBitmap(rasterizeImageElement(img, size));
+}
+
+/** Draw an image element into a pixel-backed source at the requested size. */
+export function rasterizeImageElement(img: HTMLImageElement, { width, height }: ImageRasterSize): OffscreenCanvas | HTMLCanvasElement {
   const canvas: OffscreenCanvas | HTMLCanvasElement = typeof OffscreenCanvas !== 'undefined'
     ? new OffscreenCanvas(width, height)
-    : Object.assign(document.createElement('canvas'), { width, height });
+    : Object.assign(img.ownerDocument.createElement('canvas'), { width, height });
   const c2d = canvas.getContext('2d') as CanvasDrawImage | null;
   if (!c2d) throw new Error('weasel imageCache: no 2D context to rasterize an SVG');
   c2d.drawImage(img, 0, 0, width, height);
-  return createImageBitmap(canvas);
+  return canvas;
 }
 
 /** `fetch` with CORS and no credentials, which is what `crossOrigin = 'anonymous'` asks of an `<img>`. */

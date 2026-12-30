@@ -4,9 +4,12 @@
  * itself when the canvas paints into a caller's element.
  */
 import { describe, it, expect, vi, beforeAll } from 'vitest';
-import { render, act } from '@testing-library/react';
+import { createRef } from 'react';
+import { render, act, cleanup } from '@testing-library/react';
 import { createScene } from 'core/scene/scene';
+import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { SceneCanvas } from './SceneCanvas';
+import type { SceneCanvasApi } from './canvasExtension';
 import type { WorldPoint } from '@weasel-js/routing';
 
 type P = { x: number; y: number; width: number; height: number };
@@ -66,7 +69,8 @@ describe('<SceneCanvas> HUDs', () => {
         cursorCoordsHud
         pickHud
         geometry={{ pickEvery }}
-        clientToWorld={(_canvas, cx, cy) => [cx + 1000, cy + 2000]}
+        worldToClient={(_canvas, x, y) => [x - 1000, y - 2000]}
+          clientToWorld={(_canvas, cx, cy) => [cx + 1000, cy + 2000]}
       />,
     );
     await act(async () => {
@@ -197,5 +201,68 @@ describe('<SceneCanvas> HUDs when detached', () => {
     expect(measured).not.toContain(host);
 
     host.remove();
+  });
+});
+
+describe('<SceneCanvas> HUDs after paint', () => {
+  function withFrameClock() {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+    const { gl } = createGLRecorder();
+    const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((kind) => kind === 'webgl2' ? gl : null);
+    return () => {
+      cleanup();
+      context.mockRestore();
+      vi.useRealTimers();
+    };
+  }
+
+  it('reports zero fps once a demand-painted canvas goes idle', async () => {
+    const restore = withFrameClock();
+    try {
+      const api = createRef<SceneCanvasApi>();
+      const container = await mount(<SceneCanvas ref={api} scene={makeScene()} width={200} height={200} cursorCoordsHud />);
+      const painted = vi.fn();
+      api.current!.subscribeFrame(painted);
+      await act(async () => {
+        api.current!.requestRedraw();
+        await vi.advanceTimersByTimeAsync(1024);
+      });
+      expect(painted).toHaveBeenCalledTimes(1);
+      expect(container.querySelector('dd')?.textContent).toBe('1');
+      await act(async () => { await vi.advanceTimersByTimeAsync(1024); });
+      expect(container.querySelector('dd')?.textContent).toBe('0');
+    } finally {
+      restore();
+    }
+  });
+
+  it('refreshes picks under a still cursor when a layer is hidden', async () => {
+    const restore = withFrameClock();
+    const rect = vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      { x: 0, y: 0, left: 0, top: 0, right: 200, bottom: 200, width: 200, height: 200, toJSON: () => ({}) },
+    );
+    try {
+      const scene = makeScene();
+      scene.batch('seed', () => {
+        scene.add({ kind: 'mark', layer: 'main', data: {}, pose: { x: 0, y: 0, width: 100, height: 100 } });
+      });
+      const ui = (visible: boolean) => (
+        <SceneCanvas scene={scene} width={200} height={200} pickHud layerVisibility={{ 'scene:main': visible }} />
+      );
+      const { container, rerender } = render(ui(true));
+      await act(async () => { await vi.advanceTimersByTimeAsync(48); });
+      act(() => {
+        const ev = new Event('pointermove', { bubbles: true });
+        Object.defineProperties(ev, { clientX: { value: 10 }, clientY: { value: 10 } });
+        document.dispatchEvent(ev);
+      });
+      expect(container.textContent).toContain('pickEvery (1)');
+      rerender(ui(false));
+      await act(async () => { await vi.advanceTimersByTimeAsync(48); });
+      expect(container.textContent).toContain('pickEvery (0)');
+    } finally {
+      rect.mockRestore();
+      restore();
+    }
   });
 });

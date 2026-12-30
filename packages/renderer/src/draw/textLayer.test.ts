@@ -27,7 +27,7 @@ vi.mock('@weasel-js/font', async (real) => ({
   glyphGeneration: () => handed.generation,
   ensureFontTexture: () => true,
   glyphFieldScale: () => [1, 1],
-  hasFontOutlines: (family: string) => family === 'outlined',
+  outlineStatus: (family: string) => family === 'outlined' ? 'idle' : family === 'failed' ? 'failed' : null,
   textureCacheKey: (family: string) => `atlas:${family}`,
 }));
 vi.mock('../textLayout', () => ({
@@ -37,9 +37,10 @@ vi.mock('../textLayout', () => ({
 const { TextLayers } = await import('./textLayer');
 const { noteTextRefill } = await import('../textBounds');
 
-function countingGpu() {
+function countingGpu(maxBufferSize?: number) {
   const live = new Set<object>();
   const gpu = {
+    limits: { maxBufferSize },
     createBuffer: (_kind: string, data: Float32Array) => { const b = { data: data.slice() }; live.add(b); return b; },
     deleteBuffer: (b: object) => live.delete(b),
     createGeometry: () => { const g = {}; live.add(g); return g; },
@@ -162,13 +163,13 @@ describe('a text layer\'s area probes', () => {
 });
 
 describe('a text layer\'s outline size', () => {
-  it('counts only runs with a glyph in a face with outlines', () => {
+  it('counts an idle face for promotion and skips unavailable outlines', () => {
     const { gpu } = countingGpu();
     const layers = new TextLayers(gpu);
     const placed = (run: number, family: string) => ({ run, resolved: { resolved: { family, weight: 400, style: 'normal' } } });
     // A 64 px heading in an atlas-only face, and a 12 px caption in an outlined one, painted as one group.
-    const lines = [{ glyphs: [placed(0, 'atlas-only'), placed(1, 'outlined')] }];
-    const runs = [{ fontFamily: 'outlined', family: 'outlined', fontSize: 64, lines }, { fontSize: 12 }];
+    const lines = [{ glyphs: [placed(0, 'atlas-only'), placed(1, 'outlined'), placed(2, 'failed')] }];
+    const runs = [{ fontFamily: 'outlined', family: 'outlined', fontSize: 64, lines }, { fontSize: 12 }, { fontSize: 56 }];
     const layer = layers.layerFor({} as DrawContext, [{ kind: 'text', x: 0, y: 0, runs } as unknown as TextDrawCommand]);
     expect(layer.outlineSize).toBe(12);
   });
@@ -215,4 +216,66 @@ describe('a text layer whose text is refilled in place', () => {
     expect(layer().fallback).toBe(false);
   });
 });
+});
+
+it('evicts a text layer omitted by the next color frame even if a bake reused it', () => {
+  const { gpu, live } = countingGpu();
+  const layers = new TextLayers(gpu);
+  const texts = [text('a')];
+  const ctx = {} as DrawContext;
+  layers.layerFor(ctx, texts);
+  layers.endFrame();
+  layers.beginBake();
+  layers.layerFor(ctx, texts);
+  layers.endBake();
+  layers.endFrame();
+  expect(live.size).toBe(2);
+  layers.dispose();
+  expect(live.size).toBe(0);
+});
+
+it('releases partial uploads when a later text span fails and can retry', () => {
+  const { gpu, live } = countingGpu();
+  const create = gpu.createGeometry;
+  const make = vi.spyOn(gpu, 'createGeometry').mockImplementationOnce(create).mockImplementationOnce(() => {
+    throw new Error('geometry allocation failed');
+  });
+  const layers = new TextLayers(gpu);
+  const texts = Array.from({ length: 20 }, (_, i) => text(`f${i}`));
+  expect(() => layers.layerFor({} as DrawContext, texts)).toThrow('geometry allocation failed');
+  expect(live.size).toBe(2);
+  make.mockRestore();
+  expect(layers.layerFor({} as DrawContext, texts).spans.length).toBeGreaterThan(1);
+  layers.dispose();
+  expect(live.size).toBe(0);
+});
+
+it('splits a single glyph group at the device buffer limit', () => {
+  const instanceBytes = GLYPH_INSTANCE_FLOATS * Float32Array.BYTES_PER_ELEMENT;
+  const { gpu, live } = countingGpu(2 * instanceBytes);
+  const layers = new TextLayers(gpu);
+  try {
+    const glyph = [0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0];
+    const quads = new Float32Array(Array.from({ length: 5 }, () => glyph).flat());
+    const cmd = { ...text('a'), runs: [{ ...text('a').runs[0], family: 'a', quads }] };
+    const layer = layers.layerFor({} as DrawContext, [cmd]);
+    expect(layer.spans.map(({ count }) => count)).toEqual([2, 2, 1]);
+    for (const { buffer, count } of layer.spans) {
+      expect(buffer).toMatchObject({ data: { byteLength: count * instanceBytes } });
+    }
+  } finally {
+    layers.dispose();
+  }
+  expect(live.size).toBe(0);
+});
+
+it('keeps a layer instanced when a run has a zero-width stroke', () => {
+  const layers = new TextLayers(countingGpu().gpu);
+  const cmd = text('a');
+  const runs = [{ ...cmd.runs[0], stroke: { width: 0, paint: { color: '#fff' } } }];
+  try {
+    expect(layers.layerFor({} as DrawContext, [{ ...cmd, runs }]).spans).toHaveLength(1);
+  } finally {
+    layers.dispose();
+  }
 });

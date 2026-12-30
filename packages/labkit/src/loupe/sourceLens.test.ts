@@ -10,6 +10,22 @@ function canvas(width = 200, height = 100): HTMLCanvasElement {
   return c;
 }
 
+/** Draws `el` at `at`, at its own layout size: jsdom lays nothing out. */
+function layOut(el: HTMLElement, at: DOMRect): void {
+  Object.defineProperty(el, 'offsetWidth', { value: at.width });
+  Object.defineProperty(el, 'offsetHeight', { value: at.height });
+  el.getBoundingClientRect = () => at;
+}
+
+/** A borderless frame filling the page from its top left, since a frame with no area shows nothing. */
+function framed(): HTMLIFrameElement {
+  const frame = document.createElement('iframe');
+  frame.style.border = '0';
+  document.body.append(frame);
+  layOut(frame, new DOMRect(0, 0, 400, 300));
+  return frame;
+}
+
 describe('resolveLoupeSource', () => {
   it('passes a CanvasSource through', () => {
     const s = createCanvasSource(canvas());
@@ -78,8 +94,7 @@ describe('sourceBoxIn', () => {
   });
 
   it('measures a laid-out canvas from another document, such as an iframe', () => {
-    const frame = document.createElement('iframe');
-    document.body.append(frame);
+    const frame = framed();
     const doc = frame.contentDocument as Document;
     const c = doc.createElement('canvas');
     c.width = 200;
@@ -89,7 +104,7 @@ describe('sourceBoxIn', () => {
     const host = document.createElement('div');
     document.body.append(host);
     host.getBoundingClientRect = () => ({ left: 100, top: 50, width: 300, height: 150 }) as DOMRect;
-    c.getBoundingClientRect = () => ({ left: 120, top: 60, width: 100, height: 50 }) as DOMRect;
+    layOut(c, new DOMRect(120, 60, 100, 50));
     expect(sourceBoxIn(createCanvasSource(c), host)).toEqual({
       x: 20,
       y: 10,
@@ -133,7 +148,7 @@ describe('sourceBoxIn for a canvas the page does not draw', () => {
     c.width = 200;
     c.height = 100;
     parent.append(c);
-    c.getBoundingClientRect = () => ({ left: 120, top: 60, width: 100, height: 50 }) as DOMRect;
+    layOut(c, new DOMRect(120, 60, 100, 50));
     return c;
   }
 
@@ -171,8 +186,7 @@ describe('sourceBoxIn for a canvas the page does not draw', () => {
   });
 
   it('gives a canvas in a hidden iframe no area', () => {
-    const frame = document.createElement('iframe');
-    document.body.append(frame);
+    const frame = framed();
     const c = laidOut((frame.contentDocument as Document).body);
     expect(hasArea(sourceBoxIn(createCanvasSource(c), null))).toBe(true);
     frame.style.visibility = 'hidden';

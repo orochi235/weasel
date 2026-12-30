@@ -69,7 +69,7 @@ describe('restoring external ops', () => {
     b.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'kept' } });
     const err = restoreError(() => b.restoreHistory(snap.history));
     expect(err.report.unresolved).toEqual([
-      { entryId: 1, label: 'set cell', name: NAME, args: { from: 0, to: 7 }, reason: 'no-adapter' },
+      { entryId: 1, label: 'set cell', name: `adapter:${NAME}`, args: { from: 0, to: 7 }, reason: 'no-adapter' },
     ]);
     expect(b.historyEntries().map((e) => e.label)).toEqual(['add mark']);
   });
@@ -90,7 +90,7 @@ describe('restoring external ops', () => {
     const skips: UnresolvedOp[] = [];
     const report = b.restoreHistory(snap.history, { recovery: 'best-effort', onSkip: (s) => skips.push(s) });
     expect(report.restored).toBe(true);
-    expect(report.unresolved.map((u) => [u.name, u.reason])).toEqual([[NAME, 'no-adapter']]);
+    expect(report.unresolved.map((u) => [u.name, u.reason])).toEqual([[`adapter:${NAME}`, 'no-adapter']]);
     cell.value = 7;
     expect(b.undo()).toBe(true);
     expect(cell.value).toBe(7);
@@ -198,4 +198,61 @@ describe('op registry context', () => {
     b.undo();
     expect(cell.value).toBe(0);
   });
+});
+
+it.each([undefined, [{ id: 'unrelated', parent: null, index: 0 }]])(
+  'reports a removal with malformed detached roots (%j)',
+  (detached) => {
+    const a = sceneWith();
+    const id = a.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'removed' } });
+    a.history.clear();
+    a.remove(id);
+    const snapshot = a.serializeHistory();
+    const entry = snapshot.undoStack[0]!;
+    for (const op of [...entry.forwardOps, ...entry.baseOps]) {
+      op.args = { ...(op.args as object), detached };
+    }
+    const b = sceneWith();
+    expect(restoreError(() => b.restoreHistory(snapshot)).report.unresolved).toEqual([
+      expect.objectContaining({ name: 'kit:remove', reason: 'malformed' }),
+    ]);
+    expect(b.restoreHistory(snapshot, { recovery: 'best-effort' }).unresolved).toEqual([
+      expect.objectContaining({ name: 'kit:remove', reason: 'malformed' }),
+    ]);
+    expect(() => b.undo()).not.toThrow();
+  },
+);
+
+it('restores an adapter op through its factory when a scene handler shares its name', () => {
+  const { opRegistry, cell, adapter } = fixture();
+  const snap = saved(opRegistry, adapter);
+  const b = sceneWith(opRegistry);
+  const wrongHandler = () => { throw new Error('wrong handler'); };
+  b.registerOp(NAME, { apply: wrongHandler, revert: wrongHandler });
+  b.setHistoryAdapter(() => adapter);
+  b.restoreHistory(snap.history);
+  b.undo();
+  expect(cell.value).toBe(0);
+  b.redo();
+  expect(cell.value).toBe(7);
+});
+
+it("asks a restore's own rebuildOp for an adapter op by the name its maker gave it, and saves it again as it was", () => {
+  const { opRegistry, cell, adapter } = fixture();
+  const snap = saved(opRegistry, adapter);
+  const b = sceneWith();
+  const asked: string[] = [];
+  b.restoreHistory(snap.history, {
+    rebuildOp: (name, args) => {
+      asked.push(name);
+      const { from, to } = args as { from: number; to: number };
+      const op = cellOp(name, from, to);
+      return { ...op, apply: () => op.apply(adapter), invert: () => ({ ...op.invert(), apply: () => op.invert().apply(adapter) }) };
+    },
+  });
+  expect(new Set(asked)).toEqual(new Set([NAME]));
+  expect(b.serializeHistory().undoStack).toEqual(snap.history.undoStack);
+  cell.value = 7;
+  b.undo();
+  expect(cell.value).toBe(0);
 });

@@ -1,11 +1,11 @@
 # core.input: saturation
 
-Repeated blind reviews of the area `core.input` (31 files, 1320 lines) at the frozen commit
+Repeated blind reviews of the area `core.input` (34 files, 1320 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D34 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.37. `skulkr scour report core.input` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D55 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.24. `skulkr ledger report core.input` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -32,6 +32,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  15 | codex  |        8 |   2 |       50 |  30 |  11 |       88.2 |   38.2 |    34.3% | $0.40 |    $0.13 |     2.2 |
 |  16 | codex  |        8 |   1 |       51 |  29 |  11 |       86.8 |   35.8 |    30.3% | $0.42 |    $0.13 |     2.2 |
 |  17 | codex  |        9 |   0 |       51 |  24 |  16 |       67.9 |   16.9 |    22.2% | $0.53 |    $0.14 |     3.0 |
+|  18 | codex  |        6 |   6 |       57 |  30 |  16 |       83.6 |   26.6 |    26.6% | $0.45 |    $0.14 |     2.9 |
+|  19 | codex  |        9 |   5 |       62 |  31 |  20 |       84.8 |   22.8 |    25.2% | $0.52 |    $0.13 |     3.4 |
+|  20 | codex  |        6 |   3 |       65 |  34 |  17 |       97.3 |   32.3 |    26.7% | $0.39 |    $0.13 |     2.3 |
+|  21 | codex  |        6 |   2 |       67 |  35 |  18 |       99.4 |   32.4 |    26.2% | $0.47 |    $0.14 |     2.8 |
+|  22 | codex  |        6 |   1 |       68 |  35 |  18 |      100.5 |   32.5 |    25.1% | $0.59 |    $0.14 |     3.8 |
 
 ## Estimates
 
@@ -40,9 +45,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       20 |       22.4 |    2.5 |     9.9% |       – |
-| all sources    | Chao2     |        18 |       52 |       17.0 |  269.0 |    83.8% |       – |
-| codex × claude | Chapman   |         – |       51 |      321.0 |  270.0 |        – |       0 |
+| codex          | Chao2     |         5 |       17 |       41.2 |   24.2 |    30.6% |       – |
+| all sources    | Chao2     |        23 |       69 |       22.0 |  371.0 |    84.3% |       – |
+| codex × claude | Chapman   |         – |       68 |      440.0 |  372.0 |        – |       0 |
 
 ## Defects
 
@@ -103,3 +108,20 @@ Each source's column counts the occasions that found the defect.
 | D51 | Releasing a publisher can leave its listeners on its old document                                                                                                               | packages/core/src/input/usePublishPointer.ts:174 (createArbiter)                                                                                                                    |    15 |     1 |      0 | medium   |
 | D52 | A detached keyboard attachment can still reset another attachment's held keys                                                                                                   | packages/core/src/input/keyState.ts:284 (createKeyState)                                                                                                                            |    15 |     1 |      0 | low      |
 | D53 | Layout arrival and departure (LayoutArrival, arrive, depart) describe the wrong coordinate frame                                                                                | packages/core/src/layout/types.ts:126 (LayoutArrival), packages/core/src/layout/types.ts:254 (LayoutStrategy.arrive), packages/core/src/layout/types.ts:269 (LayoutStrategy.depart) |    16 |     1 |      0 | medium   |
+| D54 | A pointer move in one document can borrow a held pointer from another document                                                                                                  | packages/core/src/input/pointerArbiter.ts:101 (speaker)                                                                                                                             |    18 |     1 |      0 | medium   |
+| D55 | A store subscriber that unmounts a publisher during a publish can leave that publisher's position behind                                                                        | packages/core/src/input/pointerArbiter.ts:122 (publish)                                                                                                                             |    18 |     5 |      0 | medium   |
+| D56 | A code-less key whose key value changes on repeat can leave the original key held                                                                                               | packages/core/src/input/heldKeys.ts:96 (press)                                                                                                                                      |    18 |     3 |      0 | low      |
+| D57 | A hover over a closed shadow tree briefly publishes using the outer surface's camera                                                                                            | packages/core/src/input/pointerArbiter.ts:133 (hear)                                                                                                                                |    18 |     5 |      0 | medium   |
+| D58 | A publisher that joins a shared hold misses the pointer's release off the surface                                                                                               | packages/core/src/input/pointerArbiter.ts:175 (add)                                                                                                                                 |    18 |     1 |      0 | medium   |
+| D59 | Escape can read the previous tool after a tool change in the same event                                                                                                         | packages/core/src/tools/useKeybindings.ts:115 (useKeybindings)                                                                                                                      |    18 |     5 |      0 | medium   |
+| D60 | Press records survive code-less keyups that do not match the press they were recorded under                                                                                     | packages/core/src/input/keyAttachment.ts:53 (createPresses.up)                                                                                                                      |    19 |     2 |      0 | low      |
+| D61 | A scoped key poll loses default prevention when an owned key is released outside its element                                                                                    | packages/core/src/input/keyAttachment.ts:137 (attachKeys.onFocusOut)                                                                                                                |    19 |     1 |      0 | medium   |
+| D62 | One keydown can be taken twice by a key poll with overlapping attachments                                                                                                       | packages/core/src/input/heldKeys.ts:103 (createHeldKeys.press)                                                                                                                      |    19 |     1 |      0 | low      |
+| D63 | A publisher adopted into another document leaves stale coordinates and listeners behind until another pointer event                                                             | packages/core/src/input/pointerArbiter.ts:149 (createArbiter.rehome)                                                                                                                |    19 |     2 |      0 | medium   |
+| D64 | releaseDrop can snap back a child dropped inside its own container                                                                                                              | packages/core/src/layout/types.ts:296 (LayoutStrategy.releaseDrop)                                                                                                                  |    19 |     1 |      0 | low      |
+| D65 | A missed modifier release leaves code-less modifiers held                                                                                                                       | packages/core/src/input/heldKeys.ts:64 (reconcile)                                                                                                                                  |    20 |     1 |      0 | low      |
+| D66 | A window-scoped key poll intercepts text entry in a closed shadow root                                                                                                          | packages/core/src/input/keyAttachment.ts:108 (attachKeys)                                                                                                                           |    20 |     1 |      0 | medium   |
+| D67 | A nested pointer update can lose its owner during teardown                                                                                                                      | packages/core/src/input/pointerArbiter.ts:95 (clearOwner)                                                                                                                           |    20 |     1 |      0 | low      |
+| D68 | A pointer release in the old document can republish a position after the surface has moved to a popout                                                                          | packages/core/src/input/pointerArbiter.ts:162 (createArbiter.ended)                                                                                                                 |    21 |     1 |      0 | medium   |
+| D69 | The releaseDrop contract omits releases over containers that reject the drop                                                                                                    | packages/core/src/layout/types.ts:296 (LayoutStrategy.releaseDrop)                                                                                                                  |    21 |     1 |      0 | low      |
+| D70 | Releasing a key poll during keydown leaves that event's default-prevention claim live                                                                                           | packages/core/src/input/keyAttachment.ts:62 (createPresses.drop)                                                                                                                    |    22 |     1 |      0 | low      |

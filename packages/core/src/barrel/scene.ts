@@ -6,6 +6,7 @@
 
 // ─── Op model: every scene mutation routes through here ─────────────────────
 export { applyOpsTo, dispatchApplyBatch } from '../core/applyOps';
+export type { ApplyOps } from '../core/applyOps';
 export type { SetPoseArgs } from '../core/ops/setPose';
 export type { ArrangeArgs, ArrangedPose } from '../core/ops/arrange';
 export type { ReparentArgs } from '../core/ops/reparent';
@@ -58,13 +59,13 @@ export { createScrollOffsets, scrolledFrames, viewPoseAdapter } from 'core/scene
 export type { SceneScroll, ScrollOffsets, ScrollSource } from 'core/scene/scrollOffsets';
 export { carriedDescendants, heldInFrame, sceneCarrySource } from 'core/scene/carryDescendants';
 export type { CarrySource } from 'core/scene/carryDescendants';
-export { createNestedHitTester } from 'core/scene/nestedHit';
+export { createNestedHitTester } from 'canvas/nestedHit';
 export { unionOfChildrenVia } from 'core/scene/unionOfChildren';
 export type {
   NestedHitAdapter,
   NestedHitOptions,
   NestedHitTester,
-} from 'core/scene/nestedHit';
+} from 'canvas/nestedHit';
 
 // ─── Groups: union the bounds of a node set ─────────────────────────────────
 export { unionBounds, unionAabb, axisAlignedBounds, positiveBox } from '../core/geometry/unionBounds';
@@ -208,6 +209,7 @@ export { isAnnotationLayer, isAnnotationNode, annotationLayerIds, type Annotatio
 // ─── Whether a node is shown and in reach ────────────────────────────────────
 export { drawnParts, partsAtRung, DRAWS_NOTHING, DRAWS_SELF, DRAWS_CHILDREN, DRAWS_STAND_IN } from 'core/scene/drawnParts';
 export type { DrawnParts, PartsNode } from 'core/scene/drawnParts';
+export { shownGateSource } from 'core/scene/nodeAsShown';
 export { nodeGates, hiddenLayerIds, isNodeHidden, isNodeLocked, hidesSubtree, isPageStructure, withoutPageStructure, contentRoots } from 'core/scene/nodeGates';
 export type { NodeGates, GateSource, GatedNode, GatedLayer } from 'core/scene/nodeGates';
 export { keptWorldPoses } from '../core/scene/keptWorldPoses';
@@ -215,3 +217,5 @@ export { keptWorldPoses } from '../core/scene/keptWorldPoses';
 // Types the signatures above name from sibling packages, so a consumer names them from core too.
 export type { OutputGrid } from '@weasel-js/geom';
 export type { HistorySession, SerializedRun } from '@weasel-js/history';
+
+export type { CreateHistoryOptions as HistoryKernelOptions } from '@weasel-js/history';

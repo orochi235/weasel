@@ -7,7 +7,7 @@
  * a polygon itself, or its rect, rotated if the pose is. An `'intersect'`
  * region also takes a node by the stroke painted along that outline.
  */
-import type { Scene, NodeId } from 'core/scene/types';
+import type { Node, Scene, NodeId } from 'core/scene/types';
 import { transformPoint, boundsOfPaths, growRect, meanScale, pathIntersectsRect, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import type { LassoHitMode } from 'core/adapters/types';
 import {
@@ -29,6 +29,8 @@ import { rectToPlane, toPlane, type PlaneMap } from 'core/viewport/parallax';
 import type { PickingView } from 'interactions/actions/depSchema';
 import { findShapeInk, findShapeSilhouette, findShapeOverflow, inkReachInWorld, shapeStrokeRegions, type NodeInk, type NodeShapes } from 'canvas/NodeShape';
 import { unionBounds } from 'core/geometry/unionBounds';
+import { derivedPartsOf } from 'core/scene/derivedParts';
+import { regionTakesParts } from 'canvas/nodeShapes/derivedPainter';
 import { gateSnapshot } from '../sceneLayerPaint';
 import {
   polygonRegion,
@@ -162,8 +164,6 @@ export function regionPickQuery(
       : null;
     return overflow ? (box === null ? overflow : unionBounds([box, overflow])!) : box;
   };
-  const inkOf = (node: PickCandidate<unknown>, pose: unknown, derived: Path | null | undefined, inherited: InheritedPaint | undefined, shapes: NodeShapes | undefined): NodeInk | null =>
-    findShapeInk(node as never, pose, { inherited, shapes, derivedPath: derived, ...sized });
   return {
     includeGroups: query.includeGroups === true,
     intersectClips: true,
@@ -171,7 +171,7 @@ export function regionPickQuery(
     ...sized,
     clipAdmits: (clip, node, pose, derived, shapes, inherited) => {
       const extent = extentOf(node, pose, derived, shapes, true);
-      const ink = mode === 'intersect' && extent !== null && node.kind !== 'group' ? inkOf(node, pose, derived, inherited, shapes) : null;
+      const ink = mode === 'intersect' && extent !== null && node.kind !== 'group' ? findShapeInk(node as never, pose, { inherited, shapes, derivedPath: derived, ...sized }) : null;
       const meet = overlapOf(ink && extent ? growRect(extent, inkReachInWorld(ink, pose, scale)) : extent, r.bounds);
       return meet !== null && pathIntersectsRect(clip, meet);
     },
@@ -179,19 +179,16 @@ export function regionPickQuery(
       const g = poseDescriptorForNode(descriptor, node);
       const b = extentOf(node, pose, derived, shapes, mode !== 'centers');
       if (b === null) return false;
+      const parts = mode === 'centers' ? undefined : derivedPartsOf(derived);
+      if (parts !== undefined && mode !== 'centers') return regionTakesParts(node, parts, pose, r, mode, scale, inherited);
       const decided = regionTakesByBounds(r, mode, b);
-      let held: NodeInk | null | undefined;
-      const ink = (): NodeInk | null => (held === undefined ? held = inkOf(node, pose, derived, inherited, shapes) : held);
-      const filled = (): boolean => ink()?.filled !== false;
-      const byOutline = decided ?? regionTakes(r, mode, b, () =>
-        asInked(filled, findShapeSilhouette(node as never, pose, { derivedPath: derived, shapes, ...sized }) ?? derived
-          ?? poseOutline(isPolygonPathPose(pose) ? pose : framedBounds(pose, g), b)), filled);
+      const ink = shapeRegion(node, pose, derived, inherited, shapes, scale, () =>
+        poseOutline(isPolygonPathPose(pose) ? pose : framedBounds(pose, g), b));
+      const byOutline = decided ?? regionTakes(r, mode, b, ink.outline, ink.filled);
       if (byOutline || mode !== 'intersect') return byOutline;
-      // Past the outline, or inside a hollow one, the stroke painted along it can still meet the region.
-      const inked = ink();
+      const inked = ink.ink();
       if (inked === null || regionTakesByBounds(r, mode, growRect(b, inkReachInWorld(inked, pose, scale))) === false) return false;
-      return shapeStrokeRegions(node as never, pose, inked, { derivedPath: derived, inherited, shapes, ...sized })
-        .some((band) => regionMeets(r, band));
+      return ink.stroke().some((band) => regionMeets(r, band));
     },
     inPlane: (m) => regionPickQuery(regionInPlane(r, m), mode, descriptor,
       scale === undefined ? query : { ...query, scale: scale / meanScale(m.scale) }),
@@ -201,6 +198,28 @@ export function regionPickQuery(
       ...regionPickQuery(regionInCopy(r, m), mode, descriptor, { ...query, scale: (scale ?? 1) / Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) }),
       broad: undefined,
     }),
+  };
+}
+
+/** The fill outline and stroke regions shared by area and range picks. */
+export function shapeRegion(
+  node: PickCandidate<unknown>, pose: unknown, derived: Path | null | undefined,
+  inherited: InheritedPaint | undefined, shapes: NodeShapes | undefined, scale: number | undefined,
+  fallback: () => Path,
+) {
+  const target = node as Node<unknown, string, unknown>;
+  const options = { derivedPath: derived, inherited, shapes, scale };
+  let held: NodeInk | null | undefined;
+  const ink = () => held === undefined ? (held = findShapeInk(target, pose, options)) : held;
+  const filled = () => ink()?.filled !== false;
+  return {
+    ink,
+    filled,
+    outline: () => asInked(filled, findShapeSilhouette(target, pose, options) ?? derived ?? fallback()),
+    stroke: () => {
+      const value = ink();
+      return value === null ? [] : shapeStrokeRegions(target, pose, value, options);
+    },
   };
 }
 

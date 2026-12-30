@@ -32,32 +32,31 @@ interface Answer {
   key: string;
 }
 
-/** Keeps the last 50 answers, and the answer for every config a trial holds; a config's last hold ending counts as its
+/** Keeps the last 50 unheld answers, plus every held answer; a config's last hold ending counts as its
  *  newest use. The limit is kept whenever an answer is recorded or a hold ends. A config the trial has no answer for
  *  shows every node and reports no errors.
  *  Subscribers hear of an answer only when it differs from the one kept for its config, and its trial holds that config. */
 export function createAnswerBook(): AnswerBook {
   const kept = new Map<string, Answer>();
+  const unheld = new Set<string>();
   const answered = createKeyedEmitter<string | undefined>();
   let version = 0;
-  /** Drops the oldest unheld answers past the limit; reads of a config whose answer was not the unanswered one change. */
-  const prune = () => {
-    for (const [oldest, answer] of kept) {
-      if (kept.size <= KEPT_ANSWERS) break;
-      if (held.has(oldest)) continue;
-      kept.delete(oldest);
-      if (answer.key !== UNANSWERED) version += 1;
-    }
+  /** Adds the newest unheld answer to the recency list and evicts its oldest if full. */
+  const keepUnheld = (at: string) => {
+    unheld.delete(at);
+    unheld.add(at);
+    if (unheld.size <= KEPT_ANSWERS) return;
+    const oldest = unheld.values().next().value!;
+    const answer = kept.get(oldest)!;
+    unheld.delete(oldest);
+    kept.delete(oldest);
+    if (answer.key !== UNANSWERED) version += 1;
   };
-  // A config's last hold ending makes it the newest answer before pruning: a trial releasing its old hold and taking
-  // a new one on the same config (its config's identity changed, not its content) keeps the answer it is showing.
-  const held: Holds<string> = createHolds<string>((at) => () => {
-    const answer = kept.get(at);
-    if (answer) {
-      kept.delete(at);
-      kept.set(at, answer);
-    }
-    prune();
+  const held: Holds<string> = createHolds<string>((at) => {
+    unheld.delete(at);
+    return () => {
+      if (kept.has(at)) keepUnheld(at);
+    };
   });
   const entryKey = (trialId: string | undefined, key: string) => `${JSON.stringify(trialId ?? null)} ${key}`;
   const keyOf = (config: unknown, trialId: string | undefined) => entryKey(trialId, configKey(storyConfig(config)));
@@ -70,9 +69,8 @@ export function createAnswerBook(): AnswerBook {
       const key = configKey({ hidden: answers.hidden, errors: answers.errors, disabled, resolved });
       const at = entryKey(trialId, answers.configKey);
       const changed = key !== (kept.get(at)?.key ?? UNANSWERED);
-      kept.delete(at);
       kept.set(at, { hidden: answers.hidden, errors: answers.errors, disabled, resolved, key });
-      prune();
+      if (!held.has(at)) keepUnheld(at);
       if (!changed) return;
       version += 1;
       if (held.has(at)) answered.emit(trialId);

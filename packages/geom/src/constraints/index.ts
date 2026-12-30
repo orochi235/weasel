@@ -11,7 +11,10 @@ export {
 export type { ConstraintProjection, ConstraintProjections } from './projection';
 export { solveConstraints, type SolveConstraintsOptions, type SolveConstraintsResult } from './solve';
 export { CONSTRAINT_TOLERANCE, unsatisfiedConstraints, type UnsatisfiedConstraintsOptions } from './check';
-export { constraintFitsPaths, unsatisfiedPathConstraints, type UnsatisfiedPathConstraintsOptions } from './pathsCheck';
+export {
+  conflictingPathConstraints, constraintFitsPaths, unsatisfiedPathConstraints,
+  type ConflictingPathConstraintsOptions, type UnsatisfiedPathConstraintsOptions,
+} from './pathsCheck';
 export { constraintApplies, type ConstraintPoint, type HandleRef } from './points';
 export {
   anchorsBefore, pathAnchorPoints, segmentBetween, solvePathConstraints, withAnchorPoints,

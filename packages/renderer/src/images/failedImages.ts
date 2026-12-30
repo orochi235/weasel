@@ -36,7 +36,8 @@ export function addFailure(src: string, reads: number, info: FailureReads): stri
   if (failed.size <= MAX_FAILED_IMAGES) return dropped;
   const live = liveImageReadFrames();
   const pending = pendingImageReadFrame();
-  for (const [oldest, { read, frames }] of failed) {
+  const byRead = [...failed].sort(([, a], [, b]) => a.read - b.read);
+  for (const [oldest, { read, frames }] of byRead) {
     if (failed.size <= MAX_FAILED_IMAGES) break;
     if (oldest === src || (read > previous && frames.has(pending)) || live.some((frame) => frames.has(frame))) continue;
     failed.delete(oldest);

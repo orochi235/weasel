@@ -26,6 +26,28 @@ function fixture(behavior: CloneBehavior<RectPose> | CloneBehavior<RectPose>[]) 
 }
 
 describe('cloneAction behaviors', () => {
+  it('uses behavior presentation and refreshes it with the accepted frame', () => {
+    let refresh: (() => void) | undefined;
+    const overlay = { kind: 'polyline' as const, points: [{ x: 0, y: 0 }, { x: 1, y: 1 }] };
+    let cursor: 'crosshair' | 'grab' = 'crosshair';
+    const f = fixture({
+      onMove: (ctx) => {
+        refresh = ctx.refresh;
+        return { cursor, opaque: ctx.draggedIds, overlays: [overlay] };
+      },
+    });
+    const handle = f.start();
+    handle.onMove!(f.at(13));
+    expect(handle.cursor?.()).toBe('crosshair');
+    expect(handle.overlay?.()).toEqual([overlay]);
+    expect([...handle.previewOpaqueIds?.() ?? []]).toEqual([f.a]);
+    cursor = 'grab';
+    refresh?.();
+    expect(handle.cursor?.()).toBe('grab');
+    expect(handle.overlay?.()).toEqual([overlay]);
+    expect([...handle.previewOpaqueIds?.() ?? []]).toEqual([f.a]);
+  });
+
   it('lands the copy where a behavior moved the drag', () => {
     const f = fixture({ onMove: () => ({ transform: { kind: 'translate', dx: 20, dy: 0 } }) });
     const handle = f.start();

@@ -1,5 +1,6 @@
+import { prefOverridesLookup } from '@weasel-js/prefs-kernel/internal';
 import type { ReactNode } from 'react';
-import { isPrefScope, prefOverridesOf, prefScopeOptionValue, type PrefLeaf, type PrefScope } from '@weasel-js/prefs';
+import { isPrefScope, prefScopeOptionValue, type PrefLeaf, type PrefScope } from '@weasel-js/prefs';
 import { Badge } from '../Badge';
 import { Disclosure } from '../Disclosure';
 import { PropertyRow } from '../Properties/PropertyRow';
@@ -137,7 +138,7 @@ export function SplitBody({ ctx, state, split, parts }: {
       </PropertyRow>
     );
   };
-  const overridesOf = (selector: string) => prefOverridesOf(pref, selector);
+  const overridesOf = prefOverridesLookup(pref);
   /** The rows under `here`, the part of `held` that `outer` names. */
   const under = (held: PrefScope, here: unknown, depth: number, outer: SplitMember | undefined): ReactNode[] =>
     levels[depth]!.options.map((option) => {

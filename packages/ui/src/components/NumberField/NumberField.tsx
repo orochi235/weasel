@@ -1,4 +1,4 @@
-import { forwardRef, useContext, useId, useMemo, useState, type Ref, type RefObject } from 'react';
+import { forwardRef, useContext, useId, useMemo, useRef, useState, type Ref, type RefObject } from 'react';
 import { useObjectRef } from 'react-aria';
 import {
   NumberField as RACNumberField,
@@ -22,7 +22,7 @@ import { useFieldSizeClass } from '../Field/fieldSize';
 import { useRacField } from '../Field/racField';
 import { shows } from '../Field/fieldSemantics';
 import { stepperLabelsFor, stepperName, type StepperLabel } from './stepperLabels';
-import { useNativeLabel } from '../../useNativeLabel';
+import { useLabelledByResolves, useNativeLabel } from '../../useNativeLabel';
 import { useSettleOnSubmit } from './useSettleOnSubmit';
 import f from '../Field/Field.module.css';
 import s from './NumberField.module.css';
@@ -101,8 +101,10 @@ export const NumberField = forwardRef(function NumberField(
   const input = useObjectRef(ref);
   // A `<label htmlFor>` or one wrapped around the field names the input natively, and nothing tells React Aria's
   // buttons, so the steppers read it themselves where nothing else names the field.
-  const native = useNativeLabel(input, !hideSteppers && !shows(label) && !rest['aria-label'] && !field['aria-labelledby']);
-  const labelledBy = field['aria-labelledby'] ?? native?.labelledBy;
+  const ids = field['aria-labelledby'];
+  const resolved = useLabelledByResolves(input, hideSteppers ? undefined : ids) ? ids : undefined;
+  const native = useNativeLabel(input, !hideSteppers && !shows(label) && !rest['aria-label'] && !resolved);
+  const labelledBy = resolved ?? native?.labelledBy;
   const fieldLabel = rest['aria-label'] ?? native?.text;
   return hold.wrap(
     <RACNumberField
@@ -153,14 +155,16 @@ function Stepper({ slot, label, own, labelledBy, fieldLabel, glyph }: {
   const ownId = useId();
   const id = context?.id ?? ownId;
   const visible = context?.['aria-labelledby']?.split(' ').filter((ref) => ref !== id).join(' ');
-  const refs = labelledBy || (fieldLabel ? undefined : visible);
-  if (own) return <RACButton slot={slot} className={s.stepper} data-wzl-subordinate="" aria-label={own}>{glyph}</RACButton>;
+  const button = useRef<HTMLButtonElement>(null);
+  const visibleResolves = useLabelledByResolves(button, own || labelledBy || fieldLabel ? undefined : visible);
+  const refs = labelledBy || (!fieldLabel && visibleResolves ? visible : undefined);
+  if (own) return <RACButton ref={button} slot={slot} className={s.stepper} data-wzl-subordinate="" aria-label={own}>{glyph}</RACButton>;
   const { id: named, ...name } = stepperName(label, id, refs ? { labelledBy: refs } : { fieldLabel: fieldLabel ?? '' });
   // React Aria's context sets the button's id, and with none of its own it mints one the name cannot refer to, so a
   // name by reference refers to a word of its own beside the glyph.
   const word = refs !== undefined && context?.id == null;
   return (
-    <RACButton slot={slot} className={s.stepper} data-wzl-subordinate="" {...(word ? {} : { id: named })} {...name}>
+    <RACButton ref={button} slot={slot} className={s.stepper} data-wzl-subordinate="" {...(word ? {} : { id: named })} {...name}>
       {glyph}
       {word && <span id={named} hidden>{label({ fieldLabel: '' }).trim()}</span>}
     </RACButton>

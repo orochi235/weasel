@@ -285,7 +285,7 @@ Each is optional, and each belongs to a later section.
 |---|---|---|---|---|
 | `dependsOn` | `readonly NodeId[] | 'children'` | The nodes this node's geometry is computed from, in order. `'children'` means its own children, in child order. Removing a node removes every node that names it here. | `setDependsOn` | [§3.7](07-derived-nodes.md) |
 | `derivePose` | `DerivePoseFn<TPose, TData, TLayer>` | Computes the node's pose from its dependencies. Bounds, hit-testing, snapping, and layout read the result. `null` falls back to the authored `pose`. | None | [§3.7](07-derived-nodes.md) |
-| `derivePath` | `DerivePathFn<TPose, TData, TLayer>` | Computes the node's path from its dependencies. It is resolved at paint time and reaches only the painter. `null` draws nothing. | None | [§3.7](07-derived-nodes.md) |
+| `derivePath` | `DerivePathFn<TPose, TData, TLayer>` | Computes the node's path from its dependencies. It supplies the outline for painting and picking. `null` draws nothing. | None | [§3.7](07-derived-nodes.md) |
 | `consumesChildren` | `boolean` | Its children are the operands of its own geometry and are drawn only through it. | None | [§3.7](07-derived-nodes.md) |
 | `clip` | `NodeClip`, which is `'outline'` | Clips the children to the node's own outline. | `setClip` | [§3.8](08-what-a-container-does-for-its-children.md) |
 | `clipFromPose` | `ClipFromPoseFn<TPose>` | A clip path computed from the pose on each render. `null` is no clip, an empty path clips everything out, and it wins over `clip`. | None | [§3.8](08-what-a-container-does-for-its-children.md) |

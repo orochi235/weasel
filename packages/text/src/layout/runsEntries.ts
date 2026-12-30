@@ -11,6 +11,7 @@ import type { Painting } from './paintCache';
 export interface RunsEntry {
   /** `faceGeneration()` when the layout cache filled `variants`; -1 until it has. */
   generation: number;
+  revision: number;
   /** The layout cache's layouts of these runs, most recently matched first. */
   variants: Variant[];
   /** The paint cache's own painting of these runs, the layout it was painted
@@ -40,7 +41,7 @@ export function entryFor(runs: readonly ResolvedRun[]): RunsEntry {
   let e = entries.get(runs);
   if (e === undefined) {
     e = spare.pop() ?? {
-      generation: -1, variants: [], painting: null, paintedOn: null, paintedStamp: 0, paintMin: undefined,
+      generation: -1, revision: 0, variants: [], painting: null, paintedOn: null, paintedStamp: 0, paintMin: undefined,
     };
     entries.set(runs, e);
   }
@@ -58,6 +59,7 @@ export function dropEntry(runs: readonly ResolvedRun[]): RunsEntry | undefined {
 /** Reset an entry whose `variants` the caller has emptied, leaving it filed. */
 export function emptyEntry(e: RunsEntry): void {
   e.generation = -1;
+  e.revision++;
   e.painting = null;
   e.paintedOn = null;
   e.paintMin = undefined;

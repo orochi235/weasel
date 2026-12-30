@@ -136,6 +136,19 @@ describe('recording session', () => {
     expect(t.host.changed).not.toHaveBeenCalled();
   });
 
+  it('clears playback state when the start notification throws', async () => {
+    const t = setup({ pick: async () => new Blob() });
+    vi.mocked(t.host.changed).mockImplementationOnce(() => { throw new Error('view disposed'); });
+
+    await t.session.play('flush');
+    expect(t.host.failed).toHaveBeenCalledWith('view disposed', 'play');
+    expect(t.host.changed).toHaveBeenCalledTimes(2);
+    expect(t.session.playing).toBe(false);
+    await t.session.toggle();
+    expect(t.session.recording).toBe(true);
+    t.detach();
+  });
+
   it('reports a file that is not a recording, and is ready to play again', async () => {
     const t = setup({ pick: async () => new Blob(['not json']) });
     await t.session.play('flush');
@@ -175,6 +188,27 @@ describe('recording session', () => {
     expect(t.saved).toHaveLength(0);
   });
 
+  it('stops and saves a recording after the attached getter returns null', async () => {
+    const t = setup();
+    let surface: Element | null = t.canvas;
+    const detach = t.session.attach(() => surface);
+    try {
+      await t.session.toggle();
+      t.press();
+      t.canvas.remove();
+      surface = null;
+      await t.session.toggle();
+      expect(t.session.recording).toBe(false);
+      expect(t.saved).toHaveLength(1);
+      const recording = await deserializeRecording(t.saved[0].blob);
+      expect(recording.events.map((event) => event.type)).toEqual(['pointerdown', 'pointerup']);
+      await t.session.toggle();
+      expect(t.session.recording).toBe(false);
+    } finally {
+      detach();
+    }
+  });
+
   it('drops a recording when its attachment is replaced', async () => {
     const t = setup();
     await t.session.toggle();
@@ -204,6 +238,34 @@ describe('recording session', () => {
     expect(t.host.restore).toHaveBeenCalledTimes(phase === 'loading' ? 0 : 1);
     expect(released).not.toHaveBeenCalled();
     expect(t.session.playing).toBe(false);
+  });
+
+  it.each(['removed', 'replaced'] as const)('skips replay when the target is %s during the file read', async (change) => {
+    const recorded = setup();
+    await recorded.session.toggle();
+    recorded.press();
+    await recorded.session.toggle();
+
+    const t = setup({ pick: async () => recorded.saved[0].blob });
+    let surface: Element | null = t.canvas;
+    t.session.attach(() => surface);
+    const pressed = vi.fn();
+    t.canvas.addEventListener('pointerdown', pressed);
+    const read = FileReader.prototype.readAsArrayBuffer;
+    const reading = vi.spyOn(FileReader.prototype, 'readAsArrayBuffer').mockImplementationOnce(function (this: FileReader, blob) {
+      read.call(this, blob);
+      t.canvas.remove();
+      surface = change === 'removed' ? null : document.body.appendChild(document.createElement('canvas'));
+    });
+    try {
+      await t.session.play('flush');
+      expect(reading).toHaveBeenCalled();
+      expect(t.host.restore).not.toHaveBeenCalled();
+      expect(pressed).not.toHaveBeenCalled();
+      expect(t.session.playing).toBe(false);
+    } finally {
+      reading.mockRestore();
+    }
   });
 
   /** A recording file of a press, then another press a minute on. */
@@ -315,18 +377,23 @@ describe('recording session hosts and attachments', () => {
     expect(t.session.playing).toBe(false);
   });
 
-  it('opens one picker at a time, ignoring Play while one is open', async () => {
-    let choose!: (blob: Blob | null) => void;
-    const pick = vi.fn(() => new Promise<Blob | null>((resolve) => { choose = resolve; }));
+  it('plays the next pick while an earlier picker is pending and ignores its late result', async () => {
+    const recorded = setup();
+    await recorded.session.toggle();
+    recorded.press();
+    await recorded.session.toggle();
+    const blob = recorded.saved[0].blob;
+    let choose!: (file: Blob) => void;
+    const pending = new Promise<Blob>((resolve) => { choose = resolve; });
+    const pick = vi.fn().mockReturnValueOnce(pending).mockResolvedValueOnce(blob);
     const t = setup({ pick });
     const first = t.session.play('flush');
     await t.session.play('flush');
-    expect(pick).toHaveBeenCalledOnce();
-    choose(null);
-    await first;
-    void t.session.play('flush');
     expect(pick).toHaveBeenCalledTimes(2);
-    choose(null);
+    expect(t.host.restore).toHaveBeenCalledOnce();
+    choose(blob);
+    await first;
+    expect(t.host.restore).toHaveBeenCalledOnce();
   });
 
   it('plays nothing picked for an attachment that has since ended, even on the same element', async () => {

@@ -1,9 +1,9 @@
-import { forEachSegment, isSpelledClosingEdge, originOf, PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z, worldCoords, type PolygonPath } from '@weasel-js/geom';
+import { elevateQuadraticToCubic, forEachSegment, isSpelledClosingEdge, originOf, PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z, worldCoords, type PolygonPath } from '@weasel-js/geom';
 
 /** A single anchor on a `PolygonPath`, with its incoming/outgoing bezier
  *  control points (when present). `coordIndex` points at the anchor's own
- *  on-curve x in the `coords` array. `inCoordIndex` / `outCoordIndex` point
- *  at the corresponding control x. */
+ *  on-curve x in the `coords` array. Each control's `coordIndex` points
+ *  at its stored x, or is -1 for a control elevated from a quadratic. */
 export interface PathAnchor {
   /** Sequential anchor index in walk order (0-based). */
   anchorIndex: number;
@@ -53,7 +53,7 @@ export function enumerateAnchors(path: PolygonPath): PathAnchor[] {
     lastAnchor = a;
   };
 
-  forEachSegment(commands, coords, (cmd, ci, penX, penY, _i, opensSubpath) => {
+  forEachSegment(commands, coords, (cmd, ci, penX, penY, i, opensSubpath) => {
     if (opensSubpath) {
       const a: PathAnchor = { anchorIndex: anchors.length, x: penX, y: penY, coordIndex: openingCi, implicit: true };
       anchors.push(a);
@@ -75,14 +75,16 @@ export function enumerateAnchors(path: PolygonPath): PathAnchor[] {
         }
         push(ci + 4, { x: coords[ci + 2], y: coords[ci + 3], coordIndex: ci + 2 });
         break;
-      case PATH_Q:
-        if (lastAnchor) {
-          lastAnchor.controlOut = { x: coords[ci], y: coords[ci + 1], coordIndex: ci };
-        }
-        push(ci + 2, { x: coords[ci], y: coords[ci + 1], coordIndex: ci });
+      case PATH_Q: {
+        const [outX, outY, inX, inY] = elevateQuadraticToCubic(
+          penX, penY, coords[ci], coords[ci + 1], coords[ci + 2], coords[ci + 3],
+        );
+        if (lastAnchor) lastAnchor.controlOut = { x: outX, y: outY, coordIndex: -1 };
+        push(ci + 2, { x: inX, y: inY, coordIndex: -1 });
         break;
+      }
       case PATH_Z:
-        foldClosingCurve(anchors, firstInSubpath, lastAnchor);
+        foldClosingCurve(anchors, firstInSubpath, lastAnchor, commands[i - 1]);
         lastAnchor = null;
         firstInSubpath = null;
         break;
@@ -95,12 +97,12 @@ export function enumerateAnchors(path: PolygonPath): PathAnchor[] {
 
 /** Fold a closing curve's end anchor into the subpath's first, as `pathToAnchors` does: one that is the
  *  straight closing edge `writeAnchors` spells out (`isSpelledClosingEdge`) gives neither anchor a handle. */
-function foldClosingCurve(anchors: PathAnchor[], first: PathAnchor | null, last: PathAnchor | null): void {
+function foldClosingCurve(anchors: PathAnchor[], first: PathAnchor | null, last: PathAnchor | null, command: number): void {
   if (!first || !last || first === last) return;
   if (!last.controlIn || last.x !== first.x || last.y !== first.y) return;
   anchors.pop();
   const prev = anchors[anchors.length - 1];
-  if (isSpelledClosingEdge(prev, first, prev.controlOut, last.controlIn)) {
+  if (isSpelledClosingEdge(prev, first, prev.controlOut, last.controlIn, command)) {
     delete prev.controlOut;
     return;
   }

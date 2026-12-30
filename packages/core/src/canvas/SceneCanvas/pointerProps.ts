@@ -4,7 +4,9 @@ import type { EnteredGroupApi } from '../deps/enteredGroup';
 export interface SceneCanvasHit {
   id: string;
   kind: string;
-  /** The world point the node was picked at: where the click was released. */
+  /** The secondary view that received the click. Omitted for the surface's own view. */
+  viewId?: string;
+  /** The point where the click was released, in the receiving view's world. */
   world: { x: number; y: number };
 }
 

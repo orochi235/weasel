@@ -22,7 +22,7 @@ import {
 } from './functionAnchorEdits';
 import { canAnchorMove } from './anchorRules';
 import { keyTargetIn } from './layerMarks';
-import { draggedTo, trackedIndex } from './gestureTarget';
+import { draggedTo, trackGestureTarget } from './gestureTarget';
 
 export type {
   ControlPoint, CurveDomain, EndpointMode, AddPointMode, AnchorRenderCtx, CurveSettings, FillSettings, FunctionLayerOptions, FunctionLayerState,
@@ -50,20 +50,22 @@ function dragAnchor(
   index: number, pressed: FunctionLayerState, press: ModelPoint,
   cfg: FunctionLayerOptions, rules: AnchorRules, live: () => FunctionLayerOptions,
 ): LayerGesture<FunctionLayerState> {
-  let point = pressed.points[index];
-  const start = { x: point.x, y: point.y };
-  let at = index;
-  let count = pressed.points.length;
+  const start = pressed.points[index];
+  const target = trackGestureTarget(pressed.points, index);
+  let traveledX = false;
+  let traveledY = false;
   return {
     onMove(state, model, _e, ctx) {
       const options = live();
-      if (options.interactive === false) return state;
-      const i = trackedIndex(state.points, point, at, count);
+      const i = target.find(state.points);
       if (i === null) return state.activeIndex === null ? state : { ...state, activeIndex: null };
-      const next = withAnchorMoved(state, i, draggedTo(start, press, model), ctx.modelRange, options === cfg ? rules : anchorRulesFor(options));
-      point = next.points[i];
-      at = i;
-      count = next.points.length;
+      const range = ctx.modelRange;
+      traveledX ||= range.xMin !== range.xMax && model.x !== press.x;
+      traveledY ||= range.yMin !== range.yMax && model.y !== press.y;
+      const at = draggedTo(start, press, model);
+      const next = withAnchorMoved(state, i, { x: traveledX ? at.x : undefined, y: traveledY ? at.y : undefined },
+        range, options === cfg ? rules : anchorRulesFor(options));
+      target.wrote(next.points[i]);
       return next;
     },
     onCommit(state) { return { ...state, activeIndex: null }; },
@@ -109,10 +111,10 @@ export function buildFunctionLayer(
   }
 
   function hitTest(state: FunctionLayerState, plot: PlotPoint, ctx: LayerCtx) {
-    const hit = interactive ? functionHitAt(state.points, plot, ctx, look, curveTakesPresses ? interpolation : null) : null;
-    // A curve press that would do nothing leaves the press to the layers below.
-    if (hit?.kind === 'curve' && !curvePress(state, (hit.payload as { segIdx: number }).segIdx, ctx.toModel(plot), ctx)) return null;
-    return hit;
+    if (!interactive) return null;
+    const model = ctx.toModel(plot);
+    return functionHitAt(state.points, plot, ctx, look, curveTakesPresses ? interpolation : null,
+      (segment) => curvePress(state, segment, model, ctx) !== null);
   }
 
   /** Make the anchor at `index` active and drag it. */
@@ -188,6 +190,7 @@ export function buildFunctionLayer(
 
   return {
     id,
+    interactive,
     render,
     hitTest,
     onPointerDown,

@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, it, expect } from 'vitest';
-import { solid } from '@weasel-js/paint';
+import { solid, type Stroke } from '@weasel-js/paint';
 import { registerMarker } from '@weasel-js/stroke';
+import { pathFromParts } from 'core/scene/derivedParts';
 import { findNodeShape, shapeCoversPoint } from './NodeShape';
-import { PATH_M, PATH_L, type PolygonPath } from '@weasel-js/geom';
+import { defaultOpenFill, pathFromD, setDefaultOpenFill, PATH_M, PATH_L, type PolygonPath } from '@weasel-js/geom';
 
 const LINE: PolygonPath = {
   kind: 'polygon',
@@ -133,5 +134,52 @@ describe('a head with no paint to draw with', () => {
   it.each(['test-own-fill', 'test-ring-only'])('is picked and measured when %s brings its own', (key) => {
     expect(picks(key)).toBe(true);
     expect(drawn(key).width).toBeGreaterThan(100);
+  });
+});
+
+
+describe.each(['plain', 'derived'])('%s dashed pick regions', (kind) => {
+  function pickOf(path: PolygonPath, stroke: Stroke) {
+    const derivedPath = kind === 'derived' ? pathFromParts([{ path, stroke }]) : undefined;
+    const node = kind === 'derived'
+      ? { id: 'n', data: {}, dependsOn: ['a'], derivePath: 'k' }
+      : { id: 'n', data: { path, stroke } };
+    const pose = { x: 0, y: 0, width: 100, height: 100 };
+    return (x: number, y: number) => shapeCoversPoint(node as never, pose, x, y, { derivedPath: derivedPath ?? undefined, scale: 1 });
+  }
+
+  it('tracks changes to registered marker geometry', () => {
+    const key = 'test-dashed-marker';
+    const register = (height: number) => registerMarker({
+      id: key, fill: solid('#f00'), reads: [],
+      path: () => ({ kind: 'rect', x: -8, y: -height / 2, width: 8, height }),
+    });
+    const pick = pickOf(LINE, { paint: solid('#000'), dash: [10, 10], width: 1, markerEnd: key });
+    const release = register(2);
+    try {
+      expect(pick(97, 5)).toBe(false);
+      const releaseWide = register(20);
+      try {
+        expect(pick(97, 5)).toBe(true);
+      } finally {
+        releaseWide();
+      }
+    } finally {
+      release();
+    }
+  });
+
+  it('tracks changes to the default open-fill policy', () => {
+    const before = defaultOpenFill();
+    const path = pathFromD('M0 0 L100 0 L100 100') as PolygonPath;
+    const pick = pickOf(path, { paint: solid('#000'), dash: [20, 10], width: 8, align: 'inner' });
+    try {
+      setDefaultOpenFill('close');
+      expect(pick(10, 2)).toBe(true);
+      setDefaultOpenFill('none');
+      expect(pick(10, 2)).toBe(false);
+    } finally {
+      setDefaultOpenFill(before);
+    }
   });
 });

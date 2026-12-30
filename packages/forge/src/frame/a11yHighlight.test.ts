@@ -78,6 +78,33 @@ describe('createA11yHighlighter', () => {
     expect(document.querySelector('[data-fg-a11y-highlight-style]')).toBeNull();
   });
 
+  it.each([false, true])('outlines a replacement for the current selector (removed first: %s)', async (removed) => {
+    document.body.innerHTML = '<img id="cat">';
+    const original = document.getElementById('cat')!;
+    const updated = document.createElement('img');
+    updated.id = 'cat';
+    vi.spyOn(updated, 'getBoundingClientRect').mockReturnValue(new DOMRect(20, 4, 5, 6));
+    const tick = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    const highlighter = createA11yHighlighter(document);
+    try {
+      highlighter.show([['#cat']]);
+      if (removed) {
+        original.remove();
+        await tick();
+        expect(boxes()).toHaveLength(0);
+        document.body.append(updated);
+        await tick();
+      } else {
+        original.replaceWith(updated);
+        await tick();
+      }
+      expect(boxes()).toHaveLength(1);
+      expect((boxes()[0] as HTMLElement).style.left).toBe('20px');
+    } finally {
+      highlighter.dispose();
+    }
+  });
+
   it('places and clips an iframe outline as the target moves', async () => {
     const frame = document.createElement('iframe');
     document.body.append(frame);

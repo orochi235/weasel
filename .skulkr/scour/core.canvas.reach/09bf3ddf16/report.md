@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.canvas.reach` (12 files, 1159 lines) at
 `09bf3ddf16`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D13 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.21. `skulkr scour report core.canvas.reach` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D27 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.28. `skulkr ledger report core.canvas.reach` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -21,6 +21,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   4 | codex  |        8 |   1 |       13 |   5 |   6 |       14.6 |    1.6 |    12.1% | $0.47 |    $0.10 |     2.3 |
 |   5 | codex  |       11 |   4 |       17 |   8 |   3 |       25.5 |    8.5 |    19.8% | $0.55 |    $0.11 |     2.8 |
 |   6 | codex  |        9 |   2 |       19 |   9 |   3 |       30.3 |   11.3 |    18.5% | $0.41 |    $0.12 |     2.0 |
+|   7 | codex  |        8 |   7 |       26 |  16 |   3 |       62.6 |   36.6 |    29.5% | $0.51 |    $0.10 |     4.1 |
+|   8 | codex  |        8 |   3 |       29 |  15 |   7 |       43.1 |   14.1 |    22.4% | $0.56 |    $0.11 |     3.8 |
+|   9 | codex  |       11 |   5 |       34 |  17 |   6 |       55.4 |   21.4 |    22.0% | $0.54 |    $0.11 |     3.7 |
+|  10 | codex  |        7 |   0 |       34 |  16 |   5 |       57.0 |   23.0 |    19.2% | $0.52 |    $0.13 |     2.9 |
+|  11 | codex  |       10 |   1 |       35 |  14 |   6 |       49.8 |   14.8 |    14.7% | $0.63 |    $0.14 |     5.3 |
 
 ## Estimates
 
@@ -29,8 +34,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       18 |       26.5 |    8.5 |    16.0% |       – |
-| all sources | Chao2     |         6 |       19 |        6.0 |   11.3 |    18.5% |       – |
+| codex       | Chao2     |         5 |       17 |       19.5 |    2.5 |     7.9% |       – |
+| all sources | Chao2     |        11 |       35 |       11.0 |   14.8 |    14.7% |       – |
 
 ## Defects
 
@@ -44,7 +49,7 @@ Each source's column counts the occasions that found the defect.
 | D4  | Tile damage misses regions where a container paints copies of a changed child                                                                                                                 | packages/core/src/canvas/reach/reachTree.ts:83 (Tree.touched / report)                      |     – |     0 | –        |
 | D5  | rec.joined and queue-depth handling can recompute a record twice, at its stale depth before its new children                                                                                  | packages/core/src/canvas/reach/reachTree.ts:170 (Tree.apply)                                |     – |     0 | –        |
 | D6  | WideChildren.meeting dedups by a per-container epoch stored on the record, so a reparented child can be skipped                                                                               | packages/core/src/canvas/reach/wideChildren.ts:68 (meeting / take)                          |     – |     0 | –        |
-| D7  | A tile source's damage queue grows without bound for a layer that stops reading it                                                                                                            | packages/core/src/canvas/reach/tileDamage.ts:44-47 (createSceneTileSources)                 |     3 |     4 | low      |
+| D7  | A tile source's damage queue grows without bound for a layer that stops reading it                                                                                                            | packages/core/src/canvas/reach/tileDamage.ts:44-47 (createSceneTileSources)                 |     3 |     6 | medium   |
 | D8  | Wide-container childrenMeeting ignores the children argument it is given                                                                                                                      | packages/core/src/canvas/reach/reachTree.ts:204 (Tree.childrenMeeting)                      |     – |     0 | –        |
 | D9  | Asking a tile source for a layer's damage queue twice creates a second queue and orphans the first, which keeps collecting damage nothing drains                                              | packages/core/src/canvas/reach/tileDamage.ts:42 (returned per-layer function)               |     – |     0 | –        |
 | D10 | ensure() stores the change token before the rebuild or incremental apply completes, so if a callback throws, later ensure() calls accept a partially built or stale tree                      | packages/core/src/canvas/reach/reachTree.ts:69 (ensure)                                     |     2 |     2 | medium   |
@@ -64,3 +69,19 @@ Each source's column counts the occasions that found the defect.
 | D24 | Subtree pruning can remove visible level-of-detail paint                                                                                                                                      | packages/core/src/canvas/reach/sceneVisibility.ts:183 (sceneReachSource)                    |     5 |     1 | medium   |
 | D25 | Removing the final parallax plane can strand deleted nodes in the crossing set                                                                                                                | packages/core/src/canvas/reach/planeCrossings.ts:52 (createPlaneCrossings)                  |     6 |     1 | low      |
 | D26 | A declined rebuild leaves the old boxes accessible                                                                                                                                            | packages/core/src/canvas/reach/reachTree.ts:65 (Tree.ensure)                                |     6 |     1 | low      |
+| D27 | A timed color override installed before its node exists stops invalidating tiles once the node is inserted                                                                                    | packages/core/src/canvas/reach/animatedPaint.ts:24 (createAnimatedPaintChanges)             |     7 |     5 | medium   |
+| D28 | Clearing a node's LOD thresholds with an empty array makes the node disappear in a large scene                                                                                                | packages/core/src/canvas/reach/sceneVisibility.ts:223 (sceneReachSource)                    |     7 |     3 | medium   |
+| D29 | Visibility can cull custom paint whose bounds expand as the zoom changes within one octave                                                                                                    | packages/core/src/canvas/reach/sceneVisibility.ts:384 (sceneSubtreeCull)                    |     7 |     5 | medium   |
+| D30 | A child-list edit can leave a copied stand-in's own reach at its old position                                                                                                                 | packages/core/src/canvas/reach/reachTree.ts:162 (Tree.apply)                                |     7 |     5 | medium   |
+| D31 | A box image may return BOX_NONE without writing any coordinates, and the tree still uses the unwritten coordinates                                                                            | packages/core/src/canvas/reach/reachTypes.ts:40 (BoxImage)                                  |     7 |     4 | low      |
+| D32 | Unioning LOD bounds before measuring pixel reach can leave an old stroke in distant tiles                                                                                                     | packages/core/src/canvas/reach/tileDamage.ts:171 (withReachPx)                              |     7 |     4 | medium   |
+| D33 | A disabled conditional copy still counts as a plane crossing and forces a parallax layer to draw live                                                                                         | packages/core/src/canvas/reach/planeCrossings.ts:42 (crossesPlanes)                         |     7 |     2 | low      |
+| D34 | Headless layer filtering can make a same-plane copy cross planes after it was bounded                                                                                                         | packages/core/src/canvas/reach/sceneVisibility.ts:238 (sceneReachSource)                    |     8 |     1 | medium   |
+| D35 | Tile damage skips parent paint that depends on its child list, leaving stale tiles when the list changes                                                                                      | packages/core/src/canvas/reach/reachTree.ts:114 (Tree.report)                               |     8 |     3 | medium   |
+| D36 | Reach queries discard half-space boundary hits that the BVH preserves                                                                                                                         | packages/core/src/canvas/reach/reachRegion.ts:17 (regionMeets)                              |     8 |     1 | low      |
+| D37 | Group rung paint with unknown bounds falls back to the group's pose box, so paint outside that box can be culled                                                                              | packages/core/src/canvas/reach/sceneVisibility.ts:158 (sceneReachSource)                    |     9 |     2 | medium   |
+| D38 | Removed tiled layer IDs remain in the damage source for its lifetime                                                                                                                          | packages/core/src/canvas/reach/tileDamage.ts:110 (createSceneTileSources)                   |     9 |     3 | medium   |
+| D39 | Cached copy maps can lose their old transform before damage is reported, so the copy's old position is not damaged                                                                            | packages/core/src/canvas/reach/boxes2d.ts:42 (affineImage)                                  |     9 |     1 | medium   |
+| D40 | Switching a leaf to a none-only LOD ladder can skip its fade-out                                                                                                                              | packages/core/src/canvas/reach/sceneVisibility.ts:248 (overRungs)                           |     9 |     2 | medium   |
+| D41 | childrenMeeting returns children with unrelated tags on the fully contained path                                                                                                              | packages/core/src/canvas/reach/reachTree.ts:239 (Tree.childrenMeeting)                      |     9 |     1 | low      |
+| D42 | A painter that memoizes its view-origin calculation hides the view dependency from later bounds calls, so its boxes are treated as view-independent and go stale                              | packages/core/src/canvas/reach/sceneVisibility.ts:220 (sceneReachSource ownBox)             |    11 |     1 | medium   |

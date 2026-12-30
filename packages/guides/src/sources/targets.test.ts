@@ -39,6 +39,17 @@ describe('cachedPerScene', () => {
     expect(derived).toBe(2);
   });
 
+  it('updates cached guide targets when presentation hides or shows nodes', () => {
+    const { scene, ids } = sceneOf([{ x: 0, y: 0, width: 10, height: 10 }]);
+    const b = scene.add({ kind: 'mark', layer: 'default', pose: { x: 20, y: 0, width: 10, height: 10 }, data: {}, hidden: true });
+    const cached = cachedPerScene((boxes) => boxes.map((box) => box.x));
+    const q = { exclude: [], scene, drawnBox: (id: string) => scene.get(id as never)!.pose as Bounds } as unknown as SnapCollect;
+    expect(cached(q)).toEqual([0]);
+    scene.overrides.set(ids[0] as never, { hidden: true });
+    scene.overrides.set(b, { hidden: false });
+    expect(cached(q)).toEqual([20]);
+  });
+
   it('measures again each frame when what the view draws keeps no generation', () => {
     let drawn = true;
     const cached = cachedPerScene((boxes) => boxes.length);

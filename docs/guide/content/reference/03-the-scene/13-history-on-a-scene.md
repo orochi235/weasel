@@ -146,7 +146,8 @@ only onto that state.
 ### Op factories
 
 A restored external op is rebuilt from its `name` and `args` by a factory, `(args: unknown) => Op`, looked up
-in an `OpRegistry`. The registration rules are `ExtensionRegistry`'s
+in an `OpRegistry`. Scene history reserves the `adapter:` prefix to route these names to the adapter registry,
+including when a scene handler uses the same name. The registration rules are `ExtensionRegistry`'s
 ([§2.3](../02-foundations/03-registries.md)).
 
 | Export | Meaning |
@@ -182,7 +183,7 @@ its own, apart from the scene snapshot's version and the history's form.
 | `decodeSceneDocument(value)` | A `SceneDocument`: the scene ready to load, and the history still encoded. Throws `SnapshotShapeError` on a value that is not an envelope of this version or whose scene is malformed. A `history` that is not a paired one is left out. |
 | `pairHistory(scene)` | The scene's history, encoded and paired with its current state, for a host that stores the two apart. |
 | `restorePairedHistory(scene, paired, options?)` | Restores the history only when the scene's state has the fingerprint it was saved with. |
-| `sceneFingerprint(snapshot)` | A fingerprint equal for two snapshots that encode to the same JSON. |
+| `sceneFingerprint(snapshot)` | A fingerprint of the encoded scene content. Object member order is ignored and array order is preserved. |
 
 `restorePairedHistory` answers a `HistoryRestore`:
 

@@ -1,3 +1,4 @@
+import type { MutableGestureContext } from '../../mutableGestureContext';
 import { describe, expect, it } from 'vitest';
 import { snapBackOrDelete } from './snapBackOrDelete';
 import type { GestureContext } from '@weasel-js/core/engine';
@@ -5,7 +6,7 @@ import { moveEndForTests as moveEnd } from '@weasel-js/core/test-seams';
 
 interface Pose { x: number; y: number }
 
-function ctx(originPose: Pose, currentPose: Pose, objectsById: Record<string, any> = {}): GestureContext<Pose> {
+function ctx(originPose: Pose, currentPose: Pose, objectsById: Record<string, any> = {}): MutableGestureContext<GestureContext<Pose>> & { origin: Map<string, Pose>; current: Map<string, Pose> } {
   return {
     draggedIds: ['a'],
     origin: new Map([['a', originPose]]),

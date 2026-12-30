@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createPointerRecognizer, type InputEvent } from '@weasel-js/gestures';
 import { flushTimes, replayRecording } from './replay';
 import type { Recording } from './recorder';
@@ -63,6 +63,49 @@ describe('a flush replay keeps the recorded spacing between inputs', () => {
     await replayRecording(recording([
       { ...at, type: 'pointerdown', t: 0, buttons: 1 }, { ...at, type: 'pointerup', t: 700, buttons: 0 },
     ]), { canvas, mode: 'flush' });
+    expect(kinds).toContain('longpress');
+  });
+
+  it('keeps the recorded spacing when realtime dispatch catches up after a stall', async () => {
+    const { canvas } = recognizing();
+    const stamps: number[] = [];
+    canvas.addEventListener('pointerup', (e) => stamps.push(e.timeStamp));
+    vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] });
+    try {
+      const done = replayRecording(recording(twoClicks(700)), {
+        canvas, onEvent: (_e, i) => { if (i === 0) vi.advanceTimersByTime(1000); },
+      });
+      await vi.runAllTimersAsync();
+      await done;
+      expect(stamps[1]! - stamps[0]!).toBe(700);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not wait for a frame before releasing a short tap', async () => {
+    const { canvas, kinds } = recognizing();
+    const at = { clientX: 10, clientY: 10, target: 'canvas' as const, pointerType: 'touch', pointerId: 2 };
+    const frame = vi.fn((callback: FrameRequestCallback) => window.setTimeout(() => callback(performance.now()), 650));
+    vi.stubGlobal('requestAnimationFrame', frame);
+    try {
+      await replayRecording(recording([
+        { ...at, type: 'pointerdown', t: 0, buttons: 1 },
+        { ...at, type: 'pointerup', t: 30, buttons: 0 },
+      ]), { canvas, mode: 'flush' });
+      expect(frame).not.toHaveBeenCalled();
+      expect(kinds).not.toContain('longpress');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('waits through the recorded stop time when a touch is still down', async () => {
+    const { canvas, kinds } = recognizing();
+    const rec = recording([
+      { type: 'pointerdown', t: 0, target: 'canvas', pointerType: 'touch', pointerId: 2, buttons: 1, clientX: 10, clientY: 10 },
+    ]);
+    await replayRecording({ ...rec, duration: 700 }, { canvas, mode: 'flush' });
     expect(kinds).toContain('longpress');
   });
 

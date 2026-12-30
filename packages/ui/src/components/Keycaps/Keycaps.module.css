@@ -57,6 +57,15 @@
   vertical-align: baseline;
 }
 
+.keys[data-inline] .key[data-wrapped],
+.keys[data-inline] .unbroken:has(> .key[data-wrapped]) {
+  align-self: flex-end;
+}
+
+.keys[data-inline] .unbroken:has(> .key[data-wrapped]) {
+  align-items: flex-end;
+}
+
 .keys[data-inline] .key:not([data-wrapped])::before {
   content: '\200b';
 }
@@ -118,30 +127,36 @@
      key legends. Consumers wanting a specific face per chip pass the
      `font` prop on KeyCap. */
   font-family: ui-sans-serif, system-ui, sans-serif;
-  /* --key-legend-scale is set by a KeyBank, or by a key printing two lines. */
   --key-wrap-line-height: 0.85;
   --key-legend-icon-scale: 1.25;
-  font-size: calc(var(--key-font-size) * var(--key-legend-scale, 1));
+  font-size: var(--key-font-size);
   font-weight: var(--wzl-font-weight-bold);
   line-height: 1;
-  /* A single-line legend stays on one line, as the bank's fit measured it; a two-line one opts back in below. */
   white-space: nowrap;
 }
 
-/* A two-line legend, as keycaps print Pg / Up: centered, tight enough for both
-   lines to fit a short key. Bottom-aligned so its first line's baseline cannot
-   make a line box taller than the key. */
 .key[data-wrapped] {
+  vertical-align: bottom;
+}
+
+.legend {
+  /* A two-line legend can override the scale it inherits from its bank. */
+  zoom: var(--key-legend-scale, 1);
+}
+
+.wrappedLegend {
   white-space: pre;
   text-align: center;
+}
+
+.key:not([data-line-height]) .wrappedLegend {
   line-height: var(--key-wrap-line-height);
-  vertical-align: bottom;
 }
 
 /* A symbol legend drawn as an icon, a little larger than the letters beside it
    so its strokes stay whole at legend sizes. */
 .legendIcon {
-  flex: none;
+  display: block;
   width: calc(1em * var(--key-legend-icon-scale));
   height: calc(1em * var(--key-legend-icon-scale));
 }
@@ -156,22 +171,23 @@
   white-space: nowrap;
 }
 
-/* The key's legend at its unshrunk size, unseen, for a KeyBank to watch: its box changes with the type the key
-   inherits and not with the bank's scale. Generated content stays out of copied text, and scaling the box to nothing
-   leaves no overflow to scroll to while its own size stays observable. The size is rounded because dividing the scale
-   back out misses by a float's error at some scales, and the probe then resizes with the bank's scale after all. */
+/* Generated content keeps the unscaled forms out of copied text. The clip keeps them out of scroll bounds. */
 .typeProbe {
   position: absolute;
-  top: 0;
-  left: 0;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+  overflow: clip;
   visibility: hidden;
-  font-size: round(100% / var(--key-legend-scale, 1), 0.01px);
-  line-height: 1;
-  white-space: pre;
-  transform: scale(0);
+  user-select: none;
 }
 
-.typeProbe::before {
+.typeForm {
+  display: block;
+  width: max-content;
+}
+
+.typeForm::before {
   content: attr(data-legend);
 }
 
@@ -194,6 +210,10 @@
 .key[data-kind='wide'] {
   min-width: 32px;
   padding: 0 var(--wzl-space-4);
+}
+
+:where(.key[data-sized], .key[data-kind='square']) {
+  flex-shrink: 0;
 }
 
 /* A width given in the key's style is the width it gets, under the wider kinds' minimums and side padding too. */

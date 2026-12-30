@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { noteTileDrawnAt } from '../draw/patternBatch';
 import type { DrawContext } from '../draw/drawContext';
-import { ownTextureIds } from '../textures/registerTexture';
+import { ownTextureIds, registerTextureAs, unregisterTexture } from '../textures/registerTexture';
 import { PATH_M as M, PATH_L as L, PATH_Z as Z, type PolygonPath } from '@weasel-js/geom';
 import type { ImagePatternPaint } from '@weasel-js/paint';
 import { createGLRecorder } from '../testing/glRecorder';
@@ -224,6 +224,29 @@ describe('drawing an image pattern', () => {
       expect(latest()).toMatchObject({ width: 12, height: 6 });
     } finally {
       r.dispose();
+    }
+  });
+
+  it('requests its tile size from the texture owner on a retained hit', () => {
+    const drawnAt = vi.fn();
+    const release = ownTextureIds('retained-demand:', { revive() {}, drawnAt });
+    const texture = registerTextureAs('retained-demand:test', fakeBitmap(8, 4));
+    const r = new WeaselRenderer({ gl: createGLRecorder().gl, width: 80, height: 40, dpr: 1 });
+    const group: DrawCommand = { kind: 'group', retain: 'pattern', children: [{
+      kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 36, height: 18 },
+      fill: { paint: { kind: 'texture', texture, width: 12, height: 6 } },
+    }] };
+    try {
+      r.render([group]);
+      expect(drawnAt).toHaveBeenCalledWith(texture.id, { width: 12, height: 6 });
+      drawnAt.mockClear();
+      r.render([group]);
+      expect(r.lastFrameStats().retained.composited).toBe(1);
+      expect(drawnAt).toHaveBeenCalledExactlyOnceWith(texture.id, { width: 12, height: 6 });
+    } finally {
+      r.dispose();
+      unregisterTexture(texture);
+      release();
     }
   });
 

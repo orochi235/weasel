@@ -49,9 +49,9 @@ names the roles it matches in `roles` and is never offered a probe of another. `
 | `resize` | `pointer` at the dragged corner or edge midpoint, and `'box'` probes at the dragged corner or at both ends of the dragged edge. With no box to resize, `pointer` at the press. |
 | `rotate`, `handle` | None: an angle has its own path (see [Angles](#angles)). |
 
-The `geometry` probe is the point of the subject's own outline nearest the press, within reach, and is looked
-for only when a source answering the gesture matches `'geometry'`; otherwise, or when nothing is in reach, it
-sits at the press.
+When a source answering the gesture matches `'geometry'`, the probe uses the subject's own snap target
+nearest the press within reach, such as an anchor, midpoint, or crossing. If no target qualifies, it uses
+the nearest outline point within reach. If neither qualifies or no source matches, it sits at the press.
 
 A **locus** (`Locus<P>`, `{ at, dirs, span? }`) is where a target lets a probe be: `at` plus any combination of
 `dirs`. No dirs is a point, one a line, two a plane. `span` gives one interval per dir, in multiples of it, for a
@@ -167,7 +167,7 @@ other.
 |---|---|
 | `createLazySnapSession(dep, req)` | A session that calls `begin` on its first `at` or `angle`, so a press that never moves reads nothing of the scene. Null without a dep. The move and the clone use it. |
 | `pointSnap()` | A drawing tool's point-by-point snapping: `place(dep, p, mods, origin?)` runs a one-frame `point` session, `trail(dep, p, viewId, origin?, mods?)` keeps one open for the cursor, at the zoom of the view the pointer is in (`viewId`, null for the surface's own), while `dep`, `viewId`, and `origin` stand, snapping with `mods` held (none by default), and `stop()` ends it. |
-| `createSpanSnap(dep, constrain?, common?)` | A two-point gesture (a line, a measurement, a box): `start`, `carry`, `end`, `anchor`, `startHeld`, `landingAt`, `close`. The end's session has the snapped start as its `origin`, and `end(p, mods, about)` turns one end about another point, leaving the start as it was; a new `constrain` value, or a new `parent` from `common`, reopens it. `common` (`parent`) goes into every request. |
+| `createSpanSnap(dep, constrain?, common?)` | A two-point gesture (a line, a measurement, a box): `start`, `carry`, `end`, `anchor`, `startHeld`, `landingAt(endpoint, p)`, `close`. Pass `'start'` or `'end'` to get that endpoint’s host landing when it last snapped to `p`. The end's session has the snapped start as its `origin`, and `end(p, mods, about)` turns one end about another point, leaving the start as it was; a new `constrain` value, or a new `parent` from `common`, reopens it. `common` (`parent`) goes into every request. |
 | `createSnapReach2d(reachPx, pxPerUnit?)` | The reach fields of `SnapCollect` for a 2D host of its own, or a test that calls `collect`. |
 | `createPointerSnapSession(req, { sources, view, reachPx?, store? })` | A session for a host with no scene: a `point` gesture's pointer is snapped, and every gesture is held to `H`. |
 | `gatherSnapCandidates`, `resolveHolding`, `resolvedSnapMarks`, `snapSourcesFor` | The parts of a host's own session over `resolveSnap`: ask the sources, resolve without members that do not hold, read the marks, and filter sources by gesture. |

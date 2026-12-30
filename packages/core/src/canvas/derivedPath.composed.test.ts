@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { wireSceneSlotToScene } from './sceneSlotWiring';
 import { defaultDrawOne } from './defaultDrawOne';
+import { ownClipOf } from './ownClip';
 import { buildSceneViewCommands } from './sceneViewRender';
 import { scenePickSource } from './pickWalk';
 import { drawnBoundsScene, sceneDepLookup } from './derivedPath';
@@ -143,4 +144,45 @@ describe('a pose override path on a node nested in a translated container', () =
     const box = drawnBoundsOf(drawnBoundsScene(scene), leaf, worldPoseOf(scene, leaf)!, { includeStroke: false });
     expect(box.rotation).toBeCloseTo(Math.PI / 2);
   });
+});
+
+it('carries an absolute pose override path into the painted box', () => {
+  const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }], composition: IDENTITY_POSE_COMPOSITION as PoseComposition<RectPose> });
+  const leaf = scene.add({ kind: 'mark', layer: 'main', pose: rect(0.5, 0), data: {} });
+  scene.overrides.set(leaf, { path: linePath({ x: 0.5, y: 0 }, { x: 10.5, y: 10 }) });
+  const slot = wireSceneSlotToScene({ drawOne: (_node, _pose, _view, ctx) => {
+    expect(ctx?.derivedPath).toEqual(linePath({ x: 1, y: 0 }, { x: 11, y: 10 }));
+    return [];
+  } }, scene);
+  slot.drawOne(scene.get(leaf)!, rect(1, 0), VIEW);
+});
+
+it('keeps a computed path turned when its parent cancels the pose rotation', () => {
+  const { scene, box, edge } = makeFramedEdgeScene(RIGID_POSE_COMPOSITION);
+  scene.setPose(box, { ...rect(100, 100), rotation: -Math.PI / 2 });
+  const child = scene.add({
+    kind: 'mark', layer: 'main', parent: box, pose: { ...rect(0, 0), rotation: Math.PI / 2 },
+    data: {}, dependsOn: [edge], derivePath: () => WORLD_LINE,
+  });
+  const node = scene.get(child)!;
+  const painted = worldPoseOf(scene, child)!;
+  const slot = wireSceneSlotToScene({ drawOne: defaultDrawOne }, scene);
+  expect(paths(slot.drawOne(node, painted, VIEW))).not.toEqual([WORLD_LINE]);
+  expect(scenePickSource(scene).poseOf(node).rotation).toBeCloseTo(Math.PI / 2);
+  expect(drawnBoundsOf(drawnBoundsScene(scene), child, painted).rotation).toBeCloseTo(Math.PI / 2);
+});
+
+function clips(cmds: readonly DrawCommand[]): Path[] {
+  return cmds.flatMap((cmd) => cmd.kind !== 'group' ? [] : [...(cmd.clip ? [cmd.clip] : []), ...clips(cmd.children)]);
+}
+
+it('clips to the container shape shown by a data override', () => {
+  const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+  const clipper = scene.add({ kind: 'mark', layer: 'main', pose: rect(0, 0), data: { shape: 'rect' }, clip: 'outline' });
+  scene.add({ kind: 'mark', layer: 'main', parent: clipper, pose: rect(0, 0), data: {} });
+  scene.overrides.set(clipper, { data: () => ({ shape: 'ellipse' }) });
+  const node = scene.get(clipper)!;
+  expect(clips(buildSceneViewCommands(scene, VIEW, defaultDrawOne))).toEqual([
+    ownClipOf({ ...node, data: { shape: 'ellipse' } } as typeof node, node.pose),
+  ]);
 });

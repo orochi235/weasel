@@ -379,6 +379,7 @@ describe('math in a fallback', () => {
     ['calc(1px * 2px / 1px / 1px)', true], ['calc(4 / 2x * 1x)', true], ['calc(1x * 1x)', false],
     ['calc(1px * 1px + 1px)', false], ['sqrt(1px * 1px)', false], ['calc(1px * 1px / (2px * 1px))', true],
     ['sign(1px * 1px)', true], ['sin(1deg * 1deg / 1deg)', true], ['sin(1deg * 1deg)', false],
+    [String.raw`calc(10\25 / 5%)`, false], [String.raw`calc(10\70 x / 5px)`, true],
     ['calc(50% / 10%)', true], ['calc(1px * 10% / 1px / 5%)', true], ['calc(5%)', false], ['5%', false],
     ['calc(50% / 10px)', false], ['calc(1fr / 1fr)', false], ['round(to-zero, 2.5)', true],
     ['clamp(0, 5, none)', true], ['clamp(none, 5, 9)', true], ['clamp(none, 5, none)', true],

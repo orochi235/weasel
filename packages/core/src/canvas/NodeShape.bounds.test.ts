@@ -9,10 +9,11 @@
  * holds everything drawn.
  */
 import { describe, expect, it } from 'vitest';
-import { findShapeBounds, findNodeShape } from './NodeShape';
+import { findShapeBounds, findShapeOverflow, findNodeShape, shapeCoversPoint } from './NodeShape';
 import { defaultDrawOne, defaultPaintBounds } from './defaultDrawOne';
+import { splitOverChildren } from './overChildren';
 import { cullDrawCommands } from '@weasel-js/renderer';
-import { mat3, PATH_C, PATH_L, PATH_M, PATH_Z, boundsOfPath } from '@weasel-js/geom';
+import { mat3, PATH_C, PATH_L, PATH_M, PATH_Z, boundsOfPath, polygonFromPoints } from '@weasel-js/geom';
 import { solid, solidStroke } from '@weasel-js/paint';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { Node } from 'core/scene/types';
@@ -88,7 +89,7 @@ describe('defaultPaintBounds', () => {
 
   it('has none for a node whose label overlay defaultDrawOne adds', () => {
     const n = node({ shape: 'rect', label: 'Zone A' });
-    expect(defaultDrawOne(n, POSE, VIEW).some((c) => c.kind === 'text')).toBe(true);
+    expect(splitOverChildren(defaultDrawOne(n, POSE, VIEW)).over.some((c) => c.kind === 'text')).toBe(true);
     expect(defaultPaintBounds(n, POSE, VIEW)).toBeNull();
   });
 
@@ -119,4 +120,23 @@ describe('defaultPaintBounds', () => {
     const far = defaultPaintBounds(n, POSE, { ...VIEW, scale: { x: 0.5, y: 0.5 } })!;
     expect(far.width).toBeGreaterThan(near.width);
   });
+});
+
+
+it('bounds and picks a beveled path that overflows its pose after resizing', () => {
+  const path = {
+    ...polygonFromPoints([{ x: 0, y: 50 }, { x: 100, y: 0 }, { x: 100, y: 100 }]),
+    corners: [{ shape: 'bevel' as const, radius: 20 }, null, null],
+  };
+  const n = node({ path, fill: { paint: solid('#f00') } });
+  const pose = { x: 0, y: 0, width: 100, height: 25 };
+  const painter = findNodeShape(n)!;
+  const command = painter.paint(n, pose)[0];
+  if (command.kind !== 'path') throw new Error('Expected a path command');
+  const ink = boundsOfPath(command.path);
+  expect(ink.x).toBeLessThan(pose.x);
+  expect(findShapeBounds(n, pose)!.x).toBeLessThanOrEqual(ink.x);
+  expect(findShapeOverflow(n, pose)!.x).toBeLessThanOrEqual(ink.x);
+  expect(painter.drawnBounds!(n, pose)!.x).toBeLessThanOrEqual(ink.x);
+  expect(shapeCoversPoint(n, pose, ink.x / 2, 12.5)).toBe(true);
 });

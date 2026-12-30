@@ -28,7 +28,6 @@ export function sameUvMapping(quads: ArrayLike<number>, a: number, b: number): b
  * with `scale` to grow each pair of edges by it.
  */
 export class QuadGrowth {
-  private quads: ArrayLike<number> = [];
   private m: GlMat3 = new Float64Array(9);
   private tanItalic = 0;
   private fieldScale: readonly [number, number] = [1, 1];
@@ -37,20 +36,20 @@ export class QuadGrowth {
   /** Device pixels a CSS one along each axis, as `begin` was given them. */
   scale: AxisScale = { x: 1, y: 1 };
 
-  /** Start on `quads`, drawn through `m` at `scale` device pixels a CSS one. */
+  /** Start a group drawn through `m` at `scale` device pixels a CSS one. */
   begin(
-    quads: ArrayLike<number>, m: GlMat3, scale: AxisScale, tanItalic: number, fieldScale: readonly [number, number],
+    m: GlMat3, scale: AxisScale, tanItalic: number, fieldScale: readonly [number, number],
   ): this {
-    this.quads = quads; this.m = m; this.scale = scale; this.tanItalic = tanItalic; this.fieldScale = fieldScale;
+    this.m = m; this.scale = scale; this.tanItalic = tanItalic; this.fieldScale = fieldScale;
     this.last = -1;
     return this;
   }
 
   /** The growth of the quad at `at`. */
-  at(at: number): number {
-    if (this.last >= 0 && sameUvMapping(this.quads, at, this.last)) return this.grow;
+  at(quads: ArrayLike<number>, at: number): number {
+    if (this.last >= 0 && sameUvMapping(quads, at, this.last)) return this.grow;
     this.last = at;
-    const pxPerUv = screenUvAxes(this.m, this.scale, glyphUvAxes(this.quads, at, this.tanItalic));
+    const pxPerUv = screenUvAxes(this.m, this.scale, glyphUvAxes(quads, at, this.tanItalic));
     this.grow = glyphNeedsArea(this.fieldScale, pxPerUv) ? GLYPH_AREA_MARGIN : 0;
     return this.grow;
   }

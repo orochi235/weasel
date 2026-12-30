@@ -10,7 +10,7 @@ import { buildSceneViewCommands } from 'canvas/sceneViewRender';
 import { createScene, loadScene } from './scene';
 import { asNodeId, type RectPose, type Scene } from './types';
 import type { QuantizeRule } from './useSceneOptions';
-import { OUTPUT_GRID_KEY, quantizeSize } from './outputGrid';
+import { OUTPUT_GRID_KEY, drawnPoseOf, quantizedPreview, quantizeSize } from './outputGrid';
 
 type Data = { kind: 'box' | 'stroke' | 'free'; strokeWidth?: number };
 type S = Scene<Data, 'main', RectPose>;
@@ -76,6 +76,39 @@ describe('the quantize pass', () => {
     scene.undo();
     scene.undo();
     expect(scene.get(BOX)!.pose).toEqual(before);
+  });
+
+  it('snaps geometry written by a later pass ordered at Infinity', () => {
+    const scene = makeScene();
+    const before = scene.get(BOX)!.pose;
+    scene.addEditPass(() => [createSetPoseOp({
+      id: BOX, from: scene.get(BOX)!.pose, to: { ...before, width: 3.3 },
+    })], { order: Infinity });
+
+    scene.setPose(BOX, { ...before, height: 2.1 });
+
+    expect(dots(scene.get(BOX)!.pose.width)).toBeCloseTo(8, 9);
+    scene.undo();
+    expect(scene.get(BOX)!.pose).toEqual(before);
+  });
+
+  it('preserves the saved pose under a locked parent with a generated id', () => {
+    let generated = 0;
+    const parent = asNodeId('node-1');
+    const scene = createScene<Data, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }],
+      quantize: RULE,
+      doc: { [OUTPUT_GRID_KEY]: GRID },
+      generateId: () => asNodeId(`node-${++generated}`),
+      initial: [
+        { kind: 'group', layer: 'main', data: { kind: 'free' }, pose: ODD, locked: true },
+        { id: BOX, kind: 'mark', layer: 'main', parent, data: { kind: 'box' }, pose: ODD },
+      ],
+    });
+
+    expect(generated).toBe(1);
+    expect(scene.isLocked(BOX)).toBe(true);
+    expect(scene.get(BOX)!.pose).toEqual(ODD);
   });
 
   it('snaps a data edit: a stroke width', () => {
@@ -182,4 +215,51 @@ describe('the drawn pose', () => {
     expect(whole(dots(seen[0]!.y))).toBe(true);
     expect(scene.get(BOX)!.pose).toMatchObject({ x: ODD.x, y: ODD.y });
   });
+});
+
+it('keeps the receiver of a drawn rule', () => {
+  const scene = createScene<Data, 'main', RectPose>({
+    systemLayers: [{ id: 'main' }],
+    doc: { [OUTPUT_GRID_KEY]: GRID },
+    quantize: {
+      stored: RULE.stored!,
+      drawn(node, grid) { return this.stored?.(node, grid)?.pose ?? node.pose; },
+    },
+  });
+  expect(drawnPoseOf(scene)?.({ data: { kind: 'box' } }, ODD).width).toBeCloseTo(10);
+});
+
+it('clears optional data through a stored rule and restores it on undo', () => {
+  const data = { kind: 'box' } as const;
+  const quantize: QuantizeRule<Data | undefined, RectPose> = {
+    stored: ({ pose }) => pose.width === 0 ? { data: undefined } : null,
+  };
+  const scene = createScene<Data | undefined, 'main', RectPose>({
+    systemLayers: [{ id: 'main' }],
+    doc: { [OUTPUT_GRID_KEY]: GRID },
+    quantize,
+  });
+  const plain = createScene<Data | undefined, 'main', RectPose>({
+    systemLayers: [{ id: 'main' }],
+    doc: { [OUTPUT_GRID_KEY]: GRID },
+    initial: [{ id: BOX, kind: 'mark', layer: 'main', data, pose: { ...ODD, width: 0 } }],
+  });
+  const loaded = loadScene(plain.toJSON(), { quantize });
+  expect(loaded.get(BOX)?.data).toBeUndefined();
+  scene.add({ id: BOX, kind: 'mark', layer: 'main', data, pose: ODD });
+  scene.setPose(BOX, { ...ODD, width: 0 });
+  expect(scene.get(BOX)?.data).toBeUndefined();
+  scene.undo();
+  expect(scene.get(BOX)?.data).toEqual(data);
+});
+
+it('previews the committed pose of a node locked by its parent', () => {
+  const scene = makeScene();
+  const parent = scene.add({ kind: 'group', layer: 'main', pose: ODD, data: { kind: 'free' } });
+  scene.move(BOX, parent);
+  scene.setLocked(parent, true);
+  const pose = { ...ODD, width: 3.3 };
+  const preview = quantizedPreview(scene, BOX, pose);
+  scene.unlocked(() => scene.setPose(BOX, pose));
+  expect(preview).toEqual(scene.get(BOX)?.pose);
 });

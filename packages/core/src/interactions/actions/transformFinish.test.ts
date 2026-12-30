@@ -1,6 +1,10 @@
 import { previewDataIn } from '../../canvas/previewLookup';
 import { describe, expect, it } from 'vitest';
-import type { NodeId } from 'core/scene/types';
+import { snapToPitch } from '@weasel-js/geom';
+import { createSetPoseOp } from 'core/ops/setPose';
+import { OUTPUT_GRID_KEY, quantizedPreview, quantizeSize } from 'core/scene/outputGrid';
+import { createScene } from 'core/scene/scene';
+import { asNodeId, type NodeId, type RectPose } from 'core/scene/types';
 import { createTransformPreview, type TransformFollower } from './transformFinish';
 
 const scene = (poses: Record<string, unknown>) => ({ get: (id: NodeId) => (id in poses ? { pose: poses[id] } : undefined) });
@@ -169,4 +173,31 @@ describe('createTransformPreview', () => {
     frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 11 }]]);
     expect(preview.previewData('kid')).toEqual({ shown: true });
   });
+});
+
+it('previews the data a resize will commit with its anchored snapped pose', () => {
+  const BOX = asNodeId('box');
+  const ODD = { x: 1.13, y: 2.07, width: 10.1, height: 0.1 };
+  const GRID = { pitch: 0.4, origin: { x: 0, y: 0 } };
+  const scene = createScene<{ kind: 'box'; strokeWidth?: number }, 'main', RectPose>({
+    systemLayers: [{ id: 'main' }],
+    doc: { [OUTPUT_GRID_KEY]: GRID },
+    quantize: {
+      stored: ({ data, pose }, grid, anchor) => {
+        const snapped = quantizeSize(pose, snapToPitch(pose.width, grid.pitch), pose.height, anchor);
+        return { data: { ...data, strokeWidth: snapped.x }, pose: snapped };
+      },
+    },
+  });
+  scene.add({ id: BOX, kind: 'mark', layer: 'main', data: { kind: 'box' }, pose: ODD });
+  const anchor = { x: 'max', y: 'free' } as const;
+  const pose = { ...ODD, width: 3.3 };
+  const frame = new Map([[BOX, quantizedPreview(scene, BOX, pose, anchor)]]);
+  const preview = createTransformPreview(undefined, scene, () => frame, anchor);
+  const data = preview.previewData(BOX);
+  scene.applyBatch([createSetPoseOp({ id: BOX, from: scene.get(BOX)!.pose, to: frame.get(BOX)!, anchor })], 'Size', {
+    setPose: (id: string, next: RectPose) => scene.setPose(asNodeId(id), next, { anchor }),
+  });
+  expect(preview.poses().get(BOX)).toEqual(scene.get(BOX)?.pose);
+  expect(data).toEqual(scene.get(BOX)?.data);
 });

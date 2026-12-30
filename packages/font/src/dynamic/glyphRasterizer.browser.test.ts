@@ -23,6 +23,11 @@ describe('createCanvasRasterizer', () => {
     }
   });
 
+  it('keeps antialiased text in the monochrome tier', () => {
+    const r = createCanvasRasterizer();
+    expect(r.rasterizeColor!('sans-serif', 400, 'normal', 'g')).toBeNull();
+  });
+
   it('fills em-space path data at the bake size, placed by its pen and baseline', () => {
     const r = createCanvasRasterizer();
     // A half-em square standing on the baseline, a quarter em right of the pen.

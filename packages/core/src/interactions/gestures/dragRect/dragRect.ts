@@ -133,16 +133,17 @@ export function useDragRect<TScratch>(
         modifiers,
         consumer: newDragScratch<TScratch>(optsRef.current),
       };
-      scratchRef.current = scratch;
       return scratch;
     },
     onStart: (ctx) => {
+      scratchRef.current = ctx.scratch;
       const opts = optsRef.current;
       dlog('drag-rect', 'start', ctx.scratch.start);
       writeOverlay();
       opts.onStart?.(buildConsumerCtx(ctx.scratch));
     },
     onMove: (ctx) => {
+      scratchRef.current = ctx.scratch;
       const opts = optsRef.current;
       ctx.scratch.current = { x: ctx.current.worldX, y: ctx.current.worldY };
       ctx.scratch.modifiers = ctx.modifiers;
@@ -187,7 +188,7 @@ export function useDragRect<TScratch>(
   });
 
   const start = useCallback((worldX: number, worldY: number, modifiers: ModifierState) => {
-    pressRef.current = { point: { x: worldX, y: worldY }, modifiers };
+    pressRef.current = { point: { x: worldX, y: worldY }, modifiers: { ...modifiers } };
     gesture.start({ worldX, worldY, clientX: worldX, clientY: worldY }, modifiers);
   }, [gesture]);
 

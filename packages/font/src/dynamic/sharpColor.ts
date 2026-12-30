@@ -52,6 +52,10 @@ export function addSharpSource(
   sources.set(char, { raster, base, levels: [], generation });
 }
 
+export function removeSharpSource(char: BmFontChar): void {
+  sources.delete(char);
+}
+
 function levelsOf(source: Source): (SharperColorGlyph | null)[] {
   if (source.generation !== generation) {
     source.levels = [];

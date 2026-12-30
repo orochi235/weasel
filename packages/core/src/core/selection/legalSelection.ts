@@ -53,22 +53,24 @@ export function legalSelection(api: SelectionApi, selectable: Selectable): Selec
       api.add(id);
       settle();
     },
-    remove: api.remove,
+    remove: (id) => api.remove(id),
     toggle(id) {
       if (!outOfReach(id)) api.toggle(id);
       else if (api.contains(id)) api.remove(id);
       settle();
     },
-    clear: api.clear,
-    applyClick(id, modifiers, between) {
+    clear: () => api.clear(),
+    applyClick(id, modifiers, between, constrain) {
       const intent = outOfReach(id) ? api.intentOf(modifiers) : null;
       if (intent === 'replace' || intent === 'alone') api.set([]);
       else if (intent === 'toggle') { if (api.contains(id)) api.remove(id); }
-      // A range reaches past `id` to the nodes between, which only `api` can work out.
-      else api.applyClick(id, modifiers, between);
+      else {
+        api.applyClick(id, modifiers, between, constrain ? (ids) => selectable(constrain(ids)) : selectable);
+        return;
+      }
       settle();
     },
-    intentOf: api.intentOf,
+    intentOf: (modifiers) => api.intentOf(modifiers),
     adapterMethods: {
       getSelection: () => read(api.adapterMethods.getSelection()),
       setSelection: (ids) => api.adapterMethods.setSelection(narrow(ids)),

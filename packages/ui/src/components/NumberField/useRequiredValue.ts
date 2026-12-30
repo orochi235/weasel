@@ -7,6 +7,21 @@ function missingMessage(doc: Document): string {
   return empty.validationMessage || '*';
 }
 
+/** Reads a caller's error even when the input itself is barred from validation. */
+function callerMessage(el: HTMLInputElement): string | undefined {
+  if (!el.validity.customError) return '';
+  if (el.validationMessage) return el.validationMessage;
+  const { readOnly, disabled } = el;
+  try {
+    if (readOnly) el.readOnly = false;
+    if (disabled) el.disabled = false;
+    return el.validationMessage || undefined;
+  } finally {
+    if (readOnly) el.readOnly = true;
+    if (disabled) el.disabled = true;
+  }
+}
+
 /**
  * Holds `input` invalid while `missing`: a required field shows typed text that has committed no value, which the
  * native `required` passes though the form would submit an empty value.
@@ -24,9 +39,12 @@ export function useRequiredValue(input: RefObject<HTMLInputElement | null>, miss
     if (el === null) return undefined;
     const native = Object.getPrototypeOf(el).setCustomValidity as (message: string) => void;
     const own = Object.getOwnPropertyDescriptor(el, 'setCustomValidity');
-    // A message set before the hook ran is the caller's.
-    let caller = el.validity.customError ? el.validationMessage : '';
-    const fill = () => native.call(el, caller || (held.current ? missingMessage(el.ownerDocument) : ''));
+    let caller = callerMessage(el);
+    const fill = () => {
+      // A disabled fieldset can hide an error the caller set before this hook ran.
+      caller ??= callerMessage(el);
+      if (caller !== undefined) native.call(el, caller || (held.current ? missingMessage(el.ownerDocument) : ''));
+    };
     write.current = fill;
     Object.defineProperty(el, 'setCustomValidity', {
       configurable: true,
@@ -41,7 +59,7 @@ export function useRequiredValue(input: RefObject<HTMLInputElement | null>, miss
       write.current = null;
       if (own) Object.defineProperty(el, 'setCustomValidity', own);
       else delete (el as Partial<Pick<HTMLInputElement, 'setCustomValidity'>>).setCustomValidity;
-      native.call(el, caller);
+      if (caller !== undefined) native.call(el, caller);
     };
   }, [input]);
   useLayoutEffect(() => {

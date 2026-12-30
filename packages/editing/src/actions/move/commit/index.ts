@@ -26,9 +26,9 @@ function endBehaviors(
   told: (() => void) | undefined,
 ): { answer: Op[] | null | undefined; by: MoveBehavior<unknown> | undefined } {
   const gctx = session.gestureCtx;
-  for (const [id, ori] of session.startPoses) {
-    gctx.current.set(id as string, draggedStoredPose(session, id, ori, delta));
-  }
+  const current = new Map(gctx.current);
+  for (const [id, ori] of session.startPoses) current.set(id, draggedStoredPose(session, id, ori, delta));
+  gctx.current = current;
   let by: MoveBehavior<unknown> | undefined;
   const heard = session.behaviors.map((b) => ({
     onEnd(ctx: GestureContext<unknown>, end: MoveEnd): Op[] | null | void {
@@ -38,6 +38,7 @@ function endBehaviors(
     },
   }));
   const end: Omit<MoveEnd, 'answered'> = {
+    withdrawSnap: (target) => { if (gctx.snap === target) gctx.snap = null; },
     translateOps: (ids) => rootTranslateOps(session, ids, delta),
     pointer: at,
     moved: movedNodes(session, delta),

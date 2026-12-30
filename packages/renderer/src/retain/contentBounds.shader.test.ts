@@ -6,6 +6,10 @@ import { registerPaintDrawKind } from '../paintKinds';
 import type { DrawCommand, ShaderDrawCommand } from '../DrawCommand';
 import { _resetProgramRegistryForTests, getProgramSource, registerProgram } from '../shaders/registerProgram';
 import { holdsRawFragShader, paintReadsRawPosition, type ProgramLookup } from '../paintedBounds';
+import { canBakeTiles } from './bakeTile';
+import { WeaselRenderer } from '../WeaselRenderer';
+import { registerEffect } from '../effects/types';
+import { createGLRecorder } from '../testing/glRecorder';
 import { contentBounds } from './contentBounds';
 
 const W = 1000, H = 800;
@@ -67,6 +71,23 @@ describe('holdsRawFragShader', () => {
   });
 });
 
+it('declines retention when a custom vertex shader is nested in an isolated buffer', () => {
+  const r = new WeaselRenderer({ gl: createGLRecorder().gl, width: 2048, height: 64, dpr: 1 });
+  const program = shader('viewport-vertex', 'void main() {}', FILL);
+  try {
+    r.render([{ kind: 'group', retain: 'plain', children: [program] }]);
+    expect(r.lastFrameStats().retained.redrawn).toBe(1);
+    r.render([{ kind: 'group', retain: 'isolated', isolate: true, children: [program] }]);
+    expect(r.lastFrameStats().retained.declined).toBe(1);
+    r.render([{ kind: 'group', retain: 'nested', children: [
+      { kind: 'group', children: [{ kind: 'group', isolate: true, children: [program] }] },
+    ] }]);
+    expect(r.lastFrameStats().retained.declined).toBe(1);
+  } finally {
+    r.dispose();
+  }
+});
+
 it('recognizes a renamed fragment position in a WGSL module', () => {
   const cmd = shader('wgsl-position-base', '', FILL);
   const program = registerProgram('wgsl-position', { wgsl: { frag: `
@@ -76,6 +97,38 @@ it('recognizes a renamed fragment position in a WGSL module', () => {
     }
   ` } });
   expect(holdsRawFragShader([{ ...cmd, program }])).toBe(true);
+});
+
+it.each([false, true])('checks whether an aliased WGSL position input is read (%s)', (reads) => {
+  const program = registerProgram('wgsl-aliased', { wgsl: { frag: `
+    struct Input { @builtin(position) pixel: vec4f, @location(0) world: vec2f, }
+    alias First = Input;
+    alias Second = First;
+    @vertex fn vs() -> Input { return Input(vec4f(0), vec2f(0)); }
+    @fragment fn fs(in: Second) -> @location(0) vec4f {
+      return vec4f(${reads ? 'in.pixel.x' : 'in.world.x'});
+    }
+  ` } });
+  expect(holdsRawFragShader([{ ...shader('wgsl-alias-base', '', FILL), program }])).toBe(reads);
+});
+
+it.each([
+  ['in.world.x', false],
+  ['(in.position.xy - kit.fragOrigin).x', false],
+  ['in.position.x', true],
+] as const)('checks the authored WGSL paint position read %s', (read, raw) => {
+  const id = 'wgsl-position-paint';
+  const release = registerPaintDrawKind({
+    id,
+    programs: { 'wgsl-position-paint-program': { wgsl: {
+      frag: `fn fragment(in: PaintVaryings) -> vec4f { return vec4f(${read}); }`,
+    } } },
+  });
+  try {
+    expect(paintReadsRawPosition({ kind: id } as unknown as Paint)).toBe(raw);
+  } finally {
+    release();
+  }
 });
 
 it('finds a raw GLSL read beside an origin-corrected read', () => {
@@ -202,4 +255,25 @@ describe('a paint kind drawing with a program registered on its own', () => {
       release();
     }
   });
+});
+
+it('keeps screen-coordinate shaders live even when they compensate for the target origin', () => {
+  const frag = 'uniform vec2 u_fragOrigin; out vec4 o; void main() { o = vec4(gl_FragCoord.x - u_fragOrigin.x); }';
+  expect(canBakeTiles([shader('screen-origin', '', frag)])).toBe(false);
+  expect(canBakeTiles([shader('depth-only', '', 'out vec4 o; void main() { o = vec4(gl_FragCoord.z); }')])).toBe(true);
+});
+
+it('allows a local blend under a runnable effect and rejects one under a missing effect', () => {
+  const { gl } = createGLRecorder();
+  const renderer = new WeaselRenderer({ gl, width: 32, height: 32, dpr: 1 });
+  try {
+    const program = registerEffect('tile-effect', { glsl: FILL });
+    const localBlend: DrawCommand = { kind: 'group', composite: 'destination-out', children: [] };
+    const group: DrawCommand = { kind: 'group', effects: [{ program }], children: [localBlend] };
+    expect(renderer.tiles.canBake([group])).toBe(true);
+    expect(renderer.tiles.canBake([{ ...group, composite: 'copy' }])).toBe(false);
+    expect(renderer.tiles.canBake([{ ...group, effects: [{ program: { ...program, id: 'missing-tile-effect' } }] }])).toBe(false);
+  } finally {
+    renderer.dispose();
+  }
 });

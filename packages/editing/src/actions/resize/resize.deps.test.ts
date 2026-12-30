@@ -116,7 +116,7 @@ describe('resizeAction — behaviors[] via resizePolicy dep', () => {
   it('fires behavior onStart at gesture start', () => {
     const invoker = getOngoing(resizeAction);
     const onStart = vi_fn();
-    const behavior: BoundsConstraint<Bounds> = { onStart };
+    const behavior: BoundsConstraint = { onStart };
     const ctx = makeCtx({
       selectionIds: ['a'],
       sceneNodes: { a: { pose: { x: 0, y: 0, width: 100, height: 100 } } },

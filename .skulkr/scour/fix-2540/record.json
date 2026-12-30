@@ -1,0 +1,293 @@
+{
+ "run": 2540,
+ "areas": [
+  {
+   "area": "core.domains.snap",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3fe220cf2698c5b0cf2724609388beeabee8c78e",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/session2d.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/inputSubspace.ts",
+        "packages/core/src/domains/snap/session2d.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/resizeBox.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/resizeBox.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/resizeBox.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/session2d.ts",
+        "packages/core/src/domains/snap/debugCandidates.ts",
+        "packages/core/src/canvas/deps/snap.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/angle2d.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/angle2d.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/angle2d.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/angle2d.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/domains/snap/outcomeStore.ts",
+        "packages/registry/src/claims.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/domains/snap/spanSnap.ts",
+        "packages/core/src/domains/snap/outcomeStore.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/rotationSource.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/rotationSource.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/gather.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/marks.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Debug dots miss the resolver’s landing (scour) | fixed 131bd525d1",
+       "sha": "131bd525d1"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Shift blocks height growth on a zero-height resize (scour) | fixed 131bd525d1",
+       "sha": "131bd525d1"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Shift drops zero-area edge probes (scour) | fixed 131bd525d1",
+       "sha": "131bd525d1"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Small invertible resize frames appear stationary (scour) | fixed 131bd525d1",
+       "sha": "131bd525d1"
+      },
+      {
+       "id": "D19",
+       "verdict": "not a defect",
+       "line": "[D19] Aspect-locked edge snapping offers a linear rate at the flip (scour) | not a defect (no longer applies). The frozen-tree reproduction already omitted the rates because the tied corners disagree.",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Temporary placement erases a live trail’s debug candidates (scour) | fixed 131bd525d1. Custom debug sinks now implement `snapWriter()`.",
+       "sha": "131bd525d1"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Stretched views mismeasure rotation reach (scour) | fixed 131bd525d1",
+       "sha": "131bd525d1"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Shift landing loses an in-reach source mark (scour) | fixed 131bd525d1",
+       "sha": "131bd525d1"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Shift alone reports a snap hold (scour) | fixed 131bd525d1",
+       "sha": "131bd525d1"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Debug overlay omits angle candidates (scour) | fixed 131bd525d1",
+       "sha": "131bd525d1"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] A writer ended in its first notification leaves a claim (scour) | fixed 131bd525d1",
+       "sha": "131bd525d1"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] A temporary span end hides later regular marks (scour) | fixed 131bd525d1",
+       "sha": "131bd525d1"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Snap sources target nodes hidden by presentation overrides (scour) | fixed 131bd525d1",
+       "sha": "131bd525d1"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Rotation cache retains closed scenes (scour) | fixed 131bd525d1. Verified with a throwaway garbage-collection probe.",
+       "sha": "131bd525d1"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] A failed pair discards a viable solo snap (scour) | fixed 131bd525d1",
+       "sha": "131bd525d1"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Field order prevents identical marks from deduplicating (scour) | fixed 131bd525d1",
+       "sha": "131bd525d1"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour2540-core.domains.snap-b1",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2685,
+       "total": 2685
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.173994,
+     "minutes": 11.594383333333333
+    },
+    {
+     "n": 2,
+     "on": "9b7dfc5c4c45ec026435b49d35ac623d996869a1",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/frame.ts",
+        "packages/editing/src/actions/insert/session.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Coincident endpoints share the start’s exact landing (scour) | fixed 131bd525d1",
+       "sha": "131bd525d1"
+      }
+     ],
+     "commits": 1,
+     "branch": "scour2540-core.domains.snap-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 2685,
+       "total": 2685
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.7808757999999998,
+     "minutes": 3.4896
+    }
+   ]
+  }
+ ],
+ "commit": "3fe220cf2698c5b0cf2724609388beeabee8c78e",
+ "on": "main",
+ "started": "2026-12-30T06:36:19.910Z",
+ "landing": "left out: narrow run failed: packages/forge/src/shell/barArgs.test.tsx, packages/forge/src/shell/cssVars/CssVarsPanel.test.tsx",
+ "finished": "2026-12-30T16:22:51.650Z",
+ "relanded": "2026-12-30T16:23:14.510Z"
+}

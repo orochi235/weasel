@@ -14,7 +14,7 @@ import type { PacketData } from './types';
 const RUNS = 200;
 
 type Op =
-  | { op: 'insert'; at: number }
+  | { op: 'insert'; at: number; gap: number; bits: number }
   | { op: 'remove'; at: number }
   | { op: 'move'; from: number; to: number }
   | { op: 'bits'; at: number; bits: number }
@@ -22,7 +22,7 @@ type Op =
 
 const at = fc.oneof(fc.constant(0), fc.nat(1), fc.nat(3), fc.nat(6));
 const op: fc.Arbitrary<Op> = fc.oneof(
-  { weight: 3, arbitrary: fc.record({ op: fc.constant('insert' as const), at }) },
+  { weight: 3, arbitrary: fc.record({ op: fc.constant('insert' as const), at, gap: fc.nat(20), bits: fc.integer({ min: 1, max: 40 }) }) },
   fc.record({ op: fc.constant('remove' as const), at }),
   fc.record({ op: fc.constant('move' as const), from: at, to: at }),
   fc.record({ op: fc.constant('bits' as const), at, bits: fc.integer({ min: 1, max: 40 }) }),
@@ -35,11 +35,15 @@ describe('packet structure', () => {
     await fc.assert(fc.property(fc.array(op, { maxLength: 25, size: 'max' }), (ops) => {
       let data: PacketData = { kind: 'packet', fields: [] };
       const widths = new Map<string, number>();
+      let seenIndex = 0;
       for (const o of ops) {
         const n = data.fields.length;
         if (o.op === 'insert' && o.at <= n) {
           const before = data;
-          data = insertPacketField(data, o.at);
+          const floor = o.at === 0 ? 0 : data.fields[o.at - 1]!.end + 1;
+          const ceiling = data.fields[o.at]?.start ?? floor + o.gap;
+          const start = Math.min(floor + o.gap, ceiling);
+          data = insertPacketField(data, o.at, { start, end: start + o.bits - 1, label: String(widths.size) + ':' + seenIndex++ });
           expect(removePacketField(data, o.at)).toEqual(before);
           const added = data.fields[o.at]!;
           widths.set(added.label, added.end - added.start + 1);

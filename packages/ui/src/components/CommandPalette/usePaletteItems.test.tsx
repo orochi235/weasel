@@ -1,5 +1,5 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
-import { ActionDisabledReason, type DepName } from '@weasel-js/routing';
+import { ActionDisabledReason, createDispatcher, type ActionsRegistry, type DepName } from '@weasel-js/routing';
 import { useEffect, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import {
@@ -132,4 +132,28 @@ describe('usePaletteItems with a plain id equal to a variant key', () => {
     const states = result.current.filtered.map((i) => [i.label, result.current.enabledOf(i).enabled]);
     expect(states).toEqual([['Left', false], ['Flush left', true]]);
   });
+});
+
+it('follows a dispatcher arriving and leaving for an ongoing settings command', () => {
+  let registry: ActionsRegistry | null = null;
+  function Ongoing() {
+    registry = useActionsRegistry();
+    useAction({
+      id: 'edit-settings',
+      label: 'Edit settings',
+      settings: { schema: { name: 'Edit settings', children: {} }, read: () => ({ values: {} }) },
+      invoker: { timing: 'ongoing', start: () => ({}) },
+    });
+    return null;
+  }
+  const { result } = renderHook(() => usePaletteItems(true, ''), {
+    wrapper: ({ children }: { children: ReactNode }) => <ActionsProvider><Ongoing />{children}</ActionsProvider>,
+  });
+  const enabled = () => result.current.enabledOf(result.current.filtered[0]!).enabled;
+  expect(enabled()).toBe(false);
+  let release: (() => void) | undefined;
+  act(() => { release = registry!.setDispatcher(createDispatcher()); });
+  expect(enabled()).toBe(true);
+  act(() => release?.());
+  expect(enabled()).toBe(false);
 });

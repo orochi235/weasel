@@ -1,11 +1,11 @@
 # plot.marks: saturation
 
-Repeated blind reviews of the area `plot.marks` (23 files, 881 lines) at the frozen commit
+Repeated blind reviews of the area `plot.marks` (24 files, 881 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D23 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.15. `skulkr scour report plot.marks` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D38 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.41. `skulkr ledger report plot.marks` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -28,6 +28,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  11 | codex  |        6 |   3 |       31 |  12 |   5 |       44.1 |   13.1 |    12.0% | $0.36 |    $0.12 |     1.4 |
 |  12 | codex  |        9 |   3 |       34 |  12 |   7 |       43.4 |    9.4 |    10.7% | $0.35 |    $0.12 |     1.5 |
 |  13 | codex  |        7 |   1 |       35 |  12 |   6 |       46.1 |   11.1 |    10.3% | $0.31 |    $0.12 |     1.1 |
+|  14 | codex  |        6 |   6 |       41 |  18 |   6 |       66.1 |   25.1 |    15.0% | $0.52 |    $0.12 |     2.5 |
+|  15 | codex  |        6 |   2 |       43 |  16 |  10 |       54.9 |   11.9 |    12.2% | $0.46 |    $0.12 |     2.5 |
+|  16 | codex  |        6 |   1 |       44 |  16 |   7 |       61.1 |   17.1 |    12.0% | $0.48 |    $0.13 |     9.3 |
+|  17 | codex  |        5 |   1 |       45 |  17 |   6 |       67.7 |   22.7 |    12.4% | $0.54 |    $0.14 |     3.2 |
+|  18 | codex  |        7 |   1 |       46 |  16 |   8 |       61.1 |   15.1 |    11.0% | $0.53 |    $0.15 |     2.8 |
 
 ## Estimates
 
@@ -36,8 +41,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       15 |       21.5 |    6.5 |    17.5% |       – |
-| all sources | Chao2     |        14 |       35 |       13.0 |   11.1 |    10.3% |       – |
+| codex       | Chao2     |         5 |       11 |       14.2 |    3.2 |    10.7% |       – |
+| all sources | Chao2     |        19 |       46 |       18.0 |   15.2 |    11.0% |       – |
 
 ## Defects
 
@@ -81,3 +86,14 @@ Each source's column counts the occasions that found the defect.
 | D34 | The actors column ignores a cleared value                                                                         | packages/plot/src/journey/schema.ts:44 (journeySchema)                                                                             |    12 |     1 | low      |
 | D35 | Inserting a reversed packet range can break bit order                                                             | packages/plot/src/packet/structure.ts:17 (insertPacketField)                                                                       |    12 |     1 | low      |
 | D36 | Relative packet fields lose their bit offsets on export                                                           | packages/plot/src/packet/structure.ts:67 (setPacketRelative)                                                                       |    13 |     1 | medium   |
+| D37 | Legend entries are not shared evenly among columns                                                                | packages/plot/src/legendGrid.ts:54 (legendCellAt)                                                                                  |    14 |     3 | low      |
+| D38 | Font fitting skips sizes that fit with the default rounded measure                                                | packages/plot/src/marks/text.ts:43 (fittedFont)                                                                                    |    14 |     5 | low      |
+| D39 | Resizing a fractional packet field to one bit makes it disappear                                                  | packages/plot/src/packet/structure.ts:64 (setPacketBits)                                                                           |    14 |     5 | medium   |
+| D40 | Packet insertion in a gap can move the following fields permanently                                               | packages/plot/src/packet/structure.ts:29 (insertPacketField)                                                                       |    14 |     5 | medium   |
+| D41 | Packet fields paint past the chart edge when the width leaves no room                                             | packages/plot/src/packet/compile.ts:81 (packetLayout)                                                                              |    14 |     4 | low      |
+| D42 | Clipping to a flat rectangle can move a line hit to the rectangle midpoint                                        | packages/plot/src/marks/clip.ts:77 (into)                                                                                          |    14 |     2 | low      |
+| D43 | Public packet edits can push fields beyond the drawable limit                                                     | packages/plot/src/packet/structure.ts:20 (insertPacketField)                                                                       |    15 |     1 | medium   |
+| D44 | Packet field borders swallow the fills when rows shrink                                                           | packages/plot/src/packet/compile.ts:114 (fieldMarks)                                                                               |    15 |     2 | medium   |
+| D45 | Moving a packet field creates a new model when its displayed start is unchanged                                   | packages/plot/src/packet/structure.ts:74 (setPacketStart)                                                                          |    16 |     1 | low      |
+| D46 | Removing a backward packet field can shift later fields beyond the drawing limit                                  | packages/plot/src/packet/structure.ts:35 (removePacketField)                                                                       |    17 |     1 | medium   |
+| D47 | An existing overflowing packet field can mask overflow that an edit adds to another field                         | packages/plot/src/packet/schema.ts:13 (drawableEdit)                                                                               |    18 |     1 | medium   |

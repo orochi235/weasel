@@ -23,13 +23,14 @@ import { createSceneState } from './sceneState';
 import { systemLayerRecord } from './layerStack';
 import { layerFromSerialized, specsFromSerialized, type SpecsFromSerializedOptions } from './serialization';
 import { assertSnapshotShape } from './snapshotShape';
+import { assignConstructionIds, freshIds } from './treeEdits';
 import { foldable } from './rigidFoldable';
 import { resolveLayoutFrame, runLayoutPass, sceneLayoutSource } from './layoutPass';
 import type { PoseComposition } from './composeFrame';
 import { RIGID_POSE_COMPOSITION } from './composePose';
 import { placingOnPageRunWrite } from '../pages/placeOnPages';
 import { initialPageSpecs } from '../pages/pageNodes';
-import { installQuantize, quantizedSpecs } from './outputGrid';
+import { quantizePass, quantizedSpecs } from './outputGrid';
 import type { SceneOptions } from './useSceneOptions';
 import { isTrivialOptions, trivialSceneOptions, type DefaultLayer, type UseSceneTrivialOptions } from './trivialScene';
 import {
@@ -60,9 +61,10 @@ function removalView<TData, TLayer extends string, TPose>(
       if (!node) return undefined;
       const scroll = session.scroll.get(id);
       const shown = nodeAsShown(overrides, node);
-      const alpha = overrides.read(id)?.alpha;
+      const { alpha, path } = overrides.read(id) ?? {};
       return {
         node, pose: effectivePose(source, node),
+        ...(path === undefined ? {} : { path }),
         ...(scroll ? { scroll } : {}),
         ...(shown.data !== node.data ? { data: shown.data } : {}),
         ...(shown.hidden !== node.hidden ? { hidden: shown.hidden === true } : {}),
@@ -74,7 +76,7 @@ function removalView<TData, TLayer extends string, TPose>(
 
 function scenePoseWrites<TData, TLayer extends string, TPose>(
   scene: () => Scene<TData, TLayer, TPose>, sessions: SessionHost, changes: Notifier,
-  untracked: () => boolean, composition: PoseComposition<TPose>, stored: (id: NodeId) => { pose: TPose } | undefined,
+  untracked: () => boolean, composition: PoseComposition<TPose>, stored: (id: NodeId) => { pose: TPose; parent: NodeId | null } | undefined,
 ) {
   const views = new WeakMap<SessionState, RemovalView<TPose, Node<TData, TLayer, TPose>>>();
   return createPoseWriteLog({
@@ -89,22 +91,6 @@ function scenePoseWrites<TData, TLayer extends string, TPose>(
 let defaultIdCounter = 0;
 const defaultGenerateId = (): NodeId =>
   asNodeId(`n${(defaultIdCounter++).toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
-
-/** `mint`, passing over any id `taken` already holds: a document and history reloaded into a new session keep the ids
- *  the last session minted, and a generator restarted with the session can mint them again. */
-function freshIds(mint: () => NodeId, taken: (id: NodeId) => boolean): () => NodeId {
-  return () => {
-    // Only a stuck generator repeats itself; one that keeps giving new ids passes the finite taken set.
-    const seen = new Set<NodeId>();
-    for (let repeats = 0; repeats < 1000;) {
-      const id = mint();
-      if (!taken(id)) return id;
-      if (seen.has(id)) repeats++;
-      else seen.add(id);
-    }
-    throw new Error('scene: generateId keeps giving ids the scene already holds');
-  };
-}
 
 /** Build a scene outside React from a flat list of items: one layer named
  *  `'default'`, each item added as a leaf with `pose === data === item`. */
@@ -131,11 +117,12 @@ export function createScene(options: unknown): Scene<unknown, string, unknown> {
  *  in `toJSON` or history. The scene's own selection changing is a scene change to every subscriber. */
 function sceneSessions(
   doc: {
-    state: { nodes: ReadonlyMap<NodeId, { parent: NodeId | null; data?: unknown }> };
+    state: { nodes: ReadonlyMap<NodeId, { parent: NodeId | null; data?: unknown; dependsOn?: unknown; derivePose?: unknown }> };
     locks: { reachable(ids: readonly NodeId[]): readonly NodeId[] };
     store: { invalidateDependents(id: NodeId): void };
   },
   notifier: Notifier,
+  differs: (removed: object, live: object) => boolean,
 ): SessionHost {
   const { state, locks, store } = doc;
   const sessions = createSessionHost({
@@ -143,7 +130,12 @@ function sceneSessions(
     parentOf: (id) => state.nodes.get(id)?.parent,
     getNode: (id) => state.nodes.get(id),
     invalidateDependents: store.invalidateDependents,
+    hasFrame: (id) => {
+      const node = state.nodes.get(id);
+      return node === undefined || definesFrame(node);
+    },
     whenSettled: notifier.whenSettled,
+    differs,
   });
   sessions.own.selection.subscribe(notifier.notify);
   return sessions;
@@ -200,13 +192,16 @@ function buildScene<TData, TLayer extends string, TPose>(
   const { state, locks, reads } = doc;
   // The notifier calls its subscribers with no session acting; the sessions are made over it, so it reads them late.
   let outside = (fn: () => void): void => fn();
-  const notifier = createNotifier((fn) => outside(fn));
+  const notifier = createNotifier((fn) => outside(fn), () => sessions.forgetGone());
   const mode = createEditMode();
-  const sessions = sceneSessions(doc, notifier);
+  const sessions = sceneSessions(doc, notifier, doc.memory.lineage.differs);
   outside = sessions.outside;
   const composition = options.composition ?? (RIGID_POSE_COMPOSITION as PoseComposition<TPose>);
   const poseWrites = scenePoseWrites(() => scene, sessions, notifier, mode.untracked, composition, (id) => state.nodes.get(id));
-  const writePose = (id: string, pose: unknown): void => poseWrites.layout(() => scene.setPose(asNodeId(id), pose as TPose));
+  const writePose = (id: string, pose: unknown): void => {
+    // The arrival window has already checked the locks for every placement.
+    locks.lifted(() => poseWrites.layout(() => scene.setPose(asNodeId(id), pose as TPose)));
+  };
 
   const layoutFrame = resolveLayoutFrame(options.layoutFrame);
   const arrivals = createArrivalWindow<TData, TLayer, TPose>({
@@ -216,7 +211,11 @@ function buildScene<TData, TLayer extends string, TPose>(
     recordsBareEdits: () => !mode.open(),
     writePose,
     refuses: (id) => !locks.isLifted() && locks.isLocked(id),
-    outside: sessions.outside,
+    locksLifted: locks.isLifted,
+    outside: (fn) => sessions.outside(() => {
+      if (mode.open()) fn();
+      else poseWrites.afterEdit(fn);
+    }),
   });
 
   // `recording` is assigned below, before anything mints an id.
@@ -233,6 +232,7 @@ function buildScene<TData, TLayer extends string, TPose>(
     lifted: locks.lifted,
     selection: sessions.actingSelection,
     eachSelection: (fn) => sessions.each((held) => fn(held.selection)),
+    saveViewState: sessions.savepoint,
     arrivals,
     writePose,
     touched: touches.noteOp,
@@ -291,10 +291,10 @@ function buildScene<TData, TLayer extends string, TPose>(
       // Validate + map up front: throws on a bad shape, version or registry key before live state is touched.
       assertSnapshotShape(json);
       const layers = json.systemLayers.map(layerFromSerialized);
-      const specs = quantizedSpecs(
-        foldable(specsFromSerialized(json, registry, { ...opts, composition: scene.composition }), options.composition),
-        options.quantize, json.doc, layers,
+      const loaded = foldable(
+        specsFromSerialized(json, registry, { ...opts, composition: scene.composition }), options.composition,
       );
+      const specs = quantizedSpecs(assignConstructionIds(loaded, generateId), options.quantize, json.doc, layers);
       refuseLoadMidEdit(mode.open(), recording.journalOpen());
       buildScene(options, json.systemLayers.map(layerFromSerialized), () => specs, json.doc); // a dry run: a bad snapshot keeps the document
       // One notification for the load, a write a history listener makes included. A view-state listener hears of its
@@ -324,9 +324,11 @@ function buildScene<TData, TLayer extends string, TPose>(
   registerLockGuard(scene, locks);
   registerOwnFrame(scene, layoutFrame as never);
 
-  const initial = installQuantize(scene, options.quantize, initialNodes(registry, scene), initialDoc);
+  if (options.quantize) recording.setTerminalPass(quantizePass(scene, options.quantize));
+  const initial = initialNodes(registry, scene);
   if (initial) {
-    poseWrites.quiet(() => edits.construct(initial));
+    const specs = quantizedSpecs(assignConstructionIds(initial, generateId), options.quantize, initialDoc, scene.layers);
+    poseWrites.quiet(() => edits.construct(specs));
     notifier.notify();
   }
 

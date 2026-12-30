@@ -86,4 +86,5 @@ holds draw commands across an `await` — `writePdf`, `exportPagesPdf`,
 `sceneToLbx` — takes `holdImageBitmaps()` around itself, which keeps what the
 cache drops open until the last hold is released. A `bitmapSrc` bitmap is its
 maker's, and naming one never makes the cache close it. Where a loader or an adoption handed the cache the same
-bitmap, the cache owns it all the same, and its name is retired when it closes.
+bitmap, budget eviction or replacement frees the cached textures and leaves the runtime name live. An explicit
+release of the cache entry can close the bitmap and retire its name once all owners give it up.

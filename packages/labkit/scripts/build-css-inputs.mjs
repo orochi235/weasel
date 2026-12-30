@@ -13,7 +13,7 @@ export function cssInputs(packages, resolveWindease) {
   }
   return {
     faces: join(packages, 'theme/src/faces.css'),
-    tokens: join(packages, 'theme/dist/tokens.css'),
+    tokens: join(packages, 'theme/src/generated/tokens.css'),
     core: join(packages, 'core/dist/style.css'),
     ui: join(packages, 'ui/dist/style.css'),
     uiCanvas: join(packages, 'ui-canvas/dist/style.css'),

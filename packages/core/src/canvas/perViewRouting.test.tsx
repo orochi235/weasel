@@ -4,7 +4,7 @@
  * and the dispatcher an Escape cancels.
  */
 import { describe, it, expect, vi, beforeAll } from 'vitest';
-import { render, fireEvent, createEvent } from '@testing-library/react';
+import { render, fireEvent, createEvent, act } from '@testing-library/react';
 import { useEffect } from 'react';
 import { SceneCanvas } from './SceneCanvas';
 import { CanvasView } from './CanvasView';
@@ -67,6 +67,31 @@ describe('pointer world coordinates follow the view under the cursor', () => {
     pointerMoveAt(h.canvas, 150, 10);
     expect(h.pointerCtx().get()).toEqual({ world: { x: 1025, y: 2005 }, viewId: 'panel' });
   });
+});
+
+it('reports click and double-click hits in the routed view and identifies its world', () => {
+  const scene = createScene<D, 'main' | 'top', P>({ systemLayers: [{ id: 'main' }, { id: 'top' }] });
+  const pose = { x: 1020, y: 2000, width: 20, height: 20 };
+  const visible = scene.add({ kind: 'mark', layer: 'main', pose, data: { kind: 'rect' } });
+  scene.add({ kind: 'mark', layer: 'top', pose, data: { kind: 'rect' } });
+  const onClick = vi.fn();
+  const onDoubleClick = vi.fn();
+  const { container } = render(
+    <SceneCanvas scene={scene} layers={{}} width={300} height={200} onClick={onClick} onDoubleClick={onDoubleClick}>
+      <CanvasView id="panel" bounds={PANEL} defaultView={PANEL_VIEW} layerVisibility={{ 'scene:top': false }} />
+    </SceneCanvas>,
+  );
+  const canvas = container.querySelector('canvas')!;
+  const click = () => act(() => {
+    const point = { bubbles: true, clientX: 150, clientY: 10, pointerId: 1 };
+    canvas.dispatchEvent(new PointerEvent('pointerdown', point));
+    canvas.dispatchEvent(new PointerEvent('pointerup', point));
+  });
+  click();
+  click();
+  const hit = expect.objectContaining({ id: visible, viewId: 'panel', world: { x: 1025, y: 2005 } });
+  expect.soft(onClick).toHaveBeenLastCalledWith(hit);
+  expect(onDoubleClick).toHaveBeenCalledWith(hit);
 });
 
 describe('a view answers the ingestion and dispatcher deps for itself', () => {

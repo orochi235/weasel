@@ -14,8 +14,8 @@ export interface WeaselProviderProps {
    *
    * Each `<SceneCanvas>` mounts an input scope of its own under the root this
    * provides, so two canvases need no isolation to keep their input apart.
-   * Isolated providers share nothing at all — no root actions, deps, active
-   * tool, or selection — and a toolbar outside both can drive neither.
+   * Isolated providers own their root actions, deps, active tool, selection,
+   * pointer, and tools. The icon registry is inherited unless icon props supply one.
    */
   isolate?: boolean;
   /** Icon tables to register, e.g. `virtual:weasel-icons`'s default export. Mounts a registry of its own rather than joining one in scope. */
@@ -28,6 +28,7 @@ export interface WeaselProviderProps {
  * Mounts every kit-wide provider at once — deps, actions, active tool,
  * selection, pointer, and the canvas's tools `useScopedTools` reads — each only
  * if one is not already in scope, or unconditionally under `isolate`.
+ * Icon props separately control whether this provider mounts an icon registry.
  *
  * `<SceneCanvas>` does this for itself, so this is for the case where kit
  * state has to be shared by things outside a canvas: a toolbar, a property

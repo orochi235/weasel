@@ -4,6 +4,7 @@
  * a `View`, and a per-node `drawOne`, render one frame.
  */
 
+import { sceneClipOf } from './sceneOutlineClip';
 import { drawnPoseOf } from 'core/scene/outputGrid';
 import type { WeaselRenderer } from '@weasel-js/renderer';
 import { cachedCanvasRenderer, paintCanvas, resolveDpr } from './canvasRenderer';
@@ -21,7 +22,7 @@ import { withInheritedPaints } from './inheritedPaints';
 import { sceneCullPaintBounds } from './sceneSlotWiring';
 import { withSceneShapes } from './sceneShapes';
 import { nodeShapesOf } from './nodeShapeRegistry';
-import { withDerivedPaths, sceneDerivedPathOf } from './derivedPath';
+import { withDerivedPaths } from './derivedPath';
 import { withPaintOverrides, type PaintOverrides } from './paintOverrides';
 import type { SceneViewDrawOne } from './NodeShape';
 import { paintedSceneLayers } from './sceneLayerPaint';
@@ -118,9 +119,16 @@ function sceneAsHierarchy<TData, TLayer extends string, TPose>(
   const { getNode, getChildren, getPose, composePose, childFrame } = sceneToAdapter(scene);
   const pickIds = scenePickIds(scene);
   return {
-    getLayers: () =>
-      paintedSceneLayers(scene.layers, layers)
-        .map((l) => ({ id: l.id, visible: l.visible, parallax: l.parallax })),
+    getLayers: () => {
+      const authored = scene.layers;
+      const painted = paintedSceneLayers(authored, layers);
+      if (painted === authored) return authored;
+      const included = new Set(painted.map((layer) => layer.id));
+      return [
+        ...painted,
+        ...authored.filter((layer) => !included.has(layer.id)).map((layer) => ({ ...layer, visible: false })),
+      ];
+    },
     getNode,
     getChildren,
     getPose,
@@ -176,7 +184,6 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
   const shown = withProposedLookup(scene, shownLookup(scene));
   const derivedOnly = withDerivedPaths(scene, withSceneShapes(scene, withInheritedPaints(shown, drawOne)));
   const derived = withPaintOverrides(overrides, derivedOnly);
-  const derivedPathOf = sceneDerivedPathOf(scene);
   const drawnAt = drawnPoseOf(scene);
   // Nodes painted, and those of them standing wholly in the cull rect.
   let painted = 0;
@@ -211,7 +218,7 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
     wrappedDrawOne as unknown as Parameters<typeof buildSceneTree>[1],
     view,
     {
-      derivedPathOf,
+      clipOf: sceneClipOf(scene),
       flagsOf: flagsAsShown(scene.overrides),
       culled,
       drawnPose: drawnAt ? (node: Node<TData, TLayer, TPose>, pose: TPose) => drawnAt(nodeAsShown(scene.overrides, node), pose) : undefined,

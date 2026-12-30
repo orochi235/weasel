@@ -6,7 +6,7 @@ import {
   __setGlyphRasterizerForTests,
 } from '@weasel-js/font/test-seams';
 import { layoutAndPaint } from './testing/layoutAndPaint';
-import type { ResolvedRun } from '../runs/resolveRuns';
+import { halfLeadingFor, type ResolvedRun } from '../runs/resolveRuns';
 import { stubFetch, registerFixture, RUN_PLAIN } from './testing/fontFixtures';
 
 beforeEach(() => {
@@ -48,6 +48,15 @@ describe('layoutRuns — canvas-dynamic faces', () => {
     // Advance 22 at scale 0.5 → second glyph starts 11 units right of the first.
     expect(laid.groups[0].quads[1].x0 - laid.groups[0].quads[0].x0).toBeCloseTo(11);
     expect(laid.bounds.width).toBeCloseTo(22);
+  });
+
+  it('reports the same half leading used by canvas layout', () => {
+    const run = dynRun('A');
+    const lineHeight = 1.2;
+    const laid = layoutAndPaint([run], { maxWidth: Infinity, lineHeight, align: 'left' });
+    const ascent = 40 * run.fontSize / 48;
+    expect(halfLeadingFor('Dyn', 400, 'normal', run.fontSize, lineHeight))
+      .toBeCloseTo(laid.lines[0].baselineY - ascent);
   });
 
   it('unbaked glyphs advance the pen but emit no quads', () => {

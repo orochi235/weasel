@@ -1,6 +1,7 @@
 /** What color a loupe is over: the picture it drew, sampled exactly where it can be, the framebuffer elsewhere. */
-import { createLayerSampler, type LayerSamplePlan } from '@weasel-js/core';
+import { createLayerSampler, type LayerSamplePlan, type RasterSessionOptions } from '@weasel-js/core';
 import { createSampler, type LoupePoint } from '@weasel-js/loupe';
+import { DEFAULT_FLATTEN_TOLERANCE } from '@weasel-js/geom';
 import { opaqueHexOfBytes } from '@weasel-js/paint';
 
 /** Where {@link createLoupeColors} reads. */
@@ -11,9 +12,16 @@ export interface LoupeColorSources {
   exactAt: (at: LoupePoint) => LayerSamplePlan | null;
 }
 
-export function createLoupeColors(sources: LoupeColorSources) {
+export function createLoupeColors(
+  sources: LoupeColorSources,
+  {
+    imageMinification = 'auto',
+    flattenTolerance = { px: DEFAULT_FLATTEN_TOLERANCE },
+    shaders,
+  }: Pick<RasterSessionOptions, 'imageMinification' | 'flattenTolerance' | 'shaders'> = {},
+) {
   const framebuffer = createSampler([{ premultiplied: true, pixel: sources.pixel }]);
-  const exact = createLayerSampler();
+  const exact = createLayerSampler({ imageMinification, flattenTolerance, shaders });
   let fellBack = false;
   return {
     /** Whether the last sample came from the framebuffer, as one with no exact answer does. */

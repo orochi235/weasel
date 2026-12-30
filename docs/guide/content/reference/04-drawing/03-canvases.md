@@ -105,7 +105,8 @@ Passed through to the surface `<Canvas>` (`CanvasProps`).
 | `backgroundFill` | `Paint` | | Fills the canvas beneath every layer, in screen space. |
 | `decorationLayer` | `RenderLayer` | | A mode's decoration, above every slot and custom layer, beneath a tool's `'top'` overlays. |
 | `layerGroups` | `readonly LayerGroup[]` | | Runs of layers composited as one, such as a blurred world under sharp chrome. |
-| `clientToWorld` | `(canvas, cx, cy) => [x, y]` | the element's rect and the view | Pointer-to-world override, for a canvas under a CSS transform. `null` says the point maps nowhere. |
+| `clientToWorld` | `(canvas, cx, cy) => [x, y]` | the element's rect and the view | Pointer-to-world override, for a canvas under a CSS transform. Requires `worldToClient`. `null` says the point maps nowhere. |
+| `worldToClient` | `(canvas, x, y) => [cx, cy]` | the view and the element's rect | Exact inverse of `clientToWorld`, used to place menus and gesture reasons. Return `null` where no client position exists. |
 | `paintInto` | `{ canvas, x, y }` | | Paint at a rect of a caller-owned canvas, so several canvases share one context and buffer. Needs `width`, `height`, and `inputElement`; nothing renders without the latter. |
 | `inputElement` | `HTMLElement | null` | | Where input, focus, and the cursor live under `paintInto`. Read only alongside it. While the canvas holds it, it carries `data-wzl-input` and so `touch-action: none` at zero specificity, as a rendered canvas does; a touch-action of your own still wins. |
 | `className`, `style`, `tabIndex`, `aria-label` | | `tabIndex` 0 | On the `<canvas>`. Not applied under `paintInto`, where only the tool's cursor is written to the input element. |
@@ -161,7 +162,7 @@ Features are [§5.14](../05-input/14-presets.md), tools [§5.12](../05-input/12-
 | `geometry` | `SceneCanvasGeometry` | | Hit-test and bounds overrides; [below](#geometry). |
 | `isPointerInteractive` | `(id) => boolean` | | An id it rejects is left out of hit tests. |
 | `enteredGroup` | `EnteredGroupApi` | the scene's own | The group a press resolves inside of. |
-| `onClick`, `onDoubleClick` | `(hit: SceneCanvasHit | null) => void` | | Notifications after the click's own behavior. `SceneCanvasHit` is `{ id, kind, world }`; `null` on empty canvas. |
+| `onClick`, `onDoubleClick` | `(hit: SceneCanvasHit | null) => void` | | Notifications for a hit in the receiving view, with `{ id, kind, world, viewId? }`, or `null` on empty canvas. A secondary view supplies `viewId` and its own world coordinates. |
 | `onHover` | `(id | null) => void` | | The topmost pickable node under the pointer changed. |
 | `chromeVisibility` | `VisibilityRules` | | Per chrome id, merged over the defaults; `never` also makes it unhittable ([§5.15](../05-input/15-affordances-and-chrome.md)). |
 | `getFocused` | `() => boolean` | `true` | The `focused` atom visibility rules read. |

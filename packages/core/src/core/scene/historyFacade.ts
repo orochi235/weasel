@@ -11,6 +11,7 @@
 import { _heldOpsInternal, HistoryRestoreError, type History, type Journal, type RecordEntryOptions } from '@weasel-js/history';
 import type { Op } from 'core/ops/types';
 import { dwarn } from 'debug/flag';
+import { rebuildingAdapterOps } from './boundOps';
 import { SCENE_HISTORY_FORM, type SerializedSceneHistory } from './historyForm';
 import { idsNamedBy } from './historyIds';
 import { createSceneJournals } from './sceneJournals';
@@ -27,7 +28,7 @@ export interface SceneHistoryEnv {
    *  caused. */
   causing(op: Op): Op;
   /** Run a step that replays recorded ops: an undo, a redo, a cancel. */
-  replay(step: () => void): void;
+  replay(direction: 'undo' | 'redo', step: () => void): void;
   /** Run the engine's restore, which hands each rebuilt op what was saved of it. */
   restoring<T>(restore: () => T): T;
   notify(): void;
@@ -99,6 +100,11 @@ export interface SceneHistoryParts {
   adoptJournal(): void;
 }
 
+/** The node IDs still held on any stack or in the pending scene batch. */
+export function heldNodeIds(engine: History, pending: readonly Op[]): ReadonlySet<string> {
+  return new Set([...idsNamedBy(_heldOpsInternal(engine, true)), ...idsNamedBy(pending)]);
+}
+
 /** The ids the last restored history named, live or gone: the only ones a restarted generator can offer again. */
 function createRestoredIds(engine: History) {
   let named = new Set<string>();
@@ -128,9 +134,9 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     if (engine.getVersion() !== before) notify();
   };
 
-  function step(can: () => boolean, run: () => void): boolean {
+  function step(direction: 'undo' | 'redo', can: () => boolean, run: () => void): boolean {
     if (!can()) return false;
-    replay(run);
+    replay(direction, run);
     notify();
     return true;
   }
@@ -149,12 +155,12 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     undo() {
       refuseInBatch('undo');
       const s = journals.target() ?? engine;
-      return step(() => s.canUndo(), () => s.undo());
+      return step('undo', () => s.canUndo(), () => s.undo());
     },
     redo() {
       refuseInBatch('redo');
       const s = journals.target() ?? engine;
-      return step(() => s.canRedo(), () => s.redo());
+      return step('redo', () => s.canRedo(), () => s.redo());
     },
     canUndo: () => stack().canUndo(),
     canRedo: () => stack().canRedo(),
@@ -171,7 +177,7 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
       if (env.activeJournal()) return dwarn('scene', 'jumpToHistoryIndex: refused while a journal is open'), false;
       const total = engine.undoDepth() + engine.redoDepth();
       const target = Math.max(0, Math.min(total, index));
-      return step(() => target !== engine.undoDepth(), () => engine.goto(target));
+      return step(target < engine.undoDepth() ? 'undo' : 'redo', () => target !== engine.undoDepth(), () => engine.goto(target));
     },
     serializeHistory: (options) => ({ ...engine.serialize(options), form: SCENE_HISTORY_FORM }),
     restoreHistory(snapshot, options = {}) {
@@ -184,8 +190,10 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
         return report;
       }
       // Only the stacks are rebuilt: no op applies.
+      const { rebuildOp } = options;
+      const given = rebuildOp ? { ...options, rebuildOp: rebuildingAdapterOps(rebuildOp) } : options;
       const report = env.restoring(() => {
-        const result = engine.restore(snapshot, options);
+        const result = engine.restore(snapshot, given);
         if (result.restored) restored.read();
         return result;
       });
@@ -258,7 +266,7 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
         discard() {
           if (!raw.isOpen()) return;
           refuseInBatch('session.discard');
-          replay(() => raw.discard());
+          replay('undo', () => raw.discard());
           notify();
         },
         end: () => raw.end(),

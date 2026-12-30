@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
+import { createPortal } from 'react-dom';
 import { useRef, type ReactNode } from 'react';
 import { FitScope, useFitScope } from '../FitLabel/FitLabel';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -100,4 +101,32 @@ it('drops a fitted spelling its options no longer allow, before anything measure
     expect(printed(container)).toBe('PgUp');
     unmount();
   }
+});
+
+it('shares a bank’s scale with its fixed and unfixed keys in a portal into another bank', async () => {
+  vi.mocked(measureLegend).mockImplementation((el) => {
+    const label = el.querySelector('[data-legend]')!.getAttribute('data-legend')!;
+    if (label === 'PgDn') return { label: 'Pg\nDn', shared: false, scale: 0.8 };
+    return { label, shared: true, scale: label === 'PageUp' ? 0.7 : 0.9 };
+  });
+  const destination = render(<KeyBank><div data-destination><KeyCap label="End" fixed /></div></KeyBank>);
+  const target = destination.container.querySelector('[data-destination]')!;
+  const { container, unmount } = render(
+    <KeyBank wrap>
+      <KeyCap label="Home" fixed />
+      {createPortal(
+        <><KeyCap label="PageUp" fixed /><KeyCap label="Insert" /><KeyCap label="PgDn" fixed /></>,
+        target,
+      )}
+    </KeyBank>,
+  );
+  await act(async () => {});
+  const property = '--key-legend-scale';
+  expect((container.firstElementChild as HTMLElement).style.getPropertyValue(property)).toBe('0.7');
+  const keys = [...target.querySelectorAll('kbd')].slice(1);
+  expect((destination.container.firstElementChild as HTMLElement).style.getPropertyValue(property)).toBe('0.9');
+  expect(keys.slice(0, 2).map((key) => key.style.getPropertyValue(property))).toEqual(['0.7', '0.7']);
+  expect(keys[2]?.querySelector('span')?.style.getPropertyValue(property)).toBe('0.8');
+  unmount();
+  expect(keys.map((key) => key.style.getPropertyValue(property))).toEqual(['', '', '']);
 });

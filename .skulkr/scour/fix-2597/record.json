@@ -1,0 +1,392 @@
+{
+ "run": 2597,
+ "areas": [
+  {
+   "area": "core.domains.paths.snap",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3e8c60004b80f960c914f945d88e9c5c10519786",
+     "defects": [
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathSnap/pathSnapSource.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathSnap/sceneIndex.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathSnap/snapGeometry.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathSnap/pathSnapSource.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathSnap/snapGeometry.ts",
+        "packages/core/src/domains/paths/strokeOutline.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathSnap/sceneIndex.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathLayer.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathLayer.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathLayer.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathEditingOverlayLayer.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathEditingOverlayLayer.ts",
+        "packages/path-tools/src/constraints/constraintsExtension.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathEditState.ts",
+        "packages/core/src/canvas/deps/editAnchors.ts",
+        "packages/core/src/domains/paths/usePathEdit.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathNode.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/strokeRegion.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useSceneStandardActions.ts",
+        "packages/core/src/canvas/deps/changes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Geometry probe wording (scour) — fixed `8c1c24e5cc`.",
+       "sha": "66088bbe47"
+      },
+      {
+       "id": "D16",
+       "verdict": "not a defect",
+       "line": "[D16] Override visibility (scour) — not a defect (no longer applies). The index already reads overridden visibility through `shownGateSource`.",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Boolean and painted-group snap targets (scour) — fixed `7301530de6`.",
+       "sha": "bf621ad04c"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Clipped snap targets (scour) — fixed `7301530de6`. Nearby candidates are tested against their ancestor clips.",
+       "sha": "bf621ad04c"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Derived snap outlines (scour) — fixed `7301530de6`.",
+       "sha": "bf621ad04c"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Snap targets on copies (scour) — fixed `7301530de6`. Index storage and rebuild work grow with drawn copies. Median cold build plus query went from 0.167 to 0.181 ms for six marks and from 0.145 to 3.224 ms with 40 copies.",
+       "sha": "bf621ad04c"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Anonymous animation keys (scour) — fixed `8cae0c5d45`. Anonymous tokens now use the reserved keys returned by `pathLayerIndexKey`.",
+       "sha": "d125f08c08"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Stroke descriptor palette overrides (scour) — fixed `46b594b418`. Base palette validation adds constant work per animated node.",
+       "sha": "189b950da3"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Stale palette overrides (scour) — fixed `46b594b418`. Base palette validation adds constant work per animated node.",
+       "sha": "189b950da3"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Rectangular drawn poses (scour) — fixed `d2a7c84d67`. Reading a rectangular drawn pose allocates one polygon per overlay draw.",
+       "sha": "c3976f6e9f"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Parallax constraint coordinates (scour) — fixed `5e70a173dc`.",
+       "sha": "8e08bc6b21"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Mark selection returning on redo (scour) — fixed `222096b192`. Scene changes recheck the selected identity-bearing mark, with comparison cost set by its extension.",
+       "sha": "3f61dcd39b"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Mark identity under data overrides (scour) — fixed `222096b192`.",
+       "sha": "3f61dcd39b"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Implicit default on custom-layer paths (scour) — fixed `39b501fb3d`.",
+       "sha": "5597b8cfde"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Marker-only stroke outlines (scour) — fixed `0eb10028db`.",
+       "sha": "38e9786d84"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] External host anchor-field updates (scour) — fixed `71196ec4ea`.",
+       "sha": "0fd07aa520"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour2597-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 81,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6560,
+       "total": 6560
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 3.3410506666666664,
+     "minutes": 28.214066666666668
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.SceneCanvas.props",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3e8c60004b80f960c914f945d88e9c5c10519786",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/features.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/features.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/insertPreviewExtent.ts",
+        "packages/core/src/canvas/SceneCanvas/insertPreviewCommands.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/dispatcherGestureBounds.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/presetBuild.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/scenePointQuery.ts",
+        "packages/core/src/canvas/SceneCanvas/poseGeometry.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/host/createPathEditHost.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/useHitObserver.ts",
+        "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+        "packages/routing/src/interactions/dispatcher/gestureDispatcherOptions.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Preset method receivers (scour) — fixed `b6741ee680`.",
+       "sha": "5669482e8a"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Duplicate preset tools (scour) — fixed `4027cdbc8a`.",
+       "sha": "d71e7b3de4"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Rotated insert-copy bounds (scour) — fixed `a77b3ce195`. Bounds work grows with outline size and copy count.",
+       "sha": "3e17143899"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Dispatcher version after an undefined read (scour) — fixed `476420e25b`.",
+       "sha": "b403489588"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Shared build ownership (scour) — fixed `b6741ee680`.",
+       "sha": "5669482e8a"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Pose rectangle picking (scour) — fixed `f70312aa53`.",
+       "sha": "97bf86f449"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Paired host selection methods (scour) — fixed `3ce769555f`.",
+       "sha": "3e22f88c4a"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Click hit view identity (scour) — fixed `981a0592ca`. Click picking already used the routed view. Hit payloads now identify it.",
+       "sha": "cb048e9d25"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour2597-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 81,
+      "testFiles": {
+       "failed": 0,
+       "passed": 6560,
+       "total": 6560
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.6705253333333332,
+     "minutes": 14.107033333333334
+    }
+   ]
+  }
+ ],
+ "commit": "3e8c60004b80f960c914f945d88e9c5c10519786",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T22:13:16.923Z"
+}

@@ -18,6 +18,7 @@ import {
 import type { Node } from 'core/scene/types';
 import { createNodeShapes } from './nodeShapeRegistry';
 import { asNodeId } from 'core/scene/types';
+import { createScene } from 'core/scene/scene';
 import type { PathDrawCommand } from '@weasel-js/renderer';
 import { PATH_M, PATH_L, PATH_Z } from '@weasel-js/geom';
 import { solid } from '@weasel-js/paint';
@@ -236,4 +237,30 @@ describe('findNodeShape when an op changes kind', () => {
     (node as { kind: string }).kind = 'b';
     expect(findNodeShape(node, shapes)?.id).toBe('test:b');
   });
+});
+
+it('re-matches a painter when a scene moves the node to another layer', () => {
+  const scene = createScene({ systemLayers: [{ id: 'draft' }, { id: 'final' }] });
+  const id = scene.add({ kind: 'mark', layer: 'draft', pose: POSE, data: ELLIPSE });
+  const matches = vi.fn((node: Node<unknown, string, unknown>) => node.layer === 'draft');
+  registerNodeShape({ id: 'test:draft', matches, paint: () => [] } as NodeShapeEntry, { priority: 'high' });
+  expect(findNodeShape(scene.get(id)!)?.id).toBe('test:draft');
+  scene.setPose(id, { ...POSE, x: 25 });
+  expect(findNodeShape(scene.get(id)!)?.id).toBe('test:draft');
+  expect(matches).toHaveBeenCalledTimes(2);
+  scene.setLayer(id, 'final');
+  expect(findNodeShape(scene.get(id)!)?.id).not.toBe('test:draft');
+});
+
+it('selects a different custom painter after a resize crosses a pose threshold', () => {
+  const shapes = createNodeShapes();
+  shapes.register<unknown, RectPose>({
+    id: 'wide',
+    matches: (node) => node.pose.width > 110,
+    paint: () => [],
+  }, { priority: 'high' });
+  const node = makeNode(ELLIPSE, POSE);
+  expect(findNodeShape(node, shapes)?.id).toBe('kit:shape');
+  (node as { pose: RectPose }).pose = { ...POSE, width: 120 };
+  expect(findNodeShape(node, shapes)?.id).toBe('wide');
 });

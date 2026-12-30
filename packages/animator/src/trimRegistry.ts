@@ -84,6 +84,12 @@ export class TrimOverrideRegistry {
     return node !== undefined && (paints(node.start) || paints(node.end));
   }
 
+  /** IDs currently painted by an override, including IDs outside the scene. */
+  *paintedIds(): IterableIterator<string> {
+    yield* this.map.keys();
+    for (const id of this.slots.keys()) if (!this.map.has(id) && this.has(id)) yield id;
+  }
+
   /**
    * The {@link Target} for `id`'s `edge`, committed at the whole stroke's (`start` 0, `end` 1)
    * until something moves it. Every caller for one node and edge gets the same one, so their

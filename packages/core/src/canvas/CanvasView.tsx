@@ -10,18 +10,22 @@ import {
 } from 'react';
 import type { Dims, RenderLayer } from 'core/layers/render';
 import { IDENTITY_VIEW, type View } from 'core/viewport/view';
-import { createViewportLayer } from 'domains/viewports/viewportLayer';
+import { createViewportLayer, placeViewport } from 'domains/viewports/viewportLayer';
+import type { ResolvableView } from 'domains/viewports/viewResolver';
 import { NO_SELECTION } from 'core/selection/viewerSelection';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { useViewHelpers, type CanvasViewHelpers } from './useViewHelpers';
-import { viewEnvelope } from './drawEnvelope';
+import { debugSinkFrom, viewEnvelope } from './drawEnvelope';
+import { debugInView, releaseDebugView, type DebugViewPlacement } from '../debug/debugViews';
+import type { DebugSink } from '../debug/types';
 import { chromeColorFrom, type ChromeColorReader } from 'core/selection/chromeColors';
 import { useViewAim } from './useViewAim';
 import { useViewColorAt } from './useViewColorAt';
 import { useViewPicking } from './useViewPicking';
 import { useViewDispatchDeps, useViewOwnDeps } from './useViewOwnDeps';
 import { useViewDispatcher } from './useViewDispatcher';
+import type { DepRegistry } from '@weasel-js/routing';
 import { useOptionalDepRegistry } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
 import { useOptionalViewInputs, type SurfaceViewInputs } from './viewInputs';
@@ -68,9 +72,18 @@ function useCameraBounds(inputs: SurfaceViewInputs | null, camera: () => View) {
   return { boundsOf, boundsOfPose };
 }
 
+function debugPlacement(placement: ResolvableView): DebugViewPlacement {
+  const { width, height } = placement.rect;
+  const local = { width, height };
+  return {
+    size: local,
+    render: (draw) => placeViewport(placement, draw(placement.view, local)),
+  };
+}
+
 /** The viewport node that paints a view: what it draws, through its camera, in its rect. */
 function viewLayer({
-  id, label, parent, shape, background, paintedStack, cameraAt, rectAt, frameIn, helpersRef,
+  id, label, parent, shape, background, paintedStack, cameraAt, rectAt, frameIn, helpersRef, debugRoot,
 }: {
   id: string;
   label: string | undefined;
@@ -82,6 +95,7 @@ function viewLayer({
   rectAt: (outer: View, dims: Dims) => ViewRect;
   frameIn: (outer: View, dims: Dims) => { clip?: ViewRect; within?: readonly ViewRect[] } | null;
   helpersRef: { readonly current: CanvasViewHelpers<unknown> };
+  debugRoot: { current: DebugSink | null };
 }) {
   return createViewportLayer<unknown, unknown>({
     id,
@@ -97,7 +111,11 @@ function viewLayer({
     // The surface half of the envelope passes through; the view half is
     // this view's, so its layers paint its chrome rather than the
     // surface's.
-    data: (outer) => viewEnvelope(outer, helpersRef.current, id),
+    data: (outer, pane) => {
+      const root = debugSinkFrom(outer);
+      if (root) debugRoot.current = root;
+      return viewEnvelope(outer, helpersRef.current, id, root && pane ? debugPlacement(pane) : undefined);
+    },
     ...(background !== undefined ? { background } : {}),
   }, true);
 }
@@ -127,6 +145,19 @@ function useViewRegistrationEffects(registry: ViewRegistry | null, registration:
   });
 }
 
+function useViewDebug(
+  id: string, registry: ViewRegistry | null, depRegistryRef: { readonly current: DepRegistry | null },
+) {
+  const debugRoot = useRef<DebugSink | null>(null);
+  useEffect(() => () => releaseDebugView(debugRoot.current, id), [id]);
+  const getDebug = useCallback(() => {
+    const sink = depRegistryRef.current?.get('debug') ?? debugSinkFrom(registry?.surface()?.helpers?.());
+    if (sink) debugRoot.current = sink;
+    return debugInView(sink, id) ?? undefined;
+  }, [depRegistryRef, id, registry]);
+  return { debugRoot, getDebug };
+}
+
 /**
  * One view on a shared canvas. Owns a camera, contributes the viewport node
  * that paints it, and registers the dispatch record that sends gestures inside
@@ -145,6 +176,7 @@ export function CanvasView(props: CanvasViewProps): null {
   const registry = useOptionalViewRegistry();
   const depRegistry = useOptionalDepRegistry();
   const depRegistryRef = useLatest(depRegistry);
+  const { debugRoot, getDebug } = useViewDebug(id, registry, depRegistryRef);
 
   // A view acts on its surface's session; one outside a surface has no selection.
   const inputs = useOptionalViewInputs();
@@ -211,7 +243,7 @@ export function CanvasView(props: CanvasViewProps): null {
     registry, id, background, drawnLayers, camera, rectNow, helpersRef,
   });
   const dispatchDeps = useViewDispatchDeps({
-    viewId: id, dispatcher, classifyTarget, brought: () => live.current.deps, own: ownDeps,
+    viewId: id, dispatcher, classifyTarget, getDebug, brought: () => live.current.deps, own: ownDeps,
     projected: { nodeAtPoint, worldToClient: toClient, ...(colorAt ? { colorAt } : {}) }, depRegistryRef,
   });
 
@@ -228,7 +260,7 @@ export function CanvasView(props: CanvasViewProps): null {
     setAim,
     canSetAim,
     layer: viewLayer({
-      id, label, parent, shape, background, paintedStack: stackNow, cameraAt, rectAt, frameIn, helpersRef,
+      id, label, parent, shape, background, paintedStack: stackNow, cameraAt, rectAt, frameIn, helpersRef, debugRoot,
     }),
     ...layerGate,
     drawnLayers,
@@ -247,7 +279,7 @@ export function CanvasView(props: CanvasViewProps): null {
     },
   }), [id, parent, shape, order, interactive, paint, held, aim, setAim, canSetAim, label, background, rectAt, cameraAt, reclamp,
        affordanceAt, classifyTarget, clientToWorldHere, clientToLocalHere, ruleInputs, drawnLayers, stackNow,
-       layerGate, inputsRef, helpersRef, frameIn, live, dispatcher, toCanvas, dispatchDeps]);
+       layerGate, inputsRef, helpersRef, frameIn, live, dispatcher, toCanvas, dispatchDeps, debugRoot]);
 
   useViewRegistrationEffects(registry, registration);
   return null;

@@ -11,7 +11,8 @@ export class PointerLog {
   /** Events already recorded from the document, which the surface then hears too. */
   private readonly heardOnDocument = new WeakSet<Event>();
 
-  private readonly onCanvas = new Set<number>();
+  private readonly onCanvas = new Map<number, Pick<PointerEvent, 'clientX' | 'clientY'>>();
+  private readonly unsampled = new Map<number, PointerEvent>();
   private profile: RecordingProfile = 'gesture-only';
 
   constructor(private readonly emit: (rec: RecordedEvent) => void) {}
@@ -19,6 +20,7 @@ export class PointerLog {
   reset(profile: RecordingProfile, throttleMs: number): void {
     this.profile = profile;
     this.onCanvas.clear();
+    this.unsampled.clear();
     this.moves.reset(profile, throttleMs);
     this.presses.clear();
   }
@@ -26,6 +28,7 @@ export class PointerLog {
   /** Forget every pointer. */
   clear(): void {
     this.onCanvas.clear();
+    this.unsampled.clear();
     this.moves.clear();
     this.presses.clear();
   }
@@ -35,14 +38,25 @@ export class PointerLog {
     if (!fromDocument && this.heardOnDocument.has(pe)) return;
     const { moves } = this;
     const changed = moves.changesButtons(pe.pointerId, t, pe.buttons);
-    if (!changed && !moves.keeps(pe.pointerId, t)) return;
+    if (!changed && !moves.keeps(pe.pointerId, t)) {
+      if (target !== 'canvas') this.leaveCanvas(pe.pointerId);
+      else if (!this.onCanvas.has(pe.pointerId)) this.enter(pe, t);
+      else {
+        const recorded = this.onCanvas.get(pe.pointerId);
+        this.unsampled.delete(pe.pointerId);
+        if (recorded?.clientX !== pe.clientX || recorded.clientY !== pe.clientY) this.unsampled.set(pe.pointerId, pe);
+      }
+      return;
+    }
+    this.unsampled.delete(pe.pointerId);
     const chord = changed || moves.differsFromPress(pe.pointerId, pe.buttons);
     const rec = moveRecordOf(pe, t, target, { latest: moves.latest(), held: moves.held.has(pe.pointerId), chord });
     if (moveEndsPress(this.presses.get(pe.pointerId)?.buttons, pe.buttons)) {
       this.presses.delete(pe.pointerId);
       moves.track('pointermove', pe.pointerId, pe.buttons);
     }
-    if (target === 'canvas') this.onCanvas.add(pe.pointerId);
+    if (target === 'canvas') this.onCanvas.set(pe.pointerId, pe);
+    else this.leaveCanvas(pe.pointerId);
     this.emit(rec);
   }
 
@@ -67,15 +81,38 @@ export class PointerLog {
     }
   }
 
+  enter(pe: PointerEvent, t: number): void {
+    this.unsampled.delete(pe.pointerId);
+    this.onCanvas.set(pe.pointerId, pe);
+    this.emit(pressRecordOf('pointerenter', pe, t, 'canvas'));
+  }
+
+  positionsBeforeKey(t: number): RecordedPointer[] {
+    const pending = [...this.unsampled.values()];
+    this.unsampled.clear();
+    return pending.map((pe) => {
+      this.onCanvas.set(pe.pointerId, pe);
+      return pressRecordOf('pointermove', pe, t, 'canvas');
+    });
+  }
+
+  private leaveCanvas(id: number): boolean {
+    this.unsampled.delete(id);
+    return this.onCanvas.delete(id);
+  }
+
   leave(pe: PointerEvent, t: number): void {
     this.moves.leave(pe.pointerId);
-    if (this.onCanvas.delete(pe.pointerId) || this.profile === 'full') {
+    if (this.leaveCanvas(pe.pointerId) || this.profile === 'full') {
       this.emit(pressRecordOf('pointerleave', pe, t, 'canvas'));
     }
   }
 
-  private publish(rec: RecordedEvent): void {
-    if (rec.target === 'canvas') this.onCanvas.add(rec.pointerId ?? 1);
+  private publish(rec: RecordedPointer): void {
+    const id = rec.pointerId ?? 1;
+    this.unsampled.delete(id);
+    if (rec.target === 'canvas' && rec.type !== 'pointercancel' && !(rec.type === 'pointerup' && rec.pointerType === 'touch')) this.onCanvas.set(id, rec);
+    else this.leaveCanvas(id);
     this.emit(rec);
   }
 

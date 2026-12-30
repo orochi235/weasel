@@ -4,8 +4,8 @@ Repeated blind reviews of the area `renderer.part1_5` (7 files, 556 lines) at th
 `3d5bd2e39a`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Stopped: D2 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.59. `skulkr scour report renderer.part1_5` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: the next defect would cost about $0.41, over the limit of $0.37 (4× the $0.09 going rate). The next defect should cost about $0.41. `skulkr ledger report renderer.part1_5` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -21,6 +21,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   4 | codex  |        4 |   1 |       10 |   6 |   3 |       14.5 |    4.5 |    30.0% | $0.53 |    $0.17 |     2.9 |
 |   5 | codex  |        3 |   0 |       10 |   6 |   1 |       16.0 |    6.0 |    30.8% | $0.40 |    $0.21 |     2.0 |
 |   6 | codex  |        2 |   0 |       10 |   6 |   1 |       16.3 |    6.3 |    28.1% | $0.37 |    $0.25 |     1.9 |
+|   7 | codex  |        3 |   2 |       12 |   8 |   1 |       24.0 |   12.0 |    33.4% | $0.46 |    $0.25 |     2.2 |
+|   8 | codex  |        2 |   1 |       13 |   9 |   1 |       28.8 |   15.8 |    34.9% | $0.38 |    $0.26 |     1.7 |
+|   9 | codex  |        2 |   1 |       14 |   9 |   2 |       32.0 |   18.0 |    31.6% | $0.54 |    $0.28 |     2.7 |
+|  10 | codex  |        3 |   2 |       16 |  11 |   2 |       43.2 |   27.2 |    35.2% | $0.45 |    $0.27 |     2.1 |
+|  11 | codex  |        2 |   0 |       16 |  10 |   2 |       38.7 |   22.7 |    30.0% | $0.53 |    $0.30 |     2.7 |
 
 ## Estimates
 
@@ -29,8 +34,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       10 |       16.3 |    6.3 |    28.1% |       – |
-| all sources | Chao2     |         6 |       10 |        6.0 |    6.3 |    28.1% |       – |
+| codex       | Chao2     |         5 |        7 |        9.4 |    2.4 |    29.6% |       – |
+| all sources | Chao2     |        11 |       16 |       11.0 |   22.7 |    30.0% |       – |
 
 ## Defects
 
@@ -44,7 +49,13 @@ Each source's column counts the occasions that found the defect.
 | D4  | Marker command helpers accept unresolved screen sizes as world sizes                            | packages/renderer/src/markerCommands.ts:107 (placedMarkerCommands)                                                    |     1 |     3 | medium   |
 | D5  | The benchmark reports the upper middle sample as the median                                     | packages/renderer/src/markerStrokes.bench.ts:71 (sample reporting)                                                    |     2 |     1 | low      |
 | D6  | A one-texel mesh bake samples a bounding-box corner                                             | packages/renderer/src/meshPaint/bake.ts:113 (bakeMesh)                                                                |     2 |     1 | low      |
-| D7  | A nonempty mesh patch can disappear when it falls between bake texel centers                    | packages/renderer/src/meshPaint/bake.ts:127 (bakeMesh)                                                                |     3 |     4 | medium   |
+| D7  | A nonempty mesh patch can disappear when it falls between bake texel centers                    | packages/renderer/src/meshPaint/bake.ts:127 (bakeMesh)                                                                |     3 |     7 | medium   |
 | D8  | A zero-width outline produces a marker command with no ink                                      | packages/renderer/src/markerCommands.ts:71 (drawsFor)                                                                 |     3 |     1 | low      |
 | D9  | The benchmark can consume the next flag as the output filename when the output value is missing | packages/renderer/src/markerStrokes.bench.ts:19 (arg)                                                                 |     3 |     1 | low      |
 | D10 | Marker paint is cached before its bounds conversion is available                                | packages/renderer/src/markerCommands.ts:28 (resolvePaint), packages/renderer/src/markerCommands.ts:61 (shapeDrawsFor) |     4 |     1 | medium   |
+| D11 | A placed screen-sized marker outline is snapped again at a different width                      | packages/renderer/src/markerCommands.ts:146 (placedDraw)                                                              |     7 |     3 | low      |
+| D12 | A curved boundary can crack where one patch meets two others in a mesh bake                     | packages/renderer/src/meshPaint/bake.ts:124 (bakeMesh)                                                                |     7 |     1 | medium   |
+| D13 | A disabled marker outline still resolves its paint                                              | packages/renderer/src/markerCommands.ts:61 (shapeDrawsFor)                                                            |     8 |     1 | low      |
+| D14 | The public renderer mesh subpath has no API reference description                               | packages/renderer/src/mesh.ts:1 (mesh subpath entry)                                                                  |     9 |     1 | low      |
+| D15 | A one-texel mesh bake samples the minimum corner instead of the center                          | packages/renderer/src/meshPaint/bake.ts:113 (bakeMesh)                                                                |    10 |     2 | medium   |
+| D16 | OKLab mesh colors are clipped before all four corners are blended                               | packages/renderer/src/meshPaint/bake.ts:87 (gridOf)                                                                   |    10 |     1 | low      |

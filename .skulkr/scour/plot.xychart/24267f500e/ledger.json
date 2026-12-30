@@ -20,6 +20,7 @@
   "packages/plot/src/timeline/schema.ts",
   "packages/plot/src/timeline/structure.ts",
   "packages/plot/src/timeline/types.ts",
+  "packages/plot/src/valueSnap.ts",
   "packages/plot/src/xychart/bins.ts",
   "packages/plot/src/xychart/compile.ts",
   "packages/plot/src/xychart/edit.ts",
@@ -97,6 +98,42 @@
    "at": "2026-12-24T00:50:34.311Z",
    "matcher": "claude-opus-5-6",
    "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.529016,
+   "minutes": 3.3784833333333335,
+   "at": "2026-12-27T05:55:07.628Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5683624,
+   "minutes": 3.7667333333333337,
+   "at": "2026-12-27T05:59:51.425Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4850884,
+   "minutes": 2.3654166666666665,
+   "at": "2026-12-27T12:59:54.618Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -256,7 +293,10 @@
     3,
     4,
     5,
-    6
+    6,
+    7,
+    8,
+    9
    ],
    "sources": {
     "codex": [
@@ -264,11 +304,16 @@
      3,
      4,
      5,
-     6
+     6,
+     7,
+     8,
+     9
     ]
    },
    "fix": [
-    "packages/plot/src/xychart/schema.ts"
+    "packages/plot/src/xychart/schema.ts",
+    "packages/plot/src/xychart/edit.ts",
+    "packages/plot/src/xychart/types.ts"
    ]
   },
   {
@@ -425,13 +470,19 @@
    "sightings": [
     2,
     4,
-    5
+    5,
+    7,
+    8,
+    9
    ],
    "sources": {
     "codex": [
      2,
      4,
-     5
+     5,
+     7,
+     8,
+     9
     ]
    }
   },
@@ -504,12 +555,18 @@
    "firstOccasion": 4,
    "sightings": [
     4,
-    5
+    5,
+    7,
+    8,
+    9
    ],
    "sources": {
     "codex": [
      4,
-     5
+     5,
+     7,
+     8,
+     9
     ]
    },
    "fix": [
@@ -786,6 +843,332 @@
      6
     ]
    }
+  },
+  {
+   "id": "D32",
+   "claim": "Reordering timeline sections can put a headingless section after a named one",
+   "where": "packages/plot/src/timeline/structure.ts:33 (moveTimelineSection)",
+   "severity": "medium",
+   "scenario": "Start with an unnamed first section containing Intro and a named second section containing Launch. Move the named section to the top in the Sections table. Intro now occupies a later unnamed section despite the first-only rule documented on TimelineSection and enforced when clearing a name. Mermaid export folds Intro into the preceding named section, changing its grouping.",
+   "fix": [
+    "packages/plot/src/timeline/schema.ts"
+   ],
+   "size": "function",
+   "cause": "section reorder ignores the heading requirement",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Inserting a timeline section before the headingless introduction breaks the section invariant",
+   "where": "packages/plot/src/timeline/structure.ts:20 (insertTimelineSection)",
+   "severity": "medium",
+   "scenario": "Insert a section before the unnamed first section of a timeline. The default insertion creates a named heading first and shifts the introduction to index 1 with no heading. Only the first section may omit its heading.",
+   "fix": [
+    "packages/plot/src/timeline/schema.ts"
+   ],
+   "size": "function",
+   "cause": "insertion ignores the leading section's special role",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Radar ID edits reject hyphenated IDs that the Mermaid importer accepts",
+   "where": "packages/plot/src/radar/schema.ts:32 (named)",
+   "severity": "medium",
+   "scenario": "Import a radar with an axis named north-west, then edit its ID to south-west in the Axes table. The table silently keeps north-west. The Mermaid reader and writer both accept south-west as an ID, and the same edit through setRadarAxisId throws. The Curves table has the same mismatch.",
+   "fix": [
+    "packages/plot/src/radar/structure.ts"
+   ],
+   "size": "line",
+   "cause": "editor and interchange use different ID grammars",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Successive radar axis moves can leave padding that later becomes a new zero point",
+   "where": "packages/plot/src/radar/structure.ts:15 (movedValues)",
+   "severity": "medium",
+   "scenario": "With three axes and a short curve holding [10], move the first axis to the end and then move it back. The curve becomes [10, NaN, NaN] because padding from the first move survives the second. Inserting an axis at index 2 now inserts a visible zero on this curve, whereas the same insertion without the two moves leaves the curve short and draws no point there.",
+   "size": "function",
+   "cause": "a move drops undefined padding but retains padding previously encoded as NaN",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Snapping can pull a radar drag past the fitted rim back inside it",
+   "where": "packages/plot/src/valueSnap.ts:16 (snapToDomain)",
+   "severity": "low",
+   "scenario": "Drag a radar point outward from a fitted rim of 9.81 on an axis with a 0.2 snap increment. Just outside the rim, where the projected value is 9.82, the result is 9.8, so the chart can shrink on commit after the outward drag. The open-rim edit promises a value beyond the old rim when the pointer is beyond it.",
+   "size": "function",
+   "cause": "rounding can cross the open domain boundary",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A summarized chart loses a lone line point dragged past a fitted limit",
+   "where": "packages/plot/src/xychart/summary.ts:197 (xySummary)",
+   "severity": "medium",
+   "scenario": "Zoom a dense chart with several series out far enough to use the aggregate display. One line series has a finite sample isolated by blank cells. Drag its point past the fitted maximum. The full preview puts that isolated point on the plot edge while the axis is held, but the summary clips away the only point of its series and emits no command for it. The mark therefore drops out of the aggregate preview.",
+   "fix": [
+    "packages/plot/src/xychart/compile.ts",
+    "packages/plot/src/xychart/geometry.ts"
+   ],
+   "size": "function",
+   "cause": "summary clips raw line geometry and skips the full renderer's held-point placement",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Dense Sankey columns overlap and cover the flows between them",
+   "where": "packages/plot/src/sankey/layout.ts:143 (sankeyLayout)",
+   "severity": "medium",
+   "scenario": "Compile a 280 px wide Sankey with a chain of 24 equal-flow stages. The 256 px plot places consecutive 12 px bars roughly 10.6 px apart. Consecutive nodes overlap along their entire height, and each adjacent ribbon is wholly covered by those node bars. More columns should remain visually distinct or the layout should signal that the width cannot accommodate them.",
+   "fix": [
+    "packages/plot/src/sankey/compile.ts"
+   ],
+   "size": "function",
+   "cause": "node width stays fixed as column spacing shrinks below it",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Timeline labels overlap on densely spaced periods",
+   "where": "packages/plot/src/timeline/compile.ts:72 (compileTimeline)",
+   "severity": "medium",
+   "scenario": "Render 60 periods in a 360 px chart with ordinary repeated event names such as Release candidate. The period columns are 5.6 px wide and each event's text has less than 3 px to fit. fittedFont stops shrinking at 1 px while the name is still wider than the column. The labels spill over their boxes and overlap neighboring event labels on the same row.",
+   "fix": [
+    "packages/plot/src/marks/text.ts"
+   ],
+   "size": "function",
+   "cause": "timeline fitting assumes every label can fit above the font size floor",
+   "confidence": "sure",
+   "recurs": "D22",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A line that only touches the XY plot at one point is summarized as a full bin",
+   "where": "packages/plot/src/xychart/summary.ts:173 (binClippedLine)",
+   "severity": "low",
+   "scenario": "With Y from 0 to 10 and line values [20, 10, 20], the full line only touches the plot at the middle sample. The clipped piece has zero category extent. The summary drops that extent and draws a horizontal mean stroke across the bin, suggesting a visible stretch of line where the original only touches the boundary.",
+   "size": "function",
+   "cause": "clipped tangencies treated as standalone one-sample runs",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Timeline dots merge into a continuous band in dense charts",
+   "where": "packages/plot/src/timeline/compile.ts:105 (compileTimeline)",
+   "severity": "low",
+   "scenario": "Draw 30 short periods in a 200px-wide, 300px-high chart. Their centers are about 5.9px apart, but each dot is 8px wide because vertical scaling stays at 1. The dots overlap into a band and cover adjacent period hit areas. Dot size should respect column width as the period boxes do.",
+   "size": "line",
+   "cause": "dot radius ignores column width",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Clearing an already empty timeline event leaves its row in place",
+   "where": "packages/plot/src/timeline/edit.ts:62 (setTimelineEvent)",
+   "severity": "low",
+   "scenario": "Insert an event using insertTimelineEvent with an empty string, then set that event's table cell to an empty string. The equality check returns the original chart, although the documented empty edit removes the event.",
+   "size": "line",
+   "cause": "equality check precedes removal",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A sideways drag on a vertical XY point can change its value",
+   "where": "packages/plot/src/xychart/editor.ts:37 (xyEditor.drag)",
+   "severity": "medium",
+   "scenario": "A vertical line chart has a value of 1.23 on a 0–10 axis. Drag its handle sideways with no Y movement, or return to the original Y before releasing. The value is snapped to 1.2 with the default tick step of 2, despite the handle ending at its original position along the value axis. The radar editor likewise changes an off-grid value when a drag returns to the original position on its spoke.",
+   "fix": [
+    "packages/plot/src/radar/editor.ts"
+   ],
+   "size": "function",
+   "cause": "drag snaps the absolute coordinate even at the original value position",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Timeline spine reverses and misses its dots in a narrow chart",
+   "where": "packages/plot/src/timeline/compile.ts:103 (compileTimeline)",
+   "severity": "low",
+   "scenario": "Resize a timeline with a period to less than twice the chart padding. Period slots use the clamped positive width and land just right of PAD, but the timeline rule ends at width minus PAD, to the left of PAD. The period dot lies outside the rule.",
+   "size": "line",
+   "cause": "rule uses the unclamped horizontal extent",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Clearing an event cell removes its row without remapping the remaining row IDs",
+   "where": "packages/plot/src/timeline/schema.ts:48 (timelineSchema)",
+   "severity": "low",
+   "scenario": "Clear Start in a period's Events table containing Start and Finish. The edit deletes Start, but the column describes a normal cell update. PlotTableView keeps row IDs by position and truncates the last ID, so Finish inherits Start's row identity and the row that actually survived loses its identity.",
+   "fix": [
+    "packages/plot/src/editing/schemaTypes.ts",
+    "packages/ui-canvas/src/components/PlotDataPanel/PlotTableView.tsx"
+   ],
+   "size": "design",
+   "cause": "schema cannot describe a cell edit that removes its row only for some values",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Plot series bypass the theme's declared categorical color order",
+   "where": "packages/plot/src/theme.ts:26 (plotThemeFrom)",
+   "severity": "medium",
+   "scenario": "A host draws matching categories in a plot and a companion legend using the resolved theme's swatch ramp. Category zero is sky in the plot and fuchsia in the legend, and later categories disagree as well. The theme manifest explicitly prescribes its sequence so early categories use well-separated hues.",
+   "size": "line",
+   "cause": "plot maintains a different order for the same theme swatches",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -808,7 +1191,7 @@
   "lines": 3058
  },
  "firstArea": "plot.part2_2",
- "reviewAt": "6846533cbbb2e5a6c2df5d083e033012d5d2f44a",
+ "reviewAt": "5be0b172d781a0a97ec200fc84ec5446934f376b",
  "drifts": [
   {
    "after": 0,
@@ -822,6 +1205,19 @@
    "from": "3a78b8bddebd682ca0df6ccf2608907bfe47d314",
    "to": "6846533cbbb2e5a6c2df5d083e033012d5d2f44a",
    "kept": 0.968
+  },
+  {
+   "after": 6,
+   "from": "a8d73a295760fb6d8f5eebc5b9aac0c46da41d92",
+   "to": "e7187a1ac0f7507f0c42dd8aa22859a5a383d5e6",
+   "kept": 0.96,
+   "gained": 1
+  },
+  {
+   "after": 8,
+   "from": "e7187a1ac0f7507f0c42dd8aa22859a5a383d5e6",
+   "to": "5be0b172d781a0a97ec200fc84ec5446934f376b",
+   "kept": 1
   }
  ],
  "lines": 1522,
@@ -831,6 +1227,13 @@
    "after": 4,
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "3a78b8bddebd682ca0df6ccf2608907bfe47d314",
+   "changed": true
+  },
+  {
+   "run": 1692,
+   "after": 6,
+   "from": "6846533cbbb2e5a6c2df5d083e033012d5d2f44a",
+   "to": "a8d73a295760fb6d8f5eebc5b9aac0c46da41d92",
    "changed": true
   }
  ],
@@ -842,6 +1245,24 @@
    "after": 6,
    "from": "6846533cbbb2e5a6c2df5d083e033012d5d2f44a",
    "to": "6846533cbbb2e5a6c2df5d083e033012d5d2f44a",
+   "changed": false
+  },
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "filed",
+   "after": 8,
+   "from": "e7187a1ac0f7507f0c42dd8aa22859a5a383d5e6",
+   "to": "e7187a1ac0f7507f0c42dd8aa22859a5a383d5e6",
+   "changed": false
+  },
+  {
+   "id": "D18",
+   "run": null,
+   "verdict": "filed",
+   "after": 9,
+   "from": "5be0b172d781a0a97ec200fc84ec5446934f376b",
+   "to": "5be0b172d781a0a97ec200fc84ec5446934f376b",
    "changed": false
   }
  ]

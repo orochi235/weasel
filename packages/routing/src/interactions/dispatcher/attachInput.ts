@@ -9,6 +9,7 @@ import type { CursorSink, PaintedCursorState } from '@weasel-js/cursor';
 import { createDispatchCore, holdSurface, landedNestedIn, type DispatchCore, type DispatchCoreSources } from './dispatchCore';
 import type { Dispatcher } from './dispatcherApi';
 import type { HeldPointerFeed } from './gestureDispatcherOptions';
+import { acceptsSurfaceInput, registerSurfaceReset } from './surfaceReplay';
 import { trackDispatchers } from './trackDispatchers';
 import { carryInput } from './channels/carry';
 import { contextMenuInput } from './channels/contextMenu';
@@ -127,7 +128,8 @@ function bindInput(
     uses: tracked.uses,
     disposed: () => disposed,
   });
-  const listeners = listenerSet();
+  const accepts = (event: Event) => acceptsSurfaceInput(canvas, event);
+  const listeners = listenerSet(accepts);
   const atLastPoint = lastInputPoint(core, listeners);
   const keys = keyboardInput(core, { page: channels.keyboard === 'page', yieldsOn: !canvas && src.yieldKeys ? win : undefined }, atLastPoint);
   const pinch = webkitPinchInput(core);
@@ -165,6 +167,11 @@ function bindInput(
     src.context().keymaps?.closeAll();
   };
 
+  const unregisterReset = canvas ? registerSurfaceReset(canvas, () => {
+    onWindowBlur();
+    held?.clear();
+    presence?.clear();
+  }) : null;
   if (channels.keyboard) listenKeys(listeners, win, channels.keyboard, keys);
   const paste = channels.ingest ? pasteInput(core, atLastPoint) : null;
   const leaveSurfacePeers = canvas ? joinSurface(canvas, { key: channels.keyboard ? keys.take : undefined, paste: paste?.take }) : null;
@@ -192,7 +199,7 @@ function bindInput(
   // With its own ingest off, a paste reaches the surface's other dispatchers only through the one holding the keys.
   else if (channels.keyboard) listeners.on(win, 'paste', pasteRelay(core));
   const offCarry = channels.carry ? carryInput(core) : null;
-  const releaseSurface = canvas ? holdSurface(canvas, channels, takeKeys) : null;
+  const releaseSurface = canvas ? holdSurface(canvas, channels, takeKeys, () => core.holdsKeys()) : null;
 
   const unfollow = presence?.follow(through, (sample) => followPresence(core, keys, sample, !channels.pointer && !channels.hover));
   const detach = (): void => {
@@ -201,6 +208,7 @@ function bindInput(
     listeners.removeAll();
     tracked.unsubscribe();
     releaseSurface?.();
+    unregisterReset?.();
     leaveSurfacePeers?.();
     leaveKeymapHolders?.();
     offCarry?.();

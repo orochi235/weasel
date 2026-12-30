@@ -21,6 +21,7 @@ import {
 import {
   editingLayer, finiteThroughout, inPlane, pathOperationTags, type PathRepresentation, representationOf, segmentUnder,
 } from '@weasel-js/core';
+import { pressStillHolds } from './editAnchors/anchorPress';
 import { createPathEditPreview, finishPathEditFrame, pressedPathHolds } from './editAnchors/preview';
 import { editedPathSymmetries } from './editAnchors/symmetry';
 import { icon } from '../icons.gen';
@@ -48,6 +49,11 @@ export const bendSegmentAction: Action & { requires: string[] } = inPlane({
   invoker: {
     timing: 'ongoing',
     start(ctx: InvocationCtx): OngoingHandle {
+      const depAtPress = ctx.deps.editAnchors;
+      if (depAtPress?.editingId) {
+        const path = depAtPress.getEditablePath(depAtPress.editingId) as PolygonPath | undefined;
+        if (path?.kind === 'polygon' && !pressStillHolds(ctx.drag?.affordance?.payload, depAtPress.editingId, path)) return {};
+      }
       const represented = representedPress(ctx.deps);
       if (represented) return represented(ctx.deps, ctx.world)?.() ?? {};
       const under = segmentUnder(ctx.deps, ctx.world.x, ctx.world.y);

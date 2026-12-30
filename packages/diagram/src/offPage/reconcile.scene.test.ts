@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { renamePage, sceneToAdapter, type NodeId } from '@weasel-js/core';
+import { derivedPose, renamePage, sceneToAdapter, type NodeId } from '@weasel-js/core';
+import { reparent } from '@weasel-js/core/ops';
 import { EDGE_DERIVE_PATH } from '../edge';
+import { diagramScene } from '../fromData';
 import type { DiagramEdge } from '../edgeTrait';
 import { offPageOps, installOffPageMarkers } from './install';
 import { offPageTargetOf } from './follow';
-import { dragTo, pagedScene, type PagedScene } from './pagedFixture';
+import { offPageTagSize } from './tag';
+import { dragTo, pagedScene, PAGES, type PagedScene } from './pagedFixture';
 
 const LOOK = { style: { fontFamily: 'sans-serif', fontSize: 10 }, fill: '#111111', background: '#ffffff' };
 
@@ -127,4 +130,96 @@ describe('off-page tags as a set', () => {
     expect(offPageTargetOf(scene as never, 'ab/offpage-from')).toBeNull();
     expect(offPageTargetOf(scene as never, 'ab/offpage-to')).toMatchObject({ node: 'a', page: 'p1' });
   });
+});
+
+function placeIn(scene: PagedScene, id: string, toParentId: string): void {
+  scene.applyBatch([reparent({ id, fromParentId: get(scene, id)!.parent, toParentId })], 'Reparent', sceneToAdapter(scene));
+}
+
+it('splits a connector when its container unlocks', () => {
+  const scene = pagedScene([
+    box('a', 20), box('b', 120), { ...box('group', 0), kind: 'group' },
+    { ...connector('ab', 'a', 'b'), parent: 'group' },
+  ]);
+  installOffPageMarkers(scene);
+  scene.setLocked('group' as NodeId, true);
+  placeIn(scene, 'b', 'p2');
+  expect(trait(scene).offPage).toBeUndefined();
+  scene.setLocked('group' as NodeId, false);
+  expect(tagsOf(scene, 'ab')).toHaveLength(2);
+});
+
+it.each(['tag', 'container'])('removes a joined connector’s leftover tag when its %s unlocks', (lock) => {
+  const scene = split([{ ...box('group', 0), kind: 'group' }]);
+  const id = 'ab/offpage-from' as NodeId;
+  const locked = lock === 'tag' ? id : 'group' as NodeId;
+  if (lock === 'container') placeIn(scene, id, locked);
+  scene.setLocked(locked, true);
+  placeIn(scene, 'b', 'p1');
+  expect(trait(scene).offPage).toBeUndefined();
+  expect(get(scene, id)).toBeDefined();
+  scene.setLocked(locked, false);
+  expect(get(scene, id)).toBeUndefined();
+});
+
+it.each([[undefined], [[]]])('removes a tag with no connector dependency (%j)', (deps) => {
+  const scene = split();
+  const id = 'ab/offpage-from' as NodeId;
+  scene.setDependsOn(id, deps);
+  expect(get(scene, id)).toBeUndefined();
+  expect(tagsOf(scene, 'ab')).toHaveLength(2);
+});
+
+it('follows a locked connector’s tag to the far shape’s current page', () => {
+  const scene = split();
+  scene.setLocked('ab' as NodeId, true);
+  placeIn(scene, 'b', 'p1');
+  expect(offPageTargetOf(scene as never, 'ab/offpage-from')).toMatchObject({ node: 'b', page: 'p1' });
+});
+
+it('hides and shows unlocked tags when a locked connector’s container changes visibility', () => {
+  const scene = pagedScene([
+    box('a', 20), box('b', 120), { ...box('group', 0), kind: 'group' },
+    { ...connector('ab', 'a', 'b'), parent: 'group' },
+  ]);
+  installOffPageMarkers(scene);
+  placeIn(scene, 'b', 'p2');
+  const data = get(scene, 'ab')!.data;
+  scene.setLocked('ab' as NodeId, true);
+  scene.setLocked('ab/offpage-to' as NodeId, true);
+  expect(get(scene, 'ab')!.parent).toBe('group');
+  scene.setHidden('group' as NodeId, true);
+  expect(get(scene, 'ab/offpage-from')!.hidden).toBe(true);
+  expect(get(scene, 'ab/offpage-to')!.hidden).not.toBe(true);
+  scene.setHidden('group' as NodeId, false);
+  expect(get(scene, 'ab/offpage-from')!.hidden).not.toBe(true);
+  expect(get(scene, 'ab')!.data).toBe(data);
+});
+
+it.each(['from', 'to'])('keeps a leftover %s tag at its authored pose', (end) => {
+  const scene = split();
+  const id = `ab/offpage-${end}` as NodeId;
+  scene.setLocked(id, true);
+  const authored = get(scene, id)!.pose;
+  placeIn(scene, 'b', 'p1');
+  expect(derivedPose(scene, get(scene, id)!) ?? authored).toEqual(authored);
+});
+
+it('remeasures a renamed tag with the same text measurer used to build the diagram', () => {
+  const measure = (text: string) => ({ width: text.length * 17, height: 24 });
+  const specs = diagramScene({
+    pages: PAGES,
+    nodes: [
+      { id: 'a', at: { x: 20, y: 20 }, width: 40, height: 30 },
+      { id: 'b', at: { x: 300, y: 20 }, width: 40, height: 30 },
+    ],
+    edges: [{ id: 'ab', from: 'a', to: 'b' }],
+  }, { layout: 'none', measure });
+  const scene = pagedScene(specs);
+  installOffPageMarkers(scene, { measure });
+  renamePage(scene, 'p2', 'Appendix');
+  const tag = get(scene, 'ab/offpage-from')!;
+  const { style, padding } = tag.data as typeof LOOK & { padding: number };
+  expect(tag.data).toMatchObject({ text: 'Appendix · A' });
+  expect(tag.pose).toMatchObject(offPageTagSize('Appendix · A', { style, padding, measure }));
 });

@@ -19,6 +19,7 @@ export interface SurfaceFrame {
 /** What the canvas does for a view that asks. */
 export interface SurfaceServices {
   requestRedraw: () => void;
+  subscribeFrame: ViewRegistry['subscribeFrame'];
   hitTestExtrasIn: HitTestExtrasIn;
   pressIn: SurfaceHandle['pressIn'];
   painted: SurfaceHandle['painted'];
@@ -44,7 +45,7 @@ export function useViewRegistrySurface(
   const { viewRef, dimsRef, helpersRef } = frame;
   const slotsRef = useLatest(services.layerSlots);
   const {
-    requestRedraw, hitTestExtrasIn, pressIn, painted, extrasRef, clientToWorld, setView, canSetView,
+    requestRedraw, subscribeFrame, hitTestExtrasIn, pressIn, painted, extrasRef, clientToWorld, setView, canSetView,
   } = services;
   useEffect(() => {
     if (!viewRegistry) return;
@@ -88,6 +89,6 @@ export function useViewRegistrySurface(
         const extras = stack.filter((layer) => extrasRef.current.has(layer));
         return hitTestExtrasIn(world.x, world.y, view, dimsRef.current, helpersRef.current, extras) !== null;
       },
-    });
-  }, [viewRegistry, requestRedraw, hitTestExtrasIn, pressIn, painted, extrasRef, dimsRef, surfaceLayersRef, slotsRef, viewRef, helpersRef, clientToWorld, setView, canSetView]);
+    }, subscribeFrame);
+  }, [viewRegistry, requestRedraw, subscribeFrame, hitTestExtrasIn, pressIn, painted, extrasRef, dimsRef, surfaceLayersRef, slotsRef, viewRef, helpersRef, clientToWorld, setView, canSetView]);
 }

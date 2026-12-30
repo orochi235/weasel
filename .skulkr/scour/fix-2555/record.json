@@ -1,0 +1,350 @@
+{
+ "run": 2555,
+ "areas": [
+  {
+   "area": "labkit.loupe.regions",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "567e69698c448817c239199faf8ef5356cb275e9",
+     "defects": [
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/lens/intoFrames.ts",
+        "packages/labkit/src/loupe/placement.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/placement.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/placement.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/placement.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/placement.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/placement.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/placement.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/placement.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/regions/routedSource.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/routedSource.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/routedSource.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/routedSource.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/routedSource.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/routedSource.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/lensRegionContext.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/lensRegions.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Fractional iframe width changes coordinate scale (scour) | fixed ee4c7c189f",
+       "sha": "ee4c7c189f"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Transformed canvases lose fractional content geometry (scour) | fixed ee4c7c189f",
+       "sha": "ee4c7c189f"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Fill ignores absolute object-position offsets (scour) | fixed f619a96b99",
+       "sha": "f619a96b99"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Edge offsets select the wrong bitmap patch (scour) | fixed f619a96b99",
+       "sha": "f619a96b99"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Sibling iframes use the wrong viewport (scour) | fixed a86f0ba423",
+       "sha": "a86f0ba423"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] The lens reads beyond iframe viewports (scour) | fixed 04250bfa5e",
+       "sha": "04250bfa5e"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] A zero-width canvas can appear in the lens (scour) | fixed 01e0d25402",
+       "sha": "01e0d25402"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] A fully clipped rotated bitmap reports as visible (scour) | fixed 01e0d25402",
+       "sha": "01e0d25402"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Routing ignores point-specific refusals (scour) | fixed b557905ed4",
+       "sha": "b557905ed4"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Nested fallback loses the lens document (scour) | fixed b557905ed4",
+       "sha": "b557905ed4"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Closing during rerouting can leak a replacement attachment (scour) | fixed 4317ae93db",
+       "sha": "4317ae93db"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] A failed attachment stops later lenses from rerouting (scour) | fixed 4317ae93db",
+       "sha": "4317ae93db"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Synchronous rerouting can attach the fallback twice (scour) | fixed 4317ae93db",
+       "sha": "4317ae93db"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] A throwing detach leaves subscriptions installed (scour) | fixed 4317ae93db",
+       "sha": "4317ae93db"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Updating sources briefly removes the region (scour) | fixed cd1f5c0008",
+       "sha": "cd1f5c0008"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Removing an override loses the earlier declaration (scour) | fixed cd1f5c0008",
+       "sha": "cd1f5c0008"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour2555-labkit.loupe.regions-b1",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1159,
+       "total": 1159
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.0365126,
+     "minutes": 10.8796
+    },
+    {
+     "n": 2,
+     "on": "aa134cf532af69d5210e011a8603ab03b7f2ccec",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/probeUnderLens.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/probeUnderLens.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/loupe/lens/shadowScrolls.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/LensRegion.stories.tsx"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/regions/LensRegion.tsx"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/loupe/shadowScrolls.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Shadow-root probe ancestry (scour) | fixed 6e366a045e",
+       "sha": "6e366a045e"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Same-origin frame region routing (scour) | fixed 7d3c8f746b",
+       "sha": "7d3c8f746b"
+      },
+      {
+       "id": "D24",
+       "verdict": "not a defect",
+       "line": "[D24] Detached shadow-root listeners (scour) | not a defect (no longer applies). The shared open-tree watcher already disconnects observers and removes listeners when a subtree leaves.",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] F2 story instructions (scour) | fixed 49bbaad044",
+       "sha": "49bbaad044"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Stack-only LensRegion mode (scour) | fixed fcc39b9498. The breaking type change is recorded in `docs/unruled.md`.",
+       "sha": "fcc39b9498"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Late shadow-root discovery (scour) | fixed c30594de4b. The programmatic-scroll limitation before discovery is recorded in `docs/unruled.md`.",
+       "sha": "c30594de4b"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour2555-labkit.loupe.regions-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1159,
+       "total": 1159
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 2.7934151000000003,
+     "minutes": 8.0005
+    }
+   ]
+  }
+ ],
+ "commit": "567e69698c448817c239199faf8ef5356cb275e9",
+ "on": "main",
+ "started": "2026-12-30T09:52:12.178Z"
+}

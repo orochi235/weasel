@@ -67,7 +67,7 @@ export function SegmentsAlong(props: SegmentsAlongProps): ReactElement {
     // biome-ignore lint/a11y/noStaticElementInteractions: `role` is always one (SegmentedBar's toolbar, radiogroup or group); the keys are its focused segment's, for roving focus.
     <div ref={root as RefObject<HTMLDivElement>} onKeyDown={(e) => roving.onKeyDown(e, screenDirection(run, row.band.current))} {...row.rootProps} className={rootCls} role={role} {...naming} style={style} data-sweeps={props.sweeps ? '' : undefined} data-shape={shape.kind} data-variant={variant} data-size={size}>
       <RunBand row={row} run={run} />
-      {well && segments.length > 0 && <Well run={run} pad={pad} cap={cap} stretches={stretches} />}
+      {well && segments.length > 0 && <Well run={run} pad={pad} cap={cap} stretches={stretches} scrolls={row.scrolls} />}
       <RunScope fresh>{wrap ? wrap(drawn) : drawn}</RunScope>
       <RunEnds row={row} run={run} />
     </div>
@@ -94,10 +94,13 @@ function stretchD(run: TrackRun, { lo, hi }: Stretch): string {
 /** The well a curved row's segments sit in, stroked from the first segment on the run to the last and `pad` past each,
  *  with each lit segment's stretch stroked over it inside the well's rim. A lit segment at either end of the well runs on
  *  `cap` past it, under the rim's round cap, which the mask then cuts it to. */
-function Well({ run, pad, cap, stretches }: { run: TrackRun; pad: number; cap: number; stretches: readonly SegmentStretch[] }): ReactElement {
+function Well({ run, pad, cap, stretches, scrolls }: {
+  run: TrackRun; pad: number; cap: number; stretches: readonly SegmentStretch[]; scrolls: boolean;
+}): ReactElement {
   const mask = `wzl-well-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  const last = stretches.length - 1;
-  const shown = { lo: Math.max(stretches[0]!.lo, 0), hi: Math.min(stretches[last]!.hi, run.length) };
+  const lo = stretches[0]!.lo;
+  const hi = stretches[stretches.length - 1]!.hi;
+  const shown = scrolls ? { lo: Math.max(lo, 0), hi: Math.min(hi, run.length) } : { lo, hi };
   const outer = { lo: shown.lo - pad, hi: shown.hi + pad };
   const lit = ({ lo, hi }: Stretch): Stretch | null =>
     hi <= shown.lo || lo >= shown.hi ? null : { lo: lo <= shown.lo ? outer.lo - cap : lo, hi: hi >= shown.hi ? outer.hi + cap : hi };

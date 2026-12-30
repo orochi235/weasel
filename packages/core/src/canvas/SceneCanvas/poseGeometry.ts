@@ -44,8 +44,9 @@ export function poseContains<TPose>(
   wy: number,
   tolerance?: number | PoseSlop,
   descriptor: PoseDescriptor<unknown> = AUTO_POSE_DESCRIPTOR,
+  boxOnly = false,
 ): boolean {
-  return containsInFrame(pose, wx, wy, tolerance, descriptor, null, false);
+  return containsInFrame(pose, wx, wy, tolerance, descriptor, null, false, boxOnly);
 }
 
 /**
@@ -67,14 +68,15 @@ export function poseContainsRotated<TPose>(
   wy: number,
   tolerance?: number | PoseSlop,
   descriptor: PoseDescriptor<unknown> = AUTO_POSE_DESCRIPTOR,
+  boxOnly = false,
 ): boolean {
   const framed = descriptor === AUTO_POSE_DESCRIPTOR ? pose : framedBounds(pose, descriptor);
   const frame = poseFrameOf(framed);
-  if (!frame) return containsInFrame(pose, wx, wy, tolerance, descriptor, null, false);
+  if (!frame) return containsInFrame(pose, wx, wy, tolerance, descriptor, null, false, boxOnly);
   const back = poseFrameInverseOf(framed);
   if (!back) return false;
   const [lx, ly] = transformPoint(back, wx, wy);
-  return containsInFrame(pose, lx, ly, tolerance, descriptor, frame, poseLinearOf(framed) !== null);
+  return containsInFrame(pose, lx, ly, tolerance, descriptor, frame, poseLinearOf(framed) !== null, boxOnly);
 }
 
 const WORLD_SCALE = { x: 1, y: 1 };
@@ -89,8 +91,9 @@ function containsInFrame<TPose>(
   descriptor: PoseDescriptor<unknown>,
   frame: Affine | null,
   stretched: boolean,
+  boxOnly: boolean,
 ): boolean {
-  const pathLike = isPathLike(pose);
+  const pathLike = !boxOnly && isPathLike(pose);
   const world = typeof tolerance === 'object' ? undefined
     : tolerance ?? (pathLike ? DEFAULT_PATH_STROKE_SLOP : 0);
   // A world distance is not one in a stretched frame, so it is tested through

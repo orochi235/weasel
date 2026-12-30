@@ -51,3 +51,11 @@
   opacity: var(--paint-swatch-opacity, 1);
   pointer-events: none;
 }
+
+@media (forced-colors: active) {
+  .inherited[data-empty] {
+    forced-color-adjust: none;
+    background: repeating-conic-gradient(Canvas 0% 25%, GrayText 0% 50%) 50% /
+      var(--wzl-checker-size) var(--wzl-checker-size);
+  }
+}

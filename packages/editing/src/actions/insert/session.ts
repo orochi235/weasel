@@ -1,3 +1,4 @@
+import type { MutableGestureContext } from '../mutableGestureContext';
 import type { BindingOptions, DragSample, InvocationCtx } from '@weasel-js/routing';
 import { operandMethods, poseDescriptorOf, SNAP_ANGLE_STEP, snapMods, type PoseDescriptor } from '@weasel-js/core/engine';
 import type { OperandsDep, InsertGestureContext, InsertBehavior, InsertPoint, InsertDep, CommitSelection, PlaneMap, SnapMods } from '@weasel-js/core/engine';
@@ -29,7 +30,7 @@ export interface InsertSession {
   /** Reused gesture context handed to behaviors. Its `start` is the start
    *  point after `onStart` shaped it and Space carried it; at release, the
    *  start the shape is drawn from, the behaviors' `onMove` answers included. */
-  readonly gestureCtx: InsertGestureContext<unknown>;
+  readonly gestureCtx: MutableGestureContext<InsertGestureContext<unknown>>;
   /** For committing a behavior's `Op[]`. */
   readonly scene: Scene<unknown, string, unknown> | undefined;
   /** How far the behaviors' `onStart` moved the start off where the snap put
@@ -205,7 +206,7 @@ export function beginInsert(
 }
 
 function initialFrame(session: InsertSession, ctx: InvocationCtx, startPoint: InsertPoint): InsertFrame {
-  const startLanding = session.snap.landingAt(startPoint);
+  const startLanding = session.snap.landingAt('start', startPoint);
   return {
     pointer: { x: ctx.world.x, y: ctx.world.y },
     points: ctx.drag?.points ?? null,
@@ -251,7 +252,7 @@ function pressStart(
   try {
     const readers = gestureReaders(ctx.deps);
     const origin = snap.start({ x: ctx.world.x, y: ctx.world.y }, snapMods(ctx)).point;
-    const gestureCtx: InsertGestureContext<unknown> = {
+    const gestureCtx: MutableGestureContext<InsertGestureContext<unknown>> = {
       start: origin,
       current: origin,
       snap: null,

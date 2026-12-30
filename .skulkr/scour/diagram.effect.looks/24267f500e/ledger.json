@@ -2,7 +2,6 @@
  "area": "diagram.effect.looks",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
-  "packages/diagram/src/effect/lanesFixture.ts",
   "packages/diagram/src/effect/lanesRoutes.ts",
   "packages/diagram/src/effect/lookRoutes.ts",
   "packages/diagram/src/effect/looks.ts",
@@ -78,6 +77,66 @@
    "at": "2026-12-24T02:42:12.127Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5354262999999999,
+   "minutes": 3.5555666666666665,
+   "at": "2026-12-27T23:32:36.281Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5301974,
+   "minutes": 3.4875833333333337,
+   "at": "2026-12-27T23:36:40.386Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5236284,
+   "minutes": 3.4919166666666666,
+   "at": "2026-12-27T23:41:06.800Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.43953760000000003,
+   "minutes": 3.158166666666667,
+   "at": "2026-12-27T23:45:48.378Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4940214,
+   "minutes": 3.515766666666667,
+   "at": "2026-12-27T23:50:19.278Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -228,7 +287,11 @@
    "fix": [
     "packages/diagram/src/effect/lanesRoutes.ts",
     "packages/diagram/src/dataEdges.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "diagram.effect.image",
+    "id": "D19"
+   }
   },
   {
    "id": "D7",
@@ -254,7 +317,11 @@
    },
    "fix": [
     "packages/diagram/src/effect/lanesRoutes.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "diagram.effect.image",
+    "id": "D20"
+   }
   },
   {
    "id": "D8",
@@ -278,6 +345,10 @@
      3,
      4
     ]
+   },
+   "movedTo": {
+    "area": "diagram.effect.image",
+    "id": "D21"
    }
   },
   {
@@ -304,7 +375,11 @@
    },
    "fix": [
     "packages/diagram/src/effect/lanesRoutes.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "diagram.effect.image",
+    "id": "D22"
+   }
   },
   {
    "id": "D10",
@@ -398,6 +473,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "diagram.effect.image",
+    "id": "D23"
    }
   },
   {
@@ -535,6 +614,431 @@
      5
     ]
    }
+  },
+  {
+   "id": "D20",
+   "claim": "Lane label placement can put labels beyond the chart's left or right edge",
+   "where": "packages/diagram/src/effect/lanesRoutes.ts:325 (placeLaneLabels)",
+   "severity": "medium",
+   "scenario": "Draw a labeled manual route out to the right of a lanes chart and back, with its midpoint well beyond the rightmost stage. The midpoint label can be accepted wholly outside the lane backgrounds. The chart boundary check is meant to keep labels within the chart and currently checks only the top and bottom.",
+   "size": "function",
+   "cause": "missing horizontal chart bounds",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/lanesRoutes.ts",
+    "packages/diagram/src/effect/lanes.labels.test.ts"
+   ],
+   "movedTo": {
+    "area": "diagram.effect.image",
+    "id": "D24"
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Two collapsed skips into different typed inputs share one rack port",
+   "where": "packages/diagram/src/effect/rack.ts:181 (portsOf)",
+   "severity": "medium",
+   "scenario": "Use the chain A → Q1 → B → Q2 → C → D, with Q1 passing image and Q2 passing mask, and give both decisions a skip to D on separate inputs of their respective types. Both decisions collapse. Both arcs end at D's single `~skip-in` port, whose type comes from the first arc, so the mask arc appears to enter the image port and the two target inputs are indistinguishable.",
+   "size": "design",
+   "cause": "one synthetic inlet per stage",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/rack.ts",
+    "packages/diagram/src/effect/rack.test.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "Reapplying a manual lanes route cannot recover a label the default route dropped",
+   "where": "packages/diagram/src/effect/lookRoutes.ts:95 (applyLookRoutes)",
+   "severity": "medium",
+   "scenario": "Start with a densely packed lanes chart whose labeled wire exhausts the gap-widening attempts and loses its label. Drag that wire through an open part of the chart with ample room for the label. The editor reapplies label placement, but the wire stays unlabeled because the data passed to `placeLaneLabels` already had its label text deleted.",
+   "fix": [
+    "packages/diagram/src/effect/lanes.ts",
+    "packages/diagram/src/effect/editorMapping.ts",
+    "packages/diagram/src/effect/lookRoutes.ts",
+    "packages/diagram/src/effect/lanesRoutes.ts"
+   ],
+   "size": "design",
+   "cause": "placement failure deletes label text before route edits are applied",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Collapsed rack arcs can pass through the stages they skip",
+   "where": "packages/diagram/src/effect/rack.ts:236 (rack)",
+   "severity": "medium",
+   "scenario": "In the skip fixture, give the skipped blur stage several parameter rows so it is much taller than src and mix. Chain layout centers the three boxes and supplies no via points for an edge with both endpoints on the line. The arc uses only the endpoints and their normals, so it does not move outward to clear the taller blur box and can run through it.",
+   "fix": [
+    "packages/diagram/src/chainRoutes.ts"
+   ],
+   "size": "design",
+   "cause": "no obstacle clearance for on-chain arcs",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Lanes routes draw self-wires through the stage body",
+   "where": "packages/diagram/src/effect/lanesRoutes.ts:285 (routeWires)",
+   "severity": "medium",
+   "scenario": "Load a pipeline with an ordinary stage and a self-wire between its image output and image input, one of the validation problems the look still draws. The output is on the right and the input on the left. The lanes router skips the course for this wire, and the edge router's loop handling is bypassed because both ports are named. With the straight router the warning wire crosses the stage from right to left instead of looping outside it.",
+   "size": "function",
+   "cause": "named self-wires bypass both loop-routing paths",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/lanesRoutes.ts"
+   ],
+   "movedTo": {
+    "area": "diagram.effect.image",
+    "id": "D25"
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Automatic lane labels can cover their own cluster heading",
+   "where": "packages/diagram/src/effect/lanesRoutes.ts:360 (placeLaneLabels)",
+   "severity": "medium",
+   "scenario": "Route a wire within a titled cluster up near the heading, leaving its label on automatic placement. A candidate covering the title can pass the stage and other-wire checks, because the cluster membership exemption drops both the box and its heading from the obstacles. The box needs the exemption so internal wires can be labeled inside it, but the heading still needs clearance.",
+   "size": "function",
+   "cause": "cluster interior and heading share one exemption",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "diagram.effect.image",
+    "id": "D26"
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Collapsing a rack decision discards the label on its incoming wire",
+   "where": "packages/diagram/src/effect/rack.ts:111 (rackWires)",
+   "severity": "medium",
+   "scenario": "Give the src-to-q wire in the skip fixture the label \"original image\" and leave collapse enabled. The incoming wire is removed and each replacement copies only its outgoing exit's label. The authored signal label disappears, even when neither exit has an explicit wire label.",
+   "fix": [
+    "packages/diagram/src/effect/mainChain.ts",
+    "packages/diagram/src/effect/rack.ts"
+   ],
+   "size": "function",
+   "cause": "replacement edges ignore the incoming label",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Lanes permanently drops labels that need vertical room",
+   "where": "packages/diagram/src/effect/lanesRoutes.ts:364 (placeLaneLabels)",
+   "severity": "medium",
+   "scenario": "Draw a one-lane, two-stage pipeline with one labeled wire and a theme whose edge label font is 64px, leaving the stage and lane fonts at their defaults. The lane is 48px tall, and the measured label box is taller. Every candidate hits the top or bottom keep-out area. The placement reports only a failed edge index, and the retry in lanes adds width on every round even though enough vertical padding would let the label fit alongside the wire.",
+   "fix": [
+    "packages/diagram/src/effect/lanes.ts"
+   ],
+   "size": "design",
+   "cause": "label retries can grow column gaps only",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "diagram.effect.image",
+    "id": "D27"
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A feedback wire can cut through another stage in its source column",
+   "where": "packages/diagram/src/effect/lanesRoutes.ts:177 (waypointsOf)",
+   "severity": "medium",
+   "scenario": "Use the straight router with three lanes and a cycle A → M → B → A in the middle lane. Give M ports in all three lanes, and feed a wide upper-lane stage U from an upper-lane output on M, so U shares B's column. M blocks both inner lane edges, and the outer-edge tie sends the feedback wire over the top. Its first straight segment runs diagonally from the narrower B's output to the right edge of U's column at the top track. It crosses U's box before reaching the edge. The turn should start after the wire has left all the ink in B's column.",
+   "size": "function",
+   "cause": "backward turn starts at port rather than outside the column",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "diagram.effect.image",
+    "id": "D28"
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A vertical rack skips the minimum corner clearance for a single side port",
+   "where": "packages/diagram/src/effect/rack.ts:215 (rack)",
+   "severity": "low",
+   "scenario": "Draw a vertical rack with an ordinary one-line stage on its main chain and one auxiliary input on its side. Its only side port sits halfway down the box. With the default 12px font and 8px vertical padding on each side, the title-only box is shorter than the 48px required for 24px clearance to each corner. roomFor computes 48px, but the early return discards that minimum.",
+   "size": "line",
+   "cause": "horizontal sizing shortcut also applied to height",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "packages/diagram/src/effect/rack.ts",
+    "packages/diagram/src/effect/rack.test.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "Skip collapse hides a decision that receives a different type than it emits",
+   "where": "packages/diagram/src/effect/mainChain.ts:127 (skipDecisions)",
+   "severity": "medium",
+   "scenario": "In the rack skip fixture, declare the decision input as mask while leaving the incoming source output, both decision outputs and their destinations as image. The looks draw type-invalid wires for diagnosis. The collapse compares the incoming source's image type to the exit types and hides the decision, replacing the invalid image-to-mask connection with image-to-image edges that retain warning styling but conceal the actual mismatch.",
+   "fix": [
+    "packages/diagram/src/effect/mainChain.ts",
+    "packages/diagram/src/effect/rack.test.ts"
+   ],
+   "size": "function",
+   "cause": "incoming destination type unchecked",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A rack shortcut into a shared main input runs through the stage it bypasses",
+   "where": "packages/diagram/src/effect/rack.ts:145 (tapped)",
+   "severity": "medium",
+   "scenario": "Wire A → B → C and also A → C using A's same output and C's same `many: true` input. The rack keeps A, B and C on the main line, and the shortcut connects two centerline ports with no waypoints. The Bézier stays on the centerline through B. The extra feed needs a route around B.",
+   "fix": [
+    "packages/diagram/src/effect/rack.ts",
+    "packages/diagram/src/chainRoutes.ts"
+   ],
+   "size": "design",
+   "cause": "shortcuts into main inputs receive no detour",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The avoid router drops lane corridor waypoints",
+   "where": "packages/diagram/src/effect/lanesRoutes.ts:295 (routeWires)",
+   "severity": "medium",
+   "scenario": "Draw three same-type stages A → B → C with an additional A → C wire, using `lanes(pipeline, { router: 'avoid' })` and `diagramScene`. The lane planner reserves a corridor around B, but publishes its stops as `routed`. The avoid edge builder omits that field, and a static scene has no stored avoid route, so the router falls back to a straight horizontal orthogonal leg through B.",
+   "fix": [
+    "packages/diagram/src/effect/lanesRoutes.ts",
+    "packages/diagram/src/dataEdges.ts"
+   ],
+   "size": "design",
+   "cause": "corridor stops encoded as bends the avoid router discards",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "diagram.effect.image",
+    "id": "D29"
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Lane label placement skips clear gaps between its sample points",
+   "where": "packages/diagram/src/effect/lanesRoutes.ts:207 (clearLabel)",
+   "severity": "medium",
+   "scenario": "On a 1,000-unit horizontal wire, arrange neighboring stage boxes above and below it so the only clear stretch beside it runs from x=510 to x=590. A 30-unit label fits centered at x=550. The search tests x=500 and x=600 on both sides, skips the gap entirely, and reports failure. A hand-routed lanes edge gets only this placement pass, so its label disappears even with room.",
+   "fix": [
+    "packages/diagram/src/effect/lanesRoutes.ts",
+    "packages/diagram/src/effect/lanes.labels.test.ts"
+   ],
+   "size": "function",
+   "cause": "fixed arc-length samples",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "diagram.effect.image",
+    "id": "D30"
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Dragging a lanes label can leave it on top of an automatic label",
+   "where": "packages/diagram/src/effect/lookRoutes.ts:90 (applyLookRoutes)",
+   "severity": "medium",
+   "scenario": "In a lanes chart with two labeled wires and no authored routes, drag one label onto the other and commit. The editor applies the authored placement after the look chose both automatic placements. With no held route, this function returns without rechecking the automatic label against the authored one. With a held route, the placement pass reserves the authored label's new box and moves or hides the automatic one.",
+   "fix": [
+    "packages/diagram/src/effect/editorMapping.ts"
+   ],
+   "size": "function",
+   "cause": "relabeling depends only on a held route",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Crossing the loop search budget makes a linear main chain take quadratic time",
+   "where": "packages/diagram/src/effect/mainChain.ts:69 (mainChain)",
+   "severity": "low",
+   "scenario": "Extend the repository's 15,000-stage linear-chain test fixture to 25,000 stages. Once the initial descent consumes the walk budget, every frame scans its entire returned suffix with holds, even though the graph is acyclic. The descent and unwind should do linear path work in this case, but the unwind alone visits about 312 million path entries.",
+   "fix": [
+    "packages/diagram/src/effect/mainChain.ts"
+   ],
+   "size": "function",
+   "cause": "loop-budget exhaustion triggers full membership scans even on acyclic paths",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -558,7 +1062,7 @@
  },
  "lines": 870,
  "firstArea": "diagram.effect.part2_1",
- "reviewAt": "64bda595097a04c4dddc56cae2b7b5c6902b0f1e",
+ "reviewAt": "eea2daae3a36fe212167fe7f946066c4abe0153b",
  "fixMoves": [
   {
    "run": 609,
@@ -574,6 +1078,33 @@
    "from": "dd7d6191c9126ce0436b29085f77067d48a2ff9b",
    "to": "64bda595097a04c4dddc56cae2b7b5c6902b0f1e",
    "kept": 0.999
+  },
+  {
+   "after": 6,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "eea2daae3a36fe212167fe7f946066c4abe0153b",
+   "kept": 1,
+   "lost": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "64bda595097a04c4dddc56cae2b7b5c6902b0f1e",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": true
+  },
+  {
+   "id": "D20",
+   "run": null,
+   "verdict": "moved",
+   "after": 11,
+   "from": "eea2daae3a36fe212167fe7f946066c4abe0153b",
+   "to": "eea2daae3a36fe212167fe7f946066c4abe0153b",
+   "changed": false
   }
  ]
 }

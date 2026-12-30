@@ -141,8 +141,10 @@ describe('sharperColorGlyph', () => {
     const sizes: number[] = [];
     __setGlyphRasterizerForTests(fakeRasterizer(sizes));
     const before = thumb();
-    sharperColorGlyph(before, 4);
+    expect(sharperColorGlyph(before, 4)).not.toBeNull();
     refreshCanvasFont('Arial');
+    expect(sharperColorGlyph(before, 4)).toBeNull();
+    expect(sharperColorGlyph(before, 2)).toBeNull();
     const after = thumb();
     expect(after).not.toBe(before);
     expect(sharperColorGlyph(after, 4)).not.toBeNull();

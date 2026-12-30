@@ -4,7 +4,7 @@
  * spots its edited tiles show in, in place of every quad there.
  */
 import { pathFromD } from '@weasel-js/geom';
-import type { DrawCommand, TileTexture } from '@weasel-js/renderer';
+import { canDrawTileOverlay, type DrawCommand, type TileTexture } from '@weasel-js/renderer';
 import { boxesMeet, type PlaneTileKey, type TileBox, type TileDraw, type TileFrame, type TileScheme } from '@weasel-js/tiles';
 import { GUTTER } from './tileSplit';
 
@@ -34,6 +34,7 @@ export interface TileCommands {
 export function tileCommandsFor(
   frame: TileFrame<PlaneTileKey, TileTexture>, scheme: Scheme, tilePx: number,
   editedSince: number, onScreen: readonly PlaneTileKey[], over: 'all' | readonly TileBox[], live: () => DrawCommand[],
+  canDrawClipped: (commands: readonly DrawCommand[]) => boolean = canDrawTileOverlay,
 ): TileCommands {
   const spots = frame.draws.map((d) => spotOf(scheme, d.at, frame.level));
   const edited = new Map<string, PlaneTileKey>();
@@ -47,7 +48,8 @@ export function tileCommandsFor(
       if (over === 'all' || over.some((b) => boxesMeet(b, scheme.boundsOf(k), 2))) edited.set(scheme.idOf(k), k);
     }
   }
-  const through = edited.size > 0;
+  const overlay = edited.size > 0 ? live() : undefined;
+  if (overlay && !canDrawClipped(overlay)) return { commands: overlay, standIns: 0, drewLive: true, editing };
   const commands: DrawCommand[] = [];
   let standIns = 0;
   const passesOver = new Map<string, number>();
@@ -58,15 +60,15 @@ export function tileCommandsFor(
   const passes: DrawCommand[][] = [];
   frame.draws.forEach((d, i) => {
     const spot = scheme.idOf(spots[i]!);
-    if (through && edited.has(spot)) return;
+    if (overlay && edited.has(spot)) return;
     // A spot with one pass over it has no second share to add to.
     (d.alpha >= 1 || passesOver.get(spot) === 0 ? commands : (passes[d.pass] ??= [])).push(quadOf(d, scheme, tilePx));
     if (d.tile.id !== spot) standIns++;
   });
   const shares = passes.filter((p) => p !== undefined);
   if (shares.length > 0) commands.push(sumOf(shares));
-  if (through) commands.push({ kind: 'group', clip: unionOf([...edited.values()].map((k) => scheme.boundsOf(k))), children: live() });
-  return { commands, standIns, drewLive: through, editing };
+  if (overlay) commands.push({ kind: 'group', clip: unionOf([...edited.values()].map((k) => scheme.boundsOf(k))), children: overlay });
+  return { commands, standIns, drewLive: overlay !== undefined, editing };
 }
 
 /** Passes of quads added together, each a share of what it covers: in a buffer of their own, since adding straight to

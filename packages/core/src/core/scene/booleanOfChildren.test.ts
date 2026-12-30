@@ -3,7 +3,7 @@
  * group's own paint, whatever its operation.
  */
 import { describe, expect, it } from 'vitest';
-import { PathBuilder, type Path } from '@weasel-js/geom';
+import { PathBuilder, pathContainsPoint, type Path } from '@weasel-js/geom';
 import { booleanOfChildren } from './booleanOfChildren';
 import { derivedPartsOf, pathFromParts } from './derivedParts';
 import type { DerivedDep } from './nodeFnTypes';
@@ -29,4 +29,32 @@ describe('booleanOfChildren with one operand', () => {
     const open = new PathBuilder().setOpenFill('none').moveTo(0, 0).lineTo(10, 0).lineTo(10, 10).build();
     expect(booleanOfChildren({ data: { boolean: 'subtract' } }, [depOf(open)])).toBe(open);
   });
+});
+
+it('uses the same regions as a drawn subtree, with own paint, clips, copies, and consuming children', () => {
+  const rect = (x: number, y: number, width: number, height: number): Path => ({ kind: 'rect', x, y, width, height });
+  const own = rect(0, 0, 10, 10);
+  const clippedChild = rect(25, 0, 20, 10);
+  const childClip = rect(20, 0, 15, 10);
+  const consumed = rect(60, 0, 10, 10);
+  const branch = {
+    ...depOf(rect(22, 0, 2, 2)),
+    node: { kind: 'mark', clipFromPose: () => childClip },
+    children: [depOf(clippedChild)],
+  } as unknown as DerivedDep<unknown>;
+  const innerBoolean = {
+    ...depOf(consumed), node: { kind: 'group', consumesChildren: true },
+    children: [depOf(rect(80, 0, 10, 10))],
+  } as unknown as DerivedDep<unknown>;
+  const group = {
+    ...depOf(own),
+    node: { kind: 'group', copiesFromPose: () => [[1, 0, 0, 1, 0, 30]], clipFromPose: () => rect(20, 0, 50, 10) },
+    children: [branch, innerBoolean],
+  } as unknown as DerivedDep<unknown>;
+  const result = booleanOfChildren({}, [group]);
+  expect(result).not.toBeNull();
+  for (const [x, y, drawn] of [
+    [5, 5, true], [5, 35, false], [30, 5, true], [39, 5, false], [30, 35, true],
+    [65, 5, true], [65, 35, true], [85, 5, false],
+  ] as const) expect(pathContainsPoint(result!, x, y), `point ${x}, ${y}`).toBe(drawn);
 });

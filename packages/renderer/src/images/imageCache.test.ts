@@ -157,6 +157,8 @@ describe('isVectorImageSrc', () => {
     expect(isVectorImageSrc('https://x.test/a/logo.svg')).toBe(true);
     expect(isVectorImageSrc('logo.SVG?v=2')).toBe(true);
     expect(isVectorImageSrc('logo.svg#frag')).toBe(true);
+    expect(isVectorImageSrc('/assets/logo%2E%73vg?size=2')).toBe(true);
+    expect(isVectorImageSrc('/assets/100%.svg')).toBe(true);
     expect(isVectorImageSrc('icons/a.svgz')).toBe(true);
   });
 
@@ -905,6 +907,24 @@ describe('the failed loads the image cache remembers', () => {
     renderer.dispose();
     expect(srcs.filter((src) => imageStatus(src) === 'error')).toHaveLength(255);
     expect(imageStatus('one more.png')).toBe('error');
+  });
+
+  it('evicts by last read when older requests fail later', async () => {
+    const rejectBySource = new Map<string, (error: Error) => void>();
+    __setImageLoaderForTests((src) => new Promise((_, reject) => rejectBySource.set(src, reject)));
+    const fail = (src: string) => rejectBySource.get(src)!(new Error('unavailable'));
+    getImageBitmap('early.png');
+    getImageBitmap('late.png');
+    fail('late.png');
+    fail('early.png');
+    await flush();
+    for (const src of broken(255)) {
+      getImageBitmap(src);
+      fail(src);
+    }
+    await flush();
+    expect(imageStatus('early.png')).toBe('idle');
+    expect(imageStatus('late.png')).toBe('error');
   });
 
   it('prunes unread failures even with an idle renderer', async () => {

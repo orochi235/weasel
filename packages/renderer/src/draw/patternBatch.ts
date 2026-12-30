@@ -91,6 +91,7 @@ export function noteTileDrawnAt(ctx: DrawContext, id: string, tileSpace: GlMat3,
     height: th * Math.hypot(tileSpace[3] * sx, tileSpace[0] * sy) / det,
   };
   noteTextureDrawnAt(id, size);
+  ctx.retainedSources?.addPatternSize(id, size);
   return size;
 }
 

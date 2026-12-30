@@ -2,9 +2,7 @@
  "area": "ui.components.part3",
  "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
  "files": [
-  "packages/ui/src/components/Dialog/Dialog.stories.tsx",
-  "packages/ui/src/components/Dialog/Dialog.tsx",
-  "packages/ui/src/components/Dialog/index.ts",
+  "packages/ui/src/components/Dialog/useOpenState.ts",
   "packages/ui/src/components/Disclosure/Disclosure.module.css",
   "packages/ui/src/components/Disclosure/Disclosure.stories.module.css",
   "packages/ui/src/components/Disclosure/Disclosure.stories.tsx",
@@ -14,6 +12,7 @@
   "packages/ui/src/components/DragGhost/DragGhost.stories.module.css",
   "packages/ui/src/components/DragGhost/DragGhost.stories.tsx",
   "packages/ui/src/components/DragGhost/DragGhost.tsx",
+  "packages/ui/src/components/DragGhost/ghostCopy.ts",
   "packages/ui/src/components/DragGhost/index.ts",
   "packages/ui/src/components/DragGrip/DragGrip.stories.module.css",
   "packages/ui/src/components/DragGrip/DragGrip.stories.tsx",
@@ -47,7 +46,12 @@
   "packages/ui/src/components/FloatingPanel/floatingBoxes.ts",
   "packages/ui/src/components/FloatingPanel/index.ts",
   "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts",
-  "packages/ui/src/components/FontOptions/fontOptions.ts"
+  "packages/ui/src/components/FontOptions/fontOptions.ts",
+  "packages/ui/src/components/FontOptions/index.ts",
+  "packages/ui/src/components/Foundations/Foundations.module.css",
+  "packages/ui/src/components/Foundations/Foundations.stories.tsx",
+  "packages/ui/src/components/Foundations/colors.story.tsx",
+  "packages/ui/src/components/Foundations/fontFamilies.story.tsx"
  ],
  "occasions": [
   {
@@ -192,6 +196,66 @@
    "at": "2026-12-22T15:18:28.299Z",
    "matcher": "claude-opus-5-6",
    "findings": 9
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.7323086000000001,
+   "minutes": 3.59165,
+   "at": "2026-12-27T21:55:52.317Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5807021,
+   "minutes": 2.4805,
+   "at": "2026-12-27T21:58:29.420Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5762557,
+   "minutes": 2.7296,
+   "at": "2026-12-27T22:01:19.342Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.6475221,
+   "minutes": 2.8875833333333336,
+   "at": "2026-12-27T22:04:16.751Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.620039,
+   "minutes": 3.0684666666666667,
+   "at": "2026-12-27T22:07:24.599Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -591,6 +655,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part2_3",
+    "id": "D72"
    }
   },
   {
@@ -2611,6 +2679,10 @@
     "sightings": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part4_1",
+    "id": "D1"
    }
   },
   {
@@ -2642,6 +2714,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "ui.components.part2_3",
+    "id": "D73"
    }
   },
   {
@@ -2668,6 +2744,10 @@
       7
      ]
     }
+   },
+   "movedTo": {
+    "area": "ui.components.part2_3",
+    "id": "D74"
    }
   },
   {
@@ -2694,6 +2774,10 @@
       8
      ]
     }
+   },
+   "movedTo": {
+    "area": "ui.components.part2_3",
+    "id": "D75"
    }
   },
   {
@@ -2718,6 +2802,801 @@
      "id": "D76",
      "sightings": [
       13
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "ui.components.part2_3",
+    "id": "D76"
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "Both-mode galleries lose the selected Forge theme inside each mode scope",
+   "where": "packages/ui/src/components/Foundations/modeScope.story.tsx:14 (ModeScope)",
+   "severity": "medium",
+   "scenario": "Select Interstellar in Forge and open Foundations Colors or Icon BothModes. The frame applies Interstellar through applyTrialTheme without a ThemeProvider, so ModeScope takes its bare data-wzl-mode path. Its children get built-in mode declarations where those match and inherit other values from the frame's single mode. Neither panel is guaranteed to show the selected theme resolved for its own mode.",
+   "fix": [
+    "apps/forge/forge.frame.tsx",
+    "packages/ui/src/components/Foundations/modeScope.story.tsx"
+   ],
+   "size": "design",
+   "cause": "Forge applies a DOM theme without publishing the context the mode scopes consume.",
+   "confidence": "sure",
+   "recurs": "D14",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ad06a0cea53600edea944c88134fdb71dbe12cbe",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part3",
+     "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+     "id": "D102",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part4_2",
+      "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+      "id": "D34",
+      "sightings": [
+       8
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "ui.components.part4_1",
+    "id": "D2"
+   }
+  },
+  {
+   "id": "D108",
+   "claim": "A trigger-owned contained dialog drops its own open-change callback",
+   "where": "packages/ui/src/components/Dialog/useOpenState.ts:33 (useOpenState)",
+   "severity": "medium",
+   "scenario": "Render a contained Dialog under a DialogTrigger with onOpenChange for cleanup and leave open and defaultOpen unset. Escape and the built-in close button close the trigger, but the dialog callback never receives false. The callback should report the dismissal even when the trigger owns the state.",
+   "size": "function",
+   "cause": "trigger fallback bypasses the callback",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Dialog/ContainedModal.tsx"
+   ],
+   "movedTo": {
+    "area": "ui.components.part2_3",
+    "id": "D77"
+   }
+  },
+  {
+   "id": "D109",
+   "claim": "Switching on an effect through assistive technology can reuse Alt from an unrelated header click",
+   "where": "packages/ui/src/components/EffectList/EffectCard.tsx:67 (EffectCard)",
+   "severity": "medium",
+   "scenario": "Alt-click the card's number, then activate its Run switch through an assistive command that dispatches a click without a pointerdown or keydown. The first click leaves the header-wide Alt flag true, so the unmodified switch activation solos the card and changes other cards. It should change only that switch.",
+   "size": "function",
+   "cause": "modifier state shared across independent controls",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/EffectList/EffectCard.tsx"
+   ]
+  },
+  {
+   "id": "D110",
+   "claim": "Holding an EffectList mid-drag leaves its reorder gesture active",
+   "where": "packages/ui/src/components/EffectList/EffectList.tsx:112 (EffectList)",
+   "severity": "medium",
+   "scenario": "Start dragging a card and set readOnly during the press. The list removes the pointer-down handler but the drag already on the container keeps updating the drop marker and can keep autoscrolling. If the owner lifts readOnly before release, the same old press can still reorder the list. Holding the list should end the reorder for the rest of the press.",
+   "size": "line",
+   "cause": "hold omitted from reorderRefused",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D111",
+   "claim": "A read-only effect card can be folded by keyboard but not by pointer",
+   "where": "packages/ui/src/components/EffectList/EffectCard.tsx:68 (EffectCard)",
+   "severity": "medium",
+   "scenario": "Click a closed card's number after setting readOnly. EffectList has removed the pointer-down handler that reports ordinary presses, and ReorderHandle only calls onClick for clicks with detail 0. Enter still opens the card, but a mouse click does nothing even though a read-only list is documented to keep folding.",
+   "fix": [
+    "packages/ui/src/components/ReorderHandle/ReorderHandle.tsx"
+   ],
+   "size": "function",
+   "cause": "pointer click delegated to an absent drag handler",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D112",
+   "claim": "A fit scope mounted out of layout keeps a zero natural width after it appears",
+   "where": "packages/ui/src/components/FitLabel/fitRoom.ts:54 (prepareRoom)",
+   "severity": "medium",
+   "scenario": "Mount the OwnScope story's status-line layout in a tab initially hidden by an ancestor with display:none. The first measurement publishes 0px as --fit-natural and marks it measured. Showing the tab gives the scope a real box, but the resize path does not invalidate that zero measurement. Its documented min-inline-size formula cannot hold the natural width when it later shortens.",
+   "fix": [
+    "packages/ui/src/components/FitLabel/FitLabel.tsx"
+   ],
+   "size": "function",
+   "cause": "unlaid-out measurement treated as final",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D113",
+   "claim": "A fit scope with a moves predicate misses same-depth changes to an unseen full form",
+   "where": "packages/ui/src/components/FitLabel/FitLabel.tsx:200 (useFitScope)",
+   "severity": "medium",
+   "scenario": "In a fitted BarLine using the menu overflow mode, a label showing its short form \"Fit\" has its full form changed from \"Fit to selection\" to \"Fit\" while its two-form count stays the same. FitLabel releases and registers it again, but the sorted depths compare equal, and the rendered short text does not mutate. The scope stays shortened with its old natural width until another event refits it, although the new full form already fits.",
+   "size": "design",
+   "cause": "equal depths conflated with unchanged forms",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D114",
+   "claim": "A floating panel stays behind when its separate container moves without resizing",
+   "where": "packages/ui/src/components/FloatingPanel/floatingBoxes.ts:108 (useFloatingBoxes)",
+   "severity": "medium",
+   "scenario": "Use the browser test's separate static wrapper as containerRef and change its margin-left from 70px to 120px inside the same sized positioned block, leaving the wrapper, panel and block dimensions unchanged. The element-identity check skips measuring and no resize observer detects the translation, so a corner-snapped panel stays 50px to the left until a press or resize happens.",
+   "size": "design",
+   "cause": "origin refreshed only for identity and size changes",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/FloatingPanel/floatingBoxes.ts"
+   ]
+  },
+  {
+   "id": "D115",
+   "claim": "A rotated drag ghost misses its requested client-space top-left",
+   "where": "packages/ui/src/components/DragGhost/DragGhost.tsx:29 (DragGhost)",
+   "severity": "medium",
+   "scenario": "Mount a non-centered ghost in a theme portal host rotated 30 degrees, as can happen when dragging a grid inside a rotated surface. The ghost maps at.left and at.top to its local origin. The rotated bottom-left projects farther left than that origin by half the ghost's local height, so its drawn top-left no longer matches the client-space drag placement.",
+   "size": "design",
+   "cause": "bounds corrected for axis reflections only",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     17
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/DragGhost/DragGhost.tsx"
+   ]
+  },
+  {
+   "id": "D116",
+   "claim": "A grid drag copy loses SVG paint references when portaled out of a shadow root",
+   "where": "packages/ui/src/components/DragGhost/ghostCopy.ts:14 (ghostCopy)",
+   "severity": "low",
+   "scenario": "Render a grid cell with an inline SVG ramp preview, using a local linearGradient id and a fill=\"url(#…)\" reference. Put the grid inside a shadow root whose nearest themed portal host is outside it. DataGridGhost clones the row and portals it out, but the copy strips the gradient id and leaves the reference. The original definition is in the other tree, so the drag preview loses its gradient.",
+   "size": "function",
+   "cause": "fragment references survive removal of their local targets",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D117",
+   "claim": "The font family selector hides same-family weight and style fallbacks",
+   "where": "packages/ui/src/components/FontOptions/fontOptions.ts:31 (currentLabel)",
+   "severity": "medium",
+   "scenario": "In the font property controls, select 700 italic for a family registered only at 400 normal. The atlas resolver returns its 400 normal entry and synthetic flags without a substituted family. The selector shows the bare family exactly as it does for a real 700 italic face, even though its weight and style inputs are documented to identify the variant that paints.",
+   "size": "function",
+   "cause": "variant fallback labeling checks only family substitution",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/FontOptions/fontOptions.ts"
+   ]
+  },
+  {
+   "id": "D118",
+   "claim": "A drag copy can show a selected option for a single-select with no selection",
+   "where": "packages/ui/src/components/DragGhost/ghostCopy.ts:36 (copyLiveState)",
+   "severity": "low",
+   "scenario": "Copy a row containing a single-select whose options have loaded but whose saved value has no match, leaving selectedIndex at -1. Setting each copied option's selected property to false invokes the browser's single-select fallback, which can leave the first enabled option selected. The ghost should show the empty selection.",
+   "fix": [
+    "packages/ui/src/components/DragGhost/ghostCopy.ts"
+   ],
+   "size": "line",
+   "cause": "option setters invoke automatic selection",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D119",
+   "claim": "Fit scopes miss content-size changes made through inline styles",
+   "where": "packages/ui/src/components/FitLabel/FitLabel.tsx:236 (useFitScope)",
+   "severity": "medium",
+   "scenario": "In a fixed-size status line using FitScope, change a decorative sibling from display:none to display:inline through its React style prop. The host's box and the label registrations stay the same, so the observer never retries the fit and the labels can overflow. Hiding it through the same prop can also leave unnecessarily shortened labels.",
+   "fix": [
+    "packages/ui/src/components/FitLabel/FitLabel.tsx"
+   ],
+   "size": "function",
+   "cause": "mutation filter omits style",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D120",
+   "claim": "A removed scale member can still receive a fit during the same batch",
+   "where": "packages/ui/src/components/FitLabel/fitScale.ts:211 (ScaleStage.flush)",
+   "severity": "low",
+   "scenario": "Two cells join the scale stage. When the first cell hears its fit, its callback removes or replaces the second member using the public leave or join method. The batch still calls the removed member's old callback with its captured fit. A member that was removed during delivery should receive no further callback.",
+   "fix": [
+    "packages/ui/src/components/FitLabel/fitScale.ts"
+   ],
+   "size": "function",
+   "cause": "delivery uses a snapshot without rechecking registration",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D121",
+   "claim": "Color-table swatches can shift out of alignment with their mode headings",
+   "where": "packages/ui/src/components/Foundations/Foundations.module.css:244 (.colorsRow)",
+   "severity": "low",
+   "scenario": "Narrow the Color tokens story until a translucent value and an opaque value have different min-content widths in the night and day columns. Each row computes its own grid tracks, so a row's day swatch can start at a different position from the day heading and from the swatches above it.",
+   "fix": [
+    "packages/ui/src/components/Foundations/Foundations.module.css"
+   ],
+   "size": "design",
+   "cause": "row-local sizing of table columns",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D122",
+   "claim": "The sample-size slider includes its changing value in its accessible name",
+   "where": "packages/ui/src/components/Foundations/Foundations.stories.tsx:88 (TextView)",
+   "severity": "low",
+   "scenario": "Focus the sample-size range with a screen reader and step from 18 to 19. The wrapping label includes the live 18px or 19px readout, so the range's name changes on each adjustment in addition to its own native value.",
+   "fix": [
+    "packages/ui/src/components/Foundations/Foundations.stories.tsx"
+   ],
+   "size": "line",
+   "cause": "value readout inside the range label",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D123",
+   "claim": "Replacing a loaded font with another can leave a scale member stale",
+   "where": "packages/ui/src/components/FitLabel/fitScale.ts:261 (ScaleStage.fontsLoaded)",
+   "severity": "low",
+   "scenario": "Swap one loaded FontFace for another while a scale member's fixed cell box stays the same. A member using the supported measure callback to read text widths without a probe misses the replacement when the new face finishes loading, because the number of loaded faces is again identical. Its shared scale can remain too large and clip the new text.",
+   "size": "function",
+   "cause": "loaded face count is used as a font identity",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D124",
+   "claim": "A fit scope suppresses a genuine size change after a font measurement",
+   "where": "packages/ui/src/components/FitLabel/fitScale.ts:286 (ScaleStage.resized)",
+   "severity": "low",
+   "scenario": "A scale member measures a fractional content-box dimension with getBoundingClientRect in an untransformed fixed cell. A web font finishes loading and the stage measures, then the cell changes from 100.4px to 100.2px before the re-armed observer delivers. Both widths round to the same clientWidth, so the observer drops the real resize and the measure callback keeps the scale for the wider box.",
+   "size": "function",
+   "cause": "integer client size stands in for the observed size",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D125",
+   "claim": "FloatingPanel blocks touch scrolling in its interactive children",
+   "where": "packages/ui/src/components/FloatingPanel/FloatingPanel.module.css:11 (.panel)",
+   "severity": "low",
+   "scenario": "Place a FloatingPanel inside a scrollable host and swipe on a link or a `data-no-drag` help paragraph in the panel on a touch device. The panel declines to drag, but its touch-action:none still blocks the host's native scrolling. The same swipe immediately beside the panel scrolls the host.",
+   "fix": [
+    "packages/ui/src/components/FloatingPanel/FloatingPanel.tsx"
+   ],
+   "size": "design",
+   "cause": "touch suppression is applied to the entire panel",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D126",
+   "claim": "A fit room stays marked spent after a resize that gives content enough room on the other axis",
+   "where": "packages/ui/src/components/FitLabel/fitRoom.ts:92 (settleSpent)",
+   "severity": "low",
+   "scenario": "Use the documented custom overflows predicate for content laid out on a curve, where increasing the height at a fixed width gives the curve more usable space. After the room was spent at the shortest forms, increase its height until its content fits. The resize rechecks the room, but the old spent mark remains because inline width did not grow. A host using the mark to show overflow UI can still show it.",
+   "fix": [
+    "packages/ui/src/components/FitLabel/FitLabel.tsx"
+   ],
+   "size": "design",
+   "cause": "only inline growth can clear spent state on the resize path",
+   "confidence": "sure",
+   "recurs": "D59",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D127",
+   "claim": "Renaming or switching an effect can discard methods promised by the result type",
+   "where": "packages/ui/src/components/EffectList/EffectList.tsx:32 (edited)",
+   "severity": "medium",
+   "scenario": "Give EffectList a class-backed effect with ordinary instance fields and a prototype method such as serialize(). Reorder preserves the instance, but editing its name or toggling its switch emits a spread object. The edited type still promises serialize(), and a consumer saving that edited item by calling it throws.",
+   "size": "design",
+   "cause": "plain-object copy asserted to preserve generic members",
+   "confidence": "sure",
+   "recurs": "D55",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D128",
+   "claim": "Alt+Down reorders a card instead of opening its native select",
+   "where": "packages/ui/src/components/EffectList/EffectList.tsx:134 (nudge)",
+   "severity": "medium",
+   "scenario": "Put an EasingPicker in renderBody of the first of two cards. Focus its native select and press the native Alt+Down shortcut to open the choices. The key bubbles to the card, which prevents the native action and moves the card. The focused select should retain its own menu shortcut.",
+   "size": "function",
+   "cause": "card shortcut captures a descendant control's native key",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D129",
+   "claim": "A parent's no-drag region disables dragging inside a nested floating panel",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:53 (isInteractive)",
+   "severity": "low",
+   "scenario": "Put a nested FloatingPanel inside an outer panel's data-no-drag child so presses on that region leave the outer panel alone. Press the inner panel's plain header. Its path scan sees the outer marker beyond the inner panel and rejects the drag too. The marker should apply to the outer panel whose child carries it.",
+   "size": "function",
+   "cause": "marker lookup extends beyond the panel",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D130",
+   "claim": "Foundations text samples overflow narrow preview panes",
+   "where": "packages/ui/src/components/Foundations/Foundations.module.css:61 (textRow)",
+   "severity": "low",
+   "scenario": "Open the Text story in a 250px-wide preview with padded layout. The token column always takes 200px and the gap takes another 16px. The remaining 1fr column retains its minimum content width, including whole words such as “jumps” and “accent”, so samples extend beyond the pane instead of fitting the available width.",
+   "size": "line",
+   "cause": "fixed first column and automatic second-column minimum",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D131",
+   "claim": "Floating panels reject presses on slotted drag surfaces, so a drag cannot start from them",
+   "where": "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts:178 (startDrag)",
+   "severity": "low",
+   "scenario": "Render a panel and a slot in an open shadow root, then supply the panel's drag surface through the slot as light DOM. The native press path contains the panel, but panel.contains(target) is false for the assigned light-DOM node. The portal guard discards the press even though it landed inside the panel.",
+   "size": "line",
+   "cause": "physical DOM containment used for a composed press",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D132",
+   "claim": "Both-mode galleries lose the selected Forge theme inside each mode scope",
+   "where": "packages/ui/src/components/Foundations/modeScope.story.tsx:14 (ModeScope)",
+   "severity": "medium",
+   "scenario": "Select Interstellar in Forge and open Foundations Colors or Icon BothModes. The frame applies Interstellar through applyTrialTheme without a ThemeProvider, so ModeScope takes its bare data-wzl-mode path. Its children get built-in mode declarations where those match and inherit other values from the frame's single mode. Neither panel is guaranteed to show the selected theme resolved for its own mode.",
+   "fix": [
+    "apps/forge/forge.frame.tsx",
+    "packages/ui/src/components/Foundations/modeScope.story.tsx"
+   ],
+   "size": "design",
+   "cause": "Forge applies a DOM theme without publishing the context the mode scopes consume.",
+   "confidence": "sure",
+   "recurs": "D14",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ad06a0cea53600edea944c88134fdb71dbe12cbe",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part3",
+     "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+     "id": "D107",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part4_1",
+      "commit": "ad06a0cea53600edea944c88134fdb71dbe12cbe",
+      "id": "D1",
+      "sightings": [],
+      "from": {
+       "area": "ui.components.part3",
+       "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+       "id": "D102",
+       "sightings": [],
+       "from": {
+        "area": "ui.components.part4_2",
+        "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+        "id": "D34",
+        "sightings": [
+         8
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D133",
+   "claim": "Type scale readouts go stale when a viewport-relative override resizes",
+   "where": "packages/ui/src/components/Foundations/themeEdits.story.ts:10 (useThemeEdits)",
+   "severity": "low",
+   "scenario": "In Forge's Foundations → Text story, override `--wzl-font-size-md` to `2vw`, then resize the preview. The sample recomputes its font size, but the pixel label keeps the old value until a watched DOM mutation happens. The label should track the sample as the preview resizes.",
+   "fix": [
+    "packages/ui/src/components/Foundations/themeEdits.story.ts",
+    "packages/ui/src/components/Foundations/sizeScale.story.tsx"
+   ],
+   "size": "function",
+   "cause": "DOM mutation tracking misses viewport changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ad06a0cea53600edea944c88134fdb71dbe12cbe",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D134",
+   "claim": "The inline-code size is previewed with the body font",
+   "where": "packages/ui/src/components/Foundations/sizeScale.story.tsx:20 (SizeRow)",
+   "severity": "low",
+   "scenario": "Open Foundations → Text with different body and code font families. The `code` row is included by the manifest prefix filter but renders in the body face. Its size token is tuned for `--wzl-font-code`, which the actual Code component uses, so the gallery misrepresents the glyphs and text metrics the token produces in use.",
+   "fix": [
+    "packages/ui/src/components/Foundations/sizeScale.story.tsx"
+   ],
+   "size": "line",
+   "cause": "uniform font family for a code-specific size token",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ad06a0cea53600edea944c88134fdb71dbe12cbe",
+    "id": "D4",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D135",
+   "claim": "ModeScope resets inherited tint and palette overrides",
+   "where": "packages/ui/src/components/Foundations/modeScope.story.tsx:16 (ModeScope)",
+   "severity": "low",
+   "scenario": "A theme provider sets a custom tint list and palette, and a light-mode preview uses ModeScope around a child that reads `useTints()` or resolves a named color via `useColorHex()`. The preview silently switches to the theme's default tint list and an empty palette, changing tint colors and making names supplied by the outer palette unavailable. Changing the preview mode should preserve those overrides.",
+   "fix": [
+    "packages/ui/src/components/Foundations/modeScope.story.tsx"
+   ],
+   "size": "line",
+   "cause": "nested provider omits the outer context's tints and palette",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ad06a0cea53600edea944c88134fdb71dbe12cbe",
+    "id": "D5",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D136",
+   "claim": "The size scale lists the relative inline-code size as if it were a step of the type scale",
+   "where": "packages/ui/src/components/Foundations/sizeScale.story.tsx:9 (SIZE_TOKENS)",
+   "severity": "low",
+   "scenario": "Open Foundations → Typography at the default density. The manifest prefix filter puts `--wzl-font-size-code` in the same list as the six size steps, and SizeRow demonstrates it in the body face. The code token is a relative sizing rule paired with the code face, so the gallery should present the six ramp steps and leave code sizing to the code specimen.",
+   "fix": [
+    "packages/ui/src/components/Foundations/sizeScale.story.tsx"
+   ],
+   "size": "line",
+   "cause": "token prefix also matches the code sizing rule",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ad06a0cea53600edea944c88134fdb71dbe12cbe",
+    "id": "D6",
+    "sightings": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D137",
+   "claim": "Dragging the sample-size slider triggers unrelated theme measurements",
+   "where": "packages/ui/src/components/Foundations/themeEdits.story.ts:9 (useThemeEdits)",
+   "severity": "low",
+   "scenario": "Open Foundations → All and drag the sample-size slider. InlineRange writes its fill percentage to its own inline style as the thumb moves. The document-wide observer counts each delivered style change as a theme edit, so ColorsView remeasures every swatch and SizeScale remeasures each row during the drag. The slider changes only the family specimens' sample size, so those theme measurements should stay cached.",
+   "size": "function",
+   "cause": "unfiltered document-wide style mutations invalidate theme values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "ad06a0cea53600edea944c88134fdb71dbe12cbe",
+    "id": "D7",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D138",
+   "claim": "A padded DragGhost renders wider than the row width it is given",
+   "where": "packages/ui/src/components/DragGhost/DragGhost.module.css:7 (ghost)",
+   "severity": "low",
+   "scenario": "Pass a dragged row's 160px client rect width in a host with default content-box sizing → the ghost sets width to 160px and adds 2px of horizontal padding, so its visible edges do not match the grabbed row.",
+   "size": "line",
+   "cause": "content-box sizing on a ghost with padding",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part2_3",
+    "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+    "id": "D72",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part3",
+     "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+     "id": "D16",
+     "sightings": [
+      7
      ]
     }
    }
@@ -2763,7 +3642,7 @@
    "changed": false
   }
  ],
- "reviewAt": "17caf3cdad65820d57d73ac9e4bae1776831271a",
+ "reviewAt": "d5235e29ccdd3a606ce124633530a731e5b089ad",
  "fixMoves": [
   {
    "run": 536,
@@ -2798,6 +3677,13 @@
    "after": 13,
    "from": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
    "to": "17caf3cdad65820d57d73ac9e4bae1776831271a",
+   "changed": true
+  },
+  {
+   "run": 1753,
+   "after": 13,
+   "from": "17caf3cdad65820d57d73ac9e4bae1776831271a",
+   "to": "d5235e29ccdd3a606ce124633530a731e5b089ad",
    "changed": true
   }
  ],

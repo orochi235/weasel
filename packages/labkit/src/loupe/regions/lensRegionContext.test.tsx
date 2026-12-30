@@ -10,7 +10,7 @@ const SOURCES = { live };
 
 function Host({ k }: { k: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  useLensRegion(ref, SOURCES);
+  useLensRegion(ref, { ...SOURCES });
   return <div key={k} ref={ref} data-k={k} />;
 }
 
@@ -29,6 +29,10 @@ describe('useLensRegion', () => {
     const { container, rerender, unmount } = render(shown('a'));
     const first = container.querySelector('[data-k="a"]');
     expect(regions.all().map((r) => r.element)).toEqual([first]);
+    const observed: number[] = [];
+    regions.subscribe(() => observed.push(regions.all().length));
+    rerender(shown('a'));
+    expect(observed).not.toContain(0);
     rerender(shown('b'));
     const second = container.querySelector('[data-k="b"]');
     expect(second).not.toBe(first);

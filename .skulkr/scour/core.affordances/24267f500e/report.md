@@ -5,7 +5,7 @@ Repeated blind reviews of the area `core.affordances` (8 files, 1618 lines) at t
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.39. `skulkr ledger report core.affordances` rewrites this file from the ledger.
+Stopped: the next defect would cost about $0.41, over the limit of $0.37 (4× the $0.09 going rate). The next defect should cost about $0.41. `skulkr ledger report core.affordances` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -27,6 +27,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  10 | codex  |        5 |   0 |       16 |   4 |   4 |       17.8 |    1.8 |     7.6% | $0.42 |    $0.19 |     3.0 |
 |  11 | codex  |        5 |   1 |       17 |   5 |   3 |       20.8 |    3.8 |     9.3% | $0.52 |    $0.21 |     3.1 |
 |  12 | codex  |        6 |   2 |       19 |   6 |   4 |       23.1 |    4.1 |     9.9% | $0.53 |    $0.22 |     4.3 |
+|  13 | codex  |        2 |   2 |       21 |   8 |   4 |       28.4 |    7.4 |    13.2% | $0.47 |    $0.22 |     2.2 |
+|  14 | codex  |        5 |   3 |       24 |  10 |   5 |       33.3 |    9.3 |    15.5% | $0.59 |    $0.22 |     2.9 |
+|  15 | codex  |        5 |   5 |       29 |  15 |   5 |       50.0 |   21.0 |    22.0% | $0.56 |    $0.20 |     2.8 |
+|  16 | codex  |        4 |   1 |       30 |  13 |   8 |       39.9 |    9.9 |    17.4% | $0.41 |    $0.20 |     1.9 |
+|  17 | codex  |        4 |   0 |       30 |  11 |   9 |       36.3 |    6.3 |    13.9% | $0.53 |    $0.22 |     2.5 |
+|  18 | codex  |        4 |   2 |       32 |  12 |   9 |       39.6 |    7.6 |    14.5% | $0.59 |    $0.23 |     2.6 |
 
 ## Estimates
 
@@ -35,7 +41,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        13 |       19 |       12.0 |    4.2 |    10.0% |       – |
+| codex       | Chao2     |         6 |       13 |       16.0 |    3.0 |    20.5% |       – |
+| all sources | Chao2     |        19 |       32 |       18.0 |    7.6 |    14.6% |       – |
 
 ## Defects
 
@@ -47,7 +54,7 @@ Each source's column counts the occasions that found the defect.
 | D2  | Outline regions always beat overlapping point and rect regions in the same affordance                                                                       | packages/core/src/affordances/hitAffordanceRegions.ts:99 (regionDistance2)                                                |     3 |     4 | medium   |
 | D3  | The region type accepts built-in paint that the layer silently discards                                                                                     | packages/core/src/affordances/types.ts:116 (AffordanceRegion)                                                             |     3 |     5 | medium   |
 | D4  | The minimum rotation band narrows to under four pixels outside a square corner                                                                              | packages/core/src/affordances/hitAffordanceRegions.ts:197 (annulusSemiAxes)                                               |     3 |     6 | medium   |
-| D5  | A visible fillet widget loses its hit target when anchor chrome is disabled                                                                                 | packages/core/src/affordances/pathAnchors.ts:234 (extensionParts)                                                         |     3 |     3 | medium   |
+| D5  | A visible fillet widget loses its hit target when anchor chrome is disabled                                                                                 | packages/core/src/affordances/pathAnchors.ts:234 (extensionParts)                                                         |     3 |     5 | medium   |
 | D6  | The debug overlay shows fillet hitboxes for widgets culled at the current zoom                                                                              | packages/core/src/affordances/pathAnchors.ts:236 (extensionParts)                                                         |     3 |     5 | low      |
 | D7  | Composed layers drop the region's routing kind                                                                                                              | packages/core/src/affordances/composeAffordanceLayer.ts:92 (composeAffordanceLayer)                                       |     3 |     3 | medium   |
 | D8  | A clipped annulus stroke uses different boundaries for its two sets of edges                                                                                | packages/core/src/affordances/annulusPaint.ts:54 (annulusCommands)                                                        |     3 |     5 | medium   |
@@ -64,3 +71,16 @@ Each source's column counts the occasions that found the defect.
 | D19 | Outline hits drift from the visible curve as the view zooms in                                                                                              | packages/core/src/affordances/hitAffordanceRegions.ts:281 (hitRegion)                                                     |    11 |     2 | medium   |
 | D20 | The annulus inset erases paint next to the cutout                                                                                                           | packages/core/src/affordances/annulusPaint.ts:32 (annulusCommands)                                                        |    12 |     1 | low      |
 | D21 | Shared claims accept a gesture restriction the dispatcher ignores                                                                                           | packages/core/src/affordances/types.ts:68 (AffordanceRegionBase)                                                          |    12 |     1 | low      |
+| D22 | A rounded corner claims a segment hit that the bend segment action cannot start                                                                             | packages/core/src/affordances/pathAnchors.ts:196 (createPathAnchorAffordances)                                            |    13 |     2 | medium   |
+| D23 | A singular target can paint a rotation stroke that has no hit target                                                                                        | packages/core/src/affordances/composeAffordanceLayer.ts:226 (paintRegion)                                                 |    13 |     2 | low      |
+| D24 | The isolation documentation promises that icon registries are isolated                                                                                      | packages/core/src/WeaselProvider.tsx:17 (WeaselProviderProps)                                                             |    14 |     1 | low      |
+| D25 | A segment drag can start on a different segment after the path changes between press and drag                                                               | packages/core/src/affordances/pathAnchors.ts:202 (segments.regions)                                                       |    14 |     2 | medium   |
+| D26 | An exclusive region claim works in a registered layer and is silently dropped by canvas chrome                                                              | packages/core/src/affordances/types.ts:149 (AffordanceRegion)                                                             |    14 |     2 | medium   |
+| D27 | The annulus inset falls short of its screen-pixel distance between the axes                                                                                 | packages/core/src/affordances/composeAffordanceLayer.ts:230 (paintRegion)                                                 |    15 |     1 | low      |
+| D28 | Custom outline paint gets the bounds of the transformed local box instead of the outline's own bounds                                                       | packages/core/src/affordances/composeAffordanceLayer.ts:272 (worldOf)                                                     |    15 |     3 | low      |
+| D29 | Quadratic path controls are hit at the wrong coordinates                                                                                                    | packages/core/src/affordances/pathAnchors.ts:167 (createPathAnchorAffordances, controls.regions)                          |    15 |     1 | medium   |
+| D30 | An overlapping control steals presses on the anchor painted above it                                                                                        | packages/core/src/affordances/pathAnchors.ts:207 (createPathAnchorAffordances)                                            |    15 |     3 | medium   |
+| D31 | A visible fillet widget loses its hit when a custom selection layer is hidden                                                                               | packages/core/src/affordances/hitAffordanceRegions.ts:93 (regionShown)                                                    |    15 |     2 | medium   |
+| D32 | A stroked annulus draws a seam along a zero-width cutout that spans the ellipse                                                                             | packages/core/src/affordances/annulusPaint.ts:91 (ringContours)                                                           |    16 |     1 | low      |
+| D33 | A fillet press can round a different corner when the path is edited between press and drag start                                                            | packages/core/src/affordances/pathAnchors.ts:244 (extensionParts)                                                         |    18 |     1 | medium   |
+| D34 | The custom resize affordance example binds a hit kind its layer never returns                                                                               | packages/core/src/affordances/composeAffordanceLayer.ts:94 (composeAffordanceLayer)                                       |    18 |     1 | low      |

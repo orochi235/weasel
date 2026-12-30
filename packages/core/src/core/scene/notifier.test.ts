@@ -146,3 +146,24 @@ describe('createNotifier — muted, when what it holds throws', () => {
     expect(order).toEqual(['subscriber', 'settled']);
   });
 });
+
+it('settles callbacks after every subscriber in the active pass', () => {
+  const notifier = createNotifier();
+  const order: string[] = [];
+  notifier.subscribe(() => notifier.whenSettled(() => order.push('settled')));
+  notifier.subscribe(() => order.push('subscriber'));
+  notifier.notify();
+  expect(order).toEqual(['subscriber', 'settled']);
+});
+
+it('holds notices from writes made while settling an edit', () => {
+  const notifier = createNotifier();
+  const order: string[] = [];
+  notifier.subscribe(() => order.push('subscriber'));
+  notifier.deferred(() => notifier.notify(), () => {
+    order.push('first report');
+    notifier.notify();
+    order.push('second report');
+  });
+  expect(order).toEqual(['first report', 'second report', 'subscriber']);
+});

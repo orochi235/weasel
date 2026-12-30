@@ -15,6 +15,7 @@ vi.mock('../DiagramView', () => ({
 import { diagramEdgeOf } from '../edgeTrait';
 import type { Port } from '../types';
 import { EffectEditor, type EffectEditorApi } from './EffectEditor';
+import { ADJACENT, io, SKIP } from './skipFixture';
 import type { EffectStageType } from './stageTypes';
 import type { EffectDoc } from './types';
 
@@ -245,4 +246,38 @@ it('reserves normalized wire ids before adding a stage', () => {
   } });
   const id = api.current!.addStage({ ...blurType, type: 'w1' });
   expect(id).not.toBe(onChange.mock.calls[0]![0].pipeline.wires[0].id);
+});
+
+it.each([SKIP, ADJACENT])('connects and reconnects mutually exclusive branch rejoins', (pipeline) => {
+  const omitted = pipeline.wires[2]!;
+  const changed: EffectDoc = {
+    places: {},
+    pipeline: { ...pipeline, wires: pipeline.wires.filter((wire) => wire !== omitted) },
+  };
+  const { onChange, view } = mount(changed);
+  const from = port(omitted.from.stage, omitted.from.port, 'image');
+  const to = port(omitted.to.stage, omitted.to.port, 'image');
+  expect(view().canConnect!(from, to)).toBe(true);
+  view().onConnect!({ from: from.nodeId, fromPort: from.id, to: to.nodeId, toPort: to.id });
+  const next = onChange.mock.calls[0]![0] as EffectDoc;
+  expect(next.pipeline.wires).toContainEqual(expect.objectContaining(omitted));
+  const open = mount({ ...changed, pipeline: { ...changed.pipeline, stages: [...pipeline.stages, io('aux')],
+    wires: [...changed.pipeline.wires, { id: 'moved', from: omitted.from, to: { stage: 'aux', port: 'in' } }] } });
+  expect(open.view().canConnect!(from, to, { edge: 'moved', end: 'to' })).toBe(true);
+  open.view().onReconnect!({ edge: 'moved', end: 'to', node: to.nodeId, port: to.id });
+  expect((open.onChange.mock.calls[0]![0] as EffectDoc).pipeline.wires.at(-1)).toEqual({ id: 'moved', ...omitted });
+});
+
+it('refuses reconnect drops for both edges representing a collapsed rack decision', () => {
+  const onChange = vi.fn();
+  const pipeline = { ...SKIP, stages: [...SKIP.stages, io('aux')] };
+  render(<EffectEditor doc={{ pipeline, places: {} }} onChange={onChange} look="rack" width={600} height={400} />);
+  const view = seen.at(-1)!;
+  const edges = view.specs.flatMap((spec) => typeof spec.id === 'string' && /^(~skip|~through):/.test(spec.id) && diagramEdgeOf(spec) ? [spec.id] : []);
+  expect(edges).toHaveLength(2);
+  for (const edge of edges) {
+    expect(view.canConnect!(port('src', 'out', 'image'), port('aux', 'in', 'image'), { edge, end: 'to' })).toBe(false);
+    view.onReconnect!({ edge, end: 'to', node: 'aux', port: 'in' });
+  }
+  expect(onChange).not.toHaveBeenCalled();
 });

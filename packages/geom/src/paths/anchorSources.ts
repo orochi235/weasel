@@ -41,16 +41,19 @@ export class AnchorSources {
   /** Per place, the first anchor there of each subpath with one. */
   private readonly byPlace = new Map<string, Place[]>();
   private readonly byPoint = new Map<number, Held>();
-  private readonly byPen = new Map<PenAnchor, number>();
+  private readonly byImplicit = new Map<PenAnchor, { anchor: number; pen?: number }>();
 
   constructor(anchors: readonly (readonly PenAnchor[])[], held: readonly (readonly Held[])[]) {
+    let flat = 0;
     held.forEach((sub, s) => sub.forEach((h, i) => {
       const { inHandle, outHandle, ...at } = anchors[s][i];
       if (inHandle && h.in !== undefined) this.byHandle.set(inHandle, h.in);
       if (outHandle && h.out !== undefined) this.byHandle.set(outHandle, h.out);
-      // An anchor no point stores is one the edit makes, written as a blend of its neighbors.
-      if (h.pen !== undefined) this.byPen.set(anchors[s][i], h.pen);
-      if (h.point < 0) return;
+      const anchor = flat++;
+      if (h.point < 0) {
+        this.byImplicit.set(anchors[s][i], { anchor, pen: h.pen });
+        return;
+      }
       this.byPoint.set(h.point, h);
       this.byAnchor.set(anchors[s][i], h);
       const places = this.byPlace.get(keyOf(at)) ?? [];
@@ -65,9 +68,9 @@ export class AnchorSources {
     return h && getThroughCopies(this.byHandle, h);
   }
 
-  /** The point the pen sat on where anchor `a`, or the one it copies, started a subpath no command stored. */
-  pen(a: PenAnchor): number | undefined {
-    return getThroughCopies(this.byPen, a);
+  /** The identity and pen point of an implicit start kept by the edit. */
+  implicit(a: PenAnchor) {
+    return getThroughCopies(this.byImplicit, a);
   }
 
   /**
@@ -82,6 +85,7 @@ export class AnchorSources {
     return sub.map((a, i) => {
       const h = known[i];
       if (h) return backward?.[i] ? { ...h, in: h.out, out: h.in } : h;
+      if (this.implicit(a)) return undefined;
       const places = this.byPlace.get(keyOf(a));
       if (!places) return undefined;
       share ??= this.shares(sub, s, known.find((k) => k !== undefined)?.sub);

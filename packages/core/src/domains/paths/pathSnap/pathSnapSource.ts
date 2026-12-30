@@ -31,15 +31,18 @@ export function pathSnapSource(opts: PathSnapSourceOptions = {}): SnapSource {
     ...(opts.reachPx !== undefined ? { reachPx: opts.reachPx } : {}),
     *collect(q) {
       if (!q.scene) return;
-      const { ids, index } = sceneSnapIndex(q.scene, q.also);
+      const { ids, index, admits, dependents } = sceneSnapIndex(q.scene, q.also);
       const exclude = new Set(q.exclude);
+      if (dependents) {
+        for (const id of exclude) for (const dependent of dependents.get(id) ?? []) exclude.add(dependent);
+      }
       const skip = (i: number) => {
         const id = ids[i];
         if (id === null) return false;
         return exclude.has(id) || drawsNoPath(q.drawnAs, id);
       };
       for (const p of q.probes) {
-        const hits = findPathSnaps(index, p.at, { ...reachAbout(q.reachBounds(p)), kinds, skip, ...(q.origin ? { origin: q.origin } : {}) });
+        const hits = findPathSnaps(index, p.at, { ...reachAbout(q.reachBounds(p)), kinds, skip, ...(admits ? { admits } : {}), ...(q.origin ? { origin: q.origin } : {}) });
         for (const h of hits) {
           const at = { x: h.x, y: h.y };
           yield {
@@ -69,8 +72,8 @@ export function drawsNoPath(drawnAs: SnapDetail['drawnAs'], id: string): boolean
   return rung === null || rung === 'box';
 }
 
-/** The point of the nodes `ids`' own geometry nearest `press`, within
- *  `reachPx` screen px, or null: where a move's `geometry` probe sits. A node
+/** The nodes' own snap target nearest `press` within `reachPx` screen px, or the nearest
+ *  point of their outline in reach if no target qualifies. Returns null if neither is in reach. A node
  *  `drawnAs` shows no path of (`drawsNoPath`) offers none, as path targets do. Leaves no mark. */
 export function ownGeometryAt(
   scene: Scene<unknown, string, unknown>,
@@ -80,11 +83,12 @@ export function ownGeometryAt(
   reachPx = DEFAULT_SNAP_PX,
   drawnAs?: SnapDetail['drawnAs'],
 ): WorldPoint | null {
-  const { ids: owners, index } = sceneSnapIndex(scene);
+  const { ids: owners, index, admits } = sceneSnapIndex(scene);
   const own = new Set(ids);
   const hit = findPathSnap(index, press, {
     radius: reachPx,
     scale,
+    ...(admits ? { admits } : {}),
     skip: (i) => {
       const id = owners[i];
       return id !== null && (!own.has(id) || drawsNoPath(drawnAs, id));

@@ -771,14 +771,17 @@ these entries are what is left of them.
   now reports a failed step's exit code and signal. Closes when it fails that way again and those say why, or
   after five more full runs without it.
 
-- **(P2) [agent] Node crashes in a vm worker on teitou, and can hold a promotion** (2026-12-26; hunt ruled on 2026-12-29). Eleven
-  crash reports from 2026-12-23 to 2026-12-29 04:13, five of them on 2026-12-27, are one fault: a `vmThreads` worker calls a JS
-  function whose V8 dispatch handle is 0, so it jumps to address 0 (SIGSEGV). Node 24.24.0 has the published Sparkplug fix
-  (nodejs/node#65753), so this is another bug. Five of the eleven call from bytecode offset 0x11d and two from 0x82, so the same
-  call sites recur. What zeroes the handle is not known: V8 asserts against it only in debug builds. Two in a row held the 03:00
-  promotion on 2026-12-29. Reports and the scripts that read them: `~/.local/state/weasel-vm-crash/`. Next: a core dump of one
-  crash, which names the callee (`x1`) and its feedback cell. Closes when the cause is fixed or avoided and 20 full
-  fleet runs in a row on teitou print no `weasel: vitest-crashed`.
+- **(P2) [agent] Node crashes in a vm worker on teitou, and can hold a promotion** (2026-12-26). The cause was found on
+  2026-12-30, from a core dump: a V8 bug once a process has 2^23 (8.4 million) JS dispatch handles in use. Optimized code
+  reads a handle as a signed 32-bit integer, so a later one is negative, and a deopt that rebuilds a closure the optimized code never
+  allocated turns it into 0 on arm64 (`AccessBuilder::ForFeedbackCellDispatchHandleNoWriteBarrier`,
+  `translated-state.cc`). Calling that closure jumps to address 0. `~/.local/state/weasel-vm-crash/repro.js` crashes Node
+  24.24.0 and 26.15.1 at 8.6 million and neither at 8 million; V8's main has the same code. `vmThreads` put every
+  worker's handles in one process's table, so the jsdom projects moved to `vmForks` on 2026-12-30, unbenchmarked: no suite runs
+  just to measure it (Mike). The first full run on
+  teitou since, `5b664a1794` that evening with the browser project on another node, took 5.8 min, peaked at 32.5 GB, and had no worker die. If it is too slow, go back and start vitest with V8's `--no-turbo-escape`, which also stops `repro.js`. No report to V8 unless the cause is certain (Mike, 2026-12-30): that takes a V8 built with
+  the handle read as unsigned that no longer crashes, and a crash on V8's main. Closes when 20 full
+  fleet runs in a row on teitou show no worker or vitest dying by SIGSEGV; `scripts/lib/crash-core.mjs` goes with it.
 
 - **(P3) [agent] Loose ends of the timeout and load-failure harness** (2026-12-26, its branch's review). Each is small:
   - A contained test's own `afterEach`, where it waits on Testing Library or fires events, adds a second error to it, so
@@ -1493,3 +1496,9 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   black", beside the swatch or in the chip's menu, while the value is a placeholder. Closes when one use of the action
   on a mixed, an unset, and an unreadable field each commits `#000000` as one edit, from the pointer and the keyboard,
   a read-only or disabled field refuses it, and opening and closing the picker still commits nothing.
+
+## Load failures
+
+- **(P1) [agent]** Load failure: `packages/forge/src/shell/cssVars/CssVarsPanel.test.tsx > CssVarsPanel > keeps saved edits in a trial whose theme changed mid-save, with trial A focused as it lands` failed in 3 runs and passed alone each time (5a7bd97de, a2617db6c, 3dda31687). Its test ran 1.47 s before the panel and test were made to draw less on 2026-12-30, and 0.94 s after, on one node with four copies at once; not yet seen on a loaded one. Owner: forge. Close when it passes in five full runs in a row on a loaded node.
+
+- **(P1) [agent]** Load failure: `packages/forge/src/shell/cssVars/CssVarsPanel.test.tsx` failed in 3 runs and passed alone each time (0a9e3f0fd, 711b9aca1, e16431592). Its tests took 32.6 s in all before the panel and test were made to draw less on 2026-12-30, and 25.1 s after; those with two trials, which time out, went from 1.31–1.83 s to 0.69–1.11 s, on one node with four copies at once. Owner: forge. Close when it passes in five full runs in a row on a loaded node.

@@ -52,9 +52,11 @@ What you write ships under the repo owner's name.
 6. A defect that needs a behavior call nobody has made: make the strict call, in the types where you can (misuse throws
    or warns, with an opt-in override, where you can't), and record it in `docs/unruled.md` in that file's format,
    unless it is `size: design` with no ruling's direction: then skip it and report it as a question.
-7. After each commit, post progress for the Scour page, from `~/src/weasel`:
+7. Leave the code no costlier to run, and flag a fix that does with a `Resource-cost:` trailer beside its `Defect:` line, as
+   "What a fix costs to run" in `scour.md` says.
+8. After each commit, post progress for the Scour page, from `~/src/weasel`:
    `node ~/src/skulkr/bin/skulkr.mjs drive say __AREA__ "D3: <a few words>" --tenant weasel`.
-8. Each defect you leave as a question (rule 5 or 6), record from `~/src/weasel`, or it lands as `not fixed` and goes
+9. Each defect you leave as a question (rule 5 or 6), record from `~/src/weasel`, or it lands as `not fixed` and goes
    back to a fixer: `node ~/src/skulkr/bin/skulkr.mjs drive ask __AREA__ D3 "<the question>" --tenant weasel`.
 
 ## Before reporting

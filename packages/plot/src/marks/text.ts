@@ -33,16 +33,19 @@ const MIN_FONT_SIZE = 1;
 
 /** `font` at the largest size up to its own, down to 1px, at which `text`, set bold when `bold`, is at most `room` wide
  *  by `measure`. Text is shrunk and never cut, since in-place editing starts from the drawn text. A measure that rounds
- *  can need a second step. */
+ *  can leave a plateau of sizes with the same width. */
 export function fittedFont(text: string, room: number, font: PlotFont, measure: PlotMeasure, bold = false): PlotFont {
-  let size = font.fontSize;
-  for (let step = 0; step < 4; step++) {
-    const sized = { ...font, fontSize: size };
-    const wide = measure(text, bold ? boldFont(sized) : sized).width;
-    if (wide <= room || size <= MIN_FONT_SIZE) break;
-    size = Math.max(MIN_FONT_SIZE, Math.min(size * room / wide, size - 0.5));
+  const widthAt = (fontSize: number) => measure(text, { ...font, fontSize, ...(bold && { fontWeight: 700 }) }).width;
+  if (font.fontSize <= MIN_FONT_SIZE || widthAt(font.fontSize) <= room) return font;
+  if (!(widthAt(MIN_FONT_SIZE) <= room)) return { ...font, fontSize: MIN_FONT_SIZE };
+  let lo = MIN_FONT_SIZE;
+  let hi = font.fontSize;
+  for (let i = 0; i < 32 && hi - lo > 1e-7; i++) {
+    const mid = lo + (hi - lo) / 2;
+    if (widthAt(mid) <= room) lo = mid;
+    else hi = mid;
   }
-  return size === font.fontSize ? font : { ...font, fontSize: size };
+  return { ...font, fontSize: lo };
 }
 
 /** One line of text, its box measured with `measure` and placed by its anchor. */

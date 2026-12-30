@@ -1,5 +1,6 @@
 import type { TokenScale } from '@weasel-js/labkit';
 import type { TokenChange } from '@weasel-js/ui/components/TokenPanel';
+import { useMemo } from 'react';
 import type { CssOverrides } from './overrides';
 import { scaleValuesFor } from './themeScales';
 import type { ShownTheme } from './trialTheme';
@@ -46,15 +47,23 @@ function scaled(group: string, next: TokenScale, theme: ShownTheme): VarsChange 
  */
 export function useVarsEdits(theme: ShownTheme): VarsEdits {
   const { state, history } = useVarsHistory();
-  const write = (changes: readonly TokenChange[]) => history.commit(written(changes), `token:${changes.map((change) => change.name).join(' ')}`);
-  const editScale = (group: string, next: TokenScale) => {
-    const change = scaled(group, next, theme);
-    if (change) history.commit(change, `scale:${group}`);
-  };
-  const previewWrite = (changes: readonly TokenChange[]) => history.preview(written(changes));
-  const previewScale = (group: string, next: TokenScale, steps: readonly TokenChange[] = []) => {
-    const change = scaled(group, next, theme);
-    if (change) history.preview(mergeChanges(change, written(steps)));
-  };
-  return { overrides: state.overrides, edited: state.scales, history, write, editScale, previewWrite, previewScale, cancelPreview: history.cancel };
+  const { commit, preview, cancel } = history;
+  // The same functions from one edit to the next: the panel redraws every row when they change.
+  const actions = useMemo<Pick<VarsEdits, 'write' | 'editScale' | 'previewWrite' | 'previewScale' | 'cancelPreview'>>(
+    () => ({
+      write: (changes) => commit(written(changes), `token:${changes.map((change) => change.name).join(' ')}`),
+      editScale: (group, next) => {
+        const change = scaled(group, next, theme);
+        if (change) commit(change, `scale:${group}`);
+      },
+      previewWrite: (changes) => preview(written(changes)),
+      previewScale: (group, next, steps = []) => {
+        const change = scaled(group, next, theme);
+        if (change) preview(mergeChanges(change, written(steps)));
+      },
+      cancelPreview: cancel,
+    }),
+    [commit, preview, cancel, theme],
+  );
+  return { overrides: state.overrides, edited: state.scales, history, ...actions };
 }

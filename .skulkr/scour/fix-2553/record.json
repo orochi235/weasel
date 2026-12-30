@@ -1,0 +1,241 @@
+{
+ "run": 2553,
+ "areas": [
+  {
+   "area": "core.core.scene.serialization",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c0d80d0e282bab5fa85dbc51e7890ae47b713208",
+     "defects": [
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/scene.ts",
+        "packages/core/src/core/scene/layerStack.ts",
+        "packages/core/src/core/scene/layerOps.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/notifier.ts",
+        "packages/core/src/core/scene/sceneRecording.ts",
+        "packages/core/src/core/scene/scene.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/opTable.ts",
+        "packages/core/src/core/scene/appliedLog.ts",
+        "packages/core/src/core/scene/sceneRecording.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/sessionHost.ts",
+        "packages/core/src/core/scene/composeFrame.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/sessionHost.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/serialization.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/serialization.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/uprightPages.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/uprightPages.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/sceneTouches.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/scrollOffsets.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/owned.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/snapshotShape.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/specShape.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/staleReplay.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Removing the last layer leaves an unloadable scene (scour) — fixed `caf1350c00`. Ruling recorded.",
+       "sha": "65390b2a06"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Removal subscribers can inherit stale view state (scour) — fixed `7a84389f6e`",
+       "sha": "c2ed85210f"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Failed replay consumes skip markers (scour) — fixed `06d361e330`",
+       "sha": "8b0e888ff7"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Child-derived groups store ineffective scroll offsets (scour) — fixed `62d1127a2b`. Ruling recorded.",
+       "sha": "7a02fce908"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Repeated writes send duplicate session notices (scour) — fixed `5508737e52`",
+       "sha": "46534629b5"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Legacy localization can tilt a page (scour) — fixed `6fcea2f22f`",
+       "sha": "d1d109e553"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] `savedNodeKind` rejects the current snapshot version (scour) — fixed `1bb3644f38`",
+       "sha": "e906a96ae2"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Redo can create tilted page structure (scour) — fixed `2196c38716`",
+       "sha": "539c20f962"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Undo can tilt a page run (scour) — fixed `2196c38716`",
+       "sha": "539c20f962"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Removing a group leaves its child-list version unchanged (scour) — fixed `6eb6666699`",
+       "sha": "434afbf7f9"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Scroll memoization loses identity for shared poses (scour) — fixed `9350c5731e`",
+       "sha": "8d83744814"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Loading shares foreign-realm plain node data (scour) — fixed `7042c5c324`",
+       "sha": "5e4f5ebd0b"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] System-layer names are silently discarded (scour) — fixed `d7dc62e3cc`. Ruling recorded.",
+       "sha": "eea16966d5"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Reconciliation ignores pickability getters (scour) — fixed `f12cdb17fb`",
+       "sha": "0ea453c2d1"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Peer reparenting accepts a divergent source parent (scour) — fixed `901cf585cc`",
+       "sha": "c5b6206623"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour2553-core.core.scene.serialization-b1",
+     "verify": {
+      "ok": true,
+      "files": 42,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1163,
+       "total": 1163
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.3525525,
+     "minutes": 22.8983
+    }
+   ]
+  }
+ ],
+ "commit": "c0d80d0e282bab5fa85dbc51e7890ae47b713208",
+ "on": "main",
+ "started": "2026-12-30T09:05:08.345Z"
+}

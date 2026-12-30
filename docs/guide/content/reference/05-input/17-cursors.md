@@ -84,11 +84,10 @@ interface CursorSink {
 }
 function createCursorSink(target: CursorSinkTarget): CursorSink;
 interface CursorSinkTarget {
-  element: () => { style: {
-    cursor: string;
-    getPropertyPriority?(name: string): string;
-    setProperty?(name: string, value: string, priority: string): void;
-  } } | null | undefined;
+  element: () => { style: { cursor: string } & (
+    | { getPropertyPriority(name: string): string; setProperty(name: string, value: string, priority: string): void }
+    | { getPropertyPriority?: undefined; setProperty?: undefined }
+  ) } | null | undefined;
   painted: () => PaintedCursorState | undefined;
 }
 ```
@@ -107,7 +106,8 @@ Until `setBase` is called, a sink owns only what it wrote. An override is writte
 back the cursor it replaced unless other code has written one since. Both targets are read at each write: when
 `element()` starts answering another element, the old one gets back what it showed before; when `painted()`
 answers another state, the slots set on the old one are cleared. Without a painted state, a painted cursor
-shows its fallback.
+shows its fallback. A style adapter that exposes CSS priority supplies both `getPropertyPriority` and
+`setProperty` so the sink can restore the original inline declaration.
 
 ## Specs and the two tiers
 
@@ -212,7 +212,9 @@ canvas-local CSS px, `current()` is what to draw this frame (`{ cursor, at }`) o
 pointer path skip measuring the canvas on every move when nothing is painted. The pump then leaves
 `setPointerFrom(read)` instead, which `current()` calls only when it has a cursor to draw, so one shown again under
 a resting pointer, as when an override clears or a key switches tools, draws there at once. The position holds until
-`clearPointer()`. The pump places the painted cursor only after choosing it.
+`clearPointer()`. The pump places the painted cursor only after choosing it. `subscribe(fn)` reports possible
+changes to the drawing. A fallback-only update is stored without a notification, so read `current()` afresh
+when you need the fallback.
 
 `createPaintedCursorLayer(state)` (core, id `PAINTED_CURSOR_LAYER_ID`, `'painted-cursor'`) is the screen-space
 render layer that draws it; `<Canvas>` mounts one. The glyph does not pan or zoom with the view, but a

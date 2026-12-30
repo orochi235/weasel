@@ -3,7 +3,7 @@
 // options, the order, which options keep their own value, and how a value
 // is repaired and blended.
 
-import { getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
+import { deepEqual, getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
 import type { PrefChainOf } from './lineage';
 
 /** The key of a scope's shared value: what an option reads where neither it nor an ancestor has a value of its own. Named
@@ -138,13 +138,17 @@ export function prefScopeSupplier(
   return { option: PREF_ELSE, proposed: false, value: restOr(scope, PREF_NO_MEMBER) };
 }
 
+/** What a closed list proposes for `option`, else {@link PREF_NO_MEMBER}. */
+function proposedMember(by: string, option: string, overridesOf: PrefOverridesLookup | undefined): unknown {
+  const overrides = overridesOf?.(by);
+  return overrides && !named(overrides) && Object.hasOwn(overrides, option) ? getOwn(overrides, option) : PREF_NO_MEMBER;
+}
+
 /** The option's own value, else the one a closed list proposes for it, else {@link PREF_NO_MEMBER}, as for any option the
  *  list leaves out: never an ancestor's value, nor the shared one. */
 function ownOrProposed(scope: PrefScope, option: string, overridesOf: PrefOverridesLookup | undefined): unknown {
   if (shares(scope, option, overridesOf)) return PREF_NO_MEMBER;
-  if (Object.hasOwn(scope.$in, option)) return scope.$in[option];
-  const overrides = overridesOf?.(scope.$by);
-  return overrides && !named(overrides) && Object.hasOwn(overrides, option) ? overrides[option] : PREF_NO_MEMBER;
+  return Object.hasOwn(scope.$in, option) ? getOwn(scope.$in, option) : proposedMember(scope.$by, option, overridesOf);
 }
 
 /**
@@ -152,7 +156,7 @@ function ownOrProposed(scope: PrefScope, option: string, overridesOf: PrefOverri
  * with its share: the product of the weights on the way down to it, scaled so
  * the heaviest weighs 1, carried as logs where the product overflows, so finite
  * weights stay finite however deep they multiply. An option the scope holds nothing for reads as `absent`, and a
- * selector `weights` leaves out reads the shared value, or nothing where there
+ * selector `weights` leaves out reads the shared value, or `absent` where there
  * is none. Members come in the order `optionsOf` lists each selector's options
  * where it gives them, else the order `weights` lists them.
  */
@@ -176,8 +180,10 @@ export function weighScope(
     const given = getOwn(weights, value.$by);
     if (given === undefined) {
       if (hasRest(value)) walk(value[PREF_ELSE], product, log);
+      else push(absent, product, log);
       return;
     }
+    const before = values.length;
     for (const option of inOrder(Object.keys(given), optionsOf?.(value.$by))) {
       const share = getOwn(given, option)!;
       if (!(share > 0)) continue;
@@ -185,6 +191,7 @@ export function weighScope(
       if (member === PREF_NO_MEMBER) push(absent, product * share, log + Math.log(share));
       else walk(member, product * share, log + Math.log(share));
     }
+    if (values.length === before) push(absent, product, log);
   };
   walk(stored, 1, 0);
   const weightAt = scaled(products, logs);
@@ -210,7 +217,7 @@ function scaled(products: readonly number[], logs: readonly number[]): (i: numbe
 
 /** `keys` in the order `declared` lists them, then the rest as they come: object keys put integer-like ones first. */
 const inOrder = (keys: readonly string[], declared: readonly string[] | null | undefined): readonly string[] =>
-  declared ? [...declared.filter((option) => keys.includes(option)), ...keys.filter((key) => !declared.includes(key))] : keys;
+  declared ? [...[...new Set(declared)].filter((option) => keys.includes(option)), ...keys.filter((key) => !declared.includes(key))] : keys;
 
 /** The one value `selection` names. A selector it leaves out reads the shared value; an option the scope holds nothing
  *  for reads as `absent`, as it is, a scope too. */
@@ -254,9 +261,10 @@ export function dropUnlisted(stored: unknown, overridesOf: PrefOverridesLookup |
  */
 export function writeDeclared(
   stored: unknown, selectors: readonly string[], under: PrefSelection, now: PrefSelection, next: unknown, absent: unknown,
-  overridesOf?: PrefOverridesLookup, held = true, chainOf?: PrefChainOf, unshared: unknown = PREF_NO_MEMBER,
+  overridesOf?: PrefOverridesLookup, held = true, chainOf?: PrefChainOf, unshared: unknown = absent, defaults?: unknown,
 ): unknown {
   const [by, ...inner] = selectors;
+  if (!held && next === undefined) return stored;
   if (by === undefined) return next;
   let scope: PrefScope;
   if (isPrefScope(stored) && stored.$by === by) scope = stored;
@@ -266,12 +274,47 @@ export function writeDeclared(
       : { $by: by, $in: unshared === PREF_NO_MEMBER ? {} : proposedHeld(by, unshared, overridesOf) };
   }
   const option = writtenOption(scope, getOwn(under, by), overridesOf, chainOf);
+  const declared = isPrefScope(defaults) && defaults.$by === by ? defaults : undefined;
   if (option === undefined) {
-    return withRest(scope, writeDeclared(scope[PREF_ELSE], inner, under, now, next, absent, overridesOf, hasRest(scope), chainOf, unshared));
+    const hasShared = hasRest(scope);
+    const shared = writeDeclared(
+      scope[PREF_ELSE], inner, under, now, next, absent, overridesOf, hasShared, chainOf, unshared, declared?.[PREF_ELSE],
+    );
+    return !hasShared && shared === undefined ? scope : withRest(scope, shared);
   }
   const own = next === undefined ? getOwn(scope.$in, option) : ownOrProposed(scope, option, overridesOf);
-  const kept = isPrefScope(own) && own.$by === inner[0] ? writeDeclared(own, inner, under, now, next, absent, overridesOf, true, chainOf, unshared) : next;
-  return { ...scope, $in: { ...scope.$in, [option]: kept } };
+  if (!isPrefScope(own) || own.$by !== inner[0]) return { ...scope, $in: { ...scope.$in, [option]: next } };
+  const hasDefault = declared !== undefined && Object.hasOwn(declared.$in, option);
+  const proposed = next === undefined && !hasDefault ? proposedMember(by, option, overridesOf) : PREF_NO_MEMBER;
+  const kept = isPrefScope(proposed) && proposed.$by === own.$by
+    ? restoreProposed(own, proposed, under, overridesOf, chainOf)
+    : writeDeclared(own, inner, under, now, next, absent, overridesOf, true, chainOf, unshared, declared && getOwn(declared.$in, option));
+  const $in = { ...scope.$in };
+  if (proposed !== PREF_NO_MEMBER && deepEqual(kept, proposed)) Reflect.deleteProperty($in, option);
+  else setOwn($in, option, kept);
+  return { ...scope, $in };
+}
+
+/** Restores one selection of a copied proposal, retaining edits to its other selections. */
+function restoreProposed(
+  held: PrefScope, proposed: PrefScope, under: PrefSelection, overridesOf?: PrefOverridesLookup, chainOf?: PrefChainOf,
+): PrefScope {
+  const option = writtenOption(held, getOwn(under, held.$by), overridesOf, chainOf);
+  const supplied = prefScopeMember(proposed, option, overridesOf, chainOf);
+  const own = prefScopeMember(held, option, overridesOf, chainOf);
+  const restored = isPrefScope(own) && isPrefScope(supplied) && own.$by === supplied.$by
+    ? restoreProposed(own, supplied, under, overridesOf, chainOf)
+    : supplied;
+  if (option === undefined) {
+    if (restored !== PREF_NO_MEMBER) return withRest(held, restored);
+    return { $by: held.$by, $in: held.$in };
+  }
+  const $in = { ...held.$in };
+  Reflect.deleteProperty($in, option);
+  const isFollowed = !Object.hasOwn(proposed.$in, option) && deepEqual(restored, supplied)
+    && deepEqual(prefScopeMember({ ...held, $in }, option, overridesOf, chainOf), supplied);
+  if (restored !== PREF_NO_MEMBER && !isFollowed) setOwn($in, option, restored);
+  return { ...held, $in };
 }
 
 /** The option whose own value a write at `option` sets, or `undefined` where it sets the shared one. */

@@ -4,6 +4,8 @@
  "files": [
   "packages/renderer/src/images/bitmapHolds.ts",
   "packages/renderer/src/images/bitmapNames.ts",
+  "packages/renderer/src/images/bitmapOwners.ts",
+  "packages/renderer/src/images/clampedPieces.ts",
   "packages/renderer/src/images/deferredCloses.ts",
   "packages/renderer/src/images/failedImages.ts",
   "packages/renderer/src/images/imageBudget.ts",
@@ -341,6 +343,66 @@
    "at": "2026-12-28T04:09:03.211Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 29,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/29-codex.md",
+   "costUsd": 0.4177461,
+   "minutes": 1.853,
+   "at": "2026-12-30T06:30:33.035Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 30,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/30-codex.md",
+   "costUsd": 0.4826384,
+   "minutes": 2.5252333333333334,
+   "at": "2026-12-30T06:33:07.925Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 31,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/31-codex.md",
+   "costUsd": 0.4240591,
+   "minutes": 1.9915166666666666,
+   "at": "2026-12-30T06:35:13.330Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 32,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/32-codex.md",
+   "costUsd": 0.41902169999999994,
+   "minutes": 2.2308499999999998,
+   "at": "2026-12-30T06:37:31.131Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 33,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/33-codex.md",
+   "costUsd": 0.4771194,
+   "minutes": 2.6496999999999997,
+   "at": "2026-12-30T06:40:13.062Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -1815,12 +1877,14 @@
    "firstOccasion": 18,
    "sightings": [
     18,
-    21
+    21,
+    30
    ],
    "sources": {
     "codex": [
      18,
-     21
+     21,
+     30
     ]
    }
   },
@@ -2379,6 +2443,224 @@
      28
     ]
    }
+  },
+  {
+   "id": "D89",
+   "claim": "Failure eviction can discard a more recently read failed source before one read less recently",
+   "where": "packages/renderer/src/images/failedImages.ts:39 (addFailure)",
+   "severity": "low",
+   "scenario": "A batch of broken URLs is requested outside a renderer. An early request fails slowly and a later request fails quickly. Once enough further sources fail to trigger eviction and neither source has a protected read, the later request is evicted first because it failed first. The earlier request had the older last read and should be evicted first.",
+   "size": "function",
+   "cause": "failure insertion order reflects completion order for pending loads",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30,
+    31,
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     29,
+     30,
+     31,
+     32,
+     33
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/images/failedImages.ts"
+   ]
+  },
+  {
+   "id": "D90",
+   "claim": "A failed substitute raster size blocks a known better answer from being requested",
+   "where": "packages/renderer/src/images/vectorRaster.ts:178 (rasterTarget)",
+   "severity": "medium",
+   "scenario": "A custom SVG loader answers an 800px request with a usable 400px bitmap, but rejects direct 400px requests. After the SVG is drawn small long enough to shrink to 100px, drawing it at 800px again selects the remembered 400px size as a substitute. Once that request fails, every 800px read continues selecting and rejecting the failed substitute, leaving the 100px raster indefinitely. Asking at 800px can still recover the sharper 400px bitmap.",
+   "size": "function",
+   "cause": "failed substitute suppresses the original target",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30,
+    31,
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     29,
+     30,
+     31,
+     32,
+     33
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/images/vectorRaster.ts"
+   ]
+  },
+  {
+   "id": "D91",
+   "claim": "An SVG raster over the renderer's texture limit is returned and can reach WebGL before its smaller replacement lands",
+   "where": "packages/renderer/src/images/imageCache.ts:223 (getImageBitmap)",
+   "severity": "medium",
+   "scenario": "An application preloads a 4096px-wide SVG while no renderer is alive, then shows it on a context with a 2048px texture limit. The first sized read queues a smaller raster but returns the cached 4096px bitmap to the image painter. The WebGL upload throws a RangeError before the replacement can land. The draw needs an uploadable raster or a placeholder while the smaller one is pending.",
+   "fix": [
+    "packages/renderer/src/images/vectorRaster.ts"
+   ],
+   "size": "function",
+   "cause": "sized reads return a held raster even when it exceeds the current texture side",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30
+   ],
+   "sources": {
+    "codex": [
+     29,
+     30
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "Split quads can violate the coordinate types in clampedPieces' return value",
+   "where": "packages/renderer/src/images/clampedPieces.ts:30 (clampedPieces)",
+   "severity": "low",
+   "scenario": "A caller passes a 100×100 destination quad inferred from an `as const` literal with a source rectangle spanning x=-10 through x=90 on a 100-pixel bitmap. The function returns pieces whose widths are 10 and 90, while TypeScript still types each piece's width as the literal 100. The result type should describe the rewritten coordinates and preserve the caller's extra fields.",
+   "fix": [
+    "packages/renderer/src/images/clampedPieces.ts"
+   ],
+   "size": "design",
+   "cause": "whole subtype returned after rewriting fields",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    32
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "A deferred close retires a visible bitmap name without requesting a redraw",
+   "where": "packages/renderer/src/images/bitmapHolds.ts:53 (closeOnceUnheld)",
+   "severity": "medium",
+   "scenario": "A canvas draws a runtime name made with `bitmapSrc` for a bitmap also owned by a loaded cache entry. Open an export hold and release the loaded entry. The release requests a redraw, but the runtime name still answers with the open bitmap, so that redraw keeps the picture. End the hold after the redraw and after all loads settle. The close retires the name and frees the texture without notifying the canvas, so its old pixels remain until another event redraws it.",
+   "fix": [
+    "packages/renderer/src/images/bitmapNames.ts",
+    "packages/renderer/src/images/imageReady.ts"
+   ],
+   "size": "function",
+   "cause": "deferred name retirement has no redraw notification",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "Budget eviction of a loaded alias can retire a runtime bitmap name that is still live",
+   "where": "packages/renderer/src/images/imageBudget.ts:38 (nextToDrop)",
+   "severity": "medium",
+   "scenario": "A custom loader supplies a generated bitmap under a URL, and the caller also uses `bitmapSrc(bitmap)` for a thumbnail and keeps a strong reference as documented. While the thumbnail is offscreen, another image landing pushes the cache over budget. Eviction of the URL closes the shared bitmap and retires the runtime name, so the thumbnail cannot draw again when scrolled into view. The runtime-name API promises that its bitmap survives budget eviction.",
+   "fix": [
+    "packages/renderer/src/images/bitmapNames.ts",
+    "packages/renderer/src/images/bitmapHolds.ts"
+   ],
+   "size": "design",
+   "cause": "budget eligibility ignores runtime names when the bitmap is also cache-owned",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "A raster covering the requested pixel dimensions can be rejected as too small",
+   "where": "packages/renderer/src/images/vectorRaster.ts:87 (servesBetter)",
+   "severity": "medium",
+   "scenario": "A custom SVG loader declares 101×51, supplies that initial raster, and answers the 25×12 thumbnail request with a 26×12 bitmap because its rasterizer rounds the width up. The returned bitmap covers the size requested on both axes. The height ratio 12/51 still falls below 0.25, so the cache rejects the thumbnail, remembers the rejection, and keeps the 101×51 raster on subsequent reads.",
+   "size": "function",
+   "cause": "comparing mismatched answers to an unrounded scale",
+   "confidence": "sure",
+   "firstOccasion": 32,
+   "sightings": [
+    32
+   ],
+   "sources": {
+    "codex": [
+     32
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "SVG URLs whose extension is percent-encoded are not recognized as vector sources, so they bypass vector decoding",
+   "where": "packages/renderer/src/images/imageLoader.ts:28 (isVectorImageSrc)",
+   "severity": "low",
+   "scenario": "Load an SVG through a URL such as /assets/logo%2Esvg on a server that decodes the path to /assets/logo.svg. The browser URL pathname retains %2E, so the extension check treats the source as raster. The window never re-rasterizes it on zoom, and the render worker routes it to its raster decoder instead of asking the page for a bitmap.",
+   "size": "function",
+   "cause": "extension check uses the encoded URL pathname",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "Exported clamped image margins use base-level edge colors where the renderer samples mipmaps, so the export differs from the render",
+   "where": "packages/renderer/src/images/clampedPieces.ts:14 (clampedSpans)",
+   "severity": "low",
+   "scenario": "Draw a 64×64 bitmap with alternating red and blue one-pixel columns into a 16×8 destination using source { x: -64, y: 0, width: 128, height: 64 }. The default renderer can use mipmaps because the source covers the whole bitmap and the draw minifies it. Its left margin clamps to a mip texel blending both colors. SVG and PDF export split that margin into a stretched half-texel at the base-level edge, yielding a red margin instead.",
+   "fix": [
+    "packages/renderer/src/draw/image.ts",
+    "packages/svg/src/export/commandLeaves.ts",
+    "packages/pdf/src/images.ts"
+   ],
+   "size": "design",
+   "cause": "split quads preserve base-level edge samples only",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -2401,7 +2683,7 @@
   "lines": 5384
  },
  "firstArea": "renderer.part1_5",
- "reviewAt": "628b00c6d1bc194dab15bd60b791a526977fe05d",
+ "reviewAt": "b3394596fe7285d2a1c2958013f14f29ca901f23",
  "fixMoves": [
   {
    "run": 715,
@@ -2478,6 +2760,13 @@
    "from": "d7b8fbdf59817ea24547cab4f400accdfef69dee",
    "to": "628b00c6d1bc194dab15bd60b791a526977fe05d",
    "kept": 1
+  },
+  {
+   "after": 28,
+   "from": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
+   "to": "b3394596fe7285d2a1c2958013f14f29ca901f23",
+   "kept": 1,
+   "gained": 2
   }
  ],
  "lines": 994,
@@ -2562,6 +2851,15 @@
    "from": "d7b8fbdf59817ea24547cab4f400accdfef69dee",
    "to": "d7b8fbdf59817ea24547cab4f400accdfef69dee",
    "changed": false
+  },
+  {
+   "id": "D78",
+   "run": null,
+   "verdict": "fixed",
+   "after": 28,
+   "from": "628b00c6d1bc194dab15bd60b791a526977fe05d",
+   "to": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
+   "changed": true
   }
  ]
 }

@@ -28,6 +28,20 @@ describe('probeUnderLens', () => {
     expect(copy.inert).toBe(true);
   });
 
+  it('marks the enclosing layer for a probe inside nested shadow roots', () => {
+    const { layer, copy } = lens();
+    const root = copy.attachShadow({ mode: 'open' });
+    const host = root.appendChild(document.createElement('div'));
+    const inner = host.attachShadow({ mode: 'open' });
+    const hit = inner.appendChild(document.createElement('span'));
+    expect(probeUnderLens(hit, 'interior', () => [layer.dataset.probe, copy.inert])).toEqual([
+      'interior',
+      false,
+    ]);
+    expect(layer.dataset.probe).toBeUndefined();
+    expect(copy.inert).toBe(true);
+  });
+
   it('unmarks the layer and re-inerts the copies when the hit test throws', () => {
     const { layer, slot, copy } = lens();
     expect(() =>

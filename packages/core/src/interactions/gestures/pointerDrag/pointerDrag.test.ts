@@ -583,3 +583,113 @@ describe('pointerDrag — abandoned render', () => {
     el.remove();
   });
 });
+
+it('ignores a press on a form control inside an open shadow root', () => {
+  const getPayload = vi.fn(() => ({ kind: 'item', ids: ['a'] }));
+  const { result } = renderHook(() => useDragHandle(getPayload));
+  const target = document.createElement('div');
+  const host = document.createElement('div');
+  const control = document.createElement('input');
+  host.attachShadow({ mode: 'open' }).append(control);
+  target.append(host);
+  document.body.append(target);
+  target.addEventListener('pointerdown', (nativeEvent) => result.current.onPointerDown({
+    nativeEvent, currentTarget: target, target: nativeEvent.target,
+    pointerType: 'mouse', pointerId: 1, button: 0, clientX: 0, clientY: 0,
+  } as unknown as React.PointerEvent<HTMLElement>));
+  try {
+    control.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+    firePointer('pointermove', { clientX: 100 });
+    expect(getPayload).not.toHaveBeenCalled();
+  } finally {
+    firePointer('pointercancel');
+    target.remove();
+  }
+});
+
+it.each(['payload', 'ghost'])('releases the press immediately when the %s factory throws', (factory) => {
+  const error = new Error('drag preview failed');
+  const payload = { kind: 'item', ids: ['a'] };
+  const { result } = renderHook(() => useDragHandle(
+    () => {
+      if (factory === 'payload') throw error;
+      return payload;
+    },
+    { createGhost: () => { throw error; } },
+  ));
+  const target = document.body.appendChild(document.createElement('div'));
+  const onError = (event: ErrorEvent) => {
+    if (event.error === error) event.preventDefault();
+  };
+  window.addEventListener('error', onError);
+  result.current.onPointerDown({
+    currentTarget: target, target, pointerType: 'mouse', pointerId: 1, button: 0, clientX: 0, clientY: 0,
+  } as unknown as React.PointerEvent<HTMLElement>);
+  try {
+    firePointer('pointermove', { clientX: 100 });
+    expect(target.dispatchEvent(new Event('dragstart', { cancelable: true }))).toBe(true);
+  } finally {
+    firePointer('pointercancel');
+    window.removeEventListener('error', onError);
+    target.remove();
+  }
+});
+
+it('keeps Escape in the document where it was pressed', () => {
+  const { result: live } = renderHook(() => useDragHandle(() => ({ kind: 'item', ids: ['a'] })));
+  const { result: pending } = renderHook(() => useDragHandle(() => null));
+  const target = document.body.appendChild(document.createElement('div'));
+  const frame = document.body.appendChild(document.createElement('iframe'));
+  const otherDoc = frame.contentDocument!;
+  const otherTarget = otherDoc.body.appendChild(otherDoc.createElement('div'));
+  const press = (el: HTMLElement, pointerId: number) => ({
+    currentTarget: el, target: el, pointerType: 'mouse', pointerId, button: 0, clientX: 0, clientY: 0,
+  } as unknown as React.PointerEvent<HTMLElement>);
+  try {
+    live.current.onPointerDown(press(target, 1));
+    firePointer('pointermove', { clientX: 100 });
+    const ghost = document.querySelector('[inert]');
+    expect(ghost).not.toBeNull();
+    pending.current.onPointerDown(press(otherTarget, 2));
+    otherDoc.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(ghost?.isConnected).toBe(true);
+    expect(otherTarget.dispatchEvent(new Event('dragstart', { cancelable: true }))).toBe(true);
+  } finally {
+    firePointer('pointercancel');
+    target.remove();
+    frame.remove();
+  }
+});
+
+it('releases a replacement drop zone registered from the previous zone’s exit callback', () => {
+  const target = document.body.appendChild(document.createElement('div'));
+  const first = document.body.appendChild(document.createElement('div'));
+  const replacement = document.body.appendChild(document.createElement('div'));
+  const onDrop = vi.fn();
+  const leave = vi.fn((over: boolean) => {
+    if (!over) bind.current(replacement);
+  });
+  const { result: bind } = renderHook(() => useDropZone({ accepts: () => true, onDrop, onOver: leave }));
+  const { result: handle } = renderHook(() => useDragHandle(() => ({ kind: 'item', ids: ['a'] })));
+  const fromPoint = vi.spyOn(document, 'elementFromPoint').mockReturnValue(first);
+  try {
+    bind.current(first);
+    handle.current.onPointerDown({
+      currentTarget: target, target, pointerType: 'mouse', pointerId: 1, button: 0, clientX: 0, clientY: 0,
+    } as unknown as React.PointerEvent<HTMLElement>);
+    firePointer('pointermove', { clientX: 100 });
+    expect(leave).toHaveBeenCalledExactlyOnceWith(true);
+    bind.current(null);
+    expect(leave).toHaveBeenLastCalledWith(false);
+    bind.current(null);
+    fromPoint.mockReturnValue(replacement);
+    firePointer('pointerup', { clientX: 100 });
+    expect(onDrop).not.toHaveBeenCalled();
+  } finally {
+    firePointer('pointercancel');
+    fromPoint.mockRestore();
+    first.remove();
+    replacement.remove();
+    target.remove();
+  }
+});

@@ -63,7 +63,7 @@ export interface KitOpsEnv<TData, TLayer extends string, TPose> {
   /** Drop the pose override and scroll offset of a node that is about to
    *  leave the scene: ids are reusable, and one left behind would attach
    *  itself to whatever is added under that id next. */
-  forgetViewState(id: NodeId): void;
+  forgetViewState(id: NodeId, removed: object): void;
   /** See `LockGuard.noteWritten`. */
   noteWritten(node: Node<TData, TLayer, TPose>): void;
 }
@@ -229,8 +229,8 @@ function registerAdd<TData, TLayer extends string, TPose>(env: KitOpsEnv<TData, 
     },
     revert: (p) => {
       detach(p.id);
+      env.forgetViewState(p.id, requireNode(p.id));
       state.nodes.delete(p.id);
-      env.forgetViewState(p.id);
       env.narrowSelection(new Set([p.id]));
       dependents.remove(p.id);
       childDerived.delete(p.id);
@@ -254,10 +254,10 @@ function registerRemove<TData, TLayer extends string, TPose>(env: KitOpsEnv<TDat
       for (const d of p.detached) requireNode(d.id);
       for (const d of p.detached) detach(d.id);
       for (const n of p.nodes) {
+        env.forgetViewState(n.id, requireNode(n.id));
         state.nodes.delete(n.id);
         dependents.remove(n.id);
         childDerived.delete(n.id);
-        env.forgetViewState(n.id);
       }
       // A `dependsOn: 'children'` container the removal did not take is now
       // hugging a smaller set.

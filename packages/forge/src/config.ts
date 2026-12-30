@@ -1,4 +1,4 @@
-import type { LabContribution, LabPage } from '@weasel-js/labkit';
+import type { LabContribution, LabDensity, LabPage } from '@weasel-js/labkit';
 import type { Theme } from '@weasel-js/theme';
 import type { LeafRenderer } from '@weasel-js/labkit/config';
 import type { FrameSetup } from './frame/FrameController';
@@ -6,6 +6,13 @@ import type { StoryGlobals } from './protocol/messages';
 import { checkShellConfig } from './shell/checkShellConfig';
 import type { GlobalDeclarations } from './shell/globals';
 import type { Library } from './story/library';
+
+/** How the workshop's own chrome looks. A part left out takes the workshop's default. */
+export interface LabLook {
+  theme?: Theme;
+  /** How much room the chrome takes. Default `'roomy'`. */
+  density?: LabDensity;
+}
 
 /** A shell config module: what the workshop adds to the lab. Only the workshop page imports it. */
 export interface ShellConfig {
@@ -24,6 +31,10 @@ export interface ShellConfig {
   /** The theme the workshop's own chrome takes at the lab's current globals, so a global can restyle the workshop
    *  as well as the stories. Default: labkit's. */
   labTheme?: (globals: StoryGlobals) => Theme;
+  /** The look of the workshop's own chrome, as a hook: the workshop calls it as it renders, so it can read a store
+   *  of the project's and the chrome follows. A theme it returns wins over `labTheme`'s. A capture calls it too, on
+   *  a page of its own, so what it reads has to be there for any page the dev server serves. */
+  useLabTheme?: (globals: StoryGlobals) => LabLook;
   /** The name of the theme a trial shows at its globals, for the CSS Vars panel: it saves only into the definition of
    *  the theme shown, and offers no save for one with no definition file. Default: always `weasel`. */
   trialTheme?: (globals: StoryGlobals) => string;

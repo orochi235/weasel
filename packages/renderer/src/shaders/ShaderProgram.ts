@@ -20,9 +20,7 @@ export class ShaderCompileError extends Error {
  *  declared and its length (linked active length on WebGL for custom programs, declared length on WebGPU). */
 export type UniformArray = GpuUniformArray;
 
-/** Where every program links `a_position`. A mesh's geometry is built once and
- *  drawn with whichever fill program its paint picks, so the location cannot
- *  be left to each program's linker. */
+/** The shared mesh position location used by the built-in shaders. */
 export const POSITION_ATTRIBUTE_LOCATION = 0;
 
 /** A linked program, its uniforms and textures set by name. */

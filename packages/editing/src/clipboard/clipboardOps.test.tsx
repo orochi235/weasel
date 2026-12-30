@@ -16,7 +16,7 @@ function makeAdapter(initial: { selection?: string[]; offsetOverride?: { dx: num
   let selection = [...(initial.selection ?? [])];
   let nextId = 0;
   const inserts: Obj[] = [];
-  const batches: { ops: Op[]; label: string }[] = [];
+  const batches: { ops: Op[]; label?: string }[] = [];
   const pasteCtxLog: ({ dropPoint?: { x: number; y: number } } | undefined)[] = [];
   const adapter: InsertAdapter<Obj> = {
     ...rootsTree<Obj>(),
@@ -708,7 +708,7 @@ describe('useClipboardOps — abandoned render', () => {
     const h = makeAdapter();
     h.seed({ id: 'o1', x: 0, y: 0 });
     let api: ReturnType<typeof useClipboardOps> | undefined;
-    function Probe({ label }: { label: string }) {
+    function Probe({ label }: { label?: string }) {
       const r = useClipboardOps(h.adapter, { getSelection: () => h.getSelection().map(asNodeId), pasteLabel: label });
       if (label === 'A') api = r;
       return null;

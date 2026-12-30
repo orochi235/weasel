@@ -14,15 +14,12 @@ import { deriveRecorded, emptyDepRecord, sameDepsOf, type DepRecord } from '../d
 import { derivedPartsOf, pathFromParts, type DerivedPart } from '../derivedParts';
 import { nodeMemoGeneration } from '../nodeMemo';
 import type { DerivedDep, NodeId } from '../types';
-import { effectParts, type PathEffect } from './effects';
+import { effectParts, RENAMED_KINDS, sourceCountFault, type PathEffect } from './effects';
 import type { EffectSourceReader } from './source';
 import { createPart, getOwn } from '@weasel-js/registry';
 
 /** The registry key both derivations go by, for `derivePath` and `derivePose`. */
 export const PATH_EFFECT = 'kit:pathEffect';
-
-/** Effect kinds a save may hold under an earlier name, by the name each goes by now. */
-const RENAMED_KINDS: Readonly<Record<string, PathEffect['kind']>> = { blend: 'tween' };
 
 /** Each effect saved under an old kind, as read under its new one: one copy per record, so readers keyed on the
  *  effect's identity see the same object every frame. */
@@ -113,6 +110,8 @@ export function pathEffectNode<TLayer extends string>(
   derivePath: PathEffectDerivations['derivePath'];
   derivePose: PathEffectDerivations['derivePose'];
 } {
+  const fault = sourceCountFault(effect.kind, sources.length);
+  if (fault) throw new RangeError(fault);
   return {
     kind: 'mark',
     layer,

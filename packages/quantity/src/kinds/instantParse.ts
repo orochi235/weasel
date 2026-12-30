@@ -19,7 +19,13 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', '
 export function instantMsOf(text: string, reading: InstantReading, locale: string): number {
   const t = text.trim();
   const iso = ISO.exec(t);
-  if (iso) return isoMs(iso, reading);
+  if (iso) {
+    if (!reading.iso && iso[4] === '24' && iso[8] === undefined && t.includes(' ')) {
+      const localized = localizedMs(t, reading, locale);
+      if (!Number.isNaN(localized)) return localized;
+    }
+    return isoMs(iso, reading);
+  }
   if (reading.iso) return Number.NaN;
   const dated = DATE_STRING.exec(t);
   if (dated) return dateStringMs(dated);

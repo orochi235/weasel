@@ -9,7 +9,8 @@
 import type { Node } from 'core/scene/types';
 import type { View } from 'core/viewport/view';
 import type { DrawCommand } from '@weasel-js/renderer';
-import { textCommandFromRuns } from '@weasel-js/renderer';
+import { commandsBox, textCommandFromRuns } from '@weasel-js/renderer';
+import { wrapNodeOutput } from './wrapNodeOutput';
 import { findNodeShape, findShapeBounds, type NodePaintCtx } from './NodeShape';
 import type { NodeShapes } from './nodeShapeRegistry';
 import type { PaintBoundsFn } from './paintCull';
@@ -69,22 +70,8 @@ export function defaultDrawOne<TData, TLayer extends string, TPose>(
   }
   const primary = painter ? painter.paint(node, pose, paintCtx) : node.kind === 'group' ? paintGroupBox(node, pose) : [];
 
-  // Label overlay: skipped for text nodes (their content is the label) and a painter that draws its own.
-  const text = painter?.drawsLabel || (rung !== undefined && rung !== 'full') ? undefined : overlaidLabelOf(node);
-  const p = text ? labelAnchorOf(pose) : null;
-  if (text && p !== null) {
-    // Copy rather than `push`. A painter's return value is not ours to grow:
-    // one that memoizes its command list — which is the point of caching
-    // `paint` — would gain another label command on every frame, forever.
-    const label = textCommandFromRuns(
-      p.x + 6,
-      p.y + 14,
-      [{ text, fill: { paint: { kind: 'solid', color: 'rgba(0,0,0,0.7)' } } }],
-      { fontFamily: 'sans-serif', fontSize: 11 },
-    );
-    // A container's children would cover a label drawn with the container.
-    return [...primary, node.kind === 'group' ? overChildren([label]) : label];
-  }
+  const label = painter?.drawsLabel || (rung !== undefined && rung !== 'full') ? null : labelCommand(node, pose);
+  if (label !== null) return [...primary, overChildren([label])];
 
   // Rotation and per-node alpha are applied OUTSIDE this function, by `wrapNodeOutput` in
   // the scene walks and the preview-ghost layer, so that consumer-supplied painters get
@@ -96,6 +83,23 @@ export function defaultDrawOne<TData, TLayer extends string, TPose>(
  *  `fill`, `stroke`, `path` or `shape` are its children's. */
 function painterOf(node: Node<unknown, string, unknown>, shapes: NodeShapes | undefined) {
   return node.kind === 'group' ? undefined : findNodeShape(node, shapes);
+}
+
+function labelCommand(node: Node<unknown, string, unknown>, pose: unknown): DrawCommand | null {
+  const text = overlaidLabelOf(node);
+  const p = text ? labelAnchorOf(pose) : null;
+  return text && p ? textCommandFromRuns(
+    p.x + 6,
+    p.y + 14,
+    [{ text, fill: { paint: { kind: 'solid', color: 'rgba(0,0,0,0.7)' } } }],
+    { fontFamily: 'sans-serif', fontSize: 11 },
+  ) : null;
+}
+
+export function defaultLabelBounds(node: Node<unknown, string, unknown>, pose: unknown, shapes?: NodeShapes): Bounds | null {
+  if (overlaidLabelOf(node) === undefined || painterOf(node, shapes)?.drawsLabel) return null;
+  const label = labelCommand(node, pose);
+  return label === null ? null : commandsBox(wrapNodeOutput([label], pose, 1));
 }
 
 /** Where a label's box starts: the pose's own `x`/`y`, or a `Path` pose's bounds' corner.
@@ -170,6 +174,9 @@ export function defaultReachBounds<TData, TLayer extends string, TPose>(
 ): Bounds | null {
   const b = defaultPaintBounds(node, pose, view, ctx);
   if (b !== null || node.kind !== 'group') return b;
+  const rung = ctx?.rung;
+  if (rung !== undefined && rung !== 'full' && rung !== 'box' && rung !== 'none'
+    && findNodeShape(node, ctx?.shapes)?.ladder?.rungs.some((r) => r.id === rung && r.paint !== undefined)) return null;
   const data = node.data as { label?: string; text?: string } | null;
   return data?.label && data.text == null ? null : poseBoxBounds(pose, null, undefined);
 }

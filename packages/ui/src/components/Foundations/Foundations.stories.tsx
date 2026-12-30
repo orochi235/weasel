@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';
 import { ColorsView } from './colors.story';
@@ -50,6 +50,7 @@ function SurfacesView(): ReactElement {
 }
 
 function TextView(): ReactElement {
+  const sampleSizeId = useId();
   const [sampleSize, setSampleSize] = useState(18);
   return (
     <Section title="Text">
@@ -76,9 +77,10 @@ function TextView(): ReactElement {
 
       <div className={s.sampleSizeRow}>
         <h3 className={`${s.subhead} ${s.flush}`}>Families & weights</h3>
-        <label className={s.sampleSizeControl}>
-          <span className={s.sampleSizeLabel}>sample size</span>
+        <div className={s.sampleSizeControl}>
+          <label className={s.sampleSizeLabel} htmlFor={sampleSizeId}>sample size</label>
           <InlineRange
+            id={sampleSizeId}
             min={10}
             max={48}
             step={1}
@@ -86,7 +88,7 @@ function TextView(): ReactElement {
             onChange={(e) => setSampleSize(Number(e.currentTarget.value))}
           />
           <code className={s.sampleSizeValue}>{sampleSize}px</code>
-        </label>
+        </div>
       </div>
       <FamilyCards sampleSize={sampleSize} />
 

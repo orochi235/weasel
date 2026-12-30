@@ -10,6 +10,7 @@
   "packages/core/src/domains/paths/pathSnap/pathSnapSource.ts",
   "packages/core/src/domains/paths/pathSnap/sceneIndex.ts",
   "packages/core/src/domains/paths/pathSnap/snapGeometry.ts",
+  "packages/core/src/domains/paths/selectedMark.ts",
   "packages/core/src/domains/paths/shapeGenerator.ts",
   "packages/core/src/domains/paths/strokeOutline.ts",
   "packages/core/src/domains/paths/strokeRegion.ts",
@@ -50,6 +51,42 @@
    "at": "2026-12-20T04:28:16.639Z",
    "matcher": "claude-opus-5-5",
    "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.6645555000000001,
+   "minutes": 3.65035,
+   "at": "2026-12-27T13:52:04.842Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.6019478,
+   "minutes": 2.7249,
+   "at": "2026-12-27T13:54:55.447Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.6417596999999999,
+   "minutes": 3.2387333333333332,
+   "at": "2026-12-27T13:58:12.528Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -102,7 +139,8 @@
    "scenario": "Draw a line on a parallax layer after panning so its plane is offset from the base layer. Put the pointer on a visible base-layer corner. The probe is in the line's plane, but the scene index supplies the corner in base-layer coordinates. The corner can be missed at its drawn location and offered at a different screen point.",
    "fix": [
     "packages/core/src/domains/paths/pathSnap/sceneIndex.ts",
-    "packages/core/src/domains/snap/session2d.ts"
+    "packages/core/src/domains/snap/session2d.ts",
+    "packages/core/src/domains/snap/types.ts"
    ],
    "size": "design",
    "cause": "indexed paths never projected into the gesture's plane",
@@ -110,12 +148,18 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3
+    3,
+    4,
+    5,
+    6
    ],
    "sources": {
     "codex": [
      2,
-     3
+     3,
+     4,
+     5,
+     6
     ]
    }
   },
@@ -365,6 +409,350 @@
      3
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "Path nodes can claim a custom layer while the mark is placed on the default layer",
+   "where": "packages/core/src/domains/paths/pathNode.ts:49 (pathNode)",
+   "severity": "medium",
+   "scenario": "A scene has only a `'drawing'` layer. A caller uses `pathNode<{}, 'drawing'>('p', 'M0 0 L20 20')`. The result type promises a mark on `'drawing'`, but the returned layer is `'default'`. An omitted layer should only be accepted where the declared layer type includes the default.",
+   "size": "design",
+   "cause": "optional custom-layer placement and unchecked default cast",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Path snapping uses stored visibility when an override changes what draws",
+   "where": "packages/core/src/domains/paths/pathSnap/sceneIndex.ts:53 (createSceneSnapIndexer)",
+   "severity": "medium",
+   "scenario": "Hide a group temporarily with `scene.overrides.set(groupId, { hidden: true })`, then drag near an anchor on a child. The drawn walk hides the subtree, but the snap index still offers the anchor because its gates read stored flags. Conversely, a stored-hidden group with a `hidden: false` override, as in the proposed-boxes fixture, draws children the index omits.",
+   "size": "line",
+   "cause": "gates bypass the shown-node lookup",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Derived marks snap to their stored geometry or offer no snap targets",
+   "where": "packages/core/src/domains/paths/pathSnap/sceneIndex.ts:61 (createSceneSnapIndexer)",
+   "severity": "medium",
+   "scenario": "Apply a live path effect that paints a curve computed from a source mark. The renderer supplies the computed path to the derived painter, whose silhouette reads that path from its context. The snap index passes only the pose and painter registry. It omits the result when the painter returns null and can index a polygon pose directly even when the painter draws a different computed path.",
+   "fix": [
+    "packages/core/src/domains/paths/pathSnap/snapGeometry.ts",
+    "packages/core/src/domains/paths/strokeOutline.ts"
+   ],
+   "size": "design",
+   "cause": "derived geometry is missing from the snap outline lookup",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Boolean results offer no snap targets",
+   "where": "packages/core/src/domains/paths/pathSnap/sceneIndex.ts:60 (createSceneSnapIndexer)",
+   "severity": "medium",
+   "scenario": "Union two overlapping rectangles as a Boolean group, then draw a line toward a visible corner of the union. The group's consumed children are correctly gated out, but the group itself is skipped by the mark-only filter even though it paints the result.",
+   "fix": [
+    "packages/core/src/domains/paths/pathSnap/snapGeometry.ts"
+   ],
+   "size": "design",
+   "cause": "leaf-only indexing omits self-painting groups",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Function stroke color overrides skip colors supplied by getStroke",
+   "where": "packages/core/src/domains/paths/pathLayer.ts:133 (createPathLayer)",
+   "severity": "medium",
+   "scenario": "Supply a painted stroke with a valid `vertexColors` ramp in `getStroke` and register a function override that fades its alpha. The base ramp would paint from the stroke descriptor, but the registry receives undefined because there is no separate `getStrokeVertexColors` callback. The override is skipped and the stroke stays opaque.",
+   "size": "line",
+   "cause": "override lookup reads only one source of base stroke colors",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A constraint selection discarded by undo can return on redo",
+   "where": "packages/core/src/domains/paths/selectedMark.ts:26 (heldMark)",
+   "severity": "low",
+   "scenario": "Add a constraint and select its mark, then undo the addition while staying in path edit. The mark reads as unselected, as promised. Redo the addition without clicking the mark. The old selection comes back and Delete acts on the constraint, because the identity check only masked the saved mark when the constraint was absent.",
+   "fix": [
+    "packages/core/src/domains/paths/pathEditState.ts",
+    "packages/core/src/canvas/deps/editAnchors.ts",
+    "packages/core/src/domains/paths/usePathEdit.ts"
+   ],
+   "size": "design",
+   "cause": "invalid mark identity is masked without clearing selection",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Anchor fields miss changes announced by an external path-edit host",
+   "where": "packages/core/src/domains/paths/useAnchorFields.ts:51 (useAnchorFields)",
+   "severity": "medium",
+   "scenario": "A canvas uses a `pathEdit` host with its own anchors and a `subscribe` method. The host changes the selected anchor from one at X=20 to one at X=80 and announces the change. The canvas repaints its markers, but the mounted fields panel can keep showing X=20 until another dependency event. The panel subscribes only to the dep registry, and the canvas forwards its own path-edit state and modes to that registry while routing the host notification to redraw.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useSceneStandardActions.ts",
+    "packages/core/src/canvas/deps/changes.ts"
+   ],
+   "size": "function",
+   "cause": "host notifications reach the renderer but bypass the panel subscription",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A rectangular drawn pose is discarded when an extension reads drawnPath",
+   "where": "packages/core/src/domains/paths/pathEditingOverlayLayer.ts:112 (createPathEditingOverlayLayer)",
+   "severity": "low",
+   "scenario": "A consumer supplies a polygon edit pose and a `RectPath` from the documented `getDrawnPose` hook, whose return type is `Path | null`. An extension drawing marks along `drawnPath` reads the editable polygon instead of the rectangle the node paints. The rectangle can be converted to a polygon for the marks context.",
+   "size": "line",
+   "cause": "drawn-path fallback treats a valid rectangle as an absent pose",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Path snapping offers anchors that are clipped out by a parent and so are not visible",
+   "where": "packages/core/src/domains/paths/pathSnap/sceneIndex.ts:60 (createSceneSnapIndexer)",
+   "severity": "medium",
+   "scenario": "Place a rectangle partly outside a scrolling container's clip and draw near one of the clipped-out corners. The child passes the node gate and the index offers its full silhouette. The corner can pull the pointer and show a snap mark outside the container even though the child is invisible there.",
+   "fix": [
+    "packages/core/src/domains/paths/pathSnap/pathSnapSource.ts"
+   ],
+   "size": "design",
+   "cause": "snap index ignores ancestor clips",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A fixed color override can erase a valid base palette after an anchor edit",
+   "where": "packages/core/src/domains/paths/pathLayer.ts:141 (createPathLayer)",
+   "severity": "medium",
+   "scenario": "Animate the fill of a four-anchor path with a fixed 16-value override, then insert an anchor and update the base palette to 20 values while the override is still in the registry. The old override wins resolution but fails validation. The draw falls back to flat paint, or disappears if the vertex colors were its only fill. The valid 20-value base is still available and the scene painter retains its base in the same case.",
+   "size": "function",
+   "cause": "invalid resolved colors discarded without retrying the base palette",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Zoom can turn a satisfied path constraint into a visible conflict in the path edit overlay",
+   "where": "packages/core/src/domains/paths/usePathEdit.ts:93 (usePathEditOverlayLayer)",
+   "severity": "medium",
+   "scenario": "Edit a 100-unit segment with a length constraint of 100 on a parallax layer with zoom tracking set to zero. At camera zoom 2 the overlay maps the edit path into camera world, where that segment measures 50 units. The constraint extension checks the mapped path against the stored 100-unit length and paints a conflict, while path editing checks the same unchanged segment in its own plane and finds the constraint satisfied.",
+   "fix": [
+    "packages/core/src/domains/paths/pathEditingOverlayLayer.ts",
+    "packages/path-tools/src/constraints/constraintsExtension.ts"
+   ],
+   "size": "design",
+   "cause": "overlay passes projected geometry to a constraint check",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The own-geometry probe can start away from the nearest outline point",
+   "where": "packages/core/src/domains/paths/pathSnap/pathSnapSource.ts:85 (ownGeometryAt)",
+   "severity": "medium",
+   "scenario": "On the diagonal segment through (0, 0) and (2.5, 2.5), press at (3, 2) with the default reach. The existing cross-scene test gets the endpoint (0, 0), although (2.5, 2.5) is closer. The default move geometry probe consequently starts at the endpoint instead of the nearest outline point promised by its API.",
+   "size": "function",
+   "cause": "using a snap target query whose nearest-outline mode is a fallback",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Repeated content has no path snap targets at the copies",
+   "where": "packages/core/src/domains/paths/pathSnap/sceneIndex.ts:61 (createSceneSnapIndexer)",
+   "severity": "medium",
+   "scenario": "A container's copiesFromPose returns a translation 100 units to the right. Press near the copied child's visible endpoint, well outside reach of the original. The index only has the original child's outline and cannot snap to the copy.",
+   "size": "design",
+   "cause": "indexing nodes once without their drawn instances",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The overlay and Delete can disagree about a selected extension mark",
+   "where": "packages/core/src/domains/paths/usePathEdit.ts:109 (usePathEditOverlayLayer)",
+   "severity": "medium",
+   "scenario": "Select a constraint mark and install a scene data override that changes the constraint at that index. The overlay tests the mark against the committed data and still highlights it, while the editAnchors dep tests against shownNodeOf and rejects it as a changed mark. The selected-mark indicator should use the same identity check as Delete.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useSceneCanvasLayers.ts"
+   ],
+   "size": "function",
+   "cause": "the overlay validates marks against a different node read",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Outlining the painted parts of a marker-only stroke invents a ribbon",
+   "where": "packages/core/src/domains/paths/strokeRegion.ts:70 (strokePartsOfLocal)",
+   "severity": "low",
+   "scenario": "Call strokePartsOfLocal with a line, width 2, no stroke paint, and an end marker with its own solid fill. The renderer paints only the head, but the function also returns a ribbon in the line's paint. The split should contain only the head's painted parts.",
+   "size": "function",
+   "cause": "unconditionally building the line region for an absent paint",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "An explicit node ID can collide with an anonymous node's animation key",
+   "where": "packages/core/src/domains/paths/pathLayer.ts:85 (tokenId)",
+   "severity": "low",
+   "scenario": "A path layer enumerates an object with id '1' at index 0 and a token without an id at index 1. Both paths have the same anchor count. A color or trim override for the object with id '1' also applies to the anonymous path because they resolve under the same key.",
+   "size": "design",
+   "cause": "positional fallback keys share the explicit ID namespace",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -388,13 +776,20 @@
  },
  "lines": 1096,
  "firstArea": "core.domains.paths_2",
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "833fc5cb905b45a92bd1ed0cd784f4447f359cbf",
  "fixMoves": [
   {
    "run": 573,
    "after": 1,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
+   "changed": true
+  },
+  {
+   "run": 777,
+   "after": 3,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "447c7824adf3ae16a031b024e180bf2ddc7e67fc",
    "changed": true
   }
  ],
@@ -404,6 +799,24 @@
    "from": "a1614e8cd6422d071cc830c1b01b2a8d7c062ec0",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.981
+  },
+  {
+   "after": 3,
+   "from": "447c7824adf3ae16a031b024e180bf2ddc7e67fc",
+   "to": "833fc5cb905b45a92bd1ed0cd784f4447f359cbf",
+   "kept": 0.852,
+   "gained": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "filed",
+   "after": 6,
+   "from": "833fc5cb905b45a92bd1ed0cd784f4447f359cbf",
+   "to": "833fc5cb905b45a92bd1ed0cd784f4447f359cbf",
+   "changed": false
   }
  ]
 }

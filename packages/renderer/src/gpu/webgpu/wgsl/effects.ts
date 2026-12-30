@@ -33,7 +33,8 @@ struct Params {
 
 fn effect(in: EffectVaryings) -> vec4f {
   let src = textureSample(source, source_sampler, in.uv);
-  let d = distance(in.uv, vec2f(0.5)) * 1.41421356;
+  let pixel = kit.windowOrigin + in.uv * kit.resolution;
+  let d = distance(pixel / kit.canvasSize, vec2f(0.5)) * 1.41421356;
   // smoothstep is undefined over an empty interval, so a feather that rounds to none cuts hard at the edge.
   let edge = 1.0 - params.u_feather;
   var t = step(1.0, d);

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { bakeMesh, meshBounds, MESH_BAKE_SIZE } from './bake';
-import type { ColorSpace } from '@weasel-js/paint';
+import { oklabToSrgbU8, srgbFloatToOklab, type ColorSpace } from '@weasel-js/paint';
 import { patchPoints, type MeshPatch, type MeshPoint } from './surface';
 
 function squarePatch(
@@ -60,6 +60,25 @@ describe('bakeMesh', () => {
   it('samples the mesh center in a one-texel bake', () => {
     const red = squarePatch(undefined, ['#f00', '#f00', '#f00', '#f00']);
     expect(texel(bakeMesh([red], 'rgb', 1)!, 0, 0)).toEqual([255, 0, 0, 255]);
+  });
+
+  it('maps a four-corner OKLab blend to sRGB only at the final point', () => {
+    const green = srgbFloatToOklab(0, 1, 0);
+    const blue = srgbFloatToOklab(0, 0, 1);
+    const red = srgbFloatToOklab(1, 0, 0);
+    const midpoint = (i: number) => (green[i] + blue[i] + 2 * red[i]) / 4;
+    const expected = oklabToSrgbU8(midpoint(0), midpoint(1), midpoint(2));
+    const patch = squarePatch(undefined, ['#0f0', '#00f', '#f00', '#f00']);
+    expect(texel(bakeMesh([patch], 'oklab', 33)!, 0.5, 0.5)).toEqual([...expected, 255]);
+  });
+
+  it('skips a document patch with a null corner color', () => {
+    const valid = squarePatch();
+    const invalid = squarePatch(
+      { x: 2, y: 0, width: 1, height: 1 }, ['#f00', '#f00', '#f00', null as unknown as string],
+    );
+    expect(meshBounds([valid, invalid])).toEqual(meshBounds([valid]));
+    expect(bakeMesh([valid, invalid])).toEqual(bakeMesh([valid]));
   });
 
   it('returns null when every patch has an invalid color', () => {

@@ -59,10 +59,9 @@ export interface NodeBase<TData, TLayer extends string, TPose> {
    *  `derivePath` computes its path — same `dependsOn` list, same
    *  registry-keyed serialization.
    *
-   *  Where a derived path is resolved at paint time and reaches only the
-   *  painter, a derived pose is what the node *is* at: it feeds bounds,
-   *  hit-testing, selection chrome, snapping and layout, and every reader
-   *  gets it through `effectivePose`. A pose override still wins over it.
+   *  A derived path supplies the outline for painting and picking. A derived
+   *  pose positions the node for bounds, picking, selection chrome, snapping,
+   *  and layout. Readers get it through `effectivePose`, where a pose override wins.
    *
    *  Returning `null` means "I have nothing to derive from right now", and
    *  the node falls back to its authored `pose`. `setPose` on a derived node

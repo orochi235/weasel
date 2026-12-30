@@ -29,6 +29,27 @@ describe('registerPaintDrawKindLoader', () => {
     expect(newer).toHaveBeenCalledTimes(1);
   });
 
+  it('rejects a warm-up when a loader rejects without an error value', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => error.mockRestore());
+    registerPaintDrawKindLoader('stalled', never);
+    registerPaintDrawKindLoader('rejected', () => Promise.reject());
+    await expect(warmPaintKinds(['stalled', 'rejected'])).rejects.toBeUndefined();
+    await expect(warmPaintKinds(['stalled', 'rejected'])).rejects.toBeUndefined();
+  });
+
+  it('accepts a directly registered kind when its loader fails in the same turn', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => error.mockRestore());
+    let reject!: (error: Error) => void;
+    registerPaintDrawKindLoader('direct', () => new Promise((_resolve, fail) => { reject = fail; }));
+    const warming = warmPaintKinds(['direct']);
+    reject(new Error('offline'));
+    await Promise.resolve();
+    registerPaintDrawKind({ id: 'direct', bind: () => null });
+    await expect(warming).resolves.toBeUndefined();
+  });
+
   it('calls a loader declared over one whose load failed', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     registerPaintDrawKindLoader('retry', () => Promise.reject(new Error('offline')));

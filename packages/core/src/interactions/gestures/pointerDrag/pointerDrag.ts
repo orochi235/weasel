@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { createHolds } from '@weasel-js/registry';
 import { useKitSettings, useLatest } from '@weasel-js/react';
-import { fixedSeat, isPrimaryPress } from '@weasel-js/gestures';
+import { composedParentOf, nearestPortalHost, isElement, isPrimaryPress, pressedElementOf } from '@weasel-js/gestures';
 import { heldWithin, openPointerSession, pastDragThreshold, type PointerSession, type PointerSessionCancelReason, swallowNextClick, swallowRelease } from '@weasel-js/routing';
-import { defaultGhost, mountGhost, positionGhost } from './dragGhost';
-import { type DropZone, findZone, zoneCall } from './dropZones';
+import { defaultGhost, drawnEdges, mountGhost, positionGhost, sizeDefaultGhost, type MountedGhost } from './dragGhost';
+import { type DropZone, findZone, holdDropZoneRoots, zoneCall } from './dropZones';
 
 /** Payload carried by an in-flight pointer drag — `kind` routes to drop zones, `ids` lists the dragged items. */
 export interface DragPayload {
@@ -14,6 +14,7 @@ export interface DragPayload {
 }
 
 interface ActiveDrag {
+  document: Document;
   ghost: HTMLElement;
   lastZone: DropZone | null;
   /** The press driving it. */
@@ -22,10 +23,14 @@ interface ActiveDrag {
 
 let activeDrag: ActiveDrag | null = null;
 
-const dropZones = createHolds<DropZone>((zone) => () => {
-  if (activeDrag?.lastZone !== zone) return;
-  activeDrag.lastZone = null;
-  zoneCall('onOver', () => zone.onOver?.(false));
+const dropZones = createHolds<DropZone>((zone) => {
+  const releaseRoots = holdDropZoneRoots(zone.el);
+  return () => {
+    releaseRoots();
+    if (activeDrag?.lastZone !== zone) return;
+    activeDrag.lastZone = null;
+    zoneCall('onOver', () => zone.onOver?.(false));
+  };
 });
 
 /** The ghost-and-zones half of a drag, driven by whoever owns the pointer. */
@@ -45,22 +50,32 @@ function beginPointerDrag(
 ): GhostDrag | null {
   if (activeDrag) return null;
   const doc = source.ownerDocument;
-  const seat = fixedSeat(source);
-  const { host } = seat;
-  const ghost = createGhost ? createGhost(source, payload) : defaultGhost(source, payload, seat);
+  const host = nearestPortalHost(source) ?? doc.body;
+  const edges = createGhost ? null : drawnEdges(source);
+  const ghost = createGhost ? createGhost(source, payload) : defaultGhost(source, payload);
   if (!session.active || activeDrag) return null;
-  mountGhost(ghost, host);
-  if (!session.active || activeDrag) {
-    ghost.remove();
-    return null;
+  let mounted: MountedGhost | undefined;
+  try {
+    mounted = mountGhost(ghost, host);
+    if (!session.active || activeDrag) {
+      mounted.remove();
+      return null;
+    }
+    const seat = mounted.seat();
+    if (edges) sizeDefaultGhost(ghost, edges, seat);
+    positionGhost(ghost, seat, startX, startY);
+  } catch (error) {
+    if (mounted) mounted.remove();
+    else ghost.remove();
+    throw error;
   }
-  positionGhost(ghost, host, startX, startY);
-  const drag: ActiveDrag = { ghost, lastZone: null, session };
+  const frame = mounted;
+  const drag: ActiveDrag = { document: doc, ghost, lastZone: null, session };
   activeDrag = drag;
 
   const teardown = () => {
     activeDrag = null;
-    ghost.remove();
+    frame.remove();
     const { lastZone } = drag;
     drag.lastZone = null;
     zoneCall('onOver', () => lastZone?.onOver?.(false));
@@ -69,7 +84,7 @@ function beginPointerDrag(
   return {
     move(e) {
       if (activeDrag !== drag) return;
-      positionGhost(ghost, host, e.clientX, e.clientY);
+      positionGhost(ghost, frame.seat(), e.clientX, e.clientY);
       const zone = findZone(dropZones, doc, e.clientX, e.clientY, payload.kind);
       if (activeDrag !== drag) return;
       if (zone !== drag.lastZone) {
@@ -102,10 +117,19 @@ function beginPointerDrag(
 /** Options for `useDragHandle`. */
 export interface DragHandleOptions {
   /** Makes the ghost that follows the pointer, in place of a copy of the source. The hook mounts it and centers it on
-   *  the pointer: it sets `position: fixed`, `left: 0`, `top: 0`, `margin: 0`, `pointer-events: none`, and `transform`
-   *  on the element's style, and the `inert` and `aria-hidden` attributes. It never hides a drop
-   *  zone, whatever `pointer-events` its descendants set. */
+   *  the pointer: it sets `position: fixed`, `left: 0`, `top: 0`, `margin: 0`, `pointer-events: none`, `transform`,
+   *  `transform-origin: center center`, and `translate: none` on the element's style, and the `inert` and `aria-hidden` attributes. The ghost inherits the nearest portal host's theme and uses the
+   *  browser's top layer when available. Its descendants cannot intercept drops. */
   createGhost?: (source: HTMLElement, payload: DragPayload) => HTMLElement;
+}
+
+function pressIsOnControl(event: React.PointerEvent<HTMLElement>): boolean {
+  const pressed = event.nativeEvent ? pressedElementOf(event.nativeEvent) : event.target;
+  for (let el = isElement(pressed) ? pressed : null; el; el = composedParentOf(el)) {
+    if (el.matches('input, button, select, textarea')) return true;
+    if (el === event.currentTarget) break;
+  }
+  return event.currentTarget.closest('input, button, select, textarea') !== null;
 }
 
 /** Attach a pointer-driven drag handle: `getPayload` is read at threshold-cross time and a ghost follows the pointer. */
@@ -138,9 +162,7 @@ export function useDragHandle(
     // the ref while the first drag runs on with nothing to cancel it.
     if (live.current) return;
     const target = e.currentTarget as HTMLElement;
-    // Not `instanceof Element`: a source in another window's document has that window's Element.
-    const pressed = e.target as Partial<Element> | null;
-    if (pressed?.closest?.('input, button, select, textarea')) return;
+    if (pressIsOnControl(e)) return;
     const start = { clientX: e.clientX, clientY: e.clientY };
     const { pointerId } = e;
     let ghost: GhostDrag | null = null;
@@ -181,13 +203,14 @@ export function useDragHandle(
           session.cancel();
           return;
         }
-        const payload = getPayloadRef.current();
-        if (!session.active) return;
-        if (!payload) {
+        try {
+          const payload = getPayloadRef.current();
+          if (!session.active) return;
+          if (payload) ghost = beginPointerDrag(payload, target, ev.clientX, ev.clientY, optsRef.current?.createGhost, session);
+        } catch (error) {
           session.cancel();
-          return;
+          throw error;
         }
-        ghost = beginPointerDrag(payload, target, ev.clientX, ev.clientY, optsRef.current?.createGhost, session);
         if (ghost) ghost.move(ev);
         else session.cancel();
       },
@@ -201,7 +224,7 @@ export function useDragHandle(
         ghost?.cancel();
         if (ghost) swallowCanceled(reason);
         // Escape goes to the press opened last, and backs out of the drag on screen rather than a press under it.
-        else if (reason === 'escape') activeDrag?.session.cancel();
+        else if (reason === 'escape' && activeDrag?.document === target.ownerDocument) activeDrag.session.cancel();
       },
     }, { capture: false, missedRelease: 'cancel' });
   }, [getPayloadRef, optsRef, kitSettingsRef]);
@@ -221,10 +244,13 @@ export interface DropZoneOptions {
 export function useDropZone<T extends HTMLElement>(opts: DropZoneOptions): (el: T | null) => void {
   const optsRef = useLatest(opts);
   const cleanupRef = useRef<(() => void) | null>(null);
+  const revision = useRef(0);
   return useCallback((el: T | null) => {
-    cleanupRef.current?.();
+    const binding = ++revision.current;
+    const release = cleanupRef.current;
     cleanupRef.current = null;
-    if (!el) return;
+    release?.();
+    if (binding !== revision.current || !el) return;
     cleanupRef.current = dropZones.hold({
       el,
       accepts: (k) => optsRef.current.accepts(k),

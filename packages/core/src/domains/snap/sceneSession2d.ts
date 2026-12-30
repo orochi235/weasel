@@ -30,9 +30,9 @@ export interface SceneSessionInputs {
   reachPx: number;
   store: SnapOutcomeStore;
   /** Where a move's `geometry` probe sits. Default, when a source answering
-   *  the gesture takes that role: the subject's own outline nearest the press
-   *  (`ownGeometryAt`), within the widest reach of those sources (each its own `reachPx`, else this one), and
-   *  only where the view draws the outline. */
+   *  the gesture takes that role: the subject's own snap target nearest the press, then its
+   *  nearest outline point, then the press. Targets and outline points must be drawn in the view
+   *  and within the widest reach of those sources (each its own `reachPx`, else this one). */
   geometryAt?: (press: WorldPoint, ids: readonly string[]) => WorldPoint | null;
   /** How a pose's origin is read. Default `AUTO_ORIGIN_PROJECTION`. */
   originProjection?: OriginProjection<unknown>;

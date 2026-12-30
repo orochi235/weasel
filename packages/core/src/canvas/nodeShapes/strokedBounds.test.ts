@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { boundsOfPath, ellipsePath, PathBuilder, pathFromD, transformPath } from '@weasel-js/geom';
-import { poseOutlineDrawnBounds, strokedBounds, strokedPoseBox, strokedPosePathBounds } from './strokedBounds';
+import { poseOutlineDrawnBounds, strokedBounds, strokedPathBounds, strokedPoseBox, strokedPosePathBounds } from './strokedBounds';
 
 const LINE = new PathBuilder().moveTo(0, 0).lineTo(100, 0).build();
 const PAINT = { color: '#000' };
@@ -71,10 +71,10 @@ describe('strokedPosePathBounds', () => {
     strokedPosePathBounds(node, path, stroke, 1);
     const moved = transformPath(path, [1, 0, 0, 1, 40, -15]);
     const carried = strokedPosePathBounds(node, moved, stroke, 1)!;
-    const measured = strokedBounds(moved, stroke, 1)!;
+    const measured = strokedPathBounds({ ...moved }, stroke, 1)!;
     for (const k of ['x', 'y', 'width', 'height'] as const) expect(carried[k]).toBeCloseTo(measured[k], 4);
     const reshaped = pathFromD('M 0 0 C 10 30 20 -30 30 0 L 60 50');
-    expect(strokedPosePathBounds(node, reshaped, stroke, 1)).toEqual(strokedBounds(reshaped, stroke, 1));
+    expect(strokedPosePathBounds(node, reshaped, stroke, 1)).toEqual(strokedPathBounds(reshaped, stroke, 1));
   });
 });
 
@@ -129,4 +129,50 @@ describe('poseOutlineDrawnBounds under a broad nib', () => {
     expect(b.x).toBeCloseTo(10, 0);
     expect(b.y).toBeLessThan(3);
   });
+});
+
+it('keeps a dashed rectangle inside its pose on edges without ink', () => {
+  const pose = { x: 0, y: 0, width: 100, height: 100 };
+  const box = poseOutlineDrawnBounds({}, pose, { paint: PAINT, width: 10, cap: 'butt', dash: [10, 300] },
+    undefined, 'rect', (b) => ({ kind: 'rect', ...b }));
+  expect(box.x + box.width).toBe(100);
+  expect(box.y + box.height).toBe(100);
+});
+
+it('uses the snapped pixel width with or without a screen map', () => {
+  const pose = { x: 0, y: 0, width: 100, height: 100 };
+  const ctxs = [{ scale: 1.05 }, { scale: 1.05, screen: [1.05, 0, 0, 1.05] as const }];
+  for (const ctx of ctxs) {
+    const box = poseOutlineDrawnBounds({}, pose, { paint: PAINT, width: { px: 1 } }, ctx, 'rect',
+      (b) => ({ kind: 'rect', ...b }));
+    expect(box.x).toBeCloseTo(-0.5);
+    expect(box.y).toBeCloseTo(-0.5);
+  }
+});
+
+it.each([
+  ['round', 'center', [20, 20, 20, 20]],
+  ['square', 'center', [20, 20, 20, 20]],
+  ['round', 'outer', [{ left: 0, right: 20 }, 2, { left: 10, right: 0 }, 4]],
+] as const)('bounds a %s cap with %s alignment under unequal screen scaling', (cap, align, widths) => {
+  const pose = { x: 0, y: 0, width: 100, height: 100 };
+  const path = { kind: 'rect', ...pose } as const;
+  const stroke = { paint: PAINT, width: { px: 2 }, vertexWidths: [...widths], align,
+    join: 'bevel' as const, cap, trim: { end: 0.125 } };
+  const screen = [0.25, 0, 0, 1] as const;
+  const ink = strokedBounds(path, stroke, 1, screen)!;
+  const box = poseOutlineDrawnBounds({}, pose, stroke, { scale: 1, screen }, 'rect', () => path);
+  expect(box.x).toBeLessThanOrEqual(ink.x);
+  expect(box.y).toBeLessThanOrEqual(ink.y);
+});
+
+it('holds a marker when trim moves it around a bend and past the original box', () => {
+  const path = pathFromD('M0 0 L100 0 L100 100');
+  const stroke = {
+    paint: PAINT, width: 1,
+    markerEnd: { key: 'test-long-head', size: 1, drawing: { d: 'M0 0 L-30 1 L-30 -1 Z' } },
+  };
+  const animated = strokedBounds(path, { ...stroke, trim: { end: 0.05 } }, 1)!;
+  expect(animated.x).toBeCloseTo(-20);
+  expect(strokedPosePathBounds({}, path, stroke, 1)!.x).toBeLessThanOrEqual(animated.x);
 });

@@ -1,3 +1,4 @@
+import { linePath, type PolygonPath } from '@weasel-js/geom';
 import { describe, expect, it } from 'vitest';
 import { createEditingSession, documentScene } from './editingSession';
 
@@ -35,6 +36,32 @@ describe('Scene.onPoseWrite', () => {
       pose.x = 50;
     });
     expect(removed[0]?.[0]?.pose).toEqual(at(3));
+  });
+
+  it('keeps a departure when a nested replacement rolls back', () => {
+    const { scene, removed } = setup();
+    scene.overrides.set(A, { pose: at(10) });
+    scene.batch('Remove', () => {
+      scene.remove(A);
+      expect(() => scene.batch('Replace', () => {
+        scene.add({ id: A, kind: 'mark', layer: 'l', pose: at(60), data: null });
+        throw new Error('cancel replacement');
+      })).toThrow('cancel replacement');
+    });
+    expect(removed[0]).toMatchObject([{ id: A, pose: at(10), node: { pose: at(0) } }]);
+  });
+
+  it('snapshots the override path a removed node showed', () => {
+    const { scene, removed } = setup();
+    const path = linePath({ x: 0, y: 0 }, { x: 10, y: 10 }) as PolygonPath;
+    scene.overrides.set(A, { path });
+    const before = [...path.coords];
+    scene.batch('Remove', () => {
+      scene.remove(A);
+      path.coords[2] = 50;
+    });
+    const shown = removed[0]?.[0]?.path as PolygonPath;
+    expect([...shown.coords]).toEqual(before);
   });
 
   it('reports the actual endpoints when replaying a coalesced move', () => {
@@ -289,6 +316,38 @@ describe('Scene.onPoseWrite', () => {
 
 describe('departure frames', () => {
   const group = asNodeId('departure-frame');
+
+  it.each([false, true])('preserves the departure under a newly singular parent (removed: %s)', (removeParent) => {
+    const { scene, removed } = setup();
+    scene.add({ id: group, kind: 'group', layer: 'l', pose: at(10), data: null });
+    scene.move(A, group);
+    scene.setPose(A, at(3));
+    scene.batch('Remove and flatten', () => {
+      scene.remove(A);
+      scene.setPose(group, { ...at(60), transform: [0, 0, 0, 1] });
+      if (removeParent) scene.remove(group);
+    });
+    expect(removed[0]).toContainEqual(expect.objectContaining({ id: A, parent: null, pose: expect.objectContaining({ x: 13 }) }));
+  });
+
+  it('reports a child in a view that did not observe its parent leave', () => {
+    const { scene, removed } = setup();
+    scene.add({ id: group, kind: 'group', layer: 'l', pose: at(10), data: null });
+    scene.move(A, group);
+    scene.setPose(A, at(3));
+    const session = createEditingSession(scene);
+    const heard: PoseRemoval<RectPose>[] = [];
+    const listen = () => session.onPoseWrite((_writes, departures) => heard.push(...departures));
+    const off = listen();
+    scene.batch('Remove child and parent', () => {
+      scene.remove(A);
+      off();
+      scene.remove(group);
+      listen();
+    });
+    expect(removed[0]).toMatchObject([{ id: group, children: [{ id: A }] }]);
+    expect(heard).toMatchObject([{ id: A, parent: null, pose: { x: 13 } }]);
+  });
 
   it('keeps a separately removed child in the world position where it departed', () => {
     const { scene, removed } = setup();

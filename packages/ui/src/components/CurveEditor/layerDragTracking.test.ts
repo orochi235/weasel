@@ -139,3 +139,64 @@ describe('a press on a pinned-both endpoint', () => {
     expect(commit).not.toHaveBeenCalled();
   });
 });
+
+it('does not resume a function drag that already lost its anchor', () => {
+  const layer = createFunctionLayer();
+  const start = functionLayerState([{ x: 0, y: 0.5 }, { x: 0.5, y: 0.5 }, { x: 1, y: 0.5 }]);
+  const { gesture, pressed } = pressOn<FunctionLayerState>(layer, start, { kind: 'anchor', payload: { index: 1 } }, { x: 0.5, y: 0.5 });
+  const lost = gesture.onMove({ ...pressed, points: [start.points[0], start.points[2]] }, { x: 0.6, y: 0.5 }, moveEvent, ctx);
+  const replaced = { ...lost, points: [start.points[0], { x: 0.7, y: 0.8 }, start.points[2]] };
+  expect(gesture.onMove(replaced, { x: 0.8, y: 0.5 }, moveEvent, ctx).points).toBe(replaced.points);
+});
+
+it('commits a copied key after tracking it through a resize', () => {
+  const layer = createKeyframeLayer();
+  const start = keyframeLayerState([{ t: 0, value: 0.5 }, { t: 0.5, value: 0.5 }, { t: 1, value: 0.5 }]);
+  const { gesture, pressed } = pressOn<KeyframeLayerState>(layer, start, { kind: 'key', payload: { index: 1 } }, { x: 0.5, y: 0.5 });
+  const moved = gesture.onMove({ ...pressed, keys: start.keys.slice(1) }, { x: 0.6, y: 0.5 }, moveEvent, ctx);
+  const copied = { ...moved, keys: moved.keys.map((key) => ({ ...key })) };
+  expect(gesture.onCommit!(copied, ctx).keys[0]).toEqual({ t: 0.6, value: 0.5 });
+});
+
+it('preserves a replacement easing when releasing its former handle', () => {
+  const layer = createKeyframeLayer();
+  const start = {
+    ...keyframeLayerState([{ t: 0, value: 0 }, { t: 1, value: 1, easing: { bezier: [0.2, 0.2, 0.8, 0.8] } }]),
+    selectedSegment: 1,
+  };
+  const { gesture, pressed } = pressOn<KeyframeLayerState>(layer, start, { kind: 'handle', payload: { handle: 0 } }, { x: 0.2, y: 0.2 });
+  const replaced = { ...pressed, keys: [start.keys[0], { t: 1, value: 1 }] };
+  const next = gesture.onCommit!(replaced, ctx);
+  expect(next.keys).toBe(replaced.keys);
+  expect(next.selectedSegment).toBe(1);
+});
+
+it.each([false, true])('preserves the owner’s keyframe value during a horizontal edit (move: %s)', (move) => {
+  const start = keyframeLayerState([{ t: 0.5, value: 0.5 }]);
+  const { gesture, pressed } = pressOn<KeyframeLayerState>(createKeyframeLayer(), start,
+    { kind: 'key', payload: { index: 0 } }, { x: 0.5, y: 0.5 });
+  const updated = { ...pressed, keys: [{ t: 0.5, value: 0.7 }] };
+  const released = move ? gesture.onMove(updated, { x: 0.6, y: 0.5 }, moveEvent, ctx) : updated;
+  expect(gesture.onCommit!(released, ctx).keys[0]).toEqual({ t: move ? 0.6 : 0.5, value: 0.7 });
+});
+
+it.each([false, true])('keeps an untouched x during a vertical function drag (collapsed: %s)', (collapsed) => {
+  const layer = createFunctionLayer({ constrain: 'function' });
+  const start = functionLayerState([{ x: 0, y: 0.5 }, { x: 0.0005, y: 0.5 }, { x: 1, y: 0.5 }]);
+  const { gesture, pressed } = pressOn<FunctionLayerState>(layer, start, { kind: 'anchor', payload: { index: 1 } }, { x: 0.0005, y: 0.5 });
+  const modelRange = collapsed ? { ...ctx.modelRange, xMin: 0.5, xMax: 0.5 } : ctx.modelRange;
+  const next = gesture.onMove(pressed, { x: collapsed ? 0.5 : 0.0005, y: 0.7 }, moveEvent, { ...ctx, modelRange });
+  expect(next.points[1]).toEqual({ x: 0.0005, y: 0.7 });
+});
+
+it('hits a nearby eligible curve segment when the closer segment cannot take a press', () => {
+  const layer = createFunctionLayer({ domain: '1d', interpolation: 'linear', hideNonInteractive: true, xClamp: [0.405, 1] });
+  const start = functionLayerState([{ x: 0.3, y: 0.5 }, { x: 0.4, y: 0.5, locked: true }, { x: 0.5, y: 0.5 }]);
+  const wide = {
+    ...ctx,
+    plotSize: { width: 1000, height: 100 },
+    toPlot: (p: ModelPoint) => ctx.toPlot({ ...p, x: p.x * 10 }),
+    toModel: (p: ModelPoint) => ctx.toModel({ ...p, x: p.x / 10 }),
+  };
+  expect(layer.hitTest!(start, { x: 399, y: 50 }, wide)).toMatchObject({ kind: 'curve', payload: { segIdx: 1 } });
+});

@@ -12,15 +12,16 @@ import {
 import { type Corner, DEFAULT_INSET, type FloatingPlacement } from 'windease';
 import { dragPlacement, floatingItem, ITEM_ID, shownPlacement, STRATEGY } from './dragPlacement';
 import { containerInBlock, floatingFrame, useFloatingBoxes } from './floatingBoxes';
+import { claimTouchMove, scrollsOnTouch } from './floatingTouch';
 import { clientToBlock, containingBlock } from '../../overlays/blockFrame';
-import { isElement, isInControlWithin, isPrimaryPress, pressedElementOf } from '@weasel-js/gestures';
+import { composedParentOf, isElement, isInControlWithin, isPrimaryPress, pressedElementOf } from '@weasel-js/gestures';
 
 /** What {@link useFloatingPlacement} reads. */
 export interface FloatingPlacementOptions {
   /** The floating box itself. */
   panelRef: RefObject<HTMLElement | null>;
   /** The box it floats over. Default: the panel's offset parent, else its parent. One that is not the offset parent is
-   *  measured where it sits in it, again whenever either box resizes. */
+   *  measured relative to it whenever either box moves or resizes. */
   containerRef?: RefObject<HTMLElement | null>;
   /** Where it rests. Controlled: a drag reports its result through `onPlacementChange` and moves nothing itself. */
   placement: FloatingPlacement;
@@ -36,21 +37,20 @@ export interface FloatingPlacementOptions {
 export interface FloatingPlacementResult {
   /** Absolute position for the panel element. */
   style: CSSProperties;
-  /** The panel's `onPointerDown`. */
-  startDrag: (e: ReactPointerEvent) => void;
+  /** The drag surface's pointer-down handler. */
+  startDrag: (e: ReactPointerEvent | PointerEvent) => void;
   /** True between the drag crossing its threshold and its release or cancel. */
   dragging: boolean;
   /** False until both boxes are measured; an unmeasured panel has no position yet. */
   placed: boolean;
 }
 
-/**
- * A pointerdown on a control, or on a child opting out, is the child's, not a drag. Both are read from the press's
- * composed path, which reaches inside an open shadow root where `target` names its host.
- */
-function isInteractive(e: ReactPointerEvent, panel: Element): boolean {
-  if (isInControlWithin(pressedElementOf(e.nativeEvent), panel)) return true;
-  return e.nativeEvent.composedPath().some((node) => isElement(node) && node.hasAttribute('data-no-drag'));
+function canDragFrom(target: EventTarget | null, panel: Element, touch: boolean): boolean {
+  for (let el = isElement(target) ? target : null; el; el = composedParentOf(el)) {
+    if (el.hasAttribute('data-no-drag') || (touch && scrollsOnTouch(el))) return false;
+    if (el === panel) return !isInControlWithin(target, panel);
+  }
+  return false;
 }
 
 /** The panel hears no press itself: a drag starts from `startDrag`, wherever its caller puts it. */
@@ -111,10 +111,11 @@ export function useFloatingPlacement({
   // The press that has the panel. A later one takes it over, and the one before hears nothing more.
   const holder = useRef<object | null>(null);
 
-  const begin: ControlDrag['begin'] = ({ at: press }) => {
+  const begin: ControlDrag['begin'] = ({ at: press, element, event }) => {
     const mine = {};
     holder.current = mine;
     const held = (): boolean => holder.current === mine;
+    const stopTouch = event.pointerType === 'touch' ? claimTouchMove(element, held) : undefined;
     const el = panelRef.current;
     // The box stays where it is shown until the press drags it or ends; a cancel puts back what was shown here.
     const before = latest.current.live?.dragging ? null : latest.current.live;
@@ -147,6 +148,7 @@ export function useFloatingPlacement({
     return {
       move: follow,
       end(_, release, why) {
+        stopTouch?.();
         if (!held()) return;
         // The release places the drop, though no move reported where it came; a release the document missed ends at
         // a move made after the button came up, which says nothing of where it was let go.
@@ -172,11 +174,11 @@ export function useFloatingPlacement({
   };
   const start = useControlDrags(panelRef, NO_DRAGS);
 
-  const startDrag = (e: ReactPointerEvent): void => {
-    const panel = e.currentTarget as Element;
+  const startDrag = (e: ReactPointerEvent | PointerEvent): void => {
+    const panel = e.currentTarget;
+    const press = 'nativeEvent' in e ? e.nativeEvent : e;
     // React bubbles a press in a portal rendered from inside the panel to it, though it landed elsewhere on the page.
-    if (!panel.contains(e.target as Node)) return;
-    if (!isPrimaryPress(e) || isInteractive(e, panel)) return;
+    if (!isElement(panel) || !isPrimaryPress(press) || !canDragFrom(pressedElementOf(press), panel, press.pointerType === 'touch')) return;
     // The canvas stack underneath owns pan/zoom on the same pointer events.
     e.stopPropagation();
     start(e, [{ id: 'panel.move', label: 'Move panel', opens: 'travel', begin }]);

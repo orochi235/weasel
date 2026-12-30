@@ -38,6 +38,7 @@ export function assertSnapshotShape(json: unknown): void {
   const { systemLayers, nodes, doc, version } = json as Record<string, unknown>;
   if (!SUPPORTED_VERSIONS.includes(version)) refuse(`unsupported version ${String(version)}; versions 1, 2 and 3 are supported`);
   if (!Array.isArray(systemLayers)) refuse('`systemLayers` is not an array');
+  if ((systemLayers as unknown[]).length === 0) refuse('`systemLayers` must contain at least one layer');
   eachEntry(systemLayers as unknown[], (layer, i) => {
     const fault = layerShapeFault(layer);
     if (fault) refuse(isPlainObject(layer) && typeof layer.id === 'string' ? `layer "${layer.id}" ${fault}` : `layer ${i} ${fault}`);
@@ -71,6 +72,7 @@ const LAYER_KINDS: readonly unknown[] = [undefined, 'system', 'user'];
 function layerShapeFault(layer: unknown): string | null {
   if (!isPlainObject(layer) || typeof layer.id !== 'string') return 'has no string `id`';
   if (!LAYER_KINDS.includes(layer.kind)) return `has kind ${JSON.stringify(layer.kind)}; expected system or user`;
+  if (layer.name !== undefined && layer.kind !== 'user') return 'has a `name`, which only a user layer can have';
   if (layer.name !== undefined && typeof layer.name !== 'string') return 'has a `name` that is not a string';
   for (const flag of ['visible', 'locked', 'annotation'] as const) {
     if (layer[flag] !== undefined && typeof layer[flag] !== 'boolean') return `has a \`${flag}\` that is not a boolean`;

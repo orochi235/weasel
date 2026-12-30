@@ -91,10 +91,9 @@ export function gatherSnapCandidates<P>(
 /**
  * `resolve` over `candidates`, then again without one member whose `holds`
  * the resolved move breaks, until every member holds: the result a host's
- * session takes. Where several break, the one dropped is the one that alone
- * would move the gesture farthest from where the input holds it, the later
- * offered on a tie: members can break only each other, as two axes' snaps
- * that each stand alone, and dropping every one would lose both. A candidate
+ * session takes. Where several break, drop an offer that fails on its own first.
+ * Among offers that hold alone, drop the one that moves the gesture farthest
+ * from where the input holds it. Break ties by dropping the later offer. A candidate
  * the result meets without being a member is left out of `satisfied` when the
  * move breaks its `holds`, so its mark is not drawn. `toPoint` reads the
  * resolver's move as the host's point.
@@ -114,7 +113,7 @@ export function resolveHolding<P>(
     if (broken.length === 0) {
       return res.satisfied.some(breaks) ? { ...res, satisfied: res.satisfied.filter((c) => !breaks(c)) } : res;
     }
-    const drop = broken.length === 1 ? broken[0]! : farthestAlone(broken, resolve);
+    const drop = broken.length === 1 ? broken[0]! : farthestAlone(broken, resolve, toPoint);
     kept = kept.filter((c) => c !== drop);
     res = resolve(kept);
   }
@@ -125,11 +124,12 @@ export function resolveHolding<P>(
 function farthestAlone<P>(
   broken: readonly GatheredCandidate<P>[],
   resolve: (candidates: readonly GatheredCandidate<P>[]) => SnapResolution<SnapCandidateMark<P>>,
+  toPoint: (delta: Vec) => P,
 ): GatheredCandidate<P> {
   const held = resolve([]).delta;
   const away = (c: GatheredCandidate<P>): number => {
     const alone = resolve([c]);
-    if (alone.members.length === 0) return Infinity;
+    if (alone.members.length === 0 || c.holds?.(toPoint(alone.delta)) === false) return Infinity;
     return Math.hypot(...alone.delta.map((v, i) => v - held[i]!));
   };
   let worst = broken[0]!;

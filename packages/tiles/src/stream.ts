@@ -20,6 +20,10 @@ export interface TileStreamOptions<K, V, P> {
   maxConcurrent?: number;
   /** Tiles held at once; never fewer than the view wants. Default 256. */
   maxHeld?: number;
+  /** Hard cap across the view, its ring, and look-ahead. The scheme still controls how many keys it enumerates. */
+  maxWanted?: number;
+  /** A successful payload has joined the held tiles, before the settled change notice. */
+  onHeld?(key: K, payload: P): void;
   /** A load that fails is reported here, and asked for again on a later update; until then it counts as `waiting`. */
   onError?(key: K, error: unknown): void;
   /** The counts changed, and have settled: at the end of each `update`, after a load lands, fails or is released,
@@ -40,6 +44,7 @@ export class TileStream<K, V, P> {
   private wantedIds = new Map<string, number>();
   private update_ = 0;
   private disposed = false;
+  private capped_ = false;
 
   constructor(private readonly opts: TileStreamOptions<K, V, P>) {}
 
@@ -47,6 +52,9 @@ export class TileStream<K, V, P> {
   get count(): number {
     return this.held.size;
   }
+
+  /** Whether the latest update omitted a wanted tile because of `maxWanted`. */
+  get capped(): boolean { return this.capped_; }
 
   /** Loads under way. */
   get inFlight(): number {
@@ -66,6 +74,20 @@ export class TileStream<K, V, P> {
     return this.held.get(this.opts.scheme.idOf(key))?.payload;
   }
 
+  /** Reject a held payload whose processing failed. The next update can request its key again. */
+  failHeld(key: K, payload: P, error: unknown): void {
+    const id = this.opts.scheme.idOf(key);
+    const held = this.held.get(id);
+    if (!held || held.payload !== payload) return;
+    this.held.delete(id);
+    try {
+      this.opts.release(held.key, held.payload);
+      this.opts.onError?.(key, error);
+    } finally {
+      if (!this.disposed) this.opts.onChange?.();
+    }
+  }
+
   /**
    * Want what `view` shows and its ring, then what `ahead` shows (where a fling will land), in that
    * order; abort loads of anything no longer wanted; start loads up to the cap; and release held
@@ -78,9 +100,12 @@ export class TileStream<K, V, P> {
     const n = ++this.update_;
     const wanted: K[] = [];
     const seen = new Map<string, number>();
+    const maxWanted = this.opts.maxWanted ?? Infinity;
+    let capped = false;
     const want = (k: K) => {
       const id = scheme.idOf(k);
       if (seen.has(id)) return;
+      if (wanted.length >= maxWanted) { capped = true; return; }
       seen.set(id, wanted.length);
       wanted.push(k);
     };
@@ -94,6 +119,7 @@ export class TileStream<K, V, P> {
       if (h) h.wantedAt = n;
     }
     // The view is installed before any caller code runs, so an update from an abort listener replaces it.
+    this.capped_ = capped;
     this.wanted = wanted;
     this.wantedIds = seen;
     this.queue = wanted.filter((k) => {
@@ -123,6 +149,7 @@ export class TileStream<K, V, P> {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.capped_ = false;
     for (const l of this.loading.values()) l.abort.abort();
     this.loading.clear();
     this.queue = [];
@@ -173,6 +200,7 @@ export class TileStream<K, V, P> {
           } else {
             this.held.set(id, { key, payload, wantedAt: this.update_ });
             this.trim();
+            if (this.opts.onHeld && this.held.get(id)?.payload === payload) this.opts.onHeld(key, payload);
           }
         } finally {
           done();
@@ -200,7 +228,7 @@ export class TileStream<K, V, P> {
    *  each step reads the bound and the entry afresh, and skips one a nested update already let go of. A release
    *  that throws stops nothing: the rest are released, and the first error is rethrown once the bound is met. */
   private trim(): void {
-    const bound = () => Math.max(this.opts.maxHeld ?? 256, this.wanted.length);
+    const bound = () => Math.max(Math.min(this.opts.maxHeld ?? 256, this.opts.maxWanted ?? Infinity), this.wanted.length);
     if (this.held.size <= bound()) return;
     const order = [...this.held.entries()].sort((a, b) => a[1].wantedAt - b[1].wantedAt);
     let failed: { error: unknown } | undefined;

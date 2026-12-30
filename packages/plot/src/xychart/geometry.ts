@@ -1,6 +1,17 @@
 import { clipPolyline, rectArea } from '../marks/clip';
 import type { PlotPoint } from '../marks/types';
 import type { XyLayout } from './compile';
+import type { XyValueAxis } from './types';
+
+/** A held preview pins a line point to a fitted end when its value runs past it. */
+export function xyShownValue(layout: XyLayout, axis: XyValueAxis | undefined, held: boolean, value: number): number | null {
+  const [d0, d1] = layout.value.domain;
+  if (value >= Math.min(d0, d1) && value <= Math.max(d0, d1)) return value;
+  if (!held) return null;
+  const pastMin = (value < d0) === (d0 <= d1);
+  if (pastMin) return axis?.min === undefined ? d0 : null;
+  return axis?.max === undefined ? d1 : null;
+}
 
 /** Where the visible end of a bar stands on the value axis. */
 export function xyBarEnd(layout: XyLayout, value: number): number {

@@ -12,12 +12,14 @@ import { withKitColor } from '../../shaders/kitColor';
 import type {
   GpuProgram, GpuProgramOptions, GpuTexture, GpuUniformArray, GpuUniformData, GpuUniformType,
 } from '../types';
+import { uniformWrappers, writeWrapper } from './uniformWrappers';
 import { setUniformData } from './uniformUpload';
 import { glUniformTypes } from './glUniformTypes';
 import { fragmentOutputNames, linkedOutputs, WRITES_BOTH, type FragmentOutputs } from './fragmentOutputs';
 import { compileStage, linkFailure } from './glStages';
 import { activeUniforms, LinkedDeclarations, unsupportedSampler } from './linkedUniforms';
-import { checkSamplerIndex, samplerLookedUp, samplerSlot } from '../samplerIndex';
+import { UniformLocations } from './uniformLocations';
+import { checkSamplerIndex, samplerSlot } from '../samplerIndex';
 
 /** What a program needs of the device that made it. */
 export interface GlProgramHost {
@@ -27,10 +29,7 @@ export interface GlProgramHost {
   readonly completionStatus: number | null;
   /** Make `program` current, if it is not. */
   use(program: GlProgram): void;
-}
-
-interface GlArray extends GpuUniformArray {
-  readonly location: WebGLUniformLocation;
+  preservingProgram(configure: () => void): void;
 }
 
 type Lookup =
@@ -44,8 +43,7 @@ export class GlProgram implements GpuProgram {
   readonly handle: WebGLProgram | null;
   private readonly injectsIds: boolean;
   private linkedIdUniform = false;
-  private readonly uniforms = new Map<string, WebGLUniformLocation>();
-  private readonly arrays = new Map<string, GlArray>();
+  private readonly locations: UniformLocations;
   private readonly attributes = new Map<string, number>();
   /** Each sampler's unit, by name, and an array's first, with how many units it takes. */
   private readonly samplerUnits = new Map<string, { readonly base: number; readonly size: number }>();
@@ -60,6 +58,7 @@ export class GlProgram implements GpuProgram {
   private readonly outputNames: readonly string[] | null;
   private outputs: FragmentOutputs = WRITES_BOTH;
   private readonly declarations = new LinkedDeclarations();
+  private sources: readonly string[];
   private failure: ShaderCompileError | null = null;
 
   constructor(
@@ -70,11 +69,13 @@ export class GlProgram implements GpuProgram {
   ) {
     const gl = host.gl;
     this.reflectUniforms = options.reflectUniforms ?? false;
+    this.locations = new UniformLocations(this.reflectUniforms);
     const color = options.kitColor ? withKitColor(vertSrc, fragSrc) : null;
     if (color) fragSrc = color.frag;
     const rewritten = options.ids === false ? null : withIdOutput(vertSrc, fragSrc);
     if (rewritten) ({ vert: vertSrc, frag: fragSrc } = rewritten);
     this.outputNames = fragmentOutputNames(fragSrc);
+    this.sources = [vertSrc, fragSrc];
     const vs = compileStage(gl, gl.VERTEX_SHADER, vertSrc);
     const fs = vs && compileStage(gl, gl.FRAGMENT_SHADER, fragSrc);
     const program = fs && gl.createProgram();
@@ -195,17 +196,20 @@ export class GlProgram implements GpuProgram {
     const unsupported = unsupportedSampler(gl, linked);
     if (unsupported !== null) return new ShaderCompileError('link', unsupported);
     this.linkedUniformCount = count;
-    this.readLinkedUniforms(linked);
+    if (linked.some(({ name }) => name.includes('.'))) {
+      this.locations.wrappers = uniformWrappers(this.sources, linked, glUniformTypes(gl), (name) => gl.getUniformLocation(this.handle!, name));
+    }
+    this.sources = [];
+    if (linked.some((info) => info.type === gl.SAMPLER_2D)) {
+      this.host.preservingProgram(() => this.readLinkedUniforms(linked));
+    } else this.readLinkedUniforms(linked);
     return null;
   }
 
   lookupUniforms(names: readonly string[]): void {
     if (this.pending) { this.pending.push({ kind: 'uniforms', names: [...names] }); return; }
     if (!this.handle) return;
-    for (const name of names) {
-      const loc = this.host.gl.getUniformLocation(this.handle, name);
-      if (loc !== null) this.uniforms.set(name, loc);
-    }
+    for (const name of names) this.locations.lookup(this.host.gl, this.handle, name);
   }
 
   /** Record each array's slot-0 location under its bare name. An array the
@@ -217,11 +221,7 @@ export class GlProgram implements GpuProgram {
       return;
     }
     if (!this.handle) return;
-    for (const [name, { type, size }] of decls) {
-      const base = `${name}[0]`;
-      const location = this.uniforms.get(base) ?? this.host.gl.getUniformLocation(this.handle, base);
-      if (location !== null) this.arrays.set(name, { type, size, location });
-    }
+    for (const [name, declaration] of decls) this.locations.lookupArray(this.host.gl, this.handle, name, declaration);
   }
 
   lookupAttributes(names: readonly string[]): void {
@@ -239,13 +239,16 @@ export class GlProgram implements GpuProgram {
   has(name: string): boolean {
     this.settle();
     const sampler = this.samplerElement(name, 0);
-    if (sampler) return sampler.slot < sampler.linked;
-    return this.uniforms.has(name) || this.arrays.has(name);
+    if (sampler) return Number.isInteger(sampler.slot) && sampler.slot >= 0 && sampler.slot < sampler.linked;
+    if (this.samplerUnits.has(samplerSlot(name).base)) return false;
+    return this.location(name) !== undefined;
   }
 
   array(name: string): GpuUniformArray | undefined {
     this.settle();
-    return this.arrays.get(name);
+    if (!this.locations.authorized(name)) return undefined;
+    const wrapper = this.locations.wrappers.get(name);
+    return wrapper?.array ? { type: wrapper.type, size: wrapper.size } : this.locations.arrays.get(name);
   }
 
   /** A location bound before the link answers at once; any other waits for the link. */
@@ -258,14 +261,14 @@ export class GlProgram implements GpuProgram {
    *  slot 0. */
   location(name: string): WebGLUniformLocation | undefined {
     this.settle();
-    return this.uniforms.get(name) ?? this.arrays.get(name)?.location;
+    if (!this.locations.authorized(name)) return undefined;
+    return this.locations.find(this.host.gl, this.handle, name);
   }
 
   private at(name: string): WebGLUniformLocation | undefined {
+    this.settle();
+    if (this.samplerUnits.has(samplerSlot(name).base)) return undefined;
     const loc = this.location(name);
-    if (this.samplerUnits.has(name) || (name.endsWith(']') && this.samplerUnits.has(samplerSlot(name).base))) {
-      return undefined;
-    }
     if (loc !== undefined) this.host.use(this);
     return loc;
   }
@@ -296,7 +299,10 @@ export class GlProgram implements GpuProgram {
     const loc = this.at(name);
     if (loc === undefined) return;
     checkUniformType(name, type, this.declaration(name), length);
-    setUniformData(this.host.gl, loc, type, data, offset, length);
+    const wrapper = this.locations.wrappers.get(name);
+    const gl = this.host.gl;
+    if (wrapper) writeWrapper(gl, wrapper, type, data, offset ?? 0, length);
+    else setUniformData(gl, loc, type, data, offset, length);
   }
 
   uniformType(name: string): string | undefined {
@@ -306,7 +312,7 @@ export class GlProgram implements GpuProgram {
   /** What the link reports for uniform `name`, or its array for an element (`u_a[2]`); none from a stub context. */
   private declaration(name: string): UniformDeclaration | undefined {
     this.settle();
-    return this.declarations.get(name);
+    return this.locations.wrappers.get(name) ?? this.declarations.get(name);
   }
 
   /** Every sampler the link reports gets a unit of its own, an array's as one block, so one nothing sets
@@ -316,33 +322,18 @@ export class GlProgram implements GpuProgram {
     const gl = this.host.gl;
     const handle = this.handle!;
     const typeNames = glUniformTypes(gl);
-    const names = this.reflectUniforms ? typeNames : undefined;
     for (const info of linked) {
       if (info.name === ID_UNIFORM) this.linkedIdUniform = true;
       const type = typeNames.get(info.type);
       if (type !== undefined) this.declarations.add(info, type);
       const sampler = info.type === gl.SAMPLER_2D;
-      if (!names && !sampler) continue;
+      if (!this.reflectUniforms && !sampler && !info.name.endsWith('[0]')) continue;
       const loc = gl.getUniformLocation(handle, info.name);
       if (loc === null) continue;
       const base = info.name.replace(/\[0\]$/, '');
-      if (names) {
-        this.uniforms.set(info.name, loc);
-        if (base !== info.name) this.recordLinkedArray(base, info, loc, names.get(info.type) ?? 'unknown');
-      }
+      if (this.reflectUniforms) this.locations.record(info.name, loc);
+      if (base !== info.name) this.locations.arrays.set(base, { type: type ?? 'unknown', size: info.size, location: loc });
       if (sampler) this.assignSamplerUnit(base, loc, info.size);
-    }
-  }
-
-  private recordLinkedArray(
-    base: string, info: WebGLActiveInfo, location: WebGLUniformLocation, type: string,
-  ): void {
-    this.arrays.set(base, { type, size: info.size, location });
-    const gl = this.host.gl;
-    for (let i = 1; i < info.size; i++) {
-      const name = `${base}[${i}]`;
-      const slot = gl.getUniformLocation(this.handle!, name);
-      if (slot !== null) this.uniforms.set(name, slot);
     }
   }
 
@@ -358,15 +349,16 @@ export class GlProgram implements GpuProgram {
   }
 
   /** The sampler element a write of `name` and `index` reaches, the one place `has` and `setTexture` resolve a sampler
-   *  name: `undefined` where the name is no sampler this program samples or was not looked up (`samplerLookedUp`).
+   *  name: `undefined` where the name is no sampler this program samples or was not looked up (`uniformLookedUp`).
    *  `declared` is the sampler's size as looked up, which an index must fall inside, and `linked` the units it has;
    *  an element in between is stored nowhere. `unit` gives the sampler its units, the first time a context reporting
    *  no uniforms (a stub) needs them. */
   private samplerElement(name: string, index: number):
     { element: number | undefined; slot: number; declared: number; linked: number; unit: () => { base: number } } | undefined {
     const { base, element } = samplerSlot(name);
-    if (!samplerLookedUp(name, (n) => this.uniforms.has(n) || this.arrays.has(n))) return undefined;
-    const array = this.arrays.get(base);
+    const slot = element ?? index;
+    if (!this.locations.authorized(`${base}[${slot}]`)) return undefined;
+    const array = this.locations.arrays.get(base);
     const unit = this.samplerUnits.get(base);
     let loc: WebGLUniformLocation | undefined;
     if (!unit) {
@@ -376,7 +368,7 @@ export class GlProgram implements GpuProgram {
     }
     const declared = array?.size ?? unit?.size ?? 1;
     return {
-      element, slot: element ?? index, declared, linked: unit?.size ?? declared,
+      element, slot, declared, linked: unit?.size ?? declared,
       unit: () => unit ?? this.assignSamplerUnit(base, loc!, declared),
     };
   }

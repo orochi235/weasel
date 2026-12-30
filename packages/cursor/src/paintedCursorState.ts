@@ -39,7 +39,7 @@ export interface PaintedCursorState {
    * shows the one written before it and never a withdrawn one.
    */
   setOverride(cursor: PaintedOverride | null, owner?: object): void;
-  /** Withdraws every writer's override, for whoever owns the base and with it the override slot. */
+  /** Withdraws every writer's override. */
   clearOverrides(): void;
   /** The override showing, or with `owner`, that writer's own entry: the cursor, `'none'`, or null. */
   getOverride(owner?: object): PaintedOverride | null;
@@ -47,8 +47,9 @@ export interface PaintedCursorState {
   setPointer(x: number, y: number): void;
   /** Says how to find the pointer, for a pointer path that measures nothing while nothing is painted: `read` runs
    *  only when `current()` has a cursor to draw, and answers null where the pointer maps to nowhere. It holds until
-   *  the next `setPointer` or `clearPointer`. Each call is a possible move, so it notifies while a cursor is
-   *  painted, whether or not `read` is the reader already held. */
+   *  next pointer update. If the read changes the cursor or clears or sets the pointer, the frame uses that state.
+   *  A replacement reader runs on the next frame. Each call is a possible move, including with the same reader,
+   *  so it notifies while a cursor is painted. */
   setPointerFrom(read: () => PaintedCursorFrame['at'] | null): void;
   /** Pointer left the surface: nothing to draw until it returns. */
   clearPointer(): void;
@@ -62,7 +63,8 @@ export interface PaintedCursorState {
   active(): boolean;
   /** What the layer should draw this frame, or null for none. */
   current(): PaintedCursorFrame | null;
-  /** Run `fn` whenever the answer to `current()` may have changed. */
+  /** Run `fn` when what `current()` draws may have changed: glyph, mark, angle, size, world radius, or position.
+   *  A fallback-only change is stored without a call. Read `current()` afresh when you need the fallback. */
   subscribe(fn: () => void): () => void;
 }
 
@@ -150,9 +152,15 @@ export function createPaintedCursorState(): PaintedCursorState {
       return shown() !== null;
     },
     current() {
-      const cursor = shown();
-      const point = cursor && (typeof at === 'function' ? at() : at);
-      return point ? { cursor, at: point } : null;
+      let cursor = shown();
+      if (!cursor) return null;
+      let point = at;
+      if (typeof point === 'function') {
+        const measured = point();
+        cursor = shown();
+        point = typeof at === 'function' ? measured : at;
+      }
+      return cursor && point ? { cursor, at: point } : null;
     },
     subscribe: changed.subscribe,
   };

@@ -1,6 +1,7 @@
 import { releaseImageSource } from '../cache/GLImageCache';
-import { retireNameOf } from './bitmapNames';
+import { hasBitmapName, retireNameOf } from './bitmapNames';
 import { DeferredCloses } from './deferredCloses';
+import { notifyImageReady } from './imageReady';
 
 import { _resetBitmapOwnersForTests, disown, hasBitmapOwner, owned } from './bitmapOwners';
 
@@ -17,6 +18,7 @@ let pendingLoads = new Set<number>();
 let loadsBegun = 0;
 /** Bitmaps dropped while a load that may answer with one of them was in flight, by the newest load begun then. */
 let afterLoads = new DeferredCloses();
+let explicitlyReleased = new WeakSet<ImageBitmap>();
 
 export function beginBitmapLoad(): BitmapLoad {
   const loads = pendingLoads;
@@ -42,20 +44,28 @@ function closeAfterSettled(): void {
 /** A draw may have uploaded a bitmap again since it was dropped, so its textures go once more whatever still keeps
  *  it open. One an entry took back is no longer ours to free. */
 function freeAndClose(dropped: readonly ImageBitmap[]): void {
+  let retired = false;
   for (const bitmap of dropped) {
-    if (hasBitmapOwner(bitmap)) continue;
+    if (hasBitmapOwner(bitmap)) {
+      explicitlyReleased.delete(bitmap);
+      continue;
+    }
     releaseImageSource(bitmap);
-    closeOnceUnheld(bitmap);
+    retired = closeOnceUnheld(bitmap) || retired;
   }
+  if (retired) notifyImageReady();
 }
 
 /** Close `bitmap`, unless a hold or a load it was dropped under is to do so when it ends. */
-function closeOnceUnheld(bitmap: ImageBitmap): void {
+function closeOnceUnheld(bitmap: ImageBitmap): boolean {
   if (holds.size > 0) afterHolds.add(bitmap);
   else if (!afterLoads.has(bitmap)) {
-    retireNameOf(bitmap);
+    if (!explicitlyReleased.delete(bitmap) && hasBitmapName(bitmap)) return false;
+    const retired = retireNameOf(bitmap);
     bitmap.close();
+    return retired;
   }
+  return false;
 }
 
 /** Open {@link holdImageBitmaps} holds, and the bitmaps dropped while one is open. */
@@ -67,8 +77,9 @@ const afterHolds = new DeferredCloses();
  * and close it: the image cache owns every bitmap it loads or adopts. While a
  * {@link holdImageBitmaps} hold is open the close waits.
  */
-export function closeDropped(bitmap: ImageBitmap): void {
+export function closeDropped(bitmap: ImageBitmap, released = false): void {
   if (!disown(bitmap)) return;
+  if (released) explicitlyReleased.add(bitmap);
   releaseImageSource(bitmap);
   if (pendingLoads.size > 0) afterLoads.add(bitmap, loadsBegun);
   closeOnceUnheld(bitmap);
@@ -110,4 +121,5 @@ export function _resetBitmapHoldsForTests(): void {
   _resetBitmapOwnersForTests();
   pendingLoads = new Set();
   afterLoads = new DeferredCloses();
+  explicitlyReleased = new WeakSet();
 }

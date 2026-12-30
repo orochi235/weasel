@@ -4,8 +4,9 @@ import { roundWhole } from '../places';
 
 /**
  * A whole number in Roman numerals, `XII`. Spoken as the plain number, since a
- * screen reader otherwise spells the letters out. Outside 1–3999, which the
- * numerals cannot write, it shows as a plain number.
+ * screen reader otherwise spells the letters out. The value rounds to the nearest
+ * whole number, with halves away from zero. A rounded value outside 1–3999
+ * shows as a plain number.
  */
 export type RomanDisplay = {
   kind: 'roman';
@@ -22,7 +23,8 @@ const NUMERALS: readonly [number, string][] = [
   [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I'],
 ];
 
-/** `n` in Roman numerals, or undefined outside 1–3999. */
+/** `n` rounded to the nearest whole number, with halves away from zero, as Roman numerals.
+ *  Returns undefined when the rounded value is outside 1–3999. */
 export function toRoman(n: number): string | undefined {
   let rest = roundWhole(n);
   if (!(rest >= 1 && rest <= 3999)) return undefined;

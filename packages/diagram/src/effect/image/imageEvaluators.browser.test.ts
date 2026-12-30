@@ -86,6 +86,20 @@ describe('imageEvaluators', () => {
     expect(await evaluate('decision', { in: image, test: 0 })).toEqual({ outputs: { no: image }, taken: 'no' });
   });
 
+  it('names the missing image input when the decision has only a control value', async () => {
+    await expect(evaluate('decision', { test: 1 })).rejects.toThrow('in is not connected');
+  });
+
+  it.each(['test', 'in'])('reports a multi-wire decision input at %s', async (port) => {
+    const image = solid('#fff');
+    const decision = stageOf('decision');
+    const stage = {
+      ...decision, inputs: decision.inputs?.map((input) => input.id === port ? { ...input, many: true } : input) ?? [],
+    };
+    const inputs = { in: image, test: 1, [port]: port === 'in' ? [image, image] : [1, 2] };
+    await expect(evaluate('decision', inputs, {}, { stage })).rejects.toThrow(`${port} takes one value`);
+  });
+
   it('a decision with a split picks the band the tested number falls in', async () => {
     const image = solid('#fff');
     const stage: EffectStage = {

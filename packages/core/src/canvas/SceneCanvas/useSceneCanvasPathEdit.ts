@@ -4,6 +4,8 @@ import { useLatest } from '@weasel-js/react';
 import type { SceneCanvasApi } from '../canvasExtension';
 import type { Scene } from 'core/scene/types';
 import type { SelectionApi } from '@weasel-js/routing';
+import { heldMark } from 'domains/paths/selectedMark';
+import { shownNodeOf } from 'domains/paths/nodeFrame';
 import { isSelectedNode } from 'domains/paths/pathEditState';
 import { editablePathIn } from '../deps/editAnchors';
 import { usePathEditState, type UsePathEditStateOptions } from 'domains/paths/usePathEdit';
@@ -34,6 +36,13 @@ export function useSceneCanvasPathEdit<TData, TLayer extends string, TPose>(args
   });
 
   const sceneRef = useLatest(scene as Scene<unknown, string, unknown>);
+  useEffect(() => scene.subscribe(() => {
+    const mark = pathEditState.getSelectedMark();
+    if (mark && 'identity' in mark && !heldMark(
+      mark, pathEditState.getExtensions(), shownNodeOf(sceneRef.current, pathEditState.getStoredId(), 'document'),
+    )) pathEditState.setSelectedMark(null);
+  }), [scene, sceneRef, pathEditState]);
+
   const { host } = args;
   useEffect(() => {
     if (!host?.setEditablePath) return undefined;

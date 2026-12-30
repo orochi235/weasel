@@ -7,7 +7,7 @@ import type { Outline } from '../outline';
 import type { PortSpec } from '../types';
 import { flowing } from './symbolFlow';
 import {
-  bandExits, bandLayout, canBand, diamond, dot, inputs, isTurned, placeAlong, styleOf, tintsOf, title, twoExits, type BranchSymbol,
+  bandExits, bandLayout, canBand, centeredCut, diamond, dot, fitCutLabels, hasEditorPorts, inputs, isTurned, placeAlong, spread, styleOf, tintsOf, title, twoExits, type BranchSymbol,
 } from './symbolParts';
 import type { EffectPort } from './types';
 
@@ -44,6 +44,9 @@ const stepAlong = (titleGap: number): BranchSymbol => (stage, pipeline, options)
   const ink = styleOf(stage, options).text;
   const level = (i: number) => 1 - (i + 0.5) / n;
   const riser = (k: number) => 0.1 + (0.8 * (k + 1)) / n;
+  const cuts = stage.split.at;
+  const extents = cuts.map((cut) => isTurned(options) ? CUT_SIZE * 1.2 : String(cut).length * CUT_CHAR);
+  const { length: width } = fitCutLabels(cuts.map((_, k) => riser(k)), extents, [], 56, centeredCut);
   let stairs = `M0 ${level(0)}`;
   for (let k = 0; k < n - 1; k++) stairs += ` H${riser(k)} V${level(k + 1)}`;
   const marks: DataMark[] = [{ d: `${stairs} H1`, stroke: ink, strokeWidth: 2 }];
@@ -56,7 +59,7 @@ const stepAlong = (titleGap: number): BranchSymbol => (stage, pipeline, options)
     outline: 'rect',
     lines: [],
     padding: 0,
-    width: 56,
+    width,
     height: Math.max(48, 24 * n),
     ports: [...inputs(stage, pipeline, options, stage.split.input), ...bandExits(exits)],
     marks,
@@ -162,12 +165,19 @@ const FORK = 12;
 
 /** A bare fork: a dot every exit leaves from, the title beside it, and the
  *  conditions left to the labels on its wires. */
-export const fork: BranchSymbol = (stage, pipeline, options) => ({
-  outline: 'stadium',
-  lines: [],
-  padding: 0,
-  width: FORK,
-  height: FORK,
-  ports: [...inputs(stage, pipeline, options, undefined, onDot), ...onDot(stage.outputs ?? [], 'right')],
-  marks: [{ d: dot(0.5, 0.5, 0.5), fill: styleOf(stage, options).text }, title(stage, options)],
-});
+export const fork: BranchSymbol = (stage, pipeline, options) => {
+  const editing = hasEditorPorts(options);
+  const place = editing ? spread : onDot;
+  const ports = [...inputs(stage, pipeline, options, undefined, place), ...place(stage.outputs ?? [], 'right')];
+  const count = Math.max(stage.inputs?.length ?? 0, stage.outputs?.length ?? 0);
+  const size = editing ? Math.max(FORK, 24 * (count + 1)) : FORK;
+  return {
+    outline: editing ? 'rect' : 'stadium',
+    lines: [],
+    padding: 0,
+    width: size,
+    height: size,
+    ports,
+    marks: [{ d: dot(0.5, 0.5, FORK / (2 * size)), fill: styleOf(stage, options).text }, title(stage, options)],
+  };
+};

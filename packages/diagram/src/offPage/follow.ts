@@ -9,6 +9,7 @@ import {
   fitViewToPage,
   resetView,
   placedPagesOf,
+  pageIdOf,
   type Action,
   type ActionDeps,
   type Contribution,
@@ -40,7 +41,7 @@ export function offPageTargetOf(scene: NonNullable<ActionDeps['scene']>, tagId: 
   const far = tag.end === 'from' ? 1 : 0;
   const shape = edgeNode.dependsOn[far];
   if (shape === undefined || scene.get(shape) === undefined) return null;
-  return { tag: tagId, edge: tag.edge, node: shape, page: far === 1 ? split.to : split.from };
+  return { tag: tagId, edge: tag.edge, node: shape, page: pageIdOf(scene, shape) ?? (far === 1 ? split.to : split.from) };
 }
 
 /** Options for {@link createFollowOffPageAction}. */

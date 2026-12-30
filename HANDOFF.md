@@ -4,7 +4,14 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Single-branch landing (2026-12-29, msb account), start here
+## Left from landing the eleven refused fix runs (2026-12-30, msb account)
+
+All eleven are on `main` and recorded, and skulkr's single mode now tests a branch again when `main` moved during its narrow run (skulkr `05b66fbd`). One thing remains:
+
+- **`prefs-looks` waits for a batch** (the prefs form, "build the prefs form as mocked up"): finished, committed on its branch, and reported to him with pictures. It sits on
+  `batch/2026-12-29-prefs`, another session's, and goes to `main` in a batch after that one. `SidebarPanes.seams.test.tsx` failed in its fleet run and was not rerun.
+
+## Single-branch landing (2026-12-29, msb account)
 
 Mike, word for word, 2026-12-29: "switch it" (to skulkr landing weasel's fixes one branch at a time), then "i'm ok with auto pushing in weasel on the
 stable gate". It replaces batch landing for scour fixes. The number it moves: fix branches waiting to land, `skulkr fix ls --tenant weasel`,
@@ -17,19 +24,20 @@ the rows that say `landing`.
 - `pages.yml` stays on `main`, not `stable` as the design had it: the github-pages environment lets only `main` deploy, and origin's `main` now gets
   only what passed. Told to Mike 2026-12-29; he has not answered.
 
-**Not yet seen:** a branch landing this way, a push by `push-stable` from the promotion agent, the unnameable half with a package in it, and a promotion
-that reverts a commit.
+**Done since:** the one-pass batch is on `main`, `push-stable` made its first push by itself (2026-12-29 21:26), and the fix drain runs on the new config (22:43).
+Run 2504 (`core.canvas.renderWorker`, `core.canvas.deps_2`) ended 22:57 with its branch left out over `paintedFrame.ts`: **its fixes are only on
+`scour2504-group-b1`**, not on `main`. Its last landing held its push, which `push-stable` covers.
 
-**Next, in order:**
-1. The session "Finish landing weasel's one-pass fix batch" is landing runs 2413 and 2498 to 2503 from `batch/2026-12-29-onepass` (`.worktrees/hand43`), as Mike
-   asked it to. **The fix queue is paused for it: do not resume before it sends its sha.**
-2. Then restart weasel's fix drain, which reads its config only as it starts and was started before the switch (`pgrep -fl 'fix drain.*weasel'`;
-   its running jobs go on by themselves), and `skulkr fix resume --tenant weasel`.
-3. Watch run 2504 (`core.canvas.renderWorker`), held at the pause: it started before the switch, so it lands the old way. Watch the first run started
-   after it to `main merged <sha>`, then the next promotion's log (`~/.config/onto/promote/weasel-bc15336f.log`) for `push-stable: pushed`.
-4. Settle kouhai t-1626, and cut this section to what is still unseen.
+**Not yet seen:** a branch landing this way, the unnameable half with a package in it, and a promotion that reverts a commit. Watch the first fix run
+begun after 22:43 (2524 `labkit.lab.page`, 2525 `ui.components.Segmented`) to `main merged <sha>`, then settle kouhai t-1626 and cut this section.
 
-Run 2414 (`retest/scour2414`) has no owner anyone knows of, and no passing run seen.
+**Weasel's and windease's delves (2026-12-30).** Mike, word for word: 2026-12-29 23:07 "resume. i definitely queued weasel delves, despite what you say" (he had:
+his queue requests took minutes to be written at a load near 500), and about 2026-12-30 00:45 "also reenable weasel and windease delves". Both had been paused about 23:50, by
+what is not known; both were resumed 00:46 and are running. His queue is his: set nothing in it. `skulkr delve bump` ("Scour next") starts nothing when no area is set to run.
+
+**The dashboard's queue requests (skulkr `ba3f4404`, 2026-12-30, on its `main`, not pushed).** Mike: "yes, fix both skulkr queue problems". Writes go one at a time in order
+(`dashboard/server/queueWrites.ts`), and the page shows `saving…` and keeps the change (`dashboard/src/saturation/queueAsks.ts`). Left, told to him and not filed: a list
+written after the drain took an area from it puts that area back, so it is delved twice.
 
 **Lesson:** a landing's fresh worktree has no install, so its command starts with `node scripts/link-workspaces.mjs`.
 

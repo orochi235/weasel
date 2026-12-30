@@ -3,11 +3,11 @@
  * stroke's reach, over only the stretch a trim draws.
  */
 import {
-  asPolygonPath, pathContainsPoint, pathThroughPoseFrame, poseFrameOf, strokeHitTest,
+  defaultOpenFill, asPolygonPath, pathContainsPoint, pathThroughPoseFrame, poseFrameOf, strokeHitTest,
   type CurveSpan, type Path, type Scale2,
 } from '@weasel-js/geom';
 import { resolveScreenLength, type Stroke, type StrokeTrim } from '@weasel-js/paint';
-import { markerPlacements, paintedMarkerParts, trimSpan } from '@weasel-js/stroke';
+import { markerGeneration, markerPlacements, paintedMarkerParts, trimSpan } from '@weasel-js/stroke';
 import { hasSlop, slopForStrokeHit, widenSlop, type PickSlop } from 'core/viewport/screenSlop';
 import { strokePartsOfLocal, strokeRegionOfLocal } from 'domains/paths/strokeRegion';
 import type { NodeInk } from '../nodeShapeTypes';
@@ -81,6 +81,11 @@ export type DashScale = number | Scale2 | undefined;
 export function sameDashScale(a: DashScale, b: DashScale): boolean {
   if (typeof a === 'object' && typeof b === 'object') return a.x === b.x && a.y === b.y;
   return a === b;
+}
+
+/** The ambient geometry settings shared by cached dashed stroke regions. */
+export function dashRegionGeneration(): number {
+  return markerGeneration() * 2 + Number(defaultOpenFill() === 'close');
 }
 
 /** The world region `stroke` paints along `local` under `pose`'s frame, at the view scale `scale`. */

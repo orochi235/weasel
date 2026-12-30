@@ -1,0 +1,461 @@
+{
+ "run": 2532,
+ "areas": [
+  {
+   "area": "core.input",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "facd66d0558d5b2b3df8f735eb1cd4f040cc486d",
+     "defects": [
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/pointerArbiter.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/pointerArbiter.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/pointerArbiter.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/usePublishPointer.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/pointerArbiter.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/pointerArbiter.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/heldKeys.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/keyAttachment.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/heldKeys.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/keyAttachment.ts",
+        "packages/core/src/input/keyState.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/keyAttachment.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/layout/release.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/layout/types.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/eventElement.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/heldPointers.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/tools/useKeybindings.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] A nested move loses ownership during teardown, scour | fixed `444deb9ce2`",
+       "sha": "bfeeabd8e5"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Unmounting during publication leaves a stale position, scour | fixed `444deb9ce2`",
+       "sha": "bfeeabd8e5"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] A move can borrow another document’s pointer hold, scour | fixed `cc9e73377b`",
+       "sha": "7620d378bb"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] An adopted surface leaves stale coordinates until a move, scour | fixed `cc9e73377b`",
+       "sha": "7620d378bb"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] A release in the old document can republish an adopted surface, scour | fixed `cc9e73377b`",
+       "sha": "7620d378bb"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Closed-shadow hover publishes through the outer camera first, scour | fixed `5f8772afc7`",
+       "sha": "ff9b059cac"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] A missed release leaves a code-less modifier held, scour | fixed `8c9a6e29c1`",
+       "sha": "659a418b6f"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] A code-less repeat can leave the original character held, scour | fixed `12ff34e2e0`",
+       "sha": "577ed81196"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Code-less keyups can leave attachment press records live, scour | fixed `12ff34e2e0`",
+       "sha": "577ed81196"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Overlapping attachments can deliver one press twice, scour | fixed `a278944e12`",
+       "sha": "f54074aaa4"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] The keyup prevention contract overstates the attachment’s scope, scour | fixed `ac7113776c`",
+       "sha": "0c205948a0"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] The `releaseDrop` contract omits unaccepted drops inside the source container, scour | fixed `d19e83ea77`",
+       "sha": "a02eada1fd"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] The `releaseDrop` contract omits drops over rejecting containers, scour | fixed `d19e83ea77`",
+       "sha": "a02eada1fd"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] The editable-key contract omits closed shadow roots, scour | fixed `d137b2158e`",
+       "sha": "2d9047a561"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] A publisher that joins mid-drag misses the release, scour | fixed `f04ae7ba57`",
+       "sha": "7950b1f948"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Escape can read the previous tool in the same event, scour | fixed `fc12c0405c`",
+       "sha": "decb59f2fa"
+      }
+     ],
+     "commits": 27,
+     "branch": "scour2532-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 61,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5660,
+       "total": 5660
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.2143805440000002,
+     "minutes": 27.001728
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.nodeShapes.outlines",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "facd66d0558d5b2b3df8f735eb1cd4f040cc486d",
+     "defects": [
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/strokedBounds.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/nodePaint.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/nodePaint.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Dashed rect bounds include unpainted sides, scour | fixed `46208e7074`",
+       "sha": "2e33fc9e2c"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Drawn bounds use unsnapped pixel stroke widths, scour | fixed `46208e7074`",
+       "sha": "2e33fc9e2c"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Variable-width caps can extend beyond drawn bounds, scour | fixed `67d962cc59`",
+       "sha": "81fa8f3d96"
+      }
+     ],
+     "commits": 27,
+     "branch": "scour2532-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 61,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5660,
+       "total": 5660
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.22769635200000005,
+     "minutes": 5.062824000000001
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.part4",
+   "ledgerCommit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "facd66d0558d5b2b3df8f735eb1cd4f040cc486d",
+     "defects": [
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/canvasProps.ts",
+        "packages/core/src/canvas/deps/surface.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Coordinate overrides misplace keyboard menus, scour | fixed `1acf118871`",
+       "sha": "4986fe96ec"
+      }
+     ],
+     "commits": 27,
+     "branch": "scour2532-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 61,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5660,
+       "total": 5660
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.07589878400000001,
+     "minutes": 1.687608
+    }
+   ]
+  },
+  {
+   "area": "core.core.geometry",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "facd66d0558d5b2b3df8f735eb1cd4f040cc486d",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/geometry/autoPoseDescriptor.test.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/geometry/autoPoseDescriptor.test.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/geometry/booleanOfPaths.test.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/animation/poseTarget.ts",
+        "packages/core/src/core/geometry/pathPoseDescriptor.test.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/geometry/rotatedRect.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Clearing a rect frame disables subsequent rotation, scour | fixed `f2c5aca307`",
+       "sha": "eee2363bed"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] An unframed rect pose cannot animate into a rotation or skew, scour | fixed `f2c5aca307`",
+       "sha": "eee2363bed"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] A path boolean can erase its lone operand, scour | fixed `83ba6b1fa6`",
+       "sha": "454a6fd6ee"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Polygon animation loses the departing corner shape as its radius shrinks, scour | fixed `70f9a4aea1`",
+       "sha": "a544a20ae1"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] A rotated rectangle can reject its own corners, scour | fixed `139ee82f56`",
+       "sha": "8ccd66731d"
+      }
+     ],
+     "commits": 27,
+     "branch": "scour2532-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 61,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5660,
+       "total": 5660
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.37949392000000004,
+     "minutes": 8.438039999999999
+    }
+   ]
+  }
+ ],
+ "commit": "facd66d0558d5b2b3df8f735eb1cd4f040cc486d",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T05:56:41.119Z"
+}

@@ -3,6 +3,7 @@
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
   "packages/quantity/src/kinds/time.ts",
+  "packages/quantity/src/kinds/zoom.ts",
   "packages/quantity/src/localized.ts",
   "packages/quantity/src/memo.ts",
   "packages/quantity/src/nextChange.ts",
@@ -145,6 +146,66 @@
    "at": "2026-12-23T21:43:07.334Z",
    "matcher": "claude-opus-5-6",
    "findings": 9
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.5216104,
+   "minutes": 3.721366666666667,
+   "at": "2026-12-29T23:50:58.875Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.4170094,
+   "minutes": 2.5722666666666667,
+   "at": "2026-12-29T23:53:44.893Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.4541576,
+   "minutes": 3.485533333333333,
+   "at": "2026-12-29T23:57:36.007Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4398394,
+   "minutes": 3.032,
+   "at": "2026-12-30T00:01:10.097Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.5027146,
+   "minutes": 3.5426333333333333,
+   "at": "2026-12-30T00:04:51.518Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -1383,6 +1444,290 @@
      12
     ]
    }
+  },
+  {
+   "id": "D55",
+   "claim": "Compound quantities reject magnitude suffixes that are accepted on a single quantity",
+   "where": "packages/quantity/src/number.ts:251 (compoundTermsOf)",
+   "severity": "medium",
+   "scenario": "In a millimeter field accepting `mm` and `cm`, `1.2kmm` reads as 1,200 mm, but `1.2kmm 5cm` reads as NaN. Both terms have accepted units and should sum to 1,250 mm. The backwards compound scanner stops at the `k`, before the ordinary number reader can interpret it.",
+   "size": "function",
+   "cause": "compound term scanner omits the number reader's magnitude suffix grammar",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/quantity/src/number.ts"
+   ]
+  },
+  {
+   "id": "D56",
+   "claim": "Native digits in custom unit names are changed before suffix lookup, so the unit is not matched",
+   "where": "packages/quantity/src/number.ts:91 (parseNumberIn)",
+   "severity": "low",
+   "scenario": "An Arabic unit field with a custom unit named and displayed as `و٢` can write `٥و٢` in `ar-EG`. Reading that text with `و٢` as the accepted unit changes the entire string to `5و2`, leaving no matching suffix. The field should read back 5.",
+   "size": "function",
+   "cause": "digit normalization also rewrites unit text",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/quantity/src/number.ts"
+   ]
+  },
+  {
+   "id": "D57",
+   "claim": "Retagging drops prototype accessors that supply a tagged quantity's unit or display",
+   "where": "packages/quantity/src/quantity.ts:68 (retag)",
+   "severity": "medium",
+   "scenario": "Adapt an existing measurement class to `Tagged` using an ordinary getter `get unit() { return 'mm'; }` along with its own `value` field. The documented accessors `unitOf(q)` and `unitOf(retag(q, 2))` return `'mm'` and `undefined` respectively. The mapped return type still declares `unit` as a string, and editing the value loses its unit.",
+   "size": "design",
+   "cause": "object spread drops inherited data that the quantity contract reads",
+   "confidence": "sure",
+   "recurs": "D40",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/quantity/src/quantity.ts"
+   ]
+  },
+  {
+   "id": "D58",
+   "claim": "Relative displays can truncate an exact whole-second offset one second early",
+   "where": "packages/quantity/src/kinds/time.ts:246 (relativeParts)",
+   "severity": "low",
+   "scenario": "Present `tag(4.1, relative({ thresholds: { second: 300 } }), 'min')` in English. The tagged offset is 246 seconds. Multiplication yields 245.99999999999997 and truncation displays `in 245 sec.`. An equivalent 246-second tag displays `in 246 sec.`. The live-change calculation uses the same conversion and also treats that exact boundary as still ahead.",
+   "size": "function",
+   "cause": "direct binary multiplication precedes truncation at a whole-unit boundary",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "An instant's wake time can round back onto the old text when an origin is set",
+   "where": "packages/quantity/src/kinds/time.ts:174 (instantKind.nextChange)",
+   "severity": "medium",
+   "scenario": "Use ISO seconds in UTC with `origin: Date.UTC(2026, 0, 1)`, a millisecond-tagged value of `-origin - 500`, and a positive rate of 1. The first new text is just after 499 ms of motion, when the epoch timestamp exceeds −1 ms. The scan adds about 10⁻⁹ ms of slack in epoch coordinates, which disappears when the caller adds the wait to the tagged value. Formatting the resulting timestamp of exactly −1 ms still gives `1969-12-31 23:59:59`.",
+   "fix": [
+    "packages/quantity/src/kinds/instantChange.ts"
+   ],
+   "size": "function",
+   "cause": "wake slack follows epoch magnitude while the caller advances in origin-relative quantity units",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Reading an ISO instant in minutes can commit the preceding second",
+   "where": "packages/quantity/src/kinds/time.ts:182 (instantKind.parse)",
+   "severity": "medium",
+   "scenario": "Read `1970-01-01 00:00:02` with `instant({ iso: 'second', timeZone: 'UTC' })` and unit `min`. Parsing returns `0.03333333333333333`. Formatting that same quantity converts its shortest decimal back to `1999.9999999999998` milliseconds. Intl truncates it to 1999 ms and displays `1970-01-01 00:00:01` instead of preserving the committed second.",
+   "size": "function",
+   "cause": "parsing divides into a rounded quantity without ensuring the forward conversion remains in the displayed bucket",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     17
+    ]
+   },
+   "fix": [
+    "packages/quantity/src/kinds/time.ts"
+   ]
+  },
+  {
+   "id": "D61",
+   "claim": "A localized midnight can be parsed as the end of its date",
+   "where": "packages/quantity/src/kinds/time.ts:179 (instantKind.parse)",
+   "severity": "medium",
+   "scenario": "Use `sv-SE` with `instant({ timeZone: 'UTC', fields: { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h24' } })`. Where Intl writes midnight on January 1 as `2026-01-01 24:00`, entering that display's own text returns midnight on January 2. ISO interprets 24:00 as the end of January 1, while the selected Intl clock uses it for hour zero on January 1.",
+   "fix": [
+    "packages/quantity/src/kinds/instantParse.ts"
+   ],
+   "size": "function",
+   "cause": "bare ISO syntax takes precedence over the active localized clock",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Replacing the infinity word on a union display type can retain the old, false literal infinity word",
+   "where": "packages/quantity/src/quantity.ts:36 (WithInfinity)",
+   "severity": "low",
+   "scenario": "Pass a display typed as `{ kind: 'decimal'; infinity: 'never' } | { kind: 'integer' }` to `withInfinity(d, 'unlimited')`. Since `infinity` is absent from the union's common keys, the result is typed as the original union. After narrowing to the decimal branch, TypeScript accepts its infinity word as the literal `'never'`, while the actual value is `'unlimited'`.",
+   "size": "design",
+   "cause": "infinity-key test does not distribute over union members",
+   "confidence": "sure",
+   "recurs": "D45",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   },
+   "fix": [
+    "packages/quantity/src/quantity.ts"
+   ]
+  },
+  {
+   "id": "D63",
+   "claim": "Zoom readouts switch to English when a localized percentage becomes a multiplier",
+   "where": "packages/quantity/src/kinds/zoom.ts:51 (zoomKind.speak)",
+   "severity": "medium",
+   "scenario": "A French zoom control using `present(2.05, zoom(), { locale: 'fr-FR' })` gets a French spoken percentage. At 2.1 the speech becomes `2,1 times` instead of `2,1 fois`. The multiplier branch localizes the digits and hard-codes the English word.",
+   "size": "function",
+   "cause": "English multiplier word bypasses locale",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Adding an infinity word to a display can produce a result type through which the added word is not accessible",
+   "where": "packages/quantity/src/quantity.ts:36 (WithInfinity)",
+   "severity": "low",
+   "scenario": "`const display = withInfinity(decimal(), 'unlimited')` works for formatting, but `display.infinity` is a type error even though the helper always adds that property. This also affects the documented `withInfinity(unit('ms'), 'never')` call when the caller reads the configured word back.",
+   "fix": [
+    "packages/quantity/src/quantity.ts"
+   ],
+   "size": "design",
+   "cause": "the branch for a display with no declared infinity property returns its original type",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "The ISO instant display options type accepts localized formatting fields that have no effect on ISO output",
+   "where": "packages/quantity/src/kinds/time.ts:58 (InstantDisplay)",
+   "severity": "low",
+   "scenario": "`instant({ iso: 'date', fields: { hour: '2-digit', minute: '2-digit' } })` typechecks even though the caller has requested both a date-only ISO representation and explicit time fields. Formatting silently drops the time fields. The localized-fields and ISO variants can reject the conflicting settings at compile time.",
+   "fix": [
+    "packages/quantity/src/kinds/time.ts"
+   ],
+   "size": "design",
+   "cause": "ISO and localized options share a single object type",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Relative displays silently ignore a year threshold",
+   "where": "packages/quantity/src/kinds/time.ts:214 (RelativeDisplay)",
+   "severity": "low",
+   "scenario": "Set `relative({ thresholds: { year: 10 } })` to prevent counts of 10 or more in the year display. The option type admits it under the documented takeover rule, but `counted` always returns years when it reaches the last unit, regardless of the threshold. The option should be excluded because there is no larger unit to take over.",
+   "fix": [
+    "packages/quantity/src/kinds/time.ts"
+   ],
+   "size": "design",
+   "cause": "terminal unit included in takeover options",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1433,9 +1778,18 @@
    "from": "ad06a0cea53600edea944c88134fdb71dbe12cbe",
    "to": "01c64f3e2dcce0e7ebc4f55120d484747fac89ed",
    "changed": true
+  },
+  {
+   "id": "D34",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "01c64f3e2dcce0e7ebc4f55120d484747fac89ed",
+   "to": "7ad162ae33221b7e8be7897523abaf1f4faf77c6",
+   "changed": true
   }
  ],
- "reviewAt": "01c64f3e2dcce0e7ebc4f55120d484747fac89ed",
+ "reviewAt": "e1bc6d1b0fb6bdbf1626f49fa51300af09cb414b",
  "fixMoves": [
   {
    "run": 416,
@@ -1451,6 +1805,13 @@
    "from": "f928e917884e8646f28ca25f7a5cac2e10635b86",
    "to": "ad06a0cea53600edea944c88134fdb71dbe12cbe",
    "kept": 0.99
+  },
+  {
+   "after": 12,
+   "from": "7ad162ae33221b7e8be7897523abaf1f4faf77c6",
+   "to": "e1bc6d1b0fb6bdbf1626f49fa51300af09cb414b",
+   "kept": 0.95,
+   "gained": 1
   }
  ]
 }

@@ -1,4 +1,4 @@
-import { createRef, useState } from 'react';
+import { Activity, createRef, useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { UnitField } from './UnitField';
@@ -29,6 +29,32 @@ function setup() {
 const ours = (input: HTMLInputElement) => input.validity.customError && input.validationMessage !== 'Server says no';
 
 describe('UnitField, a caller validity message beside the required value', () => {
+  it('preserves a caller error set by a ref while the input is read-only', () => {
+    const ref = (el: HTMLInputElement | null) => { el?.setCustomValidity('Server says no'); };
+    const field = (readOnly: boolean) => <UnitField ref={ref} readOnly={readOnly} value={5} onChange={() => {}} />;
+    const { rerender } = render(field(true));
+    const input = screen.getByRole<HTMLInputElement>('spinbutton');
+    expect(input.validity.customError).toBe(true);
+    rerender(field(false));
+    expect(input.validationMessage).toBe('Server says no');
+  });
+
+  it('retains the caller error when an Activity hides and reveals a read-only field', () => {
+    const ref = createRef<HTMLInputElement>();
+    const view = (hidden: boolean, readOnly: boolean) => (
+      <Activity mode={hidden ? 'hidden' : 'visible'}>
+        <UnitField ref={ref} readOnly={readOnly} value={5} onChange={() => {}} />
+      </Activity>
+    );
+    const { rerender } = render(view(false, true));
+    act(() => ref.current!.setCustomValidity('Server says no'));
+    rerender(view(true, true));
+    rerender(view(false, true));
+    expect(ref.current!.validity.customError).toBe(true);
+    rerender(view(false, false));
+    expect(ref.current!.validationMessage).toBe('Server says no');
+  });
+
   it('keeps a message the caller set before the value went missing, through the missing state and after', () => {
     const f = setup();
     f.caller('Server says no');

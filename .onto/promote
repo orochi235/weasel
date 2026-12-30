@@ -11,5 +11,5 @@ failures: ^fleet-fail: \S+ (\S+)
 # A node's vitest crashed, or there was no install to borrow. onto already takes 75, a node too loaded, for no verdict.
 no-verdict: 70
 # Runs after a red run too: push-stable sends `stable`, which only a passing run moves, never main's tip.
-after: npm run load-failures -- --todo .; s=$?; npm run push-stable || s=1; exit $s
+after: npm run load-failures -- --todo .; s=$?; npm run push-stable || s=1; npm run stable-checkout || s=1; exit $s
 min-free: 8

@@ -1,11 +1,11 @@
 import { layoutBoxOf } from '@weasel-js/routing';
 
-/** What a fit scope remembers of its element's room, as the element's size along the scope's axis. */
+/** What a fit scope remembers of its element's room, as the element's size along the scope's axis, or both axes for a custom fit. */
 export interface FitRoom {
   /** The size when the last step was taken: growing past it retries the full forms. */
-  steppedAt: number | null;
+  steppedAt: RoomSize | null;
   /** The size once marked spent, the room that marking gave it included. */
-  spentAt: number | null;
+  spentAt: RoomSize | null;
   /** Whether `--fit-natural` holds the size at the current labels' full forms. */
   measured: boolean;
 }
@@ -23,6 +23,18 @@ const runsDown = (style: CSSStyleDeclaration, axis: FitAxis): boolean => /^(vert
 /** `el`'s client size along `axis`. */
 export function clientSizeAlong(el: HTMLElement, axis: FitAxis): number {
   return runsDown(getComputedStyle(el), axis) ? el.clientHeight : el.clientWidth;
+}
+
+type RoomSize = number | { width: number; height: number };
+
+export function roomSize(el: HTMLElement, axis: FitAxis, both: boolean): RoomSize {
+  return both ? { width: el.clientWidth, height: el.clientHeight } : clientSizeAlong(el, axis);
+}
+
+export function outgrewRoom(el: HTMLElement, previous: RoomSize, axis: FitAxis): boolean {
+  return typeof previous === 'number'
+    ? clientSizeAlong(el, axis) > previous + 0.5
+    : el.clientWidth > previous.width + 0.5 || el.clientHeight > previous.height + 0.5;
 }
 
 /** Whether what `el` holds overflows it along `axis`. */
@@ -87,7 +99,7 @@ export function prepareRoom(el: HTMLElement, room: FitRoom, depth: number, atFul
   if (room.measured) return;
   // Measured without the size the last labels left, which a shorter set would otherwise fill out to.
   el.setAttribute(ROOM, '');
-  if (!atFullForms) return;
+  if (!atFullForms || (!el.getClientRects().length && !el.clientWidth && !el.clientHeight)) return;
   el.style.removeProperty(NATURAL);
   const kind = roomKind(el, axis);
   el.style.setProperty(NATURAL, `${naturalSize(el, axis)}px`);
@@ -119,12 +131,12 @@ export function forgetRoom(el: HTMLElement | null, room: FitRoom): void {
  * mark otherwise stays: taking it off to measure again takes back the room it gave, which the element's resize
  * observer answers by marking it once more, without end.
  */
-export function settleSpent(el: HTMLElement, room: FitRoom, atLastForms: boolean, overflows: (el: HTMLElement) => boolean, axis: FitAxis = 'inline'): void {
-  if (room.spentAt !== null && clientSizeAlong(el, axis) > room.spentAt + 0.5) {
+export function settleSpent(el: HTMLElement, room: FitRoom, atLastForms: boolean, overflows: (el: HTMLElement) => boolean, axis: FitAxis = 'inline', both = false): void {
+  if (room.spentAt !== null && outgrewRoom(el, room.spentAt, axis)) {
     room.spentAt = null;
     el.removeAttribute(SPENT);
   }
   if (room.spentAt !== null || !atLastForms || !overflows(el)) return;
   el.setAttribute(SPENT, '');
-  room.spentAt = clientSizeAlong(el, axis);
+  room.spentAt = roomSize(el, axis, both);
 }

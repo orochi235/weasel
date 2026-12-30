@@ -16,7 +16,8 @@ const PRECISIONS: ReadonlySet<string> = new Set(['highp', 'mediump', 'lowp']);
 /** The names of the global outputs `source` declares, or `null` where they cannot be read: `scanGlsl` cannot follow
  *  it, or it is GLSL ES 1.00, which writes through built-ins. */
 export function fragmentOutputNames(source: string): string[] | null {
-  const tokens = /^\s*#\s*version\s+300\s+es\b/.test(source) ? scanGlsl(source)?.tokens : undefined;
+  const scan = scanGlsl(source);
+  const tokens = scan?.version === 300 ? scan.tokens : undefined;
   if (!tokens) return null;
   const names: string[] = [];
   for (const start of globalTokens(tokens)) {

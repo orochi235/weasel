@@ -182,6 +182,7 @@ export function createLayerEdits<TData, TLayer extends string, TPose>(
 
     removeLayer(layer) {
       const rec = userLayer(layer, 'remove');
+      if (layers.length === 1) throw new Error('Scene: cannot remove the last layer');
       // A layer operation, like the lock toggle: taking a locked layer away
       // takes its nodes with it.
       env.lifted(() => env.batch('removeLayer', () => {

@@ -6,7 +6,7 @@ import { useLatest } from '@weasel-js/react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PathEditHost, PathEditOpening } from 'canvas/SceneCanvas/pathEditHost';
 import type { RenderLayer } from 'core/layers/render';
-import { rectFromPlane, type PlaneMap } from 'core/viewport/parallax';
+import { rectFromPlane, viewInPlane, type PlaneMap } from 'core/viewport/parallax';
 import type { View } from 'core/viewport/view';
 import { liveAnchorMarkers, liveDrawnPath, liveEditablePath, type EditableShape } from './editablePath';
 import { shownIn, type NodeFrame } from './nodeFrame';
@@ -90,14 +90,18 @@ export function usePathEditOverlayLayer(
         const id = state.getEditingId();
         return id && (live.current.frameOf?.(id)?.inverts ?? true) ? id : null;
       },
-      getPose: (id, previews, view) =>
+      getPathView: (id, view) => {
+        const plane = live.current.planeOfNode(id, view);
+        return plane ? viewInPlane(view, plane) : view;
+      },
+      getPose: (id, previews) =>
         liveEditablePath(
-          id, live.current.nodeOf(id), previews, live.current.planeOfNode(id, view), state.getExtensions(),
+          id, live.current.nodeOf(id), previews, null, state.getExtensions(),
           live.current.frameOf?.(id) ?? null, live.current.shapes,
         ),
-      getDrawnPose: (id, previews, view) =>
+      getDrawnPose: (id, previews) =>
         liveDrawnPath(
-          id, live.current.nodeOf(id), previews, live.current.planeOfNode(id, view), state.getExtensions(),
+          id, live.current.nodeOf(id), previews, null, state.getExtensions(),
           live.current.frameOf?.(id) ?? null, live.current.shapes,
         ),
       getAnchorMarkers: (id, previews) => liveAnchorMarkers(

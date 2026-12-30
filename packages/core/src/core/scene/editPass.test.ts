@@ -290,3 +290,20 @@ describe('a pass op that writes outside the scene', () => {
     expect(store.count).toBe(0);
   });
 });
+
+it('restores a prior resize anchor and drops one first set in a failed batch', () => {
+  const { scene } = setup();
+  const heard: SceneEditSummary[] = [];
+  scene.addEditPass((summary) => (heard.push(summary), null));
+  const right = { x: 'max', y: 'free' } as const;
+  const left = { x: 'min', y: 'free' } as const;
+  scene.batch('Outer resize', () => {
+    scene.setPose(A, { ...POSE, width: 20 }, { anchor: right });
+    expect(() => scene.batch('Inner resize', () => {
+      scene.setPose(A, { ...POSE, width: 30 }, { anchor: left });
+      scene.setPose(B, { ...POSE, width: 40 }, { anchor: left });
+      throw new Error('cancel resize');
+    })).toThrow('cancel resize');
+  });
+  expect(heard[0]!.poseAnchors).toEqual(new Map([[A, right]]));
+});

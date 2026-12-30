@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { diagramScene } from '../fromData';
+import { diagramEdgeOf } from '../edgeTrait';
+import { diagramScene, edgeIdOf } from '../fromData';
 import { slotsAlong } from '../reorder';
 import { PROBLEM_COLOR } from './draw';
 import { mainChain, skipDecisions } from './mainChain';
@@ -47,12 +48,11 @@ describe('rack', () => {
     expect(data.nodes.map((n) => n.id)).toEqual(['src', 'blur', 'mix', 'out', 'osc']);
     expect(edge('src', 'blur')).toHaveLength(1);
     const [arc] = edge('src', 'mix');
-    expect(arc).toMatchObject({ fromPort: '~skip-out', toPort: '~skip-in', label: 'high quality?: no' });
+    expect(arc).toMatchObject({ fromPort: expect.stringMatching(/^~bypass:/), toPort: expect.stringMatching(/^~bypass:/), label: 'high quality?: no' });
     expect(scene.edgeStyle!(arc!)!.dash).toEqual([5, 4]);
   });
 
   it('draws a collapsed skip in the warning color where a wire it replaces was flagged', () => {
-    const withQ = (q: Partial<EffectStage>) => ({ ...SKIP, stages: SKIP.stages.map((s) => (s.id === 'q' ? { ...s, ...q } : s)) });
     const strokes = (p: EffectPipeline) => {
       expect(skipDecisions(p, mainChain(p)).map((s) => s.decision.id)).toEqual(['q']);
       const { data, scene } = rack(p);
@@ -63,8 +63,19 @@ describe('rack', () => {
     expect(strokes(flagWire(2)).map((c) => c === PROBLEM_COLOR)).toEqual([false, true]);
     expect(strokes(flagWire(1)).map((c) => c === PROBLEM_COLOR)).toEqual([true, false]);
     expect(strokes(flagWire(0)).map((c) => c === PROBLEM_COLOR)).toEqual([true, true]);
+  });
+
+  it('keeps the decision with a flagged input wire', () => {
+    const withQ = (q: Partial<EffectStage>) => ({ ...SKIP, stages: SKIP.stages.map((s) => (s.id === 'q' ? { ...s, ...q } : s)) });
     const intoFlagged = withQ({ inputs: [{ id: 'in', type: 'mask' }] });
-    expect(strokes(intoFlagged).map((c) => c === PROBLEM_COLOR)).toEqual([true, true]);
+    const { data, scene } = rack(intoFlagged);
+    expect(data.nodes.map((n) => n.id)).toContain('q');
+    expect(scene.edgeStyle!(data.edges.find((e) => e.to === 'q')!)!.stroke).toBe(PROBLEM_COLOR);
+  });
+
+  it('keeps the decision with an authored label on its incoming wire', () => {
+    const { data } = rack({ ...SKIP, wires: SKIP.wires.map((wire) => wire.to.stage === 'q' ? { ...wire, label: 'original image' } : wire) });
+    expect(data.edges.find((e) => e.to === 'q')?.label).toBe('original image');
   });
 
   it('keeps the decision as its symbol when told not to collapse', () => {
@@ -253,8 +264,9 @@ describe('rack direction: down', () => {
   });
 
   it('runs a collapsed skip\'s arc down the edge away from the side stages', () => {
-    expect(port(drawn, 'src', '~skip-out').at).toEqual({ u: 0, v: 0.75 });
-    expect(port(drawn, 'mix', '~skip-in').at).toEqual({ u: 0, v: 0.25 });
+    const arc = drawn.data.edges.find((e) => e.from === 'src' && e.to === 'mix')!;
+    expect(port(drawn, 'src', arc.fromPort!).at).toEqual({ u: 0, v: 0.5 });
+    expect(port(drawn, 'mix', arc.toPort!).at).toEqual({ u: 0, v: 0.5 });
     expect(danglingEnds(drawn.data)).toEqual([]);
     expect(danglingEnds(rack(ADJACENT, { direction: 'down' }).data)).toEqual([]);
   });
@@ -364,7 +376,7 @@ describe('rack collapse', () => {
       ? { ...s, inputs: [{ id: 'in', type: 'image' }, { id: 'base', type: 'image' }], outputs: [{ id: 'out', type: 'mask' }] }
       : s.id === 'out' ? { ...s, inputs: [{ id: 'in', type: 'mask' }] } : s)) };
     expect(collapsed(mix)).toEqual(['q']);
-    const inlet = rack(mix).data.nodes.find((n) => n.id === 'mix')!.ports!.find((port) => port.id === '~skip-in')!;
+    const inlet = rack(mix).data.nodes.find((n) => n.id === 'mix')!.ports!.find((port) => port.id.startsWith('~bypass:'))!;
     expect(inlet.type).toBe('image');
   });
 
@@ -394,4 +406,57 @@ describe('rack collapse', () => {
     expect(drawn.data.edges.filter((e) => e.from === 'src' && e.to === 'mix' && e.toPort === 'in')).toHaveLength(2);
     expect(() => diagramScene(drawn.data, drawn.scene)).not.toThrow();
   });
+});
+
+it.each([
+  ['right', 'above'], ['right', 'below'], ['down', 'above'], ['down', 'below'],
+] as const)('routes a main-input shortcut around a stage when flowing %s with side %s', (direction, side) => {
+  const stages = [
+    io('a'), io('b', { params: Array.from({ length: 8 }, (_, i) => ({ label: `param ${i}`, value: '1' })) }),
+    io('c', { inputs: [{ id: 'in', type: 'image', many: true }] }),
+  ];
+  const pipeline = { stages, wires: [w(['a', 'out'], ['b', 'in']), w(['b', 'out'], ['c', 'in']), w(['a', 'out'], ['c', 'in'])] };
+  const { data, scene } = rack(pipeline, { direction, side });
+  const shortcut = data.edges.find((e) => e.from === 'a' && e.to === 'c')!;
+  const specs = diagramScene(data, scene);
+  const box = specs.find((s) => s.id === 'b')!.pose;
+  const path = diagramEdgeOf(specs.find((s) => s.id === edgeIdOf(shortcut))!)!.waypoints;
+  expect(path).toHaveLength(2);
+  const start = direction === 'right' ? box.y : box.x;
+  const end = start + (direction === 'right' ? box.height : box.width);
+  for (const point of path ?? []) {
+    const cross = direction === 'right' ? point.y : point.x;
+    if (side === 'above') expect(cross).toBeGreaterThan(end);
+    else expect(cross).toBeLessThan(start);
+  }
+});
+
+it('gives two skip arcs landing at one stage their own typed inputs', () => {
+  const mask = { id: 'in', type: 'mask' };
+  const output = (type: string) => ({ id: 'out', type });
+  const choice = (id: string, type: string) => io(id, {
+    kind: 'decision', inputs: [{ id: 'in', type }], outputs: [{ id: 'yes', type }, { id: 'no', type }],
+  });
+  const stages = [
+    io('a'), choice('q1', 'image'), io('b', { outputs: [output('mask')] }), choice('q2', 'mask'),
+    io('c', { inputs: [mask], outputs: [output('mask')] }),
+    io('d', { inputs: [mask, { id: 'base', type: 'image' }, { id: 'overlay', type: 'mask' }] }),
+  ];
+  const wires = [
+    w(['a', 'out'], ['q1', 'in']), w(['q1', 'yes'], ['b', 'in']), w(['q1', 'no'], ['d', 'base']),
+    w(['b', 'out'], ['q2', 'in']), w(['q2', 'yes'], ['c', 'in']), w(['q2', 'no'], ['d', 'overlay']),
+    w(['c', 'out'], ['d', 'in']),
+  ];
+  const { data } = rack({ stages, wires });
+  const d = data.nodes.find((node) => node.id === 'd')!;
+  const arcs = data.edges.filter((edge) => edge.to === 'd' && edge.from !== 'c');
+  const ports = arcs.map((edge) => d.ports?.find((port) => port.id === edge.toPort));
+  expect(ports.map((port) => port?.type)).toEqual(['image', 'mask']);
+  expect(ports[0]?.at).not.toEqual(ports[1]?.at);
+});
+
+it('reserves room from the corners for a single vertical side port', () => {
+  const { data, scene } = rack(SKIP, { direction: 'down' });
+  const blur = diagramScene(data, scene).find((spec) => spec.id === 'blur')!;
+  expect(blur.pose.height).toBeGreaterThanOrEqual(2 * SIDE_PORT_GAP);
 });

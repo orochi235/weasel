@@ -1,4 +1,4 @@
-import { escapeMarkup, intlParts, numberPart, signed, spokenSign, textOf, type DisplayKind, type Part } from '../kind';
+import { escapeMarkup, intlParts, numberPart, signed, spokenMultiplier, spokenSign, textOf, type DisplayKind, type Part } from '../kind';
 import { finiteOrNaN, latinDigits, MINUS_SIGN, parseNumberIn } from '../number';
 import { shiftedDecimal } from '../places';
 
@@ -35,7 +35,7 @@ export const percentKind: DisplayKind<PercentDisplay> = {
       ),
       ctx.locale,
     ),
-  parse: (text, _d, ctx) => parseNumberIn(withoutPercentSign(text, ctx.locale), undefined, ctx.locale) / 100,
+  parse: (text, _d, ctx) => shiftedDecimal(parseNumberIn(withoutPercentSign(text, ctx.locale), undefined, ctx.locale), -2),
 };
 
 /**
@@ -188,15 +188,28 @@ function parseFraction(text: string, locale: string, constant?: NamedConstant): 
   return finiteOrNaN(sign === '-' || sign === MINUS_SIGN ? -magnitude : magnitude);
 }
 
-/** Where the first spelling of `constant` in `text` is, in any case, the longest at its place; undefined when none is. */
-function constantIn(text: string, constant: NamedConstant): { at: number; length: number } | undefined {
-  const spellings = [constant.symbol, ...(constant.names ?? [])].map((n) => n.toLowerCase()).sort((a, b) => b.length - a.length);
+/** The original spans of a constant, longest spelling first at each position. */
+function* constantSpans(text: string, constant: NamedConstant): Iterable<{ at: number; end: number; spelling: string }> {
+  const spellings = [constant.symbol, ...(constant.names ?? [])]
+    .map((n) => n.toLowerCase()).filter(Boolean).sort((a, b) => b.length - a.length);
   const folded = text.toLowerCase();
-  for (let at = 0; at < folded.length; at++) {
-    const hit = spellings.find((n) => n !== '' && folded.startsWith(n, at));
-    if (hit !== undefined) return { at, length: hit.length };
+  const offsets = new Map<number, number>([[0, 0]]);
+  let at = 0;
+  let foldedAt = 0;
+  for (const char of text) {
+    at += char.length;
+    foldedAt += char.toLowerCase().length;
+    offsets.set(foldedAt, at);
   }
-  return undefined;
+  for (const [start, at] of offsets) {
+    for (const spelling of spellings) {
+      const end = offsets.get(start + spelling.length);
+      if (end !== undefined && folded.startsWith(spelling, start)) {
+        yield { at, end, spelling };
+        break;
+      }
+    }
+  }
 }
 
 const SIGN = /^[-−+]/;
@@ -210,23 +223,29 @@ function parseConstantFraction(text: string, constant: NamedConstant, locale: st
   const trimmed = text.trim();
   const sign = SIGN.exec(trimmed)?.[0] ?? '';
   const body = trimmed.slice(sign.length).trimStart();
-  const found = constantIn(body, constant);
-  if (found === undefined) return parseFraction(text, locale);
-  // An `e` the number reader takes as an exponent belongs to the number: `1.e3` is 1000, while `2e` counts e.
-  const symbol = body.slice(found.at, found.at + found.length).toLowerCase();
-  if (symbol === 'e') {
-    const number = parseNumberIn(text, undefined, locale);
-    if (!Number.isNaN(number)) return number;
+  let found = false;
+  for (const { at, end, spelling } of constantSpans(body, constant)) {
+    if (!found && spelling === 'e') {
+      const number = parseNumberIn(text, undefined, locale);
+      if (!Number.isNaN(number)) return number;
+    }
+    const magnitude = constantMagnitude(body.slice(0, at).trim(), body.slice(end).trim(), constant, locale);
+    if (!Number.isNaN(magnitude)) return sign === '-' || sign === MINUS_SIGN ? -magnitude : magnitude;
+    // Only an exponent marker can precede the constant inside a coefficient.
+    if (found || spelling !== 'e') return Number.NaN;
+    found = true;
   }
-  const before = body.slice(0, found.at).trim();
-  const after = body.slice(found.at + found.length).trim();
+  return found ? Number.NaN : parseFraction(text, locale);
+}
+
+function constantMagnitude(before: string, after: string, constant: NamedConstant, locale: string): number {
   const coefficient = (t: string) => (SIGN.test(t) ? Number.NaN : parseNumberIn(t, undefined, locale));
   const over = /^[/⁄]\s*(\d+)$/.exec(after);
   let magnitude: number;
   if (after === '' && before !== '') magnitude = SIGN.test(before) ? Number.NaN : parseFraction(before, locale, constant);
   else if (after === '' || over) magnitude = ((before === '' ? 1 : coefficient(before)) * constant.value) / Number(over?.[1] ?? 1);
   else magnitude = before === '' ? coefficient(after) * constant.value : Number.NaN;
-  return finiteOrNaN(sign === '-' || sign === MINUS_SIGN ? -magnitude : magnitude);
+  return finiteOrNaN(magnitude);
 }
 
 /** The built-in `fraction` kind, to spread into a `registerDisplayKind` replacement. */
@@ -359,7 +378,7 @@ export const multiplierKind: DisplayKind<MultiplierDisplay> = {
     numberPart(value, ctx.locale, multiplierDigits(d)),
     { type: 'symbol', value: d.symbol ?? '×' },
   ],
-  speak: (value, d, ctx) => spokenSign(`${numberPart(value, ctx.locale, multiplierDigits(d)).value} times`, ctx.locale),
+  speak: (value, d, ctx) => spokenMultiplier(numberPart(value, ctx.locale, multiplierDigits(d)).value, ctx.locale),
   parse: (text, d, ctx) => {
     // The symbol matches without the spaces around it, which typed and displayed text trim differently.
     const t = text.trimEnd();

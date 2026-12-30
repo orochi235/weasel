@@ -80,7 +80,7 @@ describe('CaptureView', () => {
     const labTheme = vi.fn(() => theme);
     const onRendered = vi.fn();
     const dark = { ...payload, lab: { globals: { theme: 'chrome' }, mode: 'dark' as const } };
-    const { container } = render(<CaptureView subject={{ kind: 'story', story }} payload={dark} setup={{}} labTheme={labTheme} onRendered={onRendered} />);
+    const { container } = render(<CaptureView subject={{ kind: 'story', story }} payload={dark} setup={{}} look={{ labTheme }} onRendered={onRendered} />);
     const box = container.querySelector<HTMLElement>('[data-fg-capture]')!;
     const themed = box.closest<HTMLElement>('[data-wzl-theme]');
     expect(themed?.dataset.wzlTheme).toBe('chrome-test');
@@ -88,6 +88,19 @@ describe('CaptureView', () => {
     expect(themed?.dataset.wzlDensity).toBe('roomy');
     expect(box.closest('.lk-root')).not.toBeNull();
     expect(labTheme).toHaveBeenCalledWith({ theme: 'chrome' });
+    await waitFor(() => expect(onRendered).toHaveBeenCalled());
+  });
+
+  it('renders the story under the look a config’s hook returns, over its labTheme', async () => {
+    const onRendered = vi.fn();
+    const look = {
+      labTheme: () => ({ ...interstellarTheme, name: 'plain-test' }),
+      useLabTheme: () => ({ theme: { ...interstellarTheme, name: 'hook-test' }, density: 'compact' as const }),
+    };
+    const { container } = render(<CaptureView subject={{ kind: 'story', story }} payload={payload} setup={{}} look={look} onRendered={onRendered} />);
+    const themed = container.querySelector('[data-fg-capture]')!.closest<HTMLElement>('[data-wzl-theme]');
+    expect(themed?.dataset.wzlTheme).toBe('hook-test');
+    expect(themed?.dataset.wzlDensity).toBe('compact');
     await waitFor(() => expect(onRendered).toHaveBeenCalled());
   });
 

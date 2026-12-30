@@ -6,7 +6,8 @@
 import type { Op } from 'core/ops/types';
 import type { UnresolvableOp } from '@weasel-js/history';
 import { createReflectable, ExtensionConflictError, type Reflection } from '@weasel-js/registry';
-import { namesItsNodes, OpMemory, type OpMemoryEnv } from './opMemory';
+import { ADAPTER_OP_PREFIX } from './boundOps';
+import { validNodeOpPayload, OpMemory, type OpMemoryEnv } from './opMemory';
 import type { RegisteredOp } from './types';
 
 /** What the table asks of the scene when one of its ops runs. */
@@ -27,7 +28,7 @@ export interface OpTableEnv {
    *  redo or cancel. */
   driven(): boolean;
   /** Run `step` as a replay step of its own, and notify. */
-  replayAlone(step: () => void): void;
+  replayAlone(direction: 'undo' | 'redo', step: () => void): void;
   /** Called after any op ran, either way and by any path, with its kind and payload. */
   touched(kind: string, payload: unknown): void;
   /** Called before any op runs, either way and by any path, with its kind and payload. */
@@ -55,7 +56,7 @@ export interface OpTable {
   op(kind: string, payload: unknown): Op;
   /** The op a `name` and `args` describe: a registered kind's forward op, or
    *  its revert under {@link revertName}. `null` for a name nothing here owns, and `'malformed'`
-   *  for an add or a removal whose `args` do not name its nodes. */
+   *  for an add or a removal whose `args` have an invalid node record. */
   rebuild(name: string, args: unknown): Op | UnresolvableOp | null;
 }
 
@@ -80,7 +81,10 @@ export function createOpTable(env: OpTableEnv): OpTable {
     let token: string | undefined;
     if (kind.startsWith('kit:')) {
       if (payload === null || typeof payload !== 'object') return undefined;
-      const p = payload as { id?: unknown; layer?: unknown };
+      const p = payload as { id?: unknown; layer?: unknown; fromParent?: unknown; toParent?: unknown };
+      if (kind === 'kit:move' && typeof p.id === 'string') {
+        return JSON.stringify([kind, p.id, p.fromParent, p.toParent]);
+      }
       token =
         typeof p.id === 'string' ? p.id
         : typeof p.layer === 'string' ? p.layer
@@ -116,7 +120,7 @@ export function createOpTable(env: OpTableEnv): OpTable {
       apply: () => {
         if (env.driven()) return run(memory, forward);
         let result: 'noop' | undefined;
-        env.replayAlone(() => { result = run(memory, forward); });
+        env.replayAlone(forward ? 'redo' : 'undo', () => { result = run(memory, forward); });
         return result;
       },
       invert: () => op(kind, payload, !forward, memory),
@@ -126,6 +130,7 @@ export function createOpTable(env: OpTableEnv): OpTable {
   return {
     handlers: handlers.reflection,
     register: (kind, handler, options) => {
+      if (kind.startsWith(ADAPTER_OP_PREFIX)) throw new Error(`Scene: op kind "${kind}" is reserved (${ADAPTER_OP_PREFIX}* names an adapter op)`);
       if (kind.startsWith(REVERT)) throw new Error(`Scene: op kind "${kind}" is reserved (${REVERT}* names a kind's revert)`);
       const held = handlers.get(kind);
       if (held === handler) return;
@@ -156,7 +161,7 @@ export function createOpTable(env: OpTableEnv): OpTable {
       const forward = handlers.has(name);
       const kind = forward ? name : name.startsWith(REVERT) ? name.slice(REVERT.length) : null;
       if (kind === null || !handlers.has(kind)) return null;
-      return namesItsNodes(kind, args) ? op(kind, args, forward) : { unresolved: 'malformed' };
+      return validNodeOpPayload(kind, args) ? op(kind, args, forward) : { unresolved: 'malformed' };
     },
   };
 }

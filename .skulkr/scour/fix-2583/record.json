@@ -1,0 +1,485 @@
+{
+ "run": 2583,
+ "areas": [
+  {
+   "area": "core.core.scene.poses",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3c701f28e10e1d9206763fdcc5415a0f9b9bc83d",
+     "defects": [
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseRemovals.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseRemovals.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseRemovals.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/sceneRecording.ts",
+        "packages/core/src/core/scene/opTable.ts",
+        "packages/core/src/core/scene/historyFacade.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseRemovals.ts",
+        "packages/core/src/core/scene/sceneRecording.ts",
+        "packages/core/src/core/scene/poseWrites.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/scene/recorder.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/poseRemovals.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/recorder.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/scene/poseWrites.ts",
+        "packages/core/src/core/scene/notifier.ts",
+        "packages/core/src/core/scene/recorder.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/recorder.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/reconcileSpecs.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/reconcileSpecs.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/reconcileSpecs.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/reconcileSpecs.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/reconcileSpecs.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/reconcileSpecs.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/scene.ts",
+        "packages/core/src/canvas/SceneCanvas/useDepartureGhostLayer.ts",
+        "packages/core/src/animation/departures.ts",
+        "packages/core/src/canvas/ghostTree.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/scene/proposedNodes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Scroll method receiver (scour) | fixed 6eace363db",
+       "sha": "6eace363db"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Departure under a singular frame (scour) | fixed 0c6c6d5558. Recorded the frame fallback in `docs/unruled.md`.",
+       "sha": "0c6c6d5558"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Child departure missing from one view (scour) | fixed 0c6c6d5558",
+       "sha": "0c6c6d5558"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Registered-op undo reported as redo (scour) | fixed b166d0ebe9",
+       "sha": "b166d0ebe9"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Failed replacement overwrites departure (scour) | fixed 43f72d47df. Nested savepoints copy pending pose writes and departures when reports are already queued.",
+       "sha": "43f72d47df"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Rolled-back reflow reaches listeners (scour) | fixed 43f72d47df. Nested savepoints copy pending pose writes and departures when reports are already queued.",
+       "sha": "43f72d47df"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Undo of add uses historical parent (scour) | fixed 4a29c55348",
+       "sha": "4a29c55348"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Reflow listener merges pose reports (scour) | fixed 163be5b3d3",
+       "sha": "163be5b3d3"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Reflow listener inherits batch label (scour) | fixed 163be5b3d3",
+       "sha": "163be5b3d3"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Failed untracked edit seals history (scour) | fixed 71df3aa0c0",
+       "sha": "71df3aa0c0"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] New child sees a temporary layer (scour) | fixed 20137b23ca. Reconciliation builds a live-tree placement map and repeats ancestor walks on conflicts. Recorded the precedence rule in `docs/unruled.md`.",
+       "sha": "20137b23ca"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Live reparent creates a spec cycle (scour) | fixed 20137b23ca. Reconciliation builds a live-tree placement map and repeats ancestor walks on conflicts.",
+       "sha": "20137b23ca"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Old parent’s layer blocks a valid move (scour) | fixed 20137b23ca. Reconciliation builds a live-tree placement map and repeats ancestor walks on conflicts.",
+       "sha": "20137b23ca"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Layer restoration overwrites a new child’s layer (scour) | fixed 20137b23ca. Reconciliation builds a live-tree placement map and repeats ancestor walks on conflicts.",
+       "sha": "20137b23ca"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Rescued subtree loses local dependency (scour) | fixed 83326ac0bc",
+       "sha": "83326ac0bc"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Sibling removal resets live order (scour) | fixed 5c858a15fa",
+       "sha": "5c858a15fa"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Departure loses its shown path (scour) | fixed 8a02259a83. Departures snapshot override paths and carry their coordinates as ghost boxes change.",
+       "sha": "8a02259a83"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Reused proposal occupies two slots (scour) | fixed 6b427d55b4",
+       "sha": "6b427d55b4"
+      }
+     ],
+     "commits": 41,
+     "branch": "scour2583-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 68,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3796,
+       "total": 3796
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.724173083870968,
+     "minutes": 20.752093548387098
+    }
+   ]
+  },
+  {
+   "area": "core.affordances",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3c701f28e10e1d9206763fdcc5415a0f9b9bc83d",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/defaults/segmentUnder.ts",
+        "packages/path-tools/src/pathEdit/bendSegment.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/pathEdit/bendSegment.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/path-tools/src/fillet/editFillet.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/affordances/annulusPaint.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/affordances/annulusPaint.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/affordances/composeAffordanceLayer.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/affordances/composeAffordanceLayer.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/affordanceAt.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/affordanceAt.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "docs/extending.md"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/edit-anchors/geometry.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/affordances/pathAnchors.ts",
+        "packages/core/src/domains/paths/anchorMarkers.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/WeaselProvider.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Rounded corner offers an unusable segment hit (scour) | fixed 0013603e7e. Picking caches trimmed geometry and one scaled copy per live rounded path. Recorded the corner-arc rule in `docs/unruled.md`.",
+       "sha": "0013603e7e"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Segment press targets a replacement path (scour) | fixed 98af9dc01a",
+       "sha": "98af9dc01a"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Fillet press targets a replacement corner (scour) | fixed 98af9dc01a",
+       "sha": "98af9dc01a"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Zero-area annulus cutout creates a seam (scour) | fixed 2e9c045b13",
+       "sha": "2e9c045b13"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Ellipse inset falls short of its screen distance (scour) | fixed fba444f097. Nonzero insets clip the sampled outline on paint, with quadratic worst-case work in the sample count.",
+       "sha": "fba444f097"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Singular target paints a rotation stroke (scour) | fixed 7548538d53",
+       "sha": "7548538d53"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Custom paint gets loose outline bounds (scour) | fixed e4a37dac80",
+       "sha": "e4a37dac80"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Hidden selection layer suppresses visible fillet hits (scour) | fixed 2032dc0d09",
+       "sha": "2032dc0d09"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Canvas chrome drops exclusive claims (scour) | fixed 20cecf8312",
+       "sha": "20cecf8312"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Resize example matches the wrong hit kind (scour) | fixed 4c71bd2df8",
+       "sha": "4c71bd2df8"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Quadratic control hits miss painted handles (scour) | fixed ddacb7b6a5",
+       "sha": "ddacb7b6a5"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Control hit order disagrees with paint order (scour) | fixed 61dc25a6f9. Overlay paint holds temporary marker and control lists proportional to the edited path. Recorded the paint order in `docs/unruled.md`.",
+       "sha": "61dc25a6f9"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Provider docs overstate icon isolation (scour) | fixed 253a9bdb22",
+       "sha": "253a9bdb22"
+      }
+     ],
+     "commits": 41,
+     "branch": "scour2583-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 68,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3796,
+       "total": 3796
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.2452361161290324,
+     "minutes": 14.98762311827957
+    }
+   ]
+  }
+ ],
+ "commit": "3c701f28e10e1d9206763fdcc5415a0f9b9bc83d",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T19:20:20.947Z"
+}

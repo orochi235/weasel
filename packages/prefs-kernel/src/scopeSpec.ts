@@ -2,7 +2,8 @@
 // into what the scope functions take.
 
 import { createPart } from '@weasel-js/registry';
-import { PREF_ELSE, type PrefOverridesLookup, type PrefOverrides, type PrefScope } from './scope';
+import { PREF_ELSE, prefStoredSelectors, type PrefOverridesLookup, type PrefOverrides, type PrefScope } from './scope';
+import { prefStoredDefault } from './leafValue';
 import type { PrefLeaf } from './schema';
 
 /**
@@ -35,9 +36,36 @@ export function declaredSelectorsOf(pref: PrefLeaf): readonly string[] | undefin
   return pref.scopes?.length ? pref.scopes.map((scope) => scope.selector) : undefined;
 }
 
-/** {@link prefOverridesOf} for one pref, as the scope functions take it. It reads the pref's `scopes` on each call,
- *  so a scope given `overrides` after a first read is closed from then on. */
-export const prefOverridesLookup = createPart((pref: PrefLeaf): PrefOverridesLookup => (selector) => prefOverridesOf(pref, selector));
+/** The selectors up to and including `selector`, outermost first. */
+export const selectorsThrough = (declared: readonly string[], selector: string): readonly string[] =>
+  declared.slice(0, declared.indexOf(selector) + 1);
+
+/** A proposal may only split inward, so reading it cannot return to the selector that chose it. */
+export function proposalSplitsInward(leaf: PrefLeaf, selector: string, value: unknown): boolean {
+  const outer = selectorsThrough(declaredSelectorsOf(leaf) ?? [], selector);
+  return ![...prefStoredSelectors(value)].some((by) => by === selector || outer.includes(by));
+}
+
+function guardedLookup(pref: PrefLeaf, fallback: unknown): PrefOverridesLookup {
+  const lists = new Map<string, { raw: PrefOverrides; guarded: PrefOverrides }>();
+  return (selector) => {
+    const raw = prefOverridesOf(pref, selector);
+    if (raw === undefined || Array.isArray(raw)) return raw;
+    const seen = lists.get(selector);
+    if (seen?.raw === raw) return seen.guarded;
+    const guarded = Object.fromEntries(Object.entries(raw).map(([key, proposed]) => [
+      key, proposalSplitsInward(pref, selector, proposed) ? proposed : fallback,
+    ]));
+    lists.set(selector, { raw, guarded });
+    return guarded;
+  };
+}
+
+/** The current override lists with outward-split proposals replaced by the pref's default. */
+export const prefOverridesLookup = createPart((pref: PrefLeaf): PrefOverridesLookup => guardedLookup(pref, pref.default));
+
+/** {@link prefOverridesLookup} with the fallback in stored form. */
+export const prefStoredOverridesLookup = createPart((pref: PrefLeaf): PrefOverridesLookup => guardedLookup(pref, prefStoredDefault(pref)));
 
 const withElse = (by: string, shared: PrefScope): PrefScope => ({ $by: by, $in: {}, [PREF_ELSE]: shared });
 

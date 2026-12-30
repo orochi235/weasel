@@ -1,3 +1,4 @@
+import type { MutableGestureContext } from '../mutableGestureContext';
 import type { PoseLinear } from '@weasel-js/geom';
 import { operandMethods, nodeDescriptors, poseDescriptorForGesture, poseDescriptorOf, scenePoseFrame, type PoseFrame, drawnBoxesIn, createBareSnapSession } from '@weasel-js/core/engine';
 import type { CommitSelectionMethods, GeometryProjection, PoseDescriptor, InkExtents, SnapBegin, SnapSession } from '@weasel-js/core/engine';
@@ -55,9 +56,9 @@ export interface ResizeSession {
   /** How small the resize may go, from the written nodes' own minimums: a
    *  floor under every constraint. `null` for none. */
   readonly minimum: ResizeMinimum | null;
-  readonly constraints: readonly BoundsConstraint<Bounds>[];
+  readonly constraints: readonly BoundsConstraint[];
   /** Reused across the drag; constraints mutate its `scratch`. */
-  readonly gestureCtx: ResizeGestureContext<Bounds>;
+  readonly gestureCtx: MutableGestureContext<ResizeGestureContext>;
   readonly applyOps?: (ops: Op[], label: string) => void | boolean;
   /** Finishes the committed batch with the other nodes that change with it. */
   readonly finish?: TransformFinisher;
@@ -104,7 +105,7 @@ export function captureResize(
   place: ResizePlace;
   ruleOrigin: Bounds;
   policy: ActionDeps['resizePolicy'];
-  constraints: readonly BoundsConstraint<Bounds>[];
+  constraints: readonly BoundsConstraint[];
 } | null {
   const policy = deps.resizePolicy;
   const { constraints, expandIds } = resolvePolicy(policy);

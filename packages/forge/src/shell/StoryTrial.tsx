@@ -13,7 +13,7 @@ import { LiveCopies, StoryCopy } from './loupe/LiveCopies';
 import { storyState } from './openingFault';
 import { useRouteHold } from './routeSync';
 import { StoryBody } from './StoryBody';
-import { TrialHost } from './TrialHost';
+import { TrialHostContent } from './TrialHost';
 import { useOpeningState } from './useOpeningState';
 
 /** Props for `StoryTrial`. */
@@ -66,6 +66,8 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
   const decorators = frameDecorators(setup);
   const latestError = useLatest(onError);
   const reportError = useCallback((error: unknown) => latestError.current?.(error), [latestError]);
+  const storyFault = useRef<string | null>(null);
+  const reportFault = useCallback((message: string | null) => { storyFault.current = message; }, []);
   // What the trial and its lens copies render alike; only the trial's own render reports a throw to `onError`.
   const body = {
     story,
@@ -78,24 +80,25 @@ export function StoryTrial({ story, setup, ctx, hostRef, onRendered, onError }: 
   const render = (globals: StoryGlobals) => pending ? null : (
     <StoryRoleContext.Provider value={role}>
       <ClockContext.Provider value={clock}>
-        <StoryBody {...body} onError={reportError} globals={globals} initializationFault={fault} />
+        <StoryBody {...body} onError={reportError} onFaultChange={reportFault} globals={globals} initializationFault={fault} />
       </ClockContext.Provider>
     </StoryRoleContext.Provider>
   );
 
   return (
     <>
-      <TrialHost
+      <TrialHostContent
         layout={story.layout}
         setup={setup}
         config={ctx.config}
         hostRef={host}
         ready={!pending}
+        storyFault={storyFault}
         {...(story.globals ? { storyGlobals: story.globals } : {})}
         {...(onRendered ? { onRendered } : {})}
       >
         {render}
-      </TrialHost>
+      </TrialHostContent>
       {!pending && !fault && <LiveCopies trialId={trialId} layout={story.layout} setup={setup} trialConfig={ctx.config} {...(story.globals ? { storyGlobals: story.globals } : {})}>
         {(globals, args) => <StoryCopy body={body} clock={clock} globals={globals} args={args} />}
       </LiveCopies>}

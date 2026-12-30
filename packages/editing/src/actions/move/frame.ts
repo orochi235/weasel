@@ -3,6 +3,7 @@ import { pointerStateOf, quantizedPreview } from '@weasel-js/core';
 import type { NodeId, GestureReaders } from '@weasel-js/core';
 import { rebaseLocalPose, sceneViewPoseAdapter, type BehaviorResult } from '@weasel-js/core/engine';
 import type { CursorSpec } from '@weasel-js/cursor';
+import { dragPresentation, foldDragPresentation } from '../dragPresentation';
 import { draggedStoredPose } from './delta';
 import { snappedDelta } from './dragSnap';
 import { openDrop } from './dropClaim';
@@ -18,8 +19,7 @@ function foldBehaviors(
   dy: number,
 ): { delta: MoveDelta; shown: ReadonlyMap<NodeId, unknown>; others: Map<NodeId, unknown>; opaque: Set<NodeId>; overlays: OngoingOverlay[]; cursor?: CursorSpec } {
   const others = new Map<NodeId, unknown>();
-  const opaque = new Set<NodeId>();
-  const overlays: OngoingOverlay[] = [];
+  const presentation = dragPresentation();
   const gctx = session.gestureCtx;
   gctx.modifiers = { ...moveCtx.modifiers };
   gctx.pointer = pointerStateOf(moveCtx.drag!.current, moveCtx);
@@ -35,7 +35,6 @@ function foldBehaviors(
     gctx.current = new Map<string, unknown>(shown);
   };
   stand(delta);
-  let cursor: CursorSpec | undefined;
   openDrop(gctx);
   for (const b of session.behaviors) {
     const r: BehaviorResult<unknown> | void = b.onMove?.(gctx, { kind: 'translate', dx: delta.dx, dy: delta.dy });
@@ -50,12 +49,11 @@ function foldBehaviors(
         posing = true;
       }
     }
-    if (r.opaque) for (const id of r.opaque) opaque.add(id as NodeId);
-    if (r.overlays) overlays.push(...r.overlays);
-    if (r.cursor !== undefined) cursor = r.cursor;
+    foldDragPresentation(presentation, r);
     if (r.transform || posing) stand({ dx: to.dx, dy: to.dy, posed });
     if (r.snap !== undefined) gctx.snap = r.snap;
   }
+  const { opaque, overlays, cursor } = presentation;
   return { delta, shown, others, opaque, overlays, ...(cursor !== undefined ? { cursor } : {}) };
 }
 

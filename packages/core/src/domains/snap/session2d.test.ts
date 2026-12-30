@@ -34,7 +34,7 @@ const pointSource: SnapSource = {
 };
 
 function session(opts: {
-  req?: Partial<SnapBegin>; sources?: readonly SnapSource[]; probes?: readonly SnapProbeAt[]; view?: View;
+  req?: Partial<SnapBegin>; sources?: readonly SnapSource[]; probes?: readonly SnapProbeAt[]; view?: View; resize?: ReturnType<typeof resizeSubject>;
 } = {}) {
   const store = createSnapOutcomeStore();
   const req: SnapBegin = { gesture: 'point', press: { x: 0, y: 0 }, ...opts.req };
@@ -44,6 +44,7 @@ function session(opts: {
     probes: opts.probes ?? [{ id: 'pointer', at: req.press, role: 'pointer' }],
     view: () => opts.view ?? { x: 0, y: 0, scale: { x: 1, y: 1 } },
     reachPx: DEFAULT_SNAP_PX,
+    ...(opts.resize ? { resize: opts.resize } : {}),
     store,
   });
   return { s, store };
@@ -264,7 +265,9 @@ describe('createSession2d', () => {
 
   it('records debug candidates from where the input holds the probe, not from the raw pointer', () => {
     const seen: Point[] = [];
-    const debug = { clearSnap: () => {}, recordSnapCandidate: (p: Point) => { seen.push(p); } } as unknown as DebugSink;
+    const debug = {
+      snapWriter: () => ({ enabled: () => true, end() {}, write: (records) => seen.push(...records.map(({ point }) => point)) }),
+    } satisfies Pick<DebugSink, 'snapWriter'>;
     const guide: SnapSource = {
       id: 'guide', roles: ['pointer'],
       *collect(q) {
@@ -280,6 +283,25 @@ describe('createSession2d', () => {
     near(out.point, { x: 102, y: 0 });
     expect(seen).toHaveLength(1);
     near(seen[0]!, { x: 102, y: 0 });
+  });
+
+  it('places accepted debug dots at the screen-space landing', () => {
+    const source: SnapSource = {
+      id: 'diagonal', roles: ['pointer'],
+      collect: () => [{ probe: 'pointer', locus: { at: { x: 0, y: 0 }, dirs: [{ x: 1, y: 1 }] } }],
+    };
+    const seen: Point[] = [];
+    const debug = {
+      snapWriter: () => ({ enabled: () => true, end() {}, write: (records) => seen.push(...records.map(({ point }) => point)) }),
+    } satisfies Pick<DebugSink, 'snapWriter'>;
+    const press = { x: 0, y: 0 };
+    const s = createSession2d({
+      req: { gesture: 'point', press }, sources: [source], probes: [{ id: 'pointer', at: press, role: 'pointer' }],
+      view: () => ({ x: 0, y: 0, scale: { x: 4, y: 1 } }), reachPx: 8, store: createSnapOutcomeStore(), debug,
+    });
+    const out = s.at({ x: 2, y: 0 }, { suspend: false, constrain: false });
+    expect(out.held).toBe(true);
+    near(seen[0]!, out.point);
   });
 
   it('draws no mark for a met candidate whose holds the resolved move breaks, member or not', () => {
@@ -323,3 +345,38 @@ describe('createSession2d', () => {
   });
 });
 
+
+it('lets a zero-height corner resize gain height with Shift, including while suspended', () => {
+  const press = { x: 100, y: 0 };
+  const handle = { x: 'min', y: 'min' } as const;
+  const resize = resizeSubject({ bounds: { x: 0, y: 0, width: 100, height: 0 } }, handle);
+  const { s } = session({ req: { gesture: 'resize', press, handle, constrain: 'aspect' }, resize, sources: [] });
+  for (const suspend of [false, true]) {
+    expect(s.at({ x: 110, y: 15 }, { ...SHIFT, suspend }).point).toEqual({ x: 110, y: 15 });
+  }
+});
+
+it('keeps both end probes on a zero-height edge resize with Shift', () => {
+  const press = { x: 50, y: 0 };
+  const handle = { x: 'free', y: 'min' } as const;
+  const resize = resizeSubject({ bounds: { x: 0, y: 0, width: 100, height: 0 } }, handle);
+  const collect = vi.fn<SnapSource['collect']>(() => []);
+  const { s } = session({
+    req: { gesture: 'resize', press, handle, constrain: 'aspect' }, resize, probes: resizeProbes(resize),
+    sources: [{ id: 'ends', roles: ['box'], collect }],
+  });
+  s.at({ x: 50, y: 15 }, SHIFT);
+  expect(collect.mock.calls[0]?.[0].probes.map(({ at }) => at)).toEqual([{ x: 0, y: 15 }, { x: 100, y: 15 }]);
+});
+
+it('keeps a solo snap that holds when a nearer combined offer fails alone', () => {
+  const source: SnapSource = {
+    id: 'pair', roles: ['pointer'],
+    collect: () => [
+      { probe: 'pointer', locus: { at: { x: 5, y: 0 }, dirs: [{ x: 0, y: 1 }] }, holds: ({ y }) => y === 0 },
+      { probe: 'pointer', locus: { at: { x: 0, y: 2 }, dirs: [{ x: 1, y: 0 }] }, holds: () => false },
+    ],
+  };
+  const { s } = session({ sources: [source] });
+  expect(s.at({ x: 0, y: 0 }, FREE).point).toEqual({ x: 5, y: 0 });
+});

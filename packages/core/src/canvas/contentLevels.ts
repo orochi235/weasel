@@ -6,15 +6,14 @@
  * the nearest clip above: a container's clip goes inside its own copies and outside those below it, so past a clip there
  * is cut content to carry, never a transform.
  */
+import { sceneClipOf } from './sceneOutlineClip';
 import { multiply, boundsOfPath, meanScale, type Affine, type Path } from '@weasel-js/geom';
 import { axisAlignedBounds, unionAabb } from 'core/geometry/unionBounds';
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { ContentBoundsOptions } from './contentBounds';
 import { ownCopiesOf } from './copiesAbove';
-import { sceneDerivedPathOf } from './derivedPath';
-import { nodeShapesOf } from './nodeShapeRegistry';
-import { ownClipOf, type ClipBearing } from './ownClip';
+import { scaleInPlane } from './drawnBounds';
 import { clipCarrier, copyCarrier } from './planeClips';
 
 /** The most places a box is carried to one by one: a symmetry group's own copies, at their most. */
@@ -52,7 +51,7 @@ export const mayClip = (node: { clipFromPose?: unknown; clip?: unknown }): boole
 /** What each container of a scene puts on its content, kept for one read. */
 export class ContentLevels<TData, TLayer extends string, TPose> {
   private readonly known = new Map<NodeId, ContentLevel | null>();
-  private derivedPathOf: ReturnType<typeof sceneDerivedPathOf<TData, TLayer, TPose>> | null = null;
+  private readClip: ReturnType<typeof sceneClipOf<TData, TLayer, TPose>> | null = null;
 
   constructor(
     private readonly scene: Scene<TData, TLayer, TPose>,
@@ -84,13 +83,10 @@ export class ContentLevels<TData, TLayer extends string, TPose> {
   }
 
   private clipBoxOf(node: Node<TData, TLayer, TPose>): Bounds | null {
-    const { scale, planeOf } = this.reads;
+    const { planeOf } = this.reads;
     const pose = this.poseOf(node);
-    if (typeof node.clipFromPose === 'function') return clipBox(node.clipFromPose(pose), planeOf, node.layer);
-    const derived = (): Path | null => (this.derivedPathOf ??= sceneDerivedPathOf(this.scene))(node, pose);
-    const clip = ownClipOf(
-      node as unknown as ClipBearing<TPose>, pose, derived, nodeShapesOf(this.scene), typeof scale === 'object' ? meanScale(scale) : scale,
-    );
+    const scale = scaleInPlane(this.reads, node.layer);
+    const clip = (this.readClip ??= sceneClipOf(this.scene))(node, pose, typeof scale === 'object' ? meanScale(scale) : scale);
     return clipBox(clip, planeOf, node.layer);
   }
 

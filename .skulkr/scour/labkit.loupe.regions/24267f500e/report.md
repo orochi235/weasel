@@ -1,11 +1,11 @@
 # labkit.loupe.regions: saturation
 
-Repeated blind reviews of the area `labkit.loupe.regions` (12 files, 1058 lines) at the frozen commit
+Repeated blind reviews of the area `labkit.loupe.regions` (15 files, 1058 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D4 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.17. `skulkr scour report labkit.loupe.regions` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D25 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.18. `skulkr ledger report labkit.loupe.regions` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -21,6 +21,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   4 | codex  |        9 |   0 |       15 |   5 |   4 |       17.3 |    2.3 |    10.5% | $0.31 |    $0.07 |     1.2 |
 |   5 | codex  |        9 |   3 |       18 |   8 |   2 |       30.8 |   12.8 |    17.8% | $0.33 |    $0.08 |     1.4 |
 |   6 | codex  |        9 |   3 |       21 |  11 |   2 |       46.2 |   25.2 |    20.9% | $0.36 |    $0.09 |     1.6 |
+|   7 | codex  |        8 |   7 |       29 |  19 |   2 |      106.4 |   77.4 |    32.2% | $0.37 |    $0.08 |     4.3 |
+|   8 | codex  |       11 |   7 |       36 |  22 |   6 |       71.3 |   35.3 |    30.0% | $0.40 |    $0.07 |     3.3 |
+|   9 | codex  |       11 |   2 |       38 |  19 |   7 |       60.9 |   22.9 |    22.0% | $0.52 |    $0.08 |     4.6 |
+|  10 | codex  |       13 |   3 |       41 |  20 |   5 |       77.0 |   36.0 |    20.6% | $0.40 |    $0.09 |     3.1 |
+|  11 | codex  |        9 |   3 |       44 |  23 |   4 |      104.1 |   60.1 |    22.0% | $0.46 |    $0.09 |     3.1 |
 
 ## Estimates
 
@@ -29,8 +34,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         7 |       23 |       59.2 |   36.2 |    24.2% |       – |
-| all sources | Chao2     |         7 |       23 |        6.0 |   36.2 |    24.2% |       – |
+| codex       | Chao2     |         5 |       23 |       51.8 |   28.8 |    21.3% |       – |
+| all sources | Chao2     |        12 |       46 |       11.0 |   71.6 |    23.6% |       – |
 
 ## Defects
 
@@ -61,3 +66,26 @@ Each source's column counts the occasions that found the defect.
 | D21 | Pixels mode can stay blank over a DOM trial when another trial offers pixels                                                                                                                                      | packages/labkit/src/loupe/regions/routedSource.ts:110 (createRoutedSource)           |     6 |     1 | medium   |
 | D22 | Slotless routing can sample the wrong window after a trial pops out                                                                                                                                               | packages/labkit/src/loupe/regions/routedSource.ts:64 (createRoutedSource)            |     6 |     1 | medium   |
 | D23 | Routed Revision and Reference sources are treated as pixel producers                                                                                                                                              | packages/labkit/src/loupe/regions/routedSource.ts:159 (createRoutedSource)           |     6 |     1 | low      |
+| D24 | Removed shadow roots accumulate scroll listeners and observers                                                                                                                                                    | packages/labkit/src/loupe/lens/shadowScrolls.ts:17 (watchShadowScrolls)              |     7 |     5 | medium   |
+| D25 | Fill-mode placement ignores absolute object-position offsets                                                                                                                                                      | packages/labkit/src/loupe/placement.ts:125 (fittedRect)                              |     7 |     5 | medium   |
+| D26 | Edge-offset object positions select the wrong bitmap patch                                                                                                                                                        | packages/labkit/src/loupe/placement.ts:139 (fittedRect)                              |     7 |     4 | medium   |
+| D27 | A registered delegate's point-specific refusal is swallowed                                                                                                                                                       | packages/labkit/src/loupe/regions/routedSource.ts:44 (chooseAt)                      |     7 |     5 | medium   |
+| D28 | A region inside a same-origin frame is invisible to outer lens routing                                                                                                                                            | packages/labkit/src/loupe/regions/routedSource.ts:39 (chooseAt)                      |     7 |     1 | medium   |
+| D29 | Fractional frame layout size is mistaken for a CSS scale                                                                                                                                                          | packages/labkit/src/loupe/elementMap.ts:31 (elementMapOf)                            |     7 |     2 | low      |
+| D30 | LensRegion accepts pixel mode alongside a renderer that ignores it                                                                                                                                                | packages/labkit/src/loupe/regions/LensRegion.tsx:24 (LensRegionProps)                |     7 |     4 | low      |
+| D31 | A throwing delegate detach leaves registry and status watches installed                                                                                                                                           | packages/labkit/src/loupe/regions/routedSource.ts:250 (createRoutedSource)           |     7 |     3 | low      |
+| D32 | Removing a newer declaration leaves a still-mounted earlier declaration missing from the registry                                                                                                                 | packages/labkit/src/loupe/regions/lensRegions.ts:34 (createLensRegions)              |     8 |     1 | low      |
+| D33 | A probe started inside a shadow root cannot find its enclosing lens layer                                                                                                                                         | packages/labkit/src/loupe/regions/probeUnderLens.ts:14 (layerOf)                     |     8 |     4 | medium   |
+| D34 | A rotated canvas with its whole bitmap clipped can still claim to show pixels                                                                                                                                     | packages/labkit/src/loupe/placement.ts:282 (placementOf)                             |     8 |     1 | medium   |
+| D35 | A canvas in a sibling iframe is placed in the wrong viewport                                                                                                                                                      | packages/labkit/src/loupe/placement.ts:199 (outOfFrames)                             |     8 |     1 | low      |
+| D36 | Closing a lens during a source change can leave the replacement source attached                                                                                                                                   | packages/labkit/src/loupe/regions/routedSource.ts:106 (place)                        |     8 |     1 | medium   |
+| D37 | A shadow root attached to an existing host is never discovered from its later mutations                                                                                                                           | packages/labkit/src/loupe/shadowScrolls.ts:18 (watchShadowScrolls)                   |     8 |     3 | medium   |
+| D38 | The LensRegion stories describe the F2 shortcut as a hover toggle                                                                                                                                                 | packages/labkit/src/loupe/regions/LensRegion.stories.tsx:25 (story instructions)     |     8 |     1 | low      |
+| D39 | One failed region attachment interrupts rerouting for every later lens                                                                                                                                            | packages/labkit/src/loupe/regions/routedSource.ts:162 (createRoutedSource)           |     9 |     3 | medium   |
+| D40 | Updating a region's sources briefly unregisters the region and switches attached lenses away                                                                                                                      | packages/labkit/src/loupe/regions/lensRegionContext.ts:30 (useLensRegion)            |     9 |     2 | medium   |
+| D41 | Mirrored and rotated canvases lose fractional content geometry                                                                                                                                                    | packages/labkit/src/loupe/elementMap.ts:65 (contentOf)                               |    10 |     1 | low      |
+| D42 | A canvas clipped to a zero-width content box can still appear in the lens                                                                                                                                         | packages/labkit/src/loupe/placement.ts:261 (placementOf)                             |    10 |     1 | low      |
+| D43 | A nested routed fallback can check the reticle against the opener window instead of the popout                                                                                                                    | packages/labkit/src/loupe/regions/routedSource.ts:193 (status)                       |    10 |     1 | medium   |
+| D44 | Quarter-turn mapping applies the measured scale on the wrong axes                                                                                                                                                 | packages/labkit/src/loupe/elementMap.ts:50 (elementMapOf)                            |    11 |     1 | low      |
+| D45 | The lens shows canvas pixels that are clipped by an iframe viewport                                                                                                                                               | packages/labkit/src/loupe/placement.ts:227 (placementOf)                             |    11 |     1 | medium   |
+| D46 | Removing a live region can attach its fallback twice and leak a routed cell                                                                                                                                       | packages/labkit/src/loupe/regions/routedSource.ts:164 (watch)                        |    11 |     1 | medium   |

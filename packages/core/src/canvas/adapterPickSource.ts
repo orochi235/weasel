@@ -2,6 +2,7 @@ import { createPart } from '@weasel-js/registry';
 import { DRAWS_CHILDREN, DRAWS_NOTHING, drawnParts } from 'core/scene/drawnParts';
 import { isPageStructure } from 'core/scene/nodeGates';
 import { definesFrame } from 'core/scene/effectivePose';
+import { derivedFramePose } from './derivedPath';
 import { adapterDerivedPathOf } from './adapterDerivedPath';
 import { composedReads, type ComposingAdapter } from './adapterWorldPose';
 import type { AdapterPickGates, PickCandidate, PickSource } from './pickWalk';
@@ -19,11 +20,46 @@ export interface PickAdapter<TPose> extends ComposingAdapter<TPose> {
 /** The flags the gates read, off the adapter's own node so its accessors run on it. */
 interface GateFlags { hidden?: boolean; locked?: boolean; consumesChildren?: boolean; layer?: string; page?: unknown; pageRun?: unknown }
 
-/** Each adapter's candidates, one per node object, so a node's memoized shape outlives a walk. */
-const candidatesOf = createPart((_adapter: object) => new WeakMap<object, PickCandidate<unknown>>());
+/** Each adapter's candidates, one per node object and ID, so a node's memoized shape outlives a walk. */
+const candidatesOf = createPart((_adapter: object) => new WeakMap<object, Map<string, PickCandidate<unknown>>>());
 /** Each composing adapter's reads for deriving, shared so its derived-path memo is too. */
 const readsOf = createPart((adapter: PickAdapter<unknown>) =>
   composedReads(adapter, (id) => adapter.getPose(id)));
+
+function candidateOf<TPose>(
+  candidates: WeakMap<object, Map<string, PickCandidate<TPose>>>, raw: object, id: string, pose: TPose,
+): PickCandidate<TPose> {
+  let byId = candidates.get(raw);
+  if (byId === undefined) {
+    byId = new Map();
+    candidates.set(raw, byId);
+  }
+  const found = byId.get(id);
+  if (found !== undefined) {
+    found.pose = pose;
+    return found;
+  }
+  const methods = new WeakMap<object, unknown>();
+  const made = new Proxy({ id, pose }, {
+    get(target, key) {
+      if (key === 'id') return target.id;
+      if (key === 'pose') return target.pose;
+      const value = Reflect.get(raw, key, raw);
+      if (typeof value !== 'function') return value;
+      let bound = methods.get(value);
+      if (bound === undefined) {
+        bound = value.bind(raw);
+        methods.set(value, bound);
+      }
+      return bound;
+    },
+    has(target, key) {
+      return Reflect.has(target, key) || Reflect.has(raw, key);
+    },
+  });
+  byId.set(id, made);
+  return made;
+}
 
 /**
  * A source over a bare `SelectAdapter`, for consumers with no `Scene`.
@@ -44,7 +80,8 @@ export function adapterPickSource<TPose>(
   // is the only thing that reads it.
   let parents = new Map<string, PickCandidate<TPose>>();
   let locked = new Set<string>();
-  let hiddenLayers = new Set<string>();
+  let visibleLayers: Set<string> | undefined;
+  const isVisible = (layer: string) => visibleLayers?.has(layer) ?? true;
   let walkedPoses = new Map<string, TPose>();
 
   const answersWorld = typeof adapter.getWorldPose === 'function';
@@ -53,25 +90,12 @@ export function adapterPickSource<TPose>(
   const worldPose = (id: string): TPose =>
     walkedPoses.get(id) ?? (reads.getWorldPose ? reads.getWorldPose(id) : adapter.getPose(id));
   const derived = adapterDerivedPathOf(reads);
-  const candidates = candidatesOf(adapter) as WeakMap<object, PickCandidate<TPose>>;
-
-  /** `raw` as a candidate at `pose`: the same object every walk while `raw` is, its reads falling through to `raw`. */
-  const candidateOf = (raw: object, id: string, pose: TPose): PickCandidate<TPose> => {
-    const found = candidates.get(raw);
-    if (found === undefined) {
-      const made = Object.create(raw, { id: { value: id, writable: true, enumerable: true }, pose: { value: pose, writable: true, enumerable: true } });
-      candidates.set(raw, made);
-      return made;
-    }
-    found.id = id;
-    found.pose = pose;
-    return found;
-  };
-
+  const candidates = candidatesOf(adapter) as WeakMap<object, Map<string, PickCandidate<TPose>>>;
   return {
     order() {
-      const layers = adapter.getLayers?.() ?? [];
-      hiddenLayers = new Set(layers.filter((l) => !l.visible).map((l) => l.id));
+      const listed = adapter.getLayers?.();
+      visibleLayers = listed && new Set(listed.filter((l) => l.visible).map((l) => l.id));
+      const layers = listed ?? [];
       const lockedLayers = new Set(layers.filter((l) => l.locked === true).map((l) => l.id));
       const rank = new Map(layers.map((l, i) => [l.id, i]));
       const byLayer: PickCandidate<TPose>[][] = layers.map(() => []);
@@ -85,14 +109,14 @@ export function adapterPickSource<TPose>(
           // A cycle mid-reparent paints each node once, so the walk takes each once.
           if (seen.has(childId)) continue;
           const raw = adapter.getNode(childId) as (object & GateFlags) | null | undefined;
-          const parts = raw == null ? DRAWS_NOTHING : drawnParts(raw, raw.layer === undefined || !hiddenLayers.has(raw.layer));
+          const parts = raw == null ? DRAWS_NOTHING : drawnParts(raw, raw.layer === undefined || isVisible(raw.layer));
           if (raw == null || parts === DRAWS_NOTHING) continue;
           seen.add(childId);
           const local = adapter.getPose(childId);
           const pose = answersWorld ? adapter.getWorldPose!(childId)
             : compose && frame !== null ? compose(frame, local) : local;
           poses.set(childId, pose);
-          const node = candidateOf(raw, childId, pose);
+          const node = candidateOf(candidates, raw, childId, pose);
           if (parent) next.set(childId, parent);
           const isLocked = lockedAbove || raw.locked === true
             || (raw.layer !== undefined && lockedLayers.has(raw.layer) && !isPageStructure(raw));
@@ -113,11 +137,15 @@ export function adapterPickSource<TPose>(
     },
     ...(gates.alphaOf ? { alphaOf: gates.alphaOf } : {}),
     ...(adapter.getLayers || gates.layerIsPainted
-      ? { layerIsPainted: (layer: string) => !hiddenLayers.has(layer) && (gates.layerIsPainted?.(layer) ?? true) }
+      ? { layerIsPainted: (layer: string) => isVisible(layer) && (gates.layerIsPainted?.(layer) ?? true) }
       : {}),
     ...(gates.layerRanks ? { layerRanks: gates.layerRanks } : {}),
     ...(gates.planeOf ? { planeOf: gates.planeOf } : {}),
-    poseOf: (node) => worldPose(node.id),
+    poseOf(node) {
+      const painted = worldPose(node.id);
+      return adapter.composePose !== undefined && (node as { dependsOn?: unknown }).dependsOn !== undefined
+        && derived(node.id) !== null ? derivedFramePose(painted, adapter.getPose(node.id)) : painted;
+    },
     isLocked: (node) => locked.has(node.id),
     derivedPathOf: (node: PickCandidate<TPose>) => derived(node.id),
     parentsOf(node) {

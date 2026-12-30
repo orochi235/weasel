@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeAll } from 'vitest';
 import { render, fireEvent, createEvent } from '@testing-library/react';
-import { createRef } from 'react';
+import { createRef, StrictMode } from 'react';
 import { Canvas } from '@weasel-js/core/testing/BareCanvas';
 import type { RenderLayer } from 'core/layers/render';
 import type { CanvasExtensionApi } from './canvasExtension';
@@ -68,7 +68,8 @@ describe('<Canvas>', () => {
         ref={ref}
         width={100} height={100}
         layers={{ custom: { layer } }}
-        clientToWorld={(_canvas, cx, cy) => [cx, cy]}
+        worldToClient={(_canvas, x, y) => [x, y]}
+          clientToWorld={(_canvas, cx, cy) => [cx, cy]}
       />
     );
     const canvas = container.querySelector('canvas')!;
@@ -130,4 +131,33 @@ describe('<Canvas>', () => {
     fireEvent.pointerMove(canvas, { clientX: 50, clientY: 60 });
     expect(moveSpy).toHaveBeenCalledTimes(2);
   });
+});
+
+it('retires swapped and removed canvas refs and preserves refs overwritten by another owner', () => {
+  const first = { helpersRef: createRef<import('./useViewHelpers').CanvasHelpers<unknown>>(), debugSinkRef: createRef<import('../debug/types').CanvasDebugSink>() };
+  const second = { helpersRef: createRef<import('./useViewHelpers').CanvasHelpers<unknown>>(), debugSinkRef: createRef<import('../debug/types').CanvasDebugSink>() };
+  const canvas = (refs = {}) => <Canvas width={10} height={10} layers={{}} debug={{ layers: true }} {...refs} />;
+  const { rerender, unmount } = render(canvas(first));
+  expect(first.helpersRef.current).not.toBeNull();
+  expect(first.debugSinkRef.current).not.toBeNull();
+  rerender(canvas(second));
+  expect(first.helpersRef.current).toBeNull();
+  expect(first.debugSinkRef.current).toBeNull();
+  const replacement = { ...second.helpersRef.current! };
+  second.helpersRef.current = replacement;
+  rerender(canvas());
+  expect(second.helpersRef.current).toBe(replacement);
+  expect(second.debugSinkRef.current).toBeNull();
+  rerender(canvas(first));
+  unmount();
+  expect(first.helpersRef.current).toBeNull();
+  expect(first.debugSinkRef.current).toBeNull();
+});
+
+it('publishes both canvas refs after Strict Mode replays layout effects', () => {
+  const helpersRef = createRef<import('./useViewHelpers').CanvasHelpers<unknown>>();
+  const debugSinkRef = createRef<import('../debug/types').CanvasDebugSink>();
+  render(<StrictMode><Canvas width={10} height={10} layers={{}} debug={{ layers: true }} helpersRef={helpersRef} debugSinkRef={debugSinkRef} /></StrictMode>);
+  expect(helpersRef.current).not.toBeNull();
+  expect(debugSinkRef.current).not.toBeNull();
 });

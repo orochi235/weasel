@@ -25,3 +25,4 @@ export {
 export { stepLine } from '../snap/stepLine';
 export { createBvh, type BoxN, type Bvh, type HalfSpace } from '../bvh/bvh';
 export { createSettledCache, type SettledCache, type SettledCacheOptions } from '../bvh/settledCache';
+export { boxOverlapsQuery, boxMeetsHalfSpaces, rayBoxEntry } from '../bvh/bvhQuery';

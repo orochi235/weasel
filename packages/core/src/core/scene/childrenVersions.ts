@@ -56,6 +56,7 @@ export function createChildrenVersions(env: ChildrenVersionsEnv): (parent: NodeI
   let token = journal.token();
   let clock = 0;
   let everyParent = 0;
+  let absentParent = 0;
   const versions = new Map<NodeId | null, number>();
 
   /** The ids `span` changed and those that may read otherwise for it: what derives from one, and what hugs one. Nodes
@@ -111,14 +112,21 @@ export function createChildrenVersions(env: ChildrenVersionsEnv): (parent: NodeI
     if (span.parents.size > 0) carried.reset();
     for (const id of rereadBy(span)) {
       const node = nodes.get(id);
-      // An id the scene no longer holds left its parent's list, which the journal names as a parent.
-      if (node !== undefined) versions.set(node.parent, clock);
+      if (node !== undefined && (node.parent === null || nodes.has(node.parent))) versions.set(node.parent, clock);
     }
-    for (const p of span.parents) versions.set(p, clock);
+    for (const p of span.parents) if (p === null || nodes.has(p)) versions.set(p, clock);
+    for (const id of span.membership ?? NONE) {
+      if (nodes.has(id)) versions.set(id, clock);
+      else {
+        versions.delete(id);
+        absentParent = clock;
+      }
+    }
   }
 
   return (parent) => {
     catchUp();
-    return Math.max(versions.get(parent) ?? 0, everyParent);
+    const version = parent !== null && !nodes.has(parent) ? absentParent : versions.get(parent) ?? 0;
+    return Math.max(version, everyParent);
   };
 }

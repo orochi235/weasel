@@ -2,9 +2,10 @@ import { describe, expect, it, beforeAll } from 'vitest';
 import { render } from '@testing-library/react';
 import { Canvas } from '@weasel-js/core/testing/BareCanvas';
 import type { CanvasDebugSink } from '../debug/types';
-import { stubCanvasContext, waitForFrame } from './testing/stubCanvasContext';
+import { waitForFrame } from './testing/stubCanvasContext';
+import { stubPaintingContext } from './testing/stubPaintingContext';
 
-beforeAll(stubCanvasContext);
+beforeAll(stubPaintingContext);
 
 describe('Canvas debug overlay', () => {
   function noopScene() {

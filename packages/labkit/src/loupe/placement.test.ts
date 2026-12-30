@@ -102,7 +102,11 @@ function sourceOver(canvas: HTMLCanvasElement) {
 }
 
 /** What the pixel source's eyedropper reads at a client point: the bitmap px it asks for, or null. */
-function sampled(canvas: HTMLCanvasElement, host: HTMLElement, client: { x: number; y: number }) {
+function sampled(
+  canvas: HTMLCanvasElement,
+  host: HTMLElement | null,
+  client: { x: number; y: number },
+) {
   const { source, pixel } = sourceOver(canvas);
   const pixels = createPixelSource<null>({ source, host: () => host, onFrame: () => {} });
   const got = pixels.sample?.(client) ?? null;
@@ -114,8 +118,7 @@ function framed(left: number, top: number, border: number, at: DOMRect) {
   const frame = document.createElement('iframe');
   document.body.append(frame);
   lay(frame, rect(left, top, 300 + 2 * border, 200 + 2 * border));
-  Object.defineProperty(frame, 'clientLeft', { value: border });
-  Object.defineProperty(frame, 'clientTop', { value: border });
+  frame.style.border = `${border}px solid black`;
   const doc = frame.contentDocument as Document;
   const canvas = canvasIn(doc.body);
   lay(canvas, at);
@@ -243,4 +246,63 @@ describe('drawSourceLens on a mirrored canvas', () => {
     expect(applyAffine(toLens, { x: 181, y: 10 }).x).toBeLessThan(20);
     expect(invertAffine(toLens)).not.toBeNull();
   });
+});
+
+it.each([
+  ['fill', '10px 0px', 10, 0],
+  ['none', 'right 10px bottom 20px', 90, 80],
+  ['none', 'calc(10px + 50%) center', 60, 50],
+])('positions a %s bitmap using %s', (fit, position, x, y) => {
+  const canvas = canvasIn(document.body, 100, 100);
+  fitStyle(canvas, fit, position);
+  lay(canvas, rect(0, 0, 200, 200));
+  expect(bitmapAt(placementOf(canvas, null), x, y)).toEqual({ x: 0, y: 0 });
+});
+
+it.each([0, 100])('reports an empty rotated bitmap at content width %s', (width) => {
+  const canvas = canvasIn(document.body, 100, 100);
+  canvas.style.transform = 'matrix(0.6, 0.8, -0.8, 0.6, 0, 0)';
+  canvas.style.padding = '10px';
+  fitStyle(canvas, 'none', width === 0 ? 'center' : '120px 0px');
+  lay(canvas, rect(0, 0, 120, 120), width + 20, 120);
+  Object.defineProperties(canvas, {
+    clientWidth: { value: width + 20 },
+    clientHeight: { value: 120 },
+  });
+  expect(placementOf(canvas, null).box).toEqual({ x: 0, y: 0, width: 0, height: 0 });
+});
+
+it('places a canvas in a sibling iframe and in a nested host frame', () => {
+  const { canvas } = framed(300, 40, 5, rect(20, 10, 100, 50));
+  const { frame } = framed(100, 20, 0, rect(0, 0, 100, 50));
+  const host = canvasIn((frame.contentDocument as Document).body);
+  lay(host, rect(10, 5, 200, 120));
+  expect(placementOf(canvas, host).box).toEqual({ x: 215, y: 30, width: 100, height: 50 });
+  const nested = host.ownerDocument.createElement('iframe');
+  nested.style.border = '0';
+  host.ownerDocument.body.append(nested);
+  lay(nested, rect(20, 10, 200, 120));
+  const nestedHost = canvasIn((nested.contentDocument as Document).body);
+  lay(nestedHost, rect(10, 5, 100, 50));
+  expect(placementOf(canvas, nestedHost).box).toEqual({ x: 195, y: 20, width: 100, height: 50 });
+  nested.style.display = 'none';
+  expect(placementOf(canvas, nestedHost).box.width).toBe(0);
+});
+
+it('reads only the portion of a canvas visible inside an iframe viewport', () => {
+  const { canvas } = framed(300, 40, 0, rect(200, 0, 200, 100));
+  expect(placementOf(canvas, null).shown).toEqual({ x: 0, y: 0, width: 100, height: 100 });
+  expect(sampled(canvas, null, { x: 550, y: 60 })).toEqual({ x: 50, y: 20 });
+  expect(sampled(canvas, null, { x: 650, y: 60 })).toBeNull();
+  lay(canvas, rect(310, 0, 200, 100));
+  expect(placementOf(canvas, null).box.width).toBe(0);
+});
+
+it('clips a rotated canvas against the frame in client space', () => {
+  const { canvas } = framed(300, 40, 0, rect(150, 0, 200, 220));
+  canvas.style.transform = 'matrix(0.6, 0.8, -0.8, 0.6, 0, 0)';
+  lay(canvas, rect(150, 0, 200, 220), 200, 100);
+  expect(placementOf(canvas, null).clip).toBeDefined();
+  expect(sampled(canvas, null, { x: 610, y: 160 })).toBeNull();
+  expect(sampled(canvas, null, { x: 570, y: 150 })).not.toBeNull();
 });

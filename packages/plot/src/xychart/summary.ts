@@ -11,7 +11,7 @@ import type { PlotHold } from '../hold';
 import { seriesColor, type PlotTheme } from '../theme';
 import { binXySeries, XyBinStream, type XyBins } from './bins';
 import { xyBaseline, xyFrame, type XyLayout } from './compile';
-import { clippedXyLine, xyBarEnd, xyLineRuns } from './geometry';
+import { clippedXyLine, xyBarEnd, xyLineRuns, xyShownValue } from './geometry';
 import type { XyChartData } from './types';
 
 /** How strongly the reach of a bin's values is painted beside their mean. */
@@ -195,6 +195,18 @@ export function xySummary(
     const stream = new XyBinStream(bin);
     const pieces: LinePiece[] = [];
     for (const run of xyLineRuns(series.values, layout)) binClippedLine(run, layout, stream, pieces);
+    if (hold?.domain !== undefined) {
+      series.values.forEach((sample, index) => {
+        const slot = slots[index];
+        if (!Number.isFinite(sample) || slot === undefined || !Number.isFinite(slot)) return;
+        const shown = xyShownValue(layout, data.y, true, sample);
+        if (shown === null || shown === sample) return;
+        const first = stream.start.length;
+        stream.take(Math.floor(slot / bin), value.position(shown), true);
+        stream.cut();
+        pieces.push({ first, last: stream.start.length });
+      });
+    }
     if (stream.start.length === 0) return [];
     // Every piece of the line goes into one reach path and one mean path, so the translucent reach never adds up.
     const reach = new PathBuilder();

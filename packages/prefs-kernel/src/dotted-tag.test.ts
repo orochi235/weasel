@@ -19,3 +19,22 @@ it('dotted tag', () => {
   expect(judge({ path: 'brush.active', is: true }, 'showIf')).toBe(true);
   expect(judge({ path: 'active', from: 'item', is: true }, 'showIf')).toBe(true);
 });
+
+it('reads the enclosing union tag before normalizing its variant fields', () => {
+  const base = { name: '', description: '' };
+  const object = (children: Record<string, import('./schema').PrefLeaf>) => ({ ...base, kind: 'object', default: {}, children });
+  const paint = {
+    ...base, kind: 'union', tag: 'kind', default: { kind: 'solid', type: 'solid' },
+    variants: { solid: object({}) },
+  };
+  const item = {
+    ...base, kind: 'union', tag: 'paint.type', default: undefined,
+    variants: { linear: object({ paint }) },
+  };
+  const root: PrefGroup = { name: '', children: { brush: item, nested: object({ brush: item }) } };
+  const value = { paint: { type: 'linear', kind: 'legacy' } };
+  const judge = prefJudge(root, prefReader(root, { brush: value, nested: { brush: value } }), { item, value });
+  expect(judge({ path: 'brush.paint.type', is: 'linear' }, 'showIf')).toBe(true);
+  expect(judge({ path: 'nested.brush.paint.type', is: 'linear' }, 'showIf')).toBe(true);
+  expect(judge({ path: 'paint.type', from: 'item', is: 'linear' }, 'showIf')).toBe(true);
+});

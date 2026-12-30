@@ -123,6 +123,36 @@ describe('a retained group whose images changed', () => {
       r.dispose();
     });
 
+  it.each([false, true])('reuses the picture uploaded by a tile bake after loading starts again (had pixels: %s)', (hadPixels) => {
+    const { r, redrawn } = renderer();
+    const image = document.createElement('img');
+    let src = 'a.png', complete = true;
+    Object.defineProperties(image, {
+      currentSrc: { get: () => src },
+      complete: { get: () => complete },
+      naturalWidth: { get: () => complete ? 8 : 0 },
+      naturalHeight: { get: () => complete ? 8 : 0 },
+    });
+    const texture = registerTexture(image);
+    try {
+      const group = throughPattern(texture);
+      complete = hadPixels;
+      expect(redrawn(group)).toBe(1);
+      expect(redrawn(group)).toBe(0);
+      src = 'b.png';
+      complete = true;
+      if (group.kind !== 'group') throw new Error('expected pattern group');
+      const baked = r.tiles.bake(group.children, 8)!;
+      complete = false;
+      expect(redrawn(group)).toBe(1);
+      expect(redrawn(group)).toBe(0);
+      r.tiles.release(baked);
+    } finally {
+      unregisterTexture(texture);
+      r.dispose();
+    }
+  });
+
   it('drops a runtime bitmap pattern once the bitmap is collected, without keeping it alive', () => {
     _resetImageCacheForTests();
     let collected: unknown;

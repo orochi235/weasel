@@ -37,3 +37,20 @@ describe('contentBox, axes scaled apart', () => {
     expect(box.y0).toBeLessThanOrEqual(Math.floor(990 * 1001 / 1000.51));
   });
 });
+
+describe('bounds around a resolved surface', () => {
+  it('keeps a device pixel shared by an isolated edge and a geometrically disjoint clip', () => {
+    const path: DrawCommand = {
+      kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 10.6, height: 10 }, fill: { paint: { color: '#000' } },
+    };
+    const clip = { kind: 'rect', x: 10.75, y: 0, width: 10, height: 10 } as const;
+    const transform = mat3.identity();
+    const ordinary = contentBox([path], transform, [{ path: clip, transform }], 1);
+    expect(ordinary.x0).toBe(Infinity);
+    const isolated: DrawCommand = { kind: 'group', isolate: true, children: [path] };
+    const enclosing = contentBox([isolated], transform, [{ path: clip, transform }], 1);
+    expect(enclosing.x0).toBeLessThanOrEqual(10);
+    expect(enclosing.x1).toBeGreaterThanOrEqual(11);
+    expect(contentBox([{ ...isolated, clip }], transform, [], 1)).toEqual(enclosing);
+  });
+});

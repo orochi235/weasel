@@ -91,31 +91,20 @@ describe('GestureReason', () => {
 });
 
 describe('GestureReason over a canvas with its own clientToWorld', () => {
-  it('sits beside the pointer, which a world point cannot be carried back to', () => {
+  it('places the world point through the supplied inverse', () => {
     const canvas = document.createElement('canvas');
     canvas.getBoundingClientRect = () => ({ left: 100, top: 50, right: 500, bottom: 350, width: 400, height: 300, x: 100, y: 50, toJSON: () => ({}) });
     const viewRef = { current: { x: 0, y: 0, scale: { x: 1, y: 1 } } as View };
     const { dispatcher, pump } = fakeDispatcher(() => [{ kind: 'reason', at: { x: 20, y: 30 }, text: 'No' }]);
-    const { queryByRole } = render(<GestureReason dispatcher={dispatcher} canvasRef={{ current: canvas }} viewRef={viewRef} atPointer />);
-    act(() => { document.dispatchEvent(new MouseEvent('pointermove', { clientX: 300, clientY: 200 })); });
+    const { queryByRole } = render(<GestureReason dispatcher={dispatcher} canvasRef={{ current: canvas }} viewRef={viewRef} worldToClient={(_el, x, y) => [x + 280, y + 170]} />);
     act(pump);
     expect(queryByRole('status')!.style.left).toBe(`${300 + 14}px`);
     expect(queryByRole('status')!.style.top).toBe(`${200 + 14}px`);
   });
 });
 
-describe('GestureReason at the pointer, before it moves', () => {
-  it('places the tag at a press that no pointermove preceded', () => {
-    const canvas = document.createElement('canvas');
-    const viewRef = { current: { x: 0, y: 0, scale: { x: 1, y: 1 } } as View };
-    const { dispatcher, pump } = fakeDispatcher(() => [{ kind: 'reason', at: { x: 20, y: 30 }, text: 'No' }]);
-    const { queryByRole } = render(<GestureReason dispatcher={dispatcher} canvasRef={{ current: canvas }} viewRef={viewRef} atPointer />);
-    act(() => { document.dispatchEvent(new MouseEvent('pointerdown', { clientX: 120, clientY: 90 })); });
-    act(pump);
-    expect(queryByRole('status')!.style.left).toBe(`${120 + 14}px`);
-    expect(queryByRole('status')!.style.top).toBe(`${90 + 14}px`);
-  });
-  it("places a view's reason at the pointer too, which the surface's clientToWorld cannot be inverted to", () => {
+describe('GestureReason in a view with a surface inverse', () => {
+  it("places a view's reason through the surface inverse", () => {
     const canvas = document.createElement('canvas');
     canvas.getBoundingClientRect = () => ({ left: 100, top: 50, right: 500, bottom: 350, width: 400, height: 300, x: 100, y: 50, toJSON: () => ({}) });
     const viewRef = { current: { x: 0, y: 0, scale: { x: 1, y: 1 } } as View };
@@ -133,10 +122,9 @@ describe('GestureReason at the pointer, before it moves', () => {
     const { queryByRole } = render(
       <ViewRegistryProvider>
         <Register />
-        <GestureReason dispatcher={surface.dispatcher} canvasRef={{ current: canvas }} viewRef={viewRef} atPointer />
+        <GestureReason dispatcher={surface.dispatcher} canvasRef={{ current: canvas }} viewRef={viewRef} worldToClient={(_el, x, y) => [x + 123, y + 102]} />
       </ViewRegistryProvider>,
     );
-    act(() => { document.dispatchEvent(new MouseEvent('pointermove', { clientX: 333, clientY: 222 })); });
     act(inView.pump);
     expect(queryByRole('status')!.style.left).toBe(`${333 + 14}px`);
     expect(queryByRole('status')!.style.top).toBe(`${222 + 14}px`);
@@ -156,9 +144,8 @@ describe('GestureReason near the window edge', () => {
       const canvas = document.createElement('canvas');
       const viewRef = { current: { x: 0, y: 0, scale: { x: 1, y: 1 } } as View };
       const { dispatcher, pump } = fakeDispatcher(() => [{ kind: 'reason', at: { x: 0, y: 0 }, text: 'No' }]);
-      const { queryByRole } = render(<GestureReason dispatcher={dispatcher} canvasRef={{ current: canvas }} viewRef={viewRef} atPointer />);
+      const { queryByRole } = render(<GestureReason dispatcher={dispatcher} canvasRef={{ current: canvas }} viewRef={viewRef} worldToClient={() => [window.innerWidth - 50, window.innerHeight - 10]} />);
       const [x, y] = [window.innerWidth - 50, window.innerHeight - 10];
-      act(() => { document.dispatchEvent(new MouseEvent('pointermove', { clientX: x, clientY: y })); });
       act(pump);
       expect(queryByRole('status')!.style.left).toBe(`${x - 14 - 200}px`);
       expect(queryByRole('status')!.style.top).toBe(`${y - 14 - 40}px`);

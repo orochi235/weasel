@@ -14,7 +14,7 @@ import { foldable } from './rigidFoldable';
 import { withKitRegistry } from './kitRegistry';
 import { assertSnapshotShape, SnapshotKeyError } from './snapshotShape';
 import { isPageStructure } from './nodeGates';
-import { tiltOf, uprightPose } from './uprightPages';
+import { nestedPageRun, tiltOf, uprightPose } from './uprightPages';
 import { detach } from './owned';
 import { statedFields } from './statedFields';
 import type { SavedNode } from './sceneRegistry';
@@ -102,15 +102,13 @@ export function serializeScene<TData, TLayer extends string, TPose>(
   const nodes: SerializedNode<TData, TLayer, TPose>[] = [];
   for (const n of treePreorder(state.roots, state.nodes)) nodes.push(serializeNode(n, fnFields, copy));
   const systemLayers = state.layers.map((l) => {
-    const layer: SerializedLayer<TLayer> = { id: l.id };
+    const layer: SerializedLayer<TLayer> = l.kind === 'user'
+      ? { id: l.id, kind: 'user', name: l.name }
+      : { id: l.id };
     if (l.visible === false) layer.visible = false;
     if (l.locked === true) layer.locked = true;
     if (l.parallax) layer.parallax = copy(l.parallax);
     if (l.annotation) layer.annotation = true;
-    if (l.kind === 'user') {
-      layer.kind = 'user';
-      layer.name = l.name;
-    }
     return layer;
   });
   return { version: 3, systemLayers, nodes, ...(doc ? { doc } : {}) };
@@ -157,13 +155,31 @@ export function specsFromSerialized<TData, TLayer extends string, TPose>(
 ): AddNodeSpec<TData, TLayer, TPose>[] {
   assertSnapshotShape(json);
   json = upgradedSave(json, registry);
+  const warned = new Set<NodeId>();
   const specs = currentSpecs(json, withKitRegistry(registry), opts);
+  for (const spec of specs) straightenSavedPage(spec, warned);
   if (json.version === 3) return specs;
   const composition = opts.composition ?? (RIGID_POSE_COMPOSITION as PoseComposition<TPose>);
   // The rigid fold reads only rects: a nested pose it cannot read is refused, saying to pass the composition, before
   // localizing it would throw or read NaN.
   if (composition === RIGID_POSE_COMPOSITION) foldable(specs, undefined);
-  return localizeWorldPoses(specs, composition);
+  const localized = localizeWorldPoses(specs, composition);
+  for (const spec of localized) straightenSavedPage(spec, warned);
+  return localized;
+}
+
+function straightenSavedPage<TPose>(
+  spec: { id?: NodeId; pose: TPose; page?: unknown; pageRun?: unknown },
+  warned: Set<NodeId>,
+): void {
+  const tilt = isPageStructure(spec) ? tiltOf(spec.pose) : null;
+  if (tilt === null) return;
+  const id = spec.id!;
+  if (!warned.has(id)) {
+    console.warn(`[weasel] Scene: "${id}" is page structure, which is upright; the save gave it ${tilt}, which is dropped`);
+    warned.add(id);
+  }
+  spec.pose = uprightPose(spec.pose);
 }
 
 /** `json` with each node passed through the registry's `upgrades`, in key order, and checked again. */
@@ -188,7 +204,7 @@ function currentSpecs<TData, TLayer extends string, TPose>(
 ): AddNodeSpec<TData, TLayer, TPose>[] {
   const entries = json.nodes.map((n) => ({
     n: n as Omit<SerializedNode<TData, TLayer, TPose>, 'kind'>,
-    kind: json.version === 1 ? savedNodeKind(1, n, opts.classifyV1) : savedNodeKind(2, n),
+    kind: json.version === 1 ? savedNodeKind(1, n, opts.classifyV1) : savedNodeKind(json.version, n),
   }));
   return entries.map(({ n, kind }) => {
     const spec: AddNodeSpec<TData, TLayer, TPose> = {
@@ -200,17 +216,16 @@ function currentSpecs<TData, TLayer extends string, TPose>(
     };
     if (n.parent !== undefined) spec.parent = n.parent as NodeId;
     Object.assign(spec, statedFields(n, detach));
+    if (nestedPageRun(spec.parent, spec.pageRun)) {
+      console.warn(`[weasel] Scene: "${spec.id}" has nested page run metadata, which is dropped; a page run must be a root`);
+      delete spec.pageRun;
+    }
     if (spec.pageRun !== undefined) {
       const { origin, ...info } = spec.pageRun as typeof spec.pageRun & { origin?: unknown };
       if (origin !== undefined) {
         console.warn(`[weasel] Scene: "${spec.id}" has a stored page run origin, which is dropped; its pose places the pages`);
         spec.pageRun = info;
       }
-    }
-    const tilt = isPageStructure(spec) ? tiltOf(spec.pose) : null;
-    if (tilt !== null) {
-      console.warn(`[weasel] Scene: "${spec.id}" is page structure, which is upright; the save gave it ${tilt}, which is dropped`);
-      spec.pose = uprightPose(spec.pose);
     }
     if (n.dependsOn !== undefined) {
       spec.dependsOn = n.dependsOn === 'children'
@@ -248,11 +263,11 @@ function clipsAsV1(version: 1 | 2 | 3, spec: { kind: string; clipFromPose?: unkn
 /** The kind a saved node loads as: its own from version 2; on version 1 a `leaf` is a
  *  mark and a `container` goes to `classify`, or is a group without one. */
 export function savedNodeKind<TData, TLayer extends string, TPose>(
-  version: 1 | 2,
+  version: 1 | 2 | 3,
   n: SerializedNode<TData, TLayer, TPose> | SerializedNodeV1<TData, TLayer, TPose>,
   classify?: V1Classifier<TData, TLayer, TPose>,
 ): 'mark' | 'group' {
-  if (version === 2) return (n as SerializedNode<TData, TLayer, TPose>).kind;
+  if (version !== 1) return (n as SerializedNode<TData, TLayer, TPose>).kind;
   if (n.kind === 'leaf') return 'mark';
   return classify ? classify(n as SerializedNodeV1<TData, TLayer, TPose>) : 'group';
 }

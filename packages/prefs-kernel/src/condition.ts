@@ -31,7 +31,7 @@ export type PrefConditionValue = string | number | boolean | null;
  * it is truthy.
  */
 export interface PrefTest {
-  /** A dotted path. Escape dots within a map key as `\.`. */
+  /** A dotted path. Escape dots as `\.` and backslashes as `\\` within a map key. */
   path: string;
   /** Where `path` is read from: the entry the node is drawn in, or the group it is declared in (a group: itself). Unset: the schema
    *  root. */

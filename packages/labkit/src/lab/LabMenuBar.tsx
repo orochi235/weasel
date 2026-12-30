@@ -1,4 +1,8 @@
-import { MenuBar, menuBarTitleStates } from '@weasel-js/ui/components/MenuBar';
+import {
+  MenuBar,
+  type MenuBarProps,
+  useMenuBarTitleStates,
+} from '@weasel-js/ui/components/MenuBar';
 import { useMemo } from 'react';
 import { useLabChromeContext } from '../chrome';
 import type { LabContribution } from '../chrome/labTypes';
@@ -37,16 +41,13 @@ function useLabMenuBarSchema({
  *  leaves enabled, as the bar itself judges their conditions. */
 export function useOfferedLabMenus(props: LabMenuBarProps): ReadonlySet<string> {
   const schema = useLabMenuBarSchema(props);
-  const values = props.menus?.values;
-  return useMemo(() => {
-    const { shown, disabled } = menuBarTitleStates(schema, values);
-    return new Set([...shown].filter((key) => !disabled.has(key)));
-  }, [schema, values]);
+  const { shown, disabled } = useMenuBarTitleStates(schema, props.menus?.values);
+  return new Set([...shown].filter((key) => !disabled.has(key)));
 }
 
 /** The lab's menu bar. Its rows run the commands `LabCommands` and `LabZoom` register, so it
  *  must sit inside the lab's actions registry. */
-export function LabMenuBar(props: LabMenuBarProps) {
+export function LabMenuBar(props: LabMenuBarProps & Pick<MenuBarProps, 'titleFocusRef'>) {
   const { menus } = props;
   const schema = useLabMenuBarSchema(props);
   return (
@@ -55,6 +56,7 @@ export function LabMenuBar(props: LabMenuBarProps) {
       values={menus?.values}
       onChange={menus?.onChange}
       label="Lab menu bar"
+      titleFocusRef={props.titleFocusRef}
     />
   );
 }

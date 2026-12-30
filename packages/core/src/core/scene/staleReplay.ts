@@ -13,6 +13,8 @@
 import { DECLARED_FIELD_KINDS } from './declaredFieldSetters';
 import type { DependentsIndex } from './dependents';
 import type { RemoveSnapshot } from './kitOps';
+import { isPageStructure } from './nodeGates';
+import { tiltOf } from './uprightPages';
 import { NODE_FLAG_KINDS } from './nodeFlags';
 import type { NodeLineage } from './nodeLineage';
 import type { OpMemory } from './opMemory';
@@ -21,7 +23,7 @@ import type { NodeId } from './types';
 
 /** Ops that edit one node, named by `id`, and nothing else. */
 const NODE_KINDS: ReadonlySet<string> = new Set([
-  'kit:setPose', 'kit:setData', 'kit:setDependsOn', 'kit:setLayout', ...DECLARED_FIELD_KINDS, ...NODE_FLAG_KINDS,
+  'kit:setData', 'kit:setDependsOn', 'kit:setLayout', ...DECLARED_FIELD_KINDS, ...NODE_FLAG_KINDS,
 ]);
 
 /** A scene edit named a node the scene does not hold, or one it already does. */
@@ -36,7 +38,7 @@ export interface StaleReplay {
   fromPeer<T>(step: () => T): T;
   /** Whether replaying the op `memory` is of is skipped: it does not fit the scene, as when a node it names is gone, or
    *  it inverts one that was skipped. Always false outside `during`, and in `fromPeer` throws where it would skip. */
-  skips(memory: OpMemory, forward: boolean): boolean;
+  skips(memory: OpMemory, forward: boolean, logSkip: (op: OpMemory) => void): boolean;
 }
 
 export function createStaleReplay<TData, TLayer extends string, TPose>(
@@ -70,11 +72,28 @@ export function createStaleReplay<TData, TLayer extends string, TPose>(
         const p = payload as { id: NodeId; fromParent: NodeId | null; toParent: NodeId | null };
         const node = nodes.get(p.id);
         if (node === undefined) return unknownNode(p.id);
-        // A sibling reorder changed only the order under its parent: replayed under another parent it would reparent.
-        if (p.fromParent === p.toParent && node.parent !== p.fromParent) {
-          return { why: `node "${p.id}" was reordered under ${p.fromParent === null ? 'the root' : `"${p.fromParent}"`} and is no longer there` };
+        const source = forward ? p.fromParent : p.toParent;
+        if ((replaying === 'peer' || p.fromParent === p.toParent) && node.parent !== source) {
+          const parent = source === null ? 'the root' : `"${source}"`;
+          const why = p.fromParent === p.toParent
+            ? `was reordered under ${parent} and is no longer there`
+            : `is no longer under ${parent}`;
+          return { why: `node "${p.id}" ${why}` };
         }
         return misplaced(p.id, node.layer, forward ? p.toParent : p.fromParent);
+      }
+      case 'kit:setPose':
+      case 'kit:setPage':
+      case 'kit:setPageRun': {
+        const { id, from, to } = payload as { id: NodeId; from: unknown; to: unknown };
+        const node = nodes.get(id);
+        if (node === undefined) return unknownNode(id);
+        const value = forward ? to : from;
+        const page = kind === 'kit:setPage' ? value : node.page;
+        const pageRun = kind === 'kit:setPageRun' ? value : node.pageRun;
+        const pose = kind === 'kit:setPose' ? value : node.pose;
+        const tilt = isPageStructure({ page, pageRun }) ? tiltOf(pose) : null;
+        return tilt === null ? null : { why: `"${id}" is page structure, which is upright; its pose cannot carry ${tilt}` };
       }
       case 'kit:setLayer': {
         const p = payload as { id: NodeId; from: TLayer; to: TLayer };
@@ -97,14 +116,14 @@ export function createStaleReplay<TData, TLayer extends string, TPose>(
       case 'kit:removeLayer': {
         const { id } = (payload as { record: { id: TLayer } }).record;
         const adds = (kind === 'kit:addLayer') === forward;
-        return adds ? heldLayer(id) : notUserLayer(id, 'remove') ?? checks.occupied(id);
+        return adds ? heldLayer(id) : notUserLayer(id, 'remove') ?? checks.occupied(id) ?? (state.layers.length === 1 ? { why: 'cannot remove the last layer' } : null);
       }
       default:
         return NODE_KINDS.has(kind) ? missingNode((payload as { id: NodeId }).id) : null;
     }
   }
 
-  function skips(memory: OpMemory, forward: boolean): boolean {
+  function skips(memory: OpMemory, forward: boolean, logSkip: (op: OpMemory) => void): boolean {
     if (replaying === null) return false;
     if (replaying === 'peer') {
       const unfit = misfit(memory, forward);
@@ -113,10 +132,12 @@ export function createStaleReplay<TData, TLayer extends string, TPose>(
       throw unfit.membership ? new SceneMembershipError(message) : new Error(message);
     }
     if (memory.skipped === !forward) {
+      logSkip(memory);
       memory.skipped = undefined;
       return true;
     }
     if (misfit(memory, forward) === null) return false;
+    logSkip(memory);
     memory.skipped = forward;
     return true;
   }

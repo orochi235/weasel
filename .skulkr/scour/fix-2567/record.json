@@ -1,0 +1,361 @@
+{
+ "run": 2567,
+ "areas": [
+  {
+   "area": "core.canvas.views",
+   "ledgerCommit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "554156beea0fcdf8cf32e2490b4f369166250218",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/adapterPickSource.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/adapterPickSource.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/adapterPickSource.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/adapterPickSource.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/GestureReason.tsx"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/GestureReason.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/GestureReason.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/NodeShape.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/NodeShape.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/NodeShape.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/accentColor.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/accentColor.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/buildSceneLayer.ts",
+        "packages/core/src/canvas/buildSceneTree.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/buildSceneLayer.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/Canvas.tsx"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/Canvas.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Shared adapter metadata collapses pick candidates (scour) — fixed `8fa22046c5`",
+       "sha": "5b583cea2f"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Picking breaks private-field accessors (scour) — fixed `8fa22046c5`",
+       "sha": "5b583cea2f"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Picking includes nodes on omitted layers (scour) — fixed `e21411d034`",
+       "sha": "2b9738e170"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Picking rotates derived paths twice (scour) — fixed `1d837ac8be`",
+       "sha": "18fbacfb97"
+      },
+      {
+       "id": "D44",
+       "verdict": "not a defect",
+       "line": "[D44] A second pointer moves the refusal label (scour) — not a defect (no longer applies). Commit `4986fe96ec` removed `atPointer`; the label now projects the gesture’s reason through the coordinate map.",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Rotated ancestors displace refusal labels (scour) — fixed `32184472ad`",
+       "sha": "bb67a85a35"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Refusal labels use the opener’s viewport (scour) — fixed `32184472ad`",
+       "sha": "bb67a85a35"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Pose edits leave custom painter selection stale (scour) — fixed `00c2cea40e`",
+       "sha": "6ffafa67d4"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Point picking drops the derived path from the ink context (scour) — fixed `13392f1245`",
+       "sha": "eb50518e9e"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Pick regions reuse stale stroke geometry (scour) — fixed `92fbfb38c4`",
+       "sha": "60ddd07140"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Theme watches miss foreign-document ancestors (scour) — fixed `3557163cf1`",
+       "sha": "b10fa6766e"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Theme watches miss popout stylesheet changes (scour) — fixed `3557163cf1`",
+       "sha": "b10fa6766e"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Flat scene lists skip level-of-detail crossfades (scour) — fixed `e8776699b4`",
+       "sha": "2b0ed3afa6"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Tiled layers keep old pixels after the post-processor changes (scour) — fixed `e8fb9fe86e`",
+       "sha": "debe075823"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Swapped or removed canvas refs stay populated (scour) — fixed `32f6e1bcda`",
+       "sha": "eb6b9174f9"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Strict Mode replay clears canvas refs (scour) — fixed `32f6e1bcda`",
+       "sha": "eb6b9174f9"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour2567-core.canvas.views-b1",
+     "verify": {
+      "ok": false,
+      "why": "unhandled errors or a failed step outside the test files",
+      "files": 42,
+      "testFiles": {
+       "failed": 262,
+       "passed": 2740,
+       "total": 3002
+      },
+      "baseline": [
+       "apps/draw/src/dev/AssetsPage.test.tsx",
+       "apps/site/__tests__/kitSettingsSchemas.test.tsx",
+       "apps/site/demos/__tests__/AddExtremesLabDemo.test.tsx",
+       "apps/site/demos/__tests__/AnchorFieldsLabDemo.test.tsx",
+       "apps/site/demos/__tests__/AnchorSelectLabDemo.test.tsx",
+       "apps/site/demos/__tests__/BendAlongLabDemo.test.tsx",
+       "apps/site/demos/__tests__/BridgeLabDemo.test.tsx",
+       "apps/site/demos/__tests__/ClothWarpLabDemo.test.tsx",
+       "apps/site/demos/__tests__/CurvatureCombLabDemo.test.tsx",
+       "apps/site/demos/__tests__/DrapeLabDemo.test.tsx",
+       "apps/site/demos/__tests__/FairingLabDemo.test.tsx",
+       "apps/site/demos/__tests__/FilletLabDemo.test.tsx",
+       "apps/site/demos/__tests__/HandleLockLabDemo.test.tsx",
+       "apps/site/demos/__tests__/HandleSnapLabDemo.test.tsx",
+       "apps/site/demos/__tests__/KitSettingsDemo.test.tsx",
+       "apps/site/demos/__tests__/KneadLabDemo.test.tsx",
+       "apps/site/demos/__tests__/MeasureLabDemo.test.tsx",
+       "apps/site/demos/__tests__/ParallaxDemo.test.tsx",
+       "apps/site/demos/__tests__/PathConstraintsLabDemo.test.tsx",
+       "apps/site/demos/__tests__/PathDirectionLabDemo.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.0478352,
+     "minutes": 10.403666666666666
+    },
+    {
+     "n": 2,
+     "on": "d4d1745feda8460ed09945765a31d4802e1ba37e",
+     "defects": [
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas.tsx"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/DevHuds.tsx",
+        "packages/core/src/canvas/useHudPointer.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/useViewAim.ts",
+        "packages/core/src/canvas/useCanvasView.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Cursor HUD counts display ticks (scour) | fixed 5e99070704",
+       "sha": "5e99070704"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Pick HUD retains hits from hidden layers (scour) | fixed 5e99070704",
+       "sha": "5e99070704"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Derived cameras miss subscriber notifications (scour) | fixed 367f061387",
+       "sha": "367f061387"
+      }
+     ],
+     "commits": 3,
+     "branch": "scour2567-core.canvas.views-b2-v",
+     "verify": {
+      "ok": false,
+      "why": "unhandled errors or a failed step outside the test files",
+      "files": 42,
+      "testFiles": {
+       "failed": 262,
+       "passed": 2740,
+       "total": 3002
+      },
+      "baseline": [
+       "apps/draw/src/dev/AssetsPage.test.tsx",
+       "apps/site/__tests__/kitSettingsSchemas.test.tsx",
+       "apps/site/demos/__tests__/AddExtremesLabDemo.test.tsx",
+       "apps/site/demos/__tests__/AnchorFieldsLabDemo.test.tsx",
+       "apps/site/demos/__tests__/AnchorSelectLabDemo.test.tsx",
+       "apps/site/demos/__tests__/BendAlongLabDemo.test.tsx",
+       "apps/site/demos/__tests__/BridgeLabDemo.test.tsx",
+       "apps/site/demos/__tests__/ClothWarpLabDemo.test.tsx",
+       "apps/site/demos/__tests__/CurvatureCombLabDemo.test.tsx",
+       "apps/site/demos/__tests__/DrapeLabDemo.test.tsx",
+       "apps/site/demos/__tests__/FairingLabDemo.test.tsx",
+       "apps/site/demos/__tests__/FilletLabDemo.test.tsx",
+       "apps/site/demos/__tests__/HandleLockLabDemo.test.tsx",
+       "apps/site/demos/__tests__/HandleSnapLabDemo.test.tsx",
+       "apps/site/demos/__tests__/KitSettingsDemo.test.tsx",
+       "apps/site/demos/__tests__/KneadLabDemo.test.tsx",
+       "apps/site/demos/__tests__/MeasureLabDemo.test.tsx",
+       "apps/site/demos/__tests__/ParallaxDemo.test.tsx",
+       "apps/site/demos/__tests__/PathConstraintsLabDemo.test.tsx",
+       "apps/site/demos/__tests__/PathDirectionLabDemo.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 2,
+     "costUsd": 2.7205738999999998,
+     "minutes": 8.33585,
+     "byHand": true
+    }
+   ]
+  }
+ ],
+ "commit": "554156beea0fcdf8cf32e2490b4f369166250218",
+ "on": "main",
+ "started": "2026-12-30T13:29:27.661Z",
+ "finished": "2026-12-30T14:54:07.466Z",
+ "landing": "main merged 37c0efd9fa by hand",
+ "landedAt": "2026-12-30T15:52:33.000Z"
+}

@@ -95,3 +95,15 @@ describe('DataGrid drag ghost', () => {
     expect(widths()).toEqual(['140px', '140px']);
   });
 });
+
+it('copies new column rendering under the same id but keeps the copy during pointer moves', () => {
+  const view = (unit: string) => <DataGrid rows={ROWS} columns={[{ ...COUNT, render: (row) => `${row.count} ${unit}` }]} onReorder={() => {}} />;
+  const { container, rerender } = render(view('px'));
+  dragA(container);
+  expect(ghost()).toHaveTextContent('3 px');
+  rerender(view('pt'));
+  expect(ghost()).toHaveTextContent('3 pt');
+  const copy = ghost()!.querySelector('tr');
+  fireEvent(container.querySelector('table')!, pointer('pointermove', 88));
+  expect(ghost()!.querySelector('tr')).toBe(copy);
+});

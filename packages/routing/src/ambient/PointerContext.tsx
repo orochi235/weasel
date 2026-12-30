@@ -27,7 +27,9 @@ export interface PointerContextValue {
   /** The latest position: the store's own snapshot, the same object until the next change. */
   get(): PointerWorldPos;
   /** Publish a position, held as a copy. Subscribers hear only a changed value. */
-  set(next: PointerWorldPos): void;
+  set(next: PointerWorldPos, deferNotification?: boolean): void;
+  /** Follow publisher changes that the DOM does not report before serving a snapshot. */
+  checkOnRead?(check: () => void): void;
   /** Called after every change; returns the unsubscribe. */
   subscribe(fn: () => void): () => void;
   /** Bumps on every change. */
@@ -46,23 +48,42 @@ export function createPointerStore(): PointerContextValue {
   let current: PointerWorldPos = null;
   let version = 0;
   const changed = createEmitter();
-  const get = (): PointerWorldPos => current;
+  let check: (() => void) | undefined;
+  let pending = false;
+  const emit = () => {
+    pending = false;
+    changed.emit();
+  };
+  const get = (): PointerWorldPos => {
+    check?.();
+    return current;
+  };
   return {
     get,
-    set(next) {
+    checkOnRead: (read) => { check = read; },
+    set(next, deferNotification) {
       if (samePos(current, next)) return;
       // A copy: a publisher that moves its own object in place still differs from what was held.
       current = next && { ...next, world: { ...next.world } };
       version++;
-      changed.emit();
+      if (!deferNotification) emit();
+      else if (!pending) {
+        pending = true;
+        queueMicrotask(() => { if (pending) emit(); });
+      }
     },
     subscribe: changed.subscribe,
-    getVersion: () => version,
+    getVersion: () => { check?.(); return version; },
     getDropPoint: get,
   };
 }
 
 const PointerContext = createContext<PointerContextValue | null>(null);
+
+/** Leaves each descendant canvas free to establish its own pointer store. */
+export function PointerBoundary({ children }: { children: ReactNode }): ReactNode {
+  return <PointerContext.Provider value={null}>{children}</PointerContext.Provider>;
+}
 
 /**
  * Wrap the part of the React tree that should share one pointer.

@@ -6,7 +6,7 @@ import { fitLabels, type AlongLabel } from '../axisLabels';
 import { barMark, pointMark } from '../marks/boxes';
 import { lineMark } from '../marks/paths';
 import { CHART_PAD as PAD, chartTitle } from '../chartTitle';
-import { clippedXyLine, xyBarEnd, xyLineRuns, xyPoint } from './geometry';
+import { clippedXyLine, xyBarEnd, xyLineRuns, xyPoint, xyShownValue } from './geometry';
 import type { PlotMark } from '../marks/types';
 import type { PlotMeasure } from '../measure';
 import { bandScale } from '@weasel-js/scale';
@@ -183,16 +183,6 @@ export function xyBaseline({ domain: [d0, d1] }: Pick<LinearScale, 'domain'>): n
  *  that end, so the dragged point stays in reach until the commit refits the axis to it. */
 function seriesMarks(data: XyChartData, layout: XyLayout, theme: PlotTheme, held: boolean): PlotMark[] {
   const { value, slots, slotWidth } = layout;
-  const [d0, d1] = value.domain;
-  const inside = (v: number) => v >= Math.min(d0, d1) && v <= Math.max(d0, d1);
-  // The end a value outside the axis passed is the nearer one; d0 is the axis's min end, d1 its max.
-  const shownAt = (v: number): number | null => {
-    if (inside(v)) return v;
-    if (!held) return null;
-    const pastMin = Math.abs(v - d0) < Math.abs(v - d1);
-    if (pastMin) return data.y?.min === undefined ? d0 : null;
-    return data.y?.max === undefined ? d1 : null;
-  };
   const baseline = value.position(xyBaseline(value));
   let barCount = 0;
   const barSlot = data.series.map((s) => (s.kind === 'bar' ? barCount++ : -1));
@@ -221,7 +211,7 @@ function seriesMarks(data: XyChartData, layout: XyLayout, theme: PlotTheme, held
       }
     }
     for (const { v, i } of placed) {
-      const at = shownAt(v);
+      const at = xyShownValue(layout, data.y, held, v);
       if (at !== null) marks.push(pointMark({ key: `point:${s}:${i}`, ...xyPoint(layout, slots[i]!, at), radius: 3.5, color, datum: datum(i) }));
     }
   });

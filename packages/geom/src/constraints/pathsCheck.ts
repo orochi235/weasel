@@ -6,9 +6,10 @@
 
 import type { PolygonPath } from '../path';
 import { unsatisfiedConstraints, type UnsatisfiedConstraintsOptions } from './check';
+import { conflictingConstraints, type ConflictingConstraintsOptions } from './conflicts';
 import { orientedMaps, orientOnPath } from './orient';
 import { nextAnchorsOver, pathAnchorPoints } from './pathConstraints';
-import { constraintFits, type PathConstraint } from './types';
+import { constraintFits, mapConstraintAnchors, type PathConstraint } from './types';
 
 /** Options for {@link unsatisfiedPathConstraints}. */
 export type UnsatisfiedPathConstraintsOptions = Pick<UnsatisfiedConstraintsOptions, 'axisAngle' | 'axisAngles' | 'projections'>;
@@ -37,14 +38,52 @@ export function unsatisfiedPathConstraints(
   constraints: readonly PathConstraint[],
   opts: UnsatisfiedPathConstraintsOptions = {},
 ): number[] {
+  const prepared = preparePathConstraints(paths, constraints, opts);
+  return unsatisfiedConstraints(prepared.points, prepared.constraints, prepared.options);
+}
+
+/** Options for {@link conflictingPathConstraints}, which supplies the paths' storage precision. */
+export type ConflictingPathConstraintsOptions = Omit<ConflictingConstraintsOptions, 'float32' | 'storedFrom'>;
+
+/** Minimal conflicts on stored paths, including constraints naming a segment that is missing. */
+export function conflictingPathConstraints(
+  paths: readonly PolygonPath[],
+  constraints: readonly PathConstraint[],
+  opts: ConflictingPathConstraintsOptions = {},
+): number[] {
+  const prepared = preparePathConstraints(paths, constraints, opts);
+  return conflictingConstraints(prepared.points, prepared.constraints, prepared.options);
+}
+
+function preparePathConstraints(
+  paths: readonly PolygonPath[],
+  constraints: readonly PathConstraint[],
+  opts: ConflictingPathConstraintsOptions,
+) {
   const own = paths.map(pathAnchorPoints);
   const next = nextAnchorsOver(paths);
   const oriented = constraints.map((c) => orientOnPath(c, next));
-  const failing = new Set(unsatisfiedConstraints(own.flat(), oriented.map((o, i) => o?.constraint ?? constraints[i]), {
-    ...opts,
-    ...(opts.projections ? { projections: oriented.map((o, i) => orientedMaps(opts.projections?.[i], !!o?.swapped)) } : {}),
-    float32: true,
-    storedFrom: paths.flatMap((path, i) => own[i].map(() => path.origin)),
-  }));
-  return constraints.flatMap((_, i) => (failing.has(i) || !oriented[i] ? [i] : []));
+  const first = new Map<PolygonPath, number>();
+  const aliases = new Map<number, number>();
+  let offset = 0;
+  paths.forEach((path, i) => {
+    const base = first.get(path);
+    if (base === undefined) first.set(path, offset);
+    else own[i].forEach((_, j) => { aliases.set(offset + j, base + j); });
+    offset += own[i].length;
+  });
+  const cannotApply: PathConstraint = { kind: 'fixed', anchor: -1 };
+  return {
+    points: own.flat(),
+    constraints: oriented.map((o) => {
+      if (!o) return cannotApply;
+      return aliases.size === 0 ? o.constraint : mapConstraintAnchors(o.constraint, (a) => aliases.get(a) ?? a) ?? cannotApply;
+    }),
+    options: {
+      ...opts,
+      ...(opts.projections ? { projections: oriented.map((o, i) => orientedMaps(opts.projections?.[i], !!o?.swapped)) } : {}),
+      float32: true,
+      storedFrom: paths.flatMap((path, i) => own[i].map(() => path.origin)),
+    },
+  };
 }

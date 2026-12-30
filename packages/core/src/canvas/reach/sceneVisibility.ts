@@ -14,9 +14,8 @@ import { markerGeneration } from '@weasel-js/stroke';
 import type { View } from 'core/viewport/view';
 import type { Node, Scene } from 'core/scene/types';
 import { asNodeId } from 'core/scene/types';
-import { nodeAsShown, shownLookup } from 'core/scene/nodeAsShown';
-import { drawnPoseOf } from 'core/scene/outputGrid';
-import { scenePaintedPoseOf } from '../derivedPath';
+import { shownLookup } from 'core/scene/nodeAsShown';
+import { drawnScenePoseOf } from '../drawnScenePose';
 import { defaultPaintBounds, defaultReachBounds } from '../defaultDrawOne';
 import type { PaintBoundsFn } from '../paintCull';
 import { ownCopiesOf, type CopyBearing } from '../copiesAbove';
@@ -157,8 +156,7 @@ export function sceneReachSource(
   const otherPlanes = crossPlaneCopies ? otherPlaneTags(scene, tagOf) : null;
   const reachBounds = paintBounds === defaultPaintBounds ? defaultReachBounds : paintBounds;
   const bounds = sceneCullPaintBounds(scene, reachBounds, shownLookup(scene), toPose);
-  const painted = scenePaintedPoseOf(scene, toPose as never) as (node: AnyNode) => unknown;
-  const drawnAt = drawnPoseOf(scene);
+  const drawnAtPose = drawnScenePoseOf(scene, toPose);
   const fallback = octaves.values().next().value as View | undefined;
   // Each view as `bounds` is handed it, noting a read of its origin: a box taken from the origin holds only for the
   // view it was taken at, and the tree is kept across pans.
@@ -188,11 +186,6 @@ export function sceneReachSource(
     }
   };
   let markers = markerGeneration();
-  // Where the walk draws a node, so a copy computed from its pose is boxed where it is painted.
-  const drawnAtPose = (node: AnyNode): unknown => {
-    const pose = painted(node);
-    return drawnAt ? drawnAt(nodeAsShown(scene.overrides, node), pose) : pose;
-  };
   return {
     dim: 2,
     changesSince: (token) => {
@@ -223,7 +216,10 @@ export function sceneReachSource(
       const kind = rungs === null ? writeBounds(boundsAt(undefined), poseFrameOf(drawn), out, at)
         : overRungs(rungs, poseFrameOf(drawn), out, at, boundsAt);
       // Bounds that read where the view is are unbounded here; the exact per-frame cull, handed the real view, judges them.
-      if (originRead) return BOX_ALL;
+      if (originRead) {
+        probes.delete(view);
+        return BOX_ALL;
+      }
       return kind === BOX_SOME && node.consumesChildren !== true ? withStandIns(ownCopiesOf(node as CopyBearing<unknown>, drawn), out, at) : kind;
     },
     tagsOf: (id) => {

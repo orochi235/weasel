@@ -134,13 +134,13 @@ export function useEditAnchorsDepSource(
       },
       // Asked when read, since the list a mark numbers can change while the dep is held.
       get selectedMark() {
-        return effectiveId ? heldMark(state.getSelectedMark(), state.getExtensions(), shownNodeOf(sc, effectiveId)) : null;
+        return effectiveId ? heldMark(state.getSelectedMark(), state.getExtensions(), shownNodeOf(sc, effectiveId, 'document')) : null;
       },
       setSelectedMark(mark) {
         const live = stateRef.current;
         if (!ownsEdit(live, mark === null)) return;
         if (mark !== null) live.setSelectedAnchors(EMPTY_ANCHOR_SELECTION);
-        live.setSelectedMark(mark && identifiedMark(mark, live.getExtensions(), shownNodeOf(sc, live.getEditingId())));
+        live.setSelectedMark(mark && identifiedMark(mark, live.getExtensions(), shownNodeOf(sc, live.getEditingId(), 'document')));
       },
       extensions: state.getExtensions(),
       shapes: nodeShapesOf(sc),

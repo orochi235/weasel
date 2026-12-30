@@ -1,6 +1,7 @@
 import type { Vec2 } from '@weasel-js/core/math';
 import { freshId, getOwn, setOwn } from '@weasel-js/registry';
 import type { DiagramLabel } from '../labelTrait';
+import { kindOf } from './draw';
 import { RESERVED_ID_PREFIX } from './check';
 import { pruneClusters, settledClusters } from './clusterEdit';
 import { pruneLookRoutes } from './lookRoutes';
@@ -108,6 +109,7 @@ export function removeWires(doc: EffectDoc, ids: readonly string[]): EffectDoc {
 
 /** An id-less wire is never matched: run `ensureWireIds` first. */
 export function reconnectWire(doc: EffectDoc, id: string, end: 'from' | 'to', to: { stage: string; port: string }): EffectDoc {
+  if (!doc.pipeline.wires.some((w) => w.id === id && !sameRef(end === 'from' ? w.from : w.to, to))) return doc;
   return pruneRoutes(withPipeline(doc, {
     wires: doc.pipeline.wires.map((w) => (w.id === id ? { ...w, [end]: { stage: to.stage, port: to.port } } : w)),
   }), [id]);
@@ -166,11 +168,43 @@ const sameRef = (a: Ref, b: Ref) => a.stage === b.stage && a.port === b.port;
 export const takesMany = (p: EffectPipeline, to: Ref): boolean =>
   p.stages.find((s) => s.id === to.stage)?.inputs?.find((i) => i.id === to.port)?.many === true;
 
-/** Whether input `to` may not take wire `from`–`to` beside `wires`: one of them feeds it already,
- *  or for an input that takes many, one from `from` does. */
+/** The exits whose downstream wires reach a source port. */
+function exitsReaching(decision: EffectStage, source: Ref, outgoing: ReadonlyMap<string, readonly EffectWire[]>): Set<string> {
+  const exits = decision.outputs ?? [];
+  if (source.stage === decision.id) return new Set(exits.filter((p) => p.id === source.port).map((p) => p.id));
+  const feeds = outgoing.get(decision.id) ?? [];
+  return new Set(exits.filter((exit) => {
+    const seen = new Set([decision.id]);
+    const pending = feeds.filter((w) => w.from.port === exit.id).map((w) => w.to.stage);
+    for (const stage of pending) {
+      if (stage === source.stage) return true;
+      if (seen.has(stage)) continue;
+      seen.add(stage);
+      for (const wire of outgoing.get(stage) ?? []) pending.push(wire.to.stage);
+    }
+    return false;
+  }).map((p) => p.id));
+}
+
+/** A feed repeats an existing connection or competes with it for a single-value input. */
 export function inputFed(p: EffectPipeline, wires: readonly EffectWire[], from: Ref, to: Ref): boolean {
-  const many = takesMany(p, to);
-  return wires.some((w) => sameRef(w.to, to) && (!many || sameRef(w.from, from)));
+  const feeds = wires.filter((w) => sameRef(w.to, to));
+  if (feeds.some((w) => sameRef(w.from, from))) return true;
+  if (feeds.length === 0 || takesMany(p, to)) return false;
+  const outgoing = new Map<string, EffectWire[]>();
+  for (const wire of wires) {
+    const list = outgoing.get(wire.from.stage);
+    if (list === undefined) outgoing.set(wire.from.stage, [wire]);
+    else list.push(wire);
+  }
+  const branches = p.stages.filter((s) => kindOf(s) === 'decision').flatMap((stage) => {
+    const exits = exitsReaching(stage, from, outgoing);
+    return exits.size > 0 ? [{ stage, exits }] : [];
+  });
+  return feeds.some((wire) => !branches.some(({ stage, exits }) => {
+    const other = exitsReaching(stage, wire.from, outgoing);
+    return other.size > 0 && [...other].every((exit) => !exits.has(exit));
+  }));
 }
 
 /** An output into an input of the same type, both existing, on different stages. */

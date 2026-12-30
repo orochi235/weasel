@@ -19,6 +19,7 @@
   "packages/ui/src/components/Keycaps/legendFit.ts",
   "packages/ui/src/components/Keycaps/legendIcons.ts",
   "packages/ui/src/components/Keycaps/legendMeasure.ts",
+  "packages/ui/src/components/Keycaps/scalableFontSize.ts",
   "packages/ui/src/components/Keycaps/useHeldKeys.ts",
   "packages/ui/src/components/Keycaps/useLegendFit.ts",
   "packages/ui/src/components/Keycaps/variantIcons.ts"
@@ -132,6 +133,78 @@
    "costUsd": 0.3205532,
    "minutes": 1.48325,
    "at": "2026-12-23T00:21:12.921Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3945918,
+   "minutes": 4.2392666666666665,
+   "at": "2026-12-28T00:44:43.321Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.38905049999999997,
+   "minutes": 4.372,
+   "at": "2026-12-28T00:51:57.100Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4530289,
+   "minutes": 4.556216666666667,
+   "at": "2026-12-28T00:58:46.754Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.44148319999999996,
+   "minutes": 3.9717166666666666,
+   "at": "2026-12-28T01:05:14.328Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.4774712,
+   "minutes": 4.5951,
+   "at": "2026-12-28T01:12:07.476Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4284559,
+   "minutes": 4.301816666666666,
+   "at": "2026-12-28T01:17:39.189Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
   }
@@ -1082,6 +1155,556 @@
      10
     ]
    }
+  },
+  {
+   "id": "D43",
+   "claim": "A key loses its spoken symbol name when its legend is shortened",
+   "where": "packages/ui/src/components/Keycaps/Keycap.tsx:93 (KeyCap)",
+   "severity": "medium",
+   "scenario": "Put a narrow fixed key labeled ↑ in a KeyBank with a custom shorter text spelling such as U. When the alternate wins, KeyCap looks up U and reads the letter instead of announcing Up Arrow, although the represented key has stayed the same.",
+   "size": "line",
+   "cause": "fallback name keyed by the fitted spelling",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Fixed keys can overflow when their font uses small caps",
+   "where": "packages/ui/src/components/Keycaps/legendMeasure.ts:71 (readRoom)",
+   "severity": "low",
+   "scenario": "Set fontVariantCaps to small-caps on a fixed-width key labeled Home in a KeyBank. The browser shapes the lowercase letters as small capitals, but fitForms measures normal mixed-case Home. With a font whose small capitals make the legend wider, a key sized between the two widths keeps a scale that overflows its room.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/Keycap.tsx"
+   ],
+   "size": "function",
+   "cause": "canvas measurement omits the rendered font variant",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Fixed keys ignore word spacing when fitting multiword labels",
+   "where": "packages/ui/src/components/Keycaps/legendMeasure.ts:104 (fitForm)",
+   "severity": "medium",
+   "scenario": "Render a fixed Page Up legend with wordSpacing: 8 inside a KeyBank. Give the key room for the ordinary text but less than eight pixels to spare. The fit accepts the ordinary width at full scale while the space in the rendered chip has eight extra pixels and the legend spills into the padding or outside the chip.",
+   "size": "function",
+   "cause": "text measurement models letter spacing alone",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Keycaps/legendMeasure.ts",
+    "packages/ui/src/components/Keycaps/Keycap.tsx"
+   ]
+  },
+  {
+   "id": "D46",
+   "claim": "A focused control removed from the target can leave keys lit",
+   "where": "packages/ui/src/components/Keycaps/useHeldKeys.ts:52 (useHeldKeys)",
+   "severity": "medium",
+   "scenario": "Track an editor element and press a key inside an input that the editor unmounts on keydown, such as Escape closing an inline rename field. When Chromium drops focus on removal without delivering focusout to the editor, keyup targets the document body. The window stays focused and the held set retains Escape, so the diagram keeps it lit after release.",
+   "size": "function",
+   "cause": "key releases are observed only inside the target",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Keycaps/useHeldKeys.ts"
+   ]
+  },
+  {
+   "id": "D47",
+   "claim": "Moving between slotted controls clears keys still held inside the target",
+   "where": "packages/ui/src/components/Keycaps/useHeldKeys.ts:46 (useHeldKeys)",
+   "severity": "low",
+   "scenario": "Track a shadow-tree wrapper around a slot and hold Shift while tabbing between two buttons assigned to that slot. The wrapper receives keyboard events from both buttons through the slot. The focusout destination is a light-DOM button, so contains returns false and the diagram clears Shift even though focus is still within the tracked event subtree.",
+   "size": "function",
+   "cause": "DOM containment is used for a composed event path",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Valid CSS font-size values can invalidate the legend font size",
+   "where": "packages/ui/src/components/Keycaps/scalableFontSize.ts:13 (scalableFontSize)",
+   "severity": "low",
+   "scenario": "A themed KeyCap receives style fontSize set to var(--shortcut-size, small), and the theme leaves the variable unset. CSS resolves the fallback to small, but KeyCap puts it inside calc(small * scale), which is invalid. The key inherits its parent's size instead of using the requested small size as the base.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/Keycap.tsx",
+    "packages/ui/src/components/Keycaps/Keycaps.module.css",
+    "packages/ui/src/components/Keycaps/scalableFontSize.ts"
+   ],
+   "size": "design",
+   "cause": "keyword resolution happens before CSS substitutes variables",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    16
+   ],
+   "sources": {
+    "codex": [
+     11,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Relative tracking can make a key bank shrink further than its legends need",
+   "where": "packages/ui/src/components/Keycaps/legendMeasure.ts:37 (readTracking)",
+   "severity": "medium",
+   "scenario": "Mount a fixed key with an ordinary positive em-based letterSpacing in a bank. Its first read has no history and treats the full-size spacing as fixed pixels, subtracting the entire amount from the available width before calculating shrink. A narrow key can pick a different spelling on that pass. If a neighboring key already fixes the shared scale, mounting the tracked key starts it at that scale and its tracking can stay misclassified indefinitely since no proportional change is observed.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/Keycaps.module.css",
+    "packages/ui/src/components/Keycaps/Keycap.tsx",
+    "packages/ui/src/components/Keycaps/legendMeasure.ts"
+   ],
+   "size": "design",
+   "cause": "tracking units inferred from changes in applied scale",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Optional shortcut keys are exposed as required to screen-reader users",
+   "where": "packages/ui/src/components/Keycaps/Keycaps.tsx:67 (KeySequence)",
+   "severity": "medium",
+   "scenario": "Read the shortcut produced from keyLegendsFromShortcut({ key: 'z', mod: true, shift: 'optional' }) with a screen reader. Shift has the same accessible content as required Shift, although visually its dotted border indicates that it can be omitted. The spoken sequence should distinguish the optional key.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/Keycap.tsx"
+   ],
+   "size": "function",
+   "cause": "optional state is forwarded only as a visual variant",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A keycap's medium font size follows a theme's root size instead of the browser keyword",
+   "where": "packages/ui/src/components/Keycaps/scalableFontSize.ts:6 (scalableFontSize)",
+   "severity": "medium",
+   "scenario": "In a document with the usual 16px browser default and a theme setting html font-size to 20px, render a KeyCap with style.fontSize set to medium. It prints at 20px outside a bank and uses 20px as its unshrunk size inside one. CSS medium resolves to 16px in that document. The other rem-based absolute keywords have the same dependence on root styling.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/Keycap.tsx",
+    "packages/ui/src/components/Keycaps/Keycaps.module.css",
+    "packages/ui/src/components/Keycaps/scalableFontSize.ts"
+   ],
+   "size": "design",
+   "cause": "keyword conversion assumes the root's computed size is the browser default",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "The fitter measures lowercase letters when a style prints them uppercase",
+   "where": "packages/ui/src/components/Keycaps/legendMeasure.ts:83 (fitForms)",
+   "severity": "medium",
+   "scenario": "Use a fixed-width banked KeyCap with label Home and style.textTransform set to uppercase. At a width between the full-size widths of Home and HOME in a typical proportional font, the fit reports that the full-size legend fits while the actual uppercase text overflows. The fit should use the rendered letterforms.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/Keycap.tsx",
+    "packages/ui/src/components/Keycaps/legendMeasure.ts"
+   ],
+   "size": "design",
+   "cause": "measurement omits the computed text transformation",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A literal nonbreaking-space key disappears from a chord",
+   "where": "packages/ui/src/components/Keycaps/keyLegendsFromChord.ts:21 (chordParts)",
+   "severity": "low",
+   "scenario": "Pass Alt followed by a plus delimiter and U+00A0, the character emitted by Option+Space on a Mac layout that types a nonbreaking space, with a custom legend label for U+00A0. Only Option is returned. U+00A0 should reach the key legend lookup and print the requested legend. A lone U+00A0 is also rejected by the empty-input guard.",
+   "size": "function",
+   "cause": "chord whitespace trimming discards literal whitespace keys other than ASCII space",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A macOS shortcut can split a modifier-shaped grapheme into two keys",
+   "where": "packages/ui/src/components/Keycaps/keyLegendsFromFormatted.ts:30 (keyLegendsFromFormatted)",
+   "severity": "low",
+   "scenario": "Format { key: '⇧\\uFE0F', mod: true } for macOS and pass the result to ShortcutKeys as its legend. The parser peels the shift-shaped base character off the final grapheme, yielding Command, Shift, and a chip containing only a variation selector. The formatted shortcut represents Command and one intact final grapheme.",
+   "size": "function",
+   "cause": "modifier-prefix scan iterates code points instead of graphemes",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     15
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Keycaps/keyLegendsFromFormatted.ts"
+   ]
+  },
+  {
+   "id": "D55",
+   "claim": "A non-modifier key with a modifier-shaped custom legend is moved ahead of other keys in a sequence",
+   "where": "packages/ui/src/components/Keycaps/Keycaps.tsx:48 (KeySequence)",
+   "severity": "medium",
+   "scenario": "Pass `keyLegendsFromChord('A+B', { labels: { B: 'Alt' } })` to `KeySequence`. The output shows Alt before A because the formatter leaves modifier metadata unset on the B legend and the sequence infers Alt as a modifier. Both chips are keys and should keep their original order and width classification.",
+   "fix": [
+    "packages/gestures/src/ui/keyLegendsFromMods.ts"
+   ],
+   "size": "function",
+   "cause": "known non-modifier identity is passed as unspecified",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Keycaps with a width override can still shrink below that width as flex items",
+   "where": "packages/ui/src/components/Keycaps/Keycaps.module.css:200 (.key[data-sized])",
+   "severity": "low",
+   "scenario": "Use the documented `style.width` override for a space bar in a flex keyboard row with less space than the sum of its key widths. The width override removes the minimum and leaves the default flex shrink factor in effect, so the space bar contracts. The documented layout width should be the width the key gets.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/Keycap.tsx"
+   ],
+   "size": "line",
+   "cause": "fixed-width flex items retain the default shrink factor",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "KeyBank fits legends with custom line heights as though they had the default line heights",
+   "where": "packages/ui/src/components/Keycaps/legendMeasure.ts:75 (readRoom)",
+   "severity": "low",
+   "scenario": "Give a fixed key in a bank `style={{ width: 44, height: 22, fontSize: 13, lineHeight: 2 }}`. With a short legend such as A the fit keeps full scale, budgeting 13px for its one line even though the rendered line box is 26px tall against 19px of content height. The bank should shrink to accommodate the applied line height. It also needs to measure a line-height-only prop change on an already mounted key.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/Keycap.tsx",
+    "packages/ui/src/components/Keycaps/Keycaps.module.css"
+   ],
+   "size": "function",
+   "cause": "fitting hard-codes line metrics",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A modifier alias in a chord can discard the supplied label for the actual key",
+   "where": "packages/ui/src/components/Keycaps/keyLegendsFromChord.ts:44 (keyLegendsFromChord)",
+   "severity": "low",
+   "scenario": "For Windows, `keyLegendsFromChord('Control+Z', { platform: 'windows', labels: { Control: 'Strg' } })` prints Strg. A chord that names that same physical key through both aliases, `Mod+Control+Z`, prints Ctrl and drops the explicit Control label. The physical key should still draw once and retain the override supplied for it.",
+   "size": "function",
+   "cause": "alias is deleted before legend overrides are resolved",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Keycaps/keyLegendsFromChord.ts"
+   ]
+  },
+  {
+   "id": "D59",
+   "claim": "The story's relabeling turns an explicitly non-modifier key into a modifier",
+   "where": "packages/ui/src/components/Keycaps/keycapLegends.story.ts:24 (relabelKeys)",
+   "severity": "low",
+   "scenario": "In the KeySequence story's keys control, enter `[{ \"label\": \"K\" }, { \"label\": \"⌘\", \"modifier\": false }]` to demonstrate a custom printed symbol on a regular key. The spread replaces `modifier: false` with true, so the story moves the symbol before K and suppresses the separator. The same keys passed to the component keep their input order and have a separator.",
+   "size": "line",
+   "cause": "story relabeling overwrites explicit key identity",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A Space in the middle of a chord consumes the next key",
+   "where": "packages/ui/src/components/Keycaps/keyLegendsFromChord.ts:16 (chordParts)",
+   "severity": "low",
+   "scenario": "Parse `'Ctrl+ +K'` for Windows. The documented Space spelling is a part containing one space, and the chord accepts multiple keys. The plus after that space is treated as literal because the pending part trims to empty, yielding chips for Ctrl and +K. It should yield Ctrl, Space, and K.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/keyLegendsFromChord.ts"
+   ],
+   "size": "function",
+   "cause": "separator detection discards the Space key's token",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A formatted Windows shortcut loses the boundary before a combining-mark key",
+   "where": "packages/ui/src/components/Keycaps/keyLegendsFromFormatted.ts:12 (spelledParts)",
+   "severity": "medium",
+   "scenario": "Format `{ key: '\\u0651', mod: true, shift: true }` for Windows, using the shadda key output on an Arabic keyboard. The formatter produces `Ctrl+Shift+ّ`. The final joining plus and shadda are one grapheme, so the parser skips the plus and returns `Ctrl` and `Shift+ّ` as two chips. It should return separate Ctrl, Shift, and shadda chips.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/keyLegendsFromFormatted.ts"
+   ],
+   "size": "function",
+   "cause": "grapheme segmentation crosses a serialized token boundary",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A portaled key shrinks its bank but does not receive the shared scale",
+   "where": "packages/ui/src/components/Keycaps/useLegendFit.ts:49 (useLegendFit)",
+   "severity": "medium",
+   "scenario": "Put a narrow fixed-width `KeyCap` labeled `Home` in a portal to the document body while keeping the portal under a `KeyBank` in React. The key registers through context and its measurement shrinks the ordinary keys, but the portaled key is outside the bank's CSS inheritance tree. It still prints at full size, so the member that needed the shrink overflows.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/useLegendFit.ts",
+    "packages/ui/src/components/Keycaps/keyBankContext.ts",
+    "packages/ui/src/components/Keycaps/KeyBank.tsx",
+    "packages/ui/src/components/FitLabel/fitScale.ts"
+   ],
+   "size": "design",
+   "cause": "membership uses React ancestry and shared scaling uses DOM ancestry",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Two-line inline keycaps align by their first line instead of their bottom edge",
+   "where": "packages/ui/src/components/Keycaps/Keycaps.module.css:133 (.key[data-wrapped])",
+   "severity": "low",
+   "scenario": "An inline KeySequence contains `K` and a literal two-line `Pg\\nUp` legend. The sequence applies flex baseline alignment, and the wrapped chip exposes its first text line as its baseline. The rule's `vertical-align: bottom` has no effect on this flex item, so the wrapped chip sits lower and can enlarge the surrounding line.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/Keycaps.module.css"
+   ],
+   "size": "line",
+   "cause": "vertical-align cannot override flex alignment",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Story platform changes can retain the previous platform's spoken name",
+   "where": "packages/ui/src/components/Keycaps/keycapLegends.story.ts:24 (relabelKeys)",
+   "severity": "low",
+   "scenario": "Set the KeySequence story's object control to a Windows symbol legend for Enter, `[{ label: '↵', name: 'Enter' }]`, and switch to macOS. The relabeler produces the Mac return glyph with no name override, but the spread keeps `name: 'Enter'` from the Windows input. The cap should use its existing default spoken name, Return.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/keycapLegends.story.ts"
+   ],
+   "size": "function",
+   "cause": "absent replacement name preserves stale metadata",
+   "confidence": "sure",
+   "recurs": "D37",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "The fitter measures condensed and expanded fonts at their default width, so the computed legend fit is wrong",
+   "where": "packages/ui/src/components/Keycaps/legendMeasure.ts:71 (readRoom)",
+   "severity": "medium",
+   "scenario": "Use a font with a width axis on a fixed `Home` key and set `style.fontStretch` to `expanded`. The browser draws the expanded face, but the canvas measures the default width. A legend near the width limit can overflow or skip a needed short spelling. A condensed face can instead shrink the bank unnecessarily.",
+   "fix": [
+    "packages/ui/src/components/Keycaps/Keycap.tsx"
+   ],
+   "size": "function",
+   "cause": "fit font omits the computed font stretch",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1106,7 +1729,7 @@
  },
  "firstArea": "ui.components.Keycaps_2",
  "lines": 1005,
- "reviewAt": "57b14e84bcc8919f24b9c8a4f3f3ed29d2e3dd5d",
+ "reviewAt": "3bb054379cbad61891e79ccfb2e684defe7c4d27",
  "fixMoves": [
   {
    "run": 366,
@@ -1176,6 +1799,13 @@
    "from": "4a5c3c795dd86739d101befd88dc0858434268a4",
    "to": "3f251aaa725b5cb644561c79f707dd5b97f3d32c",
    "kept": 0.974
+  },
+  {
+   "after": 10,
+   "from": "57b14e84bcc8919f24b9c8a4f3f3ed29d2e3dd5d",
+   "to": "3bb054379cbad61891e79ccfb2e684defe7c4d27",
+   "kept": 0.998,
+   "gained": 1
   }
  ]
 }

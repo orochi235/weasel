@@ -128,6 +128,7 @@
     "@weasel-js/routing": "2.1.0",
     "@weasel-js/select": "2.1.0",
     "@weasel-js/stroke": "2.1.0",
+    "@weasel-js/text": "2.1.0",
     "@weasel-js/tiles": "2.1.0",
     "earcut": "3.3.0",
     "polygon-clipping": "^0.15.7"
@@ -149,7 +150,6 @@
     "@msb235/blits": "3.1.0",
     "@weasel-js/icons-plugin": "2.1.0",
     "@weasel-js/modes": "2.1.0",
-    "@weasel-js/text": "2.1.0",
     "@weasel-js/text-dom": "2.1.0",
     "@weasel-js/theme": "2.1.0"
   }

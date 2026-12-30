@@ -2,7 +2,7 @@
 import { itemsFromClipboardData } from '../../../ingestion/ingestItems';
 import { focusedElementOf, inModalOver } from '@weasel-js/gestures';
 import { isEditableTarget } from '../../keyHelpers';
-import type { DispatchCore } from '../dispatchCore';
+import { takeEvent, type DispatchCore } from '../dispatchCore';
 import { passOn, type TakePaste } from './keyPeers';
 
 /** Whether `e` is a paste on the page this surface may handle: unclaimed, and not typed into a field or a modal. */
@@ -58,7 +58,10 @@ export function pasteInput(core: DispatchCore, atLastPoint: <T>(run: () => T) =>
       // ClipboardEvent carries no modifier state.
       altKey: false, ctrlKey: false, metaKey: false, shiftKey: false,
     });
-    if (result === 'handled') e.preventDefault();
+    if (result === 'handled') {
+      takeEvent(e);
+      e.preventDefault();
+    }
   };
 
   return { onPaste, take };

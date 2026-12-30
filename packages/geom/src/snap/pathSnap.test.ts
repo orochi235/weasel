@@ -117,6 +117,15 @@ describe('findPathSnaps', () => {
   });
 });
 
+it('rejects a crossing when either path clips it and still offers nearest', () => {
+  const index = createPathSnapIndex([pathFromD('M0 0 L100 0'), pathFromD('M50 -50 L50 50')]);
+  const hits = findPathSnaps(index, { x: 48, y: 1 }, {
+    radius: 4, kinds: ['intersection', 'nearest'],
+    admits: (path) => path === 0,
+  });
+  expect(hits).toMatchObject([{ kind: 'nearest', x: 48, y: 0, paths: [0] }]);
+});
+
 describe('findPathSnaps over many paths', () => {
   // A 40×40 grid of short strokes, 10 apart.
   const grid = Array.from({ length: 1600 }, (_, i) => {

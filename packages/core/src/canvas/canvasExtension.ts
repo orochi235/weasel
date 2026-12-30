@@ -47,8 +47,8 @@ export interface ViewAt {
 /**
  * A `<CanvasView>`'s camera, as its `cameraRef` receives it: the members a
  * canvas's own handle carries for its camera, with the same contract. A camera
- * derived by a thunk reads fresh but tells no subscriber when it moves;
- * subscribe to the canvas it derives from.
+ * derived from a thunk or an aim reads fresh and notifies subscribers after a
+ * surface paint if the camera has changed.
  */
 export type CanvasViewCamera = Pick<CanvasExtensionApi, 'getView' | 'setView' | 'subscribeView'>;
 

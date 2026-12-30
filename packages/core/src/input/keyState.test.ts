@@ -25,6 +25,34 @@ function fire(
 }
 
 describe('createKeyState', () => {
+  it('keeps the first character throughout a code-less key repeat', () => {
+    const keys = attached();
+    fire('keydown', '', { key: '!', keyCode: 49, shiftKey: true });
+    fire('keydown', '', { key: '1', keyCode: 49, repeat: true });
+    expect(keys.isKeyDown('!')).toBe(true);
+    expect(keys.isKeyDown('1')).toBe(false);
+    fire('keyup', '', { key: '1', keyCode: 49 });
+    expect(keys.isKeyDown('!')).toBe(false);
+  });
+
+  it('takes a press only once across overlapping attachments', () => {
+    const target = document.body.appendChild(document.createElement('div'));
+    const keys = attached();
+    detachers.push(keys.attach(target));
+    let taken = 0;
+    keys.subscribe(() => { if (keys.take('Space')) taken += 1; });
+    fire('keydown', 'Space', { key: ' ' }, target);
+    expect(taken).toBe(1);
+  });
+
+  it('reconciles a missed release of a code-less modifier', () => {
+    const keys = attached();
+    fire('keydown', '', { key: 'Shift', shiftKey: true });
+    expect(keys.isKeyDown('Shift')).toBe(true);
+    fire('keydown', 'KeyA');
+    expect(keys.isKeyDown('Shift')).toBe(false);
+  });
+
   it('reports a physical key down between its keydown and keyup', () => {
     const keys = attached();
     expect(keys.isDown('KeyA')).toBe(false);

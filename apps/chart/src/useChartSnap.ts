@@ -1,4 +1,4 @@
-import { type FeaturePreset, type PlacedPage, type RenderLayer, type SceneCanvasSnap, type SceneNode } from '@weasel-js/core';
+import { type FeaturePreset, type PlacedPage, type RenderLayer, type RectPose, type SceneCanvasSnap, type SceneNode } from '@weasel-js/core';
 import { diagramEdgeOf, diagramLabelOf } from '@weasel-js/diagram';
 import { createSpacingHintsPreset } from '@weasel-js/guides';
 import * as textTools from '@weasel-js/text-tools/presets';
@@ -16,7 +16,7 @@ const isBody = (node: SceneNode<unknown, string, unknown>): boolean =>
 
 export interface ChartSnap {
   gridLayer: RenderLayer<unknown> | undefined;
-  snap: SceneCanvasSnap;
+  snap: SceneCanvasSnap<RectPose>;
   features: readonly FeaturePreset[];
 }
 
@@ -35,7 +35,7 @@ export function useChartSnap(
     page, pages, spacing, background, accentEvery: ACCENT_EVERY, visible, snap: snapToGrid,
   });
   const source = grid.source;
-  const snap = useMemo<SceneCanvasSnap>(() => ({ sources: source ? [source] : [] }), [source]);
+  const snap = useMemo<SceneCanvasSnap<RectPose>>(() => ({ sources: source ? [source] : [] }), [source]);
 
   const features = useMemo<readonly FeaturePreset[]>(() => {
     if (!align && !spacingSnap) return [presets.draw, textTools.textTools];

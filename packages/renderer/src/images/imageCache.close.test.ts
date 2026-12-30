@@ -137,7 +137,11 @@ describe('the image cache closes the bitmaps it drops', () => {
     releaseImage('a');
     expect(imageStatus(name)).toBe('ready');
     const before = bitmapNameGeneration();
+    const listener = vi.fn(() => imageStatus(name));
+    const unsubscribe = subscribeImageReady(listener);
     release();
+    unsubscribe();
+    expect(listener).toHaveReturnedWith('idle');
     expect(bitmapNameGeneration()).toBe(before + 1);
     expect(imageStatus(name)).toBe('idle');
     expect(getImageBitmap(name)).toBeUndefined();
@@ -207,6 +211,25 @@ describe('the image cache closes the bitmaps it drops', () => {
     } finally {
       unsubscribe();
     }
+  });
+
+  it.each([false, true])('keeps runtime names live when aliases are evicted with hold %s', async (held) => {
+    setImageCacheBudget(BUDGET_FOR_ONE);
+    const shared = counted();
+    const name = bitmapSrc(shared);
+    const release = held ? holdImageBitmaps() : undefined;
+    try {
+      await load('one', shared);
+      await load('two', shared);
+      await load('pressure', counted());
+      expect(imageStatus('one')).toBe('idle');
+      expect(imageStatus('two')).toBe('idle');
+      expect(getImageBitmap(name)).toBe(shared);
+    } finally {
+      release?.();
+    }
+    expect(getImageBitmap(name)).toBe(shared);
+    expect(shared.closes).toBe(0);
   });
 
   it('keeps what it drops open while a hold is open, and closes it when the last one goes', async () => {

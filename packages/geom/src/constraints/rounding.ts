@@ -5,8 +5,8 @@
 
 import type { UnsatisfiedConstraintsOptions } from './check';
 import { FLOAT32_EPSILON, type ConstraintPoint } from './points';
-import { scaleAlong, type ConstraintProjections } from './projection';
-import { constraintAnchors, type PathConstraint } from './types';
+import { project, scaleAlong, type ConstraintProjections } from './projection';
+import { constraintAnchors, segmentSlots, type PathConstraint } from './types';
 
 type At = { x: number; y: number } | undefined;
 
@@ -49,20 +49,28 @@ export function sameHandleOffset(p: ConstraintPoint, r: ConstraintPoint, side: H
 /** The most rounding stored coordinate `v` of `x` can hold, for one constraint. */
 type Rounding = (v: number) => number;
 
-/**
- * For each constraint, how far each stored coordinate can sit from what
- * was meant, given where its path measures from. An anchor's coordinates round
- * once where they are stored now. One the constraint's other anchors moved
- * with, by one translation off their references, brings along the rounding it
- * had there: moving a path keeps what its anchors are to each other.
- */
+/** How far each stored coordinate can sit from what was meant. */
 export function storedRounding(
+  points: readonly ConstraintPoint[], storedFrom: UnsatisfiedConstraintsOptions['storedFrom'],
+): Rounding {
+  const n = points.length;
+  return (v) => {
+    const { anchor, side } = v >= 2 * n ? handleCoordinate(points, v) : { anchor: v >> 1, side: undefined };
+    const k = v % 2;
+    const p = points[anchor];
+    const at = along(side ? p[side] : p, k);
+    const from = along(storedFrom?.[anchor], k);
+    return Math.abs(at - from) * FLOAT32_EPSILON / 2;
+  };
+}
+
+/** Whether a constraint's measured geometry moved together from its reference. */
+export function movedTogether(
   points: readonly ConstraintPoint[],
   { reference, referenceFrom, storedFrom }: UnsatisfiedConstraintsOptions,
-): (c: PathConstraint, maps: ConstraintProjections | undefined) => Rounding {
-  const n = points.length;
-  const together = (c: PathConstraint, maps: ConstraintProjections | undefined): boolean => {
-    if (!reference || !referenceFrom) return false;
+): (c: PathConstraint, maps: ConstraintProjections | undefined) => boolean {
+  return (c: PathConstraint, maps: ConstraintProjections | undefined): boolean => {
+    if (c.kind === 'fixed' || !reference || !referenceFrom) return false;
     const anchors = constraintAnchors(c);
     if (anchors.some((a) => !reference[a])) return false;
     const same = (a: number, side: HandleSide) => sameHandleOffset(points[a], reference[a]!, side, storedFrom?.[a], referenceFrom[a]);
@@ -79,20 +87,32 @@ export function storedRounding(
       return moves.every((m) => Math.abs(m.by - moves[0].by) <= m.slack + moves[0].slack);
     });
   };
-  return (c, maps) => {
-    const carried = c.kind !== 'fixed' && together(c, maps);
-    return (v) => {
-      const { anchor, side } = v >= 2 * n ? handleCoordinate(points, v) : { anchor: v >> 1, side: undefined };
-      const k = v % 2;
-      const p = points[anchor];
-      const r = reference?.[anchor];
-      const at = along(side ? p[side] : p, k);
-      const was = along(side ? r?.[side] : r, k);
-      const from = along(storedFrom?.[anchor], k);
-      const oldFrom = along(referenceFrom?.[anchor], k);
-      const now = Math.abs(at - from);
-      const before = carried && (at !== was || from !== oldFrom) ? Math.abs(was - oldFrom) : 0;
-      return ((now + before) * FLOAT32_EPSILON) / 2;
-    };
-  };
+}
+
+/** Rounding allowed in the direction that brings the length residual closer to zero. */
+export function lengthRounding(
+  c: PathConstraint, points: readonly ConstraintPoint[],
+  maps: ConstraintProjections | undefined, rounding: Rounding, residual: number, linear: number,
+): number {
+  const bounds = segmentSlots(c).map(({ segment: [a, b], slot }) => {
+    const first = maps?.[slot], second = maps?.[slot + 1];
+    const dimensions = ([0, 1] as const).map((k) => {
+      const extent = Math.abs(project(second, k, along(points[b], k)) - project(first, k, along(points[a], k)));
+      const m = scaleAlong(first, k), n = scaleAlong(second, k);
+      const slack = a === b ? Math.abs(n - m) * rounding(2 * a + k)
+        : Math.abs(m) * rounding(2 * a + k) + Math.abs(n) * rounding(2 * b + k);
+      return { extent, slack };
+    });
+    const len = Math.hypot(...dimensions.map(({ extent }) => extent));
+    const lo = Math.hypot(...dimensions.map(({ extent, slack }) => Math.max(0, extent - slack)));
+    const hi = Math.hypot(...dimensions.map(({ extent, slack }) => extent + slack));
+    const radius = Math.hypot(...dimensions.map(({ slack }) => slack));
+    const curvature = len > radius ? radius ** 2 / (2 * (len - radius)) : Infinity;
+    return { shorter: len - lo, longer: hi - len, curvature };
+  });
+  const [first, second] = bounds;
+  if (!second) return residual >= 0 ? first.shorter : first.longer;
+  return residual >= 0
+    ? Math.min(first.shorter + second.longer, linear + second.curvature)
+    : Math.min(first.longer + second.shorter, linear + first.curvature);
 }

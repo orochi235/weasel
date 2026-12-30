@@ -633,24 +633,29 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 
 - 2026-12-26 (the ruling's direction, scour fix 1979): a recording keeps a `paste` the canvas's dispatcher took, with
   its clipboard's string flavors and files copied during the event, heard on the window in the capture phase. A paste
-  into an editable field or a modal is left out, as the paste channel leaves it, and one whose default no binding
-  prevented by the end of its dispatch is dropped, so a recording never keeps clipboard content the canvas did not
+  into an editable field or a modal is left out, as the paste channel leaves it, and one the dispatcher did not
+  mark as taken by the end of its dispatch is dropped, so a recording never keeps clipboard content the canvas did not
   use. Replay sends it as a bubbling, cancelable `ClipboardEvent` with a `DataTransfer` of those items. A recording
   holds a pasted file as the `Blob` in memory; `serializeRecording` writes its bytes as base64 and
-  `deserializeRecording` makes it a `File` again. Older versions refuse a file holding a paste. OS drops stay out
+  `deserializeRecording` makes it a `File` again. Older versions refuse a file holding a paste. A drop taken by the canvas is recorded with its position,
+  modifiers, and transfer data, and is replayed as a drop. Earlier versions refuse recordings with drops
   (`apps.guide-stoat.src.steps.part4_2` D18).
 
 ## Audit scour fix 1979 (2026-12-26): replay holds live input
 
-- 2026-12-26 (the ruling's direction, scour fix 1979): `replayRecording` holds live input off its canvas from before
-  `beforeFirstEvent` until its last cancel and release, rather than letting a live press stop the replay: pointer,
-  wheel, menu, drop and pinch events aimed at the canvas, a move anywhere of a pointer the replay holds, a paste the
-  canvas's dispatcher would take, and every key but one a focused control, a menu or a field owns. It tells its own
-  events apart by dispatching them inside a flag, not by `isTrusted`, so synthetic test input is held too. It starts by
-  dispatching a `blur` at the canvas's window, which ends a live gesture or key held as Replay was pressed, before the
-  baseline loads. A live release off the canvas still reaches the page, so a click on a Stop button works mid-drag, and
-  the dispatcher's window-capture modifier listeners, added before the hold, still hear a live modifier key
-  (`apps.guide-stoat.src.steps.part4_2` D13).
+- 2026-12-26 (the ruling's direction, scour fix 1979, updated 2026-12-30): `replayRecording` holds live input off
+  its canvas from before `beforeFirstEvent` until its last cancel and release. Starting playback ends the surface's
+  live input locally. While held, its dispatcher accepts only input marked for it, and playback takes the keys
+  for that surface before dispatching a key or paste. Window capture holds live pointer input aimed at the canvas
+  and page-owned keys and pastes. Field shortcuts, focused controls, menus, and modals keep their own input. The
+  rest of the page still receives blur and off-canvas pointer releases, so a Stop button works mid-drag. A second
+  replay on the same surface rejects while the first is active (replay D83, D93, D102, D103, D105).
+
+- 2026-12-30 (scour fix 2566): each replay assigns its own pointer IDs to recorded pointers, including default and
+  inherited IDs, releases, and pointer context menus. Keyboard context menus keep their non-pointer identities.
+  Progress callbacks still see the original IDs. Replay marks its events with their destination surface so simultaneous
+  replays can deliver input while live input is held (replay D74, D78).
+
 ## Audit scour fix 1978 (2026-12-26): guide-stoat's sound example
 
 - 2026-12-26 (the ruling's direction, scour fix 1978): step 44's Booked log and the lab's readout show a pattern step
@@ -715,11 +720,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   command palette stops using it as identity: its enabled and tag maps, its rows, and its picked row key by
   `paletteRowKey`, which names a plain action apart from a variant (`ui.components.part2_2` D55). The ruling said the
   entry object for the maps; a string lets an equal entry another read of the registry built find its state.
-- 2026-12-26 (the ruling's direction, scour fix 1959): `CycleButton` references its hidden state text after a caller's
-  `aria-labelledby` only while one of the caller's ids names an element in the button's document or shadow root,
-  followed as elements come, go, or change id. While none does, `aria-labelledby` is left off and the full
-  `aria-label` (`Theme: Auto — click for Light`) names it, the fallback every other button has. It never references
-  itself, which would double the name in the usual case (`ui.components.part2_2` D42).
+- 2026-12-30 (the ruling's direction, scour fix 2559): `CycleButton` appends its hidden state to a caller's
+  `aria-labelledby` when the references supply text, including directly referenced hidden labels. Empty references
+  leave the full `aria-label` in use. An explicit self-reference already reads that full label, so the caller's list
+  stands on its own (D65, D82).
 
 ## Audit scour fix 1959 (2026-12-26): marker heads as commands
 
@@ -1087,10 +1091,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `1700000000`) stays NaN. NaN for every bare number, so the display could not read its own text, was what it did.
 
 - 2026-12-25 (the ruling's direction, scour fix 1791): `retag` stays a spread, and `Retagged<Q>` says so: a tagged
-  quantity comes back typed as the plain data the spread copies, its function-valued and private members left out,
+  quantity comes back typed as the plain data the spread copies, with its unit and display read through the tag contract,
+  including prototype getters. Function-valued and private members are left out,
   so a class instance's result is not typed as the class. Copying the prototype at runtime was the alternative, and
   was refused: `#private` fields would still be missing, and `Tagged` is plain data that survives JSON and
-  `structuredClone`. `withInfinity` likewise widens a literal `infinity` to `InfinityText` (`WithInfinity<D>`).
+  `structuredClone`. `withInfinity` widens a literal `infinity` to `InfinityText` and exposes the added word when
+  the display declared none. `WithInfinity<D>` applies this separately to each union variant.
 ## Audit scour fix 1792 (2026-12-25): HUD list and button
 
 - 2026-12-25 (the ruling's direction, scour fix 1792): a HUD button draws every part its measure lays out; an icon
@@ -1204,6 +1210,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-25 (the ruling's direction, scour fix 1774): `LensRegionProps` is a union in which `render` and `sceneView`
   exclude each other (`?: never` on the other arm), so passing both no longer types; `source` stays allowed beside
   either. No precedence between the two was picked, and both are never drawn.
+- 2026-12-30 (the ruling's direction, scour fix 2555): `LensRegionProps.mode` belongs to the implicit stack
+  source. Region declarations using `render`, `sceneView`, or `source` omit `mode`.
+
 ## Audit scour fix 1775 (2026-12-25): momentum's bounds
 
 - 2026-12-25 (the ruling's direction, scour fix 1775): a flick released with its corner outside `MomentumOptions.bounds`
@@ -1479,7 +1488,7 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   the drag onto the new path was the alternative; it is not well defined, since the drag's indices, origins,
   symmetries and snap targets number the pressed path.
 - 2026-12-24 (the ruling's direction, scour fix 1706): a selected extension mark (a constraint, say) whose list
-  changed under it, by an undo, a redo or another writer, is dropped rather than followed: it keeps what its owner's
+  changed under it, by an undo, a redo or another writer, is permanently dropped: it keeps what its owner's
   `markIdentity` answered when it was selected, and once the value at its index no longer equals that, it reads as no
   mark, so Delete acts on nothing. An extension that gives no identity keeps the index alone.
 ## Audit scour fix 1714 (2026-12-24): theme engine
@@ -3498,7 +3507,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   with a `NaN` coordinate; a radius or stroke width that is negative or not finite takes the default, and a radius
   past the plot is cut to it. A radar value short of the center's sits at the center, as `valueAt` holds it. A journey
   step scored `NaN` keeps its name and actors and draws no face. A packet field's fractional bit is the bit it falls
-  in. A sankey in a box narrower than a node starts every column at the box's left edge.
+  in.
+- 2026-12-30 (the ruling's direction): Sankey node widths shrink to fit the plot and leave at least one node width
+  between adjacent columns for forward ribbons (plot.xychart D38).
 - 2026-12-22 (the fixer’s call): when a timeline’s event stack exceeds the available height below its title, all
   rows, gaps, and their labels shrink together so the full stack remains in its section.
 - 2026-12-23 (the fixer's call): a journey, pie, or radar legend takes at most a third of the width inside the
@@ -3734,7 +3745,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   world radius whose drawn size at a zoom of 1 overflows to infinity, as the px unit refuses that overflow, where the
   layer drew no cursor at all. A zoom that carries a valid radius past the double range still draws nothing.
 - 2026-12-22 (cursor audit 1018): A cursor sink restores the inline cursor's value and priority. A change to
-  either transfers ownership to the other writer.
+  either transfers ownership to the other writer. A sink's style adapter provides both CSS priority methods or
+  omits both, so every priority it exposes can be restored (2026-12-30, cursor scour fix 2590).
 - 2026-12-22 (cursor audit 1018): Cursor overlays are ordered layers. Each layer paints its own halo and ink
   before the next layer, and a composed mark occupies the last layer.
 - 2026-12-22 (cursor audit 1018): Baked glyphs get whole-pixel padding when their paint extends beyond the box,
@@ -3780,10 +3792,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   question cannot be told from one that serializes it that way.
 - 2026-12-25 (the fixer's call, cursor scour fix 1845): a `PaintedCursorState` keeps one override entry per writer,
   in the order written: `setOverride(cursor, owner?)` sets or, with null, withdraws `owner`'s entry (any object; none
-  is the anonymous writer's), the entry written last shows, and `clearOverrides()` withdraws them all, for the sink
-  that owns the base and with it the slot. `getOverride()` answers the one showing, `getOverride(owner)` that
-  writer's. A cursor sink writes under an owner of its own and keeps no `prior`, so clearing its override never puts
-  back one withdrawn since, nor hides one written later. Since scour fix 2044 (2026-12-26) it writes its entry only
+  is the anonymous writer's), the entry written last shows, and `clearOverrides()` withdraws them all.
+  `getOverride()` answers the one showing, and `getOverride(owner)` answers that writer's. A cursor sink withdraws
+  only its own entry when clearing its override or detaching from the state, even when it owns the base. Since scour fix 2044 (2026-12-26) it writes its entry only
   for a `setOverride`, a new state, or a changed verdict, so a base change never moves it ahead of a later one. Rejected: a unique token per write, which still restores a
   withdrawn override when two sinks clear in the order they wrote.
 - 2026-12-26 (the ruling's direction, cursor scour fix 2044): a `PaintedCursorState` keeps its own copy of a cursor set
@@ -7165,10 +7176,9 @@ Calls the lanes made without a ruling:
   with the reason "Clear the sort to reorder rows", since the sort state is the grid's own and a moved row would draw
   back in its sorted place. Clearing the sort when a drag starts, or reporting the target in input order, were the
   alternatives.
-- 2026-12-06 (the fixer's call): an open `CommandPalette` reads the registry again whenever it changes, so an action
-  registered after the palette opened (by the same mount, say) appears and one unregistered drops out, along with every
-  row's `enabled` state; a registry that does not change leaves the list as read on opening. Checking only at selection
-  whether the chosen action still exists was the alternative, and would have left the mount's own actions missing.
+- 2026-12-30 (the ruling's direction, scour fix 2559): an open `CommandPalette` follows action registrations and
+  notices from the active scope's deps. An attempt rereads admission, including changes from deps that give no
+  notice. The default highlight holds while its row is present and enabled and the query stays the same (D64).
 
 ## Audit scour fix 295 (2026-12-06): preference conditions
 
@@ -8485,7 +8495,8 @@ Calls the lanes made without a ruling:
   A pointer context menu goes to the topmost layer that hits the pointer.
 
 - 2026-12-22 (the fixer's call): A drag on a built-in curve layer uses the current interaction options on each
-  move. A function layer that becomes noninteractive stops applying movement while the pointer is held.
+  move. A function layer that becomes noninteractive cancels the active edit and restores its starting state.
+  Freezing movement and committing on release would save a draft after the layer stopped accepting edits.
 ## Audit scour fix 946 (2026-12-22)
 
 - 2026-12-22 (the fixer's call): the DOM ItemList adapter accepts an explicit empty message size inside its padding,
@@ -9640,6 +9651,10 @@ Calls the lanes made without a ruling:
   alternative (path-tools.outlines D53).
 ## Badge effects (2026-12-24)
 
+- 2026-12-30: Metal ignores accent alpha so its body stays opaque, including on outline badges. An undercoat
+  beneath a translucent gradient would require a second color and change the accent's hue.
+
+
 - 2026-12-24 (the ruling's direction, scour fix 1665): a `metal` Badge effect multiplies `bezelAlpha` and `rimAlpha`
   by `specularity`, as its docs say, so 0 draws neither stroke and the default 0.6 draws both lighter than before.
   Keeping the old floors of 40% and 60% and rewriting the docs to match was the alternative.
@@ -9760,6 +9775,8 @@ Calls the lanes made without a ruling:
   node name and value are set smaller until each fits between its anchor and the chart's padding on the side it grows
   toward, before the overlap pass. Both are written whole, as a chart title is (2026-12-23 above), through one shared
   `fittedFont` (plot.xychart D22, D23).
+- 2026-12-30 (the ruling's direction): a timeline label still wider than its box at the font size floor is omitted.
+  Its box stays visible and its full text remains editable in the table (plot.xychart D39).
 - 2026-12-24 (the ruling's direction): a summarized line bins each piece the plot leaves of it on its own, holds the
   first and last bin of a piece to the piece's own reach along the category axis, and draws all of a series' pieces as
   one reach path and one mean path. Only the line's own samples inside the plot count toward a bin's mean and count;
@@ -9975,11 +9992,15 @@ Calls the lanes made without a ruling:
   item the current report no longer lists is dropped from its source, and a replaced connection starts with neither.
   Activating a row's Highlight button focuses the button, so a click that moves no focus still highlights through the
   focus source and blur ends it (forge.shell.a11y D5, D6, D9, D14).
+- 2026-12-30 (the ruling’s direction, scour fix 2558): multiple accessibility panels for one trial share highlight
+  ownership at the frame connection. The most recent active panel claim is shown, and releasing it restores the
+  preceding claim, if any. Replacing the connection ends all its claims.
 - 2026-12-25 (the rulings' direction, scour fixes 1748 and 1749, joined in the batch that landed both): a forge history
   entry names the trial its story is in (`RouteEntry.trial`), and an in-place swap is also recorded for the session.
   A history step undoes or redoes the recorded swaps it crosses first, each in its own trial, even while another trial
-  shows the routed story. With no record, as after a reload, a story some trial already shows stays put, and otherwise
-  goes into the trial the entry left names, then the one showing that entry's story, then the focused one
+  shows the routed story. With no record, as after a reload, Mike’s December 27 ruling puts the destination into
+  the trial the entry left names, even if another trial already shows that story. If no named trial is open, an
+  already shown destination stays put, and otherwise goes into the trial showing the entry left’s story, then the focused one
   (forge.shell.a11y D15, forge.shell.story D13). labkit's `addTrial` and `swapTrial` return the id of the trial they
   made, or null.
 
@@ -10148,12 +10169,17 @@ Calls the lanes made without a ruling:
   apart from content requests, so hover reads do not force a paint each. The worker drops `painting.last` when a
   paint throws (core.canvas.part4 D25).
 
+## Audit scour fix 2575 (2026-12-30): plot packet edits
+
+- 2026-12-30 (the ruling's direction): packet insert, move, resize, and start edits throw a RangeError if an inserted
+  field ends past bit 4095 or an existing field's end advances past that limit. The table leaves the packet unchanged
+  when it encounters this error. Imported fields already past the limit can keep their ends or shrink (plot.marks D43, D47).
+
 ## Audit scour fix 1768 (2026-12-25): plot's marks, packet, pie, journey and gantt
 
 - 2026-12-25 (the ruling's direction, scour fix 1768): `insertPacketField` moves the fields after the insertion point
-  by the new field's width, or further only where a field given to it starts in the gap and would still overlap them,
-  so a gap after the insertion point is kept and removing the field gives the packet back. Insertion used to fill the
-  gap, which the removal it pairs with does not reopen (plot.marks D30, D22).
+  by the new field's width, so removing it gives the packet back. An explicit field must start at or after the first
+  free bit following the preceding field and at or before the following field's start (plot.marks D30, D22, D40).
 - 2026-12-25 (the ruling's direction, scour fix 1768): a packet field's label too wide or tall for the piece it is drawn
   in is set smaller until it fits, and written whole, never cut, as a chart title is; one that would come out under
   1 px is not drawn, and the table still edits it (plot.marks D26).
@@ -10268,8 +10294,9 @@ Calls the lanes made without a ruling:
   the segment is disabled, the bar is held) scrolls the row; and a bar marks itself `data-sweeps` (touch-action none)
   only while some segment can be swept now. `useRunRow` and `useRunScroll` take `drags` for this (Segmented D24, D31).
 - 2026-12-25 (the ruling's direction, scour fix 1779): a form sees what blur would commit. A `UnitField`'s hidden
-  input and its required check read one number, the one its text would settle to (else its value), with text that
-  cannot be read missing; and a submit of the field's form settles the typing inside `flushSync`, from a capture
+  input and its required check read one number, the one its text would settle to (else its restored value).
+  Unreadable text is missing only when there is no value to restore. Provisional composition text is validated
+  against the draft from before composition; and a submit of the field's form settles the typing inside `flushSync`, from a capture
   listener on the input's root, before the form's own handlers and before the browser builds what it sends, so a
   caller's rounding and an update still pending from `onBlur` reach the form. A required field showing `12` it has not
   committed now submits 12 rather than blocking. `NumberField` commits its text the same way on submit
@@ -11644,6 +11671,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   the ends of the snap container's range. Removing snap on that axis restores ordinary chaining
   (labkit.loupe.lens.api~b2 D69).
 
+## Escapes in preference map paths
+
+- A backslash escapes a dot or another backslash in a map key. Before any other character, it is literal.
+  A pair of backslashes in an existing path now names one backslash (prefs-kernel_2 D35 and D43).
 ## Audit scour fix 2410 (2026-12-28)
 
 - 2026-12-28 (the ruling's direction, scour fix 2410): pixel-width outer stroke masks cover the stroke down to a
@@ -11785,6 +11816,17 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-29 (the ruling's direction): frame debugging sums available worker and page draw calls. The paint time
   measures the page thread, while each worker reports its own CPU time on a separate row. Missing worker timing
   leaves the draw count partial (core.debug D21).
+- 2026-12-30 (scour fix 2541): worker timing contributes only to the page paint that requested that
+  worker frame, while that paint remains the latest. A missing or late answer leaves the paint partial,
+  and a timing answer does not request a repaint (core.debug D38).
+
+## Debug panel layout
+
+- 2026-12-30 (scour fix 2541): narrow debug panels shorten labels before dropping the draw-count
+  column, then units. Keep numbers whole and wrap viewport readouts where they fit. The frame
+  panel gives rate and interval priority and shows the timing header with the paint row.
+  When stacked panels can fit a layer row, reserve its height, padding, and gap. Count omitted
+  rows in an overflow notice when one fits (core.debug D28, D29, D30, D34, D35, D36, D40, D41).
 
 ## Affordance gesture restrictions
 
@@ -11825,3 +11867,380 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   original placement was marked as inherited. Explicit placements and older drag records restore their recorded values (D28).
 - 2026-12-29 (the ruling's direction, scour fix 2498): dragging or resetting an end label reports which end moved.
   Data edges store each end's placement override separately from the middle label (D32).
+
+## Audit scour fix 2527 (2026-12-30): geom constraints
+
+- 2026-12-30 (the ruling's direction): `withAnchorPoints` throws a RangeError when an open endpoint
+  receives a handle on a side with no segment. A lone open anchor has two unused sides (D100).
+
+- 2026-12-30 (the ruling's direction): A closing curve whose endpoints and authored controls all store
+  at the seam uses a quadratic command to keep the handles. The coincident cubic marker continues to
+  read as a straight closing edge (D101).
+## Audit scour fix 2532
+
+- 2026-12-30 (the ruling's direction, scour fix 2532): a code-less repeat matches by its key value, then by
+  its meaningful legacy key code. When neither identifies the press and the legacy code is unavailable, the
+  repeat releases the code-less presses and begins a new one (core.input D56 and D60).
+
+- 2026-12-30 (the ruling's direction, scour fix 2532): pointer ownership is scoped to the publisher’s document.
+  Reading the pointer store follows an adopted surface immediately and defers any resulting notification to a
+  microtask (core.input D54, D63, and D68).
+
+- 2026-12-30 (the ruling's direction, scour fix 2532): a canvas with a custom client-to-world map requires its
+  world-to-client inverse. Menus and gesture reasons use that inverse (core.canvas.part4 D68).
+## Tiled layers and fragment coordinates
+
+- 2026-12-30 (the ruling's direction, scour fix 2528): A world-space tile cannot preserve a shader's screen fragment
+  coordinates, even if the shader subtracts the renderer's fragment origin. The layer draws live. A blend inside a
+  group with a runnable effect can tile because the group supplies its own backdrop.
+- 2026-12-30 (the ruling's direction, scour fix 2528): Tile drawing uses CSS pixels at the canvas's device pixel ratio.
+  Screen-sized strokes and damage reach use the same units as live drawing. Changing density stales the layer's tiles.
+
+## Unregistered envelope poses in saved history
+
+- 2026-12-30 (scour fix 2549): `kit:unnamedEnvelopePose` is reserved for an envelope restored without a
+  registered pose derivation. It keeps the stored fallback pose and leaves its children in their original frame
+  when the scene is saved and loaded again.
+## Canvas range and label bounds
+
+- 2026-12-30 (scour fix 2552): range selection measures the authored instance when its clips leave it visible.
+  Otherwise it measures the topmost visible copy (core.canvas.part1_2 D24).
+- 2026-12-30 (scour fix 2552): fit and selection export include the default label's painted bounds. Selection chrome,
+  resize, rotation, and alignment use the node's geometric and stroke bounds (core.canvas.part1_2 D23).
+## Audit scour fix 2551 (2026-12-30): scene path effects and grid rules
+
+- 2026-12-30 (the ruling's direction): a stored grid rule leaves data alone by omitting it. An own `data`
+  property replaces the stored value, including with `undefined` (D18).
+
+- 2026-12-30 (the ruling's direction): `pathEffectNode` throws when its source count is outside the
+  effect kind's supported range. Existing effects still derive from the sources their kind reads (D22).
+
+- 2026-12-30 (the ruling's direction): scene history prefixes names of ops recorded through an adapter with
+  `adapter:` and reserves that prefix for adapter factories. Older unprefixed names still resolve through
+  scene handlers first (D33).
+## Scene snapshot layer names
+
+- 2026-12-30: Only user layers may declare a name in a snapshot. A layer without a kind is a legacy system layer.
+  Loading refuses names on system layers.
+
+## Minimum scene layer stack
+
+- 2026-12-30: A scene always holds at least one layer. Removing the last layer is refused, and loading refuses an
+  empty stack.
+
+## Scroll for nodes without a frame
+
+- 2026-12-30: A scene refuses a nonzero scroll offset on a live node that derives its frame from its children.
+  Clearing is always allowed. If a node loses its frame, its offset is hidden while it has no frame.
+
+## Audit scour fix 2560 (2026-12-30): effect diagrams
+
+- 2026-12-30 (the ruling's direction): a rack decision keeps its symbol when any of its three connections changes
+  type or its incoming wire has an authored label. Copying the label onto a replacement edge would change what it names.
+- 2026-12-30 (the ruling's direction): an image evaluator reports an error naming a required input declared with
+  `many`. Picking one value would discard the others, and the image evaluators define no reduction.
+- 2026-12-30 (the ruling's direction): the editor lets distinct outputs rejoin a single-value input when a decision's
+  disjoint exits reach the two sources. Accepting every distinct feed would let the runner silently ignore a value.
+- 2026-12-30 (the ruling's direction): collapsed skips and shortcuts to the main input get individual, typed ports
+  and tracks on the side away from hung stages. Drawing them on the line would obscure the stages they pass.
+- 2026-12-30 (the ruling's direction): wire picks follow authored IDs, or the logical ports at both ends for an unnamed
+  wire. An unnamed pick clears if its old scene ID changes meaning and the logical ports do not identify one drawn wire.
+
+## Audit scour fix 2555 (2026-12-30): loupe regions
+
+- 2026-12-30 (the ruling's direction): the newest declaration for an element names its lens sources. Updating a
+  declaration keeps its place, and removing the newest uncovers the previous one. Rejecting duplicate declarations
+  was the alternative (labkit.loupe.regions~b1 D32, D40).
+
+- 2026-12-30 (the ruling's direction): a canvas scrolled entirely out of its iframe is unavailable to a lens outside
+  the frame. A partly visible canvas shows only the portion inside the intervening frame viewports. Reading beyond
+  those viewports was the alternative (labkit.loupe.regions~b1 D45).
+
+## Audit scour fix 2555 (2026-12-30): late loupe shadow roots
+
+- 2026-12-30 (the ruling's direction, scour fix 2555): the loupe discovers open shadow roots attached to existing
+  hosts on composed input or an observed host mutation. A programmatic scroll inside a root before discovery can
+  go unheard.
+
+## Number field submit validation (2026-12-30)
+
+- A number field validates the value the host keeps after settling a submit. If a required field's host declines
+  a draft and leaves the field empty, submission stops before the form's handlers unless native validation was
+  bypassed. Accepting the draft's earlier validation would let a required field submit empty.
+
+## Audit scour fix 2559 (2026-12-30): DataGrid detail requests
+
+- 2026-12-30 (the ruling's direction): a disclosure or row press asks for the opposite of the detail's displayed
+  state. A row already requested open whose detail has yet to appear keeps that request, without firing
+  `onExpandedChange` again (D74).
+
+## Machine font discovery samples
+
+- 2026-12-30 (the ruling's direction, scour fix 2564): installed-family discovery compares text advances and
+  pixels across script samples. A family covering only unsampled scripts can go undetected. Alias detection keeps
+  the later family when all sampled glyphs draw identically.
+
+## Partial vertical metrics from a custom face
+
+- 2026-12-30 (the ruling's direction, scour fix 2564): layout treats ascent or descent supplied alone as an absent
+  pair. Outline faces use their ascender in that case, and atlas faces use their base. Mixing one reported metric
+  with a default would give the two tiers different interpretations of the same record.
+
+## Audit scour fix 2566 (2026-12-30): replay timing
+
+- Realtime replay stamps input at its recorded deadline, capped at the dispatch clock. Flush replay uses wall-clock
+  deadlines during a touch or pen hold, including when animation frames are suspended.
+
+- Pointer entry, exit, and the last canvas position before a recorded keydown are kept in every profile. Earlier
+  replay versions refuse recordings containing a pointer entry.
+
+- WebKit pinch recordings keep the gesture stream and omit the ctrl-wheel copies that routing suppressed during
+  capture. Replay ends a pinch still in progress at teardown. Earlier versions refuse files with pinch events.
+## GPU resolve rectangles
+
+- 2026-12-30 (renderer.gpu D72): Resolve truncates its destination coordinates and copy dimensions toward zero in bottom-left space before clipping, as viewport and scissor do. Rejecting fractional rectangles would make resolve require a different coordinate convention.
+
+## Portable boolean uniforms
+
+- 2026-12-30 (renderer.gpu D64): GLSL boolean uniforms accept unsigned integer writes, so use an unsigned integer declaration in WGSL and the same unsigned write on both backends. The GLSL boolean type names remain available for reflection and for writes to GLSL boolean declarations.
+
+## Uniform lookup authorization
+
+- 2026-12-30 (renderer.gpu D65, D71, D73): A base name and its slot-zero spelling authorize a whole uniform on both backends. Other indices authorize only their element and its members. Sampler writes authorize the slot they address, regardless of how the caller spells it.
+
+## GLSL uniform wrappers
+
+- 2026-12-30 (renderer.gpu.webgl_1 D32): GLSL resolves whole writes to single-member wrappers using the source declaration and the linked member locations. A multi-member declaration remains a record even if the linker keeps only one member.
+## Ordered curve anchors
+
+- 2026-12-30 (scour fix 2562): A 1D or function-constrained curve keeps its existing x direction when editing
+  anchors. Descending and ascending lists are both supported. A function-constrained move cannot land on a
+  neighboring x even when its configured gap is zero.
+
+## Keyframe focus after a nudge
+
+- 2026-12-30 (scour fix 2562): A reordered key keeps focus when the next key list confirms its identity or accepts
+  the proposed key object. If an owner normalizes or copies the result, the proposed index is used only when the
+  original key is gone, the list length is unchanged, and the owner selects that index. Otherwise focus stays.
+
+## Audit scour fix 2561 (2026-12-30): quantity kinds and formatting
+
+- 2026-12-30 (the ruling's direction): `InstantOptions` accepts ISO formatting or localized fields. Stored displays
+  carrying both continue to use ISO.
+
+- 2026-12-30 (the ruling's direction): relative thresholds name units that can give way to a larger unit.
+  Years are terminal and take no threshold. Stored year thresholds still leave the count in years.
+
+- 2026-12-30 (the fixer's call): a localized instant reads bare hour 24 in the current date when its own clock
+  writes that form. An explicit ISO separator or offset keeps ISO's interpretation of 24:00 as the end of its date.
+
+- 2026-12-30 (the ruling's direction): zoom factors and multipliers share localized multiplier speech for the
+  languages with spoken minus words. Other locales use the English multiplier word.
+## Lab editing menus during presentation
+
+- 2026-12-29 (the ruling's direction): A presentation releases the lab's open editing menu and leaves context-menu
+  gestures to the browser. Lab commands and their shortcuts remain available.
+
+## Lab mode during a late storage read
+
+- 2026-12-29 (the ruling's direction): A saved mode takes precedence over the lab's opening mode. A mode changed
+  while storage was unavailable keeps its value when the initial read lands, even if it changed back.
+
+## Labs rendered into another document
+
+- 2026-12-29 (the ruling's direction): A lab claims the title and reads presentation flags in the document where
+  it renders, including during loading. A lab rendered into an about:blank frame uses that frame's empty query.
+
+## Header rows mirrored in the Lab menu
+
+- 2026-12-29 (the ruling's direction): A header action keeps its icon, access letter, radio and current-page
+  semantics, and keep-open behavior when mirrored in the Lab menu. A mirrored submenu keeps its icon and access letter.
+
+## Lab context provider values
+
+- 2026-12-29 (the ruling's direction, scour fix 2524): `LabContextProvider` derives the command context from its lab
+  value. The command context keeps its identity as long as the fields other than trials are Object.is-equal. Hosts
+  supply one value so both hooks agree on mode and trial operations (labkit.lab.page D58).
+
+## Effect input margins and output coverage
+
+- 2026-12-30 (the ruling's direction, scour fix 2582): `Effect.reach` gives the local input margin. A pass that also
+  covers the window or needs its coordinate space sets `fills: true`. Its output bounds span the window, including
+  when the group's children are empty. A vignette reads the drawing buffer dimensions so that margin pixels keep
+  their position relative to the visible frame.
+- 2026-12-30 (the ruling's direction, scour fix 2582): dither covers the window when a transparent input can quantize
+  to a visible ink or blank. The usual transparent blank and white background still allow content-sized buffers.
+
+## Effect handles on shader commands
+
+- 2026-12-30 (the ruling's direction, scour fix 2582): a shader draw command accepts a regular shader program.
+  Effect handles belong in effect passes, whose vertex stage and source texture the renderer supplies. Program
+  precompilation accepts both kinds of handle.
+
+## Authored vertex colors on derived path parts
+
+- 2026-12-30 (scour fix 2580): A single derived part that inherits the node's fill also inherits its authored vertex
+  colors. The part has the same anchors and order as the node's derived outline. A joined multipart outline can reverse
+  contours or combine them in a union, so its authored color indices carry no per-part mapping (core.canvas.nodeShapes.painters D22).
+
+## Painter memo ownership
+
+- 2026-12-30 (scour fix 2580): Each painter owns its paint memo slot, so two registries can draw the same node with
+  different painters. The shared `PAINT_SLOT` export is removed because its callers could read another painter's memo
+  entry as their own (core.canvas.nodeShapes.painters D30).
+
+## Resized path corners
+
+- 2026-12-30 (scour fix 2580): A nonuniformly resized path keeps its editable corner specs. Cull, pick, and drawn
+  bounds include the finished outline when those corners draw beyond the pose box (core.canvas.nodeShapes.painters D25).
+
+## Raw drag point coordinates
+
+- 2026-12-30 (scour fix 2580): `dragPointOf` inverts a surface's complete two-dimensional map to locate the press
+  in its content box, including under a turn or skew. Layout box queries keep their axis-aligned measurements
+  (core.interactions.gestures.drags D42).
+
+## Drag ghost seats
+
+- 2026-12-30 (scour fix 2580): A drag ghost keeps the nearest portal host's theme and displays in the top layer,
+  as a lite lens does. Where a popover is unavailable or refused, it stays fixed in the host chosen at mount
+  (core.interactions.gestures.drags D55 and D56).
+
+## Drawn bounds of animated path markers
+
+- 2026-12-30 (scour fix 2580): Drawn bounds hold the whole reach of start and end markers over any trim position.
+  A stable envelope keeps selection chrome from clipping a moving head as its anchor and tangent follow the path
+  (core.canvas.nodeShapes.painters D28).
+
+## Behavior context ownership
+
+- 2026-12-30 (scour fix 2580): Behaviors read the action's frame and pose maps. Scratch contents and an insert's
+  assignable start point remain writable. A move or clone behavior withdraws an invalid snap on release through
+  `withdrawSnap`, which clears only the target that behavior named (core.interactions.gestures.drags D48 and D52).
+## Departure frames in pose reports
+
+- 2026-12-30 (the ruling's direction): A departure uses the nearest ancestor that the listening view can place
+  and whose frame can carry its last shown pose. It uses a world pose if no ancestor qualifies. Keeping the old
+  local pose in a newly singular frame would move the departure away from where it was shown.
+
+## Anchor and control paint order
+
+- 2026-12-30 (the ruling's direction): Control dots paint above anchor markers, matching the control-first hit
+  order. Giving anchors priority at an overlap would hide short handles and make them unreachable.
+
+## Conflicting live placement during spec reconciliation
+
+- 2026-12-30 (the ruling's direction): A parent or layer changed by the specs takes precedence over a live
+  placement that would make that change illegal. An unchanged layer survives wherever the planned parent permits it.
+
+## Segment presses at rounded corners
+
+- 2026-12-30 (the ruling's direction): A rounded corner's arc takes no segment press. The adjoining segments
+  accept presses along their drawn spans and keep their authored numbering. Assigning an arc to the nearest
+  segment would let a press bend geometry other than the arc the user touched.
+
+## Runtime names and bitmap cache eviction
+
+- 2026-12-30 (scour fix 2588): An automatic cache drop releases the entry and its textures while a runtime bitmap name
+  still refers to the bitmap. An explicit release of the last cache entry can close the bitmap and retire the
+  name, including when the close waits for a load or a hold.
+
+## Clamped bitmap pieces
+
+- 2026-12-30 (scour fix 2588): Clamped bitmap pieces expose the sampled quad coordinates and flip flags. Callers with placement
+  metadata combine those coordinates with their own placement.
+
+## Unresolved colors in mesh conversion
+
+- 2026-12-30 (scour fix 2588): A seeded mesh carries an unresolved CSS color at all four corners. A clipped ramp
+  reads only the stops bracketing an edge and carries the nearer stop’s token when that blend cannot be read.
+
+## Fragment wrapper macro expansion
+
+- 2026-12-30 (scour fix 2588): Fragment wrappers emit the active GLSL expansion before inserting layout
+  qualifiers and renaming the entry point. Emitting the expansion keeps shader macros from changing the kit’s
+  declarations while preserving the source line count.
+
+## Straight mesh seam handles
+
+- 2026-12-30 (scour fix 2588): Straight patch edges with the same endpoints share handles even when their controls
+  sit at different points on the segment. Moving a shared endpoint or control aligns the edge copies to the first
+  patch’s controls before applying the move.
+## Isolation and raw fragment coordinates
+
+- 2026-12-30 (scour fix 2589, renderer.paints D88): Isolation uses the exact drawing buffer for content that reads raw fragment coordinates. Effects on that content stop at the drawing buffer edges.
+
+## Image loads inside shadow trees
+
+- 2026-12-30 (scour fix 2589, renderer.text D49): After a source attribute changes on an observed shadow-tree image, a complete image may upload again until the load listener runs or decoding settles. This keeps an earlier load listener's synchronous draw current even when the event is hidden from the window.
+
+## Scene history fingerprints
+
+- 2026-12-30 (the ruling's direction): Pair history by encoded scene content, ignoring JSON object member order
+  and preserving array order. Accept the original text fingerprint when restoring an existing pairing.
+
+## Cycle targets in stable JSON
+
+- 2026-12-30 (the ruling's direction): A stable JSON cycle marker carries the distance to its target ancestor.
+  A self-reference has distance zero.
+
+## Streamed node identity
+
+- 2026-12-30 (the ruling's direction): A scene source supplies each node's stable ID. A cell with a missing ID fails
+  before applying any of its nodes, so a later load can match each source node to its adopted copy.
+
+## Streamed cell dependency order
+
+- 2026-12-30 (the ruling's direction): A cell's specs can name parents or dependencies arriving later in the same
+  cell or in another wanted cell. Cells with unresolved references wait while wanted loads are still running.
+  Ready cells that need one another land together, with each cell's sibling order preserved. Unresolved cells
+  fail after those loads settle, and dropping a cell discards its pending specs.
+
+## Pointer hover eligibility
+
+- 2026-12-30 (scour fix 2595): Stylus hover reflects every pointer still inside the target that the current
+  filter accepts. Switching filters updates hover immediately, including when a pointer entered under a filter
+  that excluded it. Leaving always removes the pointer (core.core~b2 D27).
+
+## Snapshot bigint arrays
+
+- 2026-12-30 (the ruling's direction, scour fix 2595): The snapshot codec preserves signed and unsigned 64-bit typed
+  arrays with decimal strings under the `i64` and `u64` tags. Malformed entries read as zero. Bare and boxed bigint
+  values remain outside the JSON codec's scalar types (core.core~b2 D41).
+
+## Path node placement
+
+- 2026-12-30 (the ruling's direction, scour fix 2597): `pathNode` may use its implicit default layer only when the
+  declared layer type includes `'default'`. Callers targeting another layer must supply it in placement
+  (`core.domains.paths.snap D15`).
+
+## Path edit host anchor selection
+
+- 2026-12-30 (the ruling's direction, scour fix 2597): a `PathEditHost` supplies both anchor-selection methods
+  when it owns the selection. When both are omitted, the canvas owns it (`core.canvas.SceneCanvas.props D18`).
+
+## Anonymous path-layer animation keys
+
+- 2026-12-30 (the ruling's direction, scour fix 2597): anonymous tokens in `createPathLayer` use
+  `pathLayerIndexKey(index)` for color and trim overrides. Its prefix is reserved for anonymous tokens, so
+  numeric node IDs and positional keys can coexist (`core.domains.paths.snap D30`).
+
+## Path edit extensions on parallax planes
+
+- 2026-12-30 (the ruling's direction, scour fix 2597): extension marks and their pointer targets read geometry
+  in the edited path's plane. A camera zoom can move the marks on screen without changing the path lengths
+  the extensions measure (`core.domains.paths.snap D25`).
+
+## Click notification coordinates
+
+- 2026-12-30 (the ruling's direction, scour fix 2597): SceneCanvas click observers pick in the receiving view.
+  A hit from a secondary view includes its `viewId` alongside that view's world coordinates
+  (`core.canvas.SceneCanvas.props D21`).
+
+## Drawn geometry in the path snap index
+
+- 2026-12-30 (the ruling's direction, scour fix 2597): a path snap indexes computed outlines and painted group
+  boxes in their drawn frames. A moving operand or dependency takes its dependent snap targets out of reach.
+- 2026-12-30 (the ruling's direction, scour fix 2597): a path target must be inside every ancestor clip, with
+  both paths tested at a crossing. Copies offer targets under their original owner's ID, with the clips above
+  each copy staying in place and the clips it encloses following it.

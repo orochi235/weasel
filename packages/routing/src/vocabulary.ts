@@ -53,12 +53,14 @@ export interface SelectionApi {
    * from that start to `id` (a canvas: the nodes in the box the two span). Without it a range walks the
    * selection's configured `order`, else the scene's paint order, so it can take in ids not selected
    * now. With neither order, or with an end that is not in it, the press replaces the selection with
-   * `[id]`.
+   * `[id]`. Apply `selectable`, when supplied, to the proposed ids before writing them to the store
+   * and remembering the resulting snapshot for the range anchor.
    */
   applyClick(
     id: NodeId,
     modifiers: { shift: boolean; meta: boolean; ctrl: boolean },
     between?: (from: NodeId, to: NodeId) => readonly NodeId[],
+    selectable?: (ids: readonly NodeId[]) => readonly NodeId[],
   ): void;
   /** What a click with `modifiers` would do under the configured mode and keys: the one
    *  answer every press reads, so a tool never assumes which key extends. */
@@ -104,6 +106,19 @@ export type HitShape =
 /** What a recorded viewport change was: a translation or a scale change. */
 export type ViewportMoveKind = 'pan' | 'zoom';
 
+/** A point a snap session considered, and whether the snap landed on it. */
+export interface SnapDebugCandidate {
+  point: { x: number; y: number };
+  accepted: boolean;
+}
+
+/** One session's debug frame. The newest writer to claim the sink is shown. */
+export interface SnapDebugWriter {
+  enabled(): boolean;
+  write(candidates: readonly SnapDebugCandidate[]): void;
+  end(): void;
+}
+
 /**
  * Where an action reports its hit math so the debug overlay can draw it. An
  * action reaches the canvas's sink as its `debug` dep; routing never calls one.
@@ -117,7 +132,7 @@ export interface DebugSink {
   recordHandle(id: string, position: { x: number; y: number }, kind: HandleKind, region?: string): void;
   recordBounds(id: string, bounds: Rect): void;
   recordOrigin(id: string, point: { x: number; y: number }): void;
-  recordSnapCandidate(point: { x: number; y: number }, accepted: boolean): void;
+  snapWriter(): SnapDebugWriter;
   recordLayer(id: string, label: string, space: 'world' | 'screen', index: number): void;
   /**
    * A viewport change a gesture made: the view it started from, the view it
@@ -131,8 +146,6 @@ export interface DebugSink {
    *  keeping those made since for this one to show. Called at the start of each
    *  Canvas paint. */
   beginFrame(): void;
-  /** Clears the snap array. Called at gesture end. */
-  clearSnap(): void;
   /**
    * Whether a node painted now would be recorded: its bounds (for bounds, ids or a highlight) or its origin. A
    * painter that would skip drawing nodes, as a tiled layer drawing from kept tiles does, draws them live while

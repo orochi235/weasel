@@ -104,3 +104,43 @@ describe('untracked inside a batch, with an arrival handler', () => {
     expect([...handler.mock.calls[0]![1]]).toEqual([box]);
   });
 });
+
+it('routes notes to their owning edit through two nested runs and a caught rollback', () => {
+  const { scene, box, box2, child } = setup();
+  const handler = vi.fn(row(scene));
+  scene.setArrivalHandler(handler);
+  scene.batch('Outer', () => {
+    const a = child('a', box);
+    scene.untracked(() => {
+      child('other', box2);
+      scene.untracked(() => {
+        expect(() => scene.batch('Canceled departure', () => {
+          scene.move(a, null);
+          throw new Error('cancel departure');
+        })).toThrow('cancel departure');
+        scene.move(a, null);
+        child('b', box);
+        scene.move(a, box);
+      });
+      expect(handler).not.toHaveBeenCalled();
+    });
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect([...handler.mock.calls[0]![3].keys()]).toEqual([box2]);
+  });
+  expect(handler.mock.calls[1]![0].get(box)).toEqual([asNodeId('b'), asNodeId('a')]);
+});
+
+it('gives each handler starting poses for only its own changed containers', () => {
+  const { scene, box, box2 } = setup();
+  const handler = vi.fn(row(scene));
+  scene.setArrivalHandler(handler);
+  scene.batch('Outer', () => {
+    scene.setPose(box, { ...POSE, width: 20 });
+    scene.untracked(() => {
+      scene.setPose(box, { ...POSE, width: 30 });
+      scene.setPose(box2, { ...POSE, width: 40 });
+    });
+  });
+  expect(handler).toHaveBeenCalledTimes(2);
+  for (const [, changed, , before] of handler.mock.calls) expect([...before.keys()]).toEqual([...changed]);
+});

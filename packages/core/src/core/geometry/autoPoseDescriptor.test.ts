@@ -143,10 +143,19 @@ describe('AUTO fromBounds / withRotation', () => {
       .toEqual({ kind: 'rect', x: 5, y: 0, width: 10, height: 20 });
   });
 
-  it('maps a rect Path through the Path axes, which carry no rotation', () => {
-    const axes = AUTO_POSE_DESCRIPTOR.axes!({ kind: 'rect', ...box })!;
-    expect(axes.count).toBe(4);
-    expect(axes.angles).toBeUndefined();
+  it('uses stable axes for a rect Path with or without a frame', () => {
+    const flat = { kind: 'rect', ...box };
+    const axes = AUTO_POSE_DESCRIPTOR.axes!(flat)!;
+    expect(axes.count).toBe(9);
+    expect(axes.from(axes.to(flat))).toEqual(flat);
+    const turned = { ...flat, rotation: Math.PI / 2 };
+    const skewed = { ...flat, transform: [1, 0, 0.5, 1] };
+    expect(axes.from(axes.to(turned))).toEqual(turned);
+    expect(axes.from(axes.to(skewed))).toEqual(skewed);
+    const zero = AUTO_POSE_DESCRIPTOR.withRotation!(turned, 0);
+    expect(AUTO_POSE_DESCRIPTOR.supportsRotation!(zero)).toBe(true);
+    const cleared = AUTO_POSE_DESCRIPTOR.withTransform!(skewed, [1, 0, 0, 1]);
+    expect(AUTO_POSE_DESCRIPTOR.withRotation!(cleared, 1)).toEqual({ ...flat, rotation: 1 });
   });
 
   it('refuses to lerp a Path pose with a rect pose', () => {

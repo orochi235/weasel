@@ -82,6 +82,66 @@
    "at": "2026-12-23T22:29:05.116Z",
    "matcher": "claude-opus-5-6",
    "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.511633,
+   "minutes": 4.102383333333333,
+   "at": "2026-12-29T03:50:37.954Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5608569999999999,
+   "minutes": 3.8295333333333335,
+   "at": "2026-12-29T04:15:30.090Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5415679,
+   "minutes": 3.7163833333333334,
+   "at": "2026-12-29T04:19:56.491Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5157613999999999,
+   "minutes": 2.910433333333333,
+   "at": "2026-12-29T04:23:29.710Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.6304639999999999,
+   "minutes": 5.344266666666666,
+   "at": "2026-12-29T04:29:41.664Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -208,19 +268,23 @@
    "id": "D7",
    "claim": "A tile source's damage queue grows without bound for a layer that stops reading it",
    "where": "packages/core/src/canvas/reach/tileDamage.ts:44-47 (createSceneTileSources)",
-   "severity": "low",
+   "severity": "medium",
    "sightings": [
     3,
     4,
     5,
-    6
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
      3,
      4,
      5,
-     6
+     6,
+     7,
+     8
     ]
    },
    "carried": {
@@ -241,7 +305,9 @@
    "scenario": "Keep a scene canvas mounted while adding, drawing and deleting tiled layers with fresh IDs. Each requested layer leaves a source and queue in the factory maps after deletion. Every subsequent damage report scans those queues, and full damage can enqueue work for layers that can no longer drain it.",
    "cause": "no removal path for per-layer queue and source entries",
    "fix": [
-    "packages/core/src/canvas/reach/tileDamage.ts"
+    "packages/core/src/canvas/reach/tileDamage.ts",
+    "packages/core/src/canvas/SceneCanvas/useSceneSlotLayers.ts",
+    "packages/core/src/canvas/buildSceneLayer.ts"
    ],
    "size": "design",
    "confidence": "sure"
@@ -684,11 +750,416 @@
      6
     ]
    }
+  },
+  {
+   "id": "D27",
+   "claim": "A timed color override installed before its node exists stops invalidating tiles once the node is inserted",
+   "where": "packages/core/src/canvas/reach/animatedPaint.ts:24 (createAnimatedPaintChanges)",
+   "severity": "medium",
+   "scenario": "Install a time-dependent fill with ColorOverrideRegistry.set for an ID before inserting that ID into a tiled scene. Draw once before insertion so the scan records the registry version without finding the ID. Insertion dirties the tile through the scene feed, but subsequent reads return the old live list while the registry version stays fixed. The baked fill stays at its insertion-frame color instead of continuing to animate.",
+   "fix": [
+    "packages/core/src/canvas/reach/tileDamage.ts"
+   ],
+   "size": "function",
+   "cause": "live override membership is cached against registry versions alone",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Clearing a node's LOD thresholds with an empty array makes the node disappear in a large scene",
+   "where": "packages/core/src/canvas/reach/sceneVisibility.ts:223 (sceneReachSource)",
+   "severity": "medium",
+   "scenario": "Call scene.setLod(id, []) on a painted root leaf. The LOD walk treats zero picks as rendering full detail, but rungsNodeCanShow returns [] and overRungs reports BOX_NONE. With at least 512 nodes and a partially visible root reach, the subtree filter can drop that leaf even though its full paint is in view.",
+   "fix": [
+    "packages/core/src/canvas/lod/lodWalk.ts"
+   ],
+   "size": "line",
+   "cause": "the reach source and render walk interpret zero LOD rungs differently",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Visibility can cull custom paint whose bounds expand as the zoom changes within one octave",
+   "where": "packages/core/src/canvas/reach/sceneVisibility.ts:384 (sceneSubtreeCull)",
+   "severity": "medium",
+   "scenario": "A custom painter shows a world-space annotation extending 100 units to the left once view.scale.x reaches 1.5. Its paintBounds describes the actual paint at the given scale, as the callback contract asks. With at least 512 nodes, place the object off the right edge but its annotation inside the view at scale 1.5. The index asks the callback at scale 1 and drops the entire branch before the exact cull can see the annotation.",
+   "fix": [
+    "packages/core/src/canvas/paintCull.ts"
+   ],
+   "size": "design",
+   "cause": "octave reuse assumes a monotonic bounds contract the custom callback does not have",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A child-list edit can leave a copied stand-in's own reach at its old position",
+   "where": "packages/core/src/canvas/reach/reachTree.ts:162 (Tree.apply)",
+   "severity": "medium",
+   "scenario": "A group has a box LOD that skips its children, and its copiesFromPose translates by 100 times node.children.length. Keep its pose fixed and add a child. The touches feed marks the group's child list, so its child-copy images are recomputed, but its own box still holds the old stand-in copies. If the new stand-in is wider than the children and only its outer edge is in view, the visibility index can prune the group. The new stand-in's outer edge can also fall outside tile damage.",
+   "fix": [
+    "packages/core/src/canvas/reach/sceneVisibility.ts",
+    "packages/core/src/canvas/reach/reachBoxes.ts"
+   ],
+   "size": "function",
+   "cause": "child-list changes do not invalidate the own box even when own paint reads that list",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A box image may return BOX_NONE without writing any coordinates, and the tree still uses the unwritten coordinates",
+   "where": "packages/core/src/canvas/reach/reachTypes.ts:40 (BoxImage)",
+   "severity": "low",
+   "scenario": "A host implementing the exported reach source returns BOX_NONE for a finite image it wants to omit, following the ordinary meaning of BoxKind. That return type is accepted. Recompute unions the fresh zero-filled output into reach as a box at the origin, and damage treats the same result as a finite copied box. The type should either reject BOX_NONE or give it its documented empty-box meaning throughout.",
+   "fix": [
+    "packages/core/src/canvas/reach/boxes2d.ts"
+   ],
+   "size": "design",
+   "cause": "BoxImage accepts a box kind its consumers do not handle",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Unioning LOD bounds before measuring pixel reach can leave an old stroke in distant tiles",
+   "where": "packages/core/src/canvas/reach/tileDamage.ts:171 (withReachPx)",
+   "severity": "medium",
+   "scenario": "A painter has a full rung with an 8-pixel stroke outset and another rung whose paint extends 150 world units beyond that same edge. Both scale samples used by the damage source are dominated by the second rung at that edge (the full rung extends 128 and 8 world units respectively), so the measured extra reach is zero. Set the thresholds so the full rung draws at 1/64. Its stroke then reaches 512 world units, but damage reaches only 214 with the tile gutter. A held tile in the gap can retain stale stroke pixels after a paint edit. Measuring each rung before taking the maximum would preserve the full rung's reach.",
+   "fix": [
+    "packages/core/src/canvas/reach/sceneVisibility.ts"
+   ],
+   "size": "design",
+   "cause": "a scale-independent rung masks the screen-sized outset in both samples",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A disabled conditional copy still counts as a plane crossing and forces a parallax layer to draw live",
+   "where": "packages/core/src/canvas/reach/planeCrossings.ts:42 (crossesPlanes)",
+   "severity": "low",
+   "scenario": "Use the pose-dependent copiesFromPose pattern in packages/editing/src/actions/insert/insert.copies.test.ts, which returns [] at y=0. Give the group a tiled child on another parallax plane, then set the group back to y=0. The render walk makes no copies, but crossesPlanes still reports a crossing and buildSceneLayers bypasses the tile path on every frame. Tiling should resume when the copy is disabled. A clipFromPose returning null has the same presence-versus-output problem when it is the only clip.",
+   "fix": [
+    "packages/core/src/canvas/reach/tileDamage.ts",
+    "packages/core/src/canvas/reach/sceneVisibility.ts"
+   ],
+   "size": "design",
+   "cause": "plane crossing detection tests declarations instead of their current output",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Headless layer filtering can make a same-plane copy cross planes after it was bounded",
+   "where": "packages/core/src/canvas/reach/sceneVisibility.ts:238 (sceneReachSource)",
+   "severity": "medium",
+   "scenario": "A container and its child use separate layers with pan 0. Exclude the container layer through the headless view's layerVisibility while keeping the child layer. The walk still draws the child's copies, but its plane lookup treats the excluded layer as the camera plane. At camera x = -1000, a scale-by-two copy moves a child at x = 500 to x = 0 in the child's plane. The reach source uses both authored layer records, boxes the copy around x = 1000, and can prune the container from a view at x = 0 when its own box is also offscreen.",
+   "fix": [
+    "packages/core/src/canvas/sceneViewRender.ts",
+    "packages/core/src/canvas/buildSceneTree.ts"
+   ],
+   "size": "design",
+   "cause": "visibility reach and render walk use different plane lookups",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Tile damage skips parent paint that depends on its child list, leaving stale tiles when the list changes",
+   "where": "packages/core/src/canvas/reach/reachTree.ts:114 (Tree.report)",
+   "severity": "medium",
+   "scenario": "A custom painter draws a container header containing its child count. Add a child in a different tile from the header. The scene feed reports the child in ids and the container in parents. Without copies, the parent-only branch reports no damage for the header, which keeps the previous count.",
+   "fix": [
+    "packages/core/src/canvas/reach/reachBoxes.ts",
+    "packages/core/src/canvas/reach/sceneVisibility.ts"
+   ],
+   "size": "design",
+   "cause": "parent-only damage is conditional on copy images",
+   "confidence": "sure",
+   "recurs": "D21",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Reach queries discard half-space boundary hits that the BVH preserves",
+   "where": "packages/core/src/canvas/reach/reachRegion.ts:17 (regionMeets)",
+   "severity": "low",
+   "scenario": "Run the boundary case from packages/geom/src/bvh/bvh.test.ts through a wide reach query. The BVH accepts the on-plane point at [1e8, -1e8, -1e-9] for normal [1, 1, 1] and offset 1e-9 using its rounding allowance. The reach filter rejects the same BVH hit because the sum rounds to -1e-9. The same cancellation occurs with ordinary fractional coordinates, such as [0.1, 0.2] against normal [-1, -1] and offset 0.3.",
+   "fix": [
+    "packages/geom/src/bvh/bvhQuery.ts"
+   ],
+   "size": "function",
+   "cause": "repeated half-space tests use different rounding rules",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Group rung paint with unknown bounds falls back to the group's pose box, so paint outside that box can be culled",
+   "where": "packages/core/src/canvas/reach/sceneVisibility.ts:158 (sceneReachSource)",
+   "severity": "medium",
+   "scenario": "Register a group ladder rung with a custom painter that draws a badge beyond the group and omit its optional bounds callback. The default bounds function returns null for the rung, but the reach-only wrapper substitutes the group pose box for an unlabeled group. In a scene large enough to index, pan so the badge is onscreen and the group and its children are offscreen. The index prunes the badge although the rung is drawable and its bounds are unknown.",
+   "fix": [
+    "packages/core/src/canvas/defaultDrawOne.ts"
+   ],
+   "size": "function",
+   "cause": "unknown rung bounds are treated as absent group paint",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Removed tiled layer IDs remain in the damage source for its lifetime",
+   "where": "packages/core/src/canvas/reach/tileDamage.ts:110 (createSceneTileSources)",
+   "severity": "medium",
+   "scenario": "Keep the same mounted SceneCanvas and tile options while cycling through document layers with fresh IDs, enabling tiles for each new layer through the slot. The source memo is retained while tiling stays enabled and the scene and painter stay the same. Each tile source lookup adds a memo entry and queue, and removing the layer releases neither. Queue entry caps still leave memory and damage dispatch work growing with every layer ever tiled.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useSceneSlotLayers.ts",
+    "packages/core/src/canvas/sceneViewTiles.ts"
+   ],
+   "size": "design",
+   "cause": "per-layer caches have no retirement path",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Cached copy maps can lose their old transform before damage is reported, so the copy's old position is not damaged",
+   "where": "packages/core/src/canvas/reach/boxes2d.ts:42 (affineImage)",
+   "severity": "medium",
+   "scenario": "Use one copiesFromPose callback for two groups and reuse a typed affine tuple as its output, updating its translation from each group's pose. The renderer consumes the current tuple immediately, but affineImage closes over that tuple in each group's reach record. After boxing the second group, editing a child in the first reports old copy damage at the second group's translation. The new pass can report the correct new region after recomputing the first group, leaving stale pixels at the child's old copied location.",
+   "size": "line",
+   "cause": "stored copy maps retain mutable callback output",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Switching a leaf to a none-only LOD ladder can skip its fade-out",
+   "where": "packages/core/src/canvas/reach/sceneVisibility.ts:248 (overRungs)",
+   "severity": "medium",
+   "scenario": "Display a leaf with a multi-rung ladder and a nonzero fade duration, let its full rung settle, then edit its LOD to only the none rung. The stateful walker would crossfade from the recorded full rung, but in a large partially visible scene the recomputed reach is BOX_NONE, so the normal indexed walk drops the node before it can draw the outgoing paint.",
+   "fix": [
+    "packages/core/src/canvas/lod/lodWalk.ts",
+    "packages/core/src/canvas/buildSceneTree.ts"
+   ],
+   "size": "design",
+   "cause": "reach includes current rung declarations only",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "childrenMeeting returns children with unrelated tags on the fully contained path",
+   "where": "packages/core/src/canvas/reach/reachTree.ts:239 (Tree.childrenMeeting)",
+   "severity": "low",
+   "scenario": "Build a reach tree with overlapping children on two tags. Ask childrenMeeting for a region covering both, with wanted containing only the first tag. The containment path returns both children, although the method promises children whose reach meets the query. Move a tagged child outside the query to force the selective path and the unrelated child is filtered, even though neither its box nor its tag changed.",
+   "size": "function",
+   "cause": "spatial containment bypasses per-child tag filtering",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A painter that memoizes its view-origin calculation hides the view dependency from later bounds calls, so its boxes are treated as view-independent and go stale",
+   "where": "packages/core/src/canvas/reach/sceneVisibility.ts:220 (sceneReachSource ownBox)",
+   "severity": "medium",
+   "scenario": "A custom painter and its bounds cache a viewport-relative annotation anchor in a WeakMap keyed by View so all marks share one calculation. The first bounds call reads the probe's x and y and is marked unbounded. Later nodes get the same probe and use the cached anchor without reading either getter, so their boxes are cached at the old origin. After a pan in the same octave, those annotations can be culled even though their painter would place them in view.",
+   "size": "design",
+   "cause": "origin reads are tracked per call through a shared, cacheable view identity",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1600,
  "lines": 1159,
- "reviewAt": "0b9dadf5b449c87c30cd4663795e6cd8bfbca3e7",
+ "reviewAt": "271ad7fa1889f1faf584ede97618f39dee0c811c",
  "fixMoves": [
   {
    "run": 481,
@@ -726,6 +1197,47 @@
    "to": "0b9dadf5b449c87c30cd4663795e6cd8bfbca3e7",
    "kept": 0.841,
    "gained": 2
+  },
+  {
+   "after": 6,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "fae1d9d6d5b3d9ef004742bc1a28c8d5389ce047",
+   "kept": 0.999
+  },
+  {
+   "after": 7,
+   "from": "fae1d9d6d5b3d9ef004742bc1a28c8d5389ce047",
+   "to": "271ad7fa1889f1faf584ede97618f39dee0c811c",
+   "kept": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "0b9dadf5b449c87c30cd4663795e6cd8bfbca3e7",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": true
+  },
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "fae1d9d6d5b3d9ef004742bc1a28c8d5389ce047",
+   "to": "fae1d9d6d5b3d9ef004742bc1a28c8d5389ce047",
+   "changed": false
   }
  ]
 }

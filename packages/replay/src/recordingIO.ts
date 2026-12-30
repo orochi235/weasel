@@ -9,12 +9,12 @@
 
 import { getOwn } from '@weasel-js/registry';
 import {
-  CLIPBOARD_TYPES, KEY_TYPES, MOUSE_TYPES, POINTER_TYPES,
-  type RecordedClipboardItem, type RecordedEvent, type Recording, type RecordingBaseline,
+  CLIPBOARD_TYPES, KEY_TYPES, MOUSE_TYPES, PINCH_TYPES, POINTER_TYPES,
+  type RecordedClipboardItem, type RecordedDrop, type RecordedEvent, type RecordedPaste, type Recording, type RecordingBaseline,
 } from './recording';
 
 const EVENT_TYPES: ReadonlySet<unknown> = new Set<RecordedEvent['type']>([
-  ...POINTER_TYPES, ...MOUSE_TYPES, ...KEY_TYPES, ...CLIPBOARD_TYPES,
+  ...POINTER_TYPES, ...MOUSE_TYPES, ...KEY_TYPES, ...CLIPBOARD_TYPES, ...PINCH_TYPES,
 ]);
 
 const TARGETS: ReadonlySet<unknown> = new Set<RecordedEvent['target']>(['canvas', 'document', 'other']);
@@ -33,17 +33,18 @@ function isOrigin(o: unknown): boolean {
 }
 
 const EVENT_FIELDS = {
-  type: required((value) => EVENT_TYPES.has(value), 'is not a pointer, wheel, key or paste event'),
+  type: required((value) => EVENT_TYPES.has(value), 'is not a supported input event'),
   t: required(Number.isFinite, 'has no time'),
   target: required((value) => TARGETS.has(value), 'has no target'),
   origin: optional(required(isOrigin, 'has an invalid canvas origin')),
   clientX: number('clientX'), clientY: number('clientY'), key: string('key'),
   button: number('button'), buttons: number('buttons'),
+  scale: number('scale'), rotation: number('rotation'),
   deltaX: number('deltaX'), deltaY: number('deltaY'), deltaMode: number('deltaMode'),
   m: number('m'), pointerId: number('pointerId'), pressure: number('pressure'),
   tiltX: number('tiltX'), tiltY: number('tiltY'), twist: number('twist'),
   code: string('code'), pointerType: string('pointerType'),
-  repeat: flag('repeat'), isPrimary: flag('isPrimary'),
+  repeat: flag('repeat'), inField: flag('inField'), isPrimary: flag('isPrimary'),
   altKey: flag('altKey'), ctrlKey: flag('ctrlKey'), metaKey: flag('metaKey'), shiftKey: flag('shiftKey'),
 } satisfies Record<keyof RecordedEvent, FieldCheck>;
 
@@ -53,12 +54,16 @@ function eventFault(e: unknown): string | null {
   const ev = e as Partial<Record<keyof RecordedEvent, unknown>>;
   const headerFault = EVENT_FIELDS.type(ev.type) ?? EVENT_FIELDS.t(ev.t) ?? EVENT_FIELDS.target(ev.target);
   if (headerFault) return headerFault;
-  if (ev.type === 'paste') {
+  if (ev.type === 'paste' || ev.type === 'drop') {
     const fault = pasteFault((e as { items?: unknown }).items);
     if (fault) return fault;
+    if (ev.type === 'drop' && !(Number.isFinite(ev.clientX) && Number.isFinite(ev.clientY))) return 'has no position';
   } else if (ev.type === 'keydown' || ev.type === 'keyup') {
     if (!text(ev.key)) return 'has no key';
   } else if (!(Number.isFinite(ev.clientX) && Number.isFinite(ev.clientY))) return 'has no position';
+  if (ev.type === 'gesturestart' || ev.type === 'gesturechange' || ev.type === 'gestureend') {
+    if (!(Number.isFinite(ev.scale) && Number.isFinite(ev.rotation))) return 'has no pinch scale or rotation';
+  }
   for (const [field, check] of Object.entries(EVENT_FIELDS)) {
     const fault = check(getOwn(ev, field as keyof RecordedEvent));
     if (fault) return fault;
@@ -74,14 +79,19 @@ function pasteFault(items: unknown): string | null {
   if (!Array.isArray(items)) return 'has no clipboard items';
   for (const item of items) {
     if (!isObject(item)) return 'has a clipboard item that is not an object';
-    const { kind, type, data, name } = item as { kind?: unknown; type?: unknown; data?: unknown; name?: unknown };
+    const { kind, type, data, name, lastModified } = item as { kind?: unknown; type?: unknown; data?: unknown; name?: unknown; lastModified?: unknown };
     if (!text(type) || !text(data)) return 'has a clipboard item with no type or data';
-    if (kind === 'file' ? !text(name) || !BASE64.test(data as string) : kind !== 'string') return 'has a clipboard item that is neither text nor a file';
+    if (kind === 'file' && lastModified !== undefined && !Number.isFinite(lastModified)) return 'has a file with an invalid modification date';
+    if (kind === 'file' ? !text(name) || !isBase64(data as string) : kind !== 'string') return 'has a clipboard item that is neither text nor a file';
   }
   return null;
 }
 
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
+
+function isBase64(data: string): boolean {
+  return (data.endsWith('=') ? data.length % 4 === 0 : data.length % 4 !== 1) && BASE64.test(data);
+}
 
 /** `bytes` as base64. */
 function toBase64(bytes: Uint8Array): string {
@@ -90,13 +100,18 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+function transfers(e: RecordedEvent): e is RecordedPaste | RecordedDrop {
+  return e.type === 'paste' || e.type === 'drop';
+}
+
 /** `rec` as JSON keeps it: each pasted file's bytes read into its item as base64 `data`. */
 async function withFilesEncoded(rec: Recording): Promise<unknown> {
-  if (!rec.events.some((e) => e.type === 'paste')) return rec;
+  if (!rec.events.some(transfers)) return rec;
   const events = await Promise.all(rec.events.map(async (e) => {
-    if (e.type !== 'paste') return e;
+    if (!transfers(e)) return e;
     const items = await Promise.all(e.items.map(async (item: RecordedClipboardItem) => (item.kind === 'string' ? item : {
       kind: 'file', type: item.type, name: item.name, data: toBase64(await blobToBytes(item.file)),
+      ...(item.file instanceof File ? { lastModified: item.file.lastModified } : {}),
     })));
     return { ...e, items };
   }));
@@ -105,14 +120,14 @@ async function withFilesEncoded(rec: Recording): Promise<unknown> {
 
 /** `rec`, read from JSON, with each pasted file's base64 `data` made a `File` again. */
 function withFilesDecoded(rec: Recording): Recording {
-  if (!rec.events.some((e) => e.type === 'paste')) return rec;
+  if (!rec.events.some(transfers)) return rec;
   const events = rec.events.map((e) => {
-    if (e.type !== 'paste') return e;
+    if (!transfers(e)) return e;
     const items = e.items.map((item) => {
       if (item.kind === 'string') return item;
-      const { data, name, type } = item as unknown as { data: string; name: string; type: string };
+      const { data, name, type, lastModified } = item as unknown as { data: string; name: string; type: string; lastModified?: number };
       const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
-      return { kind: 'file' as const, type, name, file: new File([bytes], name, { type }) };
+      return { kind: 'file' as const, type, name, file: new File([bytes], name, { type, lastModified }) };
     });
     return { ...e, items };
   });
@@ -161,7 +176,7 @@ const isTransformMemory = (v: unknown): boolean => {
 /** Whether `s` is a baseline replay can restore: none, or a version 2 snapshot holding a scene and a view, with,
  *  where it names them, a tool's id or `null` (and the same for the tool its mode returns to, its entered group and
  *  its symmetry group), a list of selected ids, an object of option values per owner, a mode, a list of anchor
- *  indices, an object of preference values, a list of guides, an undo stack as an object, and what Transform Again
+ *  indices, an object of preference values, a list of guides, an undo stack, and what Transform Again
  *  remembered. The scene, the view,
  *  each preference's value and the undo stack are the host's, of any JSON shape, and its restore checks them. */
 const isSceneSnapshot = (s: unknown): boolean => {
@@ -176,7 +191,6 @@ const isSceneSnapshot = (s: unknown): boolean => {
     && (b.anchors === undefined || isIndices(b.anchors))
     && (b.prefs === undefined || isObject(b.prefs))
     && (b.guides === undefined || isGuides(b.guides))
-    && (b.history === undefined || isObject(b.history))
     && (b.transformAgain === undefined || isTransformMemory(b.transformAgain));
 };
 
@@ -276,6 +290,7 @@ const RECORDING_FIELDS = {
   startedAt: required(text, 'start timestamp'),
   profile: optional(required((value) => value === 'full' || value === 'gesture-only' || value === 'events-only', 'known profile')),
   origin: optional(required(isOrigin, 'canvas origin a replay can read')),
+  duration: optional(required(Number.isFinite, 'finite duration')),
   viewport: () => null,
 } satisfies Record<keyof Recording, FieldCheck>;
 

@@ -1,3 +1,4 @@
+import type { MutableGestureContext } from '../mutableGestureContext';
 import { operandMethods, poseDescriptorOf, unionAabb, fixedCornerOf, framedBounds, visualBoundsViaDescriptor, type PoseDescriptor } from '@weasel-js/core/engine';
 import type { InvocationCtx } from '@weasel-js/routing';
 import { localToWorld, pointerStateOf, sceneGestureFrames, carryPose, invertPlane, planeOf, allShapeSources } from '@weasel-js/core';
@@ -18,7 +19,7 @@ const IDENTITY_EXPAND = (ids: string[]) => ids;
 
 /** The `resizePolicy` dep's rules, or the defaults when it is unsourced. */
 export function resolvePolicy(dep: ResizePolicy | undefined): {
-  constraints: readonly BoundsConstraint<Bounds>[];
+  constraints: readonly BoundsConstraint[];
   expandIds: (ids: string[]) => string[];
 } {
   if (!dep) {
@@ -155,7 +156,7 @@ export function buildGestureContext(
   ruleOrigin: Bounds,
   startWorld: { x: number; y: number },
   readers: GestureReaders,
-): ResizeGestureContext<Bounds> {
+): MutableGestureContext<ResizeGestureContext> {
   return {
     draggedIds: ids,
     startBox: ruleOrigin,

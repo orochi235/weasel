@@ -59,6 +59,15 @@ export function familyNamesOf(family: string): string[] {
   return [isGenericFamily(family) ? family.trim() : family];
 }
 
+/** Only named entries, as CSS strings ready to place before a generic fallback. */
+export function namedFamilyCss(family: string): string {
+  if (!isFamilyList(family)) return isGenericFamily(family) ? '' : cssString(family);
+  return familyEntries(family)
+    .filter(({ name, kind }) => kind === 'string' || (kind === 'identifier' && !isGenericFamily(name)))
+    .map(({ name }) => cssString(name))
+    .join(', ');
+}
+
 const isFamilyList = (family: string): boolean => family.includes(',') || /^\s*["']/.test(family);
 
 interface FamilyEntry {

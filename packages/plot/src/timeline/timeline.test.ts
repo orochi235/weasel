@@ -26,6 +26,43 @@ const byKey = (data: TimelineData) => {
 };
 
 describe('compileTimeline', () => {
+  it('keeps dense period and event boxes even when their full labels cannot fit', () => {
+    const data: TimelineData = { kind: 'timeline', sections: [{
+      periods: Array.from({ length: 60 }, () => ({ label: 'A', events: ['Release candidate'] })),
+    }] };
+    const sized = (text: string, font: PlotFont) => ({ width: Math.ceil(text.length * font.fontSize), height: font.fontSize });
+    const { marks } = compileTimeline(data, { width: 360, height: 300 }, PLOT_THEME, sized);
+    expect(marks.filter((m) => m.key.endsWith(':box'))).toHaveLength(120);
+    expect(marks.filter((m) => m.key.startsWith('event:') && m.key.endsWith(':label'))).toHaveLength(0);
+    const labels = marks.filter((m) => m.key.startsWith('period:') && m.key.endsWith(':label'));
+    expect(labels).toHaveLength(60);
+    for (const label of labels) {
+      const box = marks.find((m) => m.key === label.key.replace(':label', ':box'))!;
+      expect(label.pose.width).toBeLessThanOrEqual(box.pose.width + 1e-9);
+    }
+  });
+
+  it('fits each dot inside its period column', () => {
+    const data: TimelineData = { kind: 'timeline', sections: [{
+      periods: Array.from({ length: 30 }, () => ({ label: 'A', events: [] })),
+    }] };
+    const narrow = compileTimeline(data, { width: 200, height: 300 }, PLOT_THEME, measure);
+    const dots = narrow.marks.filter((m) => m.key.endsWith(':dot'));
+    expect(dots).toHaveLength(30);
+    expect(dots.every((m) => m.pose.width < narrow.layout.columnWidth)).toBe(true);
+    const wide = compileTimeline(data, { width: 800, height: 300 }, PLOT_THEME, measure);
+    expect(wide.marks.find((m) => m.key.endsWith(':dot'))!.pose.width).toBe(8);
+  });
+
+  it('spans the timeline slots even when the chart is narrower than its padding', () => {
+    const { marks, layout } = compileTimeline({
+      kind: 'timeline', sections: [{ periods: [{ label: 'One', events: [] }, { label: 'Two', events: [] }] }],
+    }, { width: 12, height: 300 }, PLOT_THEME, measure);
+    const spine = marks.find((m) => m.key === 'line')!.pose;
+    expect(spine.x).toBeLessThan(layout.slots[0]!);
+    expect(spine.x + spine.width).toBeGreaterThan(layout.slots[1]!);
+  });
+
   it('lays periods left to right in equal columns, each label in a box of its section\'s color', () => {
     const { layout, get } = byKey(HISTORY);
     expect(layout.slots).toHaveLength(4);
@@ -97,6 +134,11 @@ describe('compileTimeline', () => {
 });
 
 describe('timeline edits', () => {
+  it('removes a preexisting empty event when cleared', () => {
+    const data: TimelineData = { kind: 'timeline', sections: [{ periods: [{ label: 'One', events: ['', 'Finish'] }] }] };
+    expect(setTimelineEvent(data, 0, 0, '').sections[0]!.periods[0]!.events).toEqual(['Finish']);
+  });
+
   it('locates a flat period index', () => {
     expect(timelinePeriodAt(HISTORY, 2)).toEqual({ section: 1, index: 1 });
     expect(timelinePeriodAt(HISTORY, 4)).toBeNull();

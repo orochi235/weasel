@@ -3,7 +3,7 @@
 // schema gives it.
 
 import { compositeKey } from '@weasel-js/registry';
-import { isPrefScope, type PrefSelection, type PrefOverridesLookup, type PrefLeaf, prefScopedDefault } from '@weasel-js/prefs-schema';
+import { isPrefScope, type PrefSelection, type PrefOverridesLookup, type PrefLeaf, prefOverridesOf, prefScopedDefault } from '@weasel-js/prefs-schema';
 import { dropUnlisted, mapScopeValues, PREF_NO_MEMBER, prefStoredDefault, writeDeclared, prefOverridesLookup } from '@weasel-js/prefs-schema/internal';
 import type { RecordEdit } from '@weasel-js/storage';
 import { prefStartsAuto } from './autoReset';
@@ -91,8 +91,7 @@ export function prefWrites({ source, cache, version, migrations, selection }: Pr
   const unsharedOf = (leaf: PrefLeaf): unknown => encodeMember(leaf, prefStoredDefault(leaf));
   /** The leaf's override lists, each value one proposes as a record holds it: a write into one stores its others. */
   const storedOverridesOf = (leaf: PrefLeaf): PrefOverridesLookup => {
-    const base = prefOverridesLookup(leaf);
-    return (selector) => mapProposed(leaf, selector, base(selector), (value) => encodeMember(leaf, value), (value) => readableScope(source, leaf, value) !== undefined);
+    return (selector) => mapProposed(leaf, selector, prefOverridesOf(leaf, selector), (value) => encodeMember(leaf, value), (value) => readableScope(source, leaf, value) !== undefined);
   };
   // Nothing held is no record, which a stamp would turn into one.
   const recordOf = (held: unknown): unknown => (held === undefined ? undefined : stampRecord(held, version));
@@ -125,7 +124,8 @@ export function prefWrites({ source, cache, version, migrations, selection }: Pr
     if (value === undefined && record.is === 'empty') return undefined;
     const had = baseOf(leaf, record);
     const unshared = unsharedOf(leaf);
-    const wrote = writeDeclared(had, writtenSelectorsOf(source, leaf), under, now, value, unshared, storedOverridesOf(leaf), had !== undefined, source.chainOf, had === undefined ? PREF_NO_MEMBER : unshared);
+    const defaults = value === undefined && leaf.defaultScope !== undefined ? unsetScope(leaf) : undefined;
+    const wrote = writeDeclared(had, writtenSelectorsOf(source, leaf), under, now, value, unshared, storedOverridesOf(leaf), had !== undefined, source.chainOf, had === undefined ? PREF_NO_MEMBER : unshared, defaults);
     const next = reach?.cascade.size ? resetScope(wrote, unsetScope(leaf) ?? PREF_NO_MEMBER, { ...reach, belowOnly: true, unshared }) : wrote;
     if (value !== undefined) return { record: recordOf(next) };
     return { record: holdsNothing(leaf, next) ? nothingOf(leaf) : clearedRecordOf(leaf, next) };

@@ -5,7 +5,8 @@
  * or puckered and bloated.
  */
 import {
-  boundsOfPath, type Path, bendAlongPath, puckerBloatPath, repeatAlongPath, roughenPath, zigzagPath, type BendAlongPathOptions,
+  boundsOfPath, type Path, bendAlongPath, puckerBloatPath, roughenPath, zigzagPath, type BendAlongPathOptions,
+  multiply, rotate, stationsAlongPath, transformPath, translate, type Rect,
   type PuckerBloatPathOptions, type RepeatAlongPathOptions, type RoughenPathOptions, type ZigzagPathOptions,
 } from '@weasel-js/geom';
 import { getOwn, isFiniteNumber, isPlainObject } from '@weasel-js/registry';
@@ -58,6 +59,7 @@ type KindRules = {
 
 const optional = (check: OptionCheck): OptionCheck => (value) => value === undefined || check(value);
 const number = optional(isFiniteNumber);
+const numberWithFallback = optional((value) => typeof value === 'number');
 const boolean = optional((value) => typeof value === 'boolean');
 const oneOf = (...choices: string[]): OptionCheck => optional((value) => typeof value === 'string' && choices.includes(value));
 const align = oneOf('start', 'center', 'end');
@@ -70,7 +72,7 @@ const KINDS: KindRules = {
   textAlong: {
     laysItems: true, sources: [2, 2],
     options: {
-      align, start: number, shift: number, anchor: oneOf('baseline', 'center'),
+      align, start: number, shift: numberWithFallback, anchor: oneOf('baseline', 'center'),
       overflow: oneOf('clip', 'fit'), side: oneOf('auto', 'path', 'flipped'),
     },
   },
@@ -82,9 +84,9 @@ const KINDS: KindRules = {
     },
   },
   bendAlong: { sources: [2, 2], options: { fit: oneOf('stretch', 'natural'), baseline: number, flip: boolean, tolerance: number } },
-  repeatAlong: { sources: [2, 2], options: { count: number, spacing: optional((value) => value === Infinity || isFiniteNumber(value)), align, offset: number, orient: boolean } },
-  roughen: { sources: [1, 1], options: { size: isFiniteNumber, detail: number, seed: number } },
-  zigzag: { sources: [1, 1], options: { size: isFiniteNumber, ridges: number, smooth: boolean } },
+  repeatAlong: { sources: [2, 2], options: { count: numberWithFallback, spacing: optional((value) => value === Infinity || isFiniteNumber(value)), align, offset: number, orient: boolean } },
+  roughen: { sources: [1, 1], options: { size: isFiniteNumber, detail: numberWithFallback, seed: number } },
+  zigzag: { sources: [1, 1], options: { size: isFiniteNumber, ridges: numberWithFallback, smooth: boolean } },
   puckerBloat: { sources: [1, 1], options: { amount: isFiniteNumber } },
 };
 
@@ -98,13 +100,25 @@ export const PATH_EFFECT_KINDS = Object.keys(KINDS) as readonly PathEffect['kind
 /** Whether `kind` is a path effect kind this build knows. */
 export const isPathEffectKind = (kind: string): kind is PathEffect['kind'] => Object.hasOwn(KINDS, kind);
 
+/** Effect kinds a save may hold under an earlier name, by their current names. */
+export const RENAMED_KINDS: Readonly<Record<string, PathEffect['kind']>> = { blend: 'tween' };
+
+/** Whether `count` falls outside the source range of a known kind. */
+export function sourceCountFault(kind: PathEffect['kind'], count: number): string | null {
+  const rules = getOwn(KINDS, kind);
+  if (!rules) return null;
+  const [min, max] = rules.sources;
+  if (Number.isInteger(count) && count >= min && count <= max) return null;
+  return `${kind} requires ${min === max ? min : `${min} to ${max}`} source(s), got ${count}`;
+}
+
 /** What is wrong with a saved effect and its source count, or `null` when core can read it. */
 export function pathEffectFault(value: unknown, sourceCount: number): string | null {
   if (!isPlainObject(value) || typeof value.kind !== 'string') return 'has no kind';
-  const rules = getOwn(KINDS, value.kind);
-  if (!rules) return 'has an unknown kind';
-  const [min, max] = rules.sources;
-  if (!Number.isInteger(sourceCount) || sourceCount < min || sourceCount > max) return 'has the wrong number of sources';
+  const kind = getOwn(RENAMED_KINDS, value.kind) ?? value.kind;
+  if (!isPathEffectKind(kind)) return 'has an unknown kind';
+  const rules = getOwn(KINDS, kind)!;
+  if (sourceCountFault(kind, sourceCount)) return 'has the wrong number of sources';
   for (const [key, check] of [...Object.entries(COMMON_OPTIONS), ...Object.entries(rules.options)]) {
     if (!check(getOwn(value, key))) return `has a missing or invalid ${key}`;
   }
@@ -156,8 +170,18 @@ export function effectParts(effect: PathEffect, sources: readonly (EffectSource 
       return parts.length === 0 ? null : parts;
     }
     case 'repeatAlong':
-      return each((part) => repeatAlongPath(part, path, frame ? { ...effect, frame } : effect));
+      return repeatParts(pieces, path, frame ?? boundsOfPath(a.world), effect);
   }
   // A kind this build does not know, as a document saved before a rename holds.
   return null;
+}
+
+function repeatParts(parts: readonly DerivedPart[], path: Path, frame: Rect, effect: RepeatAlongEffect): DerivedPart[] {
+  if (parts.length === 0) return [];
+  const origin = translate(-(frame.x + frame.width / 2), -(frame.y + frame.height / 2));
+  return stationsAlongPath(path, effect, frame.width).flatMap(({ point, angle }) => {
+    const place = translate(point.x, point.y);
+    const transform = effect.orient === false ? multiply(place, origin) : multiply(place, multiply(rotate(angle), origin));
+    return parts.map((part) => ({ ...part, path: transformPath(part.path, transform) }));
+  });
 }

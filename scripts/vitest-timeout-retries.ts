@@ -36,7 +36,7 @@ export interface OnTimeout {
   retry: 0 | typeof RETRY_TIMEOUTS;
   /** Setup files for every project, ahead of its own but for the act guard. */
   contain: string[];
-  /** Setup files for every `vmThreads` project, after its own. */
+  /** Setup files for every `vmForks` project, after its own. */
   realm: string[];
 }
 

@@ -121,7 +121,7 @@ export function createPathEditState(source: PathEditSource = {}): PathEditState 
   };
   const hostAnchors = () => {
     const host = source.host?.();
-    return host?.selectedAnchors && host.setSelectedAnchors ? host as Required<Pick<PathEditHost, 'selectedAnchors' | 'setSelectedAnchors'>> : null;
+    return host?.selectedAnchors && typeof host.setSelectedAnchors === 'function' ? host : null;
   };
   /** The path writes now belong to: a request still waiting on the host, else the stored id. */
   const target = (): string => {

@@ -1,4 +1,5 @@
-import { type ReactNode, useMemo, useRef, useState } from 'react';
+import { isNode } from '@weasel-js/gestures';
+import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { type Corner, DEFAULT_ANCHOR, DEFAULT_INSET, type FloatingPlacement } from 'windease';
 import { useFloatingPlacement } from './useFloatingPlacement';
 import s from './FloatingPanel.module.css';
@@ -50,6 +51,17 @@ export function FloatingPanel({
     snapCorners,
     inset,
   });
+
+  useLayoutEffect(() => {
+    const panel = ref.current;
+    if (!panel) return;
+    // React's delegation follows the light DOM and can miss a press assigned to a slot here.
+    const fromSlot = (e: PointerEvent) => {
+      if (isNode(e.target) && !panel.contains(e.target)) startDrag(e);
+    };
+    panel.addEventListener('pointerdown', fromSlot);
+    return () => panel.removeEventListener('pointerdown', fromSlot);
+  }, [startDrag]);
 
   return (
     <div

@@ -5,7 +5,7 @@ Repeated blind reviews of the area `core.debug` (12 files, 1003 lines) at the fr
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.31. `skulkr ledger report core.debug` rewrites this file from the ledger.
+Stopped: D28 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.20. `skulkr ledger report core.debug` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -27,6 +27,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  10 | codex  |        7 |   3 |       26 |  12 |   6 |       36.8 |   10.8 |    20.8% | $0.40 |    $0.13 |     3.4 |
 |  11 | codex  |        5 |   0 |       26 |  12 |   4 |       42.4 |   16.4 |    19.7% | $0.50 |    $0.15 |     3.6 |
 |  12 | codex  |        6 |   1 |       27 |  12 |   5 |       40.2 |   13.2 |    17.7% | $0.47 |    $0.16 |     3.9 |
+|  13 | codex  |        4 |   4 |       31 |  16 |   5 |       54.6 |   23.6 |    22.7% | $0.44 |    $0.15 |     2.2 |
+|  14 | codex  |        6 |   3 |       34 |  16 |   8 |       48.9 |   14.9 |    20.4% | $0.46 |    $0.15 |     2.5 |
+|  15 | codex  |        7 |   4 |       38 |  20 |   5 |       75.3 |   37.3 |    24.1% | $0.45 |    $0.15 |     2.5 |
+|  16 | codex  |        7 |   2 |       40 |  20 |   7 |       66.8 |   26.8 |    22.0% | $0.53 |    $0.15 |     2.5 |
+|  17 | codex  |        6 |   2 |       42 |  20 |   9 |       62.9 |   20.9 |    20.4% | $0.51 |    $0.16 |     2.9 |
 
 ## Estimates
 
@@ -35,7 +40,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        12 |       27 |       12.0 |   13.2 |    17.7% |       – |
+| codex       | Chao2     |         5 |       15 |       21.4 |    6.4 |    21.3% |       – |
+| all sources | Chao2     |        17 |       42 |       17.0 |   20.9 |    20.4% |       – |
 
 ## Defects
 
@@ -70,3 +76,18 @@ Each source's column counts the occasions that found the defect.
 | D25 | Between-paint recording drops all but one hit region of the same kind                                                         | packages/core/src/debug/createDebugSink.ts:73 (recordHitbox)                    |    10 |     1 | low      |
 | D26 | An active override can freeze the canvas's base debug flags                                                                   | packages/core/src/debug/override.ts:35 (useDebugOverride)                       |    10 |     1 | low      |
 | D27 | Origin markers drift away from nodes on parallax layers                                                                       | packages/core/src/debug/createDebugOverlayLayer.ts:262 (emitOrigins)            |    12 |     1 | medium   |
+| D28 | Stacked panels reserve rows for the layer list without reserving its padding and gap                                          | packages/core/src/debug/overlayPanels.ts:168 (emitPanels)                       |    13 |     5 | low      |
+| D29 | The frame panel clips its numeric values on narrow canvases                                                                   | packages/core/src/debug/overlayPanels.ts:120 (framePanelLines)                  |    13 |     5 | medium   |
+| D30 | The layer-list overflow notice can erase the frame panel's own overflow notice                                                | packages/core/src/debug/overlayPanels.ts:174 (emitPanels)                       |    13 |     1 | low      |
+| D31 | Documented viewport recording calls lose the gesture's original viewport size                                                 | packages/core/src/debug/createDebugSink.ts:99 (recordViewport)                  |    13 |     4 | low      |
+| D32 | A paint can expose input records for a feature that has already been disabled                                                 | packages/core/src/debug/createDebugSink.ts:122 (createDebugSink.beginFrame)     |    14 |     1 | low      |
+| D33 | Disabling and re-enabling a feature between paints restores stale viewport, snap and FPS data                                 | packages/core/src/debug/useDebugSink.ts:55 (useDebugSink)                       |    14 |     2 | medium   |
+| D34 | A narrow viewport panel hides the vertical pan delta                                                                          | packages/core/src/debug/createDebugOverlayLayer.ts:338 (emitViewport)           |    14 |     1 | low      |
+| D35 | The layer list's overflow summary line can extend past the canvas edge                                                        | packages/core/src/debug/overlayPanels.ts:171 (emitPanels)                       |    15 |     1 | low      |
+| D36 | The FPS panel disappears as soon as paint statistics become available                                                         | packages/core/src/debug/overlayPanels.ts:167 (emitPanels)                       |    15 |     2 | medium   |
+| D37 | A failed canvas paint counts toward the repaint rate                                                                          | packages/core/src/debug/createDebugSink.ts:116 (beginFrame)                     |    15 |     1 | low      |
+| D38 | The paint draw count can combine costs from different frames as if they were one                                              | packages/core/src/debug/frameStats.ts:23 (frameStatsOf)                         |    15 |     2 | medium   |
+| D39 | Bounds drawn in a CanvasView are outlined through the root camera instead of the view's own camera                            | packages/core/src/debug/createDebugOverlayLayer.ts:206 (emitBounds)             |    16 |     1 | medium   |
+| D40 | Wide CJK layer IDs overrun their panel and the right canvas edge                                                              | packages/core/src/debug/overlayPanels.ts:38 (panelWidth)                        |    16 |     2 | low      |
+| D41 | The viewport readout clips the new zoom value on narrow canvases                                                              | packages/core/src/debug/createDebugOverlayLayer.ts:342 (emitViewport)           |    17 |     1 | low      |
+| D42 | Turning debug off and back on mid-pan leaves the active pan recording to the old sink                                         | packages/core/src/debug/useDebugSink.ts:45 (useDebugSink)                       |    17 |     1 | medium   |

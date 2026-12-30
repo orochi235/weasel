@@ -56,6 +56,7 @@ export function registerLayerOps<TData, TLayer extends string, TPose>(
   }
   function takeLayer(id: TLayer): void {
     const at = requireLayerIndex(id);
+    if (state.layers.length === 1) throw new Error('Scene: cannot remove the last layer');
     for (const n of state.nodes.values()) if (n.layer === id) throw new Error(`Scene: cannot remove layer "${id}" while node "${n.id}" is on it`);
     state.layers.splice(at, 1);
     rebuildLayerIndex();

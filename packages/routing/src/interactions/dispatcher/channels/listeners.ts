@@ -10,13 +10,15 @@ export interface ListenerSet {
   removeAll(): void;
 }
 
-export function listenerSet(): ListenerSet {
+export function listenerSet(accepts?: (event: Event) => boolean): ListenerSet {
   const removers: (() => void)[] = [];
   return {
     on(target, type, listener, options) {
       if (!target) return;
-      target.addEventListener(type, listener as EventListener, options);
-      removers.push(() => { target.removeEventListener(type, listener as EventListener, options); });
+      const invoke = listener as EventListener;
+      const heard: EventListener = accepts ? (event) => { if (accepts(event)) invoke(event); } : invoke;
+      target.addEventListener(type, heard, options);
+      removers.push(() => { target.removeEventListener(type, heard, options); });
     },
     removeAll() {
       for (const remove of removers.splice(0)) remove();

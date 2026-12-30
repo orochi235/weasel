@@ -10,13 +10,13 @@
   "packages/core/src/core/device/types.ts",
   "packages/core/src/core/device/useDeviceProfile.ts",
   "packages/core/src/core/device/useTargetBasePx.ts",
-  "packages/core/src/core/device/watchDevicePixelRatio.ts",
   "packages/core/src/core/isPlainObject.ts",
   "packages/core/src/core/modifierState.ts",
   "packages/core/src/core/pbt.fixture.ts",
   "packages/core/src/core/persistence/codec.ts",
   "packages/core/src/core/persistence/pbt.fixture.ts",
   "packages/core/src/core/persistence/sceneDocument.ts",
+  "packages/core/src/core/selection/chromeColors.ts",
   "packages/core/src/core/selection/chromeState.ts",
   "packages/core/src/core/selection/legalSelection.ts",
   "packages/core/src/core/selection/readOnlySelection.ts",
@@ -132,6 +132,66 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "8555c85eec15ffd0028741c5241fad5fc471bfc9",
    "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.19042740000000002,
+   "minutes": 0.75425,
+   "at": "2026-12-29T03:03:11.635Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.6268153000000001,
+   "minutes": 4.0045166666666665,
+   "at": "2026-12-29T03:07:47.497Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 19
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5673932,
+   "minutes": 3.1363499999999997,
+   "at": "2026-12-29T03:11:33.264Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.5604194,
+   "minutes": 3.2181333333333333,
+   "at": "2026-12-29T03:15:11.845Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5744245,
+   "minutes": 3.4831,
+   "at": "2026-12-29T03:18:51.760Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
   }
  ],
  "defects": [
@@ -324,20 +384,34 @@
    "id": "D8",
    "claim": "legalSelection's add/toggle/applyClick publish an illegal selection before settling it",
    "where": "packages/core/src/core/selection/legalSelection.ts:52 (legalSelection view add, toggle, applyClick)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "calling `view.add(lockedId)` runs `api.add(lockedId)` first, which writes and notifies subscribers with a selection holding the locked node. `settle()` then writes a second time to remove it. Subscribers of the raw store (chrome, a layers panel, `usePublishSelection`) see the illegal selection for one notification, and every such call makes two store writes instead of zero. `set` narrows before writing; the other mutators should compute their result and write once, or no-op when the id is not selectable.",
-   "size": "function",
+   "size": "design",
    "cause": "the write is checked after it reaches the store, not before",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    11,
+    12,
+    13,
+    14
    ],
    "sources": {
     "claude": [
      3
+    ],
+    "codex": [
+     11,
+     12,
+     13,
+     14
     ]
-   }
+   },
+   "fix": [
+    "packages/routing/src/vocabulary.ts",
+    "packages/editing/src/selection/useSelection.ts"
+   ]
   },
   {
    "id": "D9",
@@ -465,6 +539,602 @@
      9
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "Evicting the destination group after an undone reparent of a streamed node leaves redo unable to restore the move",
+   "where": "packages/core/src/core/stream/streamScene.ts:83",
+   "severity": "medium",
+   "scenario": "Move a streamed node into a streamed group, undo the move, pan far enough to evict the group, then redo: the recorded kit:move names a group that no longer exists, so the move is not restored",
+   "cause": "adopt follows only the parent and dependencies recorded at load, not the edit's destination group",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13,
+     14
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D16",
+   "claim": "A recorded sibling reorder on streamed nodes is not adopted, so evicting and reloading the cell restores the source order and loses the edit",
+   "where": "packages/core/src/core/stream/streamScene.ts:87",
+   "severity": "medium",
+   "scenario": "Reorder streamed siblings, pan away until the cell is evicted, then return: the nodes come back in the source's order",
+   "cause": "the adoption pass reads only posed, dataChanged, reparented and removed, and a same-parent move is excluded from reparented",
+   "recurs": "D13",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "legalSelection and readOnlySelection copy methods of a caller-supplied SelectionApi onto the wrapper, so methods that use this get the wrong receiver and can throw",
+   "where": "packages/core/src/core/selection/legalSelection.ts:56, packages/core/src/core/selection/readOnlySelection.ts:25",
+   "severity": "medium",
+   "scenario": "A class-based SelectionApi whose get() reads a private field throws when the read-only view calls it",
+   "cause": "methods copied unbound onto the wrapper",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     14
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/selection/legalSelection.ts",
+    "packages/core/src/core/selection/readOnlySelection.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D18",
+   "claim": "stableStringify writes an array hole as null, so a sparse array and one with an explicit null compare equal",
+   "where": "packages/core/src/core/stableStringify.ts:29",
+   "severity": "low",
+   "scenario": "Replacing an empty array slot with null produces the same stable string, so Forge suppresses the globals message and the preview keeps stale globals",
+   "cause": "Array.prototype.map skips holes and JSON.stringify writes them as null",
+   "recurs": "D12",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A paired history that decodes to null makes restorePairedHistory throw an incidental TypeError instead of a documented restore status or HistoryRestoreError",
+   "where": "packages/core/src/core/persistence/sceneDocument.ts:133 (restorePairedHistory)",
+   "severity": "low",
+   "scenario": "A document whose scene loads has a matching history entry that is an encoded raw wrapper around null: it passes isPaired, decodes to null, and reading history.form throws",
+   "cause": "the decoded history root is read before it is validated",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13
+    ]
+   },
+   "size": "line",
+   "confidence": "sure"
+  },
+  {
+   "id": "D20",
+   "claim": "Batch dispatch can omit a history label required by the adapter",
+   "where": "packages/core/src/core/adapters/types.ts:148 (AreaSelectAdapter.applyOps)",
+   "severity": "low",
+   "scenario": "An adapter that implements both the move and area-select slices and requires a history label in its batch handler satisfies MoveAdapter. A caller holding the area-select slice may omit that label, so the documented compatibility cannot be relied on. dispatchApplyBatch also accepts that move adapter and forwards undefined when called without a label.",
+   "fix": [
+    "packages/core/src/core/applyOps.ts"
+   ],
+   "size": "design",
+   "cause": "incompatible batch label contracts",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A reloaded cell can lose its group when the neighboring cell is evicted",
+   "where": "packages/core/src/core/stream/streamScene.ts:116 (streamScene)",
+   "severity": "medium",
+   "scenario": "Use the existing cross-cell setup where cell 0 supplies group p and cell 1 supplies its child c. Evict cell 0 while cell 1 remains held, transferring p to cell 1. Pan back to show both and let cell 0 reload. Its load skips p because it already exists, so the new payload owns nothing. Then show only cell 0 and evict cell 1. The release removes p along with c even though cell 0 is held and still wants p.",
+   "size": "design",
+   "cause": "reload skips transferred nodes without reclaiming ownership",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Redo can lose the streamed parent of a recorded insertion",
+   "where": "packages/core/src/core/stream/streamScene.ts:102 (streamScene)",
+   "severity": "medium",
+   "scenario": "Add a document mark under a loaded streamed group through scene.add, undo the insertion, pan far enough to evict the group, then redo while its cell is unloaded. The edit pass never adopts the group for this insertion. The group has no live child during eviction, so the release deletes it and redo cannot restore the mark under its recorded parent.",
+   "size": "design",
+   "cause": "adoption omits references held by recorded insertions",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Stream subscribers miss changes to the streamed node count after an edit",
+   "where": "packages/core/src/core/stream/streamScene.ts:94 (streamScene)",
+   "severity": "medium",
+   "scenario": "Subscribe a counter to a settled stream, then move one of its nodes with scene.setPose while leaving the camera stationary. Adoption removes it from streamed, so stats().nodes falls, but only the tile stream emits notifications. The displayed count stays stale until the next tile event or update.",
+   "size": "function",
+   "cause": "adoption bypasses the stats notifier",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Reloading a cell duplicates edited nodes whose IDs the scene generated",
+   "where": "packages/core/src/core/stream/streamScene.ts:116 (streamScene)",
+   "severity": "medium",
+   "scenario": "Return a mark without an id using the declared AddNodeSpec contract. Edit the mark, evict its cell and return. The edited mark survives with its generated id, and the same source item is added a second time under a fresh id. A stream source needs a stable id for each item if an edited copy is to survive on its own.",
+   "size": "design",
+   "cause": "source specs allow missing stable identity",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Zooming out can enqueue hundreds of thousands of individual cell loads",
+   "where": "packages/core/src/core/stream/streamScene.ts:72 (streamScene)",
+   "severity": "medium",
+   "scenario": "Stream a fine grid with 10-unit cells and zoom a 640 by 400 canvas to the kit's ordinary 0.1 scale. The view spans about 256,000 cells. The fixed-level scheme makes TileStream enumerate and sort all of them synchronously and treats all of them as exempt from the maxCells limit. The view stalls and the stream can keep requesting and accumulating the entire grid even with maxCells set to 64.",
+   "size": "design",
+   "cause": "fixed cell level has no bounded wide-view loading policy",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A queued mouse sample can publish after switching to stylus-only mode",
+   "where": "packages/core/src/core/stylus/usePointerStylus.ts:110 (listen)",
+   "severity": "low",
+   "scenario": "While stylusOnly is false, deliver two mouse moves inside one throttling interval and then render with stylusOnly true before the trailing timer fires. The timer publishes the mouse sample under the new pen-only configuration, because only onMove checks the option.",
+   "size": "line",
+   "cause": "trailing callback uses stale eligibility",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A second pointer leaving clears hover while the first pointer stays",
+   "where": "packages/core/src/core/stylus/usePointerStylus.ts:120 (listen)",
+   "severity": "medium",
+   "scenario": "Keep a mouse over the target, then touch that element and lift the finger. The touch pointer leaves and clears hovering even though the mouse never left and subsequent mouse moves preserve the false flag.",
+   "size": "function",
+   "cause": "one hover boolean for multiple pointer identities",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Multi-selection bounds include members the view does not draw",
+   "where": "packages/core/src/core/selection/chromeState.ts:123 (buildChromeState.unionBounds)",
+   "severity": "medium",
+   "scenario": "Select two nodes on painted layers, one of which falls onto a 'none' level-of-detail rung after zooming while the other remains visible. The view provides drawnNow and still has pose bounds for both. ChromeState keeps both in the multi target, and the resize and rotation hit-testers offer the resulting union even where the culled node has no ink.",
+   "size": "function",
+   "cause": "visible selection filters layers without consulting drawnNow",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Equivalent document content can lose its undo history after JSON key normalization",
+   "where": "packages/core/src/core/persistence/sceneDocument.ts:71 (sceneFingerprint)",
+   "severity": "medium",
+   "scenario": "Store a scene envelope in a JSON object store that normalizes object member order, or open the same envelope after a JSON formatter sorts keys. A node with data { z: 1, a: 2 } can load as { a: 2, z: 1 }. Its fields and values are unchanged, but fingerprinting the loaded scene hashes a different serialization and restorePairedHistory returns mismatched.",
+   "size": "design",
+   "cause": "state fingerprint depends on JSON member order",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Distinct cycle targets compare equal in stableStringify",
+   "where": "packages/core/src/core/stableStringify.ts:25 (stableStringify)",
+   "severity": "low",
+   "scenario": "Compare two objects of shape { child: { back } } as Forge compares story args. In one, back points to the root, and in the other it points to child. The two configurations produce identical text because every back-reference has the same cycle tag, so a change in the referenced object can be missed.",
+   "size": "design",
+   "cause": "cycle marker omits the referenced ancestor",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Maps and sets from another window lose their contents in stableStringify",
+   "where": "packages/core/src/core/stableStringify.ts:34 (stableStringify)",
+   "severity": "low",
+   "scenario": "Compare maps created by a same-origin iframe or popout from the host. Map instances in that window fail the host's instanceof Map check and fall through to Object.entries, so maps with different entries both serialize as {}.",
+   "size": "function",
+   "cause": "collection detection depends on the constructor realm",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Shape kind filtering disagrees with its mapped type on accepted fields",
+   "where": "packages/core/src/core/shapeKinds.ts:66 (shapeKindsWhere)",
+   "severity": "low",
+   "scenario": "Ask shapeKindsWhere(SHAPE_KINDS, 'family') for the kinds with a family. The function returns every truthy family, but the accepted type-level query ShapeKindsWhere<typeof SHAPE_KINDS, 'family'> returns never because it only selects true-valued properties. Both accept this field, so the same query has incompatible answers.",
+   "size": "design",
+   "cause": "truthiness at runtime versus literal true in the type",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A cell with children before parents fails every time it is loaded",
+   "where": "packages/core/src/core/stream/streamScene.ts:119 (streamScene)",
+   "severity": "medium",
+   "scenario": "Return a cell's group and child in database row order with the child first. SceneSource.load accepts the list and documents nesting without requiring parents first. scene.add requires the parent already to exist, so the whole cell rolls back and every unchanged retry fails.",
+   "size": "design",
+   "cause": "implicit topological order requirement on source results",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "An edit rolled back by a later pass can permanently adopt streamed nodes",
+   "where": "packages/core/src/core/stream/streamScene.ts:102 (streamScene)",
+   "severity": "medium",
+   "scenario": "Install a validating scene edit pass after the stream and have it reject a position change with an exception. The stream pass adopts the moved node first. The scene rolls the position back when validation fails, but the stream's ownership sets stay changed, so that node survives cell eviction even though its edit never landed.",
+   "size": "design",
+   "cause": "adoption mutates external bookkeeping before transaction commit",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/recorder.ts",
+    "packages/core/src/core/scene/editPass.ts"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "A scene change subscriber can edit a newly streamed node before adoption can see it",
+   "where": "packages/core/src/core/stream/streamScene.ts:119 (streamScene)",
+   "severity": "medium",
+   "scenario": "Use a scene subscriber to initialize a newly arrived mark through a recorded setData call. The untracked add publishes the scene change before returning ids to the load continuation. The initialization's edit pass still sees no ownership for the mark, so the load registers it as disposable and eviction can remove an object with a recorded edit.",
+   "size": "function",
+   "cause": "scene publishes arrivals before stream ownership is registered",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Legality cleanup in applyClick resets the selection anchor during a range selection",
+   "where": "packages/core/src/core/selection/legalSelection.ts:68 (legalSelection.applyClick)",
+   "severity": "medium",
+   "scenario": "Pass an external editing selection with order A, B, C, D to the canvas, with B hidden. Click A, Shift-click C, then Shift-click D. The first range writes [A, B, C], then the wrapper writes [A, C]. Editing sees the second array as an external replacement, so the next range starts at C and produces [C, D] instead of keeping A and extending to [A, C, D].",
+   "fix": [
+    "packages/editing/src/selection/useSelection.ts"
+   ],
+   "size": "design",
+   "cause": "filtering writes back after the anchor is recorded",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A child cell can wait indefinitely after its parent cell finishes loading",
+   "where": "packages/core/src/core/stream/streamScene.ts:119 (streamScene)",
+   "severity": "medium",
+   "scenario": "Open a stationary view covering two cells with a group in one and its child in the other, as in the cross-cell nesting test. Give the child cell the faster response. Its add fails because the parent does not exist yet. The parent then lands, but the child's failed tile waits for a new update, so the child stays absent until the camera moves or the caller otherwise issues a redundant update.",
+   "size": "design",
+   "cause": "cell completion order doubles as dependency order",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The documented applyOps fallback passes arguments in the wrong positions",
+   "where": "packages/core/src/core/applyOps.ts:10 (applyOpsTo)",
+   "severity": "low",
+   "scenario": "Follow the documented (adapter.applyOps ?? applyOpsTo) dispatch pattern with an adapter that omits applyOps. Calling the result with (ops, label) supplies the op array as the adapter and the label as the ops argument. The signatures cannot be used interchangeably and the fallback cannot apply the batch as shown.",
+   "size": "line",
+   "cause": "example treats different call signatures as interchangeable",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "The fallback viewer selection returns a new empty snapshot on every read instead of a stable one",
+   "where": "packages/core/src/core/selection/viewerSelection.ts:30 (NOTHING)",
+   "severity": "low",
+   "scenario": "Read the selection for a CanvasView outside a surface. Two reads of current return different arrays even with no selection and no edits. A reader using the selection contract's change-by-reference rule sees a change on every read.",
+   "size": "line",
+   "cause": "empty array allocated by every store read",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Disposing a hook stream before its effect runs still starts the stream",
+   "where": "packages/core/src/core/stream/useSceneStream.ts:64 (StreamHandle.dispose)",
+   "severity": "low",
+   "scenario": "A consumer calls update and then dispose from a layout effect on mount, before the hook's passive effect runs. dispose has no live stream to close and records nothing. attach then creates a stream and replays the view, fetching and adding nodes after the caller stopped it.",
+   "size": "function",
+   "cause": "dispose only affects an already-attached stream",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Snapshot round trips turn bigint typed arrays into plain records",
+   "where": "packages/core/src/core/persistence/codec.ts:62 (snapshotReplacer)",
+   "severity": "low",
+   "scenario": "Store 64-bit timestamps as a BigInt64Array in node data and save using the documented snapshot codec, which promises to tag each typed array. Geom's tag table excludes bigint arrays, so the recursive JSON copier emits an object with numeric keys. Loading yields a record without the array's type, length, or buffer.",
+   "fix": [
+    "packages/geom/src/typedArrayJson.ts"
+   ],
+   "size": "design",
+   "cause": "the tag table handles only number-backed typed arrays",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "lines": 1821,
@@ -477,9 +1147,27 @@
    "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
    "to": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
    "changed": false
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "2d8d69902f7fdde005be58c37ec8ff150080dd54",
+   "to": "77cb2598fbc59afd9a0c29801d0916f06f68ecc7",
+   "changed": false
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "77cb2598fbc59afd9a0c29801d0916f06f68ecc7",
+   "to": "77cb2598fbc59afd9a0c29801d0916f06f68ecc7",
+   "changed": false
   }
  ],
- "reviewAt": "95da8950d3b1faf038233bed7c49b058ea568e8e",
+ "reviewAt": "77cb2598fbc59afd9a0c29801d0916f06f68ecc7",
  "fixMoves": [
   {
    "run": 485,
@@ -494,6 +1182,23 @@
    "from": "791b84386010a5931f510e727d7f54746e5385ca",
    "to": "95da8950d3b1faf038233bed7c49b058ea568e8e",
    "changed": false
+  },
+  {
+   "run": 753,
+   "after": 9,
+   "from": "95da8950d3b1faf038233bed7c49b058ea568e8e",
+   "to": "e90149c36037325cfbf4839c56a3b82451d881be",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 9,
+   "from": "e90149c36037325cfbf4839c56a3b82451d881be",
+   "to": "2d8d69902f7fdde005be58c37ec8ff150080dd54",
+   "kept": 0.903,
+   "gained": 1,
+   "lost": 1
   }
  ]
 }

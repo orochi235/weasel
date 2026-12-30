@@ -24,8 +24,8 @@ const EPS = 1e-6;
  * A port on a left or right face gets its label outside that face, above its
  * wire, or below it when the wire rises; one on a top or bottom face, outside
  * that face, right of its wire, or left of it when the wire leans right; a
- * corner port, off the corner. A port with no direction gets it centered
- * above.
+ * diagonal uses the left or right face. A port with no direction gets its
+ * label centered above.
  */
 export function portLabelBox(
   port: { point: Vec2; normal: Vec2 | null },
@@ -38,9 +38,8 @@ export function portLabelBox(
   const outX = n.x > 0 ? p.x + gap : p.x - gap - width;
   const outY = n.y > 0 ? p.y + gap : p.y - gap - height;
   const lean = Math.abs(n.x) - Math.abs(n.y);
-  if (lean > EPS) return { x: outX, y: n.y < -EPS ? p.y + gap / 2 : p.y - gap / 2 - height, width, height };
-  if (lean < -EPS) return { x: n.x > EPS ? p.x - gap / 2 - width : p.x + gap / 2, y: outY, width, height };
-  return { x: outX, y: outY, width, height };
+  if (lean >= -EPS) return { x: outX, y: n.y < 0 ? p.y + gap / 2 : p.y - gap / 2 - height, width, height };
+  return { x: n.x > 0 ? p.x - gap / 2 - width : p.x + gap / 2, y: outY, width, height };
 }
 
 /** Where a built body's perimeter port label sits, as `buildBody`'s

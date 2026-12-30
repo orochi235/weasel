@@ -26,6 +26,7 @@ struct Kit {
   weaselId: vec4f,
   weaselIdMap: vec4f,
   worldOrigin: vec2f,
+  worldPhase: vec2f,
   fragOrigin: vec2f,
   fade: f32,
 }
@@ -79,6 +80,7 @@ export const CUSTOM_KIT_WGSL_NAMES: Readonly<Record<string, string>> = {
   u_screenToLocal: 'screenToLocal',
   u_bounds: 'bounds',
   u_worldOrigin: 'worldOrigin',
+  u_worldPhase: 'worldPhase',
   u_fragOriginTop: 'fragOrigin',
   u_weaselId: 'weaselId',
   u_weaselIdMap: 'weaselIdMap',

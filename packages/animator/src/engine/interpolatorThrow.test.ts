@@ -88,6 +88,24 @@ describe("the from a target tween's interpolator factory is handed", () => {
     expect(froms[0]).toBeCloseTo(shown - rest, 6);
   });
 
+  it.each([false, true])('uses the overwritten value once with a hold present: %s', (held) => {
+    const { animator, tick } = hosted();
+    let value = 0;
+    let overwritten = false;
+    const target = createTarget({
+      get: () => value, set: (v: number) => { value = v; }, overwritten: () => overwritten,
+    });
+    if (held) animator.hold({ target, value: 25, weight: 0.5 });
+    animator.tween({ target, to: 100, ms: 100, easing: linear, cancelKey: 'k' });
+    tick(0);
+    tick(50);
+    value = 200;
+    overwritten = true;
+    const factory = vi.fn(line);
+    animator.tween({ target, to: 300, ms: 100, cancelKey: 'k', interpolator: factory });
+    expect(factory.mock.calls).toEqual([[200, 300]]);
+  });
+
   it('is the value a setter that rounds was left with', () => {
     const { animator, tick } = hosted();
     let value = 0;

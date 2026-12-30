@@ -42,7 +42,7 @@ export {
   poseLinearOf,
   pathThroughPoseFrame,
   rotatePathAbout,
-  createPathLayer,
+  createPathLayer, pathLayerIndexKey,
   flattenCubic,
   flattenQuadratic,
   flattenCubicWithArcLen,
@@ -136,7 +136,7 @@ export {
 } from '../domains/paths';
 export { hasEditablePath } from '../domains/paths/editablePath';
 export { pathEditTarget } from '../domains/paths/pathEditExtension';
-export { pathNode, type PathNodePlacement, type PathNodeSpec } from '../domains/paths/pathNode';
+export { pathNode, type PathNodeArgs, type PathNodePlacement, type PathNodeSpec } from '../domains/paths/pathNode';
 export type {
   Path,
   PolygonPath,
@@ -323,8 +323,11 @@ export type {
 // Types the signatures above name from sibling packages, so a consumer names them from core too.
 export type {
   AnchorSet, ConstrainPathEditOptions, ConstraintProjection, ConstraintProjections, EaseOptions, HandleRef,
-  PathCrossingsOptions, PathNearestStation, PathOpenFill, PathSnapTarget, PointOrigin, SegmentHit,
+  PathCommandCode, PathCrossingsOptions, PathNearestStation, PathOpenFill, PathSnapTarget, PointOrigin, SegmentHit,
   SolvePathConstraintsResult, SpiroKind, StaticPathSnapKind, SymmetricMap2, TransformPathOptions, TugMode,
   UnsatisfiedConstraintsOptions,
 } from '@weasel-js/geom';
 export type { ScreenSpace, StrokeMetric, StrokeSpaces } from '@weasel-js/stroke';
+
+export type { CurvatureSource, PathCommandName, RunAlign, TrackSide } from '@weasel-js/geom';
+export type { InsetLength, MeasuredLength } from '@weasel-js/stroke';

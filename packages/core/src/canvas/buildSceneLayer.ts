@@ -8,7 +8,7 @@ import type { Dims, LayerDims, RenderLayer } from 'core/layers/render';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { View } from 'core/viewport/view';
 import { cullDrawCommands, viewToMat3, type DrawCommand } from '@weasel-js/renderer';
-import { DRAWS_NOTHING, DRAWS_SELF, drawnParts, partsAtRung, type PartsNode } from 'core/scene/drawnParts';
+import { DRAWS_NOTHING, DRAWS_SELF, drawnParts, type PartsNode } from 'core/scene/drawnParts';
 import { buildSceneTree, viewOfPlane, type HierarchicalAdapter, type SubtreeCullFor } from './buildSceneTree';
 import type { ProposedWalk } from './proposedWalk';
 import { proposedBoxes } from './proposedBoxes';
@@ -22,6 +22,7 @@ import { sceneLayerKey } from './sceneLayerPaint';
 import { sceneLayerDeps } from './sceneLayerStamps';
 import { sceneSlotWalk, type SceneSlotWalk } from './sceneSlotWalk';
 import { createLodWalk, type LadderNode, type LodOptions } from './lod/lodWalk';
+import { paintAtRung } from './lod/fade';
 import type { LodState } from './lod/lodState';
 import type { TileDamage, TileOptions } from 'core/layers/tiles';
 import type { TileBox } from '@weasel-js/tiles';
@@ -48,6 +49,8 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
    *  node *paints*, this one the clip it *imposes*. A scene-aware caller
    *  supplies it; left out, both are resolved off the adapter. */
   derivedPathOf?: (obj: TNode, pose: TPose) => Path | null;
+  /** The clip the scene shows at the node's painted pose and layer scale. */
+  clipOf?: (obj: TNode, pose: TPose, scale: number, shownPath?: Path) => Path | null;
   /** Per frame, the node each one's `hidden` is read off, or null for its own: see `flagsAsShown`. `<SceneCanvas>` fills it in. */
   flagsOf?: () => ((obj: TNode) => TNode) | null;
   /** The painters a container's `clip: 'outline'` is read through: the scene's, which
@@ -66,7 +69,8 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
    *
    * Commands are world-space — `drawLayers` applies the view transform afterward. Clip
    * nesting is capped at 7 levels; a wrapping group with `clip` consumes one. The
-   * preview ghost (drag preview) is not post-processed.
+   * preview ghost (drag preview) is not post-processed. Keep this callback stable
+   * for tiled layers: replacing it invalidates every tile.
    */
   postProcess?: (cmds: DrawCommand[], view: View, dims: Dims) => DrawCommand[];
   /**
@@ -212,7 +216,7 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
           view,
           {
             ...(dims.bake || dims.inPlane ? { camera: null } : cfg.cameraFor ? { camera: cfg.cameraFor(view) } : {}),
-            forLayer: slot?.forLayer, derivedPathOf, flagsOf: cfg.flagsOf?.(), culled: culledIn(view, dims), drawnPose: cfg.drawnPose,
+            forLayer: slot?.forLayer, derivedPathOf, clipOf: cfg.clipOf, flagsOf: cfg.flagsOf?.(), culled: culledIn(view, dims), drawnPose: cfg.drawnPose,
             shapes: cfg.shapes, prune: proposed ? proposed.keeping(prune) : prune, lod: lodFor(data, dims),
           } as unknown as Parameters<typeof buildSceneTree>[3],
         );
@@ -223,16 +227,17 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
       const culled = culledIn(view, dims);
       const lod = lodFor(data, dims);
       const flagsOf = cfg.flagsOf?.();
+      const draw = (obj: TNode, pose: TPose, v: View, rung?: string) =>
+        paintOne(obj, pose, v, dims, rung, debugSink, data, view);
       for (const obj of cfg.objects ?? []) {
         const parts = hidden?.has(obj.id) ? DRAWS_NOTHING : drawnParts((flagsOf ? flagsOf(obj) : obj) as PartsNode, true);
         if ((parts & DRAWS_SELF) === 0) continue;
         // One pose for its rung, its cull and its paint, as the tree walk has.
         const at = drawnAt(obj, toPose(obj));
         const pick = lod.pick(obj as TNode & LadderNode, at, view) ?? null;
-        if (partsAtRung(parts, pick) === DRAWS_NOTHING) continue;
         // The cull bounds the full paint, not a coarser rung's.
-        if ((pick === null || pick.rung === 'full') && culled?.(obj, at)) continue;
-        for (const cmd of paintOne(obj, at, view, dims, pick?.rung, debugSink, data, view)) children.push(cmd);
+        if ((pick === null || (pick.rung === 'full' && pick.fade === undefined)) && culled?.(obj, at)) continue;
+        for (const cmd of paintAtRung(draw, obj, at, view, pick)) children.push(cmd);
       }
       lod.end();
       // World-space commands; drawLayers wraps in viewToMat3 automatically.
@@ -278,8 +283,8 @@ export function buildSceneLayers<TNode extends { id: string }, TPose>(
       const source = cfg.tileSourceFor?.(id);
       // Its damage keeps a tiled layer; deps holding the zoom would stale every tile. What a bake reads besides the
       // scene does go in, by value: another collapse size draws every tile differently.
-      const lodDeps = [cfg.lod?.collapseBelowPx];
-      layer.deps = () => lodDeps;
+      const bakeDeps = [cfg.lod?.collapseBelowPx, cfg.postProcess, cfg.drawnPose, cfg.shapes];
+      layer.deps = () => bakeDeps;
       layer.tiles = {
         ...opts,
         ...(opts.bounds ?? source ? { bounds: opts.bounds ?? (() => source!.bounds()) } : {}),

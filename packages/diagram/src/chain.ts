@@ -9,7 +9,7 @@
  */
 import { maxOf } from '@weasel-js/geom';
 import { clusterHanging, levelGaps, lineGaps } from './chainClusters';
-import { inPortOrder, SIDE_TRACK_GAP, sideRoutes, tracksNeeded, type Hanging } from './chainRoutes';
+import { bypassRoutes, inPortOrder, SIDE_TRACK_GAP, sideRoutes, tracksNeeded, type Hanging } from './chainRoutes';
 import type { Graph, GraphNode } from './graph';
 import { backEdges, longestPathRanks } from './layered';
 import {
@@ -127,7 +127,9 @@ function chainPlan(graph: Graph, opts: LayoutOptions = {}): LayoutPlan {
   const tracks = tracksNeeded(graph, hanging, moves, axes, before);
   const side = (tracks + 1) * SIDE_TRACK_GAP;
   if (tracks > 0 && side > nodeGap) moves = place(side);
-  return { moves, waypoints: sideRoutes(graph, hanging, moves, axes, before) };
+  const waypoints = sideRoutes(graph, hanging, moves, axes, before);
+  for (const [edge, points] of bypassRoutes(graph, line, moves, axes, before)) waypoints.set(edge, points);
+  return { moves, waypoints };
 }
 
 function slotsFor(

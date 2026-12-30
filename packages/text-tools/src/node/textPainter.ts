@@ -17,7 +17,7 @@ import { clippedOutline, textOutlineOf } from './textOutline';
 import { textCommandFromPose, type DrawCommand } from '@weasel-js/renderer';
 import { INHERIT, resolveFill, resolveStroke, type PaintedStroke } from '@weasel-js/paint';
 import { textBackdropOf, textBoxOf, textShadowBox, type TextEdge, type TextShadow } from './textFrame';
-import { inkReach, nodeMemo, PAINT_SLOT, paintsPose, strokeOutsetPerAxis, type InheritedPaint, type NodeShapeEntry, type RectPose } from '@weasel-js/core';
+import { inkReach, nodeMemo, paintsPose, strokeOutsetPerAxis, type InheritedPaint, type NodeShapeEntry, type RectPose } from '@weasel-js/core';
 
 /** The `data` a `kit:text` node carries. */
 export interface TextNodeData {
@@ -103,7 +103,7 @@ export const TEXT_PAINTER: NodeShapeEntry<unknown, RectPose> = {
   // Memoized because the renderer's layout cache keys on the `ResolvedRun[]` array
   // identity: a fresh runs array per frame would leave that cache missing on every
   // draw. `fit: 'shrink'` measures, so the faces and layout engines are in the key
-  // beside `(data, pose)` and the view scale for `{ px }` text. See PAINT_SLOT.
+  // beside `(data, pose)` and the view scale for `{ px }` text.
   paint: (node, pose, ctx) => {
     const d = node.data as TextNodeData;
     const inherited = ctx?.inherited;
@@ -211,6 +211,7 @@ interface HeldPaint { scale: number; inherited: InheritedPaint | undefined; layo
 
 const layoutGeneration = (): number => faceGeneration() + textEngineGeneration();
 
+const PAINT_SLOT = 'shape:paint:text';
 const SCREEN_PAINT_SLOT = 'shape:paint:text-screen';
 
 /** `y` is the top of the first line box, not a baseline — see `TextDrawCommand.y`. */

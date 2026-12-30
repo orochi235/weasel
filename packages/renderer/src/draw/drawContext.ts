@@ -22,7 +22,17 @@ import type { TextLayers } from './textLayer';
 import type { GpuBuffer, GpuDevice, GpuPassDesc, GpuTexture } from '../gpu/types';
 import type { ProgramLookup } from '../paintedBounds';
 
-export interface DrawContext {
+/** The custom programs a renderer draws with. Each member is absent without a renderer behind the caller. */
+export interface DrawnPrograms {
+  /** The source behind the program drawn for an id, which trails the registered one while a new source compiles. */
+  drawnProgramSource?: ProgramLookup;
+  /** Moves whenever `drawnProgramSource` may answer differently. */
+  drawnProgramEpoch?: number;
+  /** The program registered under `id`, compiled on first use; null where there is none. */
+  ensureProgram?(id: string): ShaderProgram | null;
+}
+
+export interface DrawContext extends DrawnPrograms {
   /** The GPU layer every draw goes through. */
   gpu: GpuDevice;
   pathFill: ShaderProgram;
@@ -42,11 +52,6 @@ export interface DrawContext {
   imageCache: GLImageCache;
   gradRamps: GradientRampAtlas;
   programRegistry: Map<string, ShaderProgram>;
-  /** Compile-on-first-use for a registered paint kind's program. Absent when
-   *  a caller drives `dispatch` without a renderer behind it. */
-  drawnProgramSource?: ProgramLookup;
-  drawnProgramEpoch?: number;
-  ensureProgram?(id: string): ShaderProgram | null;
   /** The program atlas glyphs under a texture paint draw with, compiled on
    *  first use. Absent without a renderer behind the context, and then such
    *  glyphs draw nothing. */

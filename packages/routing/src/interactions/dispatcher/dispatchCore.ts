@@ -128,7 +128,14 @@ const CHANNEL_OF: ReadonlyMap<string, SurfaceChannel> = new Map([['pointerdown',
 const CLAIMED = new WeakMap<Event, Element | null>();
 const KEYED = new WeakMap<Event, () => void>();
 // What gives the keys to each keyboard-on dispatcher on a surface, in the order they attached.
-const KEY_TAKERS = new WeakMap<Element, ReadonlyArray<() => void>>();
+const KEY_TAKERS = new WeakMap<Element, ReadonlyArray<{ take: () => void; holds?: () => boolean }>>();
+
+/** Give the keys to the first keyboard-on dispatcher attached to `surface`, as a press on it would, unless that one
+ *  already holds them. */
+export function takeSurfaceKeys(surface: Element): void {
+  const first = KEY_TAKERS.get(surface)?.[0];
+  if (first && !first.holds?.()) first.take();
+}
 
 function counted(map: WeakMap<Element, number>, el: Element): () => void {
   map.set(el, (map.get(el) ?? 0) + 1);
@@ -145,15 +152,16 @@ export const surfaceChanges = createKeyedEmitter<Document>();
 /** Count `el` as a dispatcher's surface until the returned release runs, and as one running each channel `channels` turns
  *  on. `takeKeys` gives that dispatcher the keys; leave it out for one with its keyboard off. */
 export function holdSurface(
-  el: Element, channels: Readonly<Partial<Record<SurfaceChannel, boolean>>>, takeKeys?: () => void,
+  el: Element, channels: Readonly<Partial<Record<SurfaceChannel, boolean>>>, takeKeys?: () => void, holdsKeys?: () => boolean,
 ): () => void {
   const releases = [counted(SURFACES, el)];
   for (const channel of Object.keys(CHANNEL_SURFACES) as SurfaceChannel[]) {
     if (channels[channel]) releases.push(counted(CHANNEL_SURFACES[channel], el));
   }
   if (takeKeys) {
-    KEY_TAKERS.set(el, [...(KEY_TAKERS.get(el) ?? []), takeKeys]);
-    releases.push(() => { KEY_TAKERS.set(el, (KEY_TAKERS.get(el) ?? []).filter((t) => t !== takeKeys)); });
+    const taker = { take: takeKeys, ...(holdsKeys ? { holds: holdsKeys } : {}) };
+    KEY_TAKERS.set(el, [...(KEY_TAKERS.get(el) ?? []), taker]);
+    releases.push(() => { KEY_TAKERS.set(el, (KEY_TAKERS.get(el) ?? []).filter((t) => t !== taker)); });
   }
   const document = el.ownerDocument;
   surfaceChanges.emit(document);
@@ -295,7 +303,7 @@ function surfaceActivation(src: DispatchCoreSources): Pick<DispatchCore, 'activa
     },
     activateHandled: (event) => {
       if (canvas === null) return;
-      const takeKeys = KEY_TAKERS.get(canvas)?.[0];
+      const takeKeys = KEY_TAKERS.get(canvas)?.[0]?.take;
       if (takeKeys && KEYED.get(event) !== takeKeys) {
         KEYED.set(event, takeKeys);
         takeKeys();

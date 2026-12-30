@@ -182,6 +182,7 @@ export function markSpecs(
       id,
       kind: 'mark',
       layer: 'main',
+      parent: nodeId as never,
       pickable: false,
       pose: {
         x: box.x + mark.at.u * box.width + (mark.offset?.x ?? 0) - self.u * size.width,

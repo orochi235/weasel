@@ -21,10 +21,6 @@ function pathThrough(pts: readonly Pt[]): string {
   return `${d} Z`;
 }
 
-function closedPath(at: (sCss: number) => Pt, stations: readonly number[]): string {
-  return pathThrough(stations.map(at));
-}
-
 /** Each base's `insetLimit` at its stations, by the box it was drawn for: a base is rebuilt only when its box changes. */
 const LIMITS = new WeakMap<BaseSampler, { width: number; height: number; stations: number[]; limits: number[] }>();
 
@@ -79,7 +75,7 @@ function displacer(base: BaseSampler, effects: readonly BadgeEffectSpec[] | unde
   const offsetMods = (effects ?? []).flatMap((eff) => {
     const mod = registryEntry(EFFECTS, eff.type);
     if (!mod?.offsetAt) return [];
-    return [{ offsetAt: mod.offsetAt, breaksAt: mod.breaksAt, ctx: { params: effectParams(eff), phase, totalCss, perimeterAt: base.perimeterAt } }];
+    return [{ offsetAt: mod.offsetAt, breaksAt: mod.breaksAt, stationsAt: mod.stationsAt, ctx: { params: effectParams(eff), phase, totalCss, perimeterAt: base.perimeterAt } }];
   });
   if (offsetMods.length === 0 && bloatCss === 0) return null;
   const limit = inwardLimit(base, box);
@@ -103,7 +99,11 @@ function displacer(base: BaseSampler, effects: readonly BadgeEffectSpec[] | unde
     return { pt, dx, dy };
   };
   const breaks = sortedBreaks([...base.breaks, ...offsetMods.flatMap((m) => m.breaksAt?.(m.ctx) ?? [])], totalCss);
-  return { at, breaks };
+  const stations = sortedBreaks([
+    ...base.stations ?? [],
+    ...offsetMods.flatMap((m) => m.stationsAt?.(m.ctx, totalCss / SAMPLES) ?? []),
+  ], totalCss);
+  return { at, breaks, stations };
 }
 
 /**
@@ -118,7 +118,7 @@ export function inwardReach(base: BaseSampler, effects: readonly BadgeEffectSpec
   const moved = displacer(base, effects, bloatCss, 0, box);
   if (!moved) return 0;
   let reach = 0;
-  for (const s of stationsOf({ totalCss: base.totalCss, breaks: moved.breaks }, SAMPLES)) {
+  for (const s of stationsOf({ totalCss: base.totalCss, breaks: moved.breaks, stations: moved.stations }, SAMPLES)) {
     const { pt, dx, dy } = moved.at(s);
     const far = Math.hypot(dx, dy);
     if (far <= reach) continue;
@@ -143,16 +143,12 @@ export function composeOutline(
   const sx = 100 / box.width;
   const sy = 100 / box.height;
   const totalCss = base.totalCss;
-  const rawXY = (sCss: number): Pt => {
-    const { pt, dx, dy } = moved.at(wrapPositive(sCss, totalCss));
-    return { x: pt.x + dx * sx, y: pt.y + dy * sy };
-  };
-  const stations = stationsOf({ totalCss, breaks: moved.breaks }, SAMPLES);
-  const raw = stations.map(rawXY);
-  const moves = stations.map((s) => {
-    const { dx, dy } = moved.at(s);
-    return Math.hypot(dx, dy);
-  });
+  const point = ({ pt, dx, dy }: Moved): Pt => ({ x: pt.x + dx * sx, y: pt.y + dy * sy });
+  const rawXY = (sCss: number): Pt => point(moved.at(wrapPositive(sCss, totalCss)));
+  const stations = stationsOf({ totalCss, breaks: moved.breaks, stations: moved.stations }, SAMPLES);
+  const sampled = stations.map(moved.at);
+  const raw = sampled.map(point);
+  const moves = sampled.map(({ dx, dy }) => Math.hypot(dx, dy));
   const loops = findCornerLoops(base, stations, raw, moves, totalCss / SAMPLES);
   const warpedXY = (sCss: number): Pt => {
     for (const loop of loops) if (inLoop(loop, sCss, totalCss)) return loop.at;
@@ -180,8 +176,9 @@ export function composeOutline(
     // by sx/sy, the convention base perimeters use.
     return { x: pt.x, y: pt.y, nx: ty / tl, ny: -tx / tl };
   };
-  const bodyPath = closedPath((s) => warpedXY(s), stations);
-  return { bodyPath, perimeterAt, totalCss, breaks };
+  const bodyPath = pathThrough(loops.length === 0 ? raw : stations.map((s, i) =>
+    loops.find((loop) => inLoop(loop, s, totalCss))?.at ?? raw[i]));
+  return { bodyPath, perimeterAt, totalCss, breaks, stations: moved.stations };
 }
 
 /** How many points a focus ring reads the outline it keeps its distance from at, beside the outline's breaks. */
@@ -351,15 +348,27 @@ function refined(ring: readonly Pt[], body: readonly Pt[], offset: number): Pt[]
   return out;
 }
 
-/** A box around `outline`, in its own viewBox units, grown by `margin` on every side and never smaller than the viewBox's. */
-export function outlineRegion(outline: BaseSampler, margin: number): { x: number; y: number; width: number; height: number } {
-  let minX = 0, minY = 0, maxX = 100, maxY = 100;
+type OutlineBox = { x: number; y: number; width: number; height: number };
+
+/** The bounds of the sampled silhouette in viewBox units. */
+export function outlineBounds(outline: BaseSampler): OutlineBox {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const s of stationsOf(outline, SAMPLES)) {
-    const p = outline.perimeterAt(s);
-    if (p.x < minX) minX = p.x;
-    if (p.y < minY) minY = p.y;
-    if (p.x > maxX) maxX = p.x;
-    if (p.y > maxY) maxY = p.y;
+    const { x, y } = outline.perimeterAt(s);
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
   }
-  return { x: minX - margin, y: minY - margin, width: maxX - minX + 2 * margin, height: maxY - minY + 2 * margin };
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+}
+
+/** A box around `outline`, in its own viewBox units, grown by `margin` on every side and never smaller than the viewBox's. */
+export function outlineRegion(outline: BaseSampler, margin: number): OutlineBox {
+  const bounds = outlineBounds(outline);
+  const x = Math.min(0, bounds.x);
+  const y = Math.min(0, bounds.y);
+  const right = Math.max(100, bounds.x + bounds.width);
+  const bottom = Math.max(100, bounds.y + bounds.height);
+  return { x: x - margin, y: y - margin, width: right - x + 2 * margin, height: bottom - y + 2 * margin };
 }

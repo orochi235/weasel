@@ -4,6 +4,7 @@
  "files": [
   "packages/core/src/core/scene/NodeProperties.ts",
   "packages/core/src/core/scene/NodeRouting.ts",
+  "packages/core/src/core/scene/ancestorClimb.ts",
   "packages/core/src/core/scene/annotation.ts",
   "packages/core/src/core/scene/anyScene.ts",
   "packages/core/src/core/scene/appliedLog.ts",
@@ -13,13 +14,17 @@
   "packages/core/src/core/scene/booleanGroup.ts",
   "packages/core/src/core/scene/booleanOfChildren.ts",
   "packages/core/src/core/scene/boundOps.ts",
+  "packages/core/src/core/scene/builtInOutlines.ts",
   "packages/core/src/core/scene/carryDescendants.ts",
+  "packages/core/src/core/scene/childList.ts",
+  "packages/core/src/core/scene/childrenVersions.ts",
   "packages/core/src/core/scene/clipNothing.ts",
   "packages/core/src/core/scene/composeFrame.ts",
   "packages/core/src/core/scene/composePose.ts",
   "packages/core/src/core/scene/declaredFieldSetters.ts",
   "packages/core/src/core/scene/depFrame.ts",
   "packages/core/src/core/scene/depMemo.ts",
+  "packages/core/src/core/scene/departedPoses.ts",
   "packages/core/src/core/scene/dependents.ts",
   "packages/core/src/core/scene/derivedParts.ts",
   "packages/core/src/core/scene/derivedPath.ts",
@@ -209,6 +214,66 @@
    "at": "2026-12-24T04:56:16.121Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.6456501,
+   "minutes": 3.4675166666666666,
+   "at": "2026-12-29T04:03:08.876Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.6135969,
+   "minutes": 3.837016666666667,
+   "at": "2026-12-29T04:08:54.355Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.7062020999999999,
+   "minutes": 5.157266666666667,
+   "at": "2026-12-29T04:15:09.249Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.6360233000000001,
+   "minutes": 3.326666666666666,
+   "at": "2026-12-29T04:19:07.041Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.6604761,
+   "minutes": 3.7579333333333333,
+   "at": "2026-12-29T04:23:25.599Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -1075,6 +1140,369 @@
      16
     ]
    }
+  },
+  {
+   "id": "D35",
+   "claim": "Child versions retain deleted container IDs",
+   "where": "packages/core/src/core/scene/childrenVersions.ts:117 (catchUp)",
+   "severity": "medium",
+   "scenario": "Keep a scene open and repeatedly add a fresh group, insert a child, read childrenVersion to catch up, and delete the group. The map keeps an entry for every such group after deletion, even when the reader stays up to date. Its size should track live containers.",
+   "size": "function",
+   "cause": "version entries are only cleared when the reader falls behind the journal",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/sceneTouches.ts",
+    "packages/core/src/core/scene/childrenVersions.ts"
+   ]
+  },
+  {
+   "id": "D36",
+   "claim": "A failed nested batch can erase or replace a resize anchor seen by edit passes",
+   "where": "packages/core/src/core/scene/editPass.ts:152 (refill)",
+   "severity": "medium",
+   "scenario": "In an outer scene.batch, resize a node with setPose and a right-edge anchor. In a nested batch resize it again with a left-edge anchor, throw, and catch the exception in the outer batch. The nested pose rolls back and the outer edit pass still sees the node as posed, but it receives the left-edge anchor. A quantizing pass can move the wrong edge of the surviving resize.",
+   "size": "function",
+   "cause": "savepoint restoration refills the sets but omits poseAnchors",
+   "confidence": "sure",
+   "recurs": "D29",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/editPass.ts"
+   ]
+  },
+  {
+   "id": "D37",
+   "claim": "A self-crossing part can cut a hole in the combined derived outline",
+   "where": "packages/core/src/core/scene/derivedParts.ts:98 (windingOf)",
+   "severity": "medium",
+   "scenario": "A path derivation returns pathFromParts with a closed, nonzero bow tie such as M0 0 L20 20 L0 20 L20 0 Z and a small ordinary rectangle wholly inside its negatively wound top lobe. The bow tie has zero net signed area, so the fast join keeps both orientations. Its top lobe cancels the rectangle's positive winding on the overlap. The independently filled parts still paint there, while the combined outline used for region tests has a hole.",
+   "size": "function",
+   "cause": "net signed area does not establish uniform winding across a self-crossing contour",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/derivedParts.ts"
+   ]
+  },
+  {
+   "id": "D38",
+   "claim": "A nested arrival handler sees old poses for containers deferred to the enclosing edit",
+   "where": "packages/core/src/core/scene/arrivalWindow.ts:276 (carveOut)",
+   "severity": "low",
+   "scenario": "Install an arrival handler and edit container A in an outer batch. Then resize A and B in a nested scene.untracked call. The nested settle correctly leaves A out of changed so the outer settle owns it, but before still includes A alongside B. An arrival handler using the documented before map to process resized containers can process A in both settles.",
+   "size": "line",
+   "cause": "carving out a changed container copies its before entry without removing it",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/arrivalWindow.ts"
+   ]
+  },
+  {
+   "id": "D39",
+   "claim": "setPageRun accepts a nested group that page lookup cannot find",
+   "where": "packages/core/src/core/scene/declaredFieldSetters.ts:80 (set)",
+   "severity": "medium",
+   "scenario": "Add an upright group inside another group in an unpaged scene, then call scene.setPageRun on the inner group with ordinary run settings. The call succeeds and stores pageRun, but pageRunOf and isPaged only inspect roots and still report no page run. The setter should refuse the nested target.",
+   "size": "function",
+   "cause": "page-run declaration checks tilt without checking the parent",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/declaredFieldSetters.ts"
+   ]
+  },
+  {
+   "id": "D40",
+   "claim": "A painted structural group's own outline disappears when used as a boolean operand",
+   "where": "packages/core/src/core/scene/booleanOfChildren.ts:70 (operandOf)",
+   "severity": "medium",
+   "scenario": "Give a structural group a filled data.path and put it under a boolean group along with a disjoint rectangle. The path painter draws the structural group's own path when the group is shown on its own, but boolean union drops that outline and keeps only the rectangle if the structural group has no children. With children, only their clipped union survives. The operand should include the group's own outline, which is drawn outside its own child clip.",
+   "size": "function",
+   "cause": "the group operand branch only gathers child outlines",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/booleanOfChildren.ts"
+   ]
+  },
+  {
+   "id": "D41",
+   "claim": "A child that leaves and returns within a nested edit loses its final arrival order when the nested window merges into the outer one",
+   "where": "packages/core/src/core/scene/arrivalWindow.ts:282 (mergeIn)",
+   "severity": "medium",
+   "scenario": "In a batch, move A into a container, then in an untracked call move A out, move B in, and move A back in. A was already in the container when the nested window opened, so the nested departure and return cancel and only B is carried back. The handler sees A then B. Running the same moves in one window sees B then A, since A's departure removes its first arrival and its return appends it. A handler that places arrivals in sequence lays out the same moves differently.",
+   "size": "design",
+   "cause": "nested arrival deltas discard ordering information needed by the enclosing window",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     21
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/arrivalWindow.ts"
+   ]
+  },
+  {
+   "id": "D42",
+   "claim": "Boolean operands turn an already turned path override a second time",
+   "where": "packages/core/src/core/scene/booleanOfChildren.ts:72 (operandOf)",
+   "severity": "medium",
+   "scenario": "Give a data.path child of a boolean group a 90-degree pose and a path override showing its unturned 40×10 box. SceneDep.path and SlotDep.path apply the turn before handing it to the boolean. The outline reader then passes that path to the data-path painter as an unturned silhouette and bakes the pose again. The boolean uses a horizontal outline where the shown child is vertical.",
+   "fix": [
+    "packages/core/src/canvas/NodeShape.ts",
+    "packages/core/src/core/scene/builtInOutlines.ts",
+    "packages/core/src/core/scene/booleanOfChildren.ts"
+   ],
+   "size": "design",
+   "cause": "the outline reader confuses painted dependency paths with painter-local paths",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Deleting a group can leave its own child-list version unchanged",
+   "where": "packages/core/src/core/scene/childrenVersions.ts:112 (catchUp)",
+   "severity": "low",
+   "scenario": "Read childrenOf and childrenVersion for a populated group, then remove the group and read both again by ID. childrenOf now answers empty. The removal journal names the removed nodes as content and the group's former parent as a changed parent. Since the removed nodes can no longer be looked up, catchUp never advances the group's own version, so a version-keyed reader can reuse the old child list.",
+   "fix": [
+    "packages/core/src/core/scene/sceneTouches.ts"
+   ],
+   "size": "function",
+   "cause": "subtree removal journals the outer detachment but omits the child lists that disappear",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Reflow reports a move when an arrival handler returns the unchanged pose",
+   "where": "packages/core/src/core/scene/arrivalWindow.ts:238 (settle)",
+   "severity": "low",
+   "scenario": "Install an arrival handler that returns all child placements, including a child already in its assigned slot. The unlocked child's equal from and to go into the reflow report even though the pose write elides. If every placement is unchanged, listeners still receive a reflow event. The same placement on a locked child is already discarded, and the listener contract reports poses the settle actually wrote.",
+   "size": "line",
+   "cause": "pose equality is checked only for locked nodes",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/scene/arrivalWindow.ts"
+   ]
+  },
+  {
+   "id": "D45",
+   "claim": "A group used as a boolean operand loses the visible descendants of a non-consuming mark",
+   "where": "packages/core/src/core/scene/booleanOfChildren.ts:72 (operandOf)",
+   "severity": "medium",
+   "scenario": "A structural group contains a rectangular mark that has a child extending outside the mark's rectangle. The mark does not consume its children and has no clip, so both are visible. Use that group as an operand in a boolean union. The group contributes only the mark's outline, omitting the visible overhang of the child.",
+   "size": "function",
+   "cause": "operand traversal stops at every mark even when it draws children",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A departure strategy sees two different child lists for the same container",
+   "where": "packages/core/src/core/scene/departedPoses.ts:95 (editedSource)",
+   "severity": "medium",
+   "scenario": "Drag one of two children out of a laid-out container whose depart hook reads the supplied container.node.children for sibling order. The hook's children argument excludes the departing child, but container.node.children still includes it. A strategy that uses the node's order to calculate slots can leave a gap in the departure preview and in the committed arrangement.",
+   "size": "function",
+   "cause": "the staged source changes childrenOf while retaining the node's original children field",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A group used as a boolean operand omits the copies of its visible children from the boolean result",
+   "where": "packages/core/src/core/scene/booleanOfChildren.ts:73 (operandOf)",
+   "severity": "medium",
+   "scenario": "Use a group with one rectangle and a copiesFromPose callback that draws a second rectangle beside it as a boolean operand. The rendered group contains both rectangles, but the boolean result uses only the original. An intersect with another operand covering only the copy comes out empty.",
+   "fix": [
+    "packages/core/src/core/scene/booleanOfChildren.ts"
+   ],
+   "size": "design",
+   "cause": "operand construction walks authored children and ignores the group's copy transforms",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Departure preview chooses the measurement frame from the pre-edit parent",
+   "where": "packages/core/src/core/scene/departedPoses.ts:61 (departureFrame)",
+   "severity": "medium",
+   "scenario": "Preview an edit that swaps plain children between two containers that both have departures. One uses its scene-declared layout and the other uses a caller-provided strategy with a descriptor that measures different bounds. runLayoutPass sees each child under its staged parent, but departureFrame climbs the live scene's old parents and measures each child with the strategy's frame from the container it just left.",
+   "fix": [
+    "packages/core/src/core/scene/departedPoses.ts"
+   ],
+   "size": "function",
+   "cause": "layout frame selection bypasses the staged source",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -1153,7 +1581,7 @@
    "changed": false
   }
  ],
- "reviewAt": "4f243f5f629e645422c26f3839607be0d6d62910",
+ "reviewAt": "fae1d9d6d5b3d9ef004742bc1a28c8d5389ce047",
  "firstArea": "core.core.scene.part1_1",
  "fixMoves": [
   {
@@ -1161,6 +1589,13 @@
    "after": 12,
    "from": "8f6aa8a188bb14ace510f1539c0831c279a1d15b",
    "to": "99bad036cbee17be0d463767dd3c9aed1a0ae078",
+   "changed": true
+  },
+  {
+   "run": 1682,
+   "after": 16,
+   "from": "4f243f5f629e645422c26f3839607be0d6d62910",
+   "to": "fae1d9d6d5b3d9ef004742bc1a28c8d5389ce047",
    "changed": true
   }
  ],

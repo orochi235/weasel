@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { createGLRecorder } from '../testing/glRecorder';
 import { webglDevice } from '../gpu/webgl/WebGLDevice';
 import type { Mesh } from '@weasel-js/geom/tessellate';
-import { GLMeshCache } from './GLMeshCache';
+import { GLMeshCache, meshGeometryFor } from './GLMeshCache';
 
 type QueuedResources = Parameters<GLMeshCache['_enqueueDeleteForTest']>[0];
 
@@ -27,6 +27,21 @@ describe('GLMeshCache', () => {
     expect(names).toContain('createVertexArray');
     expect(names.filter((n) => n === 'bufferData').length).toBe(2); // one for VBO, one for IBO
     expect(names).toContain('vertexAttribPointer');
+  });
+
+  it('reuses and releases mesh geometry at a custom shader’s position location', () => {
+    const gpu = webglDevice(recorder.gl);
+    cache = new GLMeshCache(gpu);
+    const handle = cache.handleFor(sampleMesh);
+    const program = (location: number) => ({ attribute: () => location });
+    expect(meshGeometryFor(gpu, handle, program(0))).toBe(handle.geometry);
+    const relocated = meshGeometryFor(gpu, handle, program(2));
+    expect(relocated).not.toBe(handle.geometry);
+    expect(meshGeometryFor(gpu, handle, program(2))).toBe(relocated);
+    expect(recorder.calls.filter((call) => call.name === 'vertexAttribPointer').map((call) => call.args[0]))
+      .toEqual([0, 2]);
+    cache.dispose();
+    expect(recorder.calls.filter((call) => call.name === 'deleteVertexArray')).toHaveLength(2);
   });
 
   it('deletes every allocated buffer when creating the vertex array fails', () => {

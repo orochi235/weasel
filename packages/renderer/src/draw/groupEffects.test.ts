@@ -1,19 +1,40 @@
 import { describe, expect, it, vi } from 'vitest';
 import { mat3 } from '@weasel-js/geom';
+import type { CommandPaint } from '@weasel-js/paint';
 import type { DrawCommand, GroupDrawCommand } from '../DrawCommand';
 import { blur, vignette } from '../effects/builtins';
+import type { Effect } from '../effects/types';
 import { effectsWindow } from './groupEffects';
 import { createGLRecorder } from '../testing/glRecorder';
+import { registerPaintDrawKind } from '../paintKinds';
 import { WeaselRenderer } from '../WeaselRenderer';
 
 const BUFFER = { x: 0, y: 0, width: 400, height: 300 };
 const rect = (x: number, y: number, width: number, height: number): DrawCommand => ({
   kind: 'path', path: { kind: 'rect', x, y, width, height }, fill: { paint: { color: '#fff' } },
 });
+const unknownReach: Effect = { program: { id: 'unknown-reach', effect: true } };
 const at = (g: Partial<GroupDrawCommand>, window = BUFFER) =>
   effectsWindow({ kind: 'group', children: [], ...g }, mat3.identity(), window, 400, 300, 1, 4096);
 
 describe('effectsWindow', () => {
+  it('preserves the original framebuffer coordinates of a registered path paint', () => {
+    const stop = registerPaintDrawKind({
+      id: 'raw-effects-paint',
+      programs: { 'raw-effects-program': { glsl: { frag: 'void main() { vec4 pixel = gl_FragCoord; }' } } },
+    });
+    try {
+      const painted: DrawCommand = {
+        kind: 'path', path: { kind: 'rect', x: 100, y: 100, width: 20, height: 10 },
+        fill: { paint: { kind: 'raw-effects-paint' } as unknown as CommandPaint },
+      };
+      expect(at({ isolate: true, children: [painted] })).toEqual(BUFFER);
+      expect(at({ effects: blur({ radius: 4 }), children: [painted] })).toEqual(BUFFER);
+    } finally {
+      stop();
+    }
+  });
+
   it('covers a small blurred group and its reach, rounded up, inside the buffer', () => {
     const w = at({ effects: blur({ radius: 4 }), children: [rect(100, 100, 20, 10)] })!;
     expect(w).toEqual({ x: 91, y: 91, width: 64, height: 64 });
@@ -34,14 +55,25 @@ describe('effectsWindow', () => {
     expect(at({ effects: blur({ radius: 4 }), children: [rect(-100, 10, 50, 10)] })).toBeNull();
   });
 
+  it.each([0, 0.01])('keeps the blur input outside the frame after a vignette at amount %s', (amount) => {
+    const effects = [...vignette({ amount }), ...blur({ radius: 6 })];
+    expect(at({ effects, children: [rect(10, -5, 20, 3)] })).toEqual({ x: -12, y: -12, width: 424, height: 324 });
+  });
+
+  it('lets a local filling pass cover the window even for an empty group', () => {
+    const [local] = blur({ radius: 1 });
+    const effect = { ...local, reach: 0, fills: true };
+    expect(at({ effects: [effect] })).toEqual(BUFFER);
+  });
+
   it('runs an effect with no reach over the drawing buffer, whatever the window', () => {
-    expect(at({ effects: vignette({ amount: 1 }), children: [rect(10, 10, 5, 5)] }, { x: 5, y: 5, width: 50, height: 50 }))
+    expect(at({ effects: [unknownReach], children: [rect(10, 10, 5, 5)] }, { x: 5, y: 5, width: 50, height: 50 }))
       .toEqual(BUFFER);
   });
 
   it('covers the enclosing window when an unknown-reach effect clears outside its group', () => {
     const window = { x: -20, y: -10, width: 100, height: 80 };
-    expect(at({ composite: 'copy', effects: vignette({ amount: 1 }) }, window))
+    expect(at({ composite: 'copy', effects: [unknownReach] }, window))
       .toEqual({ x: -20, y: -10, width: 420, height: 310 });
   });
 

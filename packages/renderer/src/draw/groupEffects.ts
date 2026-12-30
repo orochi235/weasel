@@ -1,12 +1,12 @@
-import type { ProgramLookup } from '../paintedBounds';
+import { holdsRawFragShader, type ProgramLookup } from '../paintedBounds';
 import type { DrawCommand, GroupDrawCommand } from '../DrawCommand';
 import type { EffectTarget, EffectTargets } from '../effects/EffectTargets';
 import { compositeProgramId } from '../effects/composite';
 import { blendFactorsOf, isOwnComposite, leavesUncovered } from '../effects/compositeOp';
-import { effectsReach, type Effect } from '../effects/types';
+import { effectInputReach, effectsReach, type Effect } from '../effects/types';
 import { boxWithin, contentBox } from '../retain/contentBounds';
 import type { GlMat3, Rect } from '@weasel-js/geom';
-import type { DrawContext } from './drawContext';
+import type { DrawContext, DrawnPrograms } from './drawContext';
 import type { ShaderProgram } from '../shaders/ShaderProgram';
 import { warnOnceUniform } from './customShader';
 import { compositeOver, drawFullscreenQuad, insideBuffer, returnToRenderTarget, windowProjection } from './effects';
@@ -42,7 +42,7 @@ const SIDE_STEP = 64;
  */
 export function effectsWindow(
   cmd: GroupDrawCommand, transform: GlMat3, window: Rect,
-  width: number, height: number, scale: DeviceScale, maxSide: number, lookup?: ProgramLookup,
+  width: number, height: number, scale: DeviceScale, maxSide: number, lookup?: ProgramLookup, programEpoch = 0,
 ): Rect | null {
   const reach = cmd.effects && cmd.effects.length > 0 ? effectsReach(cmd.effects) : 0;
   const coversWindow = isOwnComposite(cmd.composite) && !leavesUncovered(cmd.composite!);
@@ -52,10 +52,21 @@ export function effectsWindow(
     const box = contentBox([{ ...cmd, clip: undefined }], transform, [], scale, lookup);
     rect = boxWithin(box, read);
   } else {
+    const inputReach = effectInputReach(cmd.effects!);
+    if (Number.isFinite(inputReach) && !holdsRawFragShader(cmd.children, lookup, programEpoch)) {
+      const read = growRect(window, Math.ceil(inputReach));
+      const w = Math.min(maxSide, read.width), h = Math.min(maxSide, read.height);
+      return {
+        x: cappedStart(read.x, read.width, window.x, window.x + window.width, w),
+        y: cappedStart(read.y, read.height, window.y, window.y + window.height, h),
+        width: w, height: h,
+      };
+    }
     rect = { x: 0, y: 0, width, height };
     if (!coversWindow) return rect;
   }
   if (rect.width === 0 || rect.height === 0) return coversWindow ? window : null;
+  if (holdsRawFragShader(cmd.children, lookup, programEpoch)) return { x: 0, y: 0, width, height };
   if (coversWindow) {
     const combined = unionRects([window, rect])!;
     const w = Math.min(maxSide, combined.width), h = Math.min(maxSide, combined.height);
@@ -95,13 +106,13 @@ function cappedStart(start: number, size: number, visibleStart: number, visibleE
 }
 
 /** The compiled program of the effect `id`, or `null`, said once, where there is none. */
-function effectProgram(ctx: DrawContext, id: string): ShaderProgram | null {
+function effectProgram(ctx: Pick<DrawnPrograms, 'ensureProgram'>, id: string): ShaderProgram | null {
   const program = ctx.ensureProgram?.(id) ?? null;
   if (!program) warnOnceUniform(id, '(program)');
   return program;
 }
 
-export function hasRunnableEffect(ctx: DrawContext, cmd: GroupDrawCommand): boolean {
+export function hasRunnableEffect(ctx: Pick<DrawnPrograms, 'ensureProgram'>, cmd: GroupDrawCommand): boolean {
   return cmd.effects !== undefined && cmd.effects.some((effect) => effectProgram(ctx, effect.program.id) !== null);
 }
 
@@ -147,7 +158,7 @@ export function drawGroupWithEffects(
   const passes = runnableEffects(ctx, cmd);
   const rect = effectsWindow(
     { ...cmd, effects: passes.map(({ effect }) => effect) }, ctx.state.transform, parentTarget?.window ?? { x: 0, y: 0, width, height },
-    width, height, scale, ctx.imageCache.maxTextureSide, ctx.drawnProgramSource,
+    width, height, scale, ctx.imageCache.maxTextureSide, ctx.drawnProgramSource, ctx.drawnProgramEpoch,
   );
   if (!rect) return;
   // Anything staged belongs to the parent's buffer, not this one, and the

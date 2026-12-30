@@ -1,3 +1,4 @@
+import type { MutableGestureContext } from '../../mutableGestureContext';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { snapToContainer } from './snapToContainer';
 import type { GestureContext, GroupTransform, MoveBehavior, SnapTarget } from '@weasel-js/core/engine';
@@ -8,7 +9,9 @@ const tt = (dx: number, dy: number): GroupTransform => ({ kind: 'translate', dx,
 
 interface Pose { x: number; y: number }
 
-function makeCtx(): GestureContext<Pose> {
+type TestContext = MutableGestureContext<GestureContext<Pose>> & { origin: Map<string, Pose>; current: Map<string, Pose> };
+
+function makeCtx(): TestContext {
   return {
     draggedIds: ['p1'],
     origin: new Map([['p1', { x: 0, y: 0 }]]),
@@ -30,7 +33,7 @@ const translating = (ctx: GestureContext<Pose>) =>
     coreOps.setPose<Pose>({ id, from: ctx.origin.get(id)!, to: ctx.current.get(id)!, label: 'Move' })));
 
 /** Runs `b` for one move and leaves `current` where the action's frame would: at the poses it answered. */
-function show(b: MoveBehavior<Pose>, ctx: GestureContext<Pose>, t: GroupTransform) {
+function show(b: MoveBehavior<Pose>, ctx: TestContext, t: GroupTransform) {
   const r = b.onMove!(ctx, t);
   ctx.current = new Map([...ctx.current, ...(r?.poses ?? [])]);
   return r;

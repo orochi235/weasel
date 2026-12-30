@@ -3,7 +3,7 @@ import { useColorCss } from '@weasel-js/theme/react';
 import { useId } from 'react';
 import type { EffectModule } from '../bases/types';
 import { finiteParams } from '../shapes/params';
-import { outlineRegion } from '../composeOutline';
+import { outlineBounds } from '../composeOutline';
 import { GlassStrokes } from './glassStrokes';
 import { mixPercent } from './mixPercent';
 
@@ -71,7 +71,7 @@ const Aqua: EffectModule<BadgeAquaEffectParams> = {
     if (variant !== 'solid' && variant !== 'subtle' && variant !== 'outline') return null;
     const cfg = finiteParams({ ...DEFAULTS, ...params }, DEFAULTS);
     const accent = css(cfg.accent);
-    const region = outlineRegion(sampler, 0);
+    const region = outlineBounds(sampler);
 
     const equatorLo = Math.max(0, cfg.equator - cfg.equatorSpread);
     const equatorHi = Math.min(100, cfg.equator + cfg.equatorSpread * 1.6);

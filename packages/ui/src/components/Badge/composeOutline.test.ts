@@ -137,3 +137,32 @@ function crossings(poly: readonly Pt[]): number {
   }
   return count;
 }
+
+describe('curved badge effects on a long straight edge', () => {
+  it('draws the peak of a puff between uniform outline stations', () => {
+    const box = { width: 1770, height: 30 };
+    const base = polygonSampler([[0, 0], [100, 0], [100, 100], [0, 100]], box.width, box.height);
+    const outline = composeOutline(base, [{ type: 'puffs', params: { bumpWidth: 6 } }], 0, box, 0);
+    expect(outline.bodyPath).toMatch(/-33\.333/);
+  });
+
+  it('draws the steep shoulders of a narrow scallop', () => {
+    const box = { width: 580, height: 20 };
+    const base = polygonSampler([[0, 0], [100, 0], [100, 100], [0, 100]], box.width, box.height);
+    const outline = composeOutline(base, [{ type: 'scallops', params: { scallopRadius: 1, scallopSpacing: 10 } }], 0, box, 0);
+    expect(outline.bodyPath).toMatch(/-2\.5(?: |L)/);
+  });
+});
+
+it.each<['bites' | 'puffs' | 'scallops' | 'spikes', number]>([
+  ['bites', 60.9 / 8],
+  ['puffs', 60.9 / (600 / 33) - 0.5],
+  ['scallops', 60.9 / 10],
+  ['spikes', 60.9 / (600 / 44)],
+])('keeps a ranged %s effect on its own side of the start', (type, phase) => {
+  const box = { width: 250, height: 50 };
+  const base = polygonSampler([[0, 0], [100, 0], [100, 100], [0, 100]], box.width, box.height);
+  const outline = composeOutline(base, [{ type, params: { range: [0.1015, 0.4] } }], 0, box, phase);
+  expect(outline.bodyPath).toMatch(/L 24\.36 0 L 24\.36 -?[1-9]/);
+  expect(outline.perimeterAt(60.9 - 0.0000005).ny).toBeCloseTo(-1);
+});

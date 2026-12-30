@@ -10,7 +10,7 @@
 import type { GradStop } from '@weasel-js/paint';
 import { DEG_TO_RAD, mat3, trimNumber, maxOf, minOf, type Rect } from '@weasel-js/geom';
 import type { PaintBindContext, PaintBinding, PaintDrawKind, PaintResources, PaintTexture } from '../paintKinds';
-import { parseColor, placedStops, rampBlend, rgbaToHex, sampleColorRamp } from '@weasel-js/paint';
+import { placedStops, rampBlend, rgbaToHex, tryParseColor } from '@weasel-js/paint';
 import { oklabToOklch, oklabToSrgbU8, oklchToOklab, srgbFloatToOklab } from '@weasel-js/paint';
 import type { ColorRamp, ColorSpace, Paint, PaintUnits } from '@weasel-js/paint';
 import { bakeMesh, meshBounds, type MeshRect } from './bake';
@@ -19,6 +19,7 @@ import { isValidPatch, patchPoints, type MeshPatch, type MeshPoint } from './sur
 import { MESH_FRAG_SRC, MESH_PROGRAM_ID, MESH_VERT_SRC } from './meshShader';
 import { MESH_WGSL } from '../gpu/webgpu/wgsl/meshPaint';
 import { escapeAttr } from '@weasel-js/registry';
+import { meshRampEdgeColor, meshRampInteriorStops } from './meshRampEdge';
 
 export type { MeshPatch, MeshPoint } from './surface';
 
@@ -75,7 +76,9 @@ function asFill(mesh: MeshGradientPaint): Paint {
  * differ enough to read as a mesh rather than as a flat fill.
  */
 function shifted(color: string, dL: number, cScale: number, dHueDeg: number): string {
-  const [r, g, b, a] = parseColor(color);
+  const rgba = tryParseColor(color);
+  if (!rgba) return color;
+  const [r, g, b, a] = rgba;
   const [L, A, B] = srgbFloatToOklab(r, g, b);
   const [, C, h] = oklabToOklch(L, A, B);
   const [nL, nA, nB] = oklchToOklab(
@@ -139,9 +142,9 @@ function bandPatch(x0: number, x1: number, left: string, right: string): MeshPat
  * A ramp as a mesh: one full-height band per gap between neighboring
  * stops, colored left to right, and a band in the end color from 0 to the
  * first stop and from the last to 1, as a ramp pads. A stop outside 0..1 is
- * replaced by the ramp's color at the edge it lies past. The bands blend in
- * the ramp's `interpolate`, so a horizontal gradient survives the switch
- * unchanged unless it goes the longer way around or eases: a mesh holds neither
+ * replaced by the ramp's color at the edge it lies past. A clipped perceptual
+ * span can add bands to preserve its visible blend. The bands blend in the
+ * ramp's `interpolate`. A mesh holds neither
  * a `hue` nor an `ease`, and blends the shorter way, evenly. A zero-width gap is
  * a hard break and gets no band, and a ramp with no stops is transparent.
  */
@@ -155,13 +158,18 @@ export function meshFromStops(ramp: ColorRamp): MeshGradientPaint {
     .filter((s) => s.offset >= 0 && s.offset <= 1)
     .map((s) => ({ offset: s.offset, color: s.color }));
   if (!(inside[0]?.offset === 0)) {
-    const color = sorted[0].offset < 0 ? sampleColorRamp(ramp, 0) : sorted[0].color;
+    const color = sorted[0].offset < 0 ? meshRampEdgeColor(ramp, sorted, 0) : sorted[0].color;
     inside.unshift({ offset: 0, color });
   }
   if (!(inside[inside.length - 1].offset === 1)) {
     const last = sorted[sorted.length - 1];
-    const color = last.offset > 1 ? sampleColorRamp(ramp, 1) : last.color;
+    const color = last.offset > 1 ? meshRampEdgeColor(ramp, sorted, 1) : last.color;
     inside.push({ offset: 1, color });
+  }
+  const extra = meshRampInteriorStops(ramp, sorted);
+  if (extra.length > 0) {
+    inside.push(...extra);
+    inside.sort((a, b) => a.offset - b.offset);
   }
   const patches: MeshPatch[] = [];
   for (let i = 0; i < inside.length - 1; i++) {
@@ -220,8 +228,23 @@ function mapPatches(mesh: MeshGradientPaint, move: (p: MeshPoint) => MeshPoint):
 // context restore — never trade textures, and the lifetime's end frees them.
 
 /** The paint a pose-frame copy was made from. A copy is rebuilt whenever its
- *  node's pose changes, and bakes the same texels as its source. */
+ *  node's pose changes, and bakes the same texels as copies with the same axis directions. */
 const BAKE_SOURCE = new WeakMap<object, object>();
+const REFLECTED_BAKE_SOURCES = {
+  x: new WeakMap<object, object>(),
+  y: new WeakMap<object, object>(),
+  xy: new WeakMap<object, object>(),
+};
+
+function bakeSourceFor(fill: Paint, box: Rect): object {
+  if (box.width >= 0 && box.height >= 0) return fill;
+  const sources = box.width < 0
+    ? (box.height < 0 ? REFLECTED_BAKE_SOURCES.xy : REFLECTED_BAKE_SOURCES.x)
+    : REFLECTED_BAKE_SOURCES.y;
+  let key = sources.get(fill);
+  if (!key) sources.set(fill, (key = {}));
+  return key;
+}
 
 interface MeshTextures {
   color: PaintTexture;
@@ -231,17 +254,18 @@ interface MeshTextures {
 const CACHES = new WeakMap<PaintResources, MeshBakeCache<MeshTextures>>();
 
 function cacheFor(ctx: PaintBindContext): MeshBakeCache<MeshTextures> {
-  let cache = CACHES.get(ctx.resources);
+  const { resources, deleteTexture } = ctx;
+  let cache = CACHES.get(resources);
   if (!cache) {
     const made = new MeshBakeCache<MeshTextures>(({ color, coverage }) => {
-      ctx.deleteTexture(color);
-      if (coverage !== color) ctx.deleteTexture(coverage);
+      deleteTexture(color);
+      if (coverage !== color) deleteTexture(coverage);
     });
-    ctx.resources.onRelease(() => {
+    resources.onRelease(() => {
       made.clear();
-      CACHES.delete(ctx.resources);
+      CACHES.delete(resources);
     });
-    CACHES.set(ctx.resources, made);
+    CACHES.set(resources, made);
     cache = made;
   }
   return cache;
@@ -318,7 +342,7 @@ export const meshDrawKind: PaintDrawKind = {
       })),
       units: 'local' as const,
     });
-    BAKE_SOURCE.set(posed, fill);
+    BAKE_SOURCE.set(posed, bakeSourceFor(fill, box));
     return posed;
   },
   toBoundsUnits: (fill, box: Rect) => {

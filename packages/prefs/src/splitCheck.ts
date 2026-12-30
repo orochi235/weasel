@@ -4,7 +4,8 @@
 import { isPrefScope, PREF_ELSE, type PrefEnumGroup, type PrefEnumOption, type PrefGroup, prefHoldsValue, prefLeafLacks, prefLeaves, prefOverridesOf, type PrefEnum, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { prefCanAuto } from './autoReset';
 import { prefOverrideOptions, declaredSelectorsOf } from '@weasel-js/prefs-schema/internal';
-import { proposes, selectorsThrough } from './repairedOverrides';
+import { selectorsThrough } from '@weasel-js/prefs-schema/internal';
+import { proposes } from './repairedOverrides';
 
 /** One thing wrong with a pref's scopes, with the parents and groups an enum declares, or with what the schema admits. */
 export interface PrefScopeProblem {

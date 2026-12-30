@@ -22,7 +22,6 @@ const BUILT_FROM = {
   'icons-plugin': { './virtual': 'virtual.d.ts' },
   labkit: { './styles.css': 'src/styles.dev.ts' },
   svg: { './animate': 'src/animate/index.ts' },
-  theme: { './tokens.css': 'src/generated/tokens.css' },
 };
 
 /** An app tree, importable from the apps as `<alias>/<path>`. */
@@ -73,7 +72,7 @@ function sourceOf(packageDir, key, target, builtFrom) {
     const holder = join(packageDir, dir);
     return existsSync(holder) && readdirSync(holder).some((name) => existsSync(join(holder, name + rest)));
   };
-  const mirror = target.replace(/^\.\/dist\//, 'src/');
+  const mirror = target.replace(/^\.\/(dist|src)\//, 'src/');
   const stem = mirror.replace(/\.d\.ts$/, '');
   const named = builtFrom[key];
   const shimmed = key !== '.' && builtFrom['./*']?.replace('*', key.slice(2));

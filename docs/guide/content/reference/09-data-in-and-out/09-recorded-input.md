@@ -33,6 +33,7 @@ Neighbors: gestures are [§5.1](../05-input/01-gestures.md), the dispatcher that
 interface Recording<TView = unknown> {
   version: 1;
   startedAt: string;
+  duration?: number;
   profile?: RecordingProfile;
   viewport: { width: number; height: number };
   origin?: { left: number; top: number };
@@ -45,6 +46,7 @@ interface Recording<TView = unknown> {
 |---|---|
 | `version` | Always `1`. |
 | `startedAt` | ISO timestamp of `start()`. Replay does not read it; the session names the saved file with it. |
+| `duration` | Milliseconds from start to stop. Replay keeps the trailing gap in realtime and during a long-pressable hold in flush mode. Older recordings may omit it. |
 | `profile` | The profile it was recorded with ([Profiles](#profiles)). Metadata only: replay treats every profile alike. |
 | `viewport` | `window.innerWidth` and `innerHeight` at `start()`, `0` where there is no window. Replay does not read it. |
 | `origin` | The canvas's top-left corner in the window at `start()`, in client pixels. Absent when the recorder had no canvas, and in files saved before 2026-12-06. |
@@ -100,19 +102,18 @@ is what checks the scene and view.
 
 ### Events
 
-Positioned events require both client coordinates, keyboard events require a key, and a paste its clipboard's
-`items`.
+Positioned events require both client coordinates, keyboard events require a key, and pastes and drops require transfer `items`.
 
 `RecordedEvent` holds one event: its `type`, its time `t`, its `target`, and the fields replay needs to fire it
 again. A field the event did not have, or that holds its default, is omitted, so a file stays small.
 
 | Field | On | Meaning |
 |---|---|---|
-| `type` | all | `'pointerdown'`, `'pointermove'`, `'pointerup'`, `'pointercancel'`, `'pointerleave'`, `'contextmenu'`, `'wheel'`, `'keydown'`, `'keyup'`, or `'paste'`. |
+| `type` | all | `'pointerdown'`, `'pointermove'`, `'pointerup'`, `'pointercancel'`, `'pointerenter'`, `'pointerleave'`, `'contextmenu'`, `'wheel'`, `'keydown'`, `'keyup'`, `'paste'`, `'drop'`, `'gesturestart'`, `'gesturechange'`, or `'gestureend'`. |
 | `t` | all | Milliseconds since `start()`, from the recorder's clock. Monotonic; the first is near 0. |
 | `target` | all | `'canvas'` (the recorder's `canvas` element), `'document'` (its document), or `'other'`. A target is classified, since an `EventTarget` cannot be saved. |
-| `clientX`, `clientY` | pointer, wheel, context menu | Client pixels. |
-| `origin` | pointer, wheel, context menu | The canvas corner when it changes between positioned events. |
+| `clientX`, `clientY` | pointer, wheel, context menu, drop, pinch | Client pixels. |
+| `origin` | pointer, wheel, context menu, drop, pinch | The canvas corner when it changes between positioned events. |
 | `button`, `buttons` | presses; moves that change buttons | A move carries them only when its buttons differ from its press's or changed on this move. |
 | `pointerType`, `pointerId` | presses; some moves | [How moves are recorded](#how-moves-are-recorded). |
 | `isPrimary` | presses | `false` for a pointer that was not its type's primary one, such as a second finger; omitted when it was. |
@@ -122,7 +123,9 @@ again. A field the event did not have, or that holds its default, is omitted, so
 | `key` | keys | `KeyboardEvent.key`. |
 | `code` | keys | `KeyboardEvent.code`, the physical key, which a binding may match where `key` differs (Option+0 on macOS). |
 | `repeat` | keys | `true` on an auto-repeated keydown. |
-| `items` | paste | The clipboard as it was during the paste, a `RecordedClipboardItem` each: `{ kind: 'string', type, data }` for each string flavor `DataTransfer.types` listed, its text from `getData`, and `{ kind: 'file', type, name, file }` for each file, the `Blob` itself in memory. |
+| `inField` | keydown | Set when a binding took the shortcut in an editable field. |
+| `scale`, `rotation` | WebKit pinch | Cumulative scale and rotation in degrees. |
+| `items` | paste, drop | The transfer data as it was during the event, a `RecordedClipboardItem` each: `{ kind: 'string', type, data }` for each string flavor `DataTransfer.types` listed, its text from `getData`, and `{ kind: 'file', type, name, file }` for each file, the `Blob` itself in memory. |
 | `m` | all | The modifier bitmask; omitted when none was held. |
 | `altKey`, `ctrlKey`, `metaKey`, `shiftKey` | | Deprecated. Read only from recordings made before `m`. |
 
@@ -182,8 +185,10 @@ A buttonless move ends a hold whose press reported buttons. Replay delivers that
 **Pastes.** A paste is heard on the window, in the capture phase, and its clipboard copied at once, since its data
 is readable only while the event runs. One whose target is an editable field, or inside a modal the canvas is not
 in, is left out, as the dispatcher's paste channel leaves it, and so is one whose clipboard holds nothing. A kept
-paste is dropped again once its dispatch ends unless a binding took it, its default prevented, so a recording never
-keeps clipboard content the canvas did not use. OS drops are not recorded.
+paste is dropped again once its dispatch ends unless a dispatcher binding marked it as taken, so a recording never
+keeps clipboard content the canvas did not use. Canvas drops carry the position, modifiers, and transferred strings and files. WebKit pinch events
+carry the focal position, modifiers, cumulative scale, and rotation. Earlier replay versions refuse recordings
+with these event types.
 
 **Focus.** Window blur records a keyup for every held key with the remaining modifiers. It records a
 `pointercancel` with `buttons: 0` for each held pointer.
@@ -205,7 +210,8 @@ keeps clipboard content the canvas did not use. OS drops are not recorded.
 type RecordingProfile = 'gesture-only' | 'full' | 'events-only';
 ```
 
-A profile says which pointer moves are kept. Canvas exits are kept for pointers already recorded on the canvas, and `full` keeps every canvas exit. Presses, releases, cancels, context menus, wheels, and keys are kept by every profile,
+A profile says which pointer moves are kept. Canvas entries and the latest position before a recorded keydown are kept
+in every profile. A pointer already over the canvas enters the recording on its first move. Canvas exits are kept for pointers already recorded on the canvas, and `full` keeps every canvas exit. Presses, releases, cancels, context menus, wheels, and keys are kept by every profile,
 and so is a move that presses or releases a second button mid-drag, which the browser reports as a move in place of a
 press. Such a move also passes the throttle.
 
@@ -229,7 +235,7 @@ held, and its `pointerType` unless it is a mouse.
 
 | Name | Shape | Rule |
 |---|---|---|
-| `serializeRecording(rec)` | `Promise<Blob>` | `JSON.stringify(rec)`, each pasted file's bytes first read into its item as base64 `data` in place of `file`, gzipped where `CompressionStream` exists, as a Blob of type `'application/gzip'`; elsewhere plain JSON, type `'application/json'`. |
+| `serializeRecording(rec)` | `Promise<Blob>` | `JSON.stringify(rec)`, each transferred file's bytes first read into its item as base64 `data` in place of `file`, with its modification date preserved when available, gzipped where `CompressionStream` exists, as a Blob of type `'application/gzip'`; elsewhere plain JSON, type `'application/json'`. |
 | `deserializeRecording(blob)` | `Promise<Recording>` | Reads a gzipped or plain JSON file, told apart by the gzip magic bytes, so files saved before gzip still load, and makes each pasted file's `data` a `File` again. Rejects a file that is not a recording, saying what it lacks. |
 | `RECORDING_EXTENSION` | `'json.gz'` | The suffix of a gzipped recording, without its dot. |
 
@@ -242,7 +248,7 @@ field of the wrong type. A version of the package from before pastes were kept r
 missing, or is neither `null` nor a version 2 baseline holding `scene` and `view`, or one whose `tool`, `returnTool`,
 `enteredGroup` or `symmetry` is neither a string nor `null`, whose `selection` is not a list of strings, whose
 `toolOptions` is not an object of objects, whose `mode` lacks a string `id` or has a `target` that is not one, whose
-`anchors` are not whole numbers from 0, whose `prefs` or `history` is not an object, whose `transformAgain` is neither `null` nor a `transform` object with a
+`anchors` are not whole numbers from 0, whose `prefs` is not an object, whose `transformAgain` is neither `null` nor a `transform` object with a
 string `kind`, a `subject` list of strings, and `placements`, if it has them, each a transform and `poses` of `null` or
 `[id, pose]` pairs with a string id, or whose `guides` are not each a string `id`,
 an `axis` of `'x'` or `'y'`, a finite `offset`, and a `span`, if it has one, of a finite `min` and `max`. It rejects an `origin` without a finite `left` and `top`. A file whose viewport names its size `w` and `h`, as
@@ -257,7 +263,7 @@ function replayRecording(rec: Recording, opts: ReplayOptions): Promise<void>
 | `ReplayOptions` | Default | Meaning |
 |---|---|---|
 | `canvas` | required | Where events recorded at `'canvas'` or `'other'` are dispatched. |
-| `mode` | `'realtime'` | `'realtime'` dispatches each event at its recorded `t` after the start. `'flush'` dispatches one event a frame: it waits one animation frame between events, so React effects and the canvas's frame-scheduled paints run before the next input lands. Each event's `timeStamp` keeps its recorded spacing ([Flush and the clock](#flush-and-the-clock)). |
+| `mode` | `'realtime'` | `'realtime'` dispatches each event at its recorded `t` after the start. `'flush'` dispatches one event a frame: it normally waits one animation frame between events, so React effects and the canvas's frame-scheduled paints run before the next input lands. Each event's `timeStamp` keeps its recorded spacing ([Flush and the clock](#flush-and-the-clock)). |
 | `beforeFirstEvent` | none | Runs once before the first event, and is awaited if it returns a promise, until `signal` aborts. Where the host restores the baseline. |
 | `onEvent` | none | `(e, i) => void`, called just before each event is dispatched. |
 | `signal` | none | An `AbortSignal`. Once it aborts no further event is dispatched and a wait in progress ends. |
@@ -277,7 +283,8 @@ recognizer, though they land a frame apart, and stay two clicks. When the record
 been open, each gap longer than twice the longer of `DOUBLE_CLICK_MAX_MS` and `LONG_PRESS_MS` is shortened to that, so
 it still reads as a pause; if it still does not fit, the replay waits until it does before the first event. A
 long-press is timed in real time rather than from stamps, so while a touch or pen press is held the replay waits out
-each recorded gap; no other gap is slowed. `realtime` already keeps the spacing and stamps nothing.
+until each event is due on the clock that started when the press was dispatched, without waiting for an animation
+frame. Realtime replay stamps events at their scheduled times even when dispatch is late.
 
 **How events reach the canvas.** Each recorded event becomes a native `PointerEvent`, `WheelEvent`,
 `KeyboardEvent`, or, for a paste, a `ClipboardEvent` whose `clipboardData` is a `DataTransfer` holding its items (a
@@ -291,21 +298,21 @@ recognized, matched, and routed as [§5.6](../05-input/06-the-dispatcher.md) des
 |---|---|
 | `clientX`, `clientY` | The recorded position shifted from the latest recorded canvas corner to the current corner. Until a recording supplies an origin, replay uses its recorded positions. |
 | A move's `button` | Its own, else `-1`, as a live move that changes no button reports. |
-| A move's `buttons`, `pointerType`, `pointerId` | Its own, else its press's: the press of the pointer it names, or the latest held when it names none. With no press, `buttons` 0, `'mouse'`, and pointer 1. |
+| A move's `buttons`, `pointerType` | Its own, else its press's: the press of the pointer it names, or the latest held when it names none. With no press, `buttons` 0 and `'mouse'`. |
+| `pointerId` | Each replay maps recorded IDs to its own IDs, including inherited and default IDs. Pointer context menus use the same mapping. Keyboard context menus keep their non-pointer identity. |
 | `isPrimary` | As the pointer's press recorded it, through its release. A press that does not say is primary when no other pointer of its type is held. |
 | Modifiers | `decodeModifiers`. |
 | A wheel's `deltaMode` | Its own, else 0. A key's `code` and `repeat`, theirs, else `''` and `false`. |
 
-**Live input while it plays.** From before `beforeFirstEvent` runs until the last cancel and release below, live
-input is held off the canvas, so the replay plays over its own baseline: listeners in the capture phase on the
-canvas's window stop every pointer, wheel, context menu, drop, and pinch event aimed at the canvas, a move anywhere of
-a pointer the replay holds, a paste the dispatcher's paste channel would take (one typed into a field, or into a modal
-the canvas is not inside, goes through), and every key except one a focused control, a menu, or a field owns, by the
-recorder's own rules ([Which keys are kept](#recording)). So a Stop button works by key, and input elsewhere on the
-page reaches it, a release included, so it works by click. The replay's own events go through: they are told apart by
-being dispatched inside a flag, not by `isTrusted`, so synthetic input from a test is held too. Before holding it
-dispatches a `blur` at the canvas's window, which ends a gesture or a key held live as the replay starts, as a window
-losing focus does. The listeners come off once it finishes, is stopped, or throws.
+**Live input while it plays.** Before loading the baseline, playback ends live pointer sessions, keys, hover, and
+keymaps for its own surface. Until the last cancel and release, that surface's dispatcher accepts only events
+marked for it. Playback gives its canvas the keys when dispatching a recorded key or paste. A canvas can play one
+recording at a time, and different canvases can play concurrently.
+
+Window capture listeners also hold live pointer input aimed at the canvas and page input the canvas would take.
+Controls, menus, fields (including their shortcuts), and modals outside the canvas keep their own input. A release
+elsewhere on the page reaches a Stop button, and a window blur still reaches the rest of the page. The hold ends
+when playback finishes, stops, or throws.
 
 **Ending mid-gesture.** However the replay ends (the last event, an abort, or a throw), it then dispatches a
 `pointercancel` for each press still held, in the order they went down, and a `keyup` for each key still down, so the

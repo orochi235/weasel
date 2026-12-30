@@ -84,7 +84,7 @@ export function putBackSelection(dep: EditAnchorsDep, part: AnchorPart, held: He
  */
 export function pressStillHolds(payload: unknown, editingId: string, path: PolygonPath): boolean {
   if (!payload || typeof payload !== 'object' || !('targetId' in payload)) return true;
-  const press = payload as Partial<AnchorScratch>;
+  const press = payload as Partial<Pick<AnchorScratch, 'targetId' | 'pressedPath'>>;
   if (press.targetId !== editingId) return false;
   return !press.pressedPath || samePolygon(press.pressedPath, path);
 }

@@ -4,8 +4,9 @@
  * from, handed to `onPoseWrite` once the change reaches the scene's
  * subscribers.
  */
+import type { Path } from '@weasel-js/geom';
 import { createEmitter, deepEqual, getOwn } from '@weasel-js/registry';
-import { createRemovalLog, type RemovalView } from './poseRemovals';
+import { createRemovalLog, type RemovalLog, type RemovalView } from './poseRemovals';
 import type { RegisteredOp } from './types';
 import type { LayoutMove } from './layoutTypes';
 import type { NodeId } from '@weasel-js/routing';
@@ -45,6 +46,8 @@ export interface RemovedNode<TPose, TNode = unknown> {
   node: TNode;
   /** Where it was shown, override included, in the frame this report places it under. */
   pose: TPose;
+  /** The override path, in the unturned box of the reported pose. */
+  path?: Path;
   /** How far its content was scrolled as it went, when it was: the scroll store forgets it once it is gone. */
   scroll?: ScrollOffset;
   /** The data an override showed it with, where one did; `node` holds the stored data. */
@@ -62,7 +65,7 @@ export type ShownNode<TPose, TNode = unknown> = Omit<RemovedNode<TPose, TNode>, 
 /** One node a scene change removed, a removal's root: its descendants ride
  *  beneath it rather than being reported apart. */
 export interface PoseRemoval<TPose, TNode = unknown> extends RemovedNode<TPose, TNode> {
-  /** The parent it was removed from, which may still be in the scene. */
+  /** The nearest parent that can carry this departure in the listening view, or null for a world pose. */
   parent: NodeId | null;
   origin: PoseWriteOrigin;
   label?: string;
@@ -91,7 +94,7 @@ export interface ScenePoseReports<TPose, TNode = unknown> {
 export interface PoseWriteEnv<TPose, TNode> {
   readonly composition: PoseComposition<TPose>;
   view(): RemovalView<TPose, TNode>;
-  stored(id: NodeId): { pose: TPose } | undefined;
+  stored(id: NodeId): { pose: TPose; parent: NodeId | null } | undefined;
   /** Whether the edit running now is inside `scene.untracked`. */
   untracked(): boolean;
   /** The scene's change notice. The log reports on it, subscribed before
@@ -109,11 +112,13 @@ export interface PoseWriteLog<TPose, TNode = unknown> {
   label(label: string, via: 'call' | 'ops'): boolean;
   unlabel(): void;
   /** Run `fn` as a history step replaying recorded ops. */
-  replaying<T>(fn: () => T): T;
+  replaying<T>(direction: 'undo' | 'redo', fn: () => T): T;
   /** Run `fn` as a layout pass writing arranged poses. */
   layout<T>(fn: () => T): T;
   /** Run `fn` with nothing it writes reported. */
   quiet<T>(fn: () => T): T;
+  savepoint(): () => void;
+  afterEdit(fn: () => void): void;
   /** `register` with the kit's pose-bearing ops reporting what they write. */
   reporting(register: (kind: string, handler: RegisteredOp<unknown>) => void):
     (kind: string, handler: RegisteredOp<unknown>) => void;
@@ -157,54 +162,147 @@ function poseListeners<TPose, TNode>(viewOf: () => RemovalView<TPose, TNode>) {
   };
 }
 
+function captureDeparture<TPose, TNode>(
+  storedAt: PoseWriteEnv<TPose, TNode>['stored'],
+  removals: RemovalLog<TPose, TNode>,
+  pending: Map<NodeId, PoseWrite<TPose>>,
+  origin: Pick<PoseWrite<TPose>, 'origin' | 'label'>,
+  nodes: readonly Posed<TPose>[],
+  detached: readonly Parented[] | undefined,
+): () => void {
+  const live = new Map<NodeId, Posed<TPose> & Parented>();
+  for (const { id } of nodes) {
+    const stored = storedAt(id);
+    if (stored) live.set(id, { id, pose: stored.pose, parent: stored.parent });
+  }
+  const departures = [...live.values()];
+  const isRoot = ({ parent }: Parented): boolean => parent === null || !live.has(parent);
+  const roots = new Map<NodeId, Parented>();
+  for (const { id } of detached ?? []) {
+    const node = live.get(id);
+    if (node && isRoot(node)) roots.set(id, node);
+  }
+  for (const node of departures) if (isRoot(node) && !roots.has(node.id)) roots.set(node.id, node);
+  return removals.seeOff([...roots.values()], departures, origin, pending);
+}
+
+function around<T>(fn: () => T, enter: () => void, leave: () => void): T {
+  enter();
+  try {
+    return fn();
+  } finally {
+    leave();
+  }
+}
+
+function poseOpWrappers<TPose>(
+  collecting: () => boolean,
+  reportSet: (run: (p: unknown) => void, payload: unknown) => void,
+  noteAdded: (nodes: readonly Posed<TPose>[]) => void,
+  seeOff: (nodes: readonly Posed<TPose>[], detached?: readonly Parented[]) => () => void,
+): Record<string, (h: RegisteredOp<unknown>) => RegisteredOp<unknown>> {
+  type AddPayload = Posed<TPose> & Parented;
+  type RemovePayload = { nodes: readonly (Posed<TPose> & Parented)[]; detached: readonly Parented[] };
+  return {
+    'kit:setPose': (h) => ({
+      ...h,
+      apply: (p) => reportSet(h.apply, p),
+      revert: (p) => reportSet(h.revert, p),
+    }),
+    'kit:add': (h) => ({
+      ...h,
+      apply: (p) => { h.apply(p); if (collecting()) noteAdded([p as AddPayload]); },
+      revert: (p) => { const done = seeOff([p as AddPayload]); h.revert(p); done(); },
+    }),
+    'kit:remove': (h) => ({
+      ...h,
+      apply: (p) => {
+        const r = p as RemovePayload;
+        const done = seeOff(r.nodes, r.detached);
+        h.apply(p);
+        done();
+      },
+      revert: (p) => { h.revert(p); noteAdded((p as RemovePayload).nodes); },
+    }),
+  };
+}
+
+function reportQueue<TPose, TNode>(
+  pending: Map<NodeId, PoseWrite<TPose>>,
+  removals: RemovalLog<TPose, TNode>,
+  emit: ReturnType<typeof poseListeners<TPose, TNode>>['emit'],
+) {
+  const reports: (() => void)[] = [];
+
+  function closeReport(): (() => void) | undefined {
+    if (pending.size === 0 && !removals.held()) return undefined;
+    const removed = removals.drain();
+    const writes = [...pending.values()].filter((w) => !deepEqual(w.from, w.to));
+    pending.clear();
+    return () => emit(writes, removed);
+  }
+
+  function flush(): void {
+    const report = closeReport();
+    if (reports.length === 0) {
+      report?.();
+      return;
+    }
+    if (report) reports.push(report);
+    while (reports.length) reports.shift()!();
+  }
+  return {
+    close() {
+      const report = closeReport();
+      if (report) reports.push(report);
+    },
+    flush,
+  };
+}
+
 export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPose, TNode>): PoseWriteLog<TPose, TNode> {
   const listeners = poseListeners(() => env.view());
   const pending = new Map<NodeId, PoseWrite<TPose>>();
   const removals = createRemovalLog(env.composition, listeners.views);
+  const clear = (): void => {
+    pending.clear();
+    removals.clear();
+  };
   // Two fields rather than one object: every bare scene call opens an edit.
   let editLabel: string | null = null;
   let editVia: 'call' | 'ops' = 'call';
-  let replays = 0;
+  let replayDirection: 'undo' | 'redo' | undefined;
   let layouts = 0;
   let quiets = 0;
 
   const collecting = (): boolean => listeners.active() && quiets === 0;
 
-  function stamp(reverted: boolean): Pick<PoseWrite<TPose>, 'origin' | 'label'> {
-    if (replays > 0) return { origin: reverted ? 'undo' : 'redo' };
+  function stamp(): Pick<PoseWrite<TPose>, 'origin' | 'label'> {
+    if (replayDirection) return { origin: replayDirection };
     if (layouts > 0) return { origin: 'layout' };
     if (env.untracked()) return { origin: 'untracked' };
     return editLabel !== null ? { origin: editVia, label: editLabel } : { origin: 'call' };
   }
 
-  function noteSet(id: NodeId, from: TPose, to: TPose, reverted: boolean): void {
+  function noteSet(id: NodeId, from: TPose, to: TPose): void {
     if (!collecting()) return;
     const held = pending.get(id);
     if (held) held.to = to;
-    else pending.set(id, { id, from, to, ...stamp(reverted) });
+    else pending.set(id, { id, from, to, ...stamp() });
   }
 
-  function noteAdded(nodes: readonly Posed<TPose>[], reverted: boolean): void {
+  function noteAdded(nodes: readonly Posed<TPose>[]): void {
     if (!collecting()) return;
     for (const n of nodes) {
       // Removed and back within one change: it moved, if anything.
-      pending.set(n.id, { id: n.id, from: removals.takeBack(n.id), to: n.pose, ...stamp(reverted) });
+      pending.set(n.id, { id: n.id, from: removals.takeBack(n.id), to: n.pose, ...stamp() });
     }
   }
 
-  const seeOff = (roots: readonly Parented[], nodes: readonly (Posed<TPose> & Parented)[], reverted: boolean): () => void =>
-    collecting() ? removals.seeOff(roots, nodes, stamp(reverted), pending) : NOTHING;
+  const seeOff = (nodes: readonly Posed<TPose>[], detached?: readonly Parented[]): (() => void) =>
+    collecting() ? captureDeparture(env.stored, removals, pending, stamp(), nodes, detached) : NOTHING;
 
-  function around<T>(fn: () => T, enter: () => void, leave: () => void): T {
-    enter();
-    try {
-      return fn();
-    } finally {
-      leave();
-    }
-  }
-
-  function reportSet(run: (p: unknown) => void, payload: unknown, reverted: boolean): void {
+  function reportSet(run: (p: unknown) => void, payload: unknown): void {
     if (!collecting()) return run(payload);
     const { id } = payload as { id: NodeId };
     const before = env.stored(id);
@@ -212,45 +310,38 @@ export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPo
     const from = before.pose;
     run(payload);
     const after = env.stored(id);
-    if (after) noteSet(id, from, after.pose, reverted);
+    if (after) noteSet(id, from, after.pose);
   }
 
-  type AddPayload = Posed<TPose> & Parented;
-  type RemovePayload = { nodes: readonly (Posed<TPose> & Parented)[]; detached: readonly Parented[] };
-  const wrap: Record<string, (h: RegisteredOp<unknown>) => RegisteredOp<unknown>> = {
-    'kit:setPose': (h) => ({
-      ...h,
-      apply: (p) => reportSet(h.apply, p, false),
-      revert: (p) => reportSet(h.revert, p, true),
-    }),
-    'kit:add': (h) => ({
-      ...h,
-      apply: (p) => { h.apply(p); if (collecting()) noteAdded([p as AddPayload], false); },
-      revert: (p) => { const done = seeOff([p as AddPayload], [p as AddPayload], true); h.revert(p); done(); },
-    }),
-    'kit:remove': (h) => ({
-      ...h,
-      apply: (p) => {
-        const r = p as RemovePayload;
-        const done = seeOff(r.detached, r.nodes, false);
-        h.apply(p);
-        done();
-      },
-      revert: (p) => { h.revert(p); noteAdded((p as RemovePayload).nodes, true); },
-    }),
-  };
+  const wrap = poseOpWrappers<TPose>(collecting, reportSet, noteAdded, seeOff);
 
-  function flush(): void {
-    if (pending.size === 0 && !removals.held()) return;
-    const removed = removals.drain();
-    const writes = [...pending.values()].filter((w) => !deepEqual(w.from, w.to));
-    pending.clear();
-    listeners.emit(writes, removed);
-  }
-  env.changes.subscribe(flush);
+  const reports = reportQueue(pending, removals, listeners.emit);
+  env.changes.subscribe(reports.flush);
 
   return {
     subscribe: listeners.subscribe,
+    afterEdit(fn) {
+      reports.close();
+      const label = editLabel;
+      const via = editVia;
+      editLabel = null;
+      try {
+        fn();
+      } finally {
+        editLabel = label;
+        editVia = via;
+      }
+    },
+    savepoint() {
+      if (!pending.size && !removals.held()) return clear;
+      const previous = pending.size ? [...pending.values()].map((write) => ({ ...write })) : undefined;
+      const restoreRemovals = removals.savepoint();
+      return () => {
+        pending.clear();
+        if (previous) for (const write of previous) pending.set(write.id, write);
+        restoreRemovals();
+      };
+    },
     labeled(label, via, fn) {
       if (editLabel !== null) return fn();
       editLabel = label;
@@ -270,7 +361,10 @@ export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPo
     unlabel() {
       editLabel = null;
     },
-    replaying: (fn) => around(fn, () => { replays++; }, () => { replays--; }),
+    replaying(direction, fn) {
+      const previous = replayDirection;
+      return around(fn, () => { replayDirection = direction; }, () => { replayDirection = previous; });
+    },
     layout: (fn) => around(fn, () => { layouts++; }, () => { layouts--; }),
     quiet: (fn) => around(fn, () => { quiets++; }, () => { quiets--; }),
     reporting: (register) => (kind, handler) => register(kind, getOwn(wrap, kind)?.(handler) ?? handler),

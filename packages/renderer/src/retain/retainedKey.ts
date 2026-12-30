@@ -46,10 +46,13 @@ export function keepKey(key: RetainedKey): RetainedKey {
   };
 }
 
-/** `uniforms` with each array copied, as the matrices are, since `sameUniform` compares arrays by value. */
+/** Capture the uniform values used for the draw. */
 function keepUniforms(uniforms: Record<string, ShaderUniform>): Record<string, ShaderUniform> {
   const out: Record<string, ShaderUniform> = {};
-  for (const [k, u] of Object.entries(uniforms)) setOwn(out, k, typeof u === 'number' || 'id' in u ? u : u.slice());
+  for (const [k, u] of Object.entries(uniforms)) {
+    const value = typeof u === 'number' ? u : 'id' in u ? { id: u.id } : u.slice();
+    setOwn(out, k, value);
+  }
   return out;
 }
 
@@ -108,7 +111,7 @@ function sameEffects(a: readonly Effect[] | undefined, b: readonly Effect[] | un
   if ((a?.length ?? 0) !== (b?.length ?? 0)) return false;
   for (let i = 0; i < (a?.length ?? 0); i++) {
     const x = a![i], y = b![i];
-    if (x.program.id !== y.program.id || x.reach !== y.reach || x.screenAnchored !== y.screenAnchored) return false;
+    if (x.program.id !== y.program.id || x.reach !== y.reach || x.fills !== y.fills || x.screenAnchored !== y.screenAnchored) return false;
     if (!sameUniforms(x.uniforms, y.uniforms)) return false;
   }
   return true;

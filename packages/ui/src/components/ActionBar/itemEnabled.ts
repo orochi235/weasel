@@ -27,15 +27,13 @@ export function subscribeItemDeps(
   };
 }
 
-/** Whether `item`'s `eligible` rule lets it run now, asked as the registry's `trigger` asks it: in the view its params
- *  or its action's tunings name, if any, read where {@link itemDepsFor} reads its deps. */
-export function itemEligibleFor(item: ActionItem, scope: ActionScope | null, depReg: DepRegistry | null): boolean {
+/** The active scope's admission, with the same eligibility and enabled reads for a standalone registry. */
+export function itemRunState(
+  item: ActionItem, scope: ActionScope | null, depReg: DepRegistry | null, deps?: ActionDeps,
+): ActionEnabledResult & { ineligible?: true } {
+  if (scope?.runState) return scope.runState(item.action, item.params);
   const viewId = eligibleViewFor(item.action, item.params);
-  return scope ? scope.eligibleNow(item.action, viewId) : eligibleNow(item.action, depReg?.get('ruleCtx'), viewId);
-}
-
-/** Whether `item` can run, asked as the registry's `trigger` asks it: at the world point and in the view its params or
- *  its action's tunings carry, if any. */
-export function itemEnabledFor(item: ActionItem, deps: ActionDeps): ActionEnabledResult {
-  return enabledFor(item.action, deps, item.params);
+  const eligible = scope ? scope.eligibleNow(item.action, viewId) : eligibleNow(item.action, depReg?.get('ruleCtx'), viewId);
+  if (!eligible) return { enabled: false, ineligible: true };
+  return enabledFor(item.action, deps ?? itemDepsFor(item, scope, depReg), item.params);
 }

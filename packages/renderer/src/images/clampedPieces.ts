@@ -27,7 +27,7 @@ function clampedSpans(lo: number, size: number, extent: number): { from: number;
  * renderer does by clamping to edge: each part past an edge filled with that edge's texels. `quad` itself, alone,
  * where its source stays in, or has no size to split.
  */
-export function clampedPieces<Q extends SampledQuad>(quad: Q, bw: number, bh: number): Q[] {
+export function clampedPieces(quad: SampledQuad, bw: number, bh: number): SampledQuad[] {
   const src = quad.source;
   if (!(src.width > 0 && src.height > 0 && bw > 0 && bh > 0)) return [quad];
   if (src.x >= 0 && src.y >= 0 && src.x + src.width <= bw && src.y + src.height <= bh) return [quad];
@@ -36,7 +36,9 @@ export function clampedPieces<Q extends SampledQuad>(quad: Q, bw: number, bh: nu
   return clampedSpans(src.x, src.width, bw).flatMap((xs) => {
     const x = quad.flipX ? quad.x + quad.width - (xs.to - src.x) * kx : quad.x + (xs.from - src.x) * kx;
     return clampedSpans(src.y, src.height, bh).map((ys) => ({
-      ...quad, x, y: quad.flipY ? quad.y + quad.height - (ys.to - src.y) * ky : quad.y + (ys.from - src.y) * ky,
+      ...(quad.flipX === undefined ? {} : { flipX: quad.flipX }),
+      ...(quad.flipY === undefined ? {} : { flipY: quad.flipY }),
+      x, y: quad.flipY ? quad.y + quad.height - (ys.to - src.y) * ky : quad.y + (ys.from - src.y) * ky,
       width: (xs.to - xs.from) * kx, height: (ys.to - ys.from) * ky,
       source: { x: xs.s0, y: ys.s0, width: xs.s1 - xs.s0, height: ys.s1 - ys.s0 },
     }));

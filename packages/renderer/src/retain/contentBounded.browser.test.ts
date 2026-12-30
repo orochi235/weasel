@@ -30,12 +30,12 @@ afterEach(() => {
   renderer = undefined;
 });
 
-function open(width = DW, height = DH): WeaselRenderer {
+function open(width = DW, height = DH, dpr = DPR): WeaselRenderer {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   gl = canvas.getContext('webgl2', { stencil: true })!;
-  renderer = new WeaselRenderer({ gl, width: W, height: H, dpr: DPR });
+  renderer = new WeaselRenderer({ gl, width: W, height: H, dpr });
   return renderer;
 }
 
@@ -117,6 +117,27 @@ describe('a content-bounded retained surface, in a real context', () => {
     expect(stats.composited).toBe(1);
     expect(maxDiff(direct, kept)).toBeLessThanOrEqual(1);
     expect(at(kept, 2, 2)).toEqual([0x33, 0x66, 0x99, 255]);
+  });
+
+  it.each(['own', 'enclosing', 'nested'] as const)('keeps a disjoint isolated edge under its %s clip', (placement) => {
+    const r = open(W, H, 1);
+    expect(gl.getParameter(gl.SAMPLES)).toBeGreaterThanOrEqual(4);
+    const edge: DrawCommand = {
+      kind: 'path', path: { kind: 'rect', x: 0, y: 3, width: 10.6, height: 8 }, fill: { paint: { color: '#f00' } },
+    };
+    const clip = { kind: 'rect', x: 10.75, y: 3, width: 10, height: 8 } as const;
+    const layer = (retain?: string): GroupDrawCommand => {
+      const surface: GroupDrawCommand = { kind: 'group', isolate: true, children: [edge] };
+      if (placement === 'own') return { ...surface, retain, clip };
+      const group: GroupDrawCommand = {
+        kind: 'group', retain,
+        children: placement === 'nested' ? [{ kind: 'group', children: [surface] }] : [surface],
+      };
+      return { kind: 'group', clip, children: [group] };
+    };
+    const { direct, kept } = compare(r, layer, W, H);
+    expect(direct[((H - 1 - 6) * W + 10) * 4]).toBeGreaterThan(0x33);
+    expect(maxDiff(direct, kept)).toBeLessThanOrEqual(1);
   });
 
   it('composites into a tile of a larger buffer at the tile\'s offset', () => {

@@ -59,7 +59,8 @@ function takeExponent(text: string): [before: string, exponent: string] | undefi
   const [base, raised] = takeRun(text, (c) => SUPERSCRIPT.includes(c));
   if (raised !== '') {
     const digits = [...raised].map((c) => SUPERSCRIPT.indexOf(c)).join('');
-    return base.endsWith('⁻') ? [base.slice(0, -1), `-${digits}`] : [base, digits];
+    const sign = /[⁻⁺]$/.exec(base)?.[0] ?? '';
+    return [base.slice(0, base.length - sign.length), sign === '⁻' ? `-${digits}` : digits];
   }
   const [head, digits] = takeRun(text, (c) => c >= '0' && c <= '9');
   if (digits === '') return undefined;

@@ -1,15 +1,13 @@
 import type { PolygonPath } from '@weasel-js/geom';
-import type { PathEditHost } from '@weasel-js/core';
+import type { PathEditHostWithAnchors } from '@weasel-js/core';
 import { createEmitter } from '@weasel-js/registry';
 
 /**
- * A {@link PathEditHost} that holds which path is open and which of its anchors are selected, and
+ * A {@link PathEditHostWithAnchors} that holds which path is open and which of its anchors are selected, and
  * says when either changes. One object serves as `<SceneCanvas pathEdit>`, which repaints on it,
  * and as what a panel over the open path reads (`useFilletControls`'s selection).
  */
-export interface PathEditStore extends PathEditHost {
-  selectedAnchors(): ReadonlySet<number>;
-  setSelectedAnchors(next: ReadonlySet<number>): void;
+export interface PathEditStore extends PathEditHostWithAnchors {
   subscribe(listener: () => void): () => void;
   /** The path the canvas's path edit edits for `id`, whose anchors the selection counts; undefined while no
    *  canvas has handed the host its reader. */

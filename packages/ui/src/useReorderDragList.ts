@@ -1,3 +1,4 @@
+import { shownLayoutOf } from '@weasel-js/gestures';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode, PointerEvent as ReactPointerEvent, RefCallback, RefObject } from 'react';
 import { swallowNextClick, type ControlDrag } from '@weasel-js/routing';
@@ -95,6 +96,8 @@ export interface ReorderGhost {
   left: number;
   top: number;
   width: number;
+  /** The grabbed row's width in layout pixels when it is available. */
+  layoutWidth?: number;
 }
 
 /**
@@ -162,7 +165,11 @@ function ghostPlacer(
   const rowEl = rowElements(container, rows).find((child) => child.contains(pressed)) ?? pressed;
   const row = rowEl.getBoundingClientRect();
   const grab = { x: at.x - row.left, y: at.y - row.top };
-  return (ev) => ({ ids: ids(), left: ev.clientX - grab.x, top: ev.clientY - grab.y, width: row.width });
+  const layoutWidth = shownLayoutOf(rowEl, row).width;
+  return (ev) => ({
+    ids: ids(), left: ev.clientX - grab.x, top: ev.clientY - grab.y, width: row.width,
+    ...(layoutWidth > 0 ? { layoutWidth } : {}),
+  });
 }
 
 /** The line `opts` lays its rows along. */
@@ -327,11 +334,12 @@ export function useReorderDragList(opts: UseReorderDragListOptions): ReorderDrag
   const [state, setState] = useState<ReorderDragState>(IDLE);
 
   useLayoutEffect(() => {
-    if (opts.reorderRefused && pressedRef.current) {
+    const departed = state.draggedIds?.some((id) => !opts.items.some((item) => item.id === id));
+    if (pressedRef.current && (opts.reorderRefused || departed)) {
       refusedRef.current = true;
       setState(IDLE);
     }
-  }, [opts.reorderRefused]);
+  }, [opts.reorderRefused, opts.items, state.draggedIds]);
 
   const refCb = useCallback<RefCallback<HTMLElement>>((el) => {
     containerRef.current = el;

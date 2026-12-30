@@ -256,7 +256,8 @@ describe('a clone source over a framed story', () => {
     const doc = frame.contentDocument as Document;
     doc.head.innerHTML = '<style>.inside { color: rgb(1, 2, 3); }</style>';
     doc.body.innerHTML = '<p class="inside">framed</p>';
-    // The frame is drawn at (20, 15), 100 × 50, its own size.
+    // The frame is drawn at (20, 15), 100 × 50, its own size, with no border.
+    frame.style.border = '0';
     frame.getBoundingClientRect = () => ({ left: 20, top: 15, width: 100, height: 50 }) as DOMRect;
     for (const [key, value] of Object.entries({
       offsetWidth: 100,

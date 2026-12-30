@@ -35,7 +35,7 @@ function block(el: Element): boolean {
 }
 
 /** The words `node` contributes to a name, less what is drawn in `frame`. */
-function words(node: Node, frame: Element | null, out: string[]): void {
+function words(node: Node, frame: Element | null, out: string[], includeHidden = false): void {
   if (frame?.contains(node)) return;
   if (node.nodeType === 3 /* TEXT_NODE */) {
     out.push(node.nodeValue ?? '');
@@ -43,7 +43,7 @@ function words(node: Node, frame: Element | null, out: string[]): void {
   }
   if (node.nodeType !== 1 /* ELEMENT_NODE */) return;
   const el = node as Element;
-  if (unnamed(el)) return;
+  if (!includeHidden && unnamed(el)) return;
   if (el.tagName === 'BR') {
     out.push(' ');
     return;
@@ -53,7 +53,7 @@ function words(node: Node, frame: Element | null, out: string[]): void {
   const own = el.getAttribute('aria-label')?.trim();
   if (own) out.push(own);
   else if (el.tagName === 'IMG') out.push(el.getAttribute('alt') ?? '');
-  else for (const child of el.childNodes) words(child, frame, out);
+  else for (const child of el.childNodes) words(child, frame, out, includeHidden);
   if (apart) out.push(' ');
 }
 
@@ -181,7 +181,7 @@ export function useLabelledByText(node: RefObject<Element | null>, ids: string |
     const out: string[] = [];
     for (const id of ids.split(/\s+/)) {
       const label = id === '' ? null : byId(root, id);
-      if (label) words(label, null, out);
+      if (label) words(label, null, out, unnamed(label));
       out.push(' ');
     }
     return out.join('').replace(/\s+/g, ' ').trim();

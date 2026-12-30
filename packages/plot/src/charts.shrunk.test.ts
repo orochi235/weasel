@@ -52,7 +52,10 @@ describe('charts, shrunk', () => {
   it('lays out sankey flows whose sum is past the double range, and every node inside a narrow box', () => {
     finite({ kind: 'sankey', links: [{ source: 'a', target: 'a', value: 9.9792015476736e291 }, { source: 'a', target: 'a', value: MAX }] });
     const layout = sankeyLayout({ kind: 'sankey', links: [{ source: 'a', target: 'b', value: 0 }] }, { x: 0, y: 0, width: 1, height: 1 });
-    expect(layout.nodes.map((n) => n.x)).toEqual([0, 0]);
+    // Two nodes and the ribbon between them share the box's width in thirds.
+    expect(layout.nodes.map((n) => n.width)).toEqual([1 / 3, 1 / 3]);
+    expect(layout.nodes[0]!.x).toBe(0);
+    expect(layout.nodes[1]!.x + layout.nodes[1]!.width).toBe(1);
   });
 
   it('places an xychart\'s values when the axis spans past the double range', () => {

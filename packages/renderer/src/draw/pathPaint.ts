@@ -3,7 +3,7 @@ import {
 } from '@weasel-js/paint';
 import type { Path } from '@weasel-js/geom';
 import type { PathDrawCommand } from '../DrawCommand';
-import type { GLMeshHandle } from '../cache/GLMeshCache';
+import { meshGeometryFor, type GLMeshHandle } from '../cache/GLMeshCache';
 import type { Mesh } from '@weasel-js/geom/tessellate';
 import type { ShaderProgram } from '../shaders/ShaderProgram';
 import { widthHasInk } from '@weasel-js/stroke';
@@ -113,7 +113,7 @@ function drawPathFillVColor(
 export function drawPathFillByKind(ctx: DrawContext, fill: Paint, handle: GLMeshHandle): void {
   const prog = bindPathFillByKind(ctx, fill);
   if (!prog) return;
-  drawTriangles(ctx, prog, handle.geometry, handle.indexCount, { stencil: clipTest(ctx.clipDepth) });
+  drawTriangles(ctx, prog, meshGeometryFor(ctx.gpu, handle, prog), handle.indexCount, { stencil: clipTest(ctx.clipDepth) });
 }
 
 function drawPathFillStencil(ctx: DrawContext, fill: Paint, handle: GLMeshHandle): void {
@@ -123,7 +123,7 @@ function drawPathFillStencil(ctx: DrawContext, fill: Paint, handle: GLMeshHandle
   // missed here renders black while the GL-recorder tests still pass. Not
   // `drawPathFillByKind` — it draws under the clip test, not this stencil.
   const prog = bindPathFillByKind(ctx, fill);
-  if (prog) drawTriangles(ctx, prog, handle.geometry, handle.indexCount, { stencil });
+  if (prog) drawTriangles(ctx, prog, meshGeometryFor(ctx.gpu, handle, prog), handle.indexCount, { stencil });
   endParityMask(ctx);
 }
 
@@ -227,7 +227,7 @@ function paintRibbon(
 ): boolean {
   if (!perAnchor) {
     const prog = bindPathFillByKind(ctx, paint);
-    if (prog) drawTriangles(ctx, prog, handle.geometry, handle.indexCount, { stencil });
+    if (prog) drawTriangles(ctx, prog, meshGeometryFor(ctx.gpu, handle, prog), handle.indexCount, { stencil });
     return prog !== null && drawnByKit(paint.kind);
   }
   const prog = ctx.pathFillVColor;
@@ -330,7 +330,7 @@ function drawStenciledRibbon(
   }
   if (ribbonProg) {
     const colored = useVColor ? withVertexColors(ctx, ribbonProg, stroke.vertexColors!, ribbonHandle) : null;
-    drawTriangles(ctx, ribbonProg, colored ? colored.geometry : ribbonHandle.geometry, ribbonHandle.indexCount, { stencil });
+    drawTriangles(ctx, ribbonProg, colored?.geometry ?? meshGeometryFor(ctx.gpu, ribbonHandle, ribbonProg), ribbonHandle.indexCount, { stencil });
     if (colored) releaseVertexColors(ctx, colored);
   }
 }

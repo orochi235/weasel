@@ -5,9 +5,10 @@ import { defineTool, useTools } from '../tools/overlayBinding';
 import { WeaselProvider } from '../WeaselProvider';
 import type { RenderLayer } from 'core/layers/render';
 import type { CanvasDebugSink } from '../debug/types';
-import { stubCanvasContext, waitForFrame } from './testing/stubCanvasContext';
+import { waitForFrame } from './testing/stubCanvasContext';
+import { stubPaintingContext } from './testing/stubPaintingContext';
 
-beforeAll(stubCanvasContext);
+beforeAll(stubPaintingContext);
 
 describe('Canvas decorationLayer prop', () => {
   it('stacks the decoration layer above the scene and below the tool overlay', async () => {
@@ -39,7 +40,7 @@ describe('Canvas decorationLayer prop', () => {
 
     render(<WeaselProvider><Test /></WeaselProvider>);
     await waitForFrame();
-    // The recorded stack is a proxy for paint order: jsdom has no WebGL, so no layer draws.
+    // The recorded stack is a proxy for paint order: the recording context has no pixels to read.
     const ids = sinkRef.current!.snapshot().layers.map((l) => l.id);
     expect(ids).toEqual(expect.arrayContaining(['scene', 'mode-decorations', 'tool-ov']));
     expect(ids.indexOf('mode-decorations')).toBeGreaterThan(ids.indexOf('scene'));

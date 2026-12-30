@@ -5,6 +5,7 @@
  * world units (`fontSize / size`), which is why an em-space face reports 1.
  */
 import type { BmFont, BmFontChar } from './FontAtlas';
+import { verticalPair } from './faceMetrics';
 import { isDefaultIgnorable } from './defaultIgnorable';
 import type { DynamicFace } from './dynamic/dynamicAtlas';
 import type { OutlineFace } from './outline/OutlineFace';
@@ -52,9 +53,9 @@ function atlasMetrics(font: BmFont, advanceOf: (cp: number) => number | null): G
     const face = font.faceMetrics;
     if (face !== seen) {
       seen = face;
-      const has = face?.ascent !== undefined && face.descent !== undefined;
-      ascent = has ? face.ascent! * font.info.size : 0.5;
-      descent = has ? face.descent! * font.info.size : undefined;
+      const pair = verticalPair(face);
+      ascent = pair ? pair.ascent * font.info.size : 0.5;
+      descent = pair ? pair.descent * font.info.size : undefined;
     }
     return descent !== undefined;
   };
@@ -70,12 +71,12 @@ function atlasMetrics(font: BmFont, advanceOf: (cp: number) => number | null): G
 }
 
 function outlineMetricsOf(face: OutlineFace): GlyphMetrics {
-  const descent = face.faceMetrics?.descent;
+  const pair = verticalPair(face.faceMetrics);
   return {
     size: 1,
     base: face.ascender,
-    ascent: face.faceMetrics?.ascent ?? face.ascender,
-    ...(descent !== undefined ? { descent } : {}),
+    ascent: face.ascender,
+    ...pair,
     advanceOf: (cp) => face.advanceOf(cp),
     kernOf: (l, r) => face.kernOf(l, r),
   };

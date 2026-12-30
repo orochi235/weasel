@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Action, ActionsRegistry } from '@weasel-js/routing';
 import { renderWithIcons } from '../../testing/withIcons';
@@ -62,4 +62,35 @@ describe('CommandPalette with nothing to list', () => {
     expect(screen.queryByRole('listbox')).toBeNull();
     expect(input).not.toHaveAttribute('aria-controls');
   });
+});
+
+it('keeps the fallback after a previously picked command returns', async () => {
+  scope.registry = registryOf(['Alpha', 'Beta']);
+  const { rerender } = renderWithIcons(<CommandPalette open onOpenChange={() => {}} />);
+  const input = screen.getByRole('combobox');
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  expect(selected()).toHaveTextContent('Beta');
+  scope.registry = registryOf(['Alpha']);
+  rerender(<CommandPalette open onOpenChange={() => {}} />);
+  const restored = registryOf(['Alpha', 'Beta']);
+  scope.registry = restored;
+  rerender(<CommandPalette open onOpenChange={() => {}} />);
+  fireEvent.keyDown(input, { key: 'Enter' });
+  await act(async () => {});
+  expect(restored.trigger).toHaveBeenCalledWith('alpha', undefined);
+});
+
+it.each(['Enter', 'click'])('runs a silently enabled command on %s', async (method) => {
+  const registry = registryOf(['Alpha']);
+  let enabled = false;
+  Object.assign(registry.list()[0]!, { enabled: () => enabled });
+  scope.registry = registry;
+  renderWithIcons(<CommandPalette open onOpenChange={() => {}} />);
+  const option = screen.getByRole('option');
+  expect(option).toHaveAttribute('aria-disabled', 'true');
+  enabled = true;
+  if (method === 'Enter') fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+  else fireEvent.click(option);
+  await act(async () => {});
+  expect(registry.trigger).toHaveBeenCalledWith('alpha', undefined);
 });

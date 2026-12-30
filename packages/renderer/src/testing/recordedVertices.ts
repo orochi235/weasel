@@ -1,6 +1,6 @@
 import { bufferContents } from './bufferContents';
 import type { GLCall } from './glRecorder';
-import { attributeReads, windowOf } from './drawnReads';
+import { attributeReads, readsVertices, windowOf } from './drawnReads';
 import { pendingUploads, type BufferRead, type RecordedUpload } from './pendingUploads';
 import {
   enabledReaders, holds, readersOf, strideOf, uploadStride, vertexArrays,
@@ -119,6 +119,7 @@ export function recordVertexState(inputs: (program: unknown) => ReadonlySet<numb
     if (!drawsAnything(call.name, call.args)) return;
     const { elements } = layout();
     const window = windowOf(call, (offset, size) => (elements ? contents.read(elements, offset, size) : undefined));
+    if (!readsVertices(window)) return;
     // WebGL fetches an enabled attribute only where the program has an input at its location.
     const read = inputs(program);
     const drawn = read ? { ...layout(), enabled: new Set([...layout().enabled].filter((i) => read.has(i))) } : layout();
@@ -133,6 +134,8 @@ export function recordVertexState(inputs: (program: unknown) => ReadonlySet<numb
   return {
     /** What `CURRENT_PROGRAM` reads: deleting the program leaves it current. */
     currentProgram: () => program,
+    currentVertexArray: arrays.bound,
+    bufferAt,
     clearLog: pending.clear,
     lose() {
       bound.clear();

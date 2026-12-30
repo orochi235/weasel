@@ -1,7 +1,7 @@
 /** A timeline as a table of sections, under each a table of periods, and under each period a table of its events. */
 import { textOf, titleField } from '../editing/schemaKit';
 import type { PlotSchema, PlotScope } from '../editing/schemaTypes';
-import { setTimelineEvent, setTimelinePeriodLabel, setTimelineSectionName } from './edit';
+import { clearsTimelineEvent, setTimelineEvent, setTimelinePeriodLabel, setTimelineSectionName } from './edit';
 import {
   insertTimelineEvent, insertTimelinePeriod, insertTimelineSection, moveTimelineEvent, moveTimelineSection, removeTimelineEvent,
   removeTimelinePeriod, removeTimelineSection, reorderTimelinePeriod, timelineFlatIndex,
@@ -42,6 +42,7 @@ export const timelineSchema: PlotSchema<TimelineData> = {
         count: (d, s) => periodOf(d, ...at(s))?.events.length ?? 0,
         columns: () => [{
           key: 'text', label: 'Event', type: { kind: 'string' },
+          takesRowOut: (_d, _s, _r, value) => clearsTimelineEvent(value),
           get: (d, s, r) => periodOf(d, ...at(s))?.events[r],
           set: (d, s, r, v) => {
             const text = textOf(v);

@@ -1,3 +1,4 @@
+import { allocateBuffers } from './gpu/allocateBuffers';
 import { textureRegistry } from './textures/registerTexture';
 import type { CustomPrograms } from './shaders/CustomPrograms';
 import type { GroupState } from './state/GroupState';
@@ -154,13 +155,10 @@ export class ContextResources {
   }
 
   private uploadQuadGeometry(): void {
-    const vertices = this.gpu.createBuffer('vertex', QUAD_VERTICES, 'static');
-    try {
-      this.quad = { vertices, indices: this.gpu.createBuffer('index', QUAD_INDICES, 'static') };
-    } catch (err) {
-      this.gpu.deleteBuffer(vertices);
-      throw err;
-    }
+    this.quad = allocateBuffers(this.gpu, (allocate) => ({
+      vertices: allocate('vertex', QUAD_VERTICES, 'static'),
+      indices: allocate('index', QUAD_INDICES, 'static'),
+    }));
   }
 
   /** Bracket a tile bake, which draws between frames. */

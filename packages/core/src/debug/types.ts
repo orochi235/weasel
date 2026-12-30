@@ -4,6 +4,7 @@
  */
 import type { DebugSink, HitShape, HandleKind, View, ViewportMoveKind } from '@weasel-js/routing';
 import type { DEBUG_FEATURES } from './features';
+import type { DebugViewSnapshot } from './debugViews';
 import type { Rect } from '@weasel-js/geom';
 export type { DebugSink, HitShape, HandleKind, ViewportMoveKind };
 
@@ -177,11 +178,13 @@ export interface FrameStats {
 
 /** Everything the sink collected, ready for the overlay to draw. */
 export interface DebugSnapshot {
+  /** The records and placement of each inset that drew in this paint. */
+  views?: readonly DebugViewSnapshot[];
   hitboxes: RecordedHitbox[];
   handles: RecordedHandle[];
   bounds: RecordedBounds[];
   origins: RecordedOrigin[];
-  snap: RecordedSnap[];
+  snap: readonly RecordedSnap[];
   layers: RecordedLayer[];
   /** Latest viewport change; survives frames until replaced. */
   viewport: RecordedViewport | null;
