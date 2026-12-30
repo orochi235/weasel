@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { affineImage, writeBounds } from './boxes2d';
 import { createReachTree } from './reachTree';
 import { asNodeId, type NodeId } from 'core/scene/types';
-import type { ReachSource } from './reachTypes';
+import { BOX_NONE, type ReachSource } from './reachTypes';
 
 /** A container `g` at the origin holding one child, painted again through `copy`. */
 function copiedSource(copy: readonly [number, number, number, number, number, number]): ReachSource {
@@ -364,4 +364,15 @@ it('keeps the original copy transform for old damage', () => {
   tree.ensure();
   expect(covers(seen, [1000, 0, 1010, 10])).toBe(true);
   expect(covers(seen, [2050, 0, 2060, 10])).toBe(true);
+});
+
+it('omits a copy that returns an empty box without writing coordinates', () => {
+  const source = copiedSource([1, 0, 0, 1, 0, 0]);
+  source.ownBox = (id, out, at) => id === 'g' ? BOX_NONE
+    : writeBounds({ x: 100, y: 100, width: 10, height: 10 }, null, out, at);
+  source.imagesOf = (id) => id === 'g' ? [() => BOX_NONE] : null;
+  const tree = createReachTree(source);
+  tree.ensure();
+  expect(Array.from(tree.reachOf('g')!)).toEqual([100, 100, 110, 110]);
+  expect(tree.childrenMeeting(null, ['g'], { wanted: 1, regions: [{ box: [0, 0, 10, 10] }] })).toEqual([]);
 });
