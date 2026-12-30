@@ -30,6 +30,12 @@ export interface PrefActionBase extends PrefValuelessBase<'action'> {
   /** The keys that fire it, as the tooltip and a menu's row show them (`⌘⌫`). Shown only: binding them is the
    *  host's. Unset: the registered action's, for a leaf naming an `action`. */
   shortcut?: string;
+  /** Leave the menu open after choosing this row. */
+  keepOpen?: boolean;
+  /** Present this action's checked state as a radio choice. */
+  radio?: true;
+  /** Mark this row as the current page. */
+  current?: boolean;
   /** Drawn pressed while this holds, as a toggle that is on is: the state its button latches into. Read as
    *  `enableIf` is, so it survives JSON. Unset: the registered action's own pressed state, for a leaf naming an
    *  `action`; none for one with only `run`. */

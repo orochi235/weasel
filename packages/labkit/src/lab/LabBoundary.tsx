@@ -4,6 +4,7 @@ import {
   AmbientContributionsBoundary,
   DepRegistryProvider,
 } from '@weasel-js/core';
+import { PointerBoundary } from '@weasel-js/routing/react';
 import { ThemeContext } from '@weasel-js/theme/react';
 import { type Context, createElement, type ReactNode } from 'react';
 import { AnnotationsContext } from '../annotations/AnnotationsContext';
@@ -56,12 +57,43 @@ import { PresentationContext } from './presentation';
 type Absent = readonly [Context<never>, unknown];
 const absent = <T,>(ctx: Context<T>, value: T): Absent => [ctx as unknown as Context<never>, value];
 
+const TRIAL_ABSENT: readonly Absent[] = [
+  absent(TrialGuidesContext, null),
+  absent(TrialIdContext, null),
+  absent(TrialClockContext, null),
+  absent(TrialRootContext, null),
+  absent(TrialHistoryContext, null),
+  absent(TrialTitleContext, null),
+  absent(TrialOrbitContext, null),
+  absent(OrbitViewContext, null),
+  absent(CameraMissingContext, null),
+  absent(LoupeSwitchContext, null),
+  absent(TrialDragContext, null),
+  absent(HeldClockContext, null),
+  absent(TrialWritersContext, null),
+  absent(TrialConfigChangeContext, null),
+  absent(FloatSidebarContext, null),
+  absent(DockFocusContext, null),
+  absent(FieldChoicesContext, []),
+  absent(TrialResetsContext, 0),
+];
+
+function withoutContexts(children: ReactNode, contexts: readonly Absent[]): ReactNode {
+  return contexts.reduceRight<ReactNode>(
+    (inner, [ctx, value]) => createElement(ctx.Provider, { value: value as never }, inner),
+    children,
+  );
+}
+
+export function TrialContextBoundary({ children }: { children: ReactNode }) {
+  return withoutContexts(children, TRIAL_ABSENT);
+}
+
 /** Each context labkit defines, with what it reads as on a bare page. `LabBoundary.test.tsx` fails on one
  *  missing. */
 const ABSENT: readonly Absent[] = [
   absent(LabStoreContext, null),
   absent(LabOwnedLiteContext, null),
-  absent(TrialGuidesContext, null),
   absent(PersistenceContext, null),
   absent(AnnotationPreloadContext, null),
   absent(LabContext, null),
@@ -82,18 +114,9 @@ const ABSENT: readonly Absent[] = [
   absent(ClockRegistryContext, null),
   absent(CameraRegistryContext, null),
   absent(CameraGesturesContext, null),
-  absent(TrialIdContext, null),
-  absent(TrialClockContext, null),
-  absent(TrialRootContext, null),
-  absent(TrialHistoryContext, null),
-  absent(TrialTitleContext, null),
-  absent(TrialOrbitContext, null),
-  absent(OrbitViewContext, null),
-  absent(CameraMissingContext, null),
   absent(LensCellsContext, null),
   absent(ReasonHostContext, null),
   absent(LensRegionsContext, null),
-  absent(LoupeSwitchContext, null),
   absent(LabLoupeSwitchContext, null),
   absent(AnnotationsContext, null),
   absent(CameraPublishContext, null),
@@ -102,18 +125,10 @@ const ABSENT: readonly Absent[] = [
   absent(CameraContributionsContext, []),
   absent(CanvasStackContext, null),
   absent(TransformChangesContext, null),
-  absent(TrialDragContext, null),
   absent(ThemeContext, null),
   absent(LabMarkStoresContext, null),
-  absent(HeldClockContext, null),
   absent(TransportKeysContext, null),
   absent(LabChordsContext, null),
-  absent(TrialWritersContext, null),
-  absent(TrialConfigChangeContext, null),
-  absent(FloatSidebarContext, null),
-  absent(DockFocusContext, null),
-  absent(FieldChoicesContext, []),
-  absent(TrialResetsContext, 0),
 ];
 
 /** Props for `<LabBoundary>`. */
@@ -136,14 +151,18 @@ export interface LabBoundaryProps {
  * never needs it.
  */
 export function LabBoundary({ children }: LabBoundaryProps) {
-  return ABSENT.reduceRight<ReactNode>(
-    (inner, [ctx, value]) => createElement(ctx.Provider, { value: value as never }, inner),
+  return withoutContexts(
     <AmbientContributionsBoundary>
       <DepRegistryProvider>
         <ActionsProvider>
-          <ActiveToolContextProvider>{children}</ActiveToolContextProvider>
+          <ActiveToolContextProvider>
+            <PointerBoundary>
+              <TrialContextBoundary>{children}</TrialContextBoundary>
+            </PointerBoundary>
+          </ActiveToolContextProvider>
         </ActionsProvider>
       </DepRegistryProvider>
     </AmbientContributionsBoundary>,
+    ABSENT,
   );
 }

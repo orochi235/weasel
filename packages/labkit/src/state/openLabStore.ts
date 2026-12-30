@@ -72,6 +72,7 @@ async function bindOpened(
   let unbind = (): void => {};
   let bound = false;
   let closed = false;
+  let modeChanged = false;
   // A late read's fold writes straight to storage, so close waits for it.
   let reading: Promise<ReadLab> | null = null;
   let store: LabStore;
@@ -90,6 +91,9 @@ async function bindOpened(
     }
   } else {
     store = createLabStore({ ...options, initial: emptyDocument(options.initialMode ?? 'auto') });
+    const stopWatchingMode = store.subscribe((next, prev) => {
+      modeChanged ||= next.mode !== prev.mode;
+    });
     merged = records
       .whenRead()
       .then(async () => {
@@ -100,7 +104,8 @@ async function bindOpened(
           reading = read;
           const late = await read;
           if (closed) return;
-          const binding = mergeLate(store, late, records, heard());
+          stopWatchingMode();
+          const binding = mergeLate(store, late, records, heard(), modeChanged);
           if (closed) return;
           unbind = bindLabStore(store, records, binding);
           bound = true;
@@ -113,7 +118,9 @@ async function bindOpened(
           "[labkit] could not merge the lab read late; this lab's trials, snapshots, and layout are not being saved",
           error,
         );
-      });
+      })
+      .finally(stopWatchingMode);
+    unbind = stopWatchingMode;
   }
   return {
     store,
@@ -125,7 +132,7 @@ async function bindOpened(
       if (!bound && reading) await reading.catch(() => {});
       unbind();
       const sent = await records.close();
-      return sent && (bound || !holdsWork(store.getState(), options.initialMode));
+      return sent && (bound || (!modeChanged && !holdsWork(store.getState(), options.initialMode)));
     },
   };
 }
@@ -165,6 +172,7 @@ function mergeLate(
   late: ReadLab,
   records: OwnedRecordCache,
   heard: readonly RecordChange[],
+  modeChanged: boolean,
 ): BindOptions {
   const { doc, orders, hasStoredMode } = late;
   const away = store.getState();
@@ -184,7 +192,7 @@ function mergeLate(
     unreadable,
     layout: { ...away.layout, ...doc.layout },
     undockedPanels: { ...away.undockedPanels, ...doc.undockedPanels },
-    ...(hasStoredMode ? { mode: doc.mode } : {}),
+    ...(hasStoredMode && !modeChanged ? { mode: doc.mode } : {}),
   };
   if (heard.length && builtTrials.length) {
     for (const [id, order] of trialOrdersIn(records.entries('trial:'))) orders.set(id, order);
@@ -195,7 +203,11 @@ function mergeLate(
   const remote = heard.length
     ? remoteState({ ...away, ...merged }, () => hooks, records, heard, orders)
     : {};
-  const { patch } = prepareRecordAdoption(store, { ...merged, ...remote });
+  const { patch } = prepareRecordAdoption(store, {
+    ...merged,
+    ...remote,
+    ...(modeChanged ? { mode: away.mode } : {}),
+  });
   const since = { ...away, ...patch };
   store.setState(patch);
   const liveTrials = new Set(since.trials);
@@ -210,7 +222,7 @@ function mergeLate(
       saves: builtSaves.filter((s) => liveSaves.has(s)).map((s) => s.id),
       layout: remote.layout === undefined && Object.keys(away.layout).length > 0,
       undock: remote.undockedPanels === undefined && Object.keys(away.undockedPanels).length > 0,
-      mode: remote.mode === undefined && !hasStoredMode && away.mode !== doc.mode,
+      mode: modeChanged || (remote.mode === undefined && !hasStoredMode && away.mode !== doc.mode),
     },
   };
 }

@@ -2,7 +2,7 @@ import '@weasel-js/theme/tokens.css';
 import 'windease/styles.css';
 import '../styles.less';
 import './LabShell.browser.test.less';
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { ActionsProvider } from '@weasel-js/core';
 import { Lab, LabShell } from '@weasel-js/labkit';
 import { pref } from '@weasel-js/prefs';
@@ -13,6 +13,7 @@ import { MenuBar } from '@weasel-js/ui/components/MenuBar';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { Select } from '@weasel-js/ui/components/Select';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
+import { useState } from 'react';
 import { afterEach, describe, expect, test } from 'vitest';
 import type { Instrument } from '../instrument/types';
 
@@ -67,12 +68,105 @@ test("zeroes the body's margin under a shell with its bar, and leaves it under o
   expect(margin()).toBe('8px');
 });
 
+test('a consumer footer keeps its state as lab readouts come and go', () => {
+  function Counter() {
+    const [count, setCount] = useState(0);
+    return (
+      <button type="button" onClick={() => setCount(count + 1)}>
+        Count {count}
+      </button>
+    );
+  }
+  const page = (readout: boolean) => (
+    <Lab
+      footer={
+        <>
+          <Counter />
+          <span>Bench</span>
+        </>
+      }
+      labChrome={readout ? [{ id: 'status', region: 'footer', item: { text: 'Idle' } }] : []}
+    />
+  );
+  const { rerender } = renderWithIcons(page(false));
+  fireEvent.click(screen.getByRole('button', { name: 'Count 0' }));
+  rerender(page(true));
+  expect(screen.getByText('Idle')).toBeDefined();
+  expect(screen.getByRole('button', { name: 'Count 1' })).toBeDefined();
+  rerender(page(false));
+  expect(screen.getByRole('button', { name: 'Count 1' })).toBeDefined();
+});
+
+test('a readout takes up precisely no footer space while it draws nothing', () => {
+  const page = (visible: boolean) => (
+    <Lab
+      labChrome={[{ id: 'readout', region: 'footer', render: () => (visible ? 'Idle' : null) }]}
+    />
+  );
+  const { container, rerender } = renderWithIcons(page(false));
+  const height = () => container.querySelector('.lk-shell-footer')?.getBoundingClientRect().height;
+  expect(height()).toBe(0);
+  rerender(page(true));
+  expect(height()).toBeGreaterThan(0);
+});
+
 describe("a lab takes the body's margin only when it is the page", () => {
   const margin = () => getComputedStyle(document.body).marginTop;
   const settled = async () => {
     await frame();
     await frame();
   };
+
+  test('keeps the host margin with content before or after a viewport-height shell', async () => {
+    const shell = (
+      <div className="lk-shell-margin-host">
+        <LabShell title="Bench">Trial</LabShell>
+      </div>
+    );
+    const { rerender, unmount } = renderWithIcons(shell);
+    expect(margin()).toBe('0px');
+    const intro = <div>Introduction</div>;
+    rerender(
+      <>
+        {intro}
+        {shell}
+      </>,
+    );
+    await settled();
+    expect(margin()).toBe('8px');
+    rerender(
+      <>
+        {shell}
+        {intro}
+      </>,
+    );
+    await settled();
+    expect(margin()).toBe('8px');
+    rerender(shell);
+    await settled();
+    expect(margin()).toBe('0px');
+    unmount();
+    expect(margin()).toBe('8px');
+  });
+
+  test('a full-page shell inside a shadow root resets its document margin', async () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    host.className = 'lk-shell-margin-host';
+    try {
+      const shadow = host.attachShadow({ mode: 'open' });
+      const style = document.createElement('style');
+      style.textContent = '.lk-shell { height: 100dvh; }';
+      const container = document.createElement('div');
+      shadow.append(style, container);
+      const { unmount } = renderWithIcons(<LabShell title="Bench">Trial</LabShell>, { container });
+      await settled();
+      expect(margin()).toBe('0px');
+      unmount();
+      expect(margin()).toBe('8px');
+    } finally {
+      host.remove();
+    }
+  });
 
   test('a headed lab in a sized panel leaves the margin', async () => {
     renderWithIcons(

@@ -1,5 +1,5 @@
-import type { MenuEntry } from '@weasel-js/menu';
-import { isPrefLeaf, type PrefGroup, type PrefLeaf, pref } from '@weasel-js/prefs';
+import type { MenuEntry, MenuItemEntry, MenuSubmenuEntry } from '@weasel-js/menu';
+import { isPrefLeaf, type PrefGroup, type PrefIcon, type PrefLeaf, pref } from '@weasel-js/prefs';
 import { setOwn } from '@weasel-js/registry';
 import { mergedMenuSchema, mergeMenuDefs } from '@weasel-js/routing';
 import { SHORTCUT_SHEET_ID } from '@weasel-js/ui/components/ShortcutSheet';
@@ -50,6 +50,24 @@ function addRows(instruments: InstrumentList): PrefLeaf | PrefGroup {
   return pref.group('Add trial', rows, { as: 'menu' });
 }
 
+function rowAppearance({ icon, access }: MenuItemEntry | MenuSubmenuEntry) {
+  return {
+    ...(icon === undefined ? {} : { icon: icon as PrefIcon }),
+    ...(access === undefined ? {} : { access }),
+  };
+}
+
+function actionRow(id: string, row: MenuItemEntry): PrefLeaf {
+  const { label, keepOpen, radio, current } = row;
+  return pref.action(id, {
+    label,
+    ...rowAppearance(row),
+    ...(keepOpen === undefined ? {} : { keepOpen }),
+    ...(radio === undefined ? {} : { radio }),
+    ...(current === undefined ? {} : { current }),
+  });
+}
+
 /** A header menu's rows as a schema: each row that runs something names the command `LabCommands` registers
  *  for it, a submenu is a menu of its own, and a separator starts a new section. */
 function menuRows(id: string, entries: readonly MenuEntry[], keys: readonly string[]): Children {
@@ -60,11 +78,11 @@ function menuRows(id: string, entries: readonly MenuEntry[], keys: readonly stri
       at = {};
       sections.push(at);
     } else if (e.kind === 'item')
-      setOwn(at, e.key, pref.action(labMenuEntryCommandId(id, [...keys, e.key])));
+      setOwn(at, e.key, actionRow(labMenuEntryCommandId(id, [...keys, e.key]), e));
     else if (e.kind === 'submenu') {
       const rows = menuRows(id, e.entries, [...keys, e.key]);
       if (Object.keys(rows).length > 0)
-        setOwn(at, e.key, pref.group(e.label, rows, { as: 'menu' }));
+        setOwn(at, e.key, pref.group(e.label, rows, { as: 'menu', ...rowAppearance(e) }));
     }
   }
   const filled = sections.filter((rows) => Object.keys(rows).length > 0);

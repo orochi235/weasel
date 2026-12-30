@@ -40,7 +40,25 @@ describe('<LabContextProvider>', () => {
       { wrapper: withIcons },
     );
     expect(seen.lab).toBe(inner);
-    expect(seen.commands).toBe(inner);
+    expect(seen.commands).toMatchObject({ focusedTrialId: 'inner' });
+    expect(seen.commands).not.toHaveProperty('trials');
+  });
+
+  it('derives the mode from the current lab value', async () => {
+    const light = { trials: [], mode: 'light' } as unknown as LabContextValue;
+    const seen: string[] = [];
+    function Read() {
+      seen.push(useLabContext().mode, useLabCommands().mode);
+      return null;
+    }
+    const tree = (value: LabContextValue) => (
+      <LabContextProvider value={value}>
+        <Read />
+      </LabContextProvider>
+    );
+    const { rerender } = await renderSettled(tree(light));
+    await act(async () => rerender(tree({ ...light, mode: 'dark' })));
+    expect(seen.slice(-2)).toEqual(['dark', 'dark']);
   });
 
   it("leaves a useLabCommands reader alone when a trial's record changes", async () => {

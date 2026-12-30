@@ -64,6 +64,11 @@ export function createPointerStore(): PointerContextValue {
 
 const PointerContext = createContext<PointerContextValue | null>(null);
 
+/** Leaves each descendant canvas free to establish its own pointer store. */
+export function PointerBoundary({ children }: { children: ReactNode }): ReactNode {
+  return <PointerContext.Provider value={null}>{children}</PointerContext.Provider>;
+}
+
 /**
  * Wrap the part of the React tree that should share one pointer.
  * `<SceneCanvas>` mounts one when none is in scope, so mount it yourself only

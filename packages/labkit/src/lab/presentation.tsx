@@ -18,6 +18,7 @@ import { useSurfaceOptional } from '../surface/useSurfaceTile';
 import { bareOf } from './bare';
 import { labBodyOf } from './labBody';
 import { TRIAL_ATTR } from './owningTrial';
+import { usePageMargin } from './pageShell';
 import { type PresentationMessageOptions, usePresentationMessages } from './presentationMessages';
 import { type Still, stillOf, useStill } from './still';
 
@@ -60,11 +61,16 @@ export interface PresentationStart {
 export function presentationStart(
   present: boolean | undefined,
   still: boolean | number | undefined,
+  search = typeof location === 'undefined' ? '' : location.search,
 ): PresentationStart {
-  const bare = bareOf();
-  const held = stillOf(still) ?? bare?.still ?? null;
+  const bare = bareOf(search);
+  const held = stillOf(still, search) ?? bare?.still ?? null;
   return {
-    presenting: present === true || held !== null || bare !== null || hasPresentParam(),
+    presenting:
+      present === true ||
+      held !== null ||
+      bare !== null ||
+      new URLSearchParams(search).has('present'),
     still: held,
     bg: bare?.bg ?? null,
   };
@@ -133,6 +139,7 @@ export function useLabPresentation(
   const presenting = presentedBy !== null;
 
   const framed = useFramed(labBody);
+  usePageMargin(labBody, presenting && framed);
   // A trial whose instrument the lab lacks never mounts a clock setup, and declares nothing to wait for.
   const playable = useStore(store, (s) => {
     const record = s.trials.find((t) => t.id === focusedTrialId);
@@ -299,9 +306,4 @@ export function markPresentedPath(trial: HTMLElement): () => void {
     for (const at of marked) at.removeAttribute(PATH_ATTR);
     body?.removeAttribute(PRESENTING_ATTR);
   };
-}
-
-/** Whether the page's URL asks for presentation with `?present`. */
-function hasPresentParam(): boolean {
-  return typeof location !== 'undefined' && new URLSearchParams(location.search).has('present');
 }

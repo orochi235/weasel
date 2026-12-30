@@ -1,8 +1,9 @@
 import { Button } from '@weasel-js/ui/components/Button';
 import { COLOR_MODE_OPTIONS, CycleButton } from '@weasel-js/ui/components/CycleButton';
 import { Icon } from '@weasel-js/ui/components/Icon';
+import type { MenuBarTitleFocus } from '@weasel-js/ui/components/MenuBar';
 import { MenuButton } from '@weasel-js/ui/components/MenuButton';
-import type { ReactNode } from 'react';
+import { type ReactNode, type RefObject, useLayoutEffect, useRef } from 'react';
 import { LabHeaderRegion } from '../chrome/LabChrome';
 import type { LabContribution } from '../chrome/labTypes';
 import { icon } from '../icons.gen';
@@ -53,13 +54,62 @@ export function LabThemeSwitcher() {
   );
 }
 
-/** Controls the menu bar also offers, which give way to it in a narrow header, only while `offered`: the menu that
- *  holds them is drawn and enabled. A lab with no menu bar, or whose menu is hidden or disabled, has nowhere else to
- *  offer them, so there they never give way. The span is always there, so turning that on or off keeps its children
- *  mounted, focus included. */
-function InMenus({ offered, children }: { offered: boolean; children: ReactNode }) {
+/** Controls that give way to an enabled menu in a narrow header. */
+function InMenus({
+  offered,
+  title,
+  menuFocus,
+  children,
+}: {
+  offered: boolean;
+  title: 'lab' | 'view';
+  menuFocus: RefObject<MenuBarTitleFocus | null>;
+  children: ReactNode;
+}) {
+  const span = useRef<HTMLSpanElement>(null);
+  const focused = useRef(false);
+
+  useLayoutEffect(() => {
+    const element = span.current;
+    const doc = element?.ownerDocument;
+    if (!element || !doc) return;
+    const track = (event: FocusEvent) => {
+      focused.current = event.composedPath().includes(element);
+    };
+    const blur = (event: FocusEvent) => {
+      // Hiding the control can blur it before ResizeObserver delivers its entry.
+      if (event.relatedTarget || doc.defaultView?.getComputedStyle(element).display !== 'none') {
+        focused.current = false;
+      }
+    };
+    doc.addEventListener('focusin', track, true);
+    element.addEventListener('focusout', blur);
+    return () => {
+      doc.removeEventListener('focusin', track, true);
+      element.removeEventListener('focusout', blur);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const element = span.current;
+    const win = element?.ownerDocument.defaultView;
+    const header = element?.closest('.lk-shell-header');
+    if (!offered || !element || !win || !header) return;
+    const transfer = () => {
+      if (focused.current && win.getComputedStyle(element).display === 'none') {
+        focused.current = false;
+        menuFocus.current?.focusTitle(title);
+      }
+    };
+    const observer = new win.ResizeObserver(transfer);
+    observer.observe(header);
+    transfer();
+    return () => observer.disconnect();
+  }, [offered, title, menuFocus]);
+
   return (
     <span
+      ref={span}
       className={
         offered ? 'lk-lab-header__controls lk-lab-header__in-menus' : 'lk-lab-header__controls'
       }
@@ -87,6 +137,7 @@ export interface LabBarInput {
  *  gives way in a narrow header only while the menu holding it is really offered. */
 function LabHeaderControls({
   bar,
+  menuFocus,
   addTrial,
   zoom,
   contributions,
@@ -94,6 +145,7 @@ function LabHeaderControls({
 }: {
   /** The menu bar the header draws, or `null` for none. */
   bar: LabMenuBarProps | null;
+  menuFocus: RefObject<MenuBarTitleFocus | null>;
   addTrial: boolean;
   zoom: boolean;
   contributions: readonly LabContribution[];
@@ -103,13 +155,15 @@ function LabHeaderControls({
   const has = (key: string) => bar !== null && offered.has(key);
   return (
     <>
-      <InMenus offered={has('lab')}>
+      <InMenus offered={has('lab')} title="lab" menuFocus={menuFocus}>
         <LabHeader addTrial={addTrial} />
       </InMenus>
-      <InMenus offered={has('view')}>{zoom ? <LabZoom /> : null}</InMenus>
+      <InMenus offered={has('view')} title="view" menuFocus={menuFocus}>
+        {zoom ? <LabZoom /> : null}
+      </InMenus>
       {children}
       <LabHeaderRegion contributions={contributions} />
-      <InMenus offered={has('view')}>
+      <InMenus offered={has('view')} title="view" menuFocus={menuFocus}>
         <LabThemeSwitcher />
       </InMenus>
     </>
@@ -119,8 +173,9 @@ function LabHeaderControls({
 /** The lab's header bar: its menus, then add trial and zoom, the consumer's `children`, the
  *  header contributions, and the theme switch. Neither part draws without the header, and the
  *  menus and zoom do not while presenting. */
-export function labBar(input: LabBarInput): { menuBar: ReactNode; header: ReactNode } {
+export function useLabBar(input: LabBarInput): { menuBar: ReactNode; header: ReactNode } {
   const { header, presenting, addTrial, zoom, contributions } = input;
+  const menuFocus = useRef<MenuBarTitleFocus>(null);
   const menus = input.menuBar && !presenting;
   const bar: LabMenuBarProps = {
     ...(input.menus ? { menus: input.menus } : {}),
@@ -130,10 +185,11 @@ export function labBar(input: LabBarInput): { menuBar: ReactNode; header: ReactN
     shortcuts: input.shortcuts ?? false,
   };
   return {
-    menuBar: menus && <LabMenuBar {...bar} />,
+    menuBar: menus && <LabMenuBar {...bar} titleFocusRef={menuFocus} />,
     header: header && (
       <LabHeaderControls
         bar={menus ? bar : null}
+        menuFocus={menuFocus}
         addTrial={addTrial}
         zoom={zoom && !presenting}
         contributions={contributions}
