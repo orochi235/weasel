@@ -2,7 +2,7 @@
  * Baking a layer's tiles under a frame budget: a tile whose bake would pass what the frame has left
  * is baked in parts over several frames, each part culled and clipped to its own square of texels.
  */
-import { pathFromD, type GlMat3 } from '@weasel-js/geom';
+import type { GlMat3 } from '@weasel-js/geom';
 import { viewToMat3, type DrawCommand, type TileBake, type TileTexture } from '@weasel-js/renderer';
 import type { PlaneTileKey, TileBox } from '@weasel-js/tiles';
 import type { View } from 'core/viewport/view';
@@ -10,9 +10,11 @@ import type { LayerDims } from './dims';
 
 /** What a host bakes tiles with: a renderer's `tiles`. */
 export interface TileBaker {
-  bake(commands: readonly DrawCommand[], size: number, view?: GlMat3): TileTexture | null;
+  canBake?(commands: readonly DrawCommand[]): boolean;
+  canDrawClipped?(commands: readonly DrawCommand[]): boolean;
+  bake(commands: readonly DrawCommand[], size: number, view?: GlMat3, dpr?: number): TileTexture | null;
   /** Start a tile baked over several calls, or null where the context is lost. */
-  begin(size: number, view?: GlMat3): TileBake | null;
+  begin(size: number, view?: GlMat3, dpr?: number): TileBake | null;
   release(tile: TileTexture): void;
   idle(): void;
   readonly bytes: number;
@@ -34,11 +36,11 @@ type Box = readonly [number, number, number, number];
 type Draw = (view: View, dims: LayerDims) => DrawCommand[];
 interface Scheme { boundsOf(k: PlaneTileKey): Float64Array; texelsPerUnit(k: PlaneTileKey): number; idOf(k: PlaneTileKey): string }
 
-/** The camera `key` is baked through: world → its texels, gutter included. */
-function viewOf(scheme: Scheme, key: PlaneTileKey): View {
+/** The camera `key` is baked through: world → its CSS pixels, gutter included. */
+function viewOf(scheme: Scheme, key: PlaneTileKey, dpr: number): View {
   const b = scheme.boundsOf(key);
   const k = scheme.texelsPerUnit(key);
-  return { x: b[0]! - GUTTER / k, y: b[1]! - GUTTER / k, scale: { x: k, y: k } };
+  return { x: b[0]! - GUTTER / k, y: b[1]! - GUTTER / k, scale: { x: k / dpr, y: k / dpr } };
 }
 
 /** What baking costs at a level, in milliseconds: `fixed` for any part, however small, and `rate` a texel past it. */
@@ -73,12 +75,12 @@ export interface TileBakes {
   /** Bake `key`, or more of it, until `deadline`: the tile once it is whole, else null. `frame` numbers
    *  the caller's frames: a tile part-baked and asked for in this frame or the one before keeps its
    *  place over `key`, which bakes only whole. */
-  bake(key: PlaneTileKey, draw: Draw, deadline: number, frame: number, first?: boolean): TileTexture | null;
+  bake(key: PlaneTileKey, draw: Draw, deadline: number, frame: number, first?: boolean, dpr?: number): TileTexture | null;
   /** Close `frame`: throw away a part-baked tile asked for in neither it nor the one before. */
   prune(frame: number): void;
   /** Throw away a tile part-baked under any of `boxes`, in world units, or under anything for `'all'`:
    *  the key of the tile thrown away, whose next bake starts over from the edited content, or null. */
-  damaged(boxes: 'all' | readonly TileBox[], reachPx?: (box: TileBox) => number): PlaneTileKey | null;
+  damaged(boxes: 'all' | readonly TileBox[], reachTexels?: (box: TileBox) => number): PlaneTileKey | null;
   /** A tile is part-baked: another frame is owed. */
   readonly inFlight: boolean;
   dispose(): void;
@@ -104,16 +106,6 @@ export function createTileBakes(
   };
   let part: { id: string; key: PlaneTileKey; bake: TileBake | null; todo: Box[]; frame: number } | null = null;
 
-  const drawn = (key: PlaneTileKey, draw: Draw, box: Box): DrawCommand[] => {
-    const k = scheme.texelsPerUnit(key);
-    const tileView = viewOf(scheme, key);
-    const [x0, y0, x1, y1] = box;
-    const whole = x0 === 0 && y0 === 0 && x1 === size && y1 === size;
-    const view: View = whole ? tileView : { x: tileView.x + x0 / k, y: tileView.y + y0 / k, scale: tileView.scale };
-    const cmds = draw(view, { width: x1 - x0, height: y1 - y0, dpr: 1, bake: true });
-    const tile: DrawCommand = { kind: 'group', transform: viewToMat3(tileView), children: cmds };
-    return whole ? [tile] : [{ kind: 'group', clip: pathFromD(`M${x0} ${y0}H${x1}V${y1}H${x0}Z`), children: [tile] }];
-  };
   const timed = <T>(z: number, texels: number, run: () => T): T => {
     const t0 = clock();
     const out = run();
@@ -129,7 +121,7 @@ export function createTileBakes(
   };
 
   return {
-    bake(key, draw, deadline, frame, first = true) {
+    bake(key, draw, deadline, frame, first = true, dpr = 1) {
       const id = scheme.idOf(key);
       const drop = () => {
         dropped?.(key);
@@ -143,7 +135,7 @@ export function createTileBakes(
         const cost = costAt(key.z);
         const fits = cost !== undefined && cost.fixed + cost.rate * area <= Math.max(deadline - clock(), first && !yields ? FLOOR_MS : 0);
         if (cost !== undefined && (fits || (first && !yields && !worthCutting(cost, area)))) {
-          return timed(key.z, area, () => baker.bake(drawn(key, draw, [0, 0, size, size]), size, viewToMat3(viewOf(scheme, key)))) ?? drop();
+          return timed(key.z, area, () => baker.bake(drawn(scheme, size, key, draw, [0, 0, size, size], dpr), size, viewToMat3(viewOf(scheme, key, dpr)), dpr)) ?? drop();
         }
         if (yields) return drop();
         part = { id, key, bake: null, todo: [[0, 0, size, size]], frame };
@@ -157,12 +149,14 @@ export function createTileBakes(
         const texels = (box[2] - box[0]) * (box[3] - box[1]);
         let ok: boolean;
         try {
-          const bake = p.bake ??= baker.begin(size, viewToMat3(viewOf(scheme, key)));
+          const bake = p.bake ??= baker.begin(size, viewToMat3(viewOf(scheme, key, dpr)), dpr);
           if (!bake) {
             cancel();
             return null;
           }
-          ok = timed(key.z, texels, () => bake.draw(drawn(key, draw, box)));
+          const [x0, y0, x1, y1] = box;
+          ok = timed(key.z, texels, () => bake.draw(drawn(scheme, size, key, draw, box, dpr),
+            { x: x0, y: y0, width: x1 - x0, height: y1 - y0 }));
         } catch (error) {
           cancel();
           throw error;
@@ -179,16 +173,21 @@ export function createTileBakes(
         return null;
       }
       part = null;
-      return p.bake?.finish() ?? drop();
+      try {
+        return p.bake?.finish() ?? drop();
+      } catch (error) {
+        drop();
+        throw error;
+      }
     },
-    damaged(boxes, reachPx) {
+    damaged(boxes, reachTexels) {
       if (!part) return null;
       const { key } = part;
       // The bake covers the tile's gutter too, so damage there reaches it.
       const b = scheme.boundsOf(key);
       const unit = 1 / scheme.texelsPerUnit(key);
       const meets = (d: TileBox): boolean => {
-        const g = (GUTTER + (reachPx?.(d) ?? 0)) * unit;
+        const g = (GUTTER + (reachTexels?.(d) ?? 0)) * unit;
         return d[0]! < b[2]! + g && d[2]! > b[0]! - g && d[1]! < b[3]! + g && d[3]! > b[1]! - g;
       };
       if (boxes !== 'all' && !boxes.some(meets)) return null;
@@ -201,6 +200,16 @@ export function createTileBakes(
     get inFlight() { return part !== null; },
     dispose: cancel,
   };
+}
+
+function drawn(scheme: Scheme, size: number, key: PlaneTileKey, draw: Draw, box: Box, dpr: number): DrawCommand[] {
+  const k = scheme.texelsPerUnit(key);
+  const tileView = viewOf(scheme, key, dpr);
+  const [x0, y0, x1, y1] = box;
+  const whole = x0 === 0 && y0 === 0 && x1 === size && y1 === size;
+  const view: View = whole ? tileView : { x: tileView.x + x0 / k, y: tileView.y + y0 / k, scale: tileView.scale };
+  const cmds = draw(view, { width: (x1 - x0) / dpr, height: (y1 - y0) / dpr, dpr, bake: true });
+  return [{ kind: 'group', transform: viewToMat3(tileView), children: cmds }];
 }
 
 function nextPart(

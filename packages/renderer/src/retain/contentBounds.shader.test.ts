@@ -6,6 +6,10 @@ import { registerPaintDrawKind } from '../paintKinds';
 import type { DrawCommand, ShaderDrawCommand } from '../DrawCommand';
 import { _resetProgramRegistryForTests, getProgramSource, registerProgram } from '../shaders/registerProgram';
 import { holdsRawFragShader, paintReadsRawPosition, type ProgramLookup } from '../paintedBounds';
+import { canBakeTiles } from './bakeTile';
+import { WeaselRenderer } from '../WeaselRenderer';
+import { registerEffect } from '../effects/types';
+import { createGLRecorder } from '../testing/glRecorder';
 import { contentBounds } from './contentBounds';
 
 const W = 1000, H = 800;
@@ -202,4 +206,25 @@ describe('a paint kind drawing with a program registered on its own', () => {
       release();
     }
   });
+});
+
+it('keeps screen-coordinate shaders live even when they compensate for the target origin', () => {
+  const frag = 'uniform vec2 u_fragOrigin; out vec4 o; void main() { o = vec4(gl_FragCoord.x - u_fragOrigin.x); }';
+  expect(canBakeTiles([shader('screen-origin', '', frag)])).toBe(false);
+  expect(canBakeTiles([shader('depth-only', '', 'out vec4 o; void main() { o = vec4(gl_FragCoord.z); }')])).toBe(true);
+});
+
+it('allows a local blend under a runnable effect and rejects one under a missing effect', () => {
+  const { gl } = createGLRecorder();
+  const renderer = new WeaselRenderer({ gl, width: 32, height: 32, dpr: 1 });
+  try {
+    const program = registerEffect('tile-effect', { glsl: FILL });
+    const localBlend: DrawCommand = { kind: 'group', composite: 'destination-out', children: [] };
+    const group: DrawCommand = { kind: 'group', effects: [{ program }], children: [localBlend] };
+    expect(renderer.tiles.canBake([group])).toBe(true);
+    expect(renderer.tiles.canBake([{ ...group, composite: 'copy' }])).toBe(false);
+    expect(renderer.tiles.canBake([{ ...group, effects: [{ program: { ...program, id: 'missing-tile-effect' } }] }])).toBe(false);
+  } finally {
+    renderer.dispose();
+  }
 });

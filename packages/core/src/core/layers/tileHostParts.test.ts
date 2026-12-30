@@ -36,7 +36,7 @@ function rig(tileMs: number, budget = { ms: 10, tiles: 100 }, more: TileOptions 
   };
   /** Bakes begun of the level-0 tile at the origin: each first part (or whole bake) draws from its corner. */
   const begunAtOrigin = () => starts.filter((v) => v.scale.x === 1 && v.x === -GUTTER && v.y === -GUTTER).length;
-  return { host, frame, begunAtOrigin, damage: (box: TileBox) => { pending.push(box); } };
+  return { host, frame, begunAtOrigin, partsDrawn: () => starts.length, damage: (box: TileBox) => { pending.push(box); } };
 }
 
 describe('a tiled layer baking in parts', () => {
@@ -96,4 +96,41 @@ it('leaves a paused partial bake off the redraw schedule', () => {
   r.host.setBudget({ tiles: 0 });
   r.frame();
   expect(r.host.owesFrame()).toBe(false);
+});
+
+it('spends a single slot on a visible partial bake when the new center tile yields', () => {
+  const r = rig(40, { ms: 10, tiles: 1 });
+  r.frame();
+  const parts = r.partsDrawn();
+  const panned = { x: 40, y: 0, scale: { x: 1, y: 1 } };
+  r.frame(panned);
+  expect(r.partsDrawn()).toBeGreaterThan(parts);
+  for (let i = 0; i < 4; i++) r.frame(panned);
+  expect(r.host.stats().held).toBeGreaterThan(0);
+  expect(r.begunAtOrigin()).toBe(1);
+});
+
+it('gives a bake turn to a layer with work while another layer keeps receiving damage', () => {
+  const baker: TileBaker = {
+    generation: 0, bytes: 0, idle: () => {}, release: () => {},
+    bake: (_c, size) => ({ kind: 'tile-texture', size }),
+    begin: (size) => ({ size, draw: () => true, cancel: () => {}, finish: () => ({ kind: 'tile-texture', size }) }),
+  };
+  const host = createTileHost(baker, { ms: 10, tiles: 100 }, () => 0);
+  const dims = { width: TILE_PX, height: TILE_PX, dpr: 1 };
+  let editing = false;
+  const damage = { since: () => editing ? 'all' as const : [] };
+  const frame = (x: number) => {
+    const opts = { tilePx: TILE_PX, fadeMs: 0 };
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    host.layerFrame('still', opts, { ...view, x }, dims, () => [], undefined);
+    host.layerFrame('editing', { ...opts, damage }, view, dims, () => [], undefined);
+    host.endFrame();
+  };
+  frame(0);
+  frame(0);
+  editing = true;
+  frame(0);
+  frame(TILE_PX * 4);
+  expect(host.stats().baked).toBeGreaterThan(0);
 });

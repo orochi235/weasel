@@ -6,7 +6,7 @@ import { blendFactorsOf, isOwnComposite, leavesUncovered } from '../effects/comp
 import { effectsReach, type Effect } from '../effects/types';
 import { boxWithin, contentBox } from '../retain/contentBounds';
 import type { GlMat3, Rect } from '@weasel-js/geom';
-import type { DrawContext } from './drawContext';
+import type { DrawContext, DrawnPrograms } from './drawContext';
 import type { ShaderProgram } from '../shaders/ShaderProgram';
 import { warnOnceUniform } from './customShader';
 import { compositeOver, drawFullscreenQuad, insideBuffer, returnToRenderTarget, windowProjection } from './effects';
@@ -95,13 +95,13 @@ function cappedStart(start: number, size: number, visibleStart: number, visibleE
 }
 
 /** The compiled program of the effect `id`, or `null`, said once, where there is none. */
-function effectProgram(ctx: DrawContext, id: string): ShaderProgram | null {
+function effectProgram(ctx: Pick<DrawnPrograms, 'ensureProgram'>, id: string): ShaderProgram | null {
   const program = ctx.ensureProgram?.(id) ?? null;
   if (!program) warnOnceUniform(id, '(program)');
   return program;
 }
 
-export function hasRunnableEffect(ctx: DrawContext, cmd: GroupDrawCommand): boolean {
+export function hasRunnableEffect(ctx: Pick<DrawnPrograms, 'ensureProgram'>, cmd: GroupDrawCommand): boolean {
   return cmd.effects !== undefined && cmd.effects.some((effect) => effectProgram(ctx, effect.program.id) !== null);
 }
 

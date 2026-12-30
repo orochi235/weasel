@@ -14,6 +14,7 @@ function rig(msPerTexel: number, fixedMs = 0, dropped?: (key: PlaneTileKey) => v
   const parts: number[][] = [];
   const whole: number[] = [];
   let cancels = 0;
+  let failFinish = false;
   const baker: TileBaker = {
     generation: 0, bytes: 0, idle: () => {}, release: () => {},
     bake: (_c, size) => {
@@ -22,7 +23,10 @@ function rig(msPerTexel: number, fixedMs = 0, dropped?: (key: PlaneTileKey) => v
     },
     begin: (size) => ({
       size, draw: () => true, cancel: () => { cancels++; },
-      finish: (): TileTexture => ({ kind: 'tile-texture', size }),
+      finish: (): TileTexture => {
+        if (failFinish) throw new Error('failed finish');
+        return { kind: 'tile-texture', size };
+      },
     }),
   };
   const draw = (_v: View, dims: LayerDims): DrawCommand[] => {
@@ -32,7 +36,7 @@ function rig(msPerTexel: number, fixedMs = 0, dropped?: (key: PlaneTileKey) => v
   };
   const scheme = createPlaneScheme(TILE_PX);
   const bakes = createTileBakes(baker, scheme, TILE_PX, () => now, dropped);
-  return { bakes, draw, parts, whole, cancels: () => cancels, at: () => now, step: (ms: number) => { now += ms; } };
+  return { bakes, draw, parts, whole, failFinish: () => { failFinish = true; }, cancels: () => cancels, at: () => now, step: (ms: number) => { now += ms; } };
 }
 
 describe('tile bakes under a frame budget', () => {
@@ -205,4 +209,15 @@ it('keeps a partial bake in place when the next part cannot fit the remaining ti
   expect(r.bakes.bake(key, r.draw, r.at() + 0.5, 2, false)).toBeNull();
   expect(r.parts).toHaveLength(before);
   expect(r.bakes.inFlight).toBe(true);
+});
+
+it('drops the outstanding key if a split bake fails while finishing', () => {
+  const dropped: PlaneTileKey[] = [];
+  const r = rig(40 / (SIZE * SIZE), 0, (key) => dropped.push(key));
+  const key = { z: 0, x: 0, y: 0 };
+  expect(r.bakes.bake(key, r.draw, 10, 0)).toBeNull();
+  r.failFinish();
+  expect(() => r.bakes.bake(key, r.draw, Infinity, 1)).toThrow('failed finish');
+  expect(dropped).toEqual([key]);
+  expect(r.bakes.inFlight).toBe(false);
 });

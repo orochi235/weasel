@@ -42,6 +42,8 @@ export interface TileFrame<K, P> {
   readonly baked: number;
   /** Tiles still wanted after this frame's budget: the caller asks for another frame while any are. */
   readonly pending: number;
+  /** Eligible bakes left unfinished or deferred by the frame budget. */
+  readonly bakePending: number;
   /** A tile, or the whole view's level, is still fading in: the caller asks for another frame. */
   readonly fading: boolean;
   /** Stale tiles drawn on screen this frame. */
@@ -128,7 +130,7 @@ export class TilePyramid<K, V, P> {
     if (!Number.isFinite(level) || level > (this.opts.maxLevel ?? Infinity)) {
       this.levelFade.reset();
       this.cache.trim(frame, this.workingSet);
-      return { level, draws: [], live: true, baked: 0, pending: 0, fading: false, stale: [] };
+      return { level, draws: [], live: true, baked: 0, pending: 0, bakePending: 0, fading: false, stale: [] };
     }
     const per = this.opts.bytesPerTile;
     const chosen = levelUnderBytes(scheme, view, level, floor, per, this.cache.maxBytes);
@@ -159,7 +161,7 @@ export class TilePyramid<K, V, P> {
       const c = this.cache.count;
       return Number.isFinite(max) && c > 0 && this.cache.bytes - reclaim + (per ?? this.cache.bytes / c) > max;
     };
-    const { baked, unanswered, prefetched } = this.bakeWithin(budget, order, must, full, refused, bake, frame, now);
+    const { baked, unanswered, prefetched, next } = this.bakeWithin(budget, order, must, full, refused, bake, frame, now);
     // Read from the cache after the bakes, so a tile a bake's own code edited or removed counts, and before the trim,
     // so a prefetch it evicts for the bound does not.
     let later: ReadonlySet<string> = new Set(refused.map((k) => scheme.idOf(k)));
@@ -196,7 +198,14 @@ export class TilePyramid<K, V, P> {
     const missingNow = [...floor, ...onScreen].filter((k) => this.cache.get(scheme.idOf(k)) === undefined).length;
     const laterMissing = [...later].filter((id) => this.cache.get(id) === undefined).length;
     const fitsNext = laterMissing === 0 ? 0 : Math.min(laterMissing, this.room(reserved, reclaimAt(frame + 1), missingNow));
-    return { level, draws, live: false, baked, pending: stillWanted + fitsNext, fading, stale };
+    let bakePending = unanswered.size;
+    for (let i = next; i < order.length; i++) {
+      const key = order[i]!;
+      const id = scheme.idOf(key);
+      const need = this.needs(key, frame);
+      if (!later.has(id) && !unanswered.has(id) && (need === 'missing' || need === 'stale')) bakePending++;
+    }
+    return { level, draws, live: false, baked, pending: stillWanted + fitsNext, bakePending, fading, stale };
   }
 
   /** Free every tile. */
@@ -214,19 +223,20 @@ export class TilePyramid<K, V, P> {
   private bakeWithin(
     budget: TileBudget, order: readonly K[], must: number, full: () => boolean, refused: K[], bake: (key: K) => P | null,
     frame: number, now: number,
-  ): { baked: number; unanswered: Set<string>; prefetched: string[] } {
+  ): { baked: number; unanswered: Set<string>; prefetched: string[]; next: number } {
     const unanswered = new Set<string>();
     const prefetched: string[] = [];
     let baked = 0;
     const start = budget.clock();
-    for (let i = 0; i < order.length; i++) {
+    let next = 0;
+    for (; next < order.length; next++) {
       if (baked >= budget.tiles || (baked > 0 && budget.clock() - start >= budget.ms)) break;
-      const key = order[i]!;
+      const key = order[next]!;
       const id = this.opts.scheme.idOf(key);
       // An earlier bake's own code may have edited this tile, or put a fresh one, since the order was made.
       const need = this.needs(key, frame);
       if (need === null || need === 'waiting') continue;
-      if (i >= must && need === 'missing' && full()) {
+      if (next >= must && need === 'missing' && full()) {
         refused.push(key);
         continue;
       }
@@ -244,10 +254,10 @@ export class TilePyramid<K, V, P> {
         unanswered.add(id);
         continue;
       }
-      if (i >= must && need === 'missing') prefetched.push(id);
+      if (next >= must && need === 'missing') prefetched.push(id);
       this.arrive(key, payload, frame, now);
     }
-    return { baked, unanswered, prefetched };
+    return { baked, unanswered, prefetched, next };
   }
 
   /** Hold a baked payload, stale if an edit met the tile while its bake was out. The tile is installed stale, so

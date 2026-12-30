@@ -9,17 +9,18 @@ export const warnLayersOnce = createWarnOnce();
 export function warnBadOrderIds(order: readonly string[], layers: ReadonlyMap<string, unknown>): void {
   const seen = new Set<string>();
   for (const id of order) {
-    if (seen.has(id)) {
+    if (!layers.has(id)) {
       warnLayersOnce(
-        `[weasel] layerOrder names "${id}" more than once; it draws once, at its first place.`,
+        `[weasel] layerOrder names "${id}", which matches no layer in the stack, so it orders nothing. ` +
+        'Check the id against the layer stack — a scene with declared layers draws as "scene:<layerId>".',
       );
       continue;
     }
+    if (seen.has(id)) {
+      warnLayersOnce(
+        `[weasel] layerOrder names "${id}" more than once. Only its first position is used.`,
+      );
+    }
     seen.add(id);
-    if (layers.has(id)) continue;
-    warnLayersOnce(
-      `[weasel] layerOrder names "${id}", which matches no layer being drawn, so it orders nothing. ` +
-      'Check the id against the layer stack — a scene with declared layers draws as "scene:<layerId>".',
-    );
   }
 }

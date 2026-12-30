@@ -77,7 +77,6 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/renderer/src/draw/triangleCut.ts', 'turns on the origin, replaced when it changes'],
   ['packages/renderer/src/retain/tileCull.ts', 'holds a copy per kept set of children, the oldest dropped past a cap'],
   ['packages/renderer/src/meshPaint/meshPaint.ts', ['set for a different key than it is read for; or deleted', 2]],
-  ['packages/renderer/src/paintedBounds.ts', 'the entry turns on the program registry\'s version and is replaced when it moves'],
   ['packages/renderer/src/rendererParts.ts', 'set by a separate register function and read without being made'],
   ['packages/renderer/src/textBounds.ts', 'set on each refill of a command, and read by its layers without being made'],
   ['packages/renderer/src/textPaints.ts', 'set or deleted each time a list\'s paints are placed, and read without being made'],
