@@ -145,7 +145,8 @@ export function buildAffordanceAt(
       wy,
       getChromeState(),
       getView(),
-      (id) => (id === PATH_ANCHOR_CHROME_ID ? anchors : selection) && (visible?.(id) ?? true),
+      visible,
+      (id) => id === PATH_ANCHOR_CHROME_ID ? anchors : selection,
     );
     return hit ? toAffordanceHit(hit) : null;
   };
