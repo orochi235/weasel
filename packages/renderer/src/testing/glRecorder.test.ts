@@ -574,13 +574,13 @@ it('leaves bindings intact when a deleted object is bound again', () => {
   const boundBuffer = gl.createBuffer();
   const boundArray = gl.createVertexArray();
   const boundFramebuffer = gl.createFramebuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, boundBuffer);
   gl.bindVertexArray(boundArray);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, boundBuffer);
   gl.bindFramebuffer(gl.FRAMEBUFFER, boundFramebuffer);
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffer);
   gl.bindVertexArray(array);
   gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
-  expect(gl.getParameter(gl.ARRAY_BUFFER_BINDING)).toBe(boundBuffer);
+  expect(gl.getParameter(gl.ELEMENT_ARRAY_BUFFER_BINDING)).toBe(boundBuffer);
   expect(gl.getParameter(gl.VERTEX_ARRAY_BINDING)).toBe(boundArray);
   expect(gl.getParameter(gl.FRAMEBUFFER_BINDING)).toBe(boundFramebuffer);
 });
