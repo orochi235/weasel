@@ -60,13 +60,13 @@ export class WgpuProgram implements GpuProgram {
   readonly pipelines = new Map<string, PipelineSlot>();
   /** Pipelines whose error scope has not settled, each drawn in a submit of its own until it does, with the promise
    *  of its scopes, which resolves once the GPU has answered (a refusal included) and never rejects. */
-  readonly unsettled = new Map<GPURenderPipeline, Promise<void>>();
+  readonly unsettled = new Map<GPURenderPipeline, Promise<boolean | undefined>>();
   /** The GPU refused the module: a draw with it would void every command
    *  submitted beside it. */
   refused = false;
   /** Set while the program is held in trial (`GpuDevice.holdInTrial`), whose holder reports its failures: `waits`
    *  makes the pipelines the trial asks for and gives the GPU answers still outstanding, none once all are in. */
-  private trial: { readonly waits: () => Promise<void>[] } | null = null;
+  private trial: { readonly waits: () => Promise<unknown>[] } | null = null;
   private deleted = false;
   /** Resolved once the trial is replaced or ended, or the program deleted, so a `settled()` waiting on answers that no
    *  longer matter looks again. */
@@ -147,7 +147,7 @@ export class WgpuProgram implements GpuProgram {
   }
 
   /** Hold the program in a trial giving `waits`, or end its trial with `null`. */
-  holdInTrial(waits: (() => Promise<void>[]) | null): void {
+  holdInTrial(waits: (() => Promise<unknown>[]) | null): void {
     this.trial = waits && { waits };
     this.interrupt();
   }
@@ -263,7 +263,7 @@ export class WgpuProgram implements GpuProgram {
   }
 
   /** The GPU answers a trial still waits on: none outside one, or once the program has failed. */
-  private trialAnswers(): Promise<void>[] {
+  private trialAnswers(): Promise<unknown>[] {
     return this.trial && !this.failure ? this.trial.waits() : [];
   }
 

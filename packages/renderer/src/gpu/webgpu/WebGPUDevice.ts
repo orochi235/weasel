@@ -159,6 +159,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   deleteTexture(texture: GpuTexture): void {
     const t = texture as res.WgpuTexture;
     t.deleted = true;
+    t.pendingMipWrites = undefined;
     this.frame.retire(t.gpu, t.usedIn);
   }
 
@@ -209,12 +210,12 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
     const pipeline = ensurePipeline(this.device, program, geom, frame.pass.target, state);
     if (!pipeline) return false;
     // Until the GPU answers for a pipeline, it may be one it refuses, which would void every command submitted beside it.
-    const unsettled = program.unsettled.has(pipeline);
+    const unsettled = program.unsettled.get(pipeline);
     if (unsettled) frame.flush();
     const pass = frame.pass;
     const { target, encoder } = pass;
     const writes = drawWrites(program, state);
-    target.dropMips?.(writes.color, writes.ids);
+    target.dropMips?.(writes.color, writes.ids, unsettled);
     if (pass.pipeline !== pipeline) {
       encoder.setPipeline(pipeline);
       pass.pipeline = pipeline;

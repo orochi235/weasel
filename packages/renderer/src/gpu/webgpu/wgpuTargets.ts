@@ -31,7 +31,7 @@ export interface PassAttachments {
   markUsed(serial: number): void;
   /** Sample level 0 alone of the textures a write to its color, its ids, or both leaves with stale mipmaps; absent
    *  where nothing drawn into is sampled. */
-  dropMips?(color: boolean, ids: boolean): void;
+  dropMips?(color: boolean, ids: boolean, answer?: Promise<boolean | undefined>): void;
   /** Encode presentation before submitting the commands that draw into it. */
   finish?(encoder: GPUCommandEncoder): void;
 }
@@ -110,9 +110,9 @@ export function createTarget(host: ResourceHost, desc: GpuTargetDesc): WgpuTarge
       if (color) color.usedIn = serial;
       if (ids) ids.usedIn = serial;
     },
-    dropMips(writesColor, writesIds) {
-      if (writesColor && color) dropMips(color);
-      if (writesIds && ids) dropMips(ids);
+    dropMips(writesColor, writesIds, answer) {
+      if (writesColor && color) dropMips(color, answer);
+      if (writesIds && ids) dropMips(ids, answer);
     },
   };
   return target;
@@ -122,6 +122,7 @@ export function deleteTarget(host: ResourceHost, target: WgpuTarget): void {
   for (const t of [target.color, target.ids]) {
     if (!t) continue;
     t.deleted = true;
+    t.pendingMipWrites = undefined;
     host.retire(t.gpu, t.usedIn);
   }
   for (const t of [target.msaa, target.depth, target.resolved]) if (t) host.retire(t, target.usedIn);

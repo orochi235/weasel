@@ -55,6 +55,7 @@ export interface WgpuTexture extends GpuTexture, Tracked {
   mipLevels: number;
   /** Whether `view` reads every level; until `generateMipmaps` fills them with level 0's image it reads level 0 alone. */
   mipmapped: boolean;
+  pendingMipWrites?: Set<Promise<boolean | undefined>>;
   sampling: GpuSampling;
   /** Advanced whenever `gpu` is replaced, so a bind group made over the old one is not reused. */
   version: number;
@@ -191,6 +192,7 @@ function createFilledTexture(
 /** Point `texture` at a new GPU texture, retiring the old one. */
 export function replaceTexture(host: ResourceHost, texture: WgpuTexture, gpu: GPUTexture, width: number, height: number, mipLevels: number): void {
   host.retire(texture.gpu, texture.usedIn);
+  texture.pendingMipWrites = undefined;
   texture.gpu = gpu;
   texture.view = gpu.createView({ mipLevelCount: 1 });
   texture.mipmapped = false;
@@ -224,8 +226,26 @@ function writeRegion(host: ResourceHost, gpu: GPUTexture, format: GpuTextureForm
   );
 }
 
-/** Sample level 0 alone until mipmaps are generated again: a write leaves levels past 0 holding the old image. */
-export function dropMips(texture: WgpuTexture): void {
+/** Sample level 0 after a write. An unanswered draw drops the chain provisionally until every such draw is refused. */
+export function dropMips(texture: WgpuTexture, answer?: Promise<boolean | undefined>): void {
+  if (answer === undefined) {
+    texture.pendingMipWrites = undefined;
+  } else if (texture.mipmapped || texture.pendingMipWrites) {
+    const pending = texture.pendingMipWrites ??= new Set();
+    if (!pending.has(answer)) {
+      pending.add(answer);
+      void answer.then((refused) => {
+        if (texture.deleted || texture.pendingMipWrites !== pending) return;
+        if (refused !== true) texture.pendingMipWrites = undefined;
+        else {
+          pending.delete(answer);
+          if (pending.size === 0) sampleMips(texture);
+        }
+      }, () => {
+        if (texture.pendingMipWrites === pending) texture.pendingMipWrites = undefined;
+      });
+    }
+  }
   if (!texture.mipmapped) return;
   texture.view = texture.gpu.createView({ mipLevelCount: 1 });
   texture.mipmapped = false;
@@ -234,6 +254,7 @@ export function dropMips(texture: WgpuTexture): void {
 
 /** Sample every level, once `generateMipmaps` has filled them. */
 export function sampleMips(texture: WgpuTexture): void {
+  texture.pendingMipWrites = undefined;
   if (texture.mipmapped) return;
   texture.view = texture.gpu.createView();
   texture.mipmapped = true;
