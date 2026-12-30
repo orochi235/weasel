@@ -1,4 +1,4 @@
-import { heldPointers, onPointerEnd, type HeldPointers } from '@weasel-js/gestures';
+import { heldPointers, type HeldPointers } from '@weasel-js/gestures';
 import { createPart } from '@weasel-js/registry';
 import { containsComposed } from '@weasel-js/routing';
 import type { PointerContextValue, PointerWorldPos } from '@weasel-js/routing/react';
@@ -56,39 +56,6 @@ function createDocMoves(hear: (e: PointerEvent) => void) {
       if (!entry || --entry.users > 0) return;
       entry.stop();
       docs.delete(doc);
-    },
-  };
-}
-
-/** Follows each press to its end, for as long as a publisher that heard it is still there to publish it. */
-function createPressWatch(ended: (doc: Document, pointerId: number, e?: PointerEvent) => void) {
-  const live = new Map<Document, Map<number, { down: PointerEvent; by: Set<Publisher>; stop: () => void }>>();
-  return {
-    press(pub: Publisher, e: PointerEvent): void {
-      const doc = pub.el.ownerDocument;
-      const presses = live.get(doc) ?? new Map();
-      live.set(doc, presses);
-      const was = presses.get(e.pointerId);
-      if (was?.down === e) { was.by.add(pub); return; }
-      was?.stop();
-      const stop = onPointerEnd(e, (end) => {
-        presses.delete(e.pointerId);
-        if (!presses.size) live.delete(doc);
-        ended(doc, e.pointerId, end);
-      });
-      presses.set(e.pointerId, { down: e, by: new Set([pub]), stop });
-    },
-    /** `pub` is gone, or in another document, and its presses with it. */
-    forget(pub: Publisher): void {
-      const doc = pub.doc;
-      const presses = doc && live.get(doc);
-      if (!doc || !presses) return;
-      for (const [id, { by, stop }] of presses) {
-        if (!by.delete(pub) || by.size > 0) continue;
-        stop();
-        presses.delete(id);
-      }
-      if (!presses.size) live.delete(doc);
     },
   };
 }
@@ -164,19 +131,18 @@ function createArbiter(store: PointerContextValue) {
   /** `pub` is no longer in `doc`: nothing it published or was pressed with there is its own any more. */
   const leave = (pub: Publisher, doc: Document, later = false): void => {
     docs.unlisten(doc);
-    presses.forget(pub);
     if (owned()?.pub === pub) clearOwner(later);
   };
   const rehome = (pub: Publisher, later = false): void => {
     const doc = pub.el.ownerDocument;
     if (doc === pub.doc) return;
     const previous = pub.doc;
-    if (previous) presses.forget(pub);
     pub.doc = doc;
     docs.listen(doc);
     if (previous) {
       docs.unlisten(previous);
       if (owned()?.pub === pub) clearOwner(later);
+      pub.held.followDocument();
     }
   };
 
@@ -194,20 +160,19 @@ function createArbiter(store: PointerContextValue) {
 
   /** A pressed pointer's hold ended: canceled, which clears what it published wherever it was, or released, which
    *  publishes the release point when that is over the surface that published it, and clears it otherwise. */
-  const ended = (doc: Document, pointerId: number, e?: PointerEvent): void => {
+  const ended = (pub: Publisher, pointerId: number, e?: PointerEvent): void => {
     follow();
     const o = owned();
-    if (!o || o.pub.doc !== doc || o.pointerId !== pointerId) return;
+    if (!o || o.pub !== pub || o.pointerId !== pointerId) return;
     const { el } = o.pub;
     if (!e) {
       if (!over(el, o.clientX, o.clientY, () => o.overElement)) clearOwner();
-    } else if (e.type !== 'pointercancel' && over(el, e.clientX, e.clientY, () => e.composedPath().includes(el))) {
+    } else if (e.type !== 'pointercancel' && e.type !== 'pointerdown' && over(el, e.clientX, e.clientY, () => e.composedPath().includes(el))) {
       publish(o.pub, e, true);
     } else {
       clearOwner();
     }
   };
-  const presses = createPressWatch(ended);
 
   const arbiter = {
     add(el: HTMLElement, locate: (e: PointerEvent, released: boolean) => PointerWorldPos): () => void {
@@ -216,7 +181,8 @@ function createArbiter(store: PointerContextValue) {
       if (!byElement.has(el)) byElement.set(el, pub);
       rehome(pub);
       // On the element too: the first press or move after it is adopted reaches it before its new document is heard.
-      const onDown = (e: PointerEvent): void => { rehome(pub); presses.press(pub, e); };
+      const onDown = (): void => { rehome(pub); };
+      pub.held.onEnd((id, e) => ended(pub, id, e));
       const onMove = (e: PointerEvent): void => { rehome(pub); hear(e); };
       const onLeave = (e: PointerEvent): void => {
         if (e.target !== el) return;
