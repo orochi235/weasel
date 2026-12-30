@@ -1,7 +1,7 @@
 import { boundsOfPath, isPathMove, pathMapFor, type Path } from '@weasel-js/geom';
 import { resolveScreenLength, type Stroke } from '@weasel-js/paint';
 import {
-  alignedRibbonStroke, markerGeneration, markerHeads, paintedMarkerParts, ribbonAligns, strokeAtScale, strokeInsets,
+  alignedRibbonStroke, markerGeneration, markerHeads, paintedMarkerParts, ribbonAligns, strokeInsets,
   tessellateStroke, widthHasInk,
   type InsetLength, type ScreenSpace, type StrokeSpaces,
 } from '@weasel-js/stroke';
@@ -24,7 +24,7 @@ import { strokeOutsetPerAxis } from './nodePaint';
  * every direction; without, it is resolved at `scale`.
  */
 export function strokedBounds(path: Path, stroke: Stroke, scale: number, screen?: ScreenMap): Bounds | null {
-  const { sized, spaces } = screen ? onScreen(path, stroke, screen) : atScale(stroke, scale);
+  const { sized, spaces } = onScreen(path, stroke, screen ?? [scale, 0, 0, scale]);
   const width = resolveScreenLength(sized.width ?? 1, 1);
   if (!widthHasInk(width)) return null;
   const box = new Box();
@@ -82,10 +82,6 @@ function flattenFor(path: Path, scale: number, screen: ScreenMap | undefined): {
 
 /** `[a, b, c, d]`: a frame's linear map to screen pixels. */
 export type ScreenMap = readonly [number, number, number, number];
-
-function atScale(stroke: Stroke, scale: number): { sized: Stroke; spaces: StrokeSpaces } {
-  return { sized: strokeAtScale(stroke, scale), spaces: {} };
-}
 
 function screenMatrix([a, b, c, d]: ScreenMap): GlMat3 {
   return new Float32Array([a, b, 0, c, d, 0, 0, 0, 1]) as GlMat3;
@@ -195,11 +191,11 @@ function union(a: Bounds, b: Bounds): Bounds {
 }
 
 /** Whether `stroke`'s reach past a smooth closed outline is uneven: a marker head, a width that varies along it
- *  or, from a nib, with its direction, or a square cap on an end a dash or a trim opens, whose corners stand off a curve. */
+ *  or, from a nib, with its direction, a dash, or a square cap on an end a trim opens. */
 function reachesUnevenly(stroke: Stroke): boolean {
   if (stroke.markerStart !== undefined || stroke.markerMid !== undefined || stroke.markerEnd !== undefined) return true;
   if (stroke.nib !== undefined || (stroke.vertexWidths?.length ?? 0) > 0) return true;
-  return stroke.cap === 'square' && ((stroke.dash?.length ?? 0) > 0 || stroke.trim !== undefined);
+  return (stroke.dash?.length ?? 0) > 0 || (stroke.cap === 'square' && stroke.trim !== undefined);
 }
 
 /** The pose box grown by a uniform stroke outset: exact for a rect or an

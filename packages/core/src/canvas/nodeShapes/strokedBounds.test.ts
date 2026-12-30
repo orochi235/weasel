@@ -130,3 +130,22 @@ describe('poseOutlineDrawnBounds under a broad nib', () => {
     expect(b.y).toBeLessThan(3);
   });
 });
+
+it('keeps a dashed rectangle inside its pose on edges without ink', () => {
+  const pose = { x: 0, y: 0, width: 100, height: 100 };
+  const box = poseOutlineDrawnBounds({}, pose, { paint: PAINT, width: 10, cap: 'butt', dash: [10, 300] },
+    undefined, 'rect', (b) => ({ kind: 'rect', ...b }));
+  expect(box.x + box.width).toBe(100);
+  expect(box.y + box.height).toBe(100);
+});
+
+it('uses the snapped pixel width with or without a screen map', () => {
+  const pose = { x: 0, y: 0, width: 100, height: 100 };
+  const ctxs = [{ scale: 1.05 }, { scale: 1.05, screen: [1.05, 0, 0, 1.05] as const }];
+  for (const ctx of ctxs) {
+    const box = poseOutlineDrawnBounds({}, pose, { paint: PAINT, width: { px: 1 } }, ctx, 'rect',
+      (b) => ({ kind: 'rect', ...b }));
+    expect(box.x).toBeCloseTo(-0.5);
+    expect(box.y).toBeCloseTo(-0.5);
+  }
+});
