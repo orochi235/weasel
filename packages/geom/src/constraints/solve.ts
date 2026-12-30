@@ -1,4 +1,3 @@
-import { Excess } from './excess';
 /**
  * A damped Gauss-Newton solve for anchor constraints: from the state an edit
  * left, the smallest weighted move of the anchors and handles that makes
@@ -12,6 +11,7 @@ import { Excess } from './excess';
  * other rides with its anchor, as an offset nothing changes.
  */
 
+import { Excess } from './excess';
 import {
   CONSTRAINT_TOLERANCE, collapsedBy, constraintRoundingAt, residualSize, unsatisfiedConstraints, type UnsatisfiedConstraintsOptions,
 } from './check';
@@ -155,9 +155,8 @@ const closer = (a: Miss, b: Miss) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1
  * that can all hold still has: a segment exactly the wrong way round, an anchor two readings pull equally both
  * ways, a curve parameter where the curve stops. Whether a group stopped there is read from how its solve
  * ended (short of holding, or holding only by collapsing), whatever its constraint kinds. The
- * starts are its segments turned a little ({@link turnedStart}), then its free anchors and curve parameters
- * moved a little off where it ended ({@link displacedStart}): at most two more solves of the group, so a
- * group that truly conflicts costs a bounded amount more.
+ * starts turn its segments ({@link turnedStart}) or displace movable coordinates ({@link displacedStart}).
+ * A group near the judging tolerance can then minimize only the excess over that tolerance.
  */
 function solveWith(
   points: readonly ConstraintPoint[],

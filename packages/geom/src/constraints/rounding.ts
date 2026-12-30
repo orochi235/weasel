@@ -89,10 +89,9 @@ export function movedTogether(
   };
 }
 
-
 /** Rounding allowed in the direction that brings the length residual closer to zero. */
 export function lengthRounding(
-  c: PathConstraint & { kind: 'length' | 'equalLength' }, points: readonly ConstraintPoint[],
+  c: PathConstraint, points: readonly ConstraintPoint[],
   maps: ConstraintProjections | undefined, rounding: Rounding, residual: number, linear: number,
 ): number {
   const bounds = segmentSlots(c).map(({ segment: [a, b], slot }) => {

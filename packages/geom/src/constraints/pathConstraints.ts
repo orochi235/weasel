@@ -103,6 +103,7 @@ export function withAnchorPoints(
       if (p.outHandle) a.outHandle = { ...p.outHandle };
       else delete a.outHandle;
     }));
+    if (to.length > i + 1) throw new RangeError(`Path has no anchor ${i + 1}`);
   });
   return next ?? path;
 }

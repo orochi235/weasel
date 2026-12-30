@@ -471,7 +471,7 @@ it.each([2, 3])('keeps a constraint on an implicit subpath start when moving anc
   const edit = editAnchorSetTracked(path, (set) => translateAnchorBy(set, moved, 1, 0))!;
   expect(anchorsBefore(path, edit.path, edit.origins)).toEqual([0, 1, 2, 3, 4, 5]);
   const constraints: PathConstraint[] = [{ kind: 'fixed', anchor: 0 }, { kind: 'fixed', anchor: 2 }];
-  const result = constrainPathEdit(path, edit.path, constraints, edit.origins);
+  const result = constrainPathEdit(path, edit.path, constraints, { origins: edit.origins });
   expect(result.constraints).toEqual(constraints);
 });
 
