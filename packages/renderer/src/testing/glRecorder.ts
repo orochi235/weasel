@@ -130,7 +130,7 @@ function fixedAnswer(name: string, args: readonly unknown[], options: GLRecorder
   }
 }
 
-function recordParameters() {
+function recordParameters(vertices: ReturnType<typeof recordVertexState>, framebuffers: ReturnType<typeof recordFramebuffers>) {
   const enabled = new Set<unknown>();
   const pixelStores = new Map<unknown, unknown>();
   return {
@@ -140,7 +140,14 @@ function recordParameters() {
         case 'disable': enabled.delete(args[0]); break;
         case 'isEnabled': return enabled.has(args[0]);
         case 'pixelStorei': pixelStores.set(args[0], args[1]); break;
-        case 'getParameter': return pixelStores.get(args[0]);
+        case 'getParameter':
+          switch (args[0]) {
+            case GL_CONSTANTS.CURRENT_PROGRAM: return vertices.currentProgram();
+            case GL_CONSTANTS.VERTEX_ARRAY_BINDING: return vertices.currentVertexArray();
+            case GL_CONSTANTS.ELEMENT_ARRAY_BUFFER_BINDING: return vertices.bufferAt(GL_CONSTANTS.ELEMENT_ARRAY_BUFFER);
+            case GL_CONSTANTS.PIXEL_PACK_BUFFER_BINDING: return vertices.bufferAt(GL_CONSTANTS.PIXEL_PACK_BUFFER);
+            default: return pixelStores.get(args[0]) ?? framebuffers.parameter(args[0]);
+          }
       }
       return undefined;
     },
@@ -157,7 +164,6 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   // Not `calls.length`, which a reset rewinds: handles minted after it would equal earlier ones.
   let minted = 0;
   const textures = recordTextures();
-  const parameters = recordParameters();
   const uniforms = recordUniforms(() => minted++);
   const {
     drawingBufferWidth = 800,
@@ -165,6 +171,7 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   } = options;
 
   const canvas = Object.assign(new EventTarget(), { width: drawingBufferWidth, height: drawingBufferHeight });
+  const parameters = recordParameters(vertices, framebuffers);
   const generations = watchGenerations(canvas, [textures, framebuffers, vertices, attributes, uniforms, parameters]);
   // Context properties must resolve to data through the proxy.
   const DATA_PROPERTIES: Readonly<Record<string, unknown>> = {
@@ -238,15 +245,6 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
         break;
       case 'deleteFramebuffer':
         framebuffers.remove(args[0]);
-        break;
-      case 'getParameter':
-        switch (args[0]) {
-          case GL_CONSTANTS.CURRENT_PROGRAM: result = vertices.currentProgram(); break;
-          case GL_CONSTANTS.VERTEX_ARRAY_BINDING: result = vertices.currentVertexArray(); break;
-          case GL_CONSTANTS.ELEMENT_ARRAY_BUFFER_BINDING: result = vertices.bufferAt(GL_CONSTANTS.ELEMENT_ARRAY_BUFFER); break;
-          case GL_CONSTANTS.PIXEL_PACK_BUFFER_BINDING: result = vertices.bufferAt(GL_CONSTANTS.PIXEL_PACK_BUFFER); break;
-          default: result = parameters.record(name, args) ?? framebuffers.parameter(args[0]);
-        }
         break;
       default:
         result = parameters.record(name, args) ?? fixedAnswer(name, args, options);
