@@ -12172,3 +12172,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction, scour fix 2596): `debugSnapshotArgs` returns an idempotent
   `release()` so a caller can end the overlay's font hold after a canceled snapshot or failed warm.
   Drawing the snapshot still releases the hold (core.canvas.viewHooks D102).
+
+## Pasting a subtree into a container on a page
+
+- 2026-12-30 (the ruling's direction, scour fix 2596): With the pasteboard off, each pasted root moves
+  onto the page by the amount needed to keep part of its own bounds on the page. Every pose in its subtree
+  moves by the same amount, including poses outside a copied frame. Separate roots may land against the
+  same page edge, as when pasting directly onto a page (core.canvas.viewHooks D113).

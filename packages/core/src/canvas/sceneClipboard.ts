@@ -295,13 +295,17 @@ export function pasteSceneSnapshot<TData, TLayer extends string, TPose>(
     const above = layerOf(byId.get(item.parent as string)!);
     return (stack.get(item.layer) ?? 0) < (stack.get(above) ?? 0) ? above : item.layer;
   };
+  const namedFit = into?.pageFit;
+  const namedShifts = namedFit && new Map(src.filter(isRoot).map((root) =>
+    [root.id, namedFit.shift(env.translate(copyField(root.pose), dx, dy, root))]));
   const placed = (item: Item<TData, TLayer, TPose>): TPose => {
     if (ridesPastedFrame(item)) return copyField(item.pose);
     // Captured in world, so it is made local to the frame its root lands under.
     const root = rootOf(item);
-    const shift = paged?.get(root.id)!.shift ?? { dx: 0, dy: 0 };
+    const shift = paged?.get(root.id)!.shift ?? namedShifts?.get(root.id) ?? { dx: 0, dy: 0 };
     const moved = env.translate(copyField(item.pose), dx + shift.dx, dy + shift.dy, item);
-    return landing(root)?.local(moved) as TPose ?? moved;
+    const site = landing(root);
+    return site ? (site.pageFit ?? site).local(moved) as TPose : moved;
   };
   // `src` is parents-before-children, so children re-attach
   // to freshly inserted parents when the caller's InsertOps apply in order.

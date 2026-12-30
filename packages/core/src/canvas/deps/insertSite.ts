@@ -8,7 +8,6 @@ import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { translatePoseViaDescriptor, visualBoundsViaDescriptor, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { keepOnPage, pasteboardOn, placedPage } from 'core/pages/pagePlacement';
 import { pageIdOf } from 'core/pages/pageNodes';
-import type { PlacedPage } from 'core/pages/pages';
 import type { AnyScene } from 'core/scene/anyScene';
 import { childInsertLayerOf, insertLayerOf } from 'core/scene/insertLayer';
 
@@ -17,6 +16,11 @@ export interface InsertSite {
   parent: NodeId | null;
   layer: string;
   local: (world: unknown) => unknown;
+  /** A page fit can be shared by every pose in a pasted subtree. */
+  pageFit?: {
+    shift(world: unknown): { dx: number; dy: number };
+    local(world: unknown): unknown;
+  };
   /** Set when {@link InsertSiteOptions.parent} named a container that is gone or no longer admits the insert:
    *  nothing should land, rather than land somewhere else. */
   refused?: true;
@@ -45,12 +49,6 @@ export function siteIn(sc: AnyScene, parentId: NodeId | null): InsertSite {
   const frame = scenePoseFrame(sc);
   if (frame.localUnder(parent.id, frame.world(parent.id)) === null) return siteIn(sc, null);
   return { parent: parent.id, layer, local: (p) => frame.localUnder(parent.id, p) ?? p };
-}
-
-/** `world`, measured by `d`, shifted by {@link keepOnPage}, so part of it is on `page`. */
-function ontoPage(page: PlacedPage, world: unknown, d: PoseDescriptor<unknown>): unknown {
-  const { dx, dy } = keepOnPage(page, visualBoundsViaDescriptor(world, d));
-  return dx === 0 && dy === 0 ? world : translatePoseViaDescriptor(world, dx, dy, d);
 }
 
 /** What {@link insertSite} places by. */
@@ -90,5 +88,14 @@ export function insertSite(
   // The parent's page, or the page of the nearest ancestor that is one: a group on a page is on it.
   const pageId = site.parent === null || pasteboardOn(sc) ? null : pageIdOf(sc, site.parent);
   const page = pageId === null ? null : placedPage(sc, pageId);
-  return page === null ? site : { ...site, local: (p) => site.local(ontoPage(page, p, descriptor)) };
+  if (page === null) return site;
+  const shift = (pose: unknown) => keepOnPage(page, visualBoundsViaDescriptor(pose, descriptor));
+  return {
+    ...site,
+    pageFit: { shift, local: site.local },
+    local: (pose) => {
+      const { dx, dy } = shift(pose);
+      return site.local(dx === 0 && dy === 0 ? pose : translatePoseViaDescriptor(pose, dx, dy, descriptor));
+    },
+  };
 }
