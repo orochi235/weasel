@@ -304,3 +304,6 @@ export { createMenuHost } from './menus/menuHost';
 export type { MenuHost, MenuOpenRequest, OpenMenu } from './menus/menuHost';
 export type { MenuCustomAt, MenuSources } from './menus/resolveMenu';
 export type { MenuAccess } from './menus/compoundRows';
+
+export { takeSurfaceKeys } from './interactions/dispatcher/dispatchCore';
+export { beginSurfaceReplay } from './interactions/dispatcher/surfaceReplay';

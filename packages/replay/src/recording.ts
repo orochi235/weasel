@@ -97,10 +97,11 @@ export const MOD_SHIFT = 8;
  *  kept never set it. */
 export const MOD_ALTGRAPH = 16;
 
-export const POINTER_TYPES = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'pointerleave'] as const;
+export const POINTER_TYPES = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'pointerenter', 'pointerleave'] as const;
 export const KEY_TYPES = ['keydown', 'keyup'] as const;
 export const MOUSE_TYPES = ['wheel', 'contextmenu'] as const;
-export const CLIPBOARD_TYPES = ['paste'] as const;
+export const PINCH_TYPES = ['gesturestart', 'gesturechange', 'gestureend'] as const;
+export const CLIPBOARD_TYPES = ['paste', 'drop'] as const;
 
 export type PointerType = RecordedPointer['type'];
 
@@ -119,6 +120,10 @@ export interface RecordedEventFields {
   code?: string;
   /** Set on an auto-repeated keydown; omitted otherwise. */
   repeat?: boolean;
+  /** A shortcut taken by a binding while typed in an editable field. */
+  inField?: boolean;
+  scale?: number;
+  rotation?: number;
   deltaX?: number;
   deltaY?: number;
   /** A wheel's `WheelEvent.deltaMode` (1 lines, 2 pages); omitted for pixels. */
@@ -161,7 +166,16 @@ export type RecordedClipboardItem =
 export type RecordedPointer = RecordedEventFields & { type: (typeof POINTER_TYPES)[number]; clientX: number; clientY: number };
 
 /** A paste the canvas's dispatcher took, with the clipboard's flavors as they were during it. */
-export type RecordedPaste = RecordedEventFields & { type: (typeof CLIPBOARD_TYPES)[number]; items: readonly RecordedClipboardItem[] };
+export type RecordedPaste = RecordedEventFields & { type: 'paste'; items: readonly RecordedClipboardItem[] };
+
+/** A drop the canvas took, with its position and transferred items. */
+export type RecordedDrop = RecordedEventFields & {
+  type: 'drop'; clientX: number; clientY: number; items: readonly RecordedClipboardItem[];
+};
+
+export type RecordedPinch = RecordedEventFields & {
+  type: (typeof PINCH_TYPES)[number]; clientX: number; clientY: number; scale: number; rotation: number;
+};
 
 /** Positioned events require client coordinates. Keyboard events require the key reported by the browser, and a
  *  paste its clipboard's items. */
@@ -170,6 +184,8 @@ export type RecordedEvent = RecordedEventFields & (
   | { type: (typeof MOUSE_TYPES)[number]; clientX: number; clientY: number }
   | { type: (typeof KEY_TYPES)[number]; key: string }
   | RecordedPaste
+  | RecordedDrop
+  | RecordedPinch
 );
 
 /** A `RecordedEvent`'s modifier state as the flags the DOM event constructors expect.
@@ -204,6 +220,8 @@ export interface Recording<TView = unknown> {
   version: 1;
   /** ISO timestamp; useful when looking at a saved file. Not used by replay. */
   startedAt: string;
+  /** Milliseconds from recording start to stop, when available. */
+  duration?: number;
   /** Profile this recording was captured with. Metadata only: replay treats them all
    *  identically. */
   profile?: RecordingProfile;

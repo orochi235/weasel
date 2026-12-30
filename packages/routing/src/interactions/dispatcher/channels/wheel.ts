@@ -1,5 +1,5 @@
 /** The wheel channel. */
-import { landedNestedIn, type DispatchCore } from '../dispatchCore';
+import { landedNestedIn, takeEvent, type DispatchCore } from '../dispatchCore';
 import type { InputEvent } from '../matcher';
 import { WHEEL_LINE_PX, wheelPixels } from '@weasel-js/ui-input';
 import { underPointer } from '../underPointer';
@@ -28,6 +28,7 @@ export function wheelInput(core: DispatchCore, copiesPinch: (e: WheelEvent) => b
     // Safari can report one trackpad pinch as both a gesture stream and
     // ctrl+wheel. While a claimed gesture is live it is the only driver.
     if (copiesPinch(e)) {
+      takeEvent(e);
       e.preventDefault();
       e.stopImmediatePropagation();
       return;

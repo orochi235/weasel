@@ -1,11 +1,14 @@
-type Taker = () => boolean;
+import { replayedInputSurface } from '@weasel-js/gestures';
+
+interface Taker {
+  take: () => boolean;
+  surface: Element | undefined;
+}
 
 interface Listening {
   takers: Taker[];
-  /** A press was taken and Escape is still down: its repeats are swallowed until it comes up. */
-  held: boolean;
-  /** Cmd went down during the held press: macOS sends no keyup for a key let go under Cmd, so Cmd's own keyup ends it. */
-  withCmd: boolean;
+  /** Each input source whose Escape repeats are swallowed until its release. */
+  held: Map<Element | undefined, { withCmd: boolean }>;
   detach(): void;
 }
 
@@ -19,11 +22,12 @@ const listening = new WeakMap<EventTarget, Listening>();
  * was missed, and that one is offered as a new press), or at a window blur. Returns the function that withdraws the
  * offer.
  */
-export function offerEscape(target: EventTarget, take: Taker): () => void {
+export function offerEscape(target: EventTarget, take: () => boolean, surface?: Element): () => void {
   const own = listening.get(target) ?? listen(target);
-  own.takers.push(take);
+  const taker = { take, surface };
+  own.takers.push(taker);
   return () => {
-    const i = own.takers.lastIndexOf(take);
+    const i = own.takers.lastIndexOf(taker);
     if (i >= 0) own.takers.splice(i, 1);
     settle(target, own);
   };
@@ -31,50 +35,48 @@ export function offerEscape(target: EventTarget, take: Taker): () => void {
 
 /** Stop listening once nothing is left to hear: no offer, and no taken press still down. */
 function settle(target: EventTarget, entry: Listening): void {
-  if (entry.takers.length > 0 || entry.held || listening.get(target) !== entry) return;
+  if (entry.takers.length > 0 || entry.held.size > 0 || listening.get(target) !== entry) return;
   entry.detach();
   listening.delete(target);
 }
 
 function listen(target: EventTarget): Listening {
-  const entry: Listening = { takers: [], held: false, withCmd: false, detach: () => {} };
-  const release = (): void => {
-    entry.held = false;
-    entry.withCmd = false;
+  const entry: Listening = { takers: [], held: new Map(), detach: () => {} };
+  const release = (surface: Element | undefined): void => {
+    entry.held.delete(surface);
     settle(target, entry);
   };
   const onDown = (ev: Event): void => {
     const e = ev as KeyboardEvent;
-    if (entry.held && (e.metaKey || e.key === 'Meta')) entry.withCmd = true;
+    const surface = replayedInputSurface(e);
+    const held = entry.held.get(surface);
+    if (held && (e.metaKey || e.key === 'Meta')) held.withCmd = true;
     if (e.key !== 'Escape' || e.isComposing) return;
     if (e.repeat) {
-      // A repeat is never a new press: swallow it when its press was taken, and offer it to no drag either way.
-      if (!entry.held) return;
+      if (!held) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       return;
     }
-    entry.withCmd = false;
     const { takers } = entry;
+    // A taker can withdraw during its callback, while the press still needs a listener for its release.
+    entry.held.set(surface, { withCmd: e.metaKey });
     for (let i = takers.length - 1; i >= 0; i--) {
-      // Held while it is offered: a taker withdraws its offer as it backs out, and the listener must outlive that.
-      entry.held = true;
-      if (!takers[i]!()) continue;
-      entry.withCmd = e.metaKey;
+      const taker = takers[i]!;
+      if (taker.surface !== surface || !taker.take()) continue;
       e.preventDefault();
       e.stopImmediatePropagation();
       return;
     }
-    entry.held = false;
-    settle(target, entry);
+    release(surface);
   };
   const onUp = (ev: Event): void => {
     const e = ev as KeyboardEvent;
-    if (!entry.held) return;
-    if (e.key === 'Escape' || (entry.withCmd && e.key === 'Meta' && !e.metaKey)) release();
+    const surface = replayedInputSurface(e);
+    const held = entry.held.get(surface);
+    if (held && (e.key === 'Escape' || (held.withCmd && e.key === 'Meta' && !e.metaKey))) release(surface);
   };
-  // An element's own blur passes here too, on its way down.
-  const onBlur = (e: Event): void => { if (entry.held && e.target === target) release(); };
+  const onBlur = (e: Event): void => { if (e.target === target) release(undefined); };
   entry.detach = () => {
     target.removeEventListener('keydown', onDown, true);
     target.removeEventListener('keyup', onUp, true);

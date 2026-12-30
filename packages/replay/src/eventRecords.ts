@@ -2,7 +2,7 @@
 import { foldKey } from '@weasel-js/gestures';
 import {
   MOD_ALT, MOD_ALTGRAPH, MOD_CTRL, MOD_META, MOD_SHIFT,
-  type PointerType, type RecordedClipboardItem, type RecordedEvent, type RecordedPaste, type RecordedPointer,
+  type PointerType, type RecordedClipboardItem, type RecordedDrop, type RecordedEvent, type RecordedPaste, type RecordedPinch, type RecordedPointer,
 } from './recording';
 
 /** The physical key a key event names: its `code`, or with none its `key` case-folded, since Shift pressed mid-hold
@@ -81,7 +81,9 @@ export function moveRecordOf(pe: PointerEvent, t: number, target: Target, at: Mo
 }
 
 export function menuRecordOf(e: MouseEvent, t: number, target: Target): RecordedEvent {
+  const { pointerId, pointerType } = e as Partial<PointerEvent>;
   return {
+    ...(typeof pointerId === 'number' && typeof pointerType === 'string' ? { pointerId, pointerType } : {}),
     type: 'contextmenu', t, target, clientX: e.clientX, clientY: e.clientY,
     button: e.button, buttons: e.buttons, ...modifiersOf(e),
   };
@@ -90,14 +92,40 @@ export function menuRecordOf(e: MouseEvent, t: number, target: Target): Recorded
 /** A paste, with its clipboard's flavors copied now, while they are readable: each string type's text, and each
  *  file. Null when the clipboard holds nothing. */
 export function pasteRecordOf(e: ClipboardEvent, t: number, target: Target): RecordedPaste | null {
-  const cd = e.clipboardData;
-  if (!cd) return null;
+  const items = transferItems(e.clipboardData);
+  return items.length === 0 ? null : { type: 'paste', t, items, target };
+}
+
+export function dropRecordOf(e: DragEvent, t: number): RecordedDrop | null {
+  const items = transferItems(e.dataTransfer);
+  return items.length === 0 ? null : {
+    type: 'drop', t, items, target: 'canvas', clientX: e.clientX, clientY: e.clientY, ...modifiersOf(e),
+  };
+}
+
+function transferItems(cd: DataTransfer | null): RecordedClipboardItem[] {
+  if (!cd) return [];
   const items: RecordedClipboardItem[] = [];
   for (const type of Array.from(cd.types ?? [])) {
     if (type !== 'Files') items.push({ kind: 'string', type, data: cd.getData(type) });
   }
   for (const file of Array.from(cd.files ?? [])) items.push({ kind: 'file', type: file.type, name: file.name, file });
-  return items.length === 0 ? null : { type: 'paste', t, items, target };
+  return items;
+}
+
+export function pinchRecordOf(type: RecordedPinch['type'], e: Event, t: number, canvas: Element): RecordedPinch {
+  const sample = e as Event & Partial<Pick<RecordedPinch, 'clientX' | 'clientY' | 'scale' | 'rotation'>> & Partial<KeyboardEvent>;
+  const rect = sample.clientX === undefined || sample.clientY === undefined ? canvas.getBoundingClientRect() : undefined;
+  return {
+    type, t, target: 'canvas',
+    clientX: sample.clientX ?? (rect ? rect.left + rect.width / 2 : 0),
+    clientY: sample.clientY ?? (rect ? rect.top + rect.height / 2 : 0),
+    scale: sample.scale ?? 1, rotation: sample.rotation ?? 0,
+    ...modifiersOf({
+      altKey: !!sample.altKey, ctrlKey: !!sample.ctrlKey, metaKey: !!sample.metaKey, shiftKey: !!sample.shiftKey,
+      getModifierState: (key) => sample.getModifierState?.(key) ?? false,
+    }),
+  };
 }
 
 export function wheelRecordOf(we: WheelEvent, t: number, target: Target): RecordedEvent {
