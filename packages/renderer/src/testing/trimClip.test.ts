@@ -149,3 +149,9 @@ it('counts parity draws only while stencil writes are enabled', () => {
   expect(drawn.parityMarks).toBe(1);
   drawn.stop();
 });
+
+it('rejects a sided polygon whose trim requires the alignment cut', () => {
+  const path = pathFromD('M10 10 L70 10 L50 40 Z');
+  expect(() => edgesOf(path, { width: 4, align: 'inner', paint: { color: '#fff' }, trim: { end: 0.5 } }))
+    .toThrow('ribbon shader');
+});

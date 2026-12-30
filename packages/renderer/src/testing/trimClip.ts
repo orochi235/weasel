@@ -14,7 +14,7 @@ import { meshBatching } from '../draw/batch';
 import { expect, it } from 'vitest';
 import { countPathAnchors, mat3, pathContainsPoint, pathDistanceToPoint, pathFromD, lengthAtCurve, pathLengthTable, pointAtLength, polylineFromPoints, type Affine, type Path } from '@weasel-js/geom';
 import type { Mesh } from '@weasel-js/geom/tessellate';
-import { clipRibbon, clipWindow, strokeMetricOf, tessellateStroke, trimSpan, type StrokeMetric } from '@weasel-js/stroke';
+import { clipRibbon, clipWindow, ribbonAligns, strokeMetricOf, tessellateStroke, trimSpan, type StrokeMetric } from '@weasel-js/stroke';
 import { resolveStrokeLengths } from '../strokeLengths';
 import { coverageEdges, type ConvexPolygon } from './coverageEdges';
 import { trimRibbonPolygons } from './trimRibbonPolygons';
@@ -120,8 +120,15 @@ function trianglesOf(mesh: Mesh | null | undefined): ConvexPolygon[] {
   return out;
 }
 
+function comparisonRibbon(path: Path, stroke: Parameters<typeof clipRibbon>[1], opts: Parameters<typeof clipRibbon>[2]) {
+  if ((stroke.align ?? 'center') !== 'center' && !ribbonAligns(path, stroke, opts?.metric)) {
+    throw new Error('trim comparison requires a stroke that the renderer can trim in its ribbon shader');
+  }
+  return clipRibbon(path, stroke, opts);
+}
+
 /** The edges of what each build of `stroke` along `path` covers, as x0, y0, x1, y1, on
- *  screen under `view`, built in `metric` where one is given. */
+ *  screen under `view`, built in `metric` where one is given. Accepts strokes the renderer can clip in its ribbon shader. */
 export function edgesOf(
   path: Path, stroke: CommandStroke, insets: { start?: number; end?: number } = {},
   metric?: StrokeMetric, view: Affine = [1, 0, 0, 1, 0, 0], seam?: number,
@@ -129,7 +136,7 @@ export function edgesOf(
   const resolved = resolveStrokeLengths(mat3.fromAffine(view), { kind: 'path', path, stroke });
   const { paint: _paint, trim, ...untrimmed } = resolved.cmd.stroke;
   const opts = { flattenTolerance: TOLERANCE, startInset: insets.start, endInset: insets.end, metric: metric ?? resolved.spaces.ribbon?.metric };
-  const ribbon = clipRibbon(path, untrimmed, opts);
+  const ribbon = comparisonRibbon(path, untrimmed, opts);
   const window = clipWindow(ribbon, path, trim, seam ?? trimSeam(mat3.fromAffine(view), opts.metric !== undefined, { x: 1, y: 1 }));
   const rebuilt = trianglesOf(tessellateStroke(path, { ...untrimmed, trim }, opts));
   const clipped = window ? [...trimRibbonPolygons(ribbon, window.ranges), ...trianglesOf(window.ends)] : [];
@@ -141,7 +148,7 @@ export function edgesOf(
 
 function bandsOf(path: Path, stroke: CommandStroke, trim: StrokeTrim, view: Affine = [1, 0, 0, 1, 0, 0]): CutBand[] {
   const { cmd, spaces } = resolveStrokeLengths(mat3.fromAffine(view), { kind: 'path', path, stroke });
-  const ribbon = clipRibbon(path, cmd.stroke, { flattenTolerance: TOLERANCE, metric: spaces.ribbon?.metric });
+  const ribbon = comparisonRibbon(path, cmd.stroke, { flattenTolerance: TOLERANCE, metric: spaces.ribbon?.metric });
   return trimCutBands(path, trim, ribbon, view);
 }
 
