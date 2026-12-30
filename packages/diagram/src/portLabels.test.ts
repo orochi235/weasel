@@ -31,10 +31,10 @@ describe('portLabelBox', () => {
       .toEqual({ x: 50 + G / 2, y: -G - 10, width: 20, height: 10 });
   });
 
-  it('sets a corner port\'s label off the corner, and a port with no direction\'s above it', () => {
+  it('sets a corner port\'s label beside its wire, and a port with no direction\'s above it', () => {
     const s = Math.SQRT1_2;
     expect(portLabelBox({ point: { x: 100, y: 100 }, normal: { x: s, y: s } }, SIZE))
-      .toEqual({ x: 100 + G, y: 100 + G, width: 20, height: 10 });
+      .toEqual({ x: 100 + G, y: 100 - G / 2 - 10, width: 20, height: 10 });
     expect(portLabelBox({ point: { x: 50, y: 50 }, normal: null }, SIZE))
       .toEqual({ x: 40, y: 50 - G - 10, width: 20, height: 10 });
   });
@@ -59,9 +59,8 @@ describe('portLabelBox on a slanted wire', () => {
   it('keeps the wire out of the label on every face, whichever way the wire slopes', () => {
     const p = { x: 100, y: 50 };
     for (let i = 0; i < 360; i++) {
-      const a = (i * Math.PI) / 180 + 0.001;
+      const a = (i * Math.PI) / 180;
       const n = { x: Math.cos(a), y: Math.sin(a) };
-      if (Math.abs(Math.abs(n.x) - Math.abs(n.y)) < 1e-3) continue;
       const box = portLabelBox({ point: p, normal: n }, SIZE);
       expect(rayEnters(p, n, box), `normal at ${i}°`).toBe(false);
     }

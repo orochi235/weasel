@@ -2,14 +2,14 @@
  * Where a node's ports are, on the diagram's plane (`LayoutFrame`): world
  * coordinates, unless the host says otherwise.
  *
- * A port is placed in the node's **unrotated** box, then carried through
- * the pose's rotation — the same pivot every other kit reader uses, the box's
- * center. The box comes from the frame rather than from `pose.width`
+ * A port is placed in the node's unturned box and carried through its paint
+ * frame. The box comes from the frame rather than from `pose.width`
  * and friends, so a node whose pose is a path, an ellipse or anything else a
  * consumer wired is connectable on the same terms as a rect.
  */
-import { rotatePoint, type Vec2 } from '@weasel-js/core/math';
-import { frameFor, type FrameOptions } from './layoutFrame';
+import type { Vec2 } from '@weasel-js/core/math';
+import { transformPoint, type Affine } from '@weasel-js/geom';
+import { frameFor, paintedFrameOf, type FrameOptions } from './layoutFrame';
 import { outlineRings, paintedBoundsOf, rayHit } from './onOutline';
 import { portsAt } from './recordedLayout';
 import { diagramNodeOf, type DiagramNodeLike, type DiagramNodeReader } from './trait';
@@ -118,22 +118,32 @@ export function siteToward<P extends PlacedPort>(sites: readonly P[], toward: Ve
 /** The port pointing at `toward` most directly, tie-broken toward the closer. */
 export function facing<P extends PlacedPort>(ports: readonly P[], toward: Vec2): P | undefined {
   let best: P | undefined;
-  let bestScore = -Infinity;
-  for (const port of ports) {
+  let bestDistance = Infinity;
+  let bestAim = -Infinity;
+  const candidates = ports.map((port) => {
     const dx = toward.x - port.point.x;
     const dy = toward.y - port.point.y;
-    const len = Math.hypot(dx, dy) || 1;
-    // Alignment with the port's own facing, tie-broken toward the closer port.
-    const aim = port.normal === null
-      ? 0
-      : (port.normal.x * dx + port.normal.y * dy) / len;
-    const score = aim - len / 1e6;
-    if (score > bestScore) {
-      bestScore = score;
+    const distance = Math.hypot(dx, dy);
+    const aim = port.normal === null ? 0 : (port.normal.x * dx + port.normal.y * dy) / (distance || 1);
+    bestAim = Math.max(bestAim, aim);
+    return { port, aim, distance };
+  });
+  for (const { port, aim, distance } of candidates) {
+    if (bestAim - aim <= 1e-9 && distance < bestDistance) {
       best = port;
+      bestDistance = distance;
     }
   }
   return best;
+}
+
+/** `normal` carried through `map` by its inverse transpose, so it stays square to a skewed edge. Written out because
+ *  core's `normalToWorld` is only on its main entry, which `@weasel-js/diagram/layout` must not reach. */
+function paintedNormal([a, b, c, d]: Affine, normal: Vec2): Vec2 | null {
+  const side = Math.sign(a * d - b * c) || 1;
+  const n = { x: (d * normal.x - b * normal.y) * side, y: (a * normal.y - c * normal.x) * side };
+  const length = Math.hypot(n.x, n.y);
+  return length === 0 ? null : { x: n.x / length || 0, y: n.y / length || 0 };
 }
 
 /** A node's port specs, and how to put one at an anchor in world coordinates. */
@@ -146,9 +156,7 @@ function placerOf<TPose>(
   if (trait === null) return null;
   const frame = frameFor(opts);
   const bounds = frame.box(pose);
-  const rotation = frame.rotation?.(pose) ?? 0;
-  const cx = bounds.x + bounds.width / 2;
-  const cy = bounds.y + bounds.height / 2;
+  const map = paintedFrameOf(frame, pose);
   // A port is anchored in the bounds so it survives a resize, but it has to
   // *sit* on the shape: a parallelogram's west anchor is in the gap beside its
   // leaning edge, and an edge ending there ends in empty space. Flattened once
@@ -176,15 +184,15 @@ function placerOf<TPose>(
   const place = (spec: PortSpec, at: PortAnchor, given: Vec2 | null | undefined): Port => {
     const flat = spec.row !== undefined && at === spec.at ? castAcross(at) : castOut(at);
     const normal = given === undefined ? normalOf(at) : given;
-    if (rotation === 0) {
+    if (map === null) {
       return { id: spec.id, nodeId: node.id, point: flat, normal, ...extrasOf(spec) };
     }
+    const [x, y] = transformPoint(map, flat.x, flat.y);
     return {
       id: spec.id,
       nodeId: node.id,
-      point: rotatePoint(flat.x, flat.y, cx, cy, rotation),
-      // A direction rotates about the origin, not about the node's center.
-      normal: normal === null ? null : rotatePoint(normal.x, normal.y, 0, 0, rotation),
+      point: { x, y },
+      normal: normal === null ? null : paintedNormal(map, normal),
       ...extrasOf(spec),
     };
   };

@@ -39,6 +39,11 @@ export function nextOffPageRef(used: ReadonlySet<string>): string {
   return refAt(freeRefFrom(used, 0));
 }
 
+/** The pages a connector crosses between, or null when it stays whole. */
+export function pageCrossing(from: string | null, to: string | null): { from: string; to: string } | null {
+  return from === null || to === null || from === to ? null : { from, to };
+}
+
 /**
  * Each connector's split, or `null` where it stays whole. A connector splits
  * when its two ends are on different pages; an end on no page never splits.
@@ -49,11 +54,13 @@ export function offPageSplits(input: OffPageSplitInput): Map<string, OffPageSpli
   const used = new Set(input.used ?? []);
   const out = new Map<string, OffPageSplit | null>();
   const fresh: { id: string; from: string; to: string }[] = [];
-  for (const { id, fromPage: from, toPage: to, offPage } of input.edges) {
-    if (from === null || to === null || from === to) {
+  for (const { id, fromPage, toPage, offPage } of input.edges) {
+    const crossing = pageCrossing(fromPage, toPage);
+    if (crossing === null) {
       out.set(id, null);
       continue;
     }
+    const { from, to } = crossing;
     const held = offPage?.ref;
     if (held !== undefined && !used.has(held)) {
       used.add(held);

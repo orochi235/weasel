@@ -267,12 +267,12 @@ function edgeLook(trait: Trait, theme: DiagramTheme) {
 
 type MarkField = 'stroke' | 'text';
 
-function markField(node: ThemedNode, data: Data, owner: string): MarkField | undefined {
+/** The color of `owner`'s that `node`, one of its marks, draws in; `undefined` for a node that is not a mark. */
+export function markField(node: Pick<ThemedNode, 'id'>, data: Data, owner: string): MarkField | undefined {
   const trait = traitOf(data);
   if (trait === null || 'seq' in trait || 'sequence' in trait) return undefined;
   if ('mark' in trait) return 'stroke';
-  if ('anchor' in trait && (trait.ownStyle !== undefined || node.id.startsWith(`${owner}/mark:`))) return 'text';
-  return undefined;
+  return 'anchor' in trait && (trait.ownStyle !== undefined || node.id.startsWith(`${owner}/mark:`)) ? 'text' : undefined;
 }
 
 function inheritedMarkColor(data: Data, field: MarkField, oldColor: string | undefined, nextColor: string | undefined): string | undefined {

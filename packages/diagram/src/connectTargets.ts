@@ -5,17 +5,18 @@
  * the edge resolves to whichever port faces the other end each time it is
  * routed (`resolveEnd`), so it follows the shape around as things move.
  */
-import { targetTransformOf, worldToLocal, refusalOf, type DerivedDep, type DropVerdict, type OngoingOverlay } from '@weasel-js/core';
-import { rotatePoint, type Vec2 } from '@weasel-js/core/math';
-import { pathContainsPoint, rectContainsPoint, type PoseLinear, type Rect } from '@weasel-js/geom';
+import { refusalOf, type DerivedDep, type DropVerdict, type OngoingOverlay } from '@weasel-js/core';
+import type { Vec2 } from '@weasel-js/core/math';
+import { invert, pathContainsPoint, rectContainsPoint, type Affine, type Rect } from '@weasel-js/geom';
 import { edgeRouter, endAims, resolveEnd, resolveRouter, type EdgeRouteOptions } from './edge';
-import { centerOfBounds, frameFor } from './layoutFrame';
+import { centerOfBounds, frameFor, paintedFrameOf } from './layoutFrame';
 import { diagramEdgeOf, type DiagramEdge, type EdgeEnd } from './edgeTrait';
 import { diagramClusterOf } from './clusterBox';
 import { diagramLabelOf } from './labelTrait';
 import { outlinePath } from './outline';
 import { offersPorts, type ParticipantPose, type ParticipantSource } from './portAffordance';
 import { portsOf, type PortsOptions } from './ports';
+import { carried } from './labelPlace';
 import { diagramNodeOf } from './trait';
 import type { Port } from './types';
 
@@ -74,10 +75,10 @@ export function bodyAt<TPose>(
     if (trait === null || trait.cluster !== undefined) continue;
     const bounds = frame.box(participant.pose);
     if (bounds.width <= 0 || bounds.height <= 0) continue;
-    const rotation = frame.rotation?.(participant.pose) ?? 0;
-    const transform = (participant.pose as { transform?: PoseLinear } | null)?.transform;
-    const local = worldToLocal(targetTransformOf({ ...bounds, rotation, transform }), at.x, at.y);
-    if (local === null) continue;
+    const map = paintedFrameOf(frame, participant.pose);
+    const inverse = map === null ? null : invert(map);
+    if (map !== null && inverse === null) continue;
+    const local = carried(inverse, at);
     const inside = trait.outline === undefined
       ? rectContainsPoint(bounds, local.x, local.y)
       : pathContainsPoint(outlinePath(trait.outline, bounds), local.x, local.y);
@@ -88,14 +89,13 @@ export function bodyAt<TPose>(
   return hit;
 }
 
-/** A refused end's marks: its shape's box outlined refused, turned as the shape is, and the reason at the pointer. */
-function refusalMarks(shape: { box: Rect; rotation: number } | null, at: Vec2, reason: string): OngoingOverlay[] {
+/** A refused end's marks: its painted box outlined refused, and the reason at the pointer. */
+function refusalMarks(shape: { box: Rect; map: Affine | null } | null, at: Vec2, reason: string): OngoingOverlay[] {
   const out: OngoingOverlay[] = [];
   if (shape !== null) {
-    const { box: { x, y, width, height }, rotation } = shape;
-    const cx = x + width / 2, cy = y + height / 2;
+    const { box: { x, y, width, height }, map } = shape;
     const corners = [{ x, y }, { x: x + width, y }, { x: x + width, y: y + height }, { x, y: y + height }]
-      .map((p) => (rotation === 0 ? p : rotatePoint(p.x, p.y, cx, cy, rotation)));
+      .map((p) => carried(map, p));
     out.push({ kind: 'polyline', points: [...corners, corners[0]!], role: 'refused' });
   }
   out.push({ kind: 'reason', at: { x: at.x, y: at.y }, text: reason });
@@ -270,11 +270,11 @@ function createResolver<TPose>(opts: TargetOptions<TPose>) {
       : route({ from: free, to: anchored, waypoints, toBox: fixedBox });
   }
 
-  /** The box of `nodeId`'s participant on the plane, unrotated, and the turn about its center it is drawn at; or `null`. */
-  function shapeOf(nodeId: string): { box: Rect; rotation: number } | null {
+  /** The box of `nodeId`'s participant and its paint frame, or `null`. */
+  function shapeOf(nodeId: string): { box: Rect; map: Affine | null } | null {
     const participant = participantOf(nodeId);
     return participant === undefined ? null
-      : { box: frame.box(participant.pose), rotation: frame.rotation?.(participant.pose) ?? 0 };
+      : { box: frame.box(participant.pose), map: paintedFrameOf(frame, participant.pose) };
   }
 
   return { target, landing, bodyEndAt, preview, shapeOf };
