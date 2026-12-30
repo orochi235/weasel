@@ -14,7 +14,7 @@
  *   shader reading one of these writes `highp`, or has it as its float default.
  *
  *   uniform highp vec4 u_bounds  x, y, w, h in screen-space CSS pixels (set by kit)
- *   uniform highp mat3 u_view    weasel View matrix, world→screen (set by kit)
+ *   uniform highp mat3 u_view    current group transform, group→world (set by kit)
  *   uniform mat3 u_proj    screen→clip projection (internal, not documented)
  *
  *   out vec2 v_uv          0..1 across the bounds rect (top-left origin)
