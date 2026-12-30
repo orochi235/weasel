@@ -49,12 +49,17 @@ function beginPointerDrag(
   const { host } = seat;
   const ghost = createGhost ? createGhost(source, payload) : defaultGhost(source, payload, seat);
   if (!session.active || activeDrag) return null;
-  mountGhost(ghost, host);
-  if (!session.active || activeDrag) {
+  try {
+    mountGhost(ghost, host);
+    if (!session.active || activeDrag) {
+      ghost.remove();
+      return null;
+    }
+    positionGhost(ghost, host, startX, startY);
+  } catch (error) {
     ghost.remove();
-    return null;
+    throw error;
   }
-  positionGhost(ghost, host, startX, startY);
   const drag: ActiveDrag = { ghost, lastZone: null, session };
   activeDrag = drag;
 
@@ -188,13 +193,14 @@ export function useDragHandle(
           session.cancel();
           return;
         }
-        const payload = getPayloadRef.current();
-        if (!session.active) return;
-        if (!payload) {
+        try {
+          const payload = getPayloadRef.current();
+          if (!session.active) return;
+          if (payload) ghost = beginPointerDrag(payload, target, ev.clientX, ev.clientY, optsRef.current?.createGhost, session);
+        } catch (error) {
           session.cancel();
-          return;
+          throw error;
         }
-        ghost = beginPointerDrag(payload, target, ev.clientX, ev.clientY, optsRef.current?.createGhost, session);
         if (ghost) ghost.move(ev);
         else session.cancel();
       },

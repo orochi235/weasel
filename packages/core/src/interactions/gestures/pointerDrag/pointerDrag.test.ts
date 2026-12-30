@@ -606,3 +606,31 @@ it('ignores a press on a form control inside an open shadow root', () => {
     target.remove();
   }
 });
+
+it.each(['payload', 'ghost'])('releases the press immediately when the %s factory throws', (factory) => {
+  const error = new Error('drag preview failed');
+  const payload = { kind: 'item', ids: ['a'] };
+  const { result } = renderHook(() => useDragHandle(
+    () => {
+      if (factory === 'payload') throw error;
+      return payload;
+    },
+    { createGhost: () => { throw error; } },
+  ));
+  const target = document.body.appendChild(document.createElement('div'));
+  const onError = (event: ErrorEvent) => {
+    if (event.error === error) event.preventDefault();
+  };
+  window.addEventListener('error', onError);
+  result.current.onPointerDown({
+    currentTarget: target, target, pointerType: 'mouse', pointerId: 1, button: 0, clientX: 0, clientY: 0,
+  } as unknown as React.PointerEvent<HTMLElement>);
+  try {
+    firePointer('pointermove', { clientX: 100 });
+    expect(target.dispatchEvent(new Event('dragstart', { cancelable: true }))).toBe(true);
+  } finally {
+    firePointer('pointercancel');
+    window.removeEventListener('error', onError);
+    target.remove();
+  }
+});
