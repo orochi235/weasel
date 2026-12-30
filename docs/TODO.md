@@ -799,8 +799,8 @@ these entries are what is left of them.
   `translated-state.cc`). Calling that closure jumps to address 0. `~/.local/state/weasel-vm-crash/repro.js` crashes Node
   24.24.0 and 26.15.1 at 8.6 million and neither at 8 million; V8's main has the same code. `vmThreads` put every
   worker's handles in one process's table, so the jsdom projects moved to `vmForks` on 2026-12-30, unbenchmarked: no suite runs
-  just to measure it (Mike). Watch ordinary full runs on teitou for time and memory against the ~19 min and ~36 GB
-  before. If it is too slow, go back and start vitest with V8's `--no-turbo-escape`, which also stops `repro.js`. No report to V8 unless the cause is certain (Mike, 2026-12-30): that takes a V8 built with
+  just to measure it (Mike). The first full run on
+  teitou since, `5b664a1794` that evening with the browser project on another node, took 5.8 min, peaked at 32.5 GB, and had no worker die. If it is too slow, go back and start vitest with V8's `--no-turbo-escape`, which also stops `repro.js`. No report to V8 unless the cause is certain (Mike, 2026-12-30): that takes a V8 built with
   the handle read as unsigned that no longer crashes, and a crash on V8's main. Closes when 20 full
   fleet runs in a row on teitou show no worker or vitest dying by SIGSEGV; `scripts/lib/crash-core.mjs` goes with it.
 
