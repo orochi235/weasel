@@ -267,3 +267,20 @@ it.each([0, 100])('reports an empty rotated bitmap at content width %s', (width)
   });
   expect(placementOf(canvas, null).box).toEqual({ x: 0, y: 0, width: 0, height: 0 });
 });
+
+it('places a canvas in a sibling iframe and in a nested host frame', () => {
+  const { canvas } = framed(300, 40, 5, rect(20, 10, 100, 50));
+  const { frame } = framed(100, 20, 0, rect(0, 0, 100, 50));
+  const host = canvasIn((frame.contentDocument as Document).body);
+  lay(host, rect(10, 5, 200, 120));
+  expect(placementOf(canvas, host).box).toEqual({ x: 215, y: 30, width: 100, height: 50 });
+  const nested = host.ownerDocument.createElement('iframe');
+  nested.style.border = '0';
+  host.ownerDocument.body.append(nested);
+  lay(nested, rect(20, 10, 200, 120));
+  const nestedHost = canvasIn((nested.contentDocument as Document).body);
+  lay(nestedHost, rect(10, 5, 100, 50));
+  expect(placementOf(canvas, nestedHost).box).toEqual({ x: 195, y: 20, width: 100, height: 50 });
+  nested.style.display = 'none';
+  expect(placementOf(canvas, nestedHost).box.width).toBe(0);
+});

@@ -194,9 +194,31 @@ export function frameMapTo(frame: HTMLIFrameElement, outer: Document): Affine | 
   return null;
 }
 
-function outOfFrames(el: Element, outer: Document): Affine | null {
-  const holder = el.ownerDocument === outer ? null : el.ownerDocument.defaultView?.frameElement;
-  return holder && isFrame(holder) ? frameMapTo(holder, outer) : shift(0, 0);
+function frameAncestors(doc: Document): HTMLIFrameElement[] {
+  const frames: HTMLIFrameElement[] = [];
+  for (
+    let frame = doc.defaultView?.frameElement;
+    frame && isFrame(frame);
+    frame = frame.ownerDocument.defaultView?.frameElement
+  ) {
+    frames.push(frame);
+  }
+  return frames;
+}
+
+function outOfFrames(from: Document, outer: Document): Affine | null {
+  if (from === outer) return shift(0, 0);
+  const source = frameAncestors(from);
+  const host = frameAncestors(outer);
+  const hostDocs = new Set([outer, ...host.map((frame) => frame.ownerDocument)]);
+  const shared = [from, ...source.map((frame) => frame.ownerDocument)].find((doc) =>
+    hostDocs.has(doc),
+  );
+  if (!shared) return source.length ? null : shift(0, 0);
+  const up = shared === from ? shift(0, 0) : frameMapTo(source[0] as HTMLIFrameElement, shared);
+  const down = shared === outer ? shift(0, 0) : frameMapTo(host[0] as HTMLIFrameElement, shared);
+  const inverse = down && invertAffine(down);
+  return up && inverse ? composeAffine(inverse, up) : null;
 }
 
 const isUpright = (m: Affine) => m.b === 0 && m.c === 0 && m.a > 0 && m.d > 0;
@@ -221,8 +243,11 @@ export function placementOf(canvas: HTMLCanvasElement, host: HTMLElement | null)
   if (!(natural.width > 0 && natural.height > 0) || !isDrawn(canvas)) return NOWHERE;
   const hb = host ? contentBoxOf(host) : null;
   const hs = hb?.scale ?? { x: 1, y: 1 };
-  const outer = host?.ownerDocument ?? outermostOf(canvas.ownerDocument);
-  const frames = outOfFrames(canvas, outer);
+  const outer =
+    host?.ownerDocument ??
+    frameAncestors(canvas.ownerDocument).at(-1)?.ownerDocument ??
+    canvas.ownerDocument;
+  const frames = outOfFrames(canvas.ownerDocument, outer);
   const map = elementMapOf(canvas);
   if (!frames || !map) return NOWHERE;
   const r = contentBoxOf(canvas);
@@ -295,13 +320,4 @@ function shownOf(
     { x: 0, y: 0, ...natural },
     { x: -fit.x * kx, y: -fit.y * ky, width: content.width * kx, height: content.height * ky },
   );
-}
-
-/** The document holding `doc`'s frame, and so on up to the outermost one this page can read. */
-function outermostOf(doc: Document): Document {
-  let at = doc;
-  for (let frame = at.defaultView?.frameElement; frame; frame = at.defaultView?.frameElement) {
-    at = frame.ownerDocument;
-  }
-  return at;
 }
