@@ -150,3 +150,11 @@ it('removes a joined connector’s leftover tag when the tag unlocks', () => {
   scene.setLocked(id, false);
   expect(get(scene, id)).toBeUndefined();
 });
+
+it.each([[undefined], [[]]])('removes a tag with no connector dependency (%j)', (deps) => {
+  const scene = split();
+  const id = 'ab/offpage-from' as NodeId;
+  scene.setDependsOn(id, deps);
+  expect(get(scene, id)).toBeUndefined();
+  expect(tagsOf(scene, 'ab')).toHaveLength(2);
+});

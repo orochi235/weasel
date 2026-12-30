@@ -6,7 +6,7 @@ import { followerHome, type AnyScene, type Op, type PlacedPage } from '@weasel-j
 import * as coreOps from '@weasel-js/core/ops';
 import { diagramEdgeOf } from '../edgeTrait';
 import { offPageFarText, offPageTagSize, offPageTagSpec, type OffPageTagLook } from './tag';
-import { offPageTagId, offPageTagOwner, type OffPageSplit } from './trait';
+import { offPageTagId, offPageTagOf, offPageTagOwner, type OffPageSplit } from './trait';
 
 export type SceneNode = ReturnType<AnyScene['renderOrderNodes']>[number];
 type Ends = { from?: SceneNode; to?: SceneNode };
@@ -27,7 +27,10 @@ export function indexOffPageTags(scene: AnyScene, nodes: readonly SceneNode[]): 
   const stray: SceneNode[] = [];
   for (const node of nodes) {
     const owner = offPageTagOwner(node);
-    if (owner === null) continue;
+    if (owner === null) {
+      if (offPageTagOf(node) !== null) stray.push(node);
+      continue;
+    }
     const edge = scene.get(owner.edge as never);
     const ends = byEdge.get(owner.edge) ?? {};
     if (edge === undefined || diagramEdgeOf(edge) === null || ends[owner.end] !== undefined) {
