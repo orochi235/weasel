@@ -24,7 +24,7 @@ import type { PickSlop } from 'core/viewport/screenSlop';
 import { derivedPartsOf } from 'core/scene/derivedParts';
 import { partsCover, partsStrokeRegions } from './nodeShapes/derivedPainter';
 import {
-  dashedInkCovers, dashedRegion, dashScaleOf, headRegions, inkCovers, inkReaches, sameDashScale, trimmedOutline, type DashScale, type TrimmedOutline,
+  dashedInkCovers, dashedRegion, dashRegionGeneration, dashScaleOf, headRegions, inkCovers, inkReaches, sameDashScale, trimmedOutline, type DashScale, type TrimmedOutline,
 } from './nodeShapes/pickOutline';
 import { derivesPath } from './nodeShapes/memo';
 import { NO_OVERFLOW, paintsPose } from './nodeShapes/poseBox';
@@ -83,7 +83,7 @@ interface VaryingSilhouette { generation: number; key: number; path: Path | null
 const TRIM_PICK_SLOT = 'shape:trim-pick';
 interface TrimmedPick { sil: Path; outline: TrimmedOutline }
 const STROKE_PICK_SLOT = 'shape:stroke-pick';
-interface StrokePick { sil: Path; scale: DashScale; region: Path }
+interface StrokePick { sil: Path; scale: DashScale; generation: number; region: Path }
 
 /** Memo slot names for `shapes`'s lookups; the default registry keeps the bare names. */
 const slotFor = (slot: string, shapes: NodeShapes): string => {
@@ -326,9 +326,12 @@ function strokeRegionIn<TData, TPose>(
 ): Path {
   const build = () => dashedRegion(local, pose, stroke, scale);
   if (opts.derivedPath != null) return build();
+  const generation = dashRegionGeneration();
   const held = nodeMemo(node as { data?: unknown }, slotFor(STROKE_PICK_SLOT, shapes), pose,
-    (): StrokePick => ({ sil, scale, region: build() }), opts.inherited);
-  if (held.sil !== sil || !sameDashScale(held.scale, scale)) Object.assign(held, { sil, scale, region: build() });
+    (): StrokePick => ({ sil, scale, generation, region: build() }), opts.inherited);
+  if (held.sil !== sil || held.generation !== generation || !sameDashScale(held.scale, scale)) {
+    Object.assign(held, { sil, scale, generation, region: build() });
+  }
   return held.region;
 }
 

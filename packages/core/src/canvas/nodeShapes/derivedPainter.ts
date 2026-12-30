@@ -9,7 +9,7 @@ import { derivesPath } from './memo';
 import type { InheritedPaint } from 'core/scene/inheritedPaint';
 import { strokedPathBounds } from './strokedBounds';
 import {
-  dashedInkCovers, dashedRegion, dashScaleOf, headRegions, inkCovers, sameDashScale, trimmedOutline,
+  dashedInkCovers, dashedRegion, dashRegionGeneration, dashScaleOf, headRegions, inkCovers, sameDashScale, trimmedOutline,
   type DashScale, type PickReach, type TrimmedOutline,
 } from './pickOutline';
 import { inkReach, inkStroke, pathCommand, withAnimatedStrokeTrim, withAnimatedTrim, withAnimatedVertexColors } from './nodePaint';
@@ -40,7 +40,7 @@ function framedPart(path: Path, pose: unknown, frame: Affine): FramedPart {
 }
 
 /** A part's stroke as the region it paints, and the frame, stroke and view scale it was built under. */
-interface DashedPart { frame: Affine | null; stroke: Stroke; scale: DashScale; region: Path }
+interface DashedPart { frame: Affine | null; stroke: Stroke; scale: DashScale; generation: number; region: Path }
 
 // Building a region walks every dash, and a hover picks once per pointer move, so the last one built is kept
 // per part path, keyed like FRAMED on the frame's values.
@@ -48,10 +48,11 @@ const DASHED = new WeakMap<Path, DashedPart>();
 
 function dashedPartRegion(path: Path, pose: unknown, frame: Affine | null, stroke: Stroke, scale: DashScale): Path {
   const hit = DASHED.get(path);
+  const generation = dashRegionGeneration();
   const sameFrame = hit && (hit.frame === null ? frame === null : frame !== null && hit.frame.every((v, i) => v === frame[i]));
-  if (hit && sameFrame && hit.stroke === stroke && sameDashScale(hit.scale, scale)) return hit.region;
+  if (hit && sameFrame && hit.stroke === stroke && hit.generation === generation && sameDashScale(hit.scale, scale)) return hit.region;
   const region = dashedRegion(path, pose, stroke, scale);
-  DASHED.set(path, { frame, stroke, scale, region });
+  DASHED.set(path, { frame, stroke, scale, generation, region });
   return region;
 }
 
