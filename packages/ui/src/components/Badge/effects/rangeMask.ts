@@ -30,7 +30,7 @@ export function rangeBreaks(totalCss: number, range?: [number, number]): number[
   if (!Number.isFinite(a) || !Number.isFinite(b)) return [];
   if (a === b || a - b >= 1 || (a <= 0 && b >= 1)) return [];
   const start = a * totalCss;
-  return [wrapPositive(start - BREAK_SIDE, totalCss), start, b * totalCss];
+  return [wrapPositive(start - BREAK_SIDE / 2, totalCss), start, b * totalCss];
 }
 
 /** The stretch of a badge's perimeter an effect is kept to. */

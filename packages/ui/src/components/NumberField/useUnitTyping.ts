@@ -36,15 +36,9 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
   const settleNow = useRef<() => void>(() => {});
   const [settleLatest] = useState(() => () => settleNow.current());
   useOnRemoval(settleLatest);
-  // An input method's text is no one's yet: it may still be replaced or canceled, so nothing reads it as typed — no
-  // pause commits it, no step starts from it, and a removal or `settle` mid-composition settles the text as it stood
-  // when the composition began (`before`), or cancels the edit where there was none.
-  const composing = useRef(false);
-  const before = useRef<string | null>(null);
-
-  const [composition, setComposition] = useState<{ before: string | null } | null>(null);
+  const composition = useComposition();
   const { draft, base, typing, take, commit, type, pause, preview, owner } = useTypedDraft({
-    value, disabled, mixed, provisional: () => composing.current, reads: (typed) => settled(read(typed), bounds), callbacks: { onInput, onChange, onCancel },
+    value, disabled, mixed, provisional: () => composition.current.current !== null, reads: (typed) => settled(read(typed), bounds), callbacks: { onInput, onChange, onCancel },
   });
   const canceled = useRef(false);
   const idle = useIdleSettle(() => {
@@ -68,7 +62,7 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
   const step = (key: string, text: string | null, at: number): FieldStep | null =>
     disabled ? null : stepFor(key, text === null ? Number.NaN : read(text), at, bounds, mixed && onOffset !== undefined);
   const next = (key: string, carry: boolean): FieldStep | null =>
-    composing.current ? null : step(key, typing.current?.text ?? null, (carry ? stepped.current : null) ?? value);
+    composition.current.current !== null ? null : step(key, typing.current?.text ?? null, (carry ? stepped.current : null) ?? value);
   /** Steps by `key`'s name; `carry` steps on from a step not yet rendered, as a wheel's notches do. */
   const spin = (key: string, carry = false): boolean => {
     const to = next(key, carry);
@@ -104,12 +98,12 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
   };
   /** Settle typing still held as blur would, less any text an input method has yet to finish; nothing once it has settled. */
   const settle = () => {
-    if (typing.current !== null) leave(composing.current ? before.current : undefined);
+    if (typing.current !== null) leave(composition.current.current?.before);
   };
   useLayoutEffect(() => {
     settleNow.current = settle;
   });
-  const result = resolve(draft === null || composition === null ? draft : composition.before, base);
+  const result = resolve(draft === null || composition.rendered === null ? draft : composition.rendered.before, base);
   const pending = result.kind === 'commit' ? result.number
     : result.kind === 'clear' ? Number.NaN
     : result.kind === 'offset' || draft === null || disabled ? value
@@ -122,19 +116,16 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
     atMin: step('ArrowDown', draft, value) === null,
     type: (text: string) => {
       type(text);
-      if (!composing.current) idle.typed();
+      if (composition.current.current === null) idle.typed();
     },
     composition: {
       onCompositionStart: () => {
-        composing.current = true;
-        before.current = typing.current?.text ?? null;
-        setComposition({ before: before.current });
+        composition.start(typing.current?.text ?? null);
         idle.stop();
       },
       onCompositionEnd: () => {
-        composing.current = false;
-        setComposition(null);
-        if (typing.current?.text !== before.current) preview();
+        const previous = composition.end();
+        if (previous && typing.current?.text !== previous.before) preview();
         if (typing.current !== null) idle.typed();
       },
     },
@@ -142,11 +133,30 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
       canceled.current = false;
     },
     blur: () => {
-      composing.current = false;
-      setComposition(null);
+      composition.end();
       leave();
     },
     key: (e: KeyboardEvent<HTMLInputElement>) => fieldKey(e, typing.current !== null, canceled, spin),
+  };
+}
+
+/** The draft before provisional IME text, shared by native events and the rendered form value. */
+function useComposition() {
+  const current = useRef<{ before: string | null } | null>(null);
+  const [rendered, set] = useState<{ before: string | null } | null>(null);
+  return {
+    current,
+    rendered,
+    start(before: string | null): void {
+      current.current = { before };
+      set(current.current);
+    },
+    end() {
+      const previous = current.current;
+      current.current = null;
+      set(null);
+      return previous;
+    },
   };
 }
 

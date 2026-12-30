@@ -79,7 +79,9 @@ function drawnAt(walk: DrawnWalk, fraction: number): number {
  * midpoint between them: two holes straddling a corner come closest when they sit evenly about it.
  */
 function holeCount(walk: DrawnWalk, pitch: number, clearance: number, range: BadgeRangeMaskParams['range']): number {
-  let n = Math.max(1, Math.floor(walk.drawn / pitch));
+  const ratio = walk.drawn / pitch;
+  // Summing the walk's segments can put an exact multiple of the pitch just below an integer.
+  let n = Math.max(1, Math.floor(ratio + 4 * Number.EPSILON * ratio));
   const ends = range?.every(Number.isFinite) ? range.map((fraction) => drawnAt(walk, fraction)) : [];
   const clear = (count: number) => {
     const gap = walk.drawn / count;

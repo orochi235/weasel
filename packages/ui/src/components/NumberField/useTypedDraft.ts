@@ -1,4 +1,4 @@
-import { useLayoutEffect, useReducer, useRef, useState } from 'react';
+import { useEffectEvent, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import type { Edit } from '@weasel-js/ui-input';
 import { useControlEdits } from '../../useControlEdits';
 
@@ -34,21 +34,8 @@ export function useTypedDraft({ value, reads, disabled, mixed = false, provision
   callbacks: { onChange: (value: number) => void; onInput?: (value: number) => void; onCancel?: () => void };
 }) {
   const [base, setBase] = useState(value);
-  const [draft, setDraft] = useState<string | null>(null);
   const typing = useRef<Typing | null>(null);
-  // Typing begun for one value has nothing to say to the mixed selection that replaces it: a field turning mixed under
-  // it drops the draft and ends its edit under a new owner, so the edit reports to the callbacks it began with. Typing
-  // begun mixed goes on, as its own preview can clear mixed and a clamp can set it again.
-  const [draftMixed, setDraftMixed] = useState(false);
-  const [wasMixed, setWasMixed] = useState(mixed);
-  const [owner, setOwner] = useState(0);
-  if (mixed !== wasMixed) {
-    setWasMixed(mixed);
-    if (mixed && draft !== null && !draftMixed) {
-      setDraft(null);
-      setOwner((n) => n + 1);
-    }
-  }
+  const { draft, setDraft, setDraftMixed, owner } = useDraftOwner(mixed, disabled);
   const [, answer] = useReducer((n: number) => n + 1, 0);
   // The value the last render reconciled the typing with, and whether a preview has gone out since: a change of
   // `value` in the render after one is the caller answering it, echoed or rounded, not another writer.
@@ -62,8 +49,6 @@ export function useTypedDraft({ value, reads, disabled, mixed = false, provision
     typing.current = null;
   });
 
-  // A field that comes to refuse input drops the text being typed, as its edit is canceled.
-  if (disabled && draft !== null) setDraft(null);
   useLayoutEffect(() => {
     if (disabled) typing.current = null;
   }, [disabled]);
@@ -96,7 +81,7 @@ export function useTypedDraft({ value, reads, disabled, mixed = false, provision
   // caller kept: typing goes on from that one, and text that committed another gives way to it. Any other change is
   // another writer's (an undo, another control) unless it answers this typing's own open preview: the typing goes on
   // from it, so an offset applies to it, and text a pause committed, untouched since, gives way to it.
-  useLayoutEffect(() => {
+  const reconcile = useEffectEvent(() => {
     const typed = typing.current;
     const changed = !sameNumber(seen.current, value);
     const answering = previewed.current;
@@ -107,8 +92,9 @@ export function useTypedDraft({ value, reads, disabled, mixed = false, provision
       setBase(value);
       const { text, asked, at } = typed;
       typing.current = { text, at: value, edit: null, asked: null, kept: text === asked ? text : null, mixed: typed.mixed };
-      if (text !== asked && !provisional()) preview(typing.current);
-      else if (!sameNumber(at, value)) take();
+      if (text !== asked) {
+        if (!provisional()) preview(typing.current);
+      } else if (!sameNumber(at, value)) take();
       return;
     }
     if (!changed || (typed.edit?.open && answering)) return;
@@ -119,6 +105,7 @@ export function useTypedDraft({ value, reads, disabled, mixed = false, provision
       typing.current = { ...typed, at: value };
     }
   });
+  useLayoutEffect(() => reconcile());
 
   return {
     draft, base, typing, take, commit,
@@ -151,4 +138,23 @@ export function useTypedDraft({ value, reads, disabled, mixed = false, provision
       answer();
     },
   };
+}
+
+function useDraftOwner(mixed: boolean, disabled: boolean) {
+  const [draft, setDraft] = useState<string | null>(null);
+  // Typing begun for one value has nothing to say to the mixed selection that replaces it: a field turning mixed under
+  // it drops the draft and ends its edit under a new owner, so the edit reports to the callbacks it began with. Typing
+  // begun mixed goes on, as its own preview can clear mixed and a clamp can set it again.
+  const [draftMixed, setDraftMixed] = useState(false);
+  const [wasMixed, setWasMixed] = useState(mixed);
+  const [owner, setOwner] = useState(0);
+  if (mixed !== wasMixed) {
+    setWasMixed(mixed);
+    if (mixed && draft !== null && !draftMixed) {
+      setDraft(null);
+      setOwner((n) => n + 1);
+    }
+  }
+  if (disabled && draft !== null) setDraft(null);
+  return { draft, setDraft, setDraftMixed, owner };
 }

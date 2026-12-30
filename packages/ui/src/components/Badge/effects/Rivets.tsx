@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { lerp } from '@weasel-js/geom';
 import type { BaseSampler, EffectModule } from '../bases/types';
 import { finiteParams } from '../shapes/params';
 import type { BadgeCorner } from '../types';
@@ -44,7 +45,7 @@ function cornerEntry(sampler: BaseSampler, boxW: number, boxH: number, cx: numbe
     }
     if (Math.sign(last.side) !== Math.sign(point.side)) {
       const t = last.side / (last.side - point.side);
-      const crossing = onLine ?? last.along + (point.along - last.along) * t;
+      const crossing = onLine ?? lerp(last.along, point.along, t);
       if (crossing < -3 * BREAK_SIDE) behind++;
       else if (best === null || crossing < best) best = Math.max(0, crossing);
     }
