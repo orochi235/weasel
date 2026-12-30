@@ -12195,3 +12195,11 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction, scour fix 2597): SceneCanvas click observers pick in the receiving view.
   A hit from a secondary view includes its `viewId` alongside that view's world coordinates
   (`core.canvas.SceneCanvas.props D21`).
+
+## Drawn geometry in the path snap index
+
+- 2026-12-30 (the ruling's direction, scour fix 2597): a path snap indexes computed outlines and painted group
+  boxes in their drawn frames. A moving operand or dependency takes its dependent snap targets out of reach.
+- 2026-12-30 (the ruling's direction, scour fix 2597): a path target must be inside every ancestor clip, with
+  both paths tested at a crossing. Copies offer targets under their original owner's ID, with the clips above
+  each copy staying in place and the clips it encloses following it.

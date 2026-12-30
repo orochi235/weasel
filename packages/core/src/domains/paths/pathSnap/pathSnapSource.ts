@@ -31,15 +31,18 @@ export function pathSnapSource(opts: PathSnapSourceOptions = {}): SnapSource {
     ...(opts.reachPx !== undefined ? { reachPx: opts.reachPx } : {}),
     *collect(q) {
       if (!q.scene) return;
-      const { ids, index } = sceneSnapIndex(q.scene, q.also);
+      const { ids, index, admits, dependents } = sceneSnapIndex(q.scene, q.also);
       const exclude = new Set(q.exclude);
+      if (dependents) {
+        for (const id of exclude) for (const dependent of dependents.get(id) ?? []) exclude.add(dependent);
+      }
       const skip = (i: number) => {
         const id = ids[i];
         if (id === null) return false;
         return exclude.has(id) || drawsNoPath(q.drawnAs, id);
       };
       for (const p of q.probes) {
-        const hits = findPathSnaps(index, p.at, { ...reachAbout(q.reachBounds(p)), kinds, skip, ...(q.origin ? { origin: q.origin } : {}) });
+        const hits = findPathSnaps(index, p.at, { ...reachAbout(q.reachBounds(p)), kinds, skip, ...(admits ? { admits } : {}), ...(q.origin ? { origin: q.origin } : {}) });
         for (const h of hits) {
           const at = { x: h.x, y: h.y };
           yield {
@@ -80,11 +83,12 @@ export function ownGeometryAt(
   reachPx = DEFAULT_SNAP_PX,
   drawnAs?: SnapDetail['drawnAs'],
 ): WorldPoint | null {
-  const { ids: owners, index } = sceneSnapIndex(scene);
+  const { ids: owners, index, admits } = sceneSnapIndex(scene);
   const own = new Set(ids);
   const hit = findPathSnap(index, press, {
     radius: reachPx,
     scale,
+    ...(admits ? { admits } : {}),
     skip: (i) => {
       const id = owners[i];
       return id !== null && (!own.has(id) || drawsNoPath(drawnAs, id));
