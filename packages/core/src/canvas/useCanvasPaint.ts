@@ -114,18 +114,18 @@ export function useCanvasPaint(
     }
 
     const { layerVisibility: vis, layerOrder: order } = gateRef.current;
+    const renderer = lease.bind(c, { width: w, height: h, dpr: dprIn }, {
+      tile: rect,
+      flattenTolerance: paintFlattenTolerance,
+      retainBudget: retain ? retain.budget : undefined,
+      imageMinification,
+      shaders: paintShaders,
+    });
+    // No WebGL2 (jsdom), or a context that is lost for now: nothing to paint.
+    if (!renderer) return false;
+
     const debugFrame = beginDebugFrame(sink, timed, paintLayers, vis ?? NO_LAYER_VISIBILITY, order, { width: w, height: h });
     try {
-      const renderer = lease.bind(c, { width: w, height: h, dpr: dprIn }, {
-        tile: rect,
-        flattenTolerance: paintFlattenTolerance,
-        retainBudget: retain ? retain.budget : undefined,
-        imageMinification,
-        shaders: paintShaders,
-      });
-      // No WebGL2 (jsdom), or a context that is lost for now: nothing to paint.
-      if (!renderer) return false;
-
       const dpr = resolveDpr(dprIn);
       // The renderer's own device pixels to the CSS pixel, from its rounded buffer width.
       const view = snapRef.current.draw(viewRef.current, Math.round(w * dpr) / w, retain !== false && retain?.whole !== false);
