@@ -10,7 +10,9 @@ function hasSlot(value: object, read: (this: object) => unknown): boolean {
   }
 }
 
+/** Whether `value` is a `Map`, from any realm. */
 export const isMap = (value: object): value is Map<unknown, unknown> => hasSlot(value, mapSize);
+/** Whether `value` is a `Set`, from any realm. */
 export const isSet = (value: object): value is Set<unknown> => hasSlot(value, setSize);
 
 const readBoxes: readonly ((this: object) => number | string | boolean | bigint)[] = [
