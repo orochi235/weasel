@@ -7,6 +7,8 @@
 import type { BodyClassification } from '@weasel-js/gestures';
 import type { ChromeState } from 'core/selection/chromeState';
 import type { EditAnchorsDep } from 'interactions/actions/depSchema';
+import type { PlaneMap } from 'core/viewport/parallax';
+import { pathFromPlane } from './planeClips';
 import type { View } from 'core/viewport/view';
 import type { AffordanceHit, WorldPoint } from '@weasel-js/routing';
 import { affordanceClaim } from 'affordances/claim';
@@ -102,7 +104,7 @@ export function anchorStateFrom(
   /** The editable path in the world the hit-test is asked in. A node on a
    *  parallax plane stores its path in the plane's world; the surface carries
    *  it into the asking camera's. Default: unchanged. */
-  toCamera?: (id: string, path: unknown) => unknown,
+  planeOf?: (id: string) => PlaneMap | null,
 ): () => AnchorState | null {
   return () => {
     const dep = getRegistry()?.get('editAnchors');
@@ -112,13 +114,14 @@ export function anchorStateFrom(
       // The hit-test reads world-coord anchor positions, so route through
       // `getEditablePath`: both pose-as-polygon and `data.path` consumers
       // resolve correctly.
-      getPose: (id) => (toCamera ? toCamera(id, dep.getEditablePath(id)) : dep.getEditablePath(id)),
+      getPose: (id) => pathFromPlane(dep.getEditablePath(id), planeOf?.(id) ?? null),
+      ...(planeOf ? { planeOf } : {}),
       getNode: (id) => dep.getNodeShape(id),
       getEditablePath: (id) => dep.getEditablePath(id),
       ...(dep.extensions ? { extensions: dep.extensions } : {}),
       getOutline: (id) => {
         const path = dep.getOutlinePath?.(id) ?? dep.getEditablePath(id);
-        return toCamera ? toCamera(id, path) : path;
+        return pathFromPlane(path, planeOf?.(id) ?? null);
       },
     };
   };

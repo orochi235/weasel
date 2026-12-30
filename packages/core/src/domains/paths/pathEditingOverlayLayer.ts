@@ -36,10 +36,11 @@ export interface CreatePathEditingOverlayLayerOptions {
    * anchor dragged in one panel does not move in the others. Resolve against
    * them before falling back to the committed pose.
    *
-   * `view` is the drawing view's camera. Answer in its world: a node whose
-   * layer is a parallax plane stores its path in the plane's.
+   * Answer in the world of `view`, as supplied by `getPathView` or the drawing camera.
    */
   getPose(id: string, previews: readonly GesturePreviewSource[], view: View): Path | null;
+  /** The view that draws the edited path and its marks. Defaults to the drawing camera. */
+  getPathView?(id: string, camera: View): View;
   /** The stroke the node paints, answered as `getPose` answers, where it is not the pose `getPose` gives: a node shown
    *  through a representation. Null, or absent, reads as that pose. Asked only when an extension's marks read
    *  `drawnPath`. */
@@ -92,7 +93,8 @@ export function createPathEditingOverlayLayer(
       const node = opts.getNode?.(id);
       if (!paintsLayer(chromeStateFrom(data), node?.layer)) return [];
       const previews = previewSourcesFrom(data);
-      const pose = opts.getPose(id, previews, view);
+      const pathView = opts.getPathView?.(id, view) ?? view;
+      const pose = opts.getPose(id, previews, pathView);
       if (!pose || pose.kind !== 'polygon') return [];
       const style = pathOverlayStyleOf(data, opts.style);
       const markers = opts.getAnchorMarkers?.(id, previews) ?? null;
@@ -103,26 +105,26 @@ export function createPathEditingOverlayLayer(
       if (node) {
         const mark = opts.getSelectedMark?.() ?? null;
         const anchorHitPx = opts.getAnchorHitPx?.();
-        const target = pathEditTarget(id, node, pose as PolygonPath, { scale: view.scale, ...(anchorHitPx !== undefined ? { anchorHitPx } : {}) });
-        const toScreen = (p: { x: number; y: number }) => viewWorldToScreen(view, p);
+        const target = pathEditTarget(id, node, pose as PolygonPath, { scale: pathView.scale, ...(anchorHitPx !== undefined ? { anchorHitPx } : {}) });
+        const toScreen = (p: { x: number; y: number }) => viewWorldToScreen(pathView, p);
         let drawn: PolygonPath | undefined;
         const drawnPath = (): PolygonPath => {
           if (drawn) return drawn;
-          const own = opts.getDrawnPose?.(id, previews, view);
+          const own = opts.getDrawnPose?.(id, previews, pathView);
           drawn = own ? asPolygonPath(own) : pose;
           return drawn;
         };
         for (const ext of opts.getExtensions?.() ?? []) {
           if (!ext.marks) continue;
           out.push(...ext.marks({
-            ...target, get drawnPath() { return drawnPath(); }, view, toScreen,
+            ...target, get drawnPath() { return drawnPath(); }, view: pathView, toScreen,
             isVisible: isVisible ?? ALWAYS,
             color: (role) => chromeColorFrom(data, role),
             selected: mark?.owner === ext.id ? mark.index : null,
           }));
         }
       }
-      out.push(...anchorMarkerCommands(pose as PolygonPath, view, selected, style, markers));
+      out.push(...anchorMarkerCommands(pose, pathView, selected, style, markers));
 
       // Marquee rubber band, on top of everything.
       const marquee = opts.getMarquee?.(view);

@@ -12183,3 +12183,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction, scour fix 2597): anonymous tokens in `createPathLayer` use
   `pathLayerIndexKey(index)` for color and trim overrides. Its prefix is reserved for anonymous tokens, so
   numeric node IDs and positional keys can coexist (`core.domains.paths.snap D30`).
+
+## Path edit extensions on parallax planes
+
+- 2026-12-30 (the ruling's direction, scour fix 2597): extension marks and their pointer targets read geometry
+  in the edited path's plane. A camera zoom can move the marks on screen without changing the path lengths
+  the extensions measure (`core.domains.paths.snap D25`).

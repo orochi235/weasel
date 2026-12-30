@@ -1,3 +1,4 @@
+import { planeMap } from 'core/viewport/parallax';
 import { describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { boundsOfPath, polygonFromPoints, rectPath } from '@weasel-js/geom';
@@ -40,6 +41,29 @@ it('gives extension marks a rectangular drawn pose as a polygon', () => {
     }],
   });
   layer.draw(undefined, VIEW, { width: 100, height: 100, dpr: 1 });
+});
+
+it.each([1, 2, 4])('gives marks geometry in the path plane at camera zoom %s', (zoom) => {
+  const { result } = renderHook(() => {
+    const state = usePathEditState({
+      host: undefined, isAllowed: undefined, isSelectedNode: () => true, opening: { id: 'p' },
+      extensions: [{
+        id: 'length',
+        marks: ({ path, toScreen, scale }) => {
+          expect(boundsOfPath(path).width).toBe(10);
+          expect(scale).toEqual({ x: 1, y: 1 });
+          expect(toScreen({ x: 10, y: 0 })).toEqual({ x: 10, y: 0 });
+          return [];
+        },
+      }],
+    });
+    return usePathEditOverlayLayer(state, {
+      nodeOf: () => ({ pose: SQUARE, data: { length: 10 } }),
+      planeOfNode: (_id, view) => planeMap(view, { pan: 0, zoom: 0 }),
+      anchorHitPx: 14,
+    });
+  });
+  result.current.draw(undefined, { x: 20, y: 0, scale: { x: zoom, y: zoom } }, { width: 100, height: 100, dpr: 1 });
 });
 
 describe('usePathEditOverlayLayer', () => {
