@@ -33,6 +33,17 @@ describe('reconcileSpecs', () => {
     expect(scene.get(id('a'))?.dependsOn).toEqual([id('b')]);
   });
 
+  it('resolves a live reparent that would make the external tree cyclic', () => {
+    const a = box('a', 0, { kind: 'group' });
+    const b = box('b', 0, { kind: 'group' });
+    const prev = [a, b];
+    const scene = sceneOf(prev);
+    scene.move(id('b'), id('a'));
+    reconcileSpecs(scene, prev, [b, { ...a, parent: id('b') }]);
+    expect(scene.roots).toEqual([id('b')]);
+    expect(scene.childrenOf(id('b'))).toEqual([id('a')]);
+  });
+
   it('adds, removes and updates by id', () => {
     const prev = [box('a', 0), box('b', 0)];
     const scene = sceneOf(prev);

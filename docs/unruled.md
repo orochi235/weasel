@@ -12072,3 +12072,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-30 (the ruling's direction): Control dots paint above anchor markers, matching the control-first hit
   order. Giving anchors priority at an overlap would hide short handles and make them unreachable.
+
+## Conflicting live placement during spec reconciliation
+
+- 2026-12-30 (the ruling's direction): A parent or layer changed by the specs takes precedence over a live
+  placement that would make that change illegal. An unchanged layer survives wherever the planned parent permits it.
