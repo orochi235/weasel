@@ -157,17 +157,18 @@ export function useDragGesture<TScratch>(
   const move = useCallback((point: DragGesturePoint, modifiers: ModifierState): boolean => {
     const s = stateRef.current;
     if (closedRef.current || !s) return false;
-    s.current = { ...point };
+    const current = { ...point };
+    s.current = current;
     s.modifiers = { ...modifiers };
     const opts = optsRef.current;
     if (s.phase === 'pending') {
       const reached = opts.thresholdReached?.(buildCtx()) ?? true;
-      if (closedRef.current || stateRef.current !== s || s.phase !== 'pending') return true;
+      if (closedRef.current || stateRef.current !== s || s.phase !== 'pending' || s.current !== current) return true;
       if (reached) {
         s.phase = 'active';
         bumpPhase();
         opts.onActivate?.(buildCtx());
-        if (closedRef.current || stateRef.current !== s) return true;
+        if (closedRef.current || stateRef.current !== s || s.current !== current) return true;
       }
     }
     opts.onMove?.(buildCtx());

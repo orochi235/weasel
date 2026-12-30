@@ -465,3 +465,17 @@ it.each(['owner', 'child'])('allows a %s layout effect to restart a drag during 
   render(createElement(StrictMode, null, createElement(Owner)));
   expect(onStart).toHaveBeenCalledTimes(2);
 });
+
+it('delivers only the newer move when activation feeds another pointer sample', () => {
+  const onMove = vi.fn(({ current }: DragGestureCtx) => current.worldX);
+  const { result } = renderHook(() => useDragGesture({
+    thresholdReached: () => true,
+    onActivate: () => { result.current.move(P(2, 0), NO_MODS); },
+    onMove,
+  }));
+  act(() => {
+    result.current.start(P(0, 0), NO_MODS);
+    result.current.move(P(1, 0), NO_MODS);
+  });
+  expect(onMove.mock.results.map(({ value }) => value)).toEqual([2]);
+});
