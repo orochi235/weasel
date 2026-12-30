@@ -56,7 +56,7 @@ export function insertPreviewPath({ shape, bounds, geometry }: InsertPreviewExte
     case 'box': return shape === 'ellipse' ? ellipsePath(bounds) : rectPath(bounds.x, bounds.y, bounds.width, bounds.height);
     case 'line': return linePath(geometry.a, geometry.b);
     case 'polygon': return regularPolygonPath(geometry.center, geometry.radius, geometry.sides, geometry.rotation);
-    case 'star': return starPath(geometry.center, geometry.outerRadius, geometry.innerRadius, geometry.points, geometry.rotation);
+    case 'star': return starPath(geometry.center, geometry.outerRadius, geometry.points, geometry.innerRadius, geometry.rotation);
     case 'path': return geometry.path;
     case 'pencil': return polylineFromPoints(geometry.samples);
   }
