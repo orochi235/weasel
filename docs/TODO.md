@@ -1518,6 +1518,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
 
 ## Load failures
 
-- **(P1) [agent]** Load failure: `packages/forge/src/shell/cssVars/CssVarsPanel.test.tsx > CssVarsPanel > keeps saved edits in a trial whose theme changed mid-save, with trial A focused as it lands` failed in 3 runs and passed alone each time (5a7bd97de, a2617db6c, 3dda31687). Owner: forge. Close when it passes in five full runs in a row on a loaded node.
+- **(P1) [agent]** Load failure: `packages/forge/src/shell/cssVars/CssVarsPanel.test.tsx > CssVarsPanel > keeps saved edits in a trial whose theme changed mid-save, with trial A focused as it lands` failed in 3 runs and passed alone each time (5a7bd97de, a2617db6c, 3dda31687). Its test ran 1.47 s before the panel and test were made to draw less on 2026-12-30, and 0.94 s after, on one node with four copies at once; not yet seen on a loaded one. Owner: forge. Close when it passes in five full runs in a row on a loaded node.
 
-- **(P1) [agent]** Load failure: `packages/forge/src/shell/cssVars/CssVarsPanel.test.tsx` failed in 3 runs and passed alone each time (0a9e3f0fd, 711b9aca1, e16431592). Owner: forge. Close when it passes in five full runs in a row on a loaded node.
+- **(P1) [agent]** Load failure: `packages/forge/src/shell/cssVars/CssVarsPanel.test.tsx` failed in 3 runs and passed alone each time (0a9e3f0fd, 711b9aca1, e16431592). Its tests took 32.6 s in all before the panel and test were made to draw less on 2026-12-30, and 25.1 s after; those with two trials, which time out, went from 1.31–1.83 s to 0.69–1.11 s, on one node with four copies at once. Owner: forge. Close when it passes in five full runs in a row on a loaded node.
