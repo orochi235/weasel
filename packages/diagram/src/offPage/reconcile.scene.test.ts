@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renamePage, sceneToAdapter, type NodeId } from '@weasel-js/core';
+import { derivedPose, renamePage, sceneToAdapter, type NodeId } from '@weasel-js/core';
 import { EDGE_DERIVE_PATH } from '../edge';
 import type { DiagramEdge } from '../edgeTrait';
 import { offPageOps, installOffPageMarkers } from './install';
@@ -182,4 +182,13 @@ it('hides and shows unlocked tags when a locked connector’s container changes 
   scene.setHidden('group' as NodeId, false);
   expect(get(scene, 'ab/offpage-from')!.hidden).not.toBe(true);
   expect(get(scene, 'ab')!.data).toBe(data);
+});
+
+it.each(['from', 'to'])('keeps a leftover %s tag at its authored pose', (end) => {
+  const scene = split();
+  const id = `ab/offpage-${end}` as NodeId;
+  scene.setLocked(id, true);
+  const authored = get(scene, id)!.pose;
+  dragTo(scene, 'b', 120);
+  expect(derivedPose(scene, get(scene, id)!) ?? authored).toEqual(authored);
 });
