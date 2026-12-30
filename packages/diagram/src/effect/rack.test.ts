@@ -430,3 +430,28 @@ it.each([
     else expect(cross).toBeLessThan(start);
   }
 });
+
+it('gives two skip arcs landing at one stage their own typed inputs', () => {
+  const image = { id: 'in', type: 'image' };
+  const mask = { id: 'in', type: 'mask' };
+  const output = (type: string) => ({ id: 'out', type });
+  const choice = (id: string, type: string) => io(id, {
+    kind: 'decision', inputs: [{ id: 'in', type }], outputs: [{ id: 'yes', type }, { id: 'no', type }],
+  });
+  const stages = [
+    io('a'), choice('q1', 'image'), io('b', { outputs: [output('mask')] }), choice('q2', 'mask'),
+    io('c', { inputs: [mask], outputs: [output('mask')] }),
+    io('d', { inputs: [mask, { id: 'base', type: 'image' }, { id: 'overlay', type: 'mask' }] }),
+  ];
+  const wires = [
+    w(['a', 'out'], ['q1', 'in']), w(['q1', 'yes'], ['b', 'in']), w(['q1', 'no'], ['d', 'base']),
+    w(['b', 'out'], ['q2', 'in']), w(['q2', 'yes'], ['c', 'in']), w(['q2', 'no'], ['d', 'overlay']),
+    w(['c', 'out'], ['d', 'in']),
+  ];
+  const { data } = rack({ stages, wires });
+  const d = data.nodes.find((node) => node.id === 'd')!;
+  const arcs = data.edges.filter((edge) => edge.to === 'd' && edge.from !== 'c');
+  const ports = arcs.map((edge) => d.ports?.find((port) => port.id === edge.toPort));
+  expect(ports.map((port) => port?.type)).toEqual(['image', 'mask']);
+  expect(ports[0]?.at).not.toEqual(ports[1]?.at);
+});

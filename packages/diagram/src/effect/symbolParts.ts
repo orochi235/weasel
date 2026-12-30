@@ -207,12 +207,28 @@ export function fitCutLabels(
   fractions: readonly number[], extents: readonly number[], inlets: readonly number[], least: number,
   choices: readonly CutPlace[] = CUT_PLACES,
 ): { length: number; places: CutPlace[] } {
+  const atLength = (length: number) => placeCuts(fractions.map((f) => f * length), extents, inlets.map((f) => f * length), choices);
   let length = least;
-  for (;;) {
-    const places = placeCuts(fractions.map((f) => f * length), extents, inlets.map((f) => f * length), choices);
-    if (places !== null) return { length, places };
+  let previous = length;
+  let places = atLength(length);
+  while (places === null) {
+    previous = length;
     length = Math.ceil(length * CUT_GROWTH);
+    places = atLength(length);
   }
+  // Centered labels with no inlets only gain clearance as their cuts move apart.
+  if (choices === centeredCut && inlets.length === 0) {
+    while (length - previous > 1) {
+      const mid = Math.floor((previous + length) / 2);
+      const fit = atLength(mid);
+      if (fit === null) previous = mid;
+      else {
+        length = mid;
+        places = fit;
+      }
+    }
+  }
+  return { length, places };
 }
 
 export const centeredCut = [[0.5, 0]] as const;
