@@ -2,7 +2,7 @@
  *  into an edit of the latest doc. */
 import { RIGID_POSE_COMPOSITION, worldPosesOf, type PlacedSpec, type RectPose } from '@weasel-js/core';
 import { getOwn } from '@weasel-js/registry';
-import type { CanConnect } from '../connect';
+import type { CanConnect, MovingEnd } from '../connect';
 import { isBodyEnd } from '../connectTargets';
 import type { DeleteReport, DiagramEdit, LabelMove, ReconnectChange, RouteChange } from '../DiagramView';
 import type { DataEdge, DiagramSpec } from '../dataTypes';
@@ -33,9 +33,18 @@ const fed = (p: EffectPipeline, from: Ref, to: Ref, except?: string) =>
   inputFed(p, except === undefined ? p.wires : p.wires.filter((w) => w.id !== except), from, to);
 
 /** A wire may join only an output to an input of its type that is free, or takes many. */
-function wireFor(p: EffectPipeline, a: Ref, b: Ref, except?: string): EffectWire | null {
+function wireFor(p: EffectPipeline, a: Ref, b: Ref): EffectWire | null {
   const wire = orient(p, a, b);
-  return wire !== null && !fed(p, wire.from, wire.to, except) ? wire : null;
+  return wire !== null && !fed(p, wire.from, wire.to) ? wire : null;
+}
+
+function reconnectFor(doc: EffectDoc, built: EditorScene, moving: MovingEnd, target: Ref): string | undefined {
+  const id = built.wireOf(moving.edge);
+  if (id === undefined) return undefined;
+  const wire = doc.pipeline.wires.find((w) => w.id === id);
+  if (wire === undefined) return undefined;
+  const [from, to] = moving.end === 'from' ? [target, wire.to] : [wire.from, target];
+  return canWire(doc.pipeline, from, to) && !fed(doc.pipeline, from, to, id) ? id : undefined;
 }
 
 /** The doc with every stage layout placed pinned where it shows, so a later
@@ -87,8 +96,11 @@ export function editHandlers(now: () => EditorNow, unpick: () => void, rename: (
   const canConnect: CanConnect = (from, to, moving) => {
     if (isBodyEnd(from) || isBodyEnd(to)) return false;
     const { doc, built } = now();
-    const except = moving === undefined ? undefined : built.wireOf(moving.edge);
-    return wireFor(ensureWireIds(doc).pipeline, { stage: from.nodeId, port: untapped(from.id) }, { stage: to.nodeId, port: untapped(to.id) }, except) !== null;
+    const wired = ensureWireIds(doc);
+    const a = { stage: from.nodeId, port: untapped(from.id) };
+    const b = { stage: to.nodeId, port: untapped(to.id) };
+    return moving === undefined ? wireFor(wired.pipeline, a, b) !== null
+      : reconnectFor(wired, built, moving, moving.end === 'from' ? a : b) !== undefined;
   };
   return {
     canConnect,
@@ -98,12 +110,10 @@ export function editHandlers(now: () => EditorNow, unpick: () => void, rename: (
       return wire === null ? null : addWire(d, wire);
     }),
     onReconnect: (c: ReconnectChange) => commit('Reconnect', (d, b) => {
-      const id = b.wireOf(c.edge);
-      const wire = d.pipeline.wires.find((w) => w.id === id);
-      if (id === undefined || wire === undefined || c.port === undefined) return null;
+      if (c.port === undefined) return null;
       const moved = { stage: c.node, port: untapped(c.port) };
-      const [from, to] = c.end === 'from' ? [moved, wire.to] : [wire.from, moved];
-      if (!canWire(d.pipeline, from, to) || fed(d.pipeline, from, to, id)) return null;
+      const id = reconnectFor(d, b, c, moved);
+      if (id === undefined) return null;
       const next = reconnectWire(d, id, c.end, moved);
       return next === d ? null : next;
     }),
