@@ -123,6 +123,15 @@ describe('a WebGPU device drawing with a program the GPU refuses', () => {
     }
   });
 
+  it('finishes synchronous shader reflection before creating a module', () => {
+    const fake = fakeGpuDevice();
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    const createModule = vi.spyOn(fake.device, 'createShaderModule');
+    expect(() => gpu.createProgram({ wgsl: '@vertex fn vs() -> @builtin(position) vec4f { return vec4f(); }' })).toThrow();
+    expect(createModule).not.toHaveBeenCalled();
+    gpu.dispose();
+  });
+
   it('stops drawing with it once the refusal arrives, which would void every command beside it', async () => {
     const fake = fakeGpuDevice();
     fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
