@@ -268,7 +268,7 @@ export function drawShader(ctx: DrawContext, cmd: ShaderDrawCommand): void {
   program.set4f('u_bounds', cmd.bounds.x, cmd.bounds.y, cmd.bounds.width, cmd.bounds.height);
   setFragmentOrigin(ctx, program);
   if (program.has('u_view')) program.set('u_view', 'mat3', mat3.toUniform(ctx.state.transform));
-  setWorldFrame(program, ctx.state.transform, cmd.bounds);
+  setWorldFrame(program, ctx.state.transform, cmd);
   setKitColor(program, ctx.state.alpha, ctx.state.colorMatrix);
 
   setUniforms(ctx, program, cmd.program.id, cmd.uniforms);
@@ -284,10 +284,11 @@ export function drawShader(ctx: DrawContext, cmd: ShaderDrawCommand): void {
  * subtracts two such numbers. A view with no inverse sends zeros, so every
  * fragment reads the world origin rather than a plausible wrong mapping.
  */
-function setWorldFrame(program: ShaderProgram, view: GlMat3, bounds: ShaderDrawCommand['bounds']): void {
+function setWorldFrame(program: ShaderProgram, view: GlMat3, { bounds, worldPeriod }: ShaderDrawCommand): void {
   const uLocal = program.has('u_screenToLocal');
   const uOrigin = program.has('u_worldOrigin');
-  if (!uLocal && !uOrigin) return;
+  const uPhase = program.has('u_worldPhase');
+  if (!uLocal && !uOrigin && !uPhase) return;
   const inverse = mat3.invert(view);
   let ox = 0;
   let oy = 0;
@@ -303,6 +304,13 @@ function setWorldFrame(program: ShaderProgram, view: GlMat3, bounds: ShaderDrawC
   }
   if (uLocal) program.set('u_screenToLocal', 'mat3', mat3.toUniform(local));
   if (uOrigin) program.set2f('u_worldOrigin', ox, oy);
+  if (uPhase) program.set2f('u_worldPhase', worldPhase(ox, worldPeriod?.[0]), worldPhase(oy, worldPeriod?.[1]));
+}
+
+function worldPhase(origin: number, period: number | undefined): number {
+  if (period === undefined || period === 0 || !Number.isFinite(period)) return origin;
+  const remainder = origin % period;
+  return remainder !== 0 && (remainder < 0) !== (period < 0) ? remainder + period : remainder;
 }
 
 /** A world point at or past this is coarser than 1/1024 of a unit as a float32. */

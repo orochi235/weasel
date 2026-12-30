@@ -143,7 +143,8 @@ export function getProgramSource(id: string): ProgramSource | null {
  * Far from the origin `v_world` is as coarse as any float32 that
  * size; `v_worldLocal` is the same point measured from `u_worldOrigin`, a
  * world point near the bounds, and stays exact, so a shader drawing detail
- * there reads it (a periodic one, `mod(u_worldOrigin, P) + v_worldLocal`).
+ * there reads it. For a periodic pattern, set the command’s `worldPeriod` and read
+ * `u_worldPhase + v_worldLocal` (`kit.worldPhase + in.worldLocal` in WGSL).
  *
  * **`gl_FragCoord`** counts from the corner of whatever buffer the draw lands
  * in, which is not always the canvas's: a renderer confined to a tile of a

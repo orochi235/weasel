@@ -32,10 +32,11 @@ let rec: GLRecorder;
 beforeEach(() => _resetProgramRegistryForTests());
 afterEach(() => _resetProgramRegistryForTests());
 
-function frame(px: number, worldX = WORLD_X) {
+function frame(px: number, worldX = WORLD_X, worldPeriod?: readonly [number, number]) {
   rec = createGLRecorder({ activeUniforms: [
     { name: 'u_screenToLocal', type: 35675, size: 1 },
     { name: 'u_worldOrigin', type: 35664, size: 1 },
+    { name: 'u_worldPhase', type: 35664, size: 1 },
   ] });
   const r = new WeaselRenderer({ gl: rec.gl, width: 800, height: 600, dpr: 1 });
   const program = registerProgram('far-shader', { glsl: { frag: FRAG } });
@@ -43,7 +44,7 @@ function frame(px: number, worldX = WORLD_X) {
   rec.reset();
   r.render([{
     kind: 'group', transform: view,
-    children: [{ kind: 'shader', program, uniforms: {}, bounds: { x: 0, y: 0, width: 64, height: 32 } } as DrawCommand],
+    children: [{ kind: 'shader', program, uniforms: {}, worldPeriod, bounds: { x: 0, y: 0, width: 64, height: 32 } } as DrawCommand],
   }], view);
 }
 
@@ -84,4 +85,15 @@ describe('a shader command far from the origin (world x = 262,144 at 64x)', () =
     expect(world).toEqual(local);
     expect(world[0]).toBeCloseTo(100 + SX / ZOOM, 5);
   });
+});
+
+it.each([10_000_000, -10_000_000])('uploads a double-precision phase near world x = %i', (world) => {
+  const period = 10.1;
+  for (const pan of [0, 128]) {
+    frame(pan, world, [period, 0]);
+    const [, ox, oy] = sent('u_worldOrigin', 'uniform2f') as number[];
+    const [, x, y] = sent('u_worldPhase', 'uniform2f') as number[];
+    expect(f(x)).toBe(f(ox - Math.floor(ox / period) * period));
+    expect(y).toBe(oy);
+  }
 });
