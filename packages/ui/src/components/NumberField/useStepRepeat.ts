@@ -51,6 +51,7 @@ export function useStepRepeat(
         const { pointerId } = down;
         if (held !== null && held.pointerId !== pointerId) return;
         end();
+        if (spent.current(key)) return;
         held = { key, pointerId, unlisten: onPointerEnd(down, end) };
         repeat.start(key);
       },
