@@ -76,3 +76,15 @@ it('speaks a custom unit without spoken names by its symbol', () => {
     release();
   }
 });
+
+it('rounds tagged and untagged half bytes alike', () => {
+  for (const base of [1000, 1024] as const) {
+    const display = quantity.bytes({ base });
+    for (const sign of [1, -1]) {
+      const tagged = present(quantity.tag(sign * 0.5005, display, 'kB'));
+      const untagged = present(sign * 500.5, display);
+      expect(tagged.text).toBe(untagged.text);
+      expect(tagged.spoken).toBe(untagged.spoken);
+    }
+  }
+});

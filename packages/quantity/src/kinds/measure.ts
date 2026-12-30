@@ -1,7 +1,7 @@
 import { getOwn } from '@weasel-js/registry';
 import { intlParts, numberPart, plural, spokenSign, textOf, type DisplayKind, type Part } from '../kind';
 import { catalogUnit, unitNamed, unitSymbol, type CatalogUnit } from '../catalog';
-import { roundToPlaces } from '../places';
+import { roundToPlaces, timesWhole } from '../places';
 import { remembered } from '../memo';
 import { latinDigits, parseNumberIn, type UnitTable } from '../number';
 
@@ -197,12 +197,12 @@ export function bytes(options: Omit<BytesDisplay, 'kind'> = {}): BytesDisplay {
   return { kind: 'bytes', ...options };
 }
 
-function byteScale(d: BytesDisplay, value: number): { scaled: number; step: number; places: number } {
+function byteScale(d: BytesDisplay, value: number, unit: string | undefined): { scaled: number; step: number; places: number } {
   const base = d.base ?? 1000;
   const last = DECIMAL_BYTES.length - 1;
   const placesAt = (step: number): number => d.places ?? (step === 0 ? 0 : 1);
   let step = 0;
-  let scaled = value;
+  let scaled = timesWhole(value, bytesPer(unit));
   while (Math.abs(scaled) >= base && step < last) {
     scaled /= base;
     step++;
@@ -242,7 +242,7 @@ export const bytesKind: DisplayKind<BytesDisplay> = {
   kind: 'bytes',
   untaggedUnit: 'B',
   format: (tagged, d, ctx) => {
-    const { scaled, step, places } = byteScale(d, tagged * bytesPer(ctx.unit));
+    const { scaled, step, places } = byteScale(d, tagged, ctx.unit);
     const units = d.base === 1024 ? BINARY_BYTES : DECIMAL_BYTES;
     return [
       numberPart(scaled, ctx.locale, { maximumFractionDigits: places }),
@@ -251,7 +251,7 @@ export const bytesKind: DisplayKind<BytesDisplay> = {
     ];
   },
   speak: (tagged, d, ctx) => {
-    const { scaled, step, places } = byteScale(d, tagged * bytesPer(ctx.unit));
+    const { scaled, step, places } = byteScale(d, tagged, ctx.unit);
     const name = (d.base === 1024 ? BINARY_BYTE_NAMES : DECIMAL_BYTE_NAMES)[step]!;
     return speakAs(scaled, unitNamed(name), name, ctx.locale, { places, grouping: true });
   },
