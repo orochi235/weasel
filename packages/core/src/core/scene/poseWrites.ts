@@ -196,6 +196,7 @@ function around<T>(fn: () => T, enter: () => void, leave: () => void): T {
 }
 
 function poseOpWrappers<TPose>(
+  collecting: () => boolean,
   reportSet: (run: (p: unknown) => void, payload: unknown) => void,
   noteAdded: (nodes: readonly Posed<TPose>[]) => void,
   seeOff: (nodes: readonly Posed<TPose>[], detached?: readonly Parented[]) => () => void,
@@ -210,7 +211,7 @@ function poseOpWrappers<TPose>(
     }),
     'kit:add': (h) => ({
       ...h,
-      apply: (p) => { h.apply(p); noteAdded([p as AddPayload]); },
+      apply: (p) => { h.apply(p); if (collecting()) noteAdded([p as AddPayload]); },
       revert: (p) => { const done = seeOff([p as AddPayload]); h.revert(p); done(); },
     }),
     'kit:remove': (h) => ({
@@ -308,7 +309,7 @@ export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPo
     if (after) noteSet(id, from, after.pose);
   }
 
-  const wrap = poseOpWrappers<TPose>(reportSet, noteAdded, seeOff);
+  const wrap = poseOpWrappers<TPose>(collecting, reportSet, noteAdded, seeOff);
 
   const reports = reportQueue(pending, removals, listeners.emit);
   env.changes.subscribe(reports.flush);
