@@ -33,28 +33,15 @@ Run 2414 (`retest/scour2414`) has no owner anyone knows of, and no passing run s
 
 **Lesson:** a landing's fresh worktree has no install, so its command starts with `node scripts/link-workspaces.mjs`.
 
-## Hand batch 43, and the prefs form's looks (2026-12-29, msb account)
+## The prefs form's looks, waiting for Mike's yes (2026-12-29, msb account)
 
-Mike, word for word, 2026-12-29: 15:21 "push and resume. anything to land?"; about 16:30, to "sign PW back in or switch skulkr to msb, then I'll get the five runs
-repaired and landed", "mock up the prefs visuals on the wall?", and "did you mean to delete the `prefs-lineage` worktree?": "1. pw is back; 2. yes; 3. as long as
-the work is done it's fine". On 2026-12-28 he said of the landing flow: "the other session will handle the new flow".
+Preference layers and option parents merged from `batch/2026-12-29-prefs`, on Mike's "and yes it can merge"; `packages/prefs/README.md` says how they behave. The form's visual
+redesign is not in it. Mike asked to see it ("mock up the prefs visuals on the wall?" "yes"); the mockup is posted and waits for his yes. `~/.local/state/weasel-prefs-mock/`
+holds the pictures and `make.py`, which draws it. It proposes a dot and bold for a value set here, muted inherited values and no dashed line, notes beside the control in one
+wording ("from weasel", "25 in weasel", "not used: 3 in Project"), a path that opens an indented tree in place of the place bar, one left edge for controls, reset in one spot,
+and a list's or object's note on its name's line.
 
-**Batch 43 (runs 2490 to 2496) is on `main`** at `88d1a326be`, green.
-
-**Prefs form (`prefs-lineage`).** Tasks 1 to 9 of the plan are done and committed; Mike said the stories need "some work on the visuals". The mockup is posted and
-waits for his yes: `~/.local/state/weasel-prefs-mock/` holds the pictures and `make.py`, which draws it. It proposes a dot and bold for a value set here, muted inherited values and no
-dashed line, notes beside the control in one wording ("from weasel", "25 in weasel", "not used: 3 in Project"), a path that opens an indented tree in place of the place bar, one left edge
-for controls, reset in one spot, and a list's or object's note on its name's line. The worktree was deleted on 2026-12-27 with the git-ignored ledger, and Mike is fine with that:
-make a new one from the branch, and never `git clean` in it. Nothing of this branch merges or is pushed without his OK.
-
-Left before it merges, from the lost ledger:
-- Apply an app's lock or unlock to the list the file holds when it lands (`lateLocks.ts` may then go), and reopen a watcher that raised `error` (`prefsFileWatch.ts`).
-- Task 10: benchmarks, changesets, README, and guide. Then a whole-branch review, which also judges the `resetScope` ruling.
-- `check:proto-index` (`foldLayers.ts`, `scopeQueries.ts`), `check:listener-sets` (`layeredSource.ts`, `setLayer.ts`), and `check:undescribed`.
-- The reset fault, property-test seed 863167862, path 3570: a reset of one option must not give another a schema value. 99 unchanged is right, 19 acceptable.
-- `Held.before` holds rows by path (a rare Tab case); the form's cost is quadratic (76 to 79 ms for 300 split leaves); `layerHeld.ts` throws for a wrapped store;
-  `store.cascadeAlong.pbt` drops `defaultScope` in one layer; a stale comment in `store.lineage.pbt.test.ts`.
-- On merging: settle kouhai t-1470 and t-1514, delete the plan, and update the TODO.
+Converting skulkr, kouhai, and transom to preference layers is a change of its own in each, after a release.
 
 **Offered to Mike, not answered:** showing a Codex delve's findings as it goes. `~/src/skulkr/src/codexProgress.mjs` prints only a file count for a reviewer.
 
@@ -80,7 +67,6 @@ word for word, 2026-12-28: "yes to all". Later that day he approved a second pus
 5. **Done 2026-12-29:** weasel's config is in single mode. `pages.yml` stays on `main`.
 
 The branches and worktrees deleted on 2026-12-28 are listed with their commits in `~/.local/state/weasel-hand39/deleted-refs-2026-12-28.txt`.
-`prefs-lineage` is still being built; `docs/HANDOFF.md` holds the only note of how it merges over `reset-at-default`: keep it.
 
 **Calls made in batch 39's merges:**
 
@@ -324,56 +310,9 @@ Mike does it, by hand, before the next weasel release: the prefs schema's core i
 depend on it. The name is a placeholder. It is meant to move to a repository of its own later. Delete this section once
 it is on npm.
 
-## Prefs lineage, layers, and locks: being built (2026-12-26, msb account)
+## Open on this account (2026-12-26, msb account)
 
-Mike, word for word, in order:
-
-- 2026-12-24: "also add a p1 todo to add skulkr-style grouping and inheritance to prefs if we don't already have it"; "actually let's design that p1"; "ok. show me an example of an
-  implementation, presuming A" (A: options have parents and storage stays flat); "write the spec", then "approved"; "hand off and then do subagents" (his go on the plan)
-- 2026-12-25: "can we compare the prefs schema and plists and maybe another similar format or two and see what major features we might be missing?"; then "yes, let's add whatever
-  combination of the two is good. that should let us remove some hand-rolled layer logic in other projects, right?"
-- ~23:40: "ok", to "is the spec approved as written? If so, I'll extend the six-task lineage plan to cover layers, then build both in one worktree, lineage first. You'd see the
-  form in light and dark before anything merges." I took that as a yes to the plan and the build, told Mike so, and offered to pause.
-- 2026-12-26 ~00:00: "pass the baton as needed" (a standing yes; `baton.mjs auto` is on)
-
-**Where:** branch `prefs-lineage`, worktree `.worktrees/prefs-lineage`. Nothing of it is on `main` or pushed.
-**Specs, both approved:** `docs/superpowers/specs/2026-12-24-prefs-lineage-design.md` and `2026-12-25-prefs-layers-design.md`; the branch's copies are the current ones.
-**Plan, ten tasks:** the branch's `docs/superpowers/plans/2026-12-24-prefs-lineage.md`; `main`'s copy is the old six-task one.
-**How:** superpowers:subagent-driven-development, one builder at a time, a fresh reviewer after each. The ledger is the state: `.superpowers/sdd/2026-12-24-prefs-lineage/progress.md` in the
-worktree (git-ignored, so never `git clean` there), with `rules.md` beside it, which every agent's brief names first, and a brief and a report per task.
-
-**State, 2026-12-26 night:** Tasks 1 to 6 are done and reviewed clean: lineage (`9b406ed879..42871466ea`), a store that reads several layers (`..cbc79c4c92`), writes, resets, and locks in one layer
-(`..2031122281`), and opening a store over layers with `store.setLayer` (`..630b092bc2`, four fix rounds). Task 7 (a layer kept in a JSON file, `prefsFile` from `@weasel-js/prefs/node`, and the four
-hand-rolled setups as tests) is built (`630b092bc2..e9a75ced84`), reviewed once (3 Important, 9 Minor), and fixed in round 1 (`e9a75ced84..a4477413c0`). **Next: the scoped re-review of that round**, its diff already packaged in the
-workspace, beside a 20,000-run pass of the hand-edit property on the committed tree; then Task 8 (the form binding) and Task 9 (the form), whose briefs and `task-N-decisions.md` are written.
-No agent is running and the tree is clean. Builders and reviewers can't be resumed from another session: give a fresh one the brief, the decisions, the report, and the findings.
-Before each brief, read the ledger for lines marked `CARRY TO TASK N` and copy the ones for that task into it. In `rules.md`, change the scratchpad path and the `Claude-Session` line to your own session's.
-Where the brief is loose, the pattern that worked is a `task-N-decisions.md` beside it, which binds as the brief does.
-Not run yet: any benchmark (Task 10), and no changeset, README, or guide text is written.
-
-- **Done when** both specs' "Done when" hold: three levels resolve in the store, the four hand-rolled setups (skulkr's `repoStorage.ts`, `laneStorage.ts`, and gates, and kouhai's `syncLedgerPrefs`) are reproduced
-  as tests with no layering code of their own, and two stories need none either.
-- **Stop for Mike after Task 9:** Mike sees both stories, light and dark, before the branch merges. The dashed row, the notes, and the lock are a proposed look only seen as text.
-- **Told to Mike, not objected to:** `store.resetReading`, and the four choices to check in the layers spec: the nearest layer answers in full first; a lock refuses writes from every layer but
-  its own; several writable layers need `writes`; a leaf edited while its store had one layer can hide a layer added behind it until reset.
-- **Also told to Mike, not answered:** clearing below an option clears its per-mode values too; a value that also covers options you didn't name stays; an option whose last own value goes follows its
-  parent again, even in modes you didn't name; resetting an option drops values saved for enum choices the schema no longer has, when those are all it has left. The reasons are the `Ruling:` lines in the ledger.
-- **Told to Mike 2026-12-26 morning, not answered:** opening a store throws on no layers, two with one name, or several writable with none chosen; a read naming an unknown layer warns and ignores it; a change a nearer
-  layer hides tells subscribers an empty list; a store with one layer names no layer as a value's source; an option whose stored values are all unusable follows its parent, where the next layer would else answer.
-- **Told to Mike 2026-12-26 afternoon, not answered:** a write naming a layer the store lacks is refused, not sent to the default; with several layers a row counts as having its own value even when it equals the one behind;
-  clearing one option there stores `null`; writing one option of an auto pref keeps only that option; the first write to a value stored in another selector order rebuilds it and drops that layer's values for other
-  options, as one-layer stores do; a write a subscriber makes while being told is told after that notice reaches everyone.
-- **Told to Mike 2026-12-26 evening, not answered:** the store never writes a settings file because a person edited it, so values under an older `$version` are converted in memory until the app next saves; a reset under way when
-  `setLayer` replaces its storage finishes in the old storage; a write made by a subscriber hearing a `batch` is now told after the batch in one-layer stores too; `setLayer` may leave the layer `writes` names fixed or
-  empty, its writes then refused; an empty settings file counts as one that doesn't parse, so writes wait; a watched file is also read every 2 seconds, since macOS missed 3 of 30 changes on a busy node.
-- **To tell Mike with the stories, not told yet:** in a settings file a mistyped or newer `$version` stops saving only until the file is right again, where other storage stops for good; a command-line tool with a write waiting on
-  a file nobody mends runs until `close()`; a settings file made read-only refuses writes; `check:timers` is red on `main` for `apps/guide-stoat`'s `30-kit` and `31-themes` `Stoat.fixture.tsx`, which isn't this work and will show in a
-  batch's gate.
-- Outside this work, seen failing in a stray run on 2026-12-26 and not looked into: the property tests `kernel3d/src/screen.pbt.test.ts`, `kernel3d/src/deps.pbt.test.ts`, and `diagram/src/layout.pbt.test.ts` (told to Mike).
-- Converting skulkr, kouhai, and transom is a change of its own in each, after a release.
-- kouhai: t-1470 #build-prefs-lineage and t-1514 #build-prefs-layers. Settle both when it lands.
-
-**Also open on this account:** `fix/stroke-tiny-dash` is ready but unmerged. 1689 has landed, so what's left is to reapply the stroke half of
+`fix/stroke-tiny-dash` is ready but unmerged. 1689 has landed, so what's left is to reapply the stroke half of
 1917df7704 (the dash merge, taken out in f830f5d50e) on a new branch, then batch both. Not started, and Mike hasn't been asked to
 rank it.
 
