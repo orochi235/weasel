@@ -34,9 +34,9 @@ export interface QuadPass {
 export function drawFullscreenQuad(
   ctx: DrawContext, program: ShaderProgram, texture: GpuTexture, width: number, height: number,
   pass: QuadPass = {},
-): void {
+): boolean {
   const geometry = quadGeometry(ctx, program);
-  if (!geometry) return;
+  if (!geometry) return false;
   resetOmittedUniforms(ctx, program, pass.uniforms);
   program.setTexture('u_source', texture);
   program.set2f('u_resolution', width, height);
@@ -53,7 +53,7 @@ export function drawFullscreenQuad(
 
   if (pass.uniforms) setUniforms(ctx, program, pass.programId ?? 'effect', pass.uniforms);
 
-  drawTriangles(ctx, program, geometry, 6, pass.draw);
+  return drawTriangles(ctx, program, geometry, 6, pass.draw);
 }
 
 /** Draw `texture` over `rect` of the drawing buffer, device pixels, into the

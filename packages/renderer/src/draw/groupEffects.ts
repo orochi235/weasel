@@ -98,7 +98,7 @@ function cappedStart(start: number, size: number, visibleStart: number, visibleE
 function effectProgram(ctx: Pick<DrawnPrograms, 'ensureProgram'>, id: string): ShaderProgram | null {
   const program = ctx.ensureProgram?.(id) ?? null;
   if (!program) warnOnceUniform(id, '(program)');
-  return program;
+  return program?.refused ? null : program;
 }
 
 export function hasRunnableEffect(ctx: Pick<DrawnPrograms, 'ensureProgram'>, cmd: GroupDrawCommand): boolean {
@@ -194,16 +194,19 @@ export function drawGroupWithEffects(
       // from the whole of its source, and no pass target has a clip's bits.
       for (const { effect, program } of passes) {
         const back = targets.acquire(rect.width, rect.height);
-        const source = front;
-        front = back;
+        let issued = false;
         try {
           gpu.endPass();
           gpu.beginPass({ target: back.target, viewport: pass.viewport, clear: { color: true } });
-          drawFullscreenQuad(ctx, program, source.target.color!, rect.width, rect.height, {
+          issued = drawFullscreenQuad(ctx, program, front.target.color!, rect.width, rect.height, {
             uniforms: effect.uniforms, programId: effect.program.id, windowOrigin: [rect.x, rect.y], draw: UNBLENDED,
           });
         } finally {
-          if (source !== own) targets.release(source);
+          if (!issued) targets.release(back);
+        }
+        if (issued) {
+          if (front !== own) targets.release(front);
+          front = back;
         }
       }
     } finally {

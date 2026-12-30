@@ -190,6 +190,8 @@ export type GpuUniformData = Float32Array | Int32Array | Uint32Array | readonly 
  * program does not declare is ignored.
  */
 export interface GpuProgram {
+  /** The backend has rejected the program and will decline its draws. */
+  readonly refused?: boolean;
   readonly kind: 'program';
   /** Whether the program supports the renderer’s pick ID uniform, including when injected. */
   readonly writesIds: boolean;
