@@ -434,3 +434,10 @@ it('preserves class-backed items through rename, switch, and solo edits', () => 
   expect(onChange.mock.lastCall?.[0][0]?.serialize()).toEqual(['a', 'A', false]);
   expect(first.serialize()).toEqual(['a', 'A', true]);
 });
+
+it('leaves the Alt+Down menu shortcut to a native select inside a card', () => {
+  const onItems = vi.fn();
+  renderWithIcons(<Held selected="a" onItems={onItems} renderBody={() => <select aria-label="Ease"><option>Linear</option></select>} />);
+  expect(fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown', altKey: true })).toBe(true);
+  expect(onItems).not.toHaveBeenCalled();
+});

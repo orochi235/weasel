@@ -1,3 +1,4 @@
+import { ownsMenuNudge } from '../../ownsMenuNudge';
 import { useLayoutEffect, useMemo, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import type { IconRef } from '@weasel-js/icons';
 import type { ColorSource } from '@weasel-js/paint';
@@ -138,7 +139,7 @@ export function EffectList<T extends EffectListItem>({
     // A list nested in a card's body has already taken the keys for its own card, held or not.
     if (e.defaultPrevented || imeKey(e.nativeEvent) || !e.currentTarget.contains(e.target as Node)) return;
     const by = nudgeOf(e);
-    if (by === null) return;
+    if (by === null || ownsMenuNudge(e.nativeEvent, by)) return;
     e.preventDefault();
     if (held) return;
     if (drag.nudge(item.id, i, by)) refocus(e.target as HTMLElement);
