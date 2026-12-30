@@ -15,6 +15,7 @@ import type { ClipboardSnapshot, PasteCtx, PasteOmission } from 'core/adapters/t
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import { asNodeId } from 'core/scene/types';
 import { hasChildren } from 'core/scene/treeShape';
+import { detach } from 'core/scene/owned';
 import { sourcesOf } from 'core/scene/dependents';
 import { definesFrame } from 'core/scene/effectivePose';
 import { composesFrames } from 'core/scene/composePose';
@@ -51,6 +52,7 @@ export interface SceneClipboardEnv<TData, TLayer extends string, TPose> {
 // Spread-level copy per the clipboard contract: mutating a snapshot's
 // pose/data/children must not touch the scene.
 function copyField<T>(value: T): T {
+  if (ArrayBuffer.isView(value)) return detach(value);
   if (Array.isArray(value)) return [...value] as T;
   if (value !== null && typeof value === 'object') return { ...(value as object) } as T;
   return value;
