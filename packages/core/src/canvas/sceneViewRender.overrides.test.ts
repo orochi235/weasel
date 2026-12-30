@@ -6,7 +6,7 @@ import { scenePickSource } from './scenePickSource';
 import { sceneShownToPose } from './derivedPath';
 import { nodeAsShown } from 'core/scene/nodeAsShown';
 import type { DrawCommand } from '@weasel-js/renderer';
-import { boundsOfPath, type Path } from '@weasel-js/geom';
+import { boundsOfPath, linePath, type Path } from '@weasel-js/geom';
 
 type Layer = 'main';
 interface Data { label: string }
@@ -30,6 +30,24 @@ function posesSeen(scene: ReturnType<typeof setup>['scene']): { x: number; y: nu
 }
 
 describe('buildSceneViewCommands — overrides', () => {
+  it('resolves a proposed connector against proposed endpoints', () => {
+    const { scene } = setup();
+    const hold = scene.overrides.hold();
+    const path = linePath({ x: 10, y: 0 }, { x: 50, y: 0 });
+    hold.publish([], [
+      { id: 'a', kind: 'mark', layer: 'main', pose: { ...POSE, x: 10 }, data: { label: 'a' } },
+      { id: 'b', kind: 'mark', layer: 'main', pose: { ...POSE, x: 50 }, data: { label: 'b' } },
+      { id: 'edge', kind: 'mark', layer: 'main', pose: POSE, data: { label: 'edge' },
+        dependsOn: ['a', 'b'], derivePath: (_node: unknown, deps: readonly unknown[]) => deps.every(Boolean) ? path : null },
+    ]);
+    const drawn: (Path | null | undefined)[] = [];
+    buildSceneViewCommands(scene, VIEW, (node, _pose, _view, ctx) => {
+      if (node.data.label === 'edge') drawn.push(ctx?.derivedPath);
+      return [];
+    });
+    expect(drawn).toEqual([path]);
+  });
+
   it('passes shown data to the copying container', () => {
     const scene = createScene<{ offset: number }, Layer, typeof POSE>({ systemLayers: [{ id: 'main' }] });
     const seen: number[] = [];

@@ -211,7 +211,7 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
         const proposed = dims.bake ? null : cfg.proposed?.() ?? null;
         const prune = prunedIn(dims);
         const tree = buildSceneTree(
-          (proposed ? proposed.over(walked, cfg.toPose) : walked) as unknown as Parameters<typeof buildSceneTree>[0],
+          (proposed ? proposed.over(walked) : walked) as unknown as Parameters<typeof buildSceneTree>[0],
           filteredDrawOne as unknown as Parameters<typeof buildSceneTree>[1],
           view,
           {

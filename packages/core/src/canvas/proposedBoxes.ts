@@ -27,7 +27,7 @@ export function proposedBoxes<TNode extends { id: string }, TPose>(
   const drawOne = (obj: TNode, pose: TPose, v: View): DrawCommand[] =>
     (proposed.has(obj.id) && !hidden?.has(obj.id) && cfg.alphaFor?.(obj.id) !== 0 ? walk.paint(obj, pose, v, { dpr: dims.dpr }) : []);
   const [group] = buildSceneTree(
-    proposed.over(walk.adapter, cfg.toPose) as unknown as Parameters<typeof buildSceneTree>[0],
+    proposed.over(walk.adapter) as unknown as Parameters<typeof buildSceneTree>[0],
     drawOne as unknown as Parameters<typeof buildSceneTree>[1],
     view,
     {

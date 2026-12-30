@@ -32,7 +32,7 @@ import { paintMissesView, type CullTally, type PaintBoundsFn } from './paintCull
 import { paintBoundsFor } from './defaultDrawOne';
 import { pixelScaleCtx } from './pixelScale';
 import { shownNodeReader, shownLookup } from 'core/scene/nodeAsShown';
-import { proposedWalkOf, withProposedLookup } from './proposedWalk';
+import { previewPathsOf, proposedWalkOf, withProposedLookup } from './proposedWalk';
 import type { TiledViewLayers } from './sceneViewTiles';
 
 export type { SceneViewDrawOne } from './NodeShape';
@@ -182,7 +182,8 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
   tiled?: { layers: TiledViewLayers; size: { width: number; height: number } },
 ): DrawCommand[] {
   const shown = withProposedLookup(scene, shownLookup(scene));
-  const derivedOnly = withDerivedPaths(scene, withSceneShapes(scene, withInheritedPaints(shown, drawOne)));
+  const paths = previewPathsOf(scene);
+  const derivedOnly = withDerivedPaths(scene, withSceneShapes(scene, withInheritedPaints(shown, drawOne)), undefined, paths.paint);
   const derived = withPaintOverrides(overrides, derivedOnly);
   const drawnAt = drawnPoseOf(scene);
   // Nodes painted, and those of them standing wholly in the cull rect.
@@ -218,7 +219,7 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
     wrappedDrawOne as unknown as Parameters<typeof buildSceneTree>[1],
     view,
     {
-      clipOf: sceneClipOf(scene),
+      clipOf: sceneClipOf(scene, undefined, paths.paint),
       flagsOf: shownNodeReader(scene.overrides),
       culled,
       drawnPose: drawnAt,
