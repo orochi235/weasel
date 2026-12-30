@@ -52,6 +52,8 @@ export function reconcileSpecs<TData, TLayer extends string, TPose>(
       // A child may not sit below its parent's layer, so the layer goes first unless the old parent forbids it.
       const layerFirst = relayers && moves && allowedUnder(scene, scene.get(id)!.parent, spec.layer);
       if (layerFirst) scene.setLayer(id, spec.layer);
+      const clearsRun = parent !== null && node.pageRun !== undefined && spec.pageRun === undefined;
+      if (clearsRun) scene.setPageRun(id, null);
       if (moves) scene.move(id, parent);
       if (relayers && !layerFirst) scene.setLayer(id, spec.layer);
       // A retarget moves the data's `foundHidden` along, so it goes first: data `next` states is already in its order.
@@ -60,7 +62,7 @@ export function reconcileSpecs<TData, TLayer extends string, TPose>(
       if (!same(spec.units, before.units)) scene.setUnits(id, spec.units ?? null);
       if (spec.clip !== before.clip) scene.setClip(id, spec.clip ?? null);
       if (!same(spec.page, before.page)) scene.setPage(id, spec.page ?? null);
-      if (!same(spec.pageRun, before.pageRun)) scene.setPageRun(id, spec.pageRun ?? null);
+      if (!clearsRun && !same(spec.pageRun, before.pageRun)) scene.setPageRun(id, spec.pageRun ?? null);
       if (!same(spec.lod, before.lod)) scene.setLod(id, spec.lod ?? null);
       if (!same(spec.pose, before.pose)) scene.setPose(id, spec.pose);
       if ((spec.hidden === true) !== (before.hidden === true)) scene.setHidden(id, spec.hidden === true);

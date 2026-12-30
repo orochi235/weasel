@@ -14,7 +14,7 @@ import { statedFields } from './statedFields';
 import { slotIndex } from './treeOrder';
 import { parentMisfit } from './treeRules';
 import { isPageStructure } from './nodeGates';
-import { refusePageRunOrigin, refuseTiltedPage } from './uprightPages';
+import { refuseNestedPageRun, refusePageRunOrigin, refuseTiltedPage } from './uprightPages';
 import type { AddNodeSpec, Node, NodeId, RemoveOptions, Scene } from './types';
 
 export interface TreeEditsEnv<TData, TLayer extends string, TPose> {
@@ -126,6 +126,7 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
     refuseTiltedPage('add', id, spec.pose, spec);
     if (!isPageStructure(spec)) refuseLayer(spec.layer, 'add to');
     const parent = spec.parent ?? null;
+    refuseNestedPageRun('add', id, parent, spec.pageRun);
     if (parent !== null) {
       const p = requireNode(parent);
       assertSubtreeLayer(spec.id, spec.layer, parent, p.layer);
@@ -199,6 +200,7 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
     move(id, parent, index) {
       const node = requireNode(id);
       refuse(id, 'move');
+      refuseNestedPageRun('move', id, parent, node.pageRun);
       if (parent !== null) {
         refuse(parent, 'move nodes into');
         switch (parentMisfit(ruleReads, id, node.layer, parent)) {
