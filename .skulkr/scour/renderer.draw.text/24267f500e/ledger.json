@@ -109,6 +109,66 @@
    "at": "2026-12-22T16:49:06.633Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.7468591,
+   "minutes": 3.9408666666666665,
+   "at": "2026-12-26T18:16:00.146Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.9128735000000001,
+   "minutes": 4.919666666666667,
+   "at": "2026-12-26T18:21:04.240Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.9372893,
+   "minutes": 4.55345,
+   "at": "2026-12-26T18:25:46.694Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.9588833000000001,
+   "minutes": 4.7108,
+   "at": "2026-12-26T18:30:36.294Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.8792313,
+   "minutes": 4.543416666666666,
+   "at": "2026-12-26T18:35:17.755Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -633,6 +693,302 @@
      8
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "An earlier glyph's stroke paints over the next glyph's fill",
+   "where": "packages/renderer/src/draw/text.ts:90 (drawTextOutlineGroup)",
+   "severity": "medium",
+   "scenario": "Set \"AA\" in one outlined run with a contrasting stroke and negative letter spacing so the first A's stroke overlaps the second A's fill. Both glyphs enter the same paint group. The renderer paints both fills and then both strokes, placing the first A's stroke over the later A. The later glyph's fill should cover the earlier glyph's stroke where they overlap, as it would if a paint change caused the glyphs to be drawn in separate groups.",
+   "fix": [
+    "packages/text/src/layout/paintGroups.ts"
+   ],
+   "size": "design",
+   "cause": "grouping ignores fill/stroke ordering within an overlapping group",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Text strokes accept contour markers that the renderer discards",
+   "where": "packages/renderer/src/draw/text.ts:100 (drawTextOutlineGroup)",
+   "severity": "low",
+   "scenario": "Give an outlined text run a normal white fill and a red stroke with a registered `markerMid`. The run's stroke type accepts the marker and run resolution preserves it, but the outline stroke mesh explicitly removes all markers and the text draw has no marker pass. The text stroke type should reject these fields if glyph contours do not support markers.",
+   "fix": [
+    "packages/text/src/runs/resolveRuns.ts",
+    "packages/text/src/runs.ts",
+    "packages/text/src/textStyle.ts",
+    "packages/text/src/glyphOutlines.ts",
+    "packages/renderer/src/cache/outlineStrokeMeshCache.ts",
+    "packages/text/src/layout/inkBox.ts",
+    "docs/guide/content/reference/07-text/02-layout-and-paint.md"
+   ],
+   "size": "design",
+   "cause": "text reuses path stroke fields that its draw path ignores",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A missing vertex color turns a gradient or pattern stroke white",
+   "where": "packages/renderer/src/draw/vertexColors.ts:133 (vertexColorBase)",
+   "severity": "medium",
+   "scenario": "Give an outlined word a linear-gradient stroke and provide RGBA entries for the first few anchors of a glyph. Stroke documents that missing entries use the plain stroke paint, including when a text glyph has more anchors than the array. The missing anchors expand to white and the gradient is reduced to a white base, so the uncolored portion of the stroke loses the gradient entirely.",
+   "fix": [
+    "packages/renderer/src/draw/pathPaint.ts",
+    "packages/renderer/src/draw/clippedTrim.ts",
+    "packages/renderer/src/shaders/pathFill.ts",
+    "packages/renderer/src/draw/batch.ts",
+    "packages/paint/src/paint.ts"
+   ],
+   "size": "design",
+   "cause": "non-solid base paint reduced to white before missing colors can fall back to it",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "An outline registration that cannot supply a glyph disables text instancing",
+   "where": "packages/renderer/src/draw/textLayer.ts:265 (outlineSizeOf)",
+   "severity": "medium",
+   "scenario": "Draw an immutable layer of atlas text at 56 CSS px in a face with a failed outline load. hasFontOutlines remains true for the registered variant, so drawLayer falls back on every frame. drawText asks glyphOutline for each glyph, gets null, and draws the same atlas glyphs the layer already uploaded. The layer never uses its instances even though its visible glyphs stay on the atlas.",
+   "fix": [
+    "packages/text/src/layout/paintRuns.ts"
+   ],
+   "size": "function",
+   "cause": "outline eligibility uses registration presence instead of drawable outlines",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A zero-width text stroke disables instancing for the entire layer",
+   "where": "packages/renderer/src/draw/textLayer.ts:196 (TextLayers.build)",
+   "severity": "low",
+   "scenario": "Draw a code view as one text layer with a solid fill and retain a stroke object with width 0 when a style control turns the stroke off. A single such run makes the layer permanently use individual text draws. The paint pipeline treats zero-width strokes as ink-free, and the glyph instances can carry the resulting fill.",
+   "size": "line",
+   "cause": "stroke presence used in place of the stroke ink predicate",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "One text span can exceed WebGPU's buffer limit",
+   "where": "packages/renderer/src/draw/textLayer.ts:247 (TextLayers.upload)",
+   "severity": "low",
+   "scenario": "Put four million same-font glyphs from a log in one text layer on a WebGPU device with a 256 MiB maxBufferSize. With the text positions inside SPAN_REACH and the same atlas throughout, the layer uploads one 320 MB vertex buffer. WebGPU rejects it and the text does not draw. The layer can split the same glyphs into bounded draws.",
+   "fix": [
+    "packages/renderer/src/gpu/types.ts",
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts"
+   ],
+   "size": "design",
+   "cause": "span boundaries account for atlas slots and coordinate reach only",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Glyph growth scratch retains the last text buffers after disposal",
+   "where": "packages/renderer/src/draw/text.ts:193 (textGrowth and paintedGrowth)",
+   "severity": "low",
+   "scenario": "Open a view that draws a large atlas paragraph, then dispose it and drop the document. The module-level QuadGrowth still holds the paragraph's quad array from begin. Plain and painted text each leave their last array reachable, even when the app never draws that kind of text again.",
+   "fix": [
+    "packages/renderer/src/draw/glyphArea.ts"
+   ],
+   "size": "function",
+   "cause": "shared scratch keeps its input array beyond the draw",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A failed text-layer upload strands instance buffers and completed spans",
+   "where": "packages/renderer/src/draw/textLayer.ts:191 (TextLayers.build), packages/renderer/src/draw/textLayer.ts:249 (TextLayers.upload)",
+   "severity": "low",
+   "scenario": "Render an immutable layer spanning several font atlases. WebGL can create the first span and the next span's vertex buffer, then refuse the second VAO allocation. The throw leaves both the new buffer and the first span outside the layer map, so neither retry nor renderer disposal can release them. An aborted build should release its partial allocations.",
+   "size": "function",
+   "cause": "GPU resources acquired before ownership is registered, without rollback",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/draw/textLayer.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "A tile bake changes which text layers survive frame eviction",
+   "where": "packages/renderer/src/draw/textLayer.ts:109 (TextLayers.layerFor)",
+   "severity": "low",
+   "scenario": "Render a text layer, bake a tile containing that same immutable layer between frames, then render a color frame omitting the layer. The bake reuses the existing upload and stamps it with the upcoming frame serial. Its entry survives the empty color frame and is added to the last color frame's membership, so subsequent ID-only frames can keep it alive even when they never draw it. The upload should be freed when the color frame omits it.",
+   "size": "line",
+   "cause": "offscreen bake reuse updates the frame's usage stamp",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/draw/textLayer.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "A failed vertex-color geometry upload strands its color buffer",
+   "where": "packages/renderer/src/draw/vertexColors.ts:73 (withVertexColors)",
+   "severity": "low",
+   "scenario": "Draw a vertex-colored mesh on its own, as an aligned colored stroke does. If WebGL creates the color buffer and then returns null from createVertexArray, createGeometry throws before the caller receives the release handle. The color buffer is outside the mesh cache and should be deleted on that failure path.",
+   "size": "function",
+   "cause": "missing rollback between color buffer and geometry allocations",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/draw/vertexColors.ts"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "The triangle cut can expose seams inside an aligned stroke",
+   "where": "packages/renderer/src/draw/triangleCut.ts:69 (keepInside)",
+   "severity": "low",
+   "scenario": "Draw an inner stroke on a concave polygon where a fill triangulation diagonal crosses the ribbon, then pan or zoom so that diagonal crosses device samples. Each fill triangle clips the ribbon independently and rounds intermediate intersections to Float32. On the shared diagonal, one side can intersect an original ribbon edge while the other intersects an already shortened, rounded copy of it. The two emitted boundaries can straddle a sample and leave a pinhole or give it two translucent stroke contributions. A triangulation diagonal should have no effect on stroke coverage.",
+   "fix": [
+    "packages/renderer/src/draw/triangleCut.ts"
+   ],
+   "size": "design",
+   "cause": "independently rounded intersections on a shared internal edge",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Adding anchor colors makes an outer-aligned stroke disappear on a glyph with no fill area",
+   "where": "packages/renderer/src/draw/text.ts:130 (drawAlignedGlyphStroke)",
+   "severity": "low",
+   "scenario": "Register an outline face whose symbol is a single open segment, such as `M0 0 L1 0`, and draw it with an outer stroke. The segment has a stroke ribbon and an empty fill, so its entire ribbon lies outside the fill. Adding valid per-anchor RGBA colors switches to the stencil path, which skips the ribbon completely when the empty fill produces no mesh.",
+   "fix": [
+    "packages/renderer/src/draw/text.ts"
+   ],
+   "size": "function",
+   "cause": "the stencil path requires a nonempty fill for both alignments",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -698,7 +1054,7 @@
  },
  "lines": 1265,
  "firstArea": "renderer.draw_4",
- "reviewAt": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
+ "reviewAt": "dbcde636ac96812fcf1fc3f9ea6c2fd4a83a3f9e",
  "fixMoves": [
   {
    "run": 724,
@@ -719,6 +1075,13 @@
    "after": 9,
    "from": "0cf3253e16e32411c5f3b13ab18e429938b67dca",
    "to": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
+   "changed": true
+  },
+  {
+   "run": 1735,
+   "after": 9,
+   "from": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
+   "to": "dbcde636ac96812fcf1fc3f9ea6c2fd4a83a3f9e",
    "changed": true
   }
  ],

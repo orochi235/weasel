@@ -4,8 +4,8 @@ Repeated blind reviews of the area `renderer.testing_2` (18 files, 622 lines) at
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: the next defect would cost about $0.42, over the limit of $0.36 (4× the $0.09 going rate). The next defect should cost about $0.42. `skulkr ledger report renderer.testing_2` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: the next defect would cost about $0.42, over the limit of $0.37 (4× the $0.09 going rate). The next defect should cost about $0.42. `skulkr ledger report renderer.testing_2` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -36,18 +36,18 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  19 | codex  |        4 |   1 |       49 |  24 |  11 |       73.8 |   24.8 |    21.7% | $0.39 |    $0.13 |     1.3 |
 |  20 | codex  |        7 |   7 |       56 |  31 |  11 |       97.5 |   41.5 |    26.7% | $0.48 |    $0.12 |     2.7 |
 |  21 | codex  |        6 |   4 |       60 |  33 |  13 |       99.9 |   39.9 |    26.9% | $0.47 |    $0.12 |     2.8 |
-|  22 | codex  |        6 |   1 |       61 |  31 |  14 |       93.8 |   32.8 |    24.0% | $0.43 |    $0.13 |     2.3 |
-|  23 | codex  |        5 |   1 |       62 |  32 |  12 |      102.8 |   40.8 |    24.0% | $0.45 |    $0.13 |     2.7 |
-|  24 | codex  |        5 |   2 |       64 |  34 |  11 |      114.4 |   50.4 |    24.7% | $0.45 |    $0.13 |     2.1 |
-|  25 | codex  |       10 |  10 |       74 |  44 |  11 |      158.5 |   84.5 |    29.9% | $0.48 |    $0.12 |     2.1 |
-|  26 | codex  |       10 |   5 |       79 |  44 |  16 |      137.2 |   58.2 |    27.8% | $0.51 |    $0.12 |     2.5 |
-|  27 | codex  |        8 |   1 |       80 |  41 |  17 |      127.6 |   47.6 |    24.5% | $0.48 |    $0.13 |     2.2 |
-|  28 | codex  |        7 |   3 |       83 |  44 |  15 |      145.2 |   62.2 |    25.4% | $0.49 |    $0.13 |     2.2 |
-|  29 | codex  |       12 |   3 |       86 |  45 |  14 |      155.8 |   69.8 |    24.3% | $0.54 |    $0.13 |     2.8 |
-|  30 | codex  |        8 |   7 |       93 |  51 |  15 |      176.8 |   83.8 |    26.4% | $0.54 |    $0.13 |     3.2 |
-|  31 | codex  |        7 |   3 |       96 |  50 |  19 |      159.7 |   63.7 |    24.9% | $0.66 |    $0.13 |     3.7 |
-|  32 | codex  |        6 |   1 |       97 |  48 |  20 |      152.8 |   55.8 |    23.1% | $0.63 |    $0.13 |     3.2 |
-|  33 | codex  |        5 |   0 |       97 |  47 |  19 |      153.4 |   56.4 |    22.1% | $0.59 |    $0.14 |     2.9 |
+|  22 | codex  |        6 |   1 |       60 |  30 |  14 |       90.7 |   30.7 |    23.4% | $0.43 |    $0.13 |     2.3 |
+|  23 | codex  |        5 |   1 |       61 |  31 |  12 |       99.3 |   38.3 |    23.4% | $0.45 |    $0.13 |     2.7 |
+|  24 | codex  |        5 |   2 |       63 |  33 |  11 |      110.4 |   47.4 |    24.1% | $0.45 |    $0.14 |     2.1 |
+|  25 | codex  |       10 |  10 |       73 |  43 |  11 |      153.7 |   80.7 |    29.4% | $0.48 |    $0.12 |     2.1 |
+|  26 | codex  |       10 |   5 |       78 |  43 |  16 |      133.6 |   55.6 |    27.3% | $0.51 |    $0.12 |     2.5 |
+|  27 | codex  |        8 |   1 |       79 |  40 |  17 |      124.3 |   45.3 |    24.1% | $0.48 |    $0.13 |     2.2 |
+|  28 | codex  |        7 |   3 |       82 |  43 |  15 |      141.4 |   59.4 |    25.0% | $0.49 |    $0.13 |     2.2 |
+|  29 | codex  |       12 |   3 |       85 |  44 |  14 |      151.8 |   66.8 |    23.9% | $0.54 |    $0.13 |     2.8 |
+|  30 | codex  |        8 |   7 |       92 |  51 |  14 |      181.8 |   89.8 |    26.8% | $0.54 |    $0.13 |     3.2 |
+|  31 | codex  |        7 |   3 |       95 |  50 |  18 |      162.2 |   67.2 |    25.2% | $0.66 |    $0.13 |     3.7 |
+|  32 | codex  |        6 |   1 |       96 |  48 |  19 |      154.7 |   58.7 |    23.4% | $0.63 |    $0.13 |     3.2 |
+|  33 | codex  |        5 |   0 |       96 |  47 |  18 |      155.5 |   59.5 |    22.4% | $0.59 |    $0.14 |     2.9 |
 
 ## Estimates
 
@@ -56,8 +56,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         4 |       12 |       13.5 |    1.5 |     9.2% |       – |
-| all sources | Chao2     |        34 |       98 |       33.0 |   58.8 |    22.5% |       – |
+| codex       | Chao2     |         4 |       11 |       11.8 |    0.8 |     6.4% |       – |
+| all sources | Chao2     |        34 |       97 |       33.0 |   62.1 |    22.8% |       – |
 
 ## Defects
 
