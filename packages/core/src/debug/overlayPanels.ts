@@ -193,7 +193,7 @@ function overflow(frame: number, layers: number, width: number, measure: Measure
 
 function fitLayerRows(rows: readonly Row[], count: number, capacity: number, width: number, measure: Measure): Row[] {
   const shown = rows.slice(0, capacity);
-  if (shown.length === count || !capacity) return shown;
+  if (shown.length === count || !capacity || (capacity === 1 && shown.length === 1)) return shown;
   const kept = Math.min(shown.length, capacity - 1);
   const notice = overflow(0, count - kept, width, measure);
   return notice ? [...shown.slice(0, kept), notice] : shown;
