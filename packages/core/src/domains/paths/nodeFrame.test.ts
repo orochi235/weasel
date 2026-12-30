@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PathBuilder, boundsOfPath, type Path, type PolygonPath } from '@weasel-js/geom';
+import { PathBuilder, boundsOfPath, composePath, decomposePath, type Path, type PolygonPath } from '@weasel-js/geom';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/types';
 import { reshapeOps } from 'canvas/deps/pathEditCommits';
@@ -26,13 +26,26 @@ const box = (p: Path | null) => {
 };
 
 describe('nodeFrameOf', () => {
-  it('is null at the root and for a polygon pose', () => {
-    const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
-    const root = scene.add({ kind: 'mark', layer: 'main', data: {}, pose: { x: 0, y: 0, width: 1, height: 1 } });
-    const group = scene.add({ kind: 'group', layer: 'main', data: {}, pose: { x: 5, y: 5, width: 10, height: 10 } });
-    const poly = scene.add({ kind: 'mark', parent: group, layer: 'main', data: {}, pose: line(0, 0, 1, 1) as unknown as RectPose });
-    expect(nodeFrameOf(scene as unknown as AnyScene, scene.get(root))).toBeNull();
-    expect(nodeFrameOf(scene as unknown as AnyScene, scene.get(poly))).toBeNull();
+  it('leaves polygon poses intact under a rigid rect frame', () => {
+    const { scene, group } = framed(Math.PI / 4);
+    const pose = line(0, 0, 1, 1);
+    const poly = scene.add({ kind: 'mark', parent: group, layer: 'main', data: {}, pose });
+    expect(nodeFrameOf(scene, scene.get(group))).toBeNull();
+    expect(shownNodeOf(scene, poly)?.pose).toBe(pose);
+    expect(shownNodeOf(scene, poly, 'document')?.pose).toBe(pose);
+  });
+
+  it('reads and stores a polygon through a composing path frame', () => {
+    const paths = createScene<object, 'main', Path>({
+      systemLayers: [{ id: 'main' }], composition: { compose: composePath, decompose: decomposePath },
+    });
+    const scene = paths as unknown as AnyScene;
+    const group = paths.add({ kind: 'group', layer: 'main', data: {}, pose: line(90, 0, 110, 20) });
+    const inner = paths.add({ kind: 'mark', parent: group, layer: 'main', data: {}, pose: line(10, 0, 20, 10) });
+    expect(box(resolveEditablePathOf(shownNodeOf(scene, inner)))).toEqual([100, 0, 110, 10]);
+    expect(box(resolveEditablePathOf(shownNodeOf(scene, inner, 'document')))).toEqual([100, 0, 110, 10]);
+    scene.applyBatch(reshapeOps(scene, inner, line(110, 0, 120, 10), 'Edit', null, []), 'Edit', defaultCommitAdapter(scene));
+    expect(box(paths.get(inner)!.pose)).toEqual([20, 0, 30, 10]);
   });
 
   it('shows the path edit chrome where the node draws, previews included', () => {

@@ -5,7 +5,6 @@
  * draws.
  */
 import type { NodeId, Scene } from 'core/scene/types';
-import { isRectPose } from 'core/geometry/autoPoseDescriptor';
 import { scenePoseAdapter } from 'core/scene/scenePoseAdapter';
 import { viewPoseAdapter } from 'core/scene/scrollOffsets';
 import { poseFrame, scenePoseFrame, type PoseReading } from 'interactions/actions/poseFrame';
@@ -26,8 +25,7 @@ export interface NodeFrame {
 /** What a frame lookup reads of a node: its id, its parent, and its stored pose. */
 export type FramedNode = { id: string; parent?: string | null; pose: unknown };
 
-/** `node`'s frame, or null where its stored pose is already world: a root, or
- *  a polygon pose, which draws as stored. */
+/** `node`'s frame, or null where its stored pose is already world: a root or a node without a frame-defining ancestor. */
 export function nodeFrameOf(
   scene: Scene<unknown, string, unknown>,
   node: FramedNode | null | undefined,
@@ -43,9 +41,9 @@ export function nodeFramesOf(
 ): (node: FramedNode | null | undefined) => NodeFrame | null {
   let frame: ReturnType<typeof scenePoseFrame> | null = null;
   return (node) => {
-    if (node?.parent == null || !isRectPose(node.pose)) return null;
+    if (node?.parent == null) return null;
     frame ??= scenePoseFrame(scene, changed);
-    return frameUnder(frame, node.id);
+    return frameUnder(frame, node);
   };
 }
 
@@ -70,7 +68,7 @@ export function documentFramesOf(
   const parentOf = (id: string, held: string | null | undefined): string | null =>
     (parents?.has(id) ? parents.get(id)! : held ?? null);
   return (node) => {
-    if (node == null || parentOf(node.id, node.parent) === null || !isRectPose(node.pose)) return null;
+    if (node == null || parentOf(node.id, node.parent) === null) return null;
     if (frame === null) {
       const doc = scenePoseAdapter(scene);
       frame = poseFrame(viewPoseAdapter(scene, {
@@ -79,18 +77,18 @@ export function documentFramesOf(
         getParent: (id) => parentOf(id, doc.getParent(id)),
       }), scene.composition);
     }
-    return frameUnder(frame, node.id);
+    return frameUnder(frame, node);
   };
 }
 
-function frameUnder(frame: ReturnType<typeof scenePoseFrame>, id: string): NodeFrame | null {
-  const parent = frame.parentWorld(id as NodeId);
+function frameUnder(frame: ReturnType<typeof scenePoseFrame>, node: FramedNode): NodeFrame | null {
+  const parent = frame.parentWorld(node.id as NodeId);
   if (parent === null) return null;
   const { compose, decompose } = frame.pc;
   return {
     world: (stored) => compose(parent, stored),
     local: (world) => decompose(parent, world),
-    inverts: decompose(parent, parent) !== null,
+    inverts: decompose(parent, node.pose) !== null,
   };
 }
 
