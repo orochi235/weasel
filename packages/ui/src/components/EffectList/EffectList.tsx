@@ -112,6 +112,7 @@ export function EffectList<T extends EffectListItem>({
   const drag = useReorderDragList({
     items: reorderItems,
     selectedIds: [],
+    reorderRefused: held,
     onReorder: ([id], to) => {
       const from = items.findIndex((it) => it.id === id);
       if (from >= 0) onChange(moveItems(items, [from], to).map((item) => edited(item)));
@@ -183,7 +184,8 @@ export function EffectList<T extends EffectListItem>({
             open={selected === item.id}
             dragging={draggedIds?.includes(item.id) ?? false}
             drop={side}
-            onGripDown={held ? undefined : drag.rowProps(item.id, i).onPointerDown}
+            onGripDown={drag.rowProps(item.id, i).onPointerDown}
+            ancestorNudges={!held}
             onToggleOpen={() => onSelectionChange?.(selected === item.id ? null : item.id)}
             focusNumber={() => numbers.current.get(item.id)?.focus()}
             onKeyDown={(e) => nudge(e, item, i)}

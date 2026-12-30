@@ -23,6 +23,7 @@ interface EffectCardProps {
   open: boolean;
   dragging: boolean;
   drop: 'before' | 'after' | undefined;
+  ancestorNudges: boolean;
   onGripDown: ((e: PointerEvent) => void) | undefined;
   onToggleOpen(): void;
   focusNumber(): void;
@@ -41,7 +42,7 @@ interface EffectCardProps {
 
 /** One card of a `EffectList`: its header row, and its body when it is open. */
 export function EffectCard({
-  cardRef, numberRef, removeRef, item, index, kind, kinds, open, color, dragging, drop, onGripDown, onToggleOpen, focusNumber, onKeyDown, onPatch, onSolo, onDuplicate, onRemove, renamable, headerEnd, children,
+  cardRef, numberRef, removeRef, item, index, kind, kinds, open, color, dragging, drop, ancestorNudges, onGripDown, onToggleOpen, focusNumber, onKeyDown, onPatch, onSolo, onDuplicate, onRemove, renamable, headerEnd, children,
 }: EffectCardProps) {
   // React Aria's switch reports only its new value, so Alt is read off the gesture. A click on the switch's track
   // reaches its input as a second click from the label, which a browser may send without the modifiers.
@@ -72,7 +73,7 @@ export function EffectCard({
           badge={index + 1}
           pressed={open}
           onPointerDown={onGripDown}
-          ancestorNudges={onGripDown !== undefined}
+          ancestorNudges={ancestorNudges}
           onClick={onToggleOpen}
         />
         <Switch className={s.switch} isSelected={item.on} onChange={(on) => {

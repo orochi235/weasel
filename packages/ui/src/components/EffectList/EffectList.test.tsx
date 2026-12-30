@@ -384,3 +384,29 @@ it('widens edited fields while preserving each item variant', () => {
   expectTypeOf<Source['count']>().toEqualTypeOf<number>();
   expectTypeOf<(next: Item[]) => void>().not.toExtend<EffectListProps<Item>['onChange']>();
 });
+
+it('folds read-only cards with a pointer press', () => {
+  renderWithIcons(<Held readOnly />);
+  for (const open of [true, false]) {
+    fireEvent.pointerDown(handle('A'), { pointerId: 1, button: 0 });
+    fireEvent.pointerUp(document, { pointerId: 1 });
+    fireEvent.click(handle('A'), { detail: 1 });
+    expect(handle('A')).toHaveAttribute('aria-pressed', String(open));
+  }
+});
+
+it('ends an active reorder when the list becomes read-only', () => {
+  const onItems = vi.fn();
+  const { rerender } = renderWithIcons(<Held onItems={onItems} />);
+  stubRows();
+  fireEvent.pointerDown(handle('A'), { pointerId: 1, button: 0, clientX: 10, clientY: 20 });
+  fireEvent.pointerMove(document, { pointerId: 1, clientX: 10, clientY: 110 });
+  const list = screen.getByRole('group', { name: 'Stages' });
+  const marker = '[data-drop-before], [data-drop-after]';
+  expect(list.querySelector(marker)).not.toBeNull();
+  rerender(<Held readOnly onItems={onItems} />);
+  expect(list.querySelector(marker)).toBeNull();
+  rerender(<Held onItems={onItems} />);
+  fireEvent.pointerUp(document, { pointerId: 1, clientX: 10, clientY: 110 });
+  expect(onItems).not.toHaveBeenCalled();
+});
