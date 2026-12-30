@@ -169,6 +169,29 @@ describe('Scene.replay', () => {
     expect(b.get(x)?.parent).toBeNull();
   });
 
+  it('replays the undo and redo of consecutive reparenting edits inside the coalescing window', () => {
+    const { a, b } = linked();
+    const group = { kind: 'group', layer: 'main', pose: box(0), data: { fill: 'none' } } as const;
+    const first = a.add(group);
+    const second = a.add(group);
+    const third = a.add(group);
+    const id = a.add({ ...group, kind: 'mark', parent: first });
+    vi.advanceTimersByTime(1000);
+    a.move(id, second);
+    a.move(id, third);
+    expect(b.get(id)?.parent).toBe(third);
+    for (const parent of [second, first]) {
+      a.undo();
+      expect(a.get(id)?.parent).toBe(parent);
+      expect(b.toJSON()).toEqual(a.toJSON());
+    }
+    for (const parent of [second, third]) {
+      a.redo();
+      expect(a.get(id)?.parent).toBe(parent);
+      expect(b.toJSON()).toEqual(a.toJSON());
+    }
+  });
+
   it('refuses a sibling reorder of a node the peer holds under another parent', () => {
     const b = make();
     const g = b.add({ kind: 'group', layer: 'main', pose: box(0), data: { fill: 'red' }, id: asNodeId('g') } as never);
