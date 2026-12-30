@@ -58,24 +58,25 @@ export interface PathAnchorAffordanceOptions {
   cursor?: CursorSpec;
 }
 
-/** The path a path-edit press names. */
-interface PathEditScratch extends CommonAffordanceScratch {
+/** What an anchor hit hands to the action that follows. */
+export interface AnchorScratch extends CommonAffordanceScratch {
+  /** The path the press names. */
   targetId: string;
   /** The edited path as the `editAnchors` dep gave it at the press (`AnchorState.getEditablePath`), so a drag that
    *  starts later can decline when the path changed since, rather than grab whatever anchor holds the index now.
    *  Absent when the anchor state does not give it. */
   pressedPath?: PolygonPath;
-}
-
-/** What an anchor hit hands to the action that follows. */
-export interface AnchorScratch extends PathEditScratch {
   /** Sequential anchor index in path walk order. */
   anchorIndex: number;
   /** Which of the anchor's three grabbable points this is. */
   part: 'anchor' | 'controlIn' | 'controlOut';
 }
 
-function pathPress(getAnchorState: () => AnchorState | null, targetId: string): PathEditScratch {
+/** The part of the scratch every path-edit press carries, whichever part of the path it took. */
+function pathPress(
+  getAnchorState: () => AnchorState | null,
+  targetId: string,
+): Pick<AnchorScratch, 'targetId' | 'pressedPath'> {
   const raw = getAnchorState()?.getEditablePath?.(targetId) as PolygonPath | null | undefined;
   return raw?.kind === 'polygon' ? { targetId, pressedPath: raw } : { targetId };
 }
