@@ -60,14 +60,7 @@ function createDocMoves(hear: (e: PointerEvent) => void) {
   };
 }
 
-/**
- * Decides, for every publisher into one store, which of them speaks for a pointer, and which publisher set what the
- * store holds. A held pointer is published by the innermost surface holding it, wherever it is: that surface's camera
- * is the one its drag is measured in. A pointer nobody holds is published by the innermost surface under it.
- */
-function createArbiter(store: PointerContextValue) {
-  const publishers = new Set<Publisher>();
-  const byElement = new Map<EventTarget, Publisher>();
+function createPointerOwnership(store: PointerContextValue) {
   let owner: Owner | null = null;
 
   const owned = (): Owner | null => {
@@ -79,6 +72,39 @@ function createArbiter(store: PointerContextValue) {
     owner = null;
     if (clear) store.set(null, later);
   };
+
+  const publish = (pub: Publisher, e: PointerEvent, released = false): void => {
+    const at = pub.locate(e, released);
+    if (!at) {
+      const o = owned();
+      if (o && o.pub.doc === pub.doc && o.pointerId === e.pointerId) clearOwner();
+      return;
+    }
+    const before = store.getVersion();
+    const next: Owner = {
+      pub, pointerId: e.pointerId, version: before + 1,
+      clientX: e.clientX, clientY: e.clientY, overElement: e.composedPath().includes(pub.el) || over(pub.el, e.clientX, e.clientY, () => false),
+    };
+    owner = next;
+    store.set(at);
+    if (owner !== next) return;
+    const after = store.getVersion();
+    if (after - before > 1) owner = null;
+    else next.version = after;
+  };
+
+  return { owned, clearOwner, publish };
+}
+
+/**
+ * Decides, for every publisher into one store, which of them speaks for a pointer, and which publisher set what the
+ * store holds. A held pointer is published by the innermost surface holding it, wherever it is: that surface's camera
+ * is the one its drag is measured in. A pointer nobody holds is published by the innermost surface under it.
+ */
+function createArbiter(store: PointerContextValue) {
+  const publishers = new Set<Publisher>();
+  const byElement = new Map<EventTarget, Publisher>();
+  const { owned, clearOwner, publish } = createPointerOwnership(store);
 
   const hiddenHover = (e: PointerEvent, doc: Document | null, path: EventTarget[]): Publisher | null => {
     const target = path[0] as Node | undefined;
@@ -112,26 +138,6 @@ function createArbiter(store: PointerContextValue) {
       if (p && p.doc === doc) return p;
     }
     return null;
-  };
-
-  const publish = (pub: Publisher, e: PointerEvent, released = false): void => {
-    const at = pub.locate(e, released);
-    if (!at) {
-      const o = owned();
-      if (o && o.pub.doc === pub.doc && o.pointerId === e.pointerId) clearOwner();
-      return;
-    }
-    const before = store.getVersion();
-    const next: Owner = {
-      pub, pointerId: e.pointerId, version: before + 1,
-      clientX: e.clientX, clientY: e.clientY, overElement: e.composedPath().includes(pub.el) || over(pub.el, e.clientX, e.clientY, () => false),
-    };
-    owner = next;
-    store.set(at);
-    if (owner !== next) return;
-    const after = store.getVersion();
-    if (after - before > 1) owner = null;
-    else next.version = after;
   };
 
   const hear = (e: PointerEvent): void => {
