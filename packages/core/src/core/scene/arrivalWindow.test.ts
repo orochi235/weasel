@@ -201,3 +201,23 @@ describe('a layout that would move a locked child', () => {
     expect(scene.get(asNodeId('a'))?.pose).toEqual(PLACED);
   });
 });
+
+it.each([false, true])('reports only placements that move a node (%s)', (moveB) => {
+  const scene = setup();
+  const a = asNodeId('a');
+  const b = asNodeId('b');
+  const box = asNodeId('box');
+  const reflow = vi.fn();
+  scene.onReflow(reflow);
+  scene.setArrivalHandler(() => new Map([[a, { ...POSE }], [b, moveB ? PLACED : { ...POSE }]]));
+  scene.batch('Join', () => {
+    scene.move(a, box);
+    scene.move(b, box);
+  });
+  if (moveB) {
+    expect(reflow).toHaveBeenCalledTimes(1);
+    expect(reflow.mock.calls[0]![0]).toEqual([expect.objectContaining({ id: b })]);
+  } else {
+    expect(reflow).not.toHaveBeenCalled();
+  }
+});

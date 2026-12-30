@@ -233,11 +233,8 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
     const out: ArrangedPose[] = [];
     for (const [id, to] of poses) {
       const node = nodes.get(id);
-      if (!node) continue;
-      if (env.refuses(id)) {
-        if (samePoseValue(node.pose, to)) continue;
-        throw new SceneArrivalRefused(landed, touched, id);
-      }
+      if (!node || samePoseValue(node.pose, to)) continue;
+      if (env.refuses(id)) throw new SceneArrivalRefused(landed, touched, id);
       out.push({ id, from: node.pose, to });
     }
     return out;
