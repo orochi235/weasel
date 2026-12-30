@@ -45,10 +45,11 @@ export interface BakedMesh {
 }
 
 type Rgba = readonly [number, number, number, number];
+type PatchColors = [Rgba, Rgba, Rgba, Rgba];
 
 /** `patch`'s corner colors, or `null` for a patch that is not drawn: one that cannot be evaluated, one
  *  collapsed to no area, or one with a color that does not parse, which warns once. */
-function drawableColors(patch: MeshPatch): Rgba[] | null {
+function drawableColors(patch: MeshPatch): PatchColors | null {
   if (!isValidPatch(patch)) return null;
   const corners: Rgba[] = [];
   for (const color of patch.colors) {
@@ -60,7 +61,7 @@ function drawableColors(patch: MeshPatch): Rgba[] | null {
     }
     corners.push(rgba);
   }
-  return hasArea(patch) ? corners : null;
+  return hasArea(patch) ? corners as PatchColors : null;
 }
 
 /** The union of the bounds of every patch that is drawn, or `null` when none is: a patch with a color that
@@ -87,7 +88,7 @@ export function meshBounds(patches: readonly MeshPatch[]): MeshRect | null {
  * premultiplied as a gradient's stops blend: along both edges, then between them, rather than by four weights, because
  * a perceptual space has no meaningful four-way mix. OKLCh's hue is an arc, which only two endpoints define.
  */
-function gridOf(patch: MeshPatch, corners: Rgba[], grid: number, space: ColorSpace, toTexel: (p: MeshPoint) => MeshPoint): PatchVertex[][] {
+function gridOf(patch: MeshPatch, corners: PatchColors, grid: number, space: ColorSpace, toTexel: (p: MeshPoint) => MeshPoint): PatchVertex[][] {
   const column = space === 'oklab' || space === 'oklch'
     ? perceptualColumnBlender(corners, space)
     : (u: number) => {

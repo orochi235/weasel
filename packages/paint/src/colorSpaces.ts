@@ -272,20 +272,16 @@ type Rgba = readonly [number, number, number, number];
 
 /** A mesh column's premultiplied color blend in OKLab or OKLCh, mapped to sRGB after both axes have blended. */
 export function perceptualColumnBlender(
-  corners: readonly Rgba[], space: 'oklab' | 'oklch',
+  corners: readonly [Rgba, Rgba, Rgba, Rgba], space: 'oklab' | 'oklch',
 ): (u: number) => (v: number) => [number, number, number, number] {
   const rgb = (c: Rgba): Rgb => [c[0], c[1], c[2]];
   if (space === 'oklab') {
     return columnBlender(corners, (c) => srgbToOklabFloat(rgb(c)), lerp3, (lab) => oklabToSrgbClipped(...lab));
   }
-  return columnBlender(corners, (c) => toPolarLab(rgb(c)), (a, b, t, hueT) => {
+  return columnBlender(corners, (c) => toPolarLab(rgb(c)), (a, b, t, hueT): Polar => {
     const [C, H, L] = lerpPolar(a, b, t, 'shorter', hueT);
     return [C, H, L, C >= OKLCH_ACHROMATIC_EPS];
-  }, polarLabToSrgbColor);
-}
-
-function polarLabToSrgbColor([C, H, L]: Polar): [number, number, number] {
-  return polarLabToSrgb([C, H, L]);
+  }, polarLabToSrgb);
 }
 
 function columnBlender<T>(
@@ -311,7 +307,7 @@ const toPolarLab = (c: Rgb): Polar => {
   return [C, wrapDeg((h * 180) / Math.PI), L, C >= OKLCH_ACHROMATIC_EPS];
 };
 
-function polarLabToSrgb([C, H, L]: Rgb): [number, number, number] {
+function polarLabToSrgb([C, H, L]: Rgb | Polar): [number, number, number] {
   return oklabToSrgbClipped(...oklchToOklab(L, C, (H * Math.PI) / 180));
 }
 
