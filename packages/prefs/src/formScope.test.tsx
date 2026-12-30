@@ -291,7 +291,7 @@ describe('the form staying the same object', () => {
   it("no scope option and one layer give today's binding", () => {
     const { store } = usual();
     const { result } = renderHook(() => usePrefsState(store));
-    expect(Object.keys(result.current.form)).toEqual(['schema', 'values', 'onChange', 'auto', 'onAutoChange', 'onReset', 'isAtReset', 'scopes', 'onChangeAt', 'chainOf']);
+    expect(Object.keys(result.current.form)).toEqual(['schema', 'values', 'onChange', 'auto', 'onAutoChange', 'onReset', 'isAtReset', 'scopes', 'onChangeAt', 'chainOf', 'writesTo']);
     expect(result.current.form.values).toBe(store.values());
     const scoped = renderHook(() => usePrefsState(store, { scope: { selector: 'where' }, layer: 'nope' })).result.current;
     expect(['scope' in scoped.form, 'layer' in scoped.form]).toEqual([true, false]);
