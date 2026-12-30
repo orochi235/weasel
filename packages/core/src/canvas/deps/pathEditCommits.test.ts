@@ -50,6 +50,40 @@ describe('transformOps', () => {
     expect(scene.get(a)!.pose).not.toBe(moved);
   });
 
+  it('derives dependent paths from staged poses and data in preview and commit', () => {
+    const { scene, a } = setup();
+    const original = scene.get(a)!.pose;
+    const moved = poly([5, 5], [15, 5], [15, 15]);
+    const fallback = poly([20, 5], [30, 5], [30, 15]);
+    const dep = scene.add({
+      kind: 'mark', layer: 'main', pose: fallback, data: {}, dependsOn: [a],
+      derivePose: (_node, [source]) => (source?.node.data as { moved?: boolean }).moved ? source!.pose : fallback,
+    });
+    const tail = scene.add({
+      kind: 'mark', layer: 'main', pose: fallback, data: {}, dependsOn: [dep],
+      derivePose: (_node, [source]) => source!.pose,
+    });
+    const seen: unknown[] = [];
+    const ext: PathEditExtension = {
+      id: 'watch',
+      finishTransform(ctx) {
+        expect(ctx.before(tail)).toBe(fallback);
+        seen.push(ctx.node(dep)?.pose, ctx.path(tail));
+        return [];
+      },
+    };
+    const data = { moved: true };
+    createTransformPreview(scene, [ext], new Map([[a, moved]]), new Map([[a, data]]));
+    const ops = transformOps(scene, [ext], [
+      createSetPoseOp({ id: a, from: original, to: moved, label: 'Move' }),
+      createSetDataOp<unknown>({ id: a, from: {}, to: data, label: 'Move' }),
+    ], 'Move')!;
+    expect(shownNodeOf(scene, tail, 'document')?.pose).toBe(fallback);
+    scene.applyBatch(ops, 'Move', defaultCommitAdapter(scene));
+    expect(seen).toEqual(Array.from({ length: 4 }, () => shownNodeOf(scene, tail, 'document')?.pose));
+    expect(seen[0]).toBe(moved);
+  });
+
   it('answers null when an extension refuses, and the batch as it is with no extension finishing transforms', () => {
     const { scene, a } = setup();
     const op = createSetPoseOp({ id: a, from: scene.get(a)!.pose, to: poly([1, 1], [2, 1], [2, 2]), label: 'Move' });
@@ -79,7 +113,10 @@ describe('createTransformPreview', () => {
   it('reads data-only follower writes with the derived pose in preview and commit', () => {
     const { scene, a, b } = setup();
     const derived = poly([100, 0], [110, 0], [110, 10]);
-    const node = scene.add({ kind: 'mark', layer: 'main', pose: scene.get(b)!.pose, data: {}, dependsOn: [b], derivePose: () => derived });
+    const node = scene.add({
+      kind: 'mark', layer: 'main', pose: scene.get(b)!.pose, data: {}, dependsOn: [b],
+      derivePose: (self) => (self.data as { touched?: boolean }).touched ? derived : null,
+    });
     const reads: unknown[] = [];
     const ext: PathEditExtension = {
       id: 'read',
@@ -154,6 +191,76 @@ describe('path edit commits in frames as the document holds them', () => {
     const pWorld = compose(scene.get(g2)!.pose, local);
     near(seen.get(p)!, pWorld);
     near(seen.get(q)!, compose(pWorld, scene.get(q)!.pose));
+  });
+
+  it('reads and stores extension paths through the staged frame of a derived container', () => {
+    const { scene, sc } = framed();
+    const pose = { x: 100, y: 0, width: 10, height: 10 };
+    const a = scene.add({ kind: 'mark', layer: 'main', pose, data: {} });
+    const g = scene.add({
+      kind: 'group', layer: 'main', pose, data: {}, dependsOn: [a],
+      derivePose: (_node, [dep]) => dep!.pose,
+    });
+    const c = scene.add({
+      kind: 'mark', layer: 'main', parent: g, pose: { ...pose, x: 5, y: 5 }, data: { path: square() },
+    });
+    const moved = { ...pose, x: 200 };
+    const firstX = (path: PolygonPath) => path.coords[0]! + (path.origin?.x ?? 0);
+    const target = poly([215, 5], [225, 5], [225, 15], [215, 15]);
+    const ext: PathEditExtension = {
+      id: 'reshape',
+      finishTransform(ctx) {
+        expect(firstX(ctx.path(c)!)).toBeCloseTo(205);
+        return [{ id: c, path: target }];
+      },
+    };
+    const preview = createTransformPreview(sc, [ext], new Map([[a, moved], [g, pose]]));
+    const ops = [
+      createSetPoseOp({ id: a, from: pose, to: moved, label: 'Move' }),
+      createSetPoseOp({ id: g, from: pose, to: pose, label: 'Move' }),
+    ];
+    expect(preview).toEqual([]);
+    scene.applyBatch(transformOps(sc, [ext], ops, 'Move')!, 'Move', defaultCommitAdapter(scene));
+    expect(firstX(pathEditPathOf(shownNodeOf(sc, c, 'document'))!)).toBeCloseTo(205);
+
+    const next = { ...moved, x: 210 };
+    const reshape: PathEditExtension = {
+      id: 'reshape',
+      finishTransform(ctx) {
+        expect(firstX(ctx.path(c)!)).toBeCloseTo(215);
+        return [{ id: c, path: target }];
+      },
+    };
+    const reshaped = createTransformPreview(sc, [reshape], new Map([[a, next]]));
+    const move = createSetPoseOp({ id: a, from: moved, to: next, label: 'Move' });
+    scene.applyBatch(transformOps(sc, [reshape], [move], 'Move')!, 'Move', defaultCommitAdapter(scene));
+    expect(reshaped).toEqual([{ id: c, pose: scene.get(c)!.pose, data: scene.get(c)!.data }]);
+    expect(firstX(pathEditPathOf(shownNodeOf(sc, c, 'document'))!)).toBeCloseTo(215);
+  });
+
+  it('derives child envelopes using staged child membership', () => {
+    const { scene, sc, g2 } = framed();
+    const pose = { x: 0, y: 0, width: 10, height: 10 };
+    const g = scene.add({
+      kind: 'group', layer: 'main', pose, data: {}, dependsOn: 'children',
+      derivePose: (_node, deps) => ({ ...pose, width: deps.length * 10 }),
+    });
+    const a = scene.add({ kind: 'mark', layer: 'main', parent: g, pose, data: {} });
+    scene.add({ kind: 'mark', layer: 'main', parent: g, pose, data: {} });
+    const ext: PathEditExtension = {
+      id: 'watch',
+      finishTransform(ctx) {
+        expect(ctx.node(g)?.pose).toEqual(pose);
+        return [];
+      },
+    };
+    const ops = [
+      createSetPoseOp({ id: a, from: pose, to: { ...pose, x: 10 }, label: 'Move' }),
+      createReparentOp({ id: a, fromParentId: g, toParentId: g2 }),
+    ];
+    expect(shownNodeOf(sc, g, 'document')?.pose).toEqual({ ...pose, width: 20 });
+    scene.applyBatch(transformOps(sc, [ext], ops, 'Move')!, 'Move', defaultCommitAdapter(scene));
+    expect(shownNodeOf(sc, g, 'document')?.pose).toEqual(pose);
   });
 
   it('stores an other node\'s path in its group\'s document frame while the group\'s pose is overridden', () => {

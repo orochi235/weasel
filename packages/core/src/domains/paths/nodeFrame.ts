@@ -49,36 +49,17 @@ export function nodeFramesOf(
   };
 }
 
-/** What a batch not yet applied leaves of each node it writes: its stored pose, and its parent where it moves it. */
-export interface PendingFrames {
-  readonly poses?: ReadonlyMap<string, unknown>;
-  readonly parents?: ReadonlyMap<string, string | null>;
-}
+/** The scene fields used to read node poses and frames as the document holds them. */
+export type DocumentNodeSource = Pick<Scene<unknown, string, unknown>, 'get' | 'childrenOf' | 'overrides' | 'composition' | 'scroll'>;
 
-/**
- * {@link nodeFrameOf} as the document holds the scene, with `pending` written: each node's stored or derived pose
- * (no gesture's override), scrolled as the view scrolls it, the pending poses and parents in place of the ones the
- * scene holds. A node `pending` moves, and everything under it, composes through its new chain. For an edit that
- * writes the document, which an override must not leak into.
- */
+/** The document's stored or derived frames, scrolled as the view scrolls them. */
 export function documentFramesOf(
-  scene: Scene<unknown, string, unknown>,
-  pending: PendingFrames = {},
+  scene: DocumentNodeSource,
 ): (node: FramedNode | null | undefined) => NodeFrame | null {
   let frame: ReturnType<typeof poseFrame> | null = null;
-  const { poses, parents } = pending;
-  const parentOf = (id: string, held: string | null | undefined): string | null =>
-    (parents?.has(id) ? parents.get(id)! : held ?? null);
   return (node) => {
-    if (node == null || parentOf(node.id, node.parent) === null || !isRectPose(node.pose)) return null;
-    if (frame === null) {
-      const doc = scenePoseAdapter(scene);
-      frame = poseFrame(viewPoseAdapter(scene, {
-        ...doc,
-        getPose: (id) => (poses?.has(id) ? poses.get(id) : doc.getPose(id)),
-        getParent: (id) => parentOf(id, doc.getParent(id)),
-      }), scene.composition);
-    }
+    if (node?.parent == null || !isRectPose(node.pose)) return null;
+    frame ??= poseFrame(viewPoseAdapter(scene, scenePoseAdapter(scene)), scene.composition);
     return frameUnder(frame, node.id);
   };
 }
@@ -110,12 +91,12 @@ export function shownIn<S extends { pose: unknown }>(frame: NodeFrame | null, sh
 /** `node` at the pose `reading` sees, still in its parent's frame: drawn at, an
  *  override's included (`effectivePose`), or as the document derives or stores it. */
 export function drawnNodeOf<S extends FramedNode>(
-  scene: Scene<unknown, string, unknown>,
+  scene: PoseSource<unknown>,
   node: S,
   reading: PoseReading = 'shown',
 ): S {
   const read = reading === 'shown' ? effectivePose : documentPose;
-  const pose = read(scene as unknown as PoseSource<unknown>, node as unknown as PosedNode<unknown>);
+  const pose = read(scene, node as unknown as PosedNode<unknown>);
   return pose === node.pose ? node : { ...node, pose };
 }
 
