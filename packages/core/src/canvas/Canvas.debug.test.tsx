@@ -12,13 +12,15 @@ import type { RenderLayer } from 'core/layers/render';
 import { WeaselRenderer } from '@weasel-js/renderer';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 
+const recorder = createGLRecorder();
+let contextAvailable = true;
+
 beforeAll(() => {
-  const recorder = createGLRecorder();
   const proto = HTMLCanvasElement.prototype as unknown as { getContext: (...args: unknown[]) => unknown };
-  proto.getContext = vi.fn((kind: unknown) => (kind === 'webgl2' ? recorder.gl : null));
+  proto.getContext = vi.fn((kind: unknown) => (kind === 'webgl2' && contextAvailable ? recorder.gl : null));
 });
 
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => { contextAvailable = true; vi.restoreAllMocks(); });
 
 const waitForFrame = () => new Promise<void>(r => requestAnimationFrame(() => r()));
 
@@ -75,11 +77,7 @@ describe('<Canvas> debug overlay', () => {
   });
 
   it('holds debug input until a paint can bind the renderer', async () => {
-    const original = HTMLCanvasElement.prototype.getContext;
-    let available = false;
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement, ...args) {
-      return available ? Reflect.apply(original, this, args) : null;
-    });
+    contextAvailable = false;
     const ref = createRef<CanvasExtensionApi>();
     const sinkRef = { current: null as CanvasDebugSink | null };
     render(<Canvas ref={ref} width={100} height={100} layers={{}} debug={{ fps: true, hitboxes: true }} debugSinkRef={sinkRef} />);
@@ -89,7 +87,7 @@ describe('<Canvas> debug overlay', () => {
     await act(waitForFrame);
     expect(sink.snapshot().paints).toEqual([]);
 
-    available = true;
+    contextAvailable = true;
     ref.current!.requestRedraw();
     await act(waitForFrame);
     expect(sink.snapshot().paints!.length).toBeGreaterThan(0);

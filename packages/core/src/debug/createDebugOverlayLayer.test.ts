@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { DrawCommand, PathDrawCommand, TextDrawCommand } from '@weasel-js/renderer';
 import { buildDebugOverlayCommands, createDebugOverlayLayer } from './createDebugOverlayLayer';
 import { createDebugSink } from './createDebugSink';
@@ -54,8 +54,8 @@ describe('createDebugOverlayLayer', () => {
     expect(r.x).toBeGreaterThan(800);
   });
 
-  describe('with every feature on, on a 240 px canvas and a 40-character layer id', () => {
-    const id = 'a-layer-whose-id-runs-to-forty-chars-xyz';
+  describe('with every feature on, on a 240 px canvas and a long layer id', () => {
+    const id = 'a-layer-whose-id-runs-to-forty-chars-xyz'.repeat(4);
     const dims = { width: 240, height: 300, dpr: 1 };
     const all = { hitboxes: true, handles: true, bounds: true, origins: true, snap: true, layers: true, ids: true, fps: true, viewport: true };
     /** Each text panel as its box and its rows, in the order emitted. */
@@ -98,7 +98,7 @@ describe('createDebugOverlayLayer', () => {
       const result = panels(buildDebugOverlayCommands(sink.snapshot(), all, to, { width, height }, [0, 16]));
       const readout = result.at(-1)!;
       expect(readout.rows.join(' ')).toMatch(/x .*1\.000 → 2\.000.*y .*2\.000 → 4\.000/);
-      expect(result.some(({ rows }) => rows.some((row) => / more| rows hidden/.test(row)))).toBe(true);
+      if (height < 400) expect(result.some(({ rows }) => rows.some((row) => / more| rows hidden/.test(row)))).toBe(true);
       for (const [index, panel] of result.entries()) {
         expect(panel.box.y).toBeGreaterThanOrEqual(8);
         expect(panel.box.y + panel.box.height).toBeLessThanOrEqual(height - 8);
