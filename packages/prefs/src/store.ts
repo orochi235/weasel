@@ -1,12 +1,8 @@
-import { getOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache } from '@weasel-js/storage';
 import { storeHolds } from './hold';
 import type { PrefsMigration } from './migrated';
 import type { PrefBlend } from './blend';
-import { checkPrefConditions } from './conditionCheck';
-import { isAutoRecord, isEmptyRecord, recordValue } from './stamp';
-import { LOCKS_RECORD, prefHoldsValue, prefLeaves, VERSION_RECORD, isPrefScope, type PrefChainOf, type PrefLineage, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs-schema';
-import { setOwnPrefValue } from '@weasel-js/prefs-schema/internal';
+import { prefHoldsValue, prefLeaves, isPrefScope, type PrefChainOf, type PrefLineage, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, type PrefGroup } from '@weasel-js/prefs-schema';
 import { createSnapshots, resolveSelection, type SnapshotSource } from './snapshot';
 import { lineageSource } from './lineageSource';
 import { readValue, valuesAt } from './readAt';
@@ -18,8 +14,9 @@ import { layerWrites } from './layerWrites';
 import { layerReplacing } from './setLayer';
 import { storeLocks } from './locks';
 import type { PrefOrigin } from './scopeQueries';
-import { lackingLeaves } from './lackingLeaves';
-import { checkPrefScopes, prefReadSelectors, prefSelectorGroups, prefSelectors, admittedSelectors } from './splitCheck';
+import { storedRecords } from './storedRecords';
+import { closedWarning, warnOfSchema } from './storeWarnings';
+import { prefReadSelectors, prefSelectorGroups, prefSelectors, admittedSelectors } from './splitCheck';
 import type { PrefPath, PrefValueAt } from '@weasel-js/prefs-schema';
 import { createStoreTelling, type PrefChange } from './storeTelling';
 import { layerEdits, type LeafEdits, storeResets } from './storeResets';
@@ -249,49 +246,6 @@ export interface PrefsStore<S extends PrefGroup> {
   hold(values: Readonly<Record<string, unknown>>): () => void;
 }
 
-/** Every record of `cache` but the version's and the locks', as a nested tree of unrepaired values. */
-function storedRecords(cache: StoreCache): Record<string, unknown> {
-  const tree: Record<string, unknown> = {};
-  const branches = new WeakSet<object>([tree]);
-  for (const [name, record] of cache.entries()) {
-    if (name === VERSION_RECORD || name === LOCKS_RECORD || isAutoRecord(record) || isEmptyRecord(record)) continue;
-    const value = recordValue(record);
-    const parts = name.split('.');
-    let cursor = tree;
-    for (const part of parts.slice(0, -1)) {
-      const next = getOwn(cursor, part);
-      // A record's own value is never descended into: one named `a` and
-      // another `a.b` cannot both show, and the branch wins.
-      if (typeof next === 'object' && next !== null && branches.has(next)) {
-        cursor = next as Record<string, unknown>;
-      } else {
-        const branch: Record<string, unknown> = {};
-        branches.add(branch);
-        setOwnPrefValue(cursor, part, branch);
-        cursor = branch;
-      }
-    }
-    const last = parts[parts.length - 1]!;
-    if (!branches.has(getOwn(cursor, last) as object)) setOwnPrefValue(cursor, last, value);
-  }
-  return tree;
-}
-
-/** Warns of what is wrong with `schema`, whose leaves holding a value are `leaves`. */
-function warnOfSchema(schema: PrefGroup, leaves: ReadonlyMap<string, PrefLeaf>): void {
-  for (const { field, at, problem } of checkPrefConditions(schema)) {
-    console.warn(`[prefs] ${field} of ${at === '' ? 'the schema' : `"${at}"`}: ${problem}`);
-  }
-  for (const [path, leaf] of leaves) {
-    if ((leaf.kind === 'list' || leaf.kind === 'map') && !(leaf as { item?: unknown }).item) console.warn(`[prefs] "${path}" is a ${leaf.kind} with no \`item\`; its entries are stored as given`);
-  }
-  for (const { at, kind, lacks } of lackingLeaves(schema)) console.warn(`[prefs] "${at}" is a leaf of kind "${kind}" with no \`${lacks}\`; its value is kept as stored and it is not drawn`);
-  for (const { code, at, problem } of checkPrefScopes(schema)) {
-    const of = code === 'parent' || code === 'group' || code === 'reserved' ? 'options' : 'scopes';
-    console.warn(`[prefs] ${at === '' ? 'the schema' : `${of} of "${at}"`}: ${problem}`);
-  }
-}
-
 /** A store over an open cache, or over several as layers. `openPrefs` / `openPrefsSync` are the usual
  *  way in; they run migrations first. */
 export function createPrefsStore<S extends PrefGroup>(
@@ -334,12 +288,7 @@ export function createPrefsStore<S extends PrefGroup>(
     !!several || layersNow()[0]!.canLock);
 
   let closed = false;
-  let warned = false;
-  const warnIfClosed = (path: string | undefined): void => {
-    if (!closed || warned) return;
-    warned = true;
-    console.warn(`[prefs] write to a closed store${path === undefined ? '' : ` at "${path}"`}; it will not persist`);
-  };
+  const warnIfClosed = closedWarning(() => closed);
   // A lone layer's own cache is the store's, and needs no list of layers made to reach it.
   const cacheOf = (index: number): LayerCache => (opened.isPlain ? records as LayerCache : following(() => layersNow()[index]!.cache));
   const editsOfOne = (cache: LayerCache): LeafEdits => storeResets({
