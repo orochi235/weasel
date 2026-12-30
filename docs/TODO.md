@@ -798,7 +798,9 @@ these entries are what is left of them.
   (nodejs/node#65753), so this is another bug. Five of the eleven call from bytecode offset 0x11d and two from 0x82, so the same
   call sites recur. What zeroes the handle is not known: V8 asserts against it only in debug builds. Two in a row held the 03:00
   promotion on 2026-12-29. Reports and the scripts that read them: `~/.local/state/weasel-vm-crash/`. Next: a core dump of one
-  crash, which names the callee (`x1`) and its feedback cell. Closes when the cause is fixed or avoided and 20 full
+  crash, which names the callee (`x1`) and its feedback cell. `scripts/lib/crash-core.mjs` keeps the first one on a node that
+  has `~/.local/state/weasel-vm-cores/want`, and the run prints `weasel: core-kept: <path>`; open it with
+  `lldb -c <core> <node>`. Delete the core (tens of GB) and that script once the callee is known. Closes when the cause is fixed or avoided and 20 full
   fleet runs in a row on teitou print no `weasel: vitest-crashed`.
 
 - **(P3) [agent] Loose ends of the timeout and load-failure harness** (2026-12-26, its branch's review). Each is small:

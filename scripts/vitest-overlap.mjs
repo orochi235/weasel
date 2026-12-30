@@ -28,6 +28,7 @@ import { roomToOverlap, sampleLoad } from './lib/node-load.mjs';
 import { browserShape } from './lib/browser-shape.mjs';
 import { LAST_RUN_ENV, mustRun, RERUNS_ENV, rerunArgs } from './lib/load-reruns.mjs';
 import { endsOf, nextStep } from './lib/overlap-verdict.mjs';
+import { coreCapture } from './lib/crash-core.mjs';
 import { cli } from './lib/help.mjs';
 
 const { positionals, rest: passed } = cli(import.meta.url, {
@@ -118,12 +119,14 @@ const readReport = (path) => {
   }
 };
 
+const capture = coreCapture();
 const live = new Set();
 let toldToStop = false;
 /** Starts vitest on `argv`, handing `onLine` its lines for onto; `end` resolves to how it ended (`overlap-verdict.mjs`). */
 const start = (part, argv, own, name, onLine) => {
   const report = join(reports, `${name}.json`);
-  const child = spawn(process.execPath, [VITEST, ...argv], { env: { ...own, WEASEL_LOAD_REPORT: report }, stdio: ['inherit', 'inherit', 'inherit', 'pipe'] });
+  const vitest = [process.execPath, [VITEST, ...argv]];
+  const child = spawn(...(capture?.wrap(...vitest) ?? vitest), { env: { ...own, WEASEL_LOAD_REPORT: report }, stdio: ['inherit', 'inherit', 'inherit', 'pipe'] });
   createInterface({ input: child.stdio[3] }).on('line', onLine);
   let told = false;
   const started = {
@@ -134,6 +137,8 @@ const start = (part, argv, own, name, onLine) => {
     },
     end: new Promise((resolve) => child.on('close', (code, signal) => {
       live.delete(started);
+      const core = capture?.settle(child.pid, signal, { part, commit: process.env.WEASEL_FLEET_COMMIT, at: new Date().toISOString() });
+      if (core) say(`weasel: core-kept: ${core}`);
       resolve({ part, code, signal, told, report: readReport(report) });
     })),
   };
@@ -160,6 +165,7 @@ for (;;) {
   step.print.forEach((line) => console.log(line));
   if (step.status !== undefined) {
     rmSync(reports, { recursive: true, force: true });
+    await capture?.sweep();
     process.exit(step.status);
   }
   const { files, process: i } = step.rerun;
