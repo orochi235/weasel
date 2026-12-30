@@ -27,6 +27,15 @@ describe('timeline structure', () => {
     compiles(d);
   });
 
+  it('gives the introduction a heading when an insertion or move puts it after another section', () => {
+    const intro = { periods: T.sections[0]!.periods };
+    const data = { ...T, sections: [intro, T.sections[1]!] };
+    for (const result of [insertTimelineSection(data, 0), moveTimelineSection(data, 0, 1)]) {
+      expect(result.sections[1]!.periods).toBe(intro.periods);
+      expect(result.sections[1]!.name).toMatch(/^Section /);
+    }
+  });
+
   it('moves and removes sections, periods and events', () => {
     expect(moveTimelineSection(T, 1, 0).sections.map((s) => s.name)).toEqual(['B', 'A']);
     expect(removeTimelineSection(T, 0).sections.map((s) => s.name)).toEqual(['B']);

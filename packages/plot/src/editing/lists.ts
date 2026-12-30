@@ -45,3 +45,14 @@ export function withOptional<T extends object, K extends keyof T>(obj: T, key: K
 export function checkDistinctEnds(value: number | undefined, other: number | undefined, axis: string): void {
   if (value !== undefined && value === other) throw new RangeError(`The two explicit ${axis} bounds must be different.`);
 }
+
+/** Mermaid permits an omitted heading only for the introductory section. */
+export function namedSections<T extends { name?: string }>(sections: readonly T[]): T[] {
+  const names = sections.flatMap((section) => section.name ? [section.name] : []);
+  return sections.map((section, i) => {
+    if (i === 0 || section.name?.trim()) return section;
+    const name = freshName('Section', names, i + 1);
+    names.push(name);
+    return { ...section, name };
+  });
+}

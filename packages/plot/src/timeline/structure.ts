@@ -1,6 +1,6 @@
 /** Edits to a timeline's sections, periods, and events as collections, as plain data in and out. A period is named by
  *  its section and its place in it. */
-import { freshName, insertAt, moveAt, removeAt, updateAt } from '../editing/lists';
+import { freshName, insertAt, moveAt, namedSections, removeAt, updateAt } from '../editing/lists';
 import type { TimelineData, TimelinePeriod, TimelineSection } from './types';
 
 /** The flat index, counted across every section, of period `index` of section `section`. */
@@ -22,7 +22,7 @@ export function insertTimelineSection(data: TimelineData, at: number, section?: 
     name: freshName('Section', data.sections.flatMap((s) => (s.name === undefined ? [] : [s.name])), data.sections.length + 1),
     periods: [freshPeriod(data)],
   };
-  return { ...data, sections: insertAt(data.sections, at, next, 'insertTimelineSection') };
+  return { ...data, sections: namedSections(insertAt(data.sections, at, next, 'insertTimelineSection')) };
 }
 
 /** `data` without section `section` and its periods. Throws on a section it does not hold. */
@@ -31,7 +31,7 @@ export const removeTimelineSection = (data: TimelineData, section: number): Time
 
 /** `data` with section `from` moved to index `to`, counted once it is taken out. */
 export const moveTimelineSection = (data: TimelineData, from: number, to: number): TimelineData =>
-  (from === to ? data : { ...data, sections: moveAt(data.sections, from, to, 'moveTimelineSection') });
+  (from === to ? data : { ...data, sections: namedSections(moveAt(data.sections, from, to, 'moveTimelineSection')) });
 
 const withPeriods = (data: TimelineData, section: number, change: (p: readonly TimelinePeriod[]) => TimelinePeriod[], who: string): TimelineData =>
   ({ ...data, sections: updateAt(data.sections, section, (s) => ({ ...s, periods: change(s.periods) }), who) });
