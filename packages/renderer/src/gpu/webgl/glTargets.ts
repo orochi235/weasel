@@ -229,28 +229,28 @@ export function resolve(gl: WebGL2RenderingContext, cache: GlCache, source: GlTa
   // Before anything else changes: it throws where the copy cannot be allocated, leaving the source's samples whole.
   const via = indirect ? ensureResolved(gl, cache, source) : null;
   if (indirect && !via) return;
-  const scissor = cache.suspendScissor();
-  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, source.fbo);
-  gl.readBuffer(gl.COLOR_ATTACHMENT0);
-  if (via) {
-    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, via);
-    gl.blitFramebuffer(sx, sy, sx + width, sy + height, sx, sy, sx + width, sy + height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, via);
-  }
-  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dest.fbo);
-  // A blit writes every enabled draw buffer, so an id target's ids too.
-  cache.setDrawBuffers(dest.fbo, dest.ids ? 'color' : 'single');
-  gl.blitFramebuffer(sx, sy, sx + width, sy + height, dx, dy, dx + width, dy + height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
-  // Says the source is done with, as a tile-based GPU wants to hear. SwiftShader needs it: resolving one buffer again
-  // and again into textures drawn before, it leaves some of them transparent.
-  if (source.samples > 0) {
+  cache.withoutScissor(() => {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, source.fbo);
-    gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]);
-  }
-  if (dest.color) dropTextureMips(gl, cache, dest.color);
-  // Both bindings changed under the cache's single one.
-  cache.framebuffer = undefined;
-  if (scissor) cache.setScissor(scissor);
+    gl.readBuffer(gl.COLOR_ATTACHMENT0);
+    if (via) {
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, via);
+      gl.blitFramebuffer(sx, sy, sx + width, sy + height, sx, sy, sx + width, sy + height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, via);
+    }
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dest.fbo);
+    // A blit writes every enabled draw buffer, so an id target's ids too.
+    cache.setDrawBuffers(dest.fbo, dest.ids ? 'color' : 'single');
+    gl.blitFramebuffer(sx, sy, sx + width, sy + height, dx, dy, dx + width, dy + height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    // Says the source is done with, as a tile-based GPU wants to hear. SwiftShader needs it: resolving one buffer again
+    // and again into textures drawn before, it leaves some of them transparent.
+    if (source.samples > 0) {
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, source.fbo);
+      gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]);
+    }
+    if (dest.color) dropTextureMips(gl, cache, dest.color);
+    // Both bindings changed under the cache's single one.
+    cache.framebuffer = undefined;
+  });
 }
 
 export function readIds(gl: WebGL2RenderingContext, cache: GlCache, target: GlTarget, rect: GpuRect): Uint8Array {
@@ -258,7 +258,7 @@ export function readIds(gl: WebGL2RenderingContext, cache: GlCache, target: GlTa
   if (!target.ids) return bytes;
   cache.readingFrom(target.fbo, () => {
     gl.readBuffer(gl.COLOR_ATTACHMENT1);
-    readRgba(gl, rect, bytes);
+    readRgba(gl, cache, rect, bytes);
     gl.readBuffer(gl.COLOR_ATTACHMENT0);
   });
   return bytes;
@@ -266,11 +266,6 @@ export function readIds(gl: WebGL2RenderingContext, cache: GlCache, target: GlTa
 
 /** Read `rect` of the bound read buffer into `bytes`, under pack state another
  *  user of the context may have left set. */
-export function readRgba(gl: WebGL2RenderingContext, rect: GpuRect, bytes: Uint8Array): void {
-  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-  gl.pixelStorei(gl.PACK_ALIGNMENT, 4);
-  gl.pixelStorei(gl.PACK_ROW_LENGTH, 0);
-  gl.pixelStorei(gl.PACK_SKIP_ROWS, 0);
-  gl.pixelStorei(gl.PACK_SKIP_PIXELS, 0);
-  gl.readPixels(rect.x, rect.y, rect.width, rect.height, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+export function readRgba(gl: WebGL2RenderingContext, cache: GlCache, rect: GpuRect, bytes: Uint8Array): void {
+  cache.withCpuPixelPack(() => gl.readPixels(rect.x, rect.y, rect.width, rect.height, gl.RGBA, gl.UNSIGNED_BYTE, bytes));
 }

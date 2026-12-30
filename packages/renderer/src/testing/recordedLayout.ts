@@ -36,6 +36,7 @@ export function vertexArrays() {
   return {
     /** The bound one's layout, or the default one's where none is bound. */
     current: (): RecordedLayout => (bound && layouts.get(bound)) || fallback,
+    bound: () => bound,
     all: (): RecordedLayout[] => [fallback, ...layouts.values()],
     bind(vao: object | null) {
       bound = vao;

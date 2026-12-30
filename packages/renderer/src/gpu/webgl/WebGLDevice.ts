@@ -120,6 +120,10 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     this.cache.useProgram(program.handle);
   }
 
+  preservingProgram(configure: () => void): void {
+    this.cache.preservingProgram(configure);
+  }
+
   createProgram(source: GpuProgramSource, options?: GpuProgramOptions): GpuProgram {
     if (!source.glsl) throw new Error('weasel: the WebGL renderer draws a program only from GLSL source');
     return new GlProgram(this, source.glsl.vert, source.glsl.frag, options);
@@ -349,7 +353,7 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     const bytes = new Uint8Array(rect.width * rect.height * 4);
     this.cache.readingFrom(null, () => {
       gl.readBuffer(gl.BACK);
-      readRgba(gl, rect, bytes);
+      readRgba(gl, this.cache, rect, bytes);
     });
     return bytes;
   };

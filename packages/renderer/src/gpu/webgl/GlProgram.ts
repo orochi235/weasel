@@ -27,6 +27,7 @@ export interface GlProgramHost {
   readonly completionStatus: number | null;
   /** Make `program` current, if it is not. */
   use(program: GlProgram): void;
+  preservingProgram(configure: () => void): void;
 }
 
 interface GlArray extends GpuUniformArray {
@@ -197,7 +198,9 @@ export class GlProgram implements GpuProgram {
     const unsupported = unsupportedSampler(gl, linked);
     if (unsupported !== null) return new ShaderCompileError('link', unsupported);
     this.linkedUniformCount = count;
-    this.readLinkedUniforms(linked);
+    if (linked.some((info) => info.type === gl.SAMPLER_2D)) {
+      this.host.preservingProgram(() => this.readLinkedUniforms(linked));
+    } else this.readLinkedUniforms(linked);
     return null;
   }
 

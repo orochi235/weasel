@@ -16,12 +16,10 @@ export interface GlBuffer<K extends GpuBuffer['kind'] = GpuBuffer['kind']> exten
   size: number;
   /** The geometry this index buffer was last bound into, which holds it as
    *  its element binding: a write binds that, not some other. */
-  owner?: GlGeometry;
 }
 
 export interface GlGeometry extends GpuGeometry {
   readonly vao: WebGLVertexArrayObject;
-  readonly indexBuffer: GlBuffer;
 }
 
 /** A texture's storage. `rgb8` has no alpha: blending and sampling read it as 1 whatever is written. */
@@ -56,17 +54,15 @@ function usageOf(gl: WebGL2RenderingContext, usage: GpuBufferUsage): number {
   return usage === 'static' ? gl.STATIC_DRAW : gl.DYNAMIC_DRAW;
 }
 
-/** Bind `buffer` to its own target. An index buffer's binding belongs to a
- *  vertex array, so it goes into the one that owns it, or none. */
-function bindBuffer(gl: WebGL2RenderingContext, cache: GlCache, buffer: GlBuffer): number {
-  if (buffer.kind === 'vertex') {
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer.handle);
-    return gl.ARRAY_BUFFER;
+function writingBuffer(
+  gl: WebGL2RenderingContext, cache: GlCache, buffer: GlBuffer, write: (target: number) => void,
+): void {
+  if (buffer.kind === 'index') {
+    cache.withIndexBuffer(buffer.handle, () => write(gl.ELEMENT_ARRAY_BUFFER));
+    return;
   }
-  const owner = buffer.owner;
-  cache.bindVertexArray(owner ? owner.vao : null);
-  if (!owner) gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffer.handle);
-  return gl.ELEMENT_ARRAY_BUFFER;
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer.handle);
+  write(gl.ARRAY_BUFFER);
 }
 
 export function createBuffer<K extends GpuBuffer['kind']>(
@@ -91,8 +87,7 @@ export function resizeBuffer(
 function sendBuffer(
   gl: WebGL2RenderingContext, cache: GlCache, buffer: GlBuffer, init: number | ArrayBufferView, usage: GpuBufferUsage,
 ): void {
-  const target = bindBuffer(gl, cache, buffer);
-  gl.bufferData(target, init as ArrayBufferView, usageOf(gl, usage));
+  writingBuffer(gl, cache, buffer, (target) => gl.bufferData(target, init as ArrayBufferView, usageOf(gl, usage)));
   buffer.size = typeof init === 'number' ? init : init.byteLength;
 }
 
@@ -104,9 +99,10 @@ export function writeBuffer(
   checkIndices(buffer.kind, data, srcOffset, length);
   // GL reads a zero length as the rest of the array.
   if (length === 0) return;
-  const target = bindBuffer(gl, cache, buffer);
-  if (srcOffset === undefined && length === undefined) gl.bufferSubData(target, dstByteOffset, data);
-  else gl.bufferSubData(target, dstByteOffset, data, srcOffset ?? 0, length);
+  writingBuffer(gl, cache, buffer, (target) => {
+    if (srcOffset === undefined && length === undefined) gl.bufferSubData(target, dstByteOffset, data);
+    else gl.bufferSubData(target, dstByteOffset, data, srcOffset ?? 0, length);
+  });
 }
 
 export function createGeometry(gl: WebGL2RenderingContext, cache: GlCache, desc: GpuGeometryDesc): GlGeometry {
@@ -125,14 +121,11 @@ export function createGeometry(gl: WebGL2RenderingContext, cache: GlCache, desc:
   const indexBuffer = desc.indexBuffer as GlBuffer;
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer.handle);
   cache.bindVertexArray(null);
-  const geometry: GlGeometry = { kind: 'geometry', indexFormat: desc.indexFormat, vao, indexBuffer };
-  indexBuffer.owner = geometry;
-  return geometry;
+  return { kind: 'geometry', indexFormat: desc.indexFormat, vao };
 }
 
 export function deleteGeometry(gl: WebGL2RenderingContext, cache: GlCache, geometry: GlGeometry): void {
   cache.forgetVertexArray(geometry.vao);
-  if (geometry.indexBuffer.owner === geometry) geometry.indexBuffer.owner = undefined;
   gl.deleteVertexArray(geometry.vao);
 }
 

@@ -449,19 +449,47 @@ describe('WebGLDevice id targets', () => {
   });
 });
 
+describe('WebGLDevice on a shared context', () => {
+  it('restores the current program after initializing linked samplers', () => {
+    const { gl } = createGLRecorder({ activeUniforms: [{ name: 'u_a', size: 1, type: 0x8B5E }] });
+    const gpu = new WebGLDevice(gl);
+    const foreign = gl.createProgram();
+    gl.useProgram(foreign);
+    gpu.createProgram({ glsl: { vert: VERT, frag: FRAG } }).settle();
+    expect(gl.getParameter(gl.CURRENT_PROGRAM)).toBe(foreign);
+  });
+
+  it('preserves a foreign vertex array and its element binding during index uploads', () => {
+    const { rec: { gl }, gpu } = setup();
+    const foreign = gl.createVertexArray();
+    const foreignIndices = gl.createBuffer();
+    gl.bindVertexArray(foreign);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, foreignIndices);
+    const own = gpu.createBuffer('index', 8, 'dynamic');
+    gpu.resizeBuffer(own, 8, 'dynamic');
+    gpu.writeBuffer(own, 0, new Uint32Array([1, 2]));
+    expect(gl.getParameter(gl.VERTEX_ARRAY_BINDING)).toBe(foreign);
+    expect(gl.getParameter(gl.ELEMENT_ARRAY_BUFFER_BINDING)).toBe(foreignIndices);
+  });
+});
+
 describe('WebGLDevice read-backs', () => {
   it('reads the canvas and ids into client memory under default pack state', () => {
     const { rec, gpu } = setup();
     const { gl } = rec;
     const rect = { x: 0, y: 0, width: 3, height: 1 };
     const target = gpu.createTarget({ width: 4, height: 4, ids: true });
+    const pack = gl.createBuffer();
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pack);
+    gl.pixelStorei(gl.PACK_ROW_LENGTH, 9);
     for (const read of [() => gpu.readCanvasSync(rect), () => gpu.readIdsSync(target, rect)]) {
       rec.reset();
       read();
-      expect(argsOf(rec, 'bindBuffer')).toEqual([[gl.PIXEL_PACK_BUFFER, null]]);
-      expect(argsOf(rec, 'pixelStorei')).toEqual([
+      expect(argsOf(rec, 'bindBuffer')).toEqual([[gl.PIXEL_PACK_BUFFER, null], [gl.PIXEL_PACK_BUFFER, pack]]);
+      expect(argsOf(rec, 'pixelStorei').slice(0, 4)).toEqual([
         [gl.PACK_ALIGNMENT, 4], [gl.PACK_ROW_LENGTH, 0], [gl.PACK_SKIP_ROWS, 0], [gl.PACK_SKIP_PIXELS, 0],
       ]);
+      expect(gl.getParameter(gl.PACK_ROW_LENGTH)).toBe(9);
       expect(names(rec).indexOf('pixelStorei')).toBeLessThan(names(rec).indexOf('readPixels'));
     }
     expect(gl.PIXEL_PACK_BUFFER).toBe(0x88EB);
@@ -622,6 +650,7 @@ describe('WebGLDevice resolve', () => {
     gpu.resolve(scratch, tile, 8, 8, 0, 0);
     expect(argsOf(rec, 'disable')).toEqual([[gl.SCISSOR_TEST]]);
     expect(names(rec).indexOf('disable')).toBeLessThan(names(rec).indexOf('blitFramebuffer'));
+    expect(gl.isEnabled(gl.SCISSOR_TEST)).toBe(true);
   });
 
   it('rebinds the pass target and its scissor after a resolve', () => {

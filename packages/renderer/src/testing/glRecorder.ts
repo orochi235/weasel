@@ -139,6 +139,8 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   // Not `calls.length`, which a reset rewinds: handles minted after it would equal earlier ones.
   let minted = 0;
   const textures = recordTextures();
+  const enabled = new Set<unknown>();
+  const pixelStores = new Map<unknown, unknown>();
   const uniforms = recordUniforms(() => minted++);
   const {
     drawingBufferWidth = 800,
@@ -146,7 +148,7 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   } = options;
 
   const canvas = Object.assign(new EventTarget(), { width: drawingBufferWidth, height: drawingBufferHeight });
-  const generations = watchGenerations(canvas, [textures, framebuffers, vertices, attributes, uniforms]);
+  const generations = watchGenerations(canvas, [textures, framebuffers, vertices, attributes, uniforms, { lose() { enabled.clear(); pixelStores.clear(); } }]);
   // Context properties must resolve to data through the proxy.
   const DATA_PROPERTIES: Readonly<Record<string, unknown>> = {
     get drawingBufferWidth() { return canvas.width; },
@@ -220,8 +222,18 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
       case 'deleteFramebuffer':
         framebuffers.remove(args[0]);
         break;
+      case 'enable': enabled.add(args[0]); break;
+      case 'disable': enabled.delete(args[0]); break;
+      case 'isEnabled': result = enabled.has(args[0]); break;
+      case 'pixelStorei': pixelStores.set(args[0], args[1]); break;
       case 'getParameter':
-        result = args[0] === GL_CONSTANTS.CURRENT_PROGRAM ? vertices.currentProgram() : framebuffers.parameter(args[0]);
+        switch (args[0]) {
+          case GL_CONSTANTS.CURRENT_PROGRAM: result = vertices.currentProgram(); break;
+          case GL_CONSTANTS.VERTEX_ARRAY_BINDING: result = vertices.currentVertexArray(); break;
+          case GL_CONSTANTS.ELEMENT_ARRAY_BUFFER_BINDING: result = vertices.bufferAt(GL_CONSTANTS.ELEMENT_ARRAY_BUFFER); break;
+          case GL_CONSTANTS.PIXEL_PACK_BUFFER_BINDING: result = vertices.bufferAt(GL_CONSTANTS.PIXEL_PACK_BUFFER); break;
+          default: result = pixelStores.get(args[0]) ?? framebuffers.parameter(args[0]);
+        }
         break;
       default:
         result = fixedAnswer(name, args, options);
