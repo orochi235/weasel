@@ -72,7 +72,7 @@ export function createSceneTileSources<TData, TLayer extends string, TPose>(
   };
   const reach = withReachPx(sourceAt(BOX_SCALE), sourceAt(COARSE_SCALE));
   const reachOfBox = new WeakMap<Float64Array, number>();
-  const crossings = createPlaneCrossings(scene);
+  const crossings = createPlaneCrossings(scene, toPose);
   const asked = withAsked(withCrossings(reach.source, crossings));
   const animated = createAnimatedPaintChanges();
   const tree = createReachTree({
@@ -134,6 +134,7 @@ export function withCrossings(source: ReachSource, crossings: PlaneCrossings): R
       const changed = source.changesSince(token);
       // A layer's parallax changing names no node, so every node is boxed again after it.
       if (changed.ids === 'unknown') crossings.layersMoved();
+      else for (const parent of changed.parents) if (parent !== null) crossings.childrenChanged(parent);
       return changed;
     },
     ownBox: (id, out, at) => {

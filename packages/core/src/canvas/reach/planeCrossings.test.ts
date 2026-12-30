@@ -54,6 +54,29 @@ describe('the crossing set', () => {
     return { scene, g, kid };
   }
 
+  it('rechecks untouched descendants when conditional copies change', () => {
+    const scene = createScene<typeof fill, L, RectPose>({
+      systemLayers: [{ id: 'sky', parallax: { pan: 0.5 } }, { id: 'kid' }],
+    });
+    const pose = { x: 0, y: 0, width: 50, height: 50 };
+    const g = scene.add({
+      kind: 'group', layer: 'sky', pose, data: fill,
+      copiesFromPose: (drawn, node) => drawn.y > 0 || node.children.length > 1 ? [[1, 0, 0, 1, 100, 0]] : [],
+      clipFromPose: () => null,
+    });
+    scene.add({ kind: 'mark', layer: 'kid', parent: g, pose, data: fill });
+    const source = createSceneTileSources(scene, defaultPaintBounds as never)('kid');
+    expect(source.crossesPlanes!()).toBe(false);
+    scene.setPose(g, { ...pose, y: 10 });
+    expect(source.crossesPlanes!()).toBe(true);
+    scene.setPose(g, pose);
+    expect(source.crossesPlanes!()).toBe(false);
+    const other = scene.add({ kind: 'mark', layer: 'sky', parent: g, pose, data: fill });
+    expect(source.crossesPlanes!()).toBe(true);
+    scene.remove(other);
+    expect(source.crossesPlanes!()).toBe(false);
+  });
+
   it('forgets a deleted crossing even when a live crossing on its layer is found first', () => {
     const { scene, kid } = clipped();
     const crossings = createPlaneCrossings(scene);
