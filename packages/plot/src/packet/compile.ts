@@ -78,7 +78,7 @@ export function packetLayout(data: PacketData, size: { width: number; height: nu
   const line = measure('0', theme.font).height;
   const bits = bandScale({
     domain: Array.from({ length: bitsPerRow }, (_, i) => String(i)),
-    range: [PAD, Math.max(PAD + 1, size.width - PAD)], paddingInner: 0, paddingOuter: 0,
+    range: [PAD, Math.max(PAD, size.width - PAD)], paddingInner: 0, paddingOuter: 0,
   });
   const pitch = line + INSET + BOX + GAP;
   const wantedHeight = rows * pitch - GAP;
@@ -101,7 +101,7 @@ function fittedLabel(label: string, room: number, height: number, rowScale: numb
 function fieldMarks(field: PacketField, i: number, layout: PacketLayout, theme: PlotTheme, measure: PlotMeasure): PlotMark[] {
   const { bits, bitsPerRow, boxHeight, rowScale } = layout;
   const marks: PlotMark[] = [];
-  if (rowScale === 0) return marks;
+  if (rowScale === 0 || bits.bandwidth === 0) return marks;
   // Scaled from the full size, as the row pitch is, so a bit number fits the room the pitch left for it.
   const numbers = scaledText(theme.font, measure, rowScale);
   const font = { font: numbers.font, color: theme.text, measure: numbers.measure };
