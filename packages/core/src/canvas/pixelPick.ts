@@ -59,10 +59,11 @@ function peelPixels(readIds: ReadIds, rect: Rect, screen: { x: number; y: number
   const first = readIds(rect);
   if (!first || first.width === 0 || first.height === 0) return null;
   const { width, height } = first;
-  const cx = screen.x * (first.scaleX ?? 1) - first.x - 0.5;
-  const cy = screen.y * (first.scaleY ?? 1) - first.y - 0.5;
+  const sx = first.scaleX ?? 1, sy = first.scaleY ?? 1;
+  const cx = screen.x * sx - first.x - 0.5, cy = screen.y * sy - first.y - 0.5;
+  const cssX = 1 / sx, cssY = 1 / sy;
   const order = [...Array(width * height).keys()]
-    .map((i) => ({ i, far: ((i % width) - cx) ** 2 + (Math.floor(i / width) - cy) ** 2 }))
+    .map((i) => ({ i, far: (((i % width) - cx) * cssX) ** 2 + ((Math.floor(i / width) - cy) * cssY) ** 2 }))
     .sort((a, b) => a.far - b.far)
     .map((p) => p.i);
   const stacks: number[][] = order.map(() => []);
