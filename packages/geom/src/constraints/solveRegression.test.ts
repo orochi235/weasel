@@ -17,3 +17,11 @@ it('judges an onPath by the drawn curve even if the parameter is still catching 
   expect(r.unsatisfied).toEqual([]);
   expect(r.converged).toBe(true);
 });
+
+it('counts the work spent sliding a held anchor onto a locked line', () => {
+  const r = solveConstraints([p(5, 4), p(0, 0), p(10, 0)], [
+    { kind: 'onPath', anchor: 0, segment: [1, 2] },
+  ], { held: [0], locked: new Set([1, 2]) });
+  expect(r.converged).toBe(true);
+  expect(r.iterations).toBeGreaterThan(0);
+});

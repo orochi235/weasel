@@ -237,19 +237,22 @@ function slidingGroups(rows: readonly OnPathRow[], sys: System, opts: SolveConst
  */
 function startOnPaths(
   sys: System, y: Float64Array, count: number, opts: SolveConstraintsOptions, params?: ReadonlyMap<number, number>,
-): void {
+): number {
+  let iterations = 0;
   const rows = sys.rows.filter((row): row is OnPathRow => row.c.kind === 'onPath');
   const nearest = (row: OnPathRow, x: Float64Array) => nearestParam(row.c, x, count, row.space.maps);
   for (const group of slidingGroups(rows, sys, opts)) {
     const at = y.slice();
     for (const row of group.rows) at[row.param] = nearest(row, at);
     const own = slidingSystem(sys, group, count);
-    const { residuals } = iterate(own, at, opts);
-    if (worstOf(own, residuals) <= CONSTRAINT_TOLERANCE) {
+    const done = iterate(own, at, opts);
+    iterations += done.iterations;
+    if (worstOf(own, done.residuals) <= CONSTRAINT_TOLERANCE) {
       for (const a of group.anchors) y.set(at.subarray(2 * a, 2 * a + 2), 2 * a);
     }
   }
   for (const row of rows) y[row.param] = params?.get(row.index) ?? nearest(row, y);
+  return iterations;
 }
 
 /** Free the sliding anchors and their parameters, holding the rest of the geometry in place. */
@@ -284,8 +287,9 @@ export function settle(
   opts: SolveConstraintsOptions,
   params?: ReadonlyMap<number, number>,
 ): Settled {
-  startOnPaths(sys, y, points.length, opts, params);
-  return iterate(sys, y, opts);
+  const sliding = startOnPaths(sys, y, points.length, opts, params);
+  const done = iterate(sys, y, opts);
+  return { ...done, iterations: sliding + done.iterations };
 }
 
 /** The damped steps from `y`, taken in place until every row holds or none helps. */
