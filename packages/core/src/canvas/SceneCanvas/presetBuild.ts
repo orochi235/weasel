@@ -88,7 +88,7 @@ export interface PresetBuildSource {
 
 /** Each build's output in one context, so turning one preset on or off runs no other preset's build again. */
 const buildsMadeIn = createPart(
-  (_ctx: PresetBuildContext) => new Map<NonNullable<FeaturePreset['build']>, PresetBuild>(),
+  (_ctx: PresetBuildContext) => new WeakMap<NonNullable<FeaturePreset['build']>, PresetBuild>(),
 );
 
 /** What every enabled preset's `build` makes on this canvas: the tools offered by id, a refining preset's winning
