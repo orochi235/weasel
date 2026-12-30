@@ -391,6 +391,22 @@ describe('a link', () => {
     return { recorder, gl, program, shader };
   }
 
+  it('ignores field names that match vertex inputs while keeping actual references', () => {
+    const { gl, program } = linked([
+      '#version 300 es',
+      'in vec4 a_color;',
+      'in vec4 a_block;',
+      'in vec4 rgb;',
+      'in vec4 a_position;',
+      'struct Tint { vec4 a_color; vec4 a_position; };',
+      'uniform Tint tint;',
+      'uniform Colors { vec4 a_block; } colors;',
+      'void main() { gl_Position = a_position + tint.a_position + vec4(tint.a_color.rgb, 1.0) + colors.a_block; }',
+    ].join('\n'));
+    expect(gl.getAttribLocation(program, 'a_position')).toBe(0);
+    for (const field of ['a_color', 'a_block', 'rgb']) expect(gl.getAttribLocation(program, field)).toBe(-1);
+  });
+
   it('puts an input where its layout says, over a bound location', () => {
     const { gl, program } = linked(
       '#version 300 es\nlayout(location = 3) in vec2 a_position;\nin vec4 a_color;\nvoid main() { gl_Position = vec4(a_position, 0, 1) + a_color; }',

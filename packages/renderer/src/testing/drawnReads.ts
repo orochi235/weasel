@@ -66,7 +66,8 @@ export function windowOf({ name, args }: GLCall, readIndices: (offset: number, s
 
 /** Whether a draw can fetch a vertex, including where its indices are unknown. */
 export function readsVertices({ vertices }: DrawnWindow): boolean {
-  return vertices === undefined || anyWithin(vertices, 0, Infinity);
+  if (vertices === undefined) return true;
+  return 'first' in vertices ? vertices.count > 0 : vertices.length > 0;
 }
 
 /** Whether `elements` has one from `low` to `high`. */
