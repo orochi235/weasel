@@ -137,7 +137,11 @@ describe('the image cache closes the bitmaps it drops', () => {
     releaseImage('a');
     expect(imageStatus(name)).toBe('ready');
     const before = bitmapNameGeneration();
+    const listener = vi.fn(() => imageStatus(name));
+    const unsubscribe = subscribeImageReady(listener);
     release();
+    unsubscribe();
+    expect(listener).toHaveReturnedWith('idle');
     expect(bitmapNameGeneration()).toBe(before + 1);
     expect(imageStatus(name)).toBe('idle');
     expect(getImageBitmap(name)).toBeUndefined();

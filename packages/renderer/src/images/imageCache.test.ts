@@ -909,6 +909,24 @@ describe('the failed loads the image cache remembers', () => {
     expect(imageStatus('one more.png')).toBe('error');
   });
 
+  it('evicts by last read when older requests fail later', async () => {
+    const rejectBySource = new Map<string, (error: Error) => void>();
+    __setImageLoaderForTests((src) => new Promise((_, reject) => rejectBySource.set(src, reject)));
+    const fail = (src: string) => rejectBySource.get(src)!(new Error('unavailable'));
+    getImageBitmap('early.png');
+    getImageBitmap('late.png');
+    fail('late.png');
+    fail('early.png');
+    await flush();
+    for (const src of broken(255)) {
+      getImageBitmap(src);
+      fail(src);
+    }
+    await flush();
+    expect(imageStatus('early.png')).toBe('idle');
+    expect(imageStatus('late.png')).toBe('error');
+  });
+
   it('prunes unread failures even with an idle renderer', async () => {
     __setImageLoaderForTests(async () => { throw new Error('unavailable'); });
     const still = new GLImageCache(webglDevice(createGLRecorder().gl));
