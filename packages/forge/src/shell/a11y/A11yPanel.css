@@ -63,6 +63,8 @@
 
 .fg-a11y__target {
   display: block;
+  inline-size: 100%;
+  min-block-size: var(--wzl-control-h-sm);
   margin: 0;
   border: 0;
   padding: 0;
