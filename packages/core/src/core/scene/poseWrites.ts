@@ -6,7 +6,7 @@
  */
 import type { Path } from '@weasel-js/geom';
 import { createEmitter, deepEqual, getOwn } from '@weasel-js/registry';
-import { createRemovalLog, type RemovalView } from './poseRemovals';
+import { createRemovalLog, type RemovalLog, type RemovalView } from './poseRemovals';
 import type { RegisteredOp } from './types';
 import type { LayoutMove } from './layoutTypes';
 import type { NodeId } from '@weasel-js/routing';
@@ -162,6 +162,103 @@ function poseListeners<TPose, TNode>(viewOf: () => RemovalView<TPose, TNode>) {
   };
 }
 
+function captureDeparture<TPose, TNode>(
+  storedAt: PoseWriteEnv<TPose, TNode>['stored'],
+  removals: RemovalLog<TPose, TNode>,
+  pending: Map<NodeId, PoseWrite<TPose>>,
+  origin: Pick<PoseWrite<TPose>, 'origin' | 'label'>,
+  nodes: readonly Posed<TPose>[],
+  detached: readonly Parented[] | undefined,
+): () => void {
+  const live = new Map<NodeId, Posed<TPose> & Parented>();
+  for (const { id } of nodes) {
+    const stored = storedAt(id);
+    if (stored) live.set(id, { id, pose: stored.pose, parent: stored.parent });
+  }
+  const departures = [...live.values()];
+  const isRoot = ({ parent }: Parented): boolean => parent === null || !live.has(parent);
+  const roots = new Map<NodeId, Parented>();
+  for (const { id } of detached ?? []) {
+    const node = live.get(id);
+    if (node && isRoot(node)) roots.set(id, node);
+  }
+  for (const node of departures) if (isRoot(node) && !roots.has(node.id)) roots.set(node.id, node);
+  return removals.seeOff([...roots.values()], departures, origin, pending);
+}
+
+function around<T>(fn: () => T, enter: () => void, leave: () => void): T {
+  enter();
+  try {
+    return fn();
+  } finally {
+    leave();
+  }
+}
+
+function poseOpWrappers<TPose>(
+  reportSet: (run: (p: unknown) => void, payload: unknown) => void,
+  noteAdded: (nodes: readonly Posed<TPose>[]) => void,
+  seeOff: (nodes: readonly Posed<TPose>[], detached?: readonly Parented[]) => () => void,
+): Record<string, (h: RegisteredOp<unknown>) => RegisteredOp<unknown>> {
+  type AddPayload = Posed<TPose> & Parented;
+  type RemovePayload = { nodes: readonly (Posed<TPose> & Parented)[]; detached: readonly Parented[] };
+  return {
+    'kit:setPose': (h) => ({
+      ...h,
+      apply: (p) => reportSet(h.apply, p),
+      revert: (p) => reportSet(h.revert, p),
+    }),
+    'kit:add': (h) => ({
+      ...h,
+      apply: (p) => { h.apply(p); noteAdded([p as AddPayload]); },
+      revert: (p) => { const done = seeOff([p as AddPayload]); h.revert(p); done(); },
+    }),
+    'kit:remove': (h) => ({
+      ...h,
+      apply: (p) => {
+        const r = p as RemovePayload;
+        const done = seeOff(r.nodes, r.detached);
+        h.apply(p);
+        done();
+      },
+      revert: (p) => { h.revert(p); noteAdded((p as RemovePayload).nodes); },
+    }),
+  };
+}
+
+function reportQueue<TPose, TNode>(
+  pending: Map<NodeId, PoseWrite<TPose>>,
+  removals: RemovalLog<TPose, TNode>,
+  emit: ReturnType<typeof poseListeners<TPose, TNode>>['emit'],
+) {
+  const reports: (() => void)[] = [];
+
+  function closeReport(): (() => void) | undefined {
+    if (pending.size === 0 && !removals.held()) return undefined;
+    const removed = removals.drain();
+    const writes = [...pending.values()].filter((w) => !deepEqual(w.from, w.to));
+    pending.clear();
+    return () => emit(writes, removed);
+  }
+
+  function flush(): void {
+    const report = closeReport();
+    if (reports.length === 0) {
+      report?.();
+      return;
+    }
+    if (report) reports.push(report);
+    while (reports.length) reports.shift()!();
+  }
+  return {
+    close() {
+      const report = closeReport();
+      if (report) reports.push(report);
+    },
+    flush,
+  };
+}
+
 export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPose, TNode>): PoseWriteLog<TPose, TNode> {
   const listeners = poseListeners(() => env.view());
   const pending = new Map<NodeId, PoseWrite<TPose>>();
@@ -197,32 +294,8 @@ export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPo
     }
   }
 
-  function seeOff(nodes: readonly Posed<TPose>[], detached?: readonly Parented[]): () => void {
-    if (!collecting()) return NOTHING;
-    const live = new Map<NodeId, Posed<TPose> & Parented>();
-    for (const { id } of nodes) {
-      const stored = env.stored(id);
-      if (stored) live.set(id, { id, pose: stored.pose, parent: stored.parent });
-    }
-    const departures = [...live.values()];
-    const isRoot = ({ parent }: Parented): boolean => parent === null || !live.has(parent);
-    const roots = new Map<NodeId, Parented>();
-    for (const { id } of detached ?? []) {
-      const node = live.get(id);
-      if (node && isRoot(node)) roots.set(id, node);
-    }
-    for (const node of departures) if (isRoot(node) && !roots.has(node.id)) roots.set(node.id, node);
-    return removals.seeOff([...roots.values()], departures, stamp(), pending);
-  }
-
-  function around<T>(fn: () => T, enter: () => void, leave: () => void): T {
-    enter();
-    try {
-      return fn();
-    } finally {
-      leave();
-    }
-  }
+  const seeOff = (nodes: readonly Posed<TPose>[], detached?: readonly Parented[]): (() => void) =>
+    collecting() ? captureDeparture(env.stored, removals, pending, stamp(), nodes, detached) : NOTHING;
 
   function reportSet(run: (p: unknown) => void, payload: unknown): void {
     if (!collecting()) return run(payload);
@@ -235,57 +308,15 @@ export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPo
     if (after) noteSet(id, from, after.pose);
   }
 
-  type AddPayload = Posed<TPose> & Parented;
-  type RemovePayload = { nodes: readonly (Posed<TPose> & Parented)[]; detached: readonly Parented[] };
-  const wrap: Record<string, (h: RegisteredOp<unknown>) => RegisteredOp<unknown>> = {
-    'kit:setPose': (h) => ({
-      ...h,
-      apply: (p) => reportSet(h.apply, p),
-      revert: (p) => reportSet(h.revert, p),
-    }),
-    'kit:add': (h) => ({
-      ...h,
-      apply: (p) => { h.apply(p); if (collecting()) noteAdded([p as AddPayload]); },
-      revert: (p) => { const done = seeOff([p as AddPayload]); h.revert(p); done(); },
-    }),
-    'kit:remove': (h) => ({
-      ...h,
-      apply: (p) => {
-        const r = p as RemovePayload;
-        const done = seeOff(r.nodes, r.detached);
-        h.apply(p);
-        done();
-      },
-      revert: (p) => { h.revert(p); noteAdded((p as RemovePayload).nodes); },
-    }),
-  };
+  const wrap = poseOpWrappers<TPose>(reportSet, noteAdded, seeOff);
 
-  const reports: (() => void)[] = [];
-
-  function closeReport(): (() => void) | undefined {
-    if (pending.size === 0 && !removals.held()) return undefined;
-    const removed = removals.drain();
-    const writes = [...pending.values()].filter((w) => !deepEqual(w.from, w.to));
-    pending.clear();
-    return () => listeners.emit(writes, removed);
-  }
-
-  function flush(): void {
-    const report = closeReport();
-    if (reports.length === 0) {
-      report?.();
-      return;
-    }
-    if (report) reports.push(report);
-    while (reports.length) reports.shift()!();
-  }
-  env.changes.subscribe(flush);
+  const reports = reportQueue(pending, removals, listeners.emit);
+  env.changes.subscribe(reports.flush);
 
   return {
     subscribe: listeners.subscribe,
     afterEdit(fn) {
-      const report = closeReport();
-      if (report) reports.push(report);
+      reports.close();
       const label = editLabel;
       const via = editVia;
       editLabel = null;

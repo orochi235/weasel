@@ -51,6 +51,91 @@ interface Gone<TPose, TNode> {
   how: Pick<PoseRemoval<TPose, TNode>, 'origin' | 'label'>;
 }
 
+function reportFor<TPose, TNode>(
+  view: RemovalView<TPose, TNode>,
+  roots: Iterable<Gone<TPose, TNode>>,
+  gone: ReadonlyMap<NodeId, Gone<TPose, TNode>>,
+  composition: PoseComposition<TPose>,
+  reportParent: (g: Gone<TPose, TNode>, view: RemovalView<TPose, TNode>) => NodeId | null,
+  childFrame: (view: RemovalView<TPose, TNode>, shown: ShownNode<TPose, TNode>, above: TPose | null) => TPose | null,
+  frameUnder: (view: RemovalView<TPose, TNode>, id: NodeId | null) => TPose | null,
+): PoseRemoval<TPose, TNode>[] {
+  const { compose, decompose } = composition;
+  const composes = composesFrames(composition);
+  type Placed = { frame: TPose | null; node: RemovedNode<TPose, TNode>; children: RemovedNode<TPose, TNode>[] };
+  const placed = new Map<NodeId, Placed>();
+  const placing = new Set<NodeId>();
+  const out: PoseRemoval<TPose, TNode>[] = [];
+
+  function place(g: Gone<TPose, TNode>): Placed | undefined {
+    const known = placed.get(g.id);
+    if (known) return known;
+    const reading = g.readings.get(view);
+    if (!reading || placing.has(g.id)) return undefined;
+    placing.add(g.id);
+    const { shown, frame: old } = reading;
+    const world = !composes || old === null ? shown.pose : compose(old, shown.pose);
+    let parent = reportParent(g, view);
+    let up: Placed | undefined;
+    let frame: TPose | null = null;
+    let pose = world;
+    while (parent !== null && !placing.has(parent)) {
+      const departed = gone.get(parent);
+      up = departed && place(departed);
+      if (up || (!departed && view.parent(parent) !== undefined)) {
+        frame = up ? up.frame : frameUnder(view, parent);
+        const local = frame === null ? world : decompose(frame, world);
+        if (local !== null && local !== undefined) {
+          pose = deepEqual(old, frame) ? shown.pose : local;
+          break;
+        }
+      }
+      parent = departed ? reportParent(departed, view) : view.parent(parent) ?? null;
+      frame = null;
+      up = undefined;
+    }
+    if (parent !== null && placing.has(parent)) parent = null;
+    placing.delete(g.id);
+    const children: RemovedNode<TPose, TNode>[] = [];
+    const path = shown.path && carryBoxPath(shown.path, shown.pose, pose);
+    const node = { id: g.id, ...shown, pose, children, ...(path ? { path } : {}) };
+    const result = { frame: childFrame(view, node, frame), node, children };
+    placed.set(g.id, result);
+    if (up) up.children.push(node);
+    else out.push({ parent, ...node, ...g.how });
+    return result;
+  }
+
+  function visit(g: Gone<TPose, TNode>): void {
+    place(g);
+    for (const child of g.children) visit(child);
+  }
+  for (const root of roots) visit(root);
+  return out;
+}
+
+function markRemovals<TPose, TNode>(
+  roots: Map<NodeId, Gone<TPose, TNode>>,
+  gone: Map<NodeId, Gone<TPose, TNode>>,
+  temporaryParents: Map<NodeId, NodeId | null>,
+): () => void {
+  const previous = gone.size ? [...gone.values()].map((g) => ({ ...g, children: [...g.children] })) : [];
+  const rootIds = [...roots.keys()];
+  const temporary = temporaryParents.size ? new Map(temporaryParents) : undefined;
+  return () => {
+    roots.clear();
+    gone.clear();
+    temporaryParents.clear();
+    for (const g of previous) gone.set(g.id, g);
+    for (const g of previous) {
+      g.children = g.children.map((c) => gone.get(c.id)!);
+      if (g.up) g.up = gone.get(g.up.id);
+    }
+    for (const id of rootIds) roots.set(id, gone.get(id)!);
+    if (temporary) for (const [id, parent] of temporary) temporaryParents.set(id, parent);
+  };
+}
+
 export function createRemovalLog<TPose, TNode>(
   composition: PoseComposition<TPose>,
   views: () => Iterable<RemovalView<TPose, TNode>>,
@@ -58,7 +143,7 @@ export function createRemovalLog<TPose, TNode>(
   const roots = new Map<NodeId, Gone<TPose, TNode>>();
   const gone = new Map<NodeId, Gone<TPose, TNode>>();
   const temporaryParents = new Map<NodeId, NodeId | null>();
-  const { compose, decompose } = composition;
+  const { compose } = composition;
   const composes = composesFrames(composition);
 
   function childFrame(view: RemovalView<TPose, TNode>, shown: ShownNode<TPose, TNode>, above: TPose | null): TPose | null {
@@ -80,59 +165,6 @@ export function createRemovalLog<TPose, TNode>(
       parent = temporaryParents.get(parent) ?? null;
     }
     return parent;
-  }
-
-  function reportFor(view: RemovalView<TPose, TNode>): PoseRemoval<TPose, TNode>[] {
-    type Placed = { frame: TPose | null; node: RemovedNode<TPose, TNode>; children: RemovedNode<TPose, TNode>[] };
-    const placed = new Map<NodeId, Placed>();
-    const placing = new Set<NodeId>();
-    const out: PoseRemoval<TPose, TNode>[] = [];
-
-    function place(g: Gone<TPose, TNode>): Placed | undefined {
-      const known = placed.get(g.id);
-      if (known) return known;
-      const reading = g.readings.get(view);
-      if (!reading || placing.has(g.id)) return undefined;
-      placing.add(g.id);
-      const { shown, frame: old } = reading;
-      const world = !composes || old === null ? shown.pose : compose(old, shown.pose);
-      let parent = reportParent(g, view);
-      let up: Placed | undefined;
-      let frame: TPose | null = null;
-      let pose = world;
-      while (parent !== null && !placing.has(parent)) {
-        const departed = gone.get(parent);
-        up = departed && place(departed);
-        if (up || (!departed && view.parent(parent) !== undefined)) {
-          frame = up ? up.frame : frameUnder(view, parent);
-          const local = frame === null ? world : decompose(frame, world);
-          if (local !== null && local !== undefined) {
-            pose = deepEqual(old, frame) ? shown.pose : local;
-            break;
-          }
-        }
-        parent = departed ? reportParent(departed, view) : view.parent(parent) ?? null;
-        frame = null;
-        up = undefined;
-      }
-      if (parent !== null && placing.has(parent)) parent = null;
-      placing.delete(g.id);
-      const children: RemovedNode<TPose, TNode>[] = [];
-      const path = shown.path && carryBoxPath(shown.path, shown.pose, pose);
-      const node = { id: g.id, ...shown, pose, children, ...(path ? { path } : {}) };
-      const result = { frame: childFrame(view, node, frame), node, children };
-      placed.set(g.id, result);
-      if (up) up.children.push(node);
-      else out.push({ parent, ...node, ...g.how });
-      return result;
-    }
-
-    function visit(g: Gone<TPose, TNode>): void {
-      place(g);
-      for (const child of g.children) visit(child);
-    }
-    for (const root of roots.values()) visit(root);
-    return out;
   }
 
   function asRoot(g: Gone<TPose, TNode>): void {
@@ -205,7 +237,7 @@ export function createRemovalLog<TPose, TNode>(
     drain() {
       const reports = new Map<RemovalView<TPose, TNode>, PoseRemoval<TPose, TNode>[]>();
       if (roots.size) {
-        for (const view of views()) reports.set(view, reportFor(view));
+        for (const view of views()) reports.set(view, reportFor(view, roots.values(), gone, composition, reportParent, childFrame, frameUnder));
       }
       roots.clear();
       gone.clear();
@@ -213,22 +245,6 @@ export function createRemovalLog<TPose, TNode>(
       return reports;
     },
     held: () => roots.size > 0 || temporaryParents.size > 0,
-    savepoint() {
-      const previous = gone.size ? [...gone.values()].map((g) => ({ ...g, children: [...g.children] })) : [];
-      const rootIds = [...roots.keys()];
-      const temporary = temporaryParents.size ? new Map(temporaryParents) : undefined;
-      return () => {
-        roots.clear();
-        gone.clear();
-        temporaryParents.clear();
-        for (const g of previous) gone.set(g.id, g);
-        for (const g of previous) {
-          g.children = g.children.map((c) => gone.get(c.id)!);
-          if (g.up) g.up = gone.get(g.up.id);
-        }
-        for (const id of rootIds) roots.set(id, gone.get(id)!);
-        if (temporary) for (const [id, parent] of temporary) temporaryParents.set(id, parent);
-      };
-    },
+    savepoint: () => markRemovals(roots, gone, temporaryParents),
   };
 }
