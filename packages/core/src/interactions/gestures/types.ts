@@ -345,7 +345,7 @@ export interface LassoSelectOverlay {
 /** What a `CloneBehavior.onMove` can return: the translation to use for
  *  every copy, a pose for individual ones, and a snap target to announce.
  *  `poses` is keyed by the original's id, each in that node's stored frame. */
-export type CloneBehaviorResult<TPose> = Pick<BehaviorResult<TPose>, 'transform' | 'poses' | 'snap'>;
+export type CloneBehaviorResult<TPose> = BehaviorResult<TPose>;
 
 /**
  * A behavior on the `clone` action's binding. It is told the originals: the

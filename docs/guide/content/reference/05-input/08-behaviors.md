@@ -192,7 +192,7 @@ Rules that bite:
 
 `CloneBehavior<TPose>` is told the originals: the selected roots as `draggedIds`, with `origin` and `current`
 holding the world pose of each node a copy is placed from. `CloneBehaviorResult<TPose>` is
-`Pick<BehaviorResult<TPose>, 'transform' | 'poses' | 'snap'>`, its `poses` keyed by the original's id. `CloneEnd<TPose>` adds `copyOps({ parentId, poses })`: the
+`BehaviorResult<TPose>`, its `poses` keyed by the original's id. Cursor, overlays, and preview opacity follow the same rules as move. `CloneEnd<TPose>` adds `copyOps({ parentId, poses })`: the
 ops that make the copies, select them, and put each copied root under `parentId` at its pose in `poses`, or where
 the drag left it. Supply poses in the destination layer’s world plane. Convert poses from `ctx.origin` or
 `ctx.current` when the destination and edited layers have different parallax. The helper returns `null` when

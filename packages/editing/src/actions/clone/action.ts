@@ -1,3 +1,4 @@
+import { dragPresentation } from '../dragPresentation';
 /**
  * `cloneAction` — ongoing Action descriptor for alt-drag clone. Nothing is
  * written before the commit, so a cancel only clears the preview.
@@ -248,13 +249,14 @@ export const cloneAction: Action & { requires: string[] } = onPressedBody(inPlan
         // The move the last frame was tried for, and the last whose frame was accepted; null until the first.
         let tried: InvocationCtx | null = null;
         let accepted: InvocationCtx | null = null;
+        let presentation = dragPresentation();
         const show = (moveCtx: InvocationCtx): void => {
           tried = moveCtx;
-          const prev = { delta: scratch.currentDelta, previews: scratch.previews };
+          const prev = { delta: scratch.currentDelta, previews: scratch.previews, presentation };
           const next = acceptFrame(prev, { gctx: behaviors.gctx, key: 'current' }, moveCtx, () => {
-            const delta = behaviors.shape(moveCtx, snappedDelta(snap, moveCtx));
+            const { delta, presentation } = behaviors.shape(moveCtx, snappedDelta(snap, moveCtx));
             const previews = new Map<NodeId, unknown>();
-            if (delta.dx === 0 && delta.dy === 0 && delta.posed.size === 0) return { delta, previews };
+            if (delta.dx === 0 && delta.dy === 0 && delta.posed.size === 0) return { delta, previews, presentation };
             // As the scene's quantize rule will store the copy, which shares its source's data.
             for (const id of scratch.originPoses.keys()) {
               const stored = landed(scratch, id, delta);
@@ -262,9 +264,10 @@ export const cloneAction: Action & { requires: string[] } = onPressedBody(inPlan
               if (stored === null || stored === undefined) continue;
               previews.set(id, quantizedPreview(scene, id, stored));
             }
-            return { delta, previews };
+            return { delta, previews, presentation };
           }, (f) => f.previews);
           if (next !== prev) accepted = moveCtx;
+          presentation = next.presentation;
           scratch.currentDelta = next.delta;
           scratch.previews = next.previews;
           scratch.previewData.clear();
@@ -278,6 +281,9 @@ export const cloneAction: Action & { requires: string[] } = onPressedBody(inPlan
 
         return {
           kind: 'clone',
+          cursor: () => presentation.cursor,
+          overlay: () => presentation.overlays.length ? presentation.overlays : null,
+          previewOpaqueIds: () => presentation.opaque.size ? presentation.opaque : null,
           autoPan: true,
           // The source stays visible at its committed pose; the ghost appears
           // at the drag target.
