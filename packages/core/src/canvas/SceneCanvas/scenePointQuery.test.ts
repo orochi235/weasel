@@ -7,10 +7,15 @@ const node = { id: 'n', kind: 'node', data: {} } as never;
 const pose = { x: 0, y: 0, width: 10, height: 10 };
 const queryAt = (x: number, y: number) => scenePointQuery(AUTO_POSE_DESCRIPTOR, false, 4)(x, y, { x: 1, y: 1 });
 
-it.each([false, true])('admits a derived path through the node rotation (shape picking: %s)', (shapePicking) => {
+it.each([
+  { kind: 'rotation', shapePicking: false, frame: { rotation: Math.PI / 2 } },
+  { kind: 'rotation', shapePicking: true, frame: { rotation: Math.PI / 2 } },
+  { kind: 'transform', shapePicking: false, frame: { transform: [0, 2, -1, 0] as const } },
+  { kind: 'transform', shapePicking: true, frame: { transform: [0, 2, -1, 0] as const } },
+])('admits a derived path through its $kind with shape picking set to $shapePicking', ({ shapePicking, frame }) => {
   const query = scenePointQuery(AUTO_POSE_DESCRIPTOR, shapePicking, 4)(0, 60, { x: 1, y: 1 });
   const path = linePath({ x: 20, y: 0 }, { x: 100, y: 0 });
-  const pose = { x: 0, y: 0, width: 0, height: 0, rotation: Math.PI / 2 };
+  const pose = { x: 0, y: 0, width: 0, height: 0, ...frame };
   const edge = {
     id: 'edge', kind: 'mark', dependsOn: ['source'], derivePath: () => path,
     data: { stroke: { width: 2, paint: { kind: 'solid', color: '#000' } } },

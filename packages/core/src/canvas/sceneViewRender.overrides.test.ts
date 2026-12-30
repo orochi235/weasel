@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { RECT_POSE_COMPOSITION } from 'core/scene/composePose';
 import { asNodeId } from 'core/scene/types';
 import { createScene } from 'core/scene/scene';
 import { buildSceneViewCommands } from './sceneViewRender';
@@ -47,6 +48,25 @@ describe('buildSceneViewCommands — overrides', () => {
       return [];
     });
     expect(drawn).toEqual([path]);
+  });
+
+  it('derives a proposed envelope from its children in a composing scene', () => {
+    const scene = createScene<Data, Layer, typeof POSE>({
+      systemLayers: [{ id: 'main' }], composition: RECT_POSE_COMPOSITION,
+    });
+    const parent = scene.add({ kind: 'group', layer: 'main', pose: { ...POSE, x: 100 }, data: { label: 'container' } });
+    scene.overrides.hold().show([], [
+      { id: 'envelope', kind: 'group', layer: 'main', parent, pose: POSE, data: { label: 'envelope' },
+        dependsOn: 'children', derivePose: (_node, [child]) => child?.pose ?? null },
+      { id: 'kid', kind: 'mark', layer: 'main', parent: 'envelope', pose: { ...POSE, x: 10 }, data: { label: 'kid' } },
+    ]);
+    const poses = new Map<string, number>();
+    buildSceneViewCommands(scene, VIEW, (node, pose) => {
+      poses.set(node.data.label, pose.x);
+      return [];
+    });
+    expect(poses.get('envelope')).toBe(110);
+    expect(poses.get('kid')).toBe(110);
   });
 
   it('passes shown data to the copying container', () => {

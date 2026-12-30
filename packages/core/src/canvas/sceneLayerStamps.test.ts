@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { getImageBitmap, imageLoadsSettled, imageStatus, loadImageBitmap, releaseImage } from '@weasel-js/renderer';
+import { __setImageLoaderForTests } from '@weasel-js/renderer/test-seams';
 import { createColorOverrideRegistry } from '@weasel-js/animator';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/composePose';
@@ -32,6 +34,26 @@ describe("a cached scene layer's stamp", () => {
       expect(same(stampOf('front'), first)).toBe(false);
     } finally {
       release();
+    }
+  });
+
+  it.each([false, true])('moves the first frame stamp when an image settles (failed: %s)', async (failed) => {
+    const src = `stamp-test-${failed}.png`;
+    __setImageLoaderForTests(async () => {
+      if (failed) throw new Error('image failed');
+      return { width: 4, height: 4, close() {} } as ImageBitmap;
+    });
+    try {
+      const { scene } = twoLayers();
+      const stampOf = createSceneLayerStamps(scene);
+      const first = stampOf('front');
+      expect(getImageBitmap(src)).toBeUndefined();
+      await imageLoadsSettled([src]);
+      expect(imageStatus(src)).toBe(failed ? 'error' : 'ready');
+      expect(same(stampOf('front'), first)).toBe(false);
+    } finally {
+      releaseImage(src);
+      __setImageLoaderForTests(loadImageBitmap);
     }
   });
 
