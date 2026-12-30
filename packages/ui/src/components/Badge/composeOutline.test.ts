@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { composeOutline, inwardReach, outlineRegion } from './composeOutline';
 import { polygonSampler } from './bases/polygonSampler';
 import RoundedRect from './bases/RoundedRect';
-import type { BadgeEffectSpec } from './effects';
 
 describe('inwardReach', () => {
   const BOX = { width: 80, height: 24 };
@@ -155,7 +154,7 @@ describe('curved badge effects on a long straight edge', () => {
   });
 });
 
-it.each<[BadgeEffectSpec['type'], number]>([
+it.each<['bites' | 'puffs' | 'scallops' | 'spikes', number]>([
   ['bites', 60.9 / 8],
   ['puffs', 60.9 / (600 / 33) - 0.5],
   ['scallops', 60.9 / 10],

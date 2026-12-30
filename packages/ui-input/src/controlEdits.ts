@@ -123,6 +123,11 @@ function inTurn(first: () => void, second: () => void): void {
   }
 }
 
+/** Explicit undefined can end a whole-value edit because it is itself a value there. */
+function hasExplicitEnd<V, P>(part: EditPart<V, P>, args: readonly (P | undefined)[]): boolean {
+  return args.length > 0 && (args[0] !== undefined || (part as unknown) === WHOLE);
+}
+
 function editBaseline<P>(initial: P, opts: BeginOptions<P>, same: (a: P, b: P) => boolean) {
   let from = initial;
   let mixed = opts.mixed ?? false;
@@ -232,7 +237,7 @@ function openEdit<V, P>(
     },
     commit(...end) {
       if (!ready()) return;
-      const given = end.length > 0 && (end[0] !== undefined || (part as unknown) === WHOLE);
+      const given = hasExplicitEnd(part, end);
       if (!touched && !given) { close(); return; }
       const fresh = !touched;
       const final = given ? (end[0] as P) : now();
@@ -254,9 +259,7 @@ function openEdit<V, P>(
       inTurn(() => { if (tell) onInput?.(whole); }, () => onChange?.(whole));
     },
     cancel(...to) {
-      // Given as commit's is: an explicit undefined is a value a whole edit can put back.
-      const given = to.length > 0 && (to[0] !== undefined || (part as unknown) === WHOLE);
-      if (open) putBack(given ? (to[0] as P) : baseline.from);
+      if (open) putBack(hasExplicitEnd(part, to) ? (to[0] as P) : baseline.from);
     },
   };
   const running: Running<V> = {

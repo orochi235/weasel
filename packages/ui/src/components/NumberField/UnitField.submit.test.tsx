@@ -158,11 +158,12 @@ describe('NumberField, submitted mid-edit', () => {
     render(<form onSubmit={onSubmit}>
       <NumberField aria-label="Width" name="w" required value={NaN} onChange={() => {}} />
     </form>);
-    input().focus();
-    fireEvent.change(input(), { target: { value: '12' } });
-    act(() => formOf().requestSubmit());
+    const field = screen.getByRole<HTMLInputElement>('textbox', { name: 'Width' });
+    field.focus();
+    fireEvent.change(field, { target: { value: '12' } });
+    act(() => field.form!.requestSubmit());
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(input().validity.valueMissing).toBe(true);
+    expect(field.validity.valueMissing).toBe(true);
   });
 
   it.each([false, true])('settles before document capture (inserted after mounting: %o)', (detached) => {
