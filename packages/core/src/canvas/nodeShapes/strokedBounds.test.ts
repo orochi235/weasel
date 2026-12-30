@@ -71,7 +71,7 @@ describe('strokedPosePathBounds', () => {
     strokedPosePathBounds(node, path, stroke, 1);
     const moved = transformPath(path, [1, 0, 0, 1, 40, -15]);
     const carried = strokedPosePathBounds(node, moved, stroke, 1)!;
-    const measured = strokedBounds(moved, stroke, 1)!;
+    const measured = strokedPathBounds({ ...moved }, stroke, 1)!;
     for (const k of ['x', 'y', 'width', 'height'] as const) expect(carried[k]).toBeCloseTo(measured[k], 4);
     const reshaped = pathFromD('M 0 0 C 10 30 20 -30 30 0 L 60 50');
     expect(strokedPosePathBounds(node, reshaped, stroke, 1)).toEqual(strokedPathBounds(reshaped, stroke, 1));
