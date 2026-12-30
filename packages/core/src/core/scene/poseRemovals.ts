@@ -72,27 +72,64 @@ export function createRemovalLog<TPose, TNode>(
     return childFrame(view, shown, frameUnder(view, view.parent(id) ?? null));
   }
 
-  function asRemoved(
-    g: Gone<TPose, TNode>, view: RemovalView<TPose, TNode>, frame: TPose | null,
-  ): RemovedNode<TPose, TNode>[] {
-    const reading = g.readings.get(view);
-    if (!reading) return [];
-    const { shown, frame: old } = reading;
-    let pose = shown.pose;
-    if (composes && !deepEqual(old, frame)) {
-      const world = old === null ? pose : compose(old, pose);
-      pose = frame === null ? world : decompose(frame, world) ?? pose;
-    }
-    const childrenUnder = childFrame(view, { ...shown, pose }, frame);
-    return [{ id: g.id, ...shown, pose, children: g.children.flatMap((child) => asRemoved(child, view, childrenUnder)) }];
-  }
-
   function reportParent(r: Gone<TPose, TNode>, view: RemovalView<TPose, TNode>): NodeId | null {
     let parent = r.parent;
     while (parent !== null && !gone.has(parent) && view.parent(parent) === undefined && temporaryParents.has(parent)) {
       parent = temporaryParents.get(parent) ?? null;
     }
     return parent;
+  }
+
+  function reportFor(view: RemovalView<TPose, TNode>): PoseRemoval<TPose, TNode>[] {
+    type Placed = { frame: TPose | null; node: RemovedNode<TPose, TNode>; children: RemovedNode<TPose, TNode>[] };
+    const placed = new Map<NodeId, Placed>();
+    const placing = new Set<NodeId>();
+    const out: PoseRemoval<TPose, TNode>[] = [];
+
+    function place(g: Gone<TPose, TNode>): Placed | undefined {
+      const known = placed.get(g.id);
+      if (known) return known;
+      const reading = g.readings.get(view);
+      if (!reading || placing.has(g.id)) return undefined;
+      placing.add(g.id);
+      const { shown, frame: old } = reading;
+      const world = !composes || old === null ? shown.pose : compose(old, shown.pose);
+      let parent = reportParent(g, view);
+      let up: Placed | undefined;
+      let frame: TPose | null = null;
+      let pose = world;
+      while (parent !== null && !placing.has(parent)) {
+        const departed = gone.get(parent);
+        up = departed && place(departed);
+        if (!departed || up) {
+          frame = up ? up.frame : frameUnder(view, parent);
+          const local = frame === null ? world : decompose(frame, world);
+          if (local !== null && local !== undefined) {
+            pose = deepEqual(old, frame) ? shown.pose : local;
+            break;
+          }
+        }
+        parent = departed ? reportParent(departed, view) : view.parent(parent) ?? null;
+        frame = null;
+        up = undefined;
+      }
+      if (parent !== null && placing.has(parent)) parent = null;
+      placing.delete(g.id);
+      const children: RemovedNode<TPose, TNode>[] = [];
+      const node = { id: g.id, ...shown, pose, children };
+      const result = { frame: childFrame(view, node, frame), node, children };
+      placed.set(g.id, result);
+      if (up) up.children.push(node);
+      else out.push({ parent, ...node, ...g.how });
+      return result;
+    }
+
+    function visit(g: Gone<TPose, TNode>): void {
+      place(g);
+      for (const child of g.children) visit(child);
+    }
+    for (const root of roots.values()) visit(root);
+    return out;
   }
 
   function asRoot(g: Gone<TPose, TNode>): void {
@@ -161,26 +198,8 @@ export function createRemovalLog<TPose, TNode>(
     },
     drain() {
       const reports = new Map<RemovalView<TPose, TNode>, PoseRemoval<TPose, TNode>[]>();
-      const listening = [...views()];
-      if (listening.length && roots.size) {
-        const main = listening[0]!;
-        const parents = new Map<NodeId, NodeId | null>();
-        for (const r of roots.values()) {
-          const parent = reportParent(r, main);
-          parents.set(r.id, parent);
-          const up = parent === null ? undefined : gone.get(parent);
-          if (up) up.children.push(r);
-        }
-        for (const view of listening) {
-          const out: PoseRemoval<TPose, TNode>[] = [];
-          for (const r of roots.values()) {
-            const parent = parents.get(r.id) ?? null;
-            if (parent !== null && gone.has(parent)) continue;
-            const [removed] = asRemoved(r, view, frameUnder(view, parent));
-            if (removed) out.push({ parent, ...removed, ...r.how });
-          }
-          reports.set(view, out);
-        }
+      if (roots.size) {
+        for (const view of views()) reports.set(view, reportFor(view));
       }
       roots.clear();
       gone.clear();

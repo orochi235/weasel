@@ -12061,3 +12061,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-29 (the ruling's direction, scour fix 2524): `LabContextProvider` derives the command context from its lab
   value. The command context keeps its identity as long as the fields other than trials are Object.is-equal. Hosts
   supply one value so both hooks agree on mode and trial operations (labkit.lab.page D58).
+
+## Departure frames in pose reports
+
+- 2026-12-30 (the ruling's direction): A departure uses the nearest ancestor that the listening view can place
+  and whose frame can carry its last shown pose. It uses a world pose if no ancestor qualifies. Keeping the old
+  local pose in a newly singular frame would move the departure away from where it was shown.

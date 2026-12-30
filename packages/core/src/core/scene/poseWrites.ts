@@ -62,7 +62,7 @@ export type ShownNode<TPose, TNode = unknown> = Omit<RemovedNode<TPose, TNode>, 
 /** One node a scene change removed, a removal's root: its descendants ride
  *  beneath it rather than being reported apart. */
 export interface PoseRemoval<TPose, TNode = unknown> extends RemovedNode<TPose, TNode> {
-  /** The parent it was removed from, which may still be in the scene. */
+  /** The nearest parent that can carry this departure in the listening view, or null for a world pose. */
   parent: NodeId | null;
   origin: PoseWriteOrigin;
   label?: string;
