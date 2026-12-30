@@ -10,8 +10,8 @@
 
 import { CONSTRAINT_TOLERANCE } from './check';
 import { constraintApplies, pack, type ConstraintPoint } from './points';
-import { projectionKey, projectPoint, unprojectDelta, type ConstraintProjections } from './projection';
-import { nearestParam } from './residuals';
+import { projectionKey, projectPoint, scaleAlong, unprojectDelta, type ConstraintProjections } from './projection';
+import { handleAt, nearestParam } from './residuals';
 import type { SolveConstraintsOptions } from './solve';
 import { mobilityOf, type Tiers } from './system';
 import { constraintAnchors, segmentSlots, type AnchorPair, type PathConstraint } from './types';
@@ -114,6 +114,7 @@ export function turnedStart(
 export interface DisplacedStart {
   moved: Map<number, Place>;
   params: Map<number, number>;
+  offsets: Map<number, number>;
 }
 
 /**
@@ -136,7 +137,8 @@ export function displacedStart(
   const anchors = [...new Set(active.flatMap((c) => (c.kind === 'fixed' ? [] : constraintAnchors(c))))];
   const free = anchors.filter((i) => mobility[2 * i] > 0 || mobility[2 * i + 1] > 0);
   const onPaths = group.filter((i) => constraints[i].kind === 'onPath' && constraintApplies(constraints[i], points));
-  if (free.length === 0 && onPaths.length === 0) return null;
+  const offsets = reversedOffsets(points, constraints, group, out, opts, mobility);
+  if (free.length === 0 && onPaths.length === 0 && offsets.size === 0) return null;
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -160,8 +162,39 @@ export function displacedStart(
     const t = nearestParam(c, x, out.length, opts.projections?.[i]);
     return [i, t < 0.5 ? 1 - GOLDEN_SECTION : GOLDEN_SECTION] as const;
   }));
-  return { moved, params };
+  return { moved, params, offsets };
 }
 
 /** The smaller golden section of the unit interval: a parameter far from both ends and the middle. */
 const GOLDEN_SECTION = (3 - Math.sqrt(5)) / 2;
+
+
+function reversedOffsets(
+  points: readonly ConstraintPoint[], constraints: readonly PathConstraint[], group: readonly number[],
+  out: readonly ConstraintPoint[], opts: SolveConstraintsOptions, mobility: Float64Array,
+): Map<number, number> {
+  const offsets = new Map<number, number>();
+  const initial = pack(points);
+  const end = pack(out);
+  for (const i of group) {
+    const c = constraints[i];
+    if (c.kind !== 'tangent') continue;
+    const map = opts.projections?.[i]?.[0];
+    const x = scaleAlong(map, 0), y = scaleAlong(map, 1);
+    if ((x === 0) === (y === 0)) continue;
+    const k = x === 0 ? 1 : 0;
+    const scale = k === 0 ? x : y;
+    const inn = handleAt(points.length, c.anchor) + k;
+    const outer = inn + 2;
+    if (offsets.has(inn) || offsets.has(outer)) continue;
+    const reverse = mobility[inn] > mobility[outer] ? inn : outer;
+    if (mobility[reverse] === 0) continue;
+    const startAt = (v: number) => mobility[v] > 0 && Math.abs(scale * end[v]) <= CONSTRAINT_TOLERANCE ? initial[v] : end[v];
+    const a = startAt(inn);
+    const b = startAt(outer);
+    if (a * b <= 0) continue;
+    offsets.set(inn, reverse === inn ? -a : a);
+    offsets.set(outer, reverse === outer ? -b : b);
+  }
+  return offsets;
+}

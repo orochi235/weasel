@@ -5,7 +5,7 @@
 
 import type { PolygonPath } from '../path';
 import { anchorPointIndices, heldBy, type PointOrigin } from '../paths/anchorOrigins';
-import { anchorAt, editAnchorSet } from '../paths/anchorEdits';
+import { editAnchorSet } from '../paths/anchorEdits';
 import { isOneAnchorLoop, pathToAnchors } from '../paths/anchors';
 import { orientedMaps, orientOnPath } from './orient';
 import type { ConstraintPoint } from './points';
@@ -76,26 +76,34 @@ export function solvePathConstraints(
  * `to` has, so one left out is removed, except where the segment's other
  * handle remains. A stored cubic always has two controls, so then the one
  * left out is stored as a control on its anchor and reads back as a handle
- * of no length. `path` itself when nothing moved.
+ * of no length. Throws RangeError for a handle on an unused side of an open
+ * endpoint. `path` itself when nothing moved.
  */
 export function withAnchorPoints(
   path: PolygonPath,
   from: readonly ConstraintPoint[],
   to: readonly ConstraintPoint[],
 ): PolygonPath {
-  const moves = to.flatMap((p, i) => (moved(from[i], p) ? [i] : []));
-  if (moves.length === 0) return path;
+  const moves = new Set(to.flatMap((p, i) => (moved(from[i], p) ? [i] : [])));
+  if (moves.size === 0) return path;
   const next = editAnchorSet(path, (set) => {
-    for (const i of moves) {
-      const a = anchorAt(set, i)!;
+    let i = -1;
+    set.anchors.forEach((sub, s) => sub.forEach((a, at) => {
+      i++;
+      if (!moves.has(i)) return;
       const p = to[i];
+      if (!set.closed[s]) {
+        if (at === 0 && p.inHandle) throw new RangeError(`Anchor ${i} has no incoming segment for its in handle`);
+        if (at === sub.length - 1 && p.outHandle) throw new RangeError(`Anchor ${i} has no outgoing segment for its out handle`);
+      }
       a.x = p.x;
       a.y = p.y;
       if (p.inHandle) a.inHandle = { ...p.inHandle };
       else delete a.inHandle;
       if (p.outHandle) a.outHandle = { ...p.outHandle };
       else delete a.outHandle;
-    }
+    }));
+    if (to.length > i + 1) throw new RangeError(`Path has no anchor ${i + 1}`);
   });
   return next ?? path;
 }
@@ -119,6 +127,7 @@ export function anchorsBefore(
   });
   return anchorPointIndices(after).map((point) => {
     const o = origins[point];
+    if (o?.implicitAnchor !== undefined) return o.implicitAnchor;
     if (!o || o.made || (o.t !== 0 && o.a !== o.b)) return undefined;
     return anchorOfPoint.get(o.a);
   });

@@ -130,3 +130,9 @@ describe('conflictingConstraints', () => {
     expect(conflictingConstraints([P(0, 0), P(0, 0), P(50, 0), P(60, 10)], opened)).toEqual([]);
   });
 });
+
+it('diagnoses a projected constraint in the same frame as the solver', () => {
+  expect(conflictingConstraints([P(0, 0)], [{ kind: 'coincident', anchors: [0, 0] }], {
+    projections: [[undefined, { scale: P(1, 1), offset: P(10, 0) }]],
+  })).toEqual([0]);
+});

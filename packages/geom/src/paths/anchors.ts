@@ -67,7 +67,7 @@ export function decodeAnchors(
   // command stream does not count, so no corner spec is indexed to it.
   const implicit = new Set<PenAnchor>();
 
-  forEachSegment(commands, coords, (cmd, ci, penX, penY, _i, opensSubpath) => {
+  forEachSegment(commands, coords, (cmd, ci, penX, penY, i, opensSubpath) => {
     if (opensSubpath) {
       const start = { x: penX, y: penY };
       implicit.add(start);
@@ -106,7 +106,7 @@ export function decodeAnchors(
       }
       case PATH_Z: {
         if (current) {
-          foldClosingCurve(current);
+          foldClosingCurve(current, commands[i - 1]);
           anchors.push(current);
           closed.push(true);
           current = null;
@@ -133,14 +133,14 @@ export function decodeAnchors(
 
 /** Merge a closing curve's end anchor into the subpath's first anchor when
  *  the two coincide. */
-function foldClosingCurve(sub: PenAnchor[]): void {
+function foldClosingCurve(sub: PenAnchor[], command: number): void {
   if (sub.length < 2) return;
   const first = sub[0];
   const last = sub[sub.length - 1];
   if (!last.inHandle || last.x !== first.x || last.y !== first.y) return;
   sub.pop();
   const prev = sub[sub.length - 1];
-  if (isSpelledClosingEdge(prev, first, prev.outHandle, last.inHandle)) {
+  if (isSpelledClosingEdge(prev, first, prev.outHandle, last.inHandle, command)) {
     delete prev.outHandle;
     return;
   }
@@ -157,8 +157,8 @@ const onPoint = (h: Point | undefined, p: Point): boolean => h !== undefined && 
  * reader that folds a closing curve into the first anchor asks this, so the
  * encoding has one definition.
  */
-export function isSpelledClosingEdge(prev: Point, seam: Point, prevOut: Point | undefined, seamIn: Point | undefined): boolean {
-  return onPoint(seam, prev) && onPoint(prevOut, prev) && onPoint(seamIn, seam);
+export function isSpelledClosingEdge(prev: Point, seam: Point, prevOut: Point | undefined, seamIn: Point | undefined, command: number = PATH_C): boolean {
+  return command === PATH_C && onPoint(seam, prev) && onPoint(prevOut, prev) && onPoint(seamIn, seam);
 }
 
 export { anchorsToPath, writeAnchors } from './anchorWrite';

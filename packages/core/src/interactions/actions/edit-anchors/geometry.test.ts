@@ -246,3 +246,14 @@ describe('enumerateAnchors against pathToAnchors over written paths', () => {
     expect(a[2].controlIn).toBeDefined();
   });
 });
+
+it('retains the handles of a coincident closing quadratic and reads the legacy cubic as straight', () => {
+  const start = [0, 0, 3, 5, 7, 5, 0, 0];
+  const curved = path([PATH_M, PATH_C, PATH_Q, PATH_Z, PATH_M, PATH_L], [...start, 0, 0, 0, 0, 20, 0, 30, 0]);
+  const straight = path([PATH_M, PATH_C, PATH_C, PATH_Z], [...start, 0, 0, 0, 0, 0, 0]);
+  const anchors = enumerateAnchors(curved);
+  expect(anchors.map((a) => a.anchorIndex)).toEqual([0, 1, 2, 3]);
+  expect(anchors[0].controlIn).toMatchObject({ x: 0, y: 0 });
+  expect(anchors[1].controlOut).toMatchObject({ x: 0, y: 0 });
+  expect(enumerateAnchors(straight)[0].controlIn).toBeUndefined();
+});
