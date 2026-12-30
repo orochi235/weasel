@@ -23,7 +23,8 @@
   padding-inline-end: calc(var(--wzl-space-2) + 1em);
 }
 
-/* The label's and the trailing part's tracks grow together from nothing to their contents, so where both do not fit
+/* A row of a tree starts `MENU_DEPTH_STEP` further in for each level.
+   The label's and the trailing part's tracks grow together from nothing to their contents, so where both do not fit
    the longer gives way, neither below half; `auto` then takes the room left over. A floor on the label's track would
    take room from the trailing part that a short label has no use for. */
 .row {
@@ -34,6 +35,7 @@
   box-sizing: border-box;
   height: var(--wzl-control-h-sm);
   padding: 0 var(--wzl-space-2);
+  padding-inline-start: calc(var(--wzl-space-2) + var(--menu-row-depth, 0) * 16px);
   border-radius: var(--wzl-radius-sm);
   color: var(--wzl-fg);
   cursor: default;
@@ -48,6 +50,7 @@ a.row {
 }
 
 .current {
+  background: var(--wzl-accent-soft);
   font-weight: var(--wzl-font-weight-bold);
 }
 

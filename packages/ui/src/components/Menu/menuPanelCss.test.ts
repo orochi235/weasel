@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { MENU_BORDER_WIDTH, MENU_CARET_SIZE, MENU_ICON_SIZE, MENU_MIN_WIDTH } from '@weasel-js/ui-logic';
+import { MENU_BORDER_WIDTH, MENU_CARET_SIZE, MENU_DEPTH_STEP, MENU_ICON_SIZE, MENU_MIN_WIDTH } from '@weasel-js/ui-logic';
 
 // The DOM menu's stylesheet sets out the lengths `menuPanelMetrics` reads, which size the HUD menu too. jsdom
 // resolves no var(), so this reads them as text; `measure.browser.test.tsx` holds the laid-out box to the measure.
@@ -51,6 +51,10 @@ describe('Menu.module.css lays a panel out as measureMenuPanel measures it', () 
       height: 'var(--wzl-control-h-sm)',
       padding: '0 var(--wzl-space-2)',
     });
+  });
+
+  it('starts a row MENU_DEPTH_STEP further in for each level of its depth', () => {
+    expect(rule('.row')).toMatchObject({ 'padding-inline-start': `calc(var(--wzl-space-2) + var(--menu-row-depth, 0) * ${MENU_DEPTH_STEP}px)` });
   });
 
   it('pads a row\'s label --wzl-space-8 at its end, past the gap before the trailing part', () => {

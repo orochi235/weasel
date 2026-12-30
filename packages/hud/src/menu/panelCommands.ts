@@ -44,7 +44,7 @@ export function menuFace(
       const opens = e.kind !== 'submenu' ? undefined : shortcut ? measure(shortcut) + caretRoom(e, m) : MENU_CARET_SIZE;
       const trailing = valueRowWidth(e, m, measure, locale, colorOf) ?? opens ?? shortcut;
       const current = e.kind === 'item' && e.current === true;
-      return { kind: 'row', label: e.label, ...(trailing !== undefined ? { trailing } : {}), ...(current ? { current } : {}) };
+      return { kind: 'row', label: e.label, ...(trailing !== undefined ? { trailing } : {}), ...(current ? { current } : {}), ...(e.kind === 'item' && e.depth ? { depth: e.depth } : {}) };
     }),
   };
 }
@@ -184,16 +184,16 @@ export function panelCommands(
       return;
     }
     const r = box.rect;
-    if (i === highlight) {
+    const current = e.kind === 'item' && e.current === true;
+    if (i === highlight || current) {
       drawn.push({
         kind: 'path', path: roundRectPath(rb.x + r.x, rb.y + r.y, r.width, r.height, rowRadius),
-        fill: solidFill(t['--wzl-surface-hover']),
+        fill: solidFill(i === highlight ? t['--wzl-surface-hover'] : selection),
       });
     }
     // A color row left a color row is one nothing writes (the widget makes the rest pickers), so it reads as disabled.
     const color = e.disabled || e.kind === 'color' ? muted : gradedInk(e, t) ?? fg;
     // A current row is drawn in the weight it was measured in.
-    const current = e.kind === 'item' && e.current === true;
     const lineOf = (s: string) => measure(s, m.font.size, ctx.defaultFont);
     const { label, labelWidth, trailing } = fitted[i]!;
     drawn.push(textCommandFromRuns(

@@ -27,8 +27,10 @@ export interface MenuItemEntry {
   access?: string;
   /** Where choosing the row goes; see `withLinks`. */
   href?: string;
-  /** The row for the page that is open. */
+  /** The row for the page that is open, or the place the reader is at. */
   current?: boolean;
+  /** How many steps in from the panel's edge the row starts, in a menu that lists a tree. Default 0. */
+  depth?: number;
   /** Choosing the row runs it and leaves the menu open, as editing a value row does. */
   keepOpen?: boolean;
   run(): void;

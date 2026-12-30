@@ -12,6 +12,8 @@ export const MENU_BORDER_WIDTH = 1;
 export const MENU_ICON_SIZE = 16;
 /** A submenu row's caret: `.caret`'s width. */
 export const MENU_CARET_SIZE = 10;
+/** How much further in each step of a row's `depth` starts it: `.row`'s padding. */
+export const MENU_DEPTH_STEP = 16;
 
 /** A menu panel's sizes in px, read from its theme. */
 export interface MenuPanelMetrics {
@@ -66,10 +68,10 @@ export function menuPanelMetrics(env: MeasureEnv): MenuPanelMetrics {
 
 /** One line of a menu panel as measuring reads it. A row's `trailing` is its last column: text (a shortcut) is
  *  measured in the panel's font, a number (a caret, a value field) is a width. A `current` row's label is
- *  measured bold, as the DOM draws it. */
+ *  measured bold, as the DOM draws it, and one with a `depth` starts that many steps in. */
 export type MenuRowFace =
   | { readonly kind: 'separator' }
-  | { readonly kind: 'row'; readonly label: string; readonly trailing?: string | number; readonly current?: boolean };
+  | { readonly kind: 'row'; readonly label: string; readonly trailing?: string | number; readonly current?: boolean; readonly depth?: number };
 
 /** A menu panel as measuring reads it. */
 export interface MenuPanelFace {
@@ -122,9 +124,10 @@ export function measureMenuPanel(face: MenuPanelFace, c: Constraints, env: Measu
     const font = current ? m.currentFont : m.font;
     return env.text(collapseLabelWhitespace(t), { ...font, family: m.shortcutFamily ?? font.family, tabular: true }).width;
   };
+  const indent = (r: { depth?: number }) => (r.depth ?? 0) * MENU_DEPTH_STEP;
   const labelText = (r: { label: string; current?: boolean }) => env.text(collapseLabelWhitespace(r.label), r.current ? m.currentFont : m.font);
   const intrinsic = maxOf(face.rows, (r) => (r.kind === 'separator' ? 0
-    : m.padX * 2 + m.iconSize + m.gap * 2 + labelText(r).width + m.labelPad + trailingWidth(r.trailing, r.current)));
+    : indent(r) + m.padX * 2 + m.iconSize + m.gap * 2 + labelText(r).width + m.labelPad + trailingWidth(r.trailing, r.current)));
   const width = clamp(Math.max(m.minWidth, Math.ceil(intrinsic)), c.minWidth, c.maxWidth);
   const last = spans.at(-1);
   const height = clamp((last ? last.y + last.h : m.padY) + m.padY, c.minHeight, c.maxHeight);
@@ -137,12 +140,13 @@ export function measureMenuPanel(face: MenuPanelFace, c: Constraints, env: Measu
     if (r.kind === 'separator') {
       return { kind: 'separator', rect, line: { x: m.inset, y: y + (h - 1) / 2, width: rect.width, height: 1 } };
     }
-    const icon = { x: m.padX, y: y + (h - m.iconSize) / 2, width: m.iconSize, height: m.iconSize };
-    const available = Math.max(0, width - m.padX * 2 - m.iconSize - m.gap * 2);
+    const start = m.padX + indent(r);
+    const icon = { x: start, y: y + (h - m.iconSize) / 2, width: m.iconSize, height: m.iconSize };
+    const available = Math.max(0, width - start - m.padX - m.iconSize - m.gap * 2);
     const labelNeeds = labelText(r).width + m.labelPad;
     const tw = Math.min(trailingWidth(r.trailing, r.current), Math.max(available / 2, available - labelNeeds));
     const right = width - m.padX;
-    const labelX = m.padX + m.iconSize + m.gap;
+    const labelX = start + m.iconSize + m.gap;
     const label = { x: labelX, y: y + (h - m.lineHeight) / 2, width: Math.max(0, right - tw - m.gap - labelX), height: m.lineHeight };
     const trailing = r.trailing === undefined ? undefined : { x: right - tw, y, width: tw, height: h };
     return { kind: 'row', rect, icon: placed(icon), label: placed(label), ...(trailing ? { trailing: placed(trailing) } : {}) };

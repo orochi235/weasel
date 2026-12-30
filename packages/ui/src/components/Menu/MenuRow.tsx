@@ -1,4 +1,4 @@
-import { useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
+import { useRef, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { isChoosable, type MenuController, type MenuEntry, type MenuRect } from '@weasel-js/menu';
 import { formatShortcut } from '@weasel-js/gestures';
 import { Caret } from '../Caret';
@@ -84,7 +84,8 @@ export function MenuRow(props: {
     'aria-disabled': !isChoosable(e) || undefined,
     'aria-description': why,
     'aria-checked': checkable ? e.checked : undefined,
-    'aria-current': current ? ('page' as const) : undefined,
+    'aria-current': current ? (link ? ('page' as const) : ('true' as const)) : undefined,
+    style: e.kind === 'item' && e.depth ? ({ '--menu-row-depth': e.depth } as CSSProperties) : undefined,
     'aria-haspopup': e.kind === 'submenu' ? ('menu' as const) : picks ? ('dialog' as const) : undefined,
     'aria-expanded': e.kind === 'submenu' ? expanded : picks ? props.picking : undefined,
     'aria-controls': e.kind === 'submenu' && expanded ? props.controls : undefined,

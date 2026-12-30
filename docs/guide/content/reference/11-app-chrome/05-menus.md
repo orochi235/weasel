@@ -59,7 +59,8 @@ Fields on the rows, all optional except `label` and, on value rows, `value`:
 | `checked` | item | `undefined` for a row with no on/off state. |
 | `radio` | item | `true` for a checked row that is one of a set held by exactly one, as an enum's options are. |
 | `href` | item | Where choosing the row goes; see `withLinks`. |
-| `current` | item | The row for the page that is open. |
+| `current` | item | The row for the page that is open, or the place the reader is at. |
+| `depth` | item | How many steps in the row starts, in a menu that lists a tree. |
 | `keepOpen` | item | Choosing the row runs it and leaves the menu open. |
 | `value` | number, color, text | What the row held when the menu opened; `undefined` for none. |
 

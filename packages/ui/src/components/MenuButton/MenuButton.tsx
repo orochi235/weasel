@@ -19,7 +19,7 @@ export type MenuButtonItem<T extends string = string> = Omit<ListOption<T>, 'lab
   /** Makes the row a link: an `<a>` that goes here when chosen, and that a
    *  middle or modified click opens as it opens any link. */
   href?: string;
-  /** The row for the page that is open: `aria-current="page"`, drawn bold. */
+  /** The row for the page that is open, or the place the reader is at: `aria-current`, `page` for a link, drawn bold. */
   current?: boolean;
   /** Makes the row a check row, ticked while true. */
   checked?: boolean;

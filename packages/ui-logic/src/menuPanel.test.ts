@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { measureMenuPanel, menuPanelMetrics, menuRowAtY, menuRowSpans, MENU_MIN_WIDTH } from './menuPanel';
+import { MENU_DEPTH_STEP, measureMenuPanel, menuPanelMetrics, menuRowAtY, menuRowSpans, MENU_MIN_WIDTH } from './menuPanel';
 import { exactly, UNBOUNDED, type MeasureEnv } from './measure';
 
 const TOKENS: Record<string, string> = {
@@ -52,6 +52,19 @@ describe('measureMenuPanel', () => {
     expect(undo.label.x).toBe(29);
     expect(undo.trailing).toEqual({ x: 300 - 9 - 10, y: 34, width: 10, height: 24 });
     expect(undo.label.x + undo.label.width + 4).toBe(undo.trailing!.x);
+  });
+
+  it('starts a row a step in for each level of its depth, from the end side where the panel reads right to left', () => {
+    const at = (depth: number, direction: 'ltr' | 'rtl') => {
+      const row = measureMenuPanel({ rows: [{ kind: 'row', label: 'ui', depth }] }, exactly(200, 34), { ...env, direction: () => direction }).layout.rows[0]!;
+      if (row.kind !== 'row') throw new Error('a row');
+      return [row.icon.x, row.label.x];
+    };
+    expect(at(0, 'ltr')).toEqual([9, 29]);
+    expect(at(2, 'ltr')).toEqual([9 + 2 * MENU_DEPTH_STEP, 29 + 2 * MENU_DEPTH_STEP]);
+    expect(at(2, 'rtl')[0]).toBe(200 - 9 - 2 * MENU_DEPTH_STEP - 16);
+    const widest = (depth: number) => measureMenuPanel({ rows: [{ kind: 'row', label, depth }] }, UNBOUNDED, env).width;
+    expect(widest(3) - widest(0)).toBe(3 * MENU_DEPTH_STEP);
   });
 
   it('gives a short label no more than it needs, and splits the room evenly where the label and trailing part are both long', () => {

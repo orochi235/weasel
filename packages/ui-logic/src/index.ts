@@ -24,7 +24,7 @@ export type { CutDrag, CutDragHost, CutPreview } from './cutDrag';
 export { NO_CUT_KEYS, cutKeysFor } from './cutKeys';
 export type { CutKeyState } from './cutKeys';
 export {
-  MENU_MIN_WIDTH, MENU_BORDER_WIDTH, MENU_ICON_SIZE, MENU_CARET_SIZE, menuPanelMetrics, menuRowSpans, menuRowAtY, measureMenuPanel,
+  MENU_MIN_WIDTH, MENU_BORDER_WIDTH, MENU_ICON_SIZE, MENU_CARET_SIZE, MENU_DEPTH_STEP, menuPanelMetrics, menuRowSpans, menuRowAtY, measureMenuPanel,
 } from './menuPanel';
 export type { MenuPanelMetrics, MenuRowFace, MenuPanelFace, MenuRowBox, MenuPanelLayout } from './menuPanel';
 export { NO_HOLD, nestHold, controlAccess } from './hold';
