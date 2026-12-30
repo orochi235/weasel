@@ -210,6 +210,32 @@ function keyGesture(
   };
 }
 
+/** Enter or space selects the focused key; an arrow moves it, and focus follows it through a re-sort. */
+function keyOnKey(
+  state: KeyframeLayerState, e: KeyboardEvent, keyEl: Element, move: { dx: number; dy: number } | null,
+  ctx: LayerCtx, extra: KeyDownArgs<KeyframeLayerState>, cfg: KeyframeLayerOptions,
+): void {
+  const index = Number(keyEl.getAttribute('data-keyframe-index'));
+  const k = state.keys[index];
+  if (!k) return;
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    extra.commit({ ...state, selectedKey: index });
+    return;
+  }
+  if (!move) return;
+  e.preventDefault();
+  const moved = nudgedKey(state, index, move, ctx.modelRange, cfg);
+  if (!moved) return;
+  // Set before the commit, which may draw the move at once.
+  if (extra.group && moved.selectedKey !== index) {
+    pendingFocus.set(extra.group, {
+      keyEl, before: state.keys, original: k, index: moved.selectedKey, proposed: moved.keys[moved.selectedKey],
+    });
+  }
+  extra.commit({ ...state, ...moved, drag: null });
+}
+
 export function buildKeyframeLayer(
   cfg: KeyframeLayerOptions, live: () => KeyframeLayerOptions = () => cfg,
 ): CurveLayer<KeyframeLayerState> {
@@ -261,32 +287,6 @@ export function buildKeyframeLayer(
     }
   }
 
-  /** Enter or space selects the focused key; an arrow moves it, and focus follows it through a re-sort. */
-  function keyOnKey(
-    state: KeyframeLayerState, e: KeyboardEvent, keyEl: Element, move: { dx: number; dy: number } | null,
-    ctx: LayerCtx, extra: KeyDownArgs<KeyframeLayerState>,
-  ): void {
-    const index = Number(keyEl.getAttribute('data-keyframe-index'));
-    const k = state.keys[index];
-    if (!k) return;
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      extra.commit({ ...state, selectedKey: index });
-      return;
-    }
-    if (!move) return;
-    e.preventDefault();
-    const moved = nudgedKey(state, index, move, ctx.modelRange, cfg);
-    if (!moved) return;
-    // Set before the commit, which may draw the move at once.
-    if (extra.group && moved.selectedKey !== index) {
-      pendingFocus.set(extra.group, {
-        keyEl, before: state.keys, original: k, index: moved.selectedKey, proposed: moved.keys[moved.selectedKey],
-      });
-    }
-    extra.commit({ ...state, ...moved, drag: null });
-  }
-
   function onKeyDown(
     state: KeyframeLayerState,
     e: KeyboardEvent,
@@ -299,7 +299,7 @@ export function buildKeyframeLayer(
     const move = modelMove(e, ctx);
 
     const keyEl = target.closest('[data-keyframe-index]');
-    if (keyEl) { keyOnKey(state, e, keyEl, move, ctx, extra); return; }
+    if (keyEl) { keyOnKey(state, e, keyEl, move, ctx, extra, cfg); return; }
 
     const segEl = target.closest('[data-segment-index]');
     if (segEl && (e.key === 'Enter' || e.key === ' ')) {
