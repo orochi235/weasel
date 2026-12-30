@@ -8,6 +8,7 @@ import {
 import { BAKE_SIZE } from './dynamic/glyphRasterizer';
 import { glyphOutline, registerFontOutlines, _resetFontOutlinesForTests } from './outline/outlineRegistry';
 import { registerTestFont } from './testing/registerTestFont';
+import type { FaceMetrics } from './faceMetrics';
 import { glyphMetricsOf } from './glyphMetrics';
 import { glyphIn, resolveGlyph } from './resolveGlyph';
 
@@ -34,10 +35,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function registerOutlineFace(family: string): Promise<void> {
+async function registerOutlineFace(family: string, faceMetrics?: FaceMetrics): Promise<void> {
   registerFontOutlines(family, { weight: 400, style: 'normal' }, new ArrayBuffer(4), {
     parser: () => ({
-      unitsPerEm: 1000, ascender: 0.8, kernOf: (l: number, r: number) => (l === 65 && r === 66 ? -0.05 : 0),
+      faceMetrics, unitsPerEm: 1000, ascender: 0.8, kernOf: (l: number, r: number) => (l === 65 && r === 66 ? -0.05 : 0),
       advanceOf: (cp: number) => (cp === 65 || cp === 66 ? 0.6 : null),
       glyphD: () => 'M0 0L1 0L1 -1Z',
     }),
@@ -62,6 +63,18 @@ describe('glyphMetricsOf', () => {
     await registerOutlineFace('solo');
     const m = glyphMetricsOf(resolveFontVariant('solo', 400, 'normal'))!;
     expect([m.size, m.base, m.advanceOf(65), m.advanceOf(67), m.kernOf(65, 66)]).toEqual([1, 0.8, 0.6, null, -0.05]);
+  });
+
+  it.each([{ ascent: 0.9 }, { descent: 0.2 }])('treats a partial vertical pair as absent (%o)', async (faceMetrics) => {
+    await registerOutlineFace('solo', faceMetrics);
+    const outline = glyphMetricsOf(resolveFontVariant('solo', 400, 'normal'))!;
+    expect([outline.ascent, outline.descent]).toEqual([0.8, undefined]);
+
+    await registerTestFont('inter');
+    const atlas = resolveFontVariant('inter', 400, 'normal');
+    atlas.entry!.font.faceMetrics = faceMetrics;
+    const metrics = glyphMetricsOf(atlas)!;
+    expect([metrics.ascent, metrics.descent]).toEqual([metrics.base, undefined]);
   });
 
   it('measures a canvas face on request', () => {
@@ -186,4 +199,34 @@ describe('glyphIn and resolveGlyph into a given object', () => {
     expect(glyphIn(resolved, MISSING, into)).toBeNull();
     expect(into.advance).toBe(-1);
   });
+});
+
+it('distinguishes missing-glyph warnings by resolved face and requested family', async () => {
+  await registerTestFont('C');
+  await registerTestFont('C', 700);
+  await registerTestFont('C|A');
+  setFontFallbackPolicy('none');
+  const faces = [
+    { family: 'C', weight: 400, requested: 'A|B' },
+    { family: 'C|A', weight: 400, requested: 'B' },
+    { family: 'C', weight: 700, requested: 'A|B' },
+  ];
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  for (const { family, weight, requested } of faces) {
+    const resolved = resolveFontVariant(family, weight, 'normal');
+    expect(resolveGlyph(resolved, requested, weight, 'normal', MISSING)).toBeNull();
+  }
+  expect(warn).toHaveBeenCalledTimes(3);
+});
+
+it('reports an unavailable canvas even for an enrolled family', async () => {
+  await registerTestFont('inter');
+  _resetDynamicFontsForTests();
+  vi.stubGlobal('OffscreenCanvas', undefined);
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  registerCanvasFont('inter');
+  const resolved = resolveFontVariant('inter', 400, 'normal');
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  expect(resolveGlyph(resolved, 'inter', 400, 'normal', MISSING)).toBeNull();
+  expect(warn).toHaveBeenCalledWith(expect.stringContaining('canvas rasterizer is unavailable'));
 });
