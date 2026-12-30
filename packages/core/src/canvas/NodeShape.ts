@@ -30,7 +30,7 @@ import { derivesPath } from './nodeShapes/memo';
 import { NO_OVERFLOW, paintsPose } from './nodeShapes/poseBox';
 import type { NodeShapeEntry, NodeInk, NodeSilhouetteCtx, NodeInkCtx } from './nodeShapeTypes';
 import {
-  defaultNodeShapes, effectiveShapes, ensureBuiltInShapes, evaluationOrder, nodeShapesChanged, nodeShapesOf,
+  defaultNodeShapes, effectiveShapes, ensureBuiltInShapes, evaluationOrder, hasOwnShapes, nodeShapesChanged, nodeShapesOf,
   resetNodeShapesForTests, type NodeShapes,
 } from './nodeShapeRegistry';
 export {
@@ -97,15 +97,17 @@ export function findNodeShape<TData, TPose>(
   node: Node<TData, string, TPose>,
   shapes: NodeShapes = defaultNodeShapes,
 ): NodeShapeEntry<TData, TPose> | undefined {
-  // Built-in painters also gate on pose shape and on whether the node derives
-  // its path, neither of which shows in `data`, so the key carries both.
-  const rect = paintsPose(node.pose);
+  const registry = effectiveShapes(shapes);
+  const pose = node.pose;
+  const custom = hasOwnShapes(registry);
+  // Only built-in predicates can key by pose category alone.
+  const rect = custom || paintsPose(pose);
   const slot = derivesPath(node)
     ? (rect ? PAINTER_SLOT_DERIVED : PAINTER_SLOT_DERIVED_NONRECT)
     : (rect ? PAINTER_SLOT : PAINTER_SLOT_NONRECT);
   // `kind` is what most painters' `matches` read, and an op can change it without replacing `data`.
-  return nodeMemo(node as { data?: unknown }, slotFor(slot, shapes), undefined, () =>
-    matchNodeShape(node, shapes), node.kind);
+  return nodeMemo(node as { data?: unknown }, slotFor(slot, registry), custom ? pose : undefined, () =>
+    matchNodeShape(node, registry), node.kind);
 }
 
 function matchNodeShape<TData, TPose>(
