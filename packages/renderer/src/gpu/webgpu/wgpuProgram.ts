@@ -87,17 +87,6 @@ export class WgpuProgram implements GpuProgram {
 
   constructor(host: WgpuProgramHost, readonly code: string) {
     const device = host.device;
-    this.module = device.createShaderModule({ code });
-    this.compilation = this.module.getCompilationInfo().then((info) => {
-      this.compiled = true;
-      const errors = info.messages.filter((m) => m.type === 'error');
-      if (errors.length > 0) {
-        this.refused = true;
-        const log = errors.map((m) => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n');
-        this.failure = new ShaderCompileError('link', log);
-        if (!this.trial) console.error(`weasel: a WGSL program failed to compile:\n${log}`);
-      }
-    }, () => { this.compiled = true; });
     this.entries = reflectEntries(code);
     const reflection = reflectWgsl(code, host);
     const groups: Binding[][] = [[], []];
@@ -144,6 +133,17 @@ export class WgpuProgram implements GpuProgram {
     this.targetHeight = code.includes(HULL_COVERAGE_WGSL)
       ? this.members.get('u_targetHeight')?.find((m) => m.slot.group === 0) ?? null
       : null;
+    this.module = device.createShaderModule({ code });
+    this.compilation = this.module.getCompilationInfo().then((info) => {
+      this.compiled = true;
+      const errors = info.messages.filter((m) => m.type === 'error');
+      if (errors.length > 0) {
+        this.refused = true;
+        const log = errors.map((m) => `${m.lineNum}:${m.linePos} ${m.message}`).join('\n');
+        this.failure = new ShaderCompileError('link', log);
+        if (!this.trial) console.error(`weasel: a WGSL program failed to compile:\n${log}`);
+      }
+    }, () => { this.compiled = true; });
   }
 
   /** Hold the program in a trial giving `waits`, or end its trial with `null`. */
