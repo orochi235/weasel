@@ -12123,3 +12123,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (scour fix 2588): An automatic cache drop releases the entry and its textures while a runtime bitmap name
   still refers to the bitmap. An explicit release of the last cache entry can close the bitmap and retire the
   name, including when the close waits for a load or a hold.
+
+## Clamped bitmap pieces
+
+- 2026-12-30 (scour fix 2588): Clamped bitmap pieces expose the sampled quad coordinates and flip flags. Callers with placement
+  metadata combine those coordinates with their own placement.
