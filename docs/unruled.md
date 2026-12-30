@@ -11887,3 +11887,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-30 (the ruling's direction): `InstantOptions` accepts ISO formatting or localized fields. Stored displays
   carrying both continue to use ISO.
+
+- 2026-12-30 (the ruling's direction): relative thresholds name units that can give way to a larger unit.
+  Years are terminal and take no threshold. Stored year thresholds still leave the count in years.

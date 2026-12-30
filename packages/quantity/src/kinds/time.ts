@@ -215,8 +215,9 @@ export type RelativeDisplay = {
   style?: Intl.RelativeTimeFormatStyle;
   /** `'auto'` writes `now`, `yesterday`, `next week` where the locale has a word. Default `'always'`. */
   numeric?: Intl.RelativeTimeFormatNumeric;
-  /** How many of each unit show before the next unit up takes over. Default 60 s, 60 min, 24 h, 7 d, 5 wk, 12 mo. */
-  thresholds?: Partial<Record<RelativeUnit, number>>;
+  /** How many of each unit show before the next takes over. Default 60 s, 60 min, 24 h, 7 d, 5 wk, 12 mo.
+   *  Year is the final unit and takes no threshold. */
+  thresholds?: Partial<Record<Exclude<RelativeUnit, 'year'>, number>> & { year?: never };
   /** The smallest unit counted. Default `'second'`. */
   smallest?: RelativeUnit;
 };

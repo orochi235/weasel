@@ -148,3 +148,10 @@ it('types ISO and localized instant options as exclusive', () => {
   const stored = quantity.instant({ iso: 'date', fields: { hour: '2-digit' }, timeZone: 'UTC' });
   expect(present(0, stored).text).toBe('1970-01-01');
 });
+
+it('rejects a year threshold even when supplied through a variable', () => {
+  const thresholds = { month: 12, year: 10 };
+  // @ts-expect-error Years have no next unit to take over.
+  const stored = quantity.relative({ thresholds });
+  expect(present(20 * 31556952, stored).text).toBe('in 20 yr.');
+});
