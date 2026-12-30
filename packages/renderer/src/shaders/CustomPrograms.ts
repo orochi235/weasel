@@ -331,6 +331,9 @@ export class CustomPrograms {
     for (const { program } of this.pending.values()) {
       if (!program.ready()) return false;
     }
+    for (const { program } of this.presented.values()) {
+      if (!program.ready()) return false;
+    }
     return true;
   }
 
