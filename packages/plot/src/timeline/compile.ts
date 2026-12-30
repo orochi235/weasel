@@ -64,6 +64,7 @@ export function compileTimeline(
   const contentWidth = Math.max(1, size.width - 2 * PAD);
   const columnWidth = contentWidth / Math.max(1, n);
   const inset = insetFor(columnWidth);
+  const width = columnWidth - 2 * inset;
   const slots = Array.from({ length: n }, (_, i) => PAD + columnWidth * (i + 0.5));
   const rows = verticalLayout(data, top, size.height, theme.font, measure);
   const { boxHeight, periodTop, lineY, bottom, eventTop, eventStep } = rows;
@@ -80,7 +81,6 @@ export function compileTimeline(
     const first = p;
     for (const period of section.periods) {
       const x = PAD + columnWidth * p + inset;
-      const width = columnWidth - 2 * inset;
       boxes.push(spanMark({ key: `period:${p}:box`, x0: x, x1: x + width, y: periodTop, height: boxHeight, color, datum: { period: p } }));
       texts.push(textMark({ key: `period:${p}:label`, text: period.label, x: slots[p]!, y: periodTop + boxHeight / 2, ...fitted(period.label, width, true), bold: true, datum: { edit: 'period', period: p } }));
       boxes.push(ruleMark({ key: `period:${p}:stem`, from: { x: slots[p]!, y: lineY }, to: { x: slots[p]!, y: eventTop }, color, width: rows.scale, dash: [3, 3] }));
@@ -103,7 +103,7 @@ export function compileTimeline(
   });
   if (n > 0) marks.push(ruleMark({ key: 'line', from: { x: PAD, y: lineY }, to: { x: PAD + contentWidth, y: lineY }, color: theme.axis, width: 2 * rows.scale }));
   appendMarks(marks, boxes);
-  slots.forEach((x, i) => marks.push(pointMark({ key: `period:${i}:dot`, x, y: lineY, radius: 4 * rows.scale, color: theme.axis, datum: { period: i } })));
+  slots.forEach((x, i) => marks.push(pointMark({ key: `period:${i}:dot`, x, y: lineY, radius: Math.min(4 * rows.scale, width / 2), color: theme.axis, datum: { period: i } })));
   appendMarks(marks, texts);
   return { marks, layout: { slots, columnWidth } };
 }

@@ -26,6 +26,18 @@ const byKey = (data: TimelineData) => {
 };
 
 describe('compileTimeline', () => {
+  it('fits each dot inside its period column', () => {
+    const data: TimelineData = { kind: 'timeline', sections: [{
+      periods: Array.from({ length: 30 }, () => ({ label: 'A', events: [] })),
+    }] };
+    const narrow = compileTimeline(data, { width: 200, height: 300 }, PLOT_THEME, measure);
+    const dots = narrow.marks.filter((m) => m.key.endsWith(':dot'));
+    expect(dots).toHaveLength(30);
+    expect(dots.every((m) => m.pose.width < narrow.layout.columnWidth)).toBe(true);
+    const wide = compileTimeline(data, { width: 800, height: 300 }, PLOT_THEME, measure);
+    expect(wide.marks.find((m) => m.key.endsWith(':dot'))!.pose.width).toBe(8);
+  });
+
   it('spans the timeline slots even when the chart is narrower than its padding', () => {
     const { marks, layout } = compileTimeline({
       kind: 'timeline', sections: [{ periods: [{ label: 'One', events: [] }, { label: 'Two', events: [] }] }],
