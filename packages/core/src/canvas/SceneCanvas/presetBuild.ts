@@ -152,10 +152,8 @@ export function usePresetBuilds(
 ): { tools: Readonly<Record<string, Tool>>; contributions: readonly SurfaceContribution[]; ctx: PresetBuildContext } {
   const values = { source, enabled };
   const live = useLatest(values);
-  const toolOptions = useStableToolOptions(source.toolOptions);
-  // A change of tool options starts a new build cache.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const made = useMemo(presetBuildCache, [toolOptions]);
+  const options = useStableToolOptions(source.toolOptions);
+  const { toolOptions, made } = useMemo(() => ({ toolOptions: options, made: presetBuildCache() }), [options]);
   const component = scopedPresetContext(toolOptions, values, () => live.current);
   useInsertionEffect(component.release);
   const { presets, builds, buildOwners, refines } = enabled;
