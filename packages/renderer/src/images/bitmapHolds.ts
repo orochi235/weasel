@@ -1,6 +1,7 @@
 import { releaseImageSource } from '../cache/GLImageCache';
 import { retireNameOf } from './bitmapNames';
 import { DeferredCloses } from './deferredCloses';
+import { notifyImageReady } from './imageReady';
 
 import { _resetBitmapOwnersForTests, disown, hasBitmapOwner, owned } from './bitmapOwners';
 
@@ -42,20 +43,24 @@ function closeAfterSettled(): void {
 /** A draw may have uploaded a bitmap again since it was dropped, so its textures go once more whatever still keeps
  *  it open. One an entry took back is no longer ours to free. */
 function freeAndClose(dropped: readonly ImageBitmap[]): void {
+  let retired = false;
   for (const bitmap of dropped) {
     if (hasBitmapOwner(bitmap)) continue;
     releaseImageSource(bitmap);
-    closeOnceUnheld(bitmap);
+    retired = closeOnceUnheld(bitmap) || retired;
   }
+  if (retired) notifyImageReady();
 }
 
 /** Close `bitmap`, unless a hold or a load it was dropped under is to do so when it ends. */
-function closeOnceUnheld(bitmap: ImageBitmap): void {
+function closeOnceUnheld(bitmap: ImageBitmap): boolean {
   if (holds.size > 0) afterHolds.add(bitmap);
   else if (!afterLoads.has(bitmap)) {
-    retireNameOf(bitmap);
+    const retired = retireNameOf(bitmap);
     bitmap.close();
+    return retired;
   }
+  return false;
 }
 
 /** Open {@link holdImageBitmaps} holds, and the bitmaps dropped while one is open. */
