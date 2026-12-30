@@ -36,6 +36,7 @@ export interface RemovalLog<TPose, TNode> {
   /** Whether any removal waits for a drain. */
   held(): boolean;
   savepoint(): () => void;
+  clear(): void;
 }
 
 /** A removed node while its change runs: `up` is the removal it rides
@@ -143,6 +144,12 @@ export function createRemovalLog<TPose, TNode>(
   const roots = new Map<NodeId, Gone<TPose, TNode>>();
   const gone = new Map<NodeId, Gone<TPose, TNode>>();
   const temporaryParents = new Map<NodeId, NodeId | null>();
+  const clear = (): void => {
+    roots.clear();
+    gone.clear();
+    temporaryParents.clear();
+  };
+  const held = (): boolean => roots.size > 0 || temporaryParents.size > 0;
   const { compose } = composition;
   const composes = composesFrames(composition);
 
@@ -239,12 +246,11 @@ export function createRemovalLog<TPose, TNode>(
       if (roots.size) {
         for (const view of views()) reports.set(view, reportFor(view, roots.values(), gone, composition, reportParent, childFrame, frameUnder));
       }
-      roots.clear();
-      gone.clear();
-      temporaryParents.clear();
+      clear();
       return reports;
     },
-    held: () => roots.size > 0 || temporaryParents.size > 0,
-    savepoint: () => markRemovals(roots, gone, temporaryParents),
+    held,
+    clear,
+    savepoint: () => held() ? markRemovals(roots, gone, temporaryParents) : clear,
   };
 }

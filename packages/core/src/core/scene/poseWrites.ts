@@ -264,6 +264,10 @@ export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPo
   const listeners = poseListeners(() => env.view());
   const pending = new Map<NodeId, PoseWrite<TPose>>();
   const removals = createRemovalLog(env.composition, listeners.views);
+  const clear = (): void => {
+    pending.clear();
+    removals.clear();
+  };
   // Two fields rather than one object: every bare scene call opens an edit.
   let editLabel: string | null = null;
   let editVia: 'call' | 'ops' = 'call';
@@ -329,6 +333,7 @@ export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPo
       }
     },
     savepoint() {
+      if (!pending.size && !removals.held()) return clear;
       const previous = pending.size ? [...pending.values()].map((write) => ({ ...write })) : undefined;
       const restoreRemovals = removals.savepoint();
       return () => {
