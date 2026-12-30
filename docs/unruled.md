@@ -12117,3 +12117,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (scour fix 2580): Behaviors read the action's frame and pose maps. Scratch contents and an insert's
   assignable start point remain writable. A move or clone behavior withdraws an invalid snap on release through
   `withdrawSnap`, which clears only the target that behavior named (core.interactions.gestures.drags D48 and D52).
+
+## Runtime names and bitmap cache eviction
+
+- 2026-12-30 (scour fix 2588): An automatic cache drop releases the entry and its textures while a runtime bitmap name
+  still refers to the bitmap. An explicit release of the last cache entry can close the bitmap and retire the
+  name, including when the close waits for a load or a hold.

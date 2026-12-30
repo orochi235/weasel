@@ -8,7 +8,7 @@
  * `src` is any browser-loadable image string: a remote URL, a `blob:` URL, or
  * a `data:image/…;base64,…` URI. The decoded bitmap lives only here, keyed by
  * `src` — never in node `data`. The cache owns it, and closes it when it drops
- * it, so a bitmap taken from the cache is valid only until then.
+ * it unless a runtime name refers to it, so a bitmap taken from the cache is valid only until the cache drops it.
  */
 
 import { carryLatestDraw, releaseImageSource } from '../cache/GLImageCache';
@@ -359,7 +359,7 @@ function forget(src: string, released = false, dropped?: ImageBitmap[]): boolean
     loadOf(entry)?.settle();
     if (entry.bitmap) {
       if (dropped) dropped.push(entry.bitmap);
-      else closeDropped(entry.bitmap);
+      else closeDropped(entry.bitmap, released);
     }
   }
   return entry !== undefined || bitmap !== undefined;
