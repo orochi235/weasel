@@ -9,7 +9,7 @@
 
 import { tryParseColor } from '@weasel-js/paint';
 import { warnOnce } from '../warnOnce';
-import { lerpPremultiplied, type ColorSpace } from '@weasel-js/paint';
+import { lerpPremultiplied, perceptualColumnBlender, type ColorSpace } from '@weasel-js/paint';
 import { evalPatch, hasArea, isValidPatch, patchBounds, type MeshPatch, type MeshPoint } from './surface';
 import { PatchRaster, type PatchVertex } from './patchRaster';
 import type { Rect } from '@weasel-js/geom';
@@ -88,13 +88,19 @@ export function meshBounds(patches: readonly MeshPatch[]): MeshRect | null {
  * a perceptual space has no meaningful four-way mix. OKLCh's hue is an arc, which only two endpoints define.
  */
 function gridOf(patch: MeshPatch, corners: Rgba[], grid: number, space: ColorSpace, toTexel: (p: MeshPoint) => MeshPoint): PatchVertex[][] {
+  const column = space === 'oklab' || space === 'oklch'
+    ? perceptualColumnBlender(corners, space)
+    : (u: number) => {
+      const bottom = lerpPremultiplied(corners[0], corners[1], u, space);
+      const top = lerpPremultiplied(corners[3], corners[2], u, space);
+      return (v: number) => lerpPremultiplied(bottom, top, v, space);
+    };
   return Array.from({ length: grid + 1 }, (_, i) => {
     const u = i / grid;
-    const bottom = lerpPremultiplied(corners[0], corners[1], u, space);
-    const top = lerpPremultiplied(corners[3], corners[2], u, space);
+    const blend = column(u);
     return Array.from({ length: grid + 1 }, (__, j) => {
       const v = j / grid;
-      return { at: toTexel(evalPatch(patch, u, v)), color: lerpPremultiplied(bottom, top, v, space) };
+      return { at: toTexel(evalPatch(patch, u, v)), color: blend(v) };
     });
   });
 }
