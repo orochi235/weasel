@@ -4,10 +4,11 @@ import type { EditorScene } from './editorMapping';
 import { useEditorPicks } from './editorPicks';
 
 const built = {
-  stageOf: (id: string) => (id === 's1' ? {} : undefined),
+  data: { edges: [{ id: 'w1', from: 's1', to: 's2' }] },
+  stageOf: (id: string) => (id === 's1' ? id : undefined),
   clusterOf: () => undefined,
-  wireOf: (id: string) => (id === 'w1' ? {} : undefined),
-} as never as EditorScene;
+  wireOf: (id: string) => (id === 'w1' ? id : undefined),
+} as EditorScene;
 
 describe('useEditorPicks', () => {
   it('forgets a picked wire once a controlled selection shows a stage', () => {
@@ -23,4 +24,20 @@ describe('useEditorPicks', () => {
     rerender({ selected: null });
     expect(result.current.shown).toBeNull();
   });
+});
+
+it.each([undefined, null])('follows the picked id-less wire after its index changes with selection %s', (selected) => {
+  const first = { id: '~wire:0', from: 's1', to: 'a' };
+  const picked = { id: '~wire:1', from: 's1', to: 'b' };
+  const third = { id: '~wire:2', from: 's1', to: 'c' };
+  const scene = (edges: EditorScene['data']['edges']): EditorScene => ({
+    ...built, data: { ...built.data, edges }, wireOf: (id) => edges.some((e) => e.id === id) ? id : undefined,
+  });
+  const { result, rerender } = renderHook(
+    (drawing: EditorScene) => useEditorPicks(drawing, { selected }),
+    { initialProps: scene([first, picked, third]) },
+  );
+  act(() => result.current.pick(picked.id));
+  rerender(scene([{ ...picked, id: first.id }, { ...third, id: picked.id }]));
+  expect(result.current.shown).toEqual(selected === undefined ? [first.id] : first.id);
 });
