@@ -7,7 +7,9 @@ import {
   sourceRegion,
 } from '@weasel-js/loupe';
 import { applyAffine, type SourcePlacement } from '../placement';
+import { insideClip } from '../placementClip';
 import {
+  clipIn,
   drawSourceLens,
   hasArea,
   type LoupeSource,
@@ -78,7 +80,10 @@ function placedPixelSource(src: CanvasSource, placement: () => SourcePlacement):
         at.y >= shown.sy &&
         at.x < shown.sx + shown.sw &&
         at.y < shown.sy + shown.sh;
-      return inside ? src.pixel(at) : null;
+      if (!inside || (placed.clip && !insideClip(placed.clip, applyAffine(placed.toBitmap, p)))) {
+        return null;
+      }
+      return src.pixel(at);
     },
   };
 }
@@ -99,7 +104,7 @@ async function capturePixels<C>(
   const backing = imageSizeOf(frame);
   const span = patchSize(request.size, factor);
   const box = placement.upright;
-  if (!box) {
+  if (!box || placement.clip) {
     const shown = shownIn(placement, backing);
     const got = await captureTurned(
       el?.ownerDocument,
@@ -108,6 +113,7 @@ async function capturePixels<C>(
       shown,
       aim,
       span,
+      clipIn(placement, backing),
     );
     if (!got) return { reason: NO_FRAME };
     sides.keep(sideOf(request), got.bitmap);

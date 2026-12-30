@@ -102,7 +102,11 @@ function sourceOver(canvas: HTMLCanvasElement) {
 }
 
 /** What the pixel source's eyedropper reads at a client point: the bitmap px it asks for, or null. */
-function sampled(canvas: HTMLCanvasElement, host: HTMLElement, client: { x: number; y: number }) {
+function sampled(
+  canvas: HTMLCanvasElement,
+  host: HTMLElement | null,
+  client: { x: number; y: number },
+) {
   const { source, pixel } = sourceOver(canvas);
   const pixels = createPixelSource<null>({ source, host: () => host, onFrame: () => {} });
   const got = pixels.sample?.(client) ?? null;
@@ -283,4 +287,22 @@ it('places a canvas in a sibling iframe and in a nested host frame', () => {
   expect(placementOf(canvas, nestedHost).box).toEqual({ x: 195, y: 20, width: 100, height: 50 });
   nested.style.display = 'none';
   expect(placementOf(canvas, nestedHost).box.width).toBe(0);
+});
+
+it('reads only the portion of a canvas visible inside an iframe viewport', () => {
+  const { canvas } = framed(300, 40, 0, rect(200, 0, 200, 100));
+  expect(placementOf(canvas, null).shown).toEqual({ x: 0, y: 0, width: 100, height: 100 });
+  expect(sampled(canvas, null, { x: 550, y: 60 })).toEqual({ x: 50, y: 20 });
+  expect(sampled(canvas, null, { x: 650, y: 60 })).toBeNull();
+  lay(canvas, rect(310, 0, 200, 100));
+  expect(placementOf(canvas, null).box.width).toBe(0);
+});
+
+it('clips a rotated canvas against the frame in client space', () => {
+  const { canvas } = framed(300, 40, 0, rect(150, 0, 200, 220));
+  canvas.style.transform = 'matrix(0.6, 0.8, -0.8, 0.6, 0, 0)';
+  lay(canvas, rect(150, 0, 200, 220), 200, 100);
+  expect(placementOf(canvas, null).clip).toBeDefined();
+  expect(sampled(canvas, null, { x: 610, y: 160 })).toBeNull();
+  expect(sampled(canvas, null, { x: 570, y: 150 })).not.toBeNull();
 });

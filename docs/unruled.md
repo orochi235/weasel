@@ -11869,3 +11869,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction): the newest declaration for an element names its lens sources. Updating a
   declaration keeps its place, and removing the newest uncovers the previous one. Rejecting duplicate declarations
   was the alternative (labkit.loupe.regions~b1 D32, D40).
+
+- 2026-12-30 (the ruling's direction): a canvas scrolled entirely out of its iframe is unavailable to a lens outside
+  the frame. A partly visible canvas shows only the portion inside the intervening frame viewports. Reading beyond
+  those viewports was the alternative (labkit.loupe.regions~b1 D45).

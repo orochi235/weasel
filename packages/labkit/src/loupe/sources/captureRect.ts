@@ -1,4 +1,4 @@
-import type { Rect } from '@weasel-js/geom';
+import type { Point, Rect } from '@weasel-js/geom';
 import { type Affine, applyAffine, composeAffine, invertAffine } from '../placement';
 import { axesOf, type PerAxis } from './lensAim';
 import type { LensSourceRequest } from './lensSource';
@@ -117,6 +117,7 @@ function drawThrough(
   toContext: Affine,
   shown: PixelRect,
   patch: Rect,
+  clip?: readonly Point[],
 ): void {
   const fromImage = invertAffine(toImage);
   const reached = fromImage && reachedFrom(toImage, patch, shown);
@@ -125,7 +126,14 @@ function drawThrough(
   ctx.save();
   ctx.setTransform(m.a, m.b, m.c, m.d, m.e, m.f);
   ctx.beginPath();
-  ctx.rect(shown.sx, shown.sy, shown.sw, shown.sh);
+  const first = clip?.at(0);
+  if (first && clip) {
+    ctx.moveTo(first.x, first.y);
+    for (const point of clip.slice(1)) ctx.lineTo(point.x, point.y);
+    ctx.closePath();
+  } else {
+    ctx.rect(shown.sx, shown.sy, shown.sw, shown.sh);
+  }
   ctx.clip();
   ctx.imageSmoothingEnabled = false;
   const { sx, sy, sw, sh } = reached;
@@ -141,6 +149,7 @@ export function drawTurned(
   toImage: Affine,
   shown: PixelRect,
   { aim, factor, size, dpr }: Enlargement,
+  clip?: readonly Point[],
 ): void {
   const f = axesOf(factor);
   const toLens: Affine = {
@@ -152,11 +161,19 @@ export function drawTurned(
     f: (size.height / 2 - aim.y * f.y) * dpr,
   };
   const span = { width: size.width / f.x, height: size.height / f.y };
-  drawThrough(ctx, image, toImage, toLens, shown, {
-    x: aim.x - span.width / 2,
-    y: aim.y - span.height / 2,
-    ...span,
-  });
+  drawThrough(
+    ctx,
+    image,
+    toImage,
+    toLens,
+    shown,
+    {
+      x: aim.x - span.width / 2,
+      y: aim.y - span.height / 2,
+      ...span,
+    },
+    clip,
+  );
 }
 
 /** A capture of the pixels of an image the page mirrors or turns, laid in the orientation the page shows them: `k`
@@ -177,6 +194,7 @@ export async function captureTurned(
   shown: PixelRect,
   aim: { x: number; y: number },
   span: { width: number; height: number },
+  clip?: readonly Point[],
 ): Promise<TurnedCapture | null> {
   const fromImage = invertAffine(toImage);
   if (!fromImage) return null;
@@ -197,12 +215,20 @@ export async function captureTurned(
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
   const toBitmap: Affine = { a: k.x, b: 0, c: 0, d: k.y, e: -ox, f: -oy };
-  drawThrough(ctx, image, toImage, toBitmap, shown, {
-    x: ox / k.x,
-    y: oy / k.y,
-    width: sw / k.x,
-    height: sh / k.y,
-  });
+  drawThrough(
+    ctx,
+    image,
+    toImage,
+    toBitmap,
+    shown,
+    {
+      x: ox / k.x,
+      y: oy / k.y,
+      width: sw / k.x,
+      height: sh / k.y,
+    },
+    clip,
+  );
   return { bitmap: await createImageBitmap(canvas), k, origin: { x: ox / k.x, y: oy / k.y } };
 }
 

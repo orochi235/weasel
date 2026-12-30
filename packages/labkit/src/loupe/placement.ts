@@ -1,4 +1,4 @@
-import type { Rect } from '@weasel-js/geom';
+import type { Point, Rect } from '@weasel-js/geom';
 import { contentBoxOf } from '@weasel-js/routing';
 import {
   composedParent,
@@ -9,6 +9,8 @@ import {
   type Linear,
 } from './elementMap';
 import { objectOffset } from './objectPosition';
+
+import { clipViewport, hasPolygonArea, polygonBounds, rectPolygon } from './placementClip';
 
 /** A 2D affine map, as a `DOMMatrix` lays one out: x' = a·x + c·y + e, y' = b·x + d·y + f. */
 export interface Affine {
@@ -66,8 +68,10 @@ export interface SourcePlacement {
    *  capture from before a resize) is read at the same place, scaled. */
   readonly natural: { readonly width: number; readonly height: number };
   /** The part of the bitmap the page shows, in the px of {@link natural}: inside the bitmap, and inside the canvas's
-   *  content box where `object-fit` lets the bitmap overflow it. Nothing outside it is read. */
+   *  content box and any intervening frame viewport. When clipped to a polygon, this is its bounds. */
   readonly shown: Rect;
+  /** The visible polygon in natural bitmap px when a frame cuts the bitmap. */
+  readonly clip?: readonly Point[];
   /** Where the whole bitmap lies in host px while `toBitmap` only scales each axis by a positive amount and offsets
    *  it: the bitmap is stretched upright over this rect. Null when the page mirrors or turns it. */
   readonly upright: Rect | null;
@@ -140,17 +144,7 @@ function intersect(a: Rect, b: Rect): Rect {
 
 /** The upright bounds of `r` through `m`. */
 function boundsThrough(m: Affine, r: Rect): Rect {
-  const pts = [
-    applyAffine(m, { x: r.x, y: r.y }),
-    applyAffine(m, { x: r.x + r.width, y: r.y }),
-    applyAffine(m, { x: r.x, y: r.y + r.height }),
-    applyAffine(m, { x: r.x + r.width, y: r.y + r.height }),
-  ];
-  const xs = pts.map((p) => p.x);
-  const ys = pts.map((p) => p.y);
-  const x = Math.min(...xs);
-  const y = Math.min(...ys);
-  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+  return polygonBounds(rectPolygon(r).map((point) => applyAffine(m, point)));
 }
 
 const CHECK: CheckVisibilityOptions = { visibilityProperty: true, checkVisibilityCSS: true };
@@ -175,23 +169,42 @@ export function isDrawn(el: Element): boolean {
 
 /** From a frame's document client px to its parent's client px. */
 export function frameContentMap(frame: HTMLIFrameElement): Affine | null {
+  return frameGeometry(frame)?.map ?? null;
+}
+
+function frameGeometry(frame: HTMLIFrameElement) {
   if (!isDrawn(frame)) return null;
   const map = elementMapOf(frame);
   if (!map) return null;
   const offset = contentOf(frame, map);
-  return composeAffine(linear(map.m, map.left, map.top), shift(offset.x, offset.y));
+  return {
+    ...offset,
+    map: composeAffine(linear(map.m, map.left, map.top), shift(offset.x, offset.y)),
+  };
 }
 
 /** From a frame's document client px to the client px of a document holding it. */
 export function frameMapTo(frame: HTMLIFrameElement, outer: Document): Affine | null {
+  return framePathTo(framesTo(frame, outer), outer)?.map ?? null;
+}
+
+interface FrameViewport {
+  readonly fromSource: Affine;
+  readonly width: number;
+  readonly height: number;
+}
+
+function framePathTo(frames: readonly HTMLIFrameElement[], outer: Document) {
   let map = shift(0, 0);
-  for (const holder of framesTo(frame, outer)) {
-    const step = frameContentMap(holder);
+  const viewports: FrameViewport[] = [];
+  for (const frame of frames) {
+    const step = frameGeometry(frame);
     if (!step) return null;
-    map = composeAffine(step, map);
-    if (holder.ownerDocument === outer) return map;
+    viewports.push({ width: step.width, height: step.height, fromSource: map });
+    map = composeAffine(step.map, map);
+    if (frame.ownerDocument === outer) break;
   }
-  return null;
+  return frames.some((frame) => frame.ownerDocument === outer) ? { map, viewports } : null;
 }
 
 function frameAncestors(doc: Document): HTMLIFrameElement[] {
@@ -206,19 +219,20 @@ function frameAncestors(doc: Document): HTMLIFrameElement[] {
   return frames;
 }
 
-function outOfFrames(from: Document, outer: Document): Affine | null {
-  if (from === outer) return shift(0, 0);
+function outOfFrames(from: Document, outer: Document) {
+  const identity = { map: shift(0, 0), viewports: [] };
+  if (from === outer) return identity;
   const source = frameAncestors(from);
   const host = frameAncestors(outer);
   const hostDocs = new Set([outer, ...host.map((frame) => frame.ownerDocument)]);
   const shared = [from, ...source.map((frame) => frame.ownerDocument)].find((doc) =>
     hostDocs.has(doc),
   );
-  if (!shared) return source.length ? null : shift(0, 0);
-  const up = shared === from ? shift(0, 0) : frameMapTo(source[0] as HTMLIFrameElement, shared);
-  const down = shared === outer ? shift(0, 0) : frameMapTo(host[0] as HTMLIFrameElement, shared);
-  const inverse = down && invertAffine(down);
-  return up && inverse ? composeAffine(inverse, up) : null;
+  if (!shared) return source.length ? null : identity;
+  const up = shared === from ? identity : framePathTo(source, shared);
+  const down = shared === outer ? identity : framePathTo(host, shared);
+  const inverse = down && invertAffine(down.map);
+  return up && inverse ? { map: composeAffine(inverse, up.map), viewports: up.viewports } : null;
 }
 
 const isUpright = (m: Affine) => m.b === 0 && m.c === 0 && m.a > 0 && m.d > 0;
@@ -277,27 +291,45 @@ export function placementOf(canvas: HTMLCanvasElement, host: HTMLElement | null)
   // Bitmap px → content px → the canvas's border-box px → its document's client px → the host's → host px.
   const size = contentOf(canvas, map);
   const fit = fittedRect(canvas, size, natural);
-  const toHost = [
-    shift(-(hb?.left ?? 0), -(hb?.top ?? 0)),
-    frames,
+  const fromBitmapToSource = composeAffine(
     linear(map.m, map.left, map.top),
-    shift(size.x, size.y),
-  ].reduceRight<Affine>((m, step) => composeAffine(step, m), shift(0, 0));
-  const fromHost = composeAffine(stretch(1 / hs.x, 1 / hs.y), toHost);
-  const fromBitmap = composeAffine(
-    fromHost,
     composeAffine(
-      shift(fit.x, fit.y),
+      shift(size.x + fit.x, size.y + fit.y),
       stretch(fit.width / natural.width, fit.height / natural.height),
     ),
   );
+  const toHost = composeAffine(
+    stretch(1 / hs.x, 1 / hs.y),
+    shift(-(hb?.left ?? 0), -(hb?.top ?? 0)),
+  );
+  const fromBitmap = composeAffine(toHost, composeAffine(frames.map, fromBitmapToSource));
   const toBitmap = invertAffine(fromBitmap);
   if (!toBitmap) return NOWHERE;
   const whole = { x: 0, y: 0, ...natural };
   const shown = shownOf(fit, size, natural) ?? whole;
   if (!(shown.width > 0 && shown.height > 0)) return NOWHERE;
   const upright = isUpright(fromBitmap) ? boundsThrough(fromBitmap, whole) : null;
-  return { toBitmap, natural, shown, upright, box: boundsThrough(fromBitmap, shown) };
+  const placement = { toBitmap, natural, shown, upright, box: boundsThrough(fromBitmap, shown) };
+  if (!frames.viewports.length) return placement;
+  const corners = rectPolygon(shown);
+  let clip: readonly Point[] = corners;
+  for (const viewport of frames.viewports) {
+    const toClient = composeAffine(viewport.fromSource, fromBitmapToSource);
+    clip = clipViewport(
+      clip,
+      (point) => applyAffine(toClient, point),
+      viewport.width,
+      viewport.height,
+    );
+    if (!hasPolygonArea(clip)) return NOWHERE;
+  }
+  if (clip === corners) return placement;
+  return {
+    ...placement,
+    clip,
+    shown: polygonBounds(clip),
+    box: polygonBounds(clip.map((point) => applyAffine(fromBitmap, point))),
+  };
 }
 
 /** The part of a `natural`-sized bitmap fitted at `fit` that a `content`-sized box shows, in bitmap px; null where

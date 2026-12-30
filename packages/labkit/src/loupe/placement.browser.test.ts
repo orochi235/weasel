@@ -169,3 +169,24 @@ test('upright and mirrored placements agree on fractional content geometry', asy
   expect(mirrored.x).toBeCloseTo(upright.x, 2);
   expect(mirrored.width).toBeCloseTo(upright.width, 2);
 });
+
+test.each(['none', 'rotate(15deg)'])(
+  'the lens and capture honor frame clipping with transform %s',
+  async (transform) => {
+    const frame = document.createElement('iframe');
+    frame.style.cssText = 'position:fixed;left:0;top:0;width:100px;height:100px;border:0';
+    document.body.append(frame);
+    const doc = frame.contentDocument as Document;
+    doc.body.style.margin = '0';
+    const canvas = bands(doc, `display:block;transform:${transform}`);
+    const inside = await readings(canvas, 80, 50);
+    expect(inside.sample).toBe(hex(BANDS[1] as [number, number, number]));
+    expect(inside.lensPx).toEqual(opaque(BANDS[1] as [number, number, number]));
+    expect(inside.captured).toEqual(opaque(BANDS[1] as [number, number, number]));
+    for (const handle of handles.splice(0)) handle.detach();
+    const outside = await readings(canvas, 120, 50);
+    expect(outside.sample).toBeNull();
+    expect(outside.lensPx[3]).toBe(0);
+    expect(outside.captured[3]).toBe(0);
+  },
+);
