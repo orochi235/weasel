@@ -36,3 +36,15 @@ describe('cancelAll before the next frame', () => {
     expect(parked.size).toBe(0);
   });
 });
+
+it('sweeps departed slots when the last animation completes', () => {
+  let now = 0;
+  const h = createHostedAnimator({ now: () => now, requestFrame: () => {} });
+  let value = 0;
+  const target = createTarget({ get: () => value, set: (v: number) => { value = v; } });
+  h.animator.tween({ target, to: 10, ms: 100 });
+  now = 100;
+  h.tick(now);
+  expect(h.animator.isActive()).toBe(false);
+  expect(parked.size).toBe(0);
+});

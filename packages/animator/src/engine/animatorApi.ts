@@ -160,6 +160,7 @@ export function createAnimatorApi(host: ApiHost): Animator {
         host.halt();
         ctx.targets.show();
         // No frame comes to let go of what the cancels left, so it goes now.
+        ctx.targets.releaseDeparted();
         ctx.codec.sweep();
       });
     },

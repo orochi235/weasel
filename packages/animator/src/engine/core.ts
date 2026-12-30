@@ -105,6 +105,7 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
   const unshown = createUnshown(table);
   const frame = createFrame({
     clock, table, codec, targets, hub, afterTicks, faults, subscribers, refold: refoldTouched,
+    idle: () => { targets.releaseDeparted(); codec.sweep(); },
     afterShow: () => handoffs.frame(), keepsTime: () => handoffs.any(), requestFrame: host.requestFrame, tripwire: host.tripwire,
   });
 

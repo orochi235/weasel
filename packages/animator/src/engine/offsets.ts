@@ -188,6 +188,8 @@ export interface TargetBook {
   detach(s: TargetState): void;
   /** Called once the frame's voices are read: what `adjust` held is in that reading now. */
   settle(): void;
+  /** Clears the last readings of departed slots as the codec sweeps them. */
+  releaseDeparted(): void;
   /** Counts `by` more holds folded in `store`, which each frame asks while it has any. */
   holding(store: HoldStore, by: 1 | -1): void;
   /** Hands each moving target, and each that came to rest since the last call, to its `show`. */
@@ -303,6 +305,19 @@ export function createTargetBook(owner: Omit<TargetOwner, 'adjusted'>): TargetBo
       adjusted.clear();
       for (const store of stores.keys()) store.frame();
       for (const t of tables.keys()) t.settle(token);
+    },
+    releaseDeparted() {
+      for (const s of adjusted) {
+        if (s.slot?.refs === 0) {
+          s.slot = null;
+          clearOffset(s.axes, s.adjust);
+        }
+        for (const b of s.behind) {
+          if (b.slot?.refs !== 0) continue;
+          b.slot = null;
+          b.adjust = null;
+        }
+      }
     },
     holding(store, by) {
       const count = (stores.get(store) ?? 0) + by;
