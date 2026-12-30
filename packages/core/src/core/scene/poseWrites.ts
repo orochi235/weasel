@@ -197,7 +197,7 @@ export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPo
     }
   }
 
-  function seeOff(nodes: readonly Posed<TPose>[]): () => void {
+  function seeOff(nodes: readonly Posed<TPose>[], detached?: readonly Parented[]): () => void {
     if (!collecting()) return NOTHING;
     const live = new Map<NodeId, Posed<TPose> & Parented>();
     for (const { id } of nodes) {
@@ -205,8 +205,14 @@ export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPo
       if (stored) live.set(id, { id, pose: stored.pose, parent: stored.parent });
     }
     const departures = [...live.values()];
-    const roots = departures.filter(({ parent }) => parent === null || !live.has(parent));
-    return removals.seeOff(roots, departures, stamp(), pending);
+    const isRoot = ({ parent }: Parented): boolean => parent === null || !live.has(parent);
+    const roots = new Map<NodeId, Parented>();
+    for (const { id } of detached ?? []) {
+      const node = live.get(id);
+      if (node && isRoot(node)) roots.set(id, node);
+    }
+    for (const node of departures) if (isRoot(node) && !roots.has(node.id)) roots.set(node.id, node);
+    return removals.seeOff([...roots.values()], departures, stamp(), pending);
   }
 
   function around<T>(fn: () => T, enter: () => void, leave: () => void): T {
@@ -230,7 +236,7 @@ export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPo
   }
 
   type AddPayload = Posed<TPose> & Parented;
-  type RemovePayload = { nodes: readonly (Posed<TPose> & Parented)[] };
+  type RemovePayload = { nodes: readonly (Posed<TPose> & Parented)[]; detached: readonly Parented[] };
   const wrap: Record<string, (h: RegisteredOp<unknown>) => RegisteredOp<unknown>> = {
     'kit:setPose': (h) => ({
       ...h,
@@ -246,7 +252,7 @@ export function createPoseWriteLog<TPose, TNode = unknown>(env: PoseWriteEnv<TPo
       ...h,
       apply: (p) => {
         const r = p as RemovePayload;
-        const done = seeOff(r.nodes);
+        const done = seeOff(r.nodes, r.detached);
         h.apply(p);
         done();
       },
