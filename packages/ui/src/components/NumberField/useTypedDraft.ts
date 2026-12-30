@@ -24,10 +24,11 @@ const sameNumber = (a: number, b: number): boolean => a === b || (Number.isNaN(a
  * `typing` is as the last event left it, and `draft` only what this render draws: a second wheel notch, or a blur on
  * the heels of a settle, comes before the render that would show the typing ended.
  */
-export function useTypedDraft({ value, reads, disabled, mixed = false, callbacks }: {
+export function useTypedDraft({ value, reads, disabled, mixed = false, provisional, callbacks }: {
   value: number;
   reads: (typed: string) => number;
   disabled: boolean;
+  provisional: () => boolean;
   /** The field stands for several values. */
   mixed?: boolean;
   callbacks: { onChange: (value: number) => void; onInput?: (value: number) => void; onCancel?: () => void };
@@ -104,7 +105,7 @@ export function useTypedDraft({ value, reads, disabled, mixed = false, callbacks
     if (typed.asked !== null) {
       const { text, asked, at } = typed;
       typing.current = { text, at: value, edit: null, asked: null, kept: text === asked ? text : null, mixed: typed.mixed };
-      if (text !== asked) preview(typing.current);
+      if (text !== asked && !provisional()) preview(typing.current);
       else if (!sameNumber(at, value)) take();
       return;
     }
@@ -125,7 +126,11 @@ export function useTypedDraft({ value, reads, disabled, mixed = false, callbacks
       setDraft(text);
       if (fresh) setDraftMixed(mixed);
       // Text typed before the caller has answered a pause's commit previews once it has.
-      if (typing.current.asked === null) preview(typing.current);
+      if (!provisional() && typing.current.asked === null) preview(typing.current);
+    },
+    preview(): void {
+      const typed = typing.current;
+      if (typed !== null && typed.asked === null) preview(typed);
     },
     /** Commits `n`, what the text reads as, and types on. */
     pause(n: number): void {

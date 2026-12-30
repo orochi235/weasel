@@ -58,8 +58,8 @@ describe('UnitField during a composition', () => {
     remove();
     if (kept === null) {
       expect(onChange).not.toHaveBeenCalled();
-      expect(onInput).toHaveBeenLastCalledWith(5);
-      expect(onCancel).toHaveBeenCalled();
+      expect(onInput).not.toHaveBeenCalled();
+      expect(onCancel).not.toHaveBeenCalled();
     } else {
       expect(onChange.mock.calls).toEqual([[kept]]);
     }
@@ -71,6 +71,13 @@ describe('UnitField during a composition', () => {
     expect(onChange.mock.calls).toEqual(kept === null ? [] : [[kept]]);
     // The caller here keeps 5, so the field shows it again either way.
     expect(input).toHaveValue('5');
+  });
+
+  it('previews finalized text only after composition ends', () => {
+    const { onInput, input } = setup(null);
+    expect(onInput).not.toHaveBeenCalled();
+    fireEvent.compositionEnd(input);
+    expect(onInput.mock.calls).toEqual([[12]]);
   });
 
   it('commits what the input method left once a real blur ends it', () => {

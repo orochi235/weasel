@@ -36,8 +36,14 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
   const settleNow = useRef<() => void>(() => {});
   const [settleLatest] = useState(() => () => settleNow.current());
   useOnRemoval(settleLatest);
-  const { draft, typing, take, commit, type, pause, owner } = useTypedDraft({
-    value, disabled, mixed, reads: (typed) => settled(read(typed), bounds), callbacks: { onInput, onChange, onCancel },
+  // An input method's text is no one's yet: it may still be replaced or canceled, so nothing reads it as typed — no
+  // pause commits it, no step starts from it, and a removal or `settle` mid-composition settles the text as it stood
+  // when the composition began (`before`), or cancels the edit where there was none.
+  const composing = useRef(false);
+  const before = useRef<string | null>(null);
+
+  const { draft, typing, take, commit, type, pause, preview, owner } = useTypedDraft({
+    value, disabled, mixed, provisional: () => composing.current, reads: (typed) => settled(read(typed), bounds), callbacks: { onInput, onChange, onCancel },
   });
   const canceled = useRef(false);
   const idle = useIdleSettle(() => {
@@ -51,12 +57,6 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
     ownerSeen.current = owner;
     idle.stop();
   });
-  // An input method's text is no one's yet: it may still be replaced or canceled, so nothing reads it as typed — no
-  // pause commits it, no step starts from it, and a removal or `settle` mid-composition settles the text as it stood
-  // when the composition began (`before`), or cancels the edit where there was none.
-  const composing = useRef(false);
-  const before = useRef<string | null>(null);
-
   // The last step sent, until a render brings `value` up to it. A wheel's notches can arrive before that render, so
   // they step on from it; a key or a stepper waits for it, and never runs ahead of a caller that kept its value.
   const stepped = useRef<number | null>(null);
@@ -141,6 +141,7 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
       },
       onCompositionEnd: () => {
         composing.current = false;
+        if (typing.current?.text !== before.current) preview();
         if (typing.current !== null) idle.typed();
       },
     },
