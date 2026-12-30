@@ -11982,3 +11982,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-30 (the ruling's direction): zoom factors and multipliers share localized multiplier speech for the
   languages with spoken minus words. Other locales use the English multiplier word.
+
+## Audit scour fix 2579
+
+- 2026-12-30 (the ruling's direction, renderer.patterns D60): image readiness publishes pattern textures before public
+  listeners run, so an immediate redraw sees the decoded picture. Keeping a shared queue would let listener order
+  decide whether that redraw sees the picture.
