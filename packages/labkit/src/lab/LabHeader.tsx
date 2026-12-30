@@ -101,10 +101,10 @@ function InMenus({
         menuFocus.current?.focusTitle(title);
       }
     };
-    const observer = new win.ResizeObserver(transfer);
-    observer.observe(header);
+    const observer = win.ResizeObserver ? new win.ResizeObserver(transfer) : null;
+    observer?.observe(header);
     transfer();
-    return () => observer.disconnect();
+    return () => observer?.disconnect();
   }, [offered, title, menuFocus]);
 
   return (
