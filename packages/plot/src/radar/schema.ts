@@ -4,12 +4,10 @@ import type { PlotColumn, PlotField, PlotSchema } from '../editing/schemaTypes';
 import { RADAR_MAX_RINGS } from './compile';
 import { setRadarAxisLabel, setRadarCurveLabel, setRadarValue } from './edit';
 import {
-  insertRadarAxis, insertRadarCurve, moveRadarAxis, moveRadarCurve, removeRadarAxis, removeRadarCurve, setRadarAxisId, setRadarCurveId,
+  isRadarId, insertRadarAxis, insertRadarCurve, moveRadarAxis, moveRadarCurve, removeRadarAxis, removeRadarCurve, setRadarAxisId, setRadarCurveId,
   setRadarOption,
 } from './structure';
 import type { RadarData } from './types';
-
-const ID = /^\w+$/;
 
 const bound = (key: 'min' | 'max', label: string): PlotField<RadarData> => ({
   key, label, type: { kind: 'number' }, optional: true,
@@ -29,7 +27,7 @@ function named(
       get: (d, _, r) => list(d)[r]?.id,
       set: (d, _, r, v) => {
         const id = textOf(v)?.trim() ?? '';
-        return ID.test(id) && !list(d).some((x, i) => i !== r && x.id === id) ? setId(d, r, id) : d;
+        return isRadarId(id) && !list(d).some((x, i) => i !== r && x.id === id) ? setId(d, r, id) : d;
       },
     },
     {
