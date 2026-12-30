@@ -11994,3 +11994,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction, renderer.patterns D54): built-in tile bitmaps have a separate 64 MiB budget
   alongside their entry limit and prefer to evict tiles unused in the latest frame under byte pressure.
   A 256 MiB budget or sharing the image budget were the alternatives.
+- 2026-12-30 (the ruling's direction, renderer.patterns D67): during a frame, eviction prefers tiles unused in the
+  current and prior frames. If all eligible tiles are active, it evicts the most recently used one. Growing the cache
+  to the size of the frame's working set was the alternative.

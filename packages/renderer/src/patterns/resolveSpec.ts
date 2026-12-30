@@ -265,17 +265,20 @@ function publish(id: string, tile: CachedTile): void {
   }
 }
 
-/** The least recently used tile past the limit, or `undefined` where the cache fits or holds only tiles just published. */
+/** Prefer idle tiles. When a draw fills the cache with active tiles, evict the last one used so it can
+ *  finish the frame from its already uploaded texture. */
 function nextToEvict(): string | undefined {
   const overBytes = bytes > TILE_BYTE_BUDGET;
   if (!overBytes && cache.size <= PATTERN_TILE_CACHE_LIMIT) return undefined;
-  let oldest: string | undefined;
+  const idleBefore = drawingFrame !== 0 ? drawingFrame - 1 : overBytes ? latestFrame : Infinity;
+  let fallback: string | undefined;
   for (const [id, tile] of cache) {
     if (landing.has(id)) continue;
-    oldest ??= id;
-    if (!overBytes || latestFrame === 0 || tile.frame !== latestFrame) return id;
+    if (latestFrame === 0 || tile.frame < idleBefore) return id;
+    if (drawingFrame !== 0) fallback = id;
+    else fallback ??= id;
   }
-  return oldest;
+  return fallback;
 }
 
 /** Forget the oldest failure that cannot pass, once there are more of those than the limit. */
