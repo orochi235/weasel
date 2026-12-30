@@ -55,9 +55,17 @@ export function commandBox(cmd: DrawCommand, m: GlMat3, scale: DeviceScale, look
       let box = cmd.composite !== undefined && isOwnComposite(cmd.composite) && !leavesUncovered(cmd.composite)
         ? ANYWHERE
         : listBox(cmd.children, inner, scale, lookup);
-      if (cmd.effects && cmd.effects.length > 0) {
-        const reach = effectsReach(cmd.effects);
+      const hasEffects = !!cmd.effects?.length;
+      if (hasEffects) {
+        const reach = effectsReach(cmd.effects!);
         box = grown(box, reach / scaleXOf(scale), reach / scaleYOf(scale));
+      }
+      if (box !== EMPTY && box !== ANYWHERE && (hasEffects || cmd.isolate || isOwnComposite(cmd.composite))) {
+        const sx = scaleXOf(scale), sy = scaleYOf(scale);
+        box = {
+          minX: Math.floor(box.minX * sx) / sx, minY: Math.floor(box.minY * sy) / sy,
+          maxX: Math.ceil(box.maxX * sx) / sx, maxY: Math.ceil(box.maxY * sy) / sy,
+        };
       }
       return cmd.clip ? clipped(box, pathBox(cmd.clip, undefined, inner)) : box;
     }
