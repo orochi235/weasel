@@ -1,4 +1,5 @@
-import { checkUniformType, uniformWriteLength, type UniformDeclaration } from '../uniformTypes';
+import { getOwn } from '@weasel-js/registry';
+import { UNIFORM_COMPONENTS, checkUniformType, uniformWriteLength, type UniformDeclaration } from '../uniformTypes';
 /**
  * A linked GL program, its uniform and attribute locations cached by name. Where the context offers
  * `KHR_parallel_shader_compile` it compiles and links in the background, and the first read of a
@@ -12,6 +13,7 @@ import { withKitColor } from '../../shaders/kitColor';
 import type {
   GpuProgram, GpuProgramOptions, GpuTexture, GpuUniformArray, GpuUniformData, GpuUniformType,
 } from '../types';
+import { uniformWrappers, type UniformWrapper } from './uniformWrappers';
 import { setUniformData } from './uniformUpload';
 import { glUniformTypes } from './glUniformTypes';
 import { fragmentOutputNames, linkedOutputs, WRITES_BOTH, type FragmentOutputs } from './fragmentOutputs';
@@ -63,6 +65,8 @@ export class GlProgram implements GpuProgram {
   private readonly outputNames: readonly string[] | null;
   private outputs: FragmentOutputs = WRITES_BOTH;
   private readonly declarations = new LinkedDeclarations();
+  private sources: readonly string[];
+  private wrappers = new Map<string, UniformWrapper>();
   private failure: ShaderCompileError | null = null;
 
   constructor(
@@ -78,6 +82,7 @@ export class GlProgram implements GpuProgram {
     const rewritten = options.ids === false ? null : withIdOutput(vertSrc, fragSrc);
     if (rewritten) ({ vert: vertSrc, frag: fragSrc } = rewritten);
     this.outputNames = fragmentOutputNames(fragSrc);
+    this.sources = [vertSrc, fragSrc];
     const vs = compileStage(gl, gl.VERTEX_SHADER, vertSrc);
     const fs = vs && compileStage(gl, gl.FRAGMENT_SHADER, fragSrc);
     const program = fs && gl.createProgram();
@@ -198,6 +203,10 @@ export class GlProgram implements GpuProgram {
     const unsupported = unsupportedSampler(gl, linked);
     if (unsupported !== null) return new ShaderCompileError('link', unsupported);
     this.linkedUniformCount = count;
+    if (linked.some(({ name }) => name.includes('.'))) {
+      this.wrappers = uniformWrappers(this.sources, linked, glUniformTypes(gl), (name) => gl.getUniformLocation(this.handle!, name));
+    }
+    this.sources = [];
     if (linked.some((info) => info.type === gl.SAMPLER_2D)) {
       this.host.preservingProgram(() => this.readLinkedUniforms(linked));
     } else this.readLinkedUniforms(linked);
@@ -253,7 +262,9 @@ export class GlProgram implements GpuProgram {
   array(name: string): GpuUniformArray | undefined {
     this.settle();
     const base = name.replace(/\[0\]$/, '');
-    return this.authorized(name) ? this.arrays.get(base) : undefined;
+    if (!this.authorized(name)) return undefined;
+    const wrapper = this.wrappers.get(name);
+    return wrapper?.array ? { type: wrapper.type, size: wrapper.size } : this.arrays.get(base);
   }
 
   /** A location bound before the link answers at once; any other waits for the link. */
@@ -275,6 +286,8 @@ export class GlProgram implements GpuProgram {
   }
 
   private findLocation(name: string): WebGLUniformLocation | undefined {
+    const wrapper = this.wrappers.get(name);
+    if (wrapper) return wrapper.locations.values().next().value;
     const known = this.uniforms.get(name) ?? this.arrays.get(name)?.location;
     if (known !== undefined || !this.handle || this.missingLocations.has(name)) return known;
     const loc = this.host.gl.getUniformLocation(this.handle, name);
@@ -318,6 +331,14 @@ export class GlProgram implements GpuProgram {
     const loc = this.at(name);
     if (loc === undefined) return;
     checkUniformType(name, type, this.declaration(name), length);
+    const wrapper = this.wrappers.get(name);
+    if (wrapper) {
+      const width = getOwn(UNIFORM_COMPONENTS, type)!;
+      for (const [index, location] of wrapper.locations) {
+        if (index * width < length) setUniformData(this.host.gl, location, type, data, (offset ?? 0) + index * width, width);
+      }
+      return;
+    }
     setUniformData(this.host.gl, loc, type, data, offset, length);
   }
 
@@ -328,7 +349,7 @@ export class GlProgram implements GpuProgram {
   /** What the link reports for uniform `name`, or its array for an element (`u_a[2]`); none from a stub context. */
   private declaration(name: string): UniformDeclaration | undefined {
     this.settle();
-    return this.declarations.get(name);
+    return this.wrappers.get(name) ?? this.declarations.get(name);
   }
 
   /** Every sampler the link reports gets a unit of its own, an array's as one block, so one nothing sets

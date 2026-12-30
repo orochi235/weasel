@@ -11957,3 +11957,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Uniform lookup authorization
 
 - 2026-12-30 (renderer.gpu D65, D71, D73): A base name and its slot-zero spelling authorize a whole uniform on both backends. Other indices authorize only their element and its members. Sampler writes authorize the slot they address, regardless of how the caller spells it.
+
+## GLSL uniform wrappers
+
+- 2026-12-30 (renderer.gpu.webgl_1 D32): GLSL resolves whole writes to single-member wrappers using the source declaration and the linked member locations. A multi-member declaration remains a record even if the linker keeps only one member.
