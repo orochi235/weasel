@@ -190,6 +190,19 @@ describe('a leaf drawn as its rect pose alone', () => {
 });
 
 describe('a rect leaf in one of two scenes', () => {
+  it('keeps painter metadata when reading a live path', () => {
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const shapes = nodeShapesOf(scene);
+    const node = { kind: 'mark', layer: 'main', pose: rect(0), data: {} };
+    const release = shapes.register({ id: 'test:layer', matches: (n) => n.layer === 'main', paint: () => [] });
+    try {
+      expect(resolveEditablePathOf(node, shapes)).toBeNull();
+      expect(liveEditablePath('a', node, [], null, [], undefined, shapes)).toBeNull();
+    } finally {
+      release();
+    }
+  });
+
   it('is editable where its scene draws it as its rect, whatever painter another scene holds', () => {
     const scene = () => createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     const claimed = scene();

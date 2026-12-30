@@ -162,11 +162,9 @@ function previewedShape(
 ): EditableShape {
   const previewed = previewLookup(previews);
   const data = previewed.data(id);
-  return {
-    pose: previewed.pose(id) ?? node.pose,
-    data: data !== undefined ? data : node.data,
-    kind: node.kind,
-  };
+  const pose = previewed.pose(id);
+  if (data === undefined && pose == null) return node;
+  return { ...node, pose: pose ?? node.pose, data: data === undefined ? node.data : data };
 }
 
 /**
