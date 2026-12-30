@@ -34,6 +34,7 @@ import { sceneKeyOf } from '../../layout/sceneKey';
 import { carriedDescendants, heldInFrame } from './carryDescendants';
 import { definesFrame, documentPose, type PoseSource, type PosedNode } from './effectivePose';
 import { asRectPose } from './kitRegistry';
+import { projectLayoutSource } from './projectLayoutSource';
 import { samePoseValue } from './poseSnapshot';
 import { strategyView, viewedContainer, type StrategyView } from './strategyView';
 import type { LayoutFrame, Node, NodeId, Scene } from './types';
@@ -246,8 +247,10 @@ export function runLayoutPass<TPose>(
   // Poses already decided in this pass, so a container resized here is the
   // frame its children are rebased into.
   const out = new Map<NodeId, TPose>();
-  const storedPose = (id: NodeId): TPose => out.get(id) ?? source.get(id)!.pose;
-  const poseOf = (id: NodeId): TPose => out.get(id) ?? documentPose(source, source.get(id)!);
+  let staged: Map<NodeId, { pose: TPose }> | undefined;
+  let reading = source;
+  const storedPose = (id: NodeId): TPose => reading.get(id)!.pose;
+  const poseOf = (id: NodeId): TPose => documentPose(reading, reading.get(id)!);
   const pa: PoseAdapter<TPose> = {
     getPose: (id) => poseOf(id as NodeId),
     getParent: (id) => source.get(id as NodeId)?.parent ?? null,
@@ -266,6 +269,11 @@ export function runLayoutPass<TPose>(
     const before = preserveStored ? storedPose(id) : poseOf(id);
     if (samePoseValue(before, pose)) return;
     out.set(id, pose);
+    if (staged === undefined) {
+      staged = new Map();
+      reading = projectLayoutSource(source, (id) => staged!.get(id));
+    }
+    staged.set(id, { pose });
     if (!resized(frame, id, before, pose)) return;
     // One its own `depart` or `arrive` resized is arranged already; its parent's arrangement is laid out around it.
     queueLaidOut(queue, [id, source.get(id)?.parent ?? null], current, layoutOf);
@@ -284,7 +292,7 @@ export function runLayoutPass<TPose>(
       (p, from, to) => frame.remap(p, from, to, containerId),
     );
     if (view === null) return null;
-    const { container, children } = viewedContainer(view, source, containerId, world);
+    const { container, children } = viewedContainer(view, reading, containerId, world);
     return { ...view, container: { ...container, previousBounds: previousBounds(containerId, view) }, children };
   };
   /** The bounds `containerId`'s children were last arranged in, or `undefined` when they are its bounds now. */

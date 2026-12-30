@@ -6,6 +6,7 @@ import type { PoseDescriptor } from '../geometry/poseDescriptor';
 import type { AnyScene } from './anyScene';
 import { documentScene } from './editingSession';
 import { resolveLayoutFrame, resized, runLayoutPass, sceneLayoutSource, type LayoutPassSource, type ResolvedLayoutFrame } from './layoutPass';
+import { projectLayoutSource } from './projectLayoutSource';
 import { sameValue } from './sameValue';
 import type { Node, NodeId, Scene } from './types';
 
@@ -93,29 +94,15 @@ function editedSource(source: LayoutPassSource<unknown>, leaving: Leaving, { pos
   const children = new Map([...changed].map((id) => [
     id, [...source.childrenOf(id).filter((child) => !gone.has(child)), ...joined.get(id) ?? []],
   ]));
-  // One object per node, since what a derived node reads is memoized on it.
-  const staged = new WeakMap<object, object>();
-  const edited = <T extends { pose: unknown; parent: NodeId | null }>(id: NodeId, node: T | undefined): T | undefined => {
-    if (node === undefined || (poses?.has(id) !== true && parents?.has(id) !== true && !children.has(id))) return node;
-    let projected = staged.get(node);
-    if (projected === undefined) {
-      const list = children.get(id);
-      projected = {
-        ...node,
-        pose: poses?.has(id) ? poses.get(id) : node.pose,
-        parent: parents?.has(id) ? parents.get(id)! : node.parent,
-        ...(list === undefined ? {} : { children: list }),
-      };
-      staged.set(node, projected);
-    }
-    return projected as T;
-  };
-  return {
-    ...source,
-    get: (id) => edited(id, source.get(id)),
-    node: (id) => edited(id, source.node?.(id)),
-    childrenOf: (id) => children.get(id) ?? source.childrenOf(id),
-  };
+  const patches = new Map([...new Set([...children.keys(), ...poses?.keys() ?? [], ...parents?.keys() ?? []])].map((id) => {
+    const list = children.get(id);
+    return [id, {
+      ...(poses?.has(id) ? { pose: poses.get(id) } : {}),
+      ...(parents?.has(id) ? { parent: parents.get(id)! } : {}),
+      ...(list === undefined ? {} : { children: list }),
+    }];
+  }));
+  return projectLayoutSource(source, (id) => patches.get(id), (id) => children.get(id) ?? source.childrenOf(id));
 }
 
 /**
