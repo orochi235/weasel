@@ -274,3 +274,17 @@ describe('useFitScope', () => {
     host.remove();
   });
 });
+
+it('refits changed hidden forms in a scope that ignores moves', () => {
+  const overflows = (el: HTMLElement) => el.textContent === 'Fit to selection';
+  const moves = () => true;
+  function Room({ full }: { full: string }) {
+    const ref = useRef<HTMLDivElement>(null);
+    const fit = useFitScope(ref, { moves, overflows });
+    return <div ref={ref}><FitScope value={fit}><FitLabel forms={[full, 'Fit']} /></FitScope></div>;
+  }
+  const { container, rerender } = render(<Room full="Fit to selection" />);
+  expect(container.textContent).toBe('Fit');
+  rerender(<Room full="Fit selection" />);
+  expect(container.textContent).toBe('Fit selection');
+});
