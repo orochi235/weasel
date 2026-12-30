@@ -1,4 +1,4 @@
-import type { Point, Rect } from '@weasel-js/geom';
+import { lerpPoint, type Point, type Rect } from '@weasel-js/geom';
 
 /** The corners of a rect in perimeter order. */
 export function rectPolygon({ x, y, width, height }: Rect): Point[] {
@@ -26,8 +26,7 @@ function clipEdge(points: readonly Point[], distance: (point: Point) => number):
   for (const point of points) {
     const after = distance(point);
     if (before < 0 !== after < 0) {
-      const t = before / (before - after);
-      out.push({ x: prev.x + t * (point.x - prev.x), y: prev.y + t * (point.y - prev.y) });
+      out.push(lerpPoint(prev, point, before / (before - after)));
     }
     if (after >= 0) out.push(point);
     prev = point;
