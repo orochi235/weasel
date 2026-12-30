@@ -140,6 +140,9 @@ export interface CanvasProps<TPose = unknown> extends SurfaceSizeProps {
    * canvas: a hover or move there is skipped, and a gesture keeps its last point.
    */
   clientToWorld?: (canvas: HTMLElement, cx: number, cy: number) => [number, number] | null;
+  /** The exact inverse of `clientToWorld`. Provide both overrides together.
+   *  Return null if the world point has no client position. */
+  worldToClient?: (canvas: HTMLElement, wx: number, wy: number) => [number, number] | null;
 
   /**
    * Paint into a caller-owned canvas at a rect on it, instead of an element

@@ -68,7 +68,8 @@ describe('<Canvas>', () => {
         ref={ref}
         width={100} height={100}
         layers={{ custom: { layer } }}
-        clientToWorld={(_canvas, cx, cy) => [cx, cy]}
+        worldToClient={(_canvas, x, y) => [x, y]}
+          clientToWorld={(_canvas, cx, cy) => [cx, cy]}
       />
     );
     const canvas = container.querySelector('canvas')!;

@@ -125,6 +125,10 @@ describe('<Canvas> detached client→world', () => {
           layers={{}}
           paintInto={{ canvas: shared, x: 400, y: 0 }}
           inputElement={input}
+          worldToClient={(el, x, y) => {
+            const r = el.getBoundingClientRect();
+            return [x + r.left, y + r.top];
+          }}
           clientToWorld={(el, cx, cy) => {
             seen.push(el);
             const r = el.getBoundingClientRect();

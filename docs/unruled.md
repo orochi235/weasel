@@ -11835,3 +11835,6 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction, scour fix 2532): pointer ownership is scoped to the publisher’s document.
   Reading the pointer store follows an adopted surface immediately and defers any resulting notification to a
   microtask (core.input D54, D63, and D68).
+
+- 2026-12-30 (the ruling's direction, scour fix 2532): a canvas with a custom client-to-world map requires its
+  world-to-client inverse. Menus and gesture reasons use that inverse (core.canvas.part4 D68).

@@ -170,7 +170,7 @@ function SceneCanvasInner<TData, TLayer extends string, TPose>(
         detachedInput={props.paintInto ? props.inputElement ?? null : undefined}
         viewRef={viewRef} pickEvery={picking.pickEveryIn} pickBest={picking.pickBestIn} version={scene.getVersion}
       />
-      <GestureReason dispatcher={dispatcher} canvasRef={internalCanvasRef} viewRef={viewRef} canvasApi={canvasReady ? canvasApiRef.current : null} atPointer={props.clientToWorld !== undefined} />
+      <GestureReason dispatcher={dispatcher} canvasRef={internalCanvasRef} viewRef={viewRef} canvasApi={canvasReady ? canvasApiRef.current : null} worldToClient={props.worldToClient} />
       <SceneCanvasInput
         props={{ ...props, ...traits.props } as SceneCanvasInputOptions} scene={scene as Scene<unknown, string, unknown>}
         selection={selection} descriptor={descriptor as PoseDescriptor<unknown>}

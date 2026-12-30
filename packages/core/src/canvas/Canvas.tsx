@@ -55,6 +55,9 @@ function CanvasInner<TPose>(
   props: CanvasProps<TPose>,
   ref: React.ForwardedRef<CanvasExtensionApi>,
 ) {
+  if ((props.clientToWorld === undefined) !== (props.worldToClient === undefined)) {
+    throw new Error('Canvas requires clientToWorld and worldToClient overrides together');
+  }
   const {
     paintInto, inputElement, tools, viewState, style, getIsVisible, layerVisibility, layerOrder,
     helpersRef, debugSinkRef,
