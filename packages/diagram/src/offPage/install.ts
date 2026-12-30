@@ -21,7 +21,7 @@ import type { DiagramTheme } from '../theme/types';
 import { offPageSplits, type OffPageEdgeInput } from './split';
 import { indexOffPageTags, strayTagOps, tagOps, type SceneNode } from './reconcile';
 import { offPageTagLook, type OffPageTagLook } from './tag';
-import type { OffPageSplit } from './trait';
+import { offPageTagOwner, type OffPageSplit } from './trait';
 import * as coreOps from '@weasel-js/core/ops';
 
 /** Options for {@link installOffPageMarkers} and `useOffPageMarkers`. */
@@ -41,10 +41,8 @@ function withSplit(data: unknown, edge: DiagramEdge, split: OffPageSplit | null)
   return { ...(data as Record<string, unknown>), diagram: split === null ? rest : { ...rest, offPage: split } };
 }
 
-/** The connectors an edit's summary reaches: those it added, wrote, or whose
- *  ends it moved, added, or re-parented, themselves or by an ancestor, and
- *  every split one, whose tags name pages that a page edit may have renamed
- *  or renumbered, and follow its layer and visibility. */
+/** The connectors reached by an edit to them, their ends, or their ancestors,
+ *  plus every connector that is split or still owns a tag. */
 function reached(scene: AnyScene, s: SceneEditSummary): Set<string> {
   const ids = changedDiagramIds(s);
   const out = new Set<string>();
@@ -53,10 +51,12 @@ function reached(scene: AnyScene, s: SceneEditSummary): Set<string> {
     return false;
   };
   for (const node of scene.renderOrderNodes()) {
+    const owner = offPageTagOwner(node);
+    if (owner !== null) out.add(owner.edge);
     const trait = diagramEdgeOf(node);
     if (trait === null) continue;
     const deps = node.dependsOn;
-    if (trait.offPage !== undefined || ids.has(node.id) || (Array.isArray(deps) && deps.some(touched))) out.add(node.id);
+    if (trait.offPage !== undefined || touched(node.id) || (Array.isArray(deps) && deps.some(touched))) out.add(node.id);
   }
   return out;
 }

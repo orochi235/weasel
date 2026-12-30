@@ -128,3 +128,25 @@ describe('off-page tags as a set', () => {
     expect(offPageTargetOf(scene as never, 'ab/offpage-to')).toMatchObject({ node: 'a', page: 'p1' });
   });
 });
+
+it('splits a connector when its container unlocks', () => {
+  const scene = pagedScene([
+    box('a', 20), box('b', 120), { ...box('group', 0), kind: 'group' },
+    { ...connector('ab', 'a', 'b'), parent: 'group' },
+  ]);
+  installOffPageMarkers(scene);
+  dragTo(scene, 'b', 300);
+  expect(trait(scene).offPage).toBeUndefined();
+  scene.setLocked('group' as NodeId, false);
+  expect(tagsOf(scene, 'ab')).toHaveLength(2);
+});
+
+it('removes a joined connector’s leftover tag when the tag unlocks', () => {
+  const scene = split();
+  const id = 'ab/offpage-from' as NodeId;
+  scene.setLocked(id, true);
+  dragTo(scene, 'b', 120);
+  expect(get(scene, id)).toBeDefined();
+  scene.setLocked(id, false);
+  expect(get(scene, id)).toBeUndefined();
+});
