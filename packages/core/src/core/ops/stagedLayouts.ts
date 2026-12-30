@@ -32,6 +32,7 @@ export function stagedLayouts(
       refuses: () => false,
       locksLifted: () => false,
     });
+    window.layoutDeclared();
     window.open(true);
     return window;
   };
