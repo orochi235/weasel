@@ -90,7 +90,8 @@ export function KeyCap({ label, modifier, name, inverted = false, variant = 'def
     ...(fit.scale !== undefined && { '--key-legend-scale': String(fit.scale) }),
     ...(font && { fontFamily: font }),
   } as CSSProperties;
-  const keyName = name ?? getOwn(LEGEND_NAMES, fit.label);
+  const keyName = name ?? getOwn(LEGEND_NAMES, label) ?? getOwn(LEGEND_NAMES, fit.label)
+    ?? (fit.label !== label ? label : undefined);
   const spoken = inverted ? `${keyName ?? label}, optional` : keyName;
   return (
     <kbd

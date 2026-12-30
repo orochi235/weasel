@@ -213,3 +213,12 @@ test("the type probe's size holds still at every scale", async () => {
   }
   expect([...widths]).toHaveLength(1);
 });
+
+test('the original key keeps its spoken name when the bank abbreviates its legend', () => {
+  const { findByRole } = render(
+    <IconRegistryProvider icons={uiIcons}>
+      <KeyBank spellings={{ '↑': ['I'] }}><KeyCap label="↑" style={{ width: 10 }} /></KeyBank>
+    </IconRegistryProvider>,
+  );
+  return expect(findByRole('img', { name: 'Up Arrow' })).resolves.toHaveTextContent('I');
+});
