@@ -8,7 +8,7 @@ export function topLayerSeatIn(host: HTMLElement): Pick<FixedSeat, 'host' | 'sca
 
 /** An invisible popover frame that establishes a fixed containing block for its contents. */
 export const topLayerFrameStyle = {
-  position: 'fixed', inset: '0 auto auto 0', width: 0, height: 0, margin: 0, padding: 0,
+  position: 'fixed', inset: '0 auto auto 0', width: '100%', height: '100%', margin: 0, padding: 0,
   border: 0, background: 'none', color: 'inherit', overflow: 'visible', contain: 'layout', pointerEvents: 'none',
 } as const;
 
