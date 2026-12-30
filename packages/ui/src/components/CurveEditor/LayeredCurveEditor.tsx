@@ -86,6 +86,32 @@ function menuPoint(e: ReactMouseEvent<SVGSVGElement>, pointer: LayerPoint, plot:
   return at && { plot: at, model: plot.plotToModel(at) };
 }
 
+function useEditorLayerGesture(
+  plotRef: { current: Plot2DHandle | null },
+  ctxFor: Parameters<typeof useLayerGesture>[0]['ctxFor'],
+  onLeaveRef: ReturnType<typeof useLayerRegistry>['onLeaveRef'],
+  recordArrival: LayerHost['arrived'],
+  held: boolean,
+  presses: boolean | undefined,
+) {
+  const gesture = useLayerGesture({
+    toModel: (e) => plotRef.current?.clientToModel(e) ?? null,
+    ctxFor,
+  });
+  const { cancel } = gesture;
+  useEffect(() => {
+    const view = plotRef.current?.svg?.ownerDocument.defaultView;
+    return view ? watchMenuKeys(view) : undefined;
+  }, [plotRef]);
+  useLayoutEffect(() => { onLeaveRef.current = cancel; }, [onLeaveRef, cancel]);
+  useLayoutEffect(() => { if (held) cancel(); }, [held, presses, cancel]);
+  const arrived = useCallback((entry: LayerEntry, prev: unknown) => {
+    recordArrival(entry, prev);
+    if (entry.layer.interactive === false) cancel(entry);
+  }, [recordArrival, cancel]);
+  return { ...gesture, arrived };
+}
+
 /**
  * A `Plot2D` that hosts a stack of composable curve layers, given as its
  * children. It owns the pointer gestures and the coordinate mapping; each
@@ -111,12 +137,8 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
   const { ctxFor: makeCtx, base: renderCtxBase } = usePlotLayerCtx(xRange, yRange, width, height);
   const { register, layers, onLeaveRef } = useLayerRegistry();
   const plotRef = useRef<Plot2DHandle | null>(null);
-  useEffect(() => {
-    const view = plotRef.current?.svg?.ownerDocument.defaultView;
-    return view ? watchMenuKeys(view) : undefined;
-  }, []);
 
-  const { track, report, begin, settle, committing, arrived, undo, redo } = useLayerHistory(layers);
+  const { track, report, begin, settle, committing, arrived: recordArrival, undo, redo } = useLayerHistory(layers);
 
   // A held editor's consumer declines what a layer reports, so its edits are no undo steps: one would drop the redo branch.
   const records = historyEnabled && !hold.refuses;
@@ -132,14 +154,9 @@ export function LayeredCurveEditor(props: LayeredCurveEditorProps) {
   // Whether a press or key reaches no layer.
   const refusedRef = useLatest(hold.refuses && !presses);
 
-  const { start, busy, cancel, activeEntry } = useLayerGesture({
-    toModel: (e) => plotRef.current?.clientToModel(e) ?? null,
-    ctxFor: makeCtx,
-  });
-  useLayoutEffect(() => { onLeaveRef.current = cancel; }, [onLeaveRef, cancel]);
-
-  // A hold that starts mid-drag ends the drag, as it would refuse the press that began it.
-  useLayoutEffect(() => { if (hold.refuses) cancel(); }, [hold.refuses, presses, cancel]);
+  const { start, busy, cancel, activeEntry, arrived } = useEditorLayerGesture(
+    plotRef, makeCtx, onLeaveRef, recordArrival, hold.refuses, presses,
+  );
 
   const onSvgPointerDown = useLayerPresses({
     plotRef,

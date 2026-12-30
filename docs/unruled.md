@@ -8488,7 +8488,8 @@ Calls the lanes made without a ruling:
   A pointer context menu goes to the topmost layer that hits the pointer.
 
 - 2026-12-22 (the fixer's call): A drag on a built-in curve layer uses the current interaction options on each
-  move. A function layer that becomes noninteractive stops applying movement while the pointer is held.
+  move. A function layer that becomes noninteractive cancels the active edit and restores its starting state.
+  Freezing movement and committing on release would save a draft after the layer stopped accepting edits.
 ## Audit scour fix 946 (2026-12-22)
 
 - 2026-12-22 (the fixer's call): the DOM ItemList adapter accepts an explicit empty message size inside its padding,
@@ -11954,3 +11955,14 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction): a disclosure or row press asks for the opposite of the detail's displayed
   state. A row already requested open whose detail has yet to appear keeps that request, without firing
   `onExpandedChange` again (D74).
+## Ordered curve anchors
+
+- 2026-12-30 (scour fix 2562): A 1D or function-constrained curve keeps its existing x direction when editing
+  anchors. Descending and ascending lists are both supported. A function-constrained move cannot land on a
+  neighboring x even when its configured gap is zero.
+
+## Keyframe focus after a nudge
+
+- 2026-12-30 (scour fix 2562): A reordered key keeps focus when the next key list confirms its identity or accepts
+  the proposed key object. If an owner normalizes or copies the result, the proposed index is used only when the
+  original key is gone, the list length is unchanged, and the owner selects that index. Otherwise focus stays.

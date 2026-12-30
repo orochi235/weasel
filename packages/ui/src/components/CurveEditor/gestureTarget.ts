@@ -22,3 +22,27 @@ export function trackedIndex<T extends { readonly id?: string }>(items: readonly
 export function draggedTo(start: ModelPoint, press: ModelPoint, model: ModelPoint): ModelPoint {
   return { x: start.x + (model.x - press.x), y: start.y + (model.y - press.y) };
 }
+
+/** Follow the last confirmed target, and end tracking permanently when it disappears. */
+export function trackGestureTarget<T extends { readonly id?: string }>(
+  items: readonly T[], index: number, accepts: (item: T, at: number) => boolean = () => true,
+) {
+  const pressed = items[index];
+  let item = pressed;
+  let at: number | null = index;
+  let count = items.length;
+  return {
+    find(next: readonly T[]): number | null {
+      if (at === null) return null;
+      const original = item.id === undefined && item !== pressed && !next.includes(item) ? next.indexOf(pressed) : -1;
+      at = original >= 0 ? original : trackedIndex(next, item, at, count);
+      if (at !== null && !accepts(next[at], at)) at = null;
+      if (at !== null) {
+        item = next[at];
+        count = next.length;
+      }
+      return at;
+    },
+    wrote(next: T): void { item = next; },
+  };
+}

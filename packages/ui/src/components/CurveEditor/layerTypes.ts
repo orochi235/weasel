@@ -81,6 +81,8 @@ export interface LayerGesture<S> {
 /** Pure-value layer description. Several instances of one factory's output
  *  (e.g. two `createFunctionLayer` results) coexist on one editor. */
 export interface CurveLayer<S> {
+  /** Whether the layer accepts pointer edits. Turning this off cancels its active gesture. */
+  interactive?: boolean;
   /** Names the layer's group in the plot, as `data-layer-id`, for a stylesheet to select. */
   readonly id: string;
 
