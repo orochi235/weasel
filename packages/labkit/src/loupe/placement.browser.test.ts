@@ -1,6 +1,13 @@
 import { createCanvasSource } from '@weasel-js/loupe';
 import { afterEach, expect, test } from 'vitest';
-import type { LensCapture, LensSourceHandle, LensSourceRequest } from './sources/lensSource';
+import { createLensRegions } from './regions/lensRegions';
+import { createRoutedSource } from './regions/routedSource';
+import type {
+  LensCapture,
+  LensSource,
+  LensSourceHandle,
+  LensSourceRequest,
+} from './sources/lensSource';
 import { createPixelSource } from './sources/pixelSource';
 
 // The lens, the eyedropper and a capture must all read the pixel the page shows under the reticle, in the
@@ -58,14 +65,21 @@ const frames = (n: number): Promise<void> =>
 
 /** What the lens draws at its middle, what the eyedropper reads, and the captured pixel under the reticle, at the
  *  client point `(x, y)` over `canvas`. */
-async function readings(canvas: HTMLCanvasElement, x: number, y: number) {
+async function readings(
+  canvas: HTMLCanvasElement,
+  x: number,
+  y: number,
+  source?: LensSource<null>,
+) {
   const slot = document.createElement('div');
   slot.style.cssText = `position:fixed;left:600px;top:0;width:${LENS}px;height:${LENS}px`;
   document.body.append(slot);
-  const pixels = createPixelSource<null>({
-    source: createCanvasSource(canvas),
-    onFrame: (run) => requestAnimationFrame(run),
-  });
+  const pixels =
+    source ??
+    createPixelSource<null>({
+      source: createCanvasSource(canvas),
+      onFrame: (run) => requestAnimationFrame(run),
+    });
   handles.push(pixels.attach(slot, request(x, y)));
   await frames(3);
   const lens = slot.querySelector<HTMLCanvasElement>('.lk-loupe__canvas');
@@ -147,4 +161,79 @@ test('a mirrored canvas in an iframe mirrored by its ancestor reads the shown ba
   expect(r.sample).toBe(hex(BANDS[0] as [number, number, number]));
   expect(r.lensPx).toEqual(opaque(BANDS[0] as [number, number, number]));
   expect(r.captured).toEqual(opaque(BANDS[0] as [number, number, number]));
+});
+
+test('an untransformed fractional iframe does not stretch its client coordinates', async () => {
+  const { outOfFrame } = await import('./elementMap');
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'position:fixed;left:0;top:0;width:300.4px;height:100px;border:0';
+  document.body.append(frame);
+  expect(outOfFrame(frame, 299, 50)?.x).toBeCloseTo(299, 2);
+});
+
+test('upright and mirrored placements agree on fractional content geometry', async () => {
+  const { placementOf } = await import('./placement');
+  const canvas = bands(
+    document,
+    'position:fixed;left:0;top:0;width:200.4px;height:100px;border:0.5px solid black',
+  );
+  const upright = placementOf(canvas, null).box;
+  canvas.style.transform = 'scaleX(-1)';
+  const mirrored = placementOf(canvas, null).box;
+  expect(mirrored.x).toBeCloseTo(upright.x, 2);
+  expect(mirrored.width).toBeCloseTo(upright.width, 2);
+});
+
+test.each(['none', 'rotate(15deg)'])(
+  'the lens and capture honor frame clipping with transform %s',
+  async (transform) => {
+    const frame = document.createElement('iframe');
+    frame.style.cssText = 'position:fixed;left:0;top:0;width:100px;height:100px;border:0';
+    document.body.append(frame);
+    const doc = frame.contentDocument as Document;
+    doc.body.style.margin = '0';
+    const canvas = bands(doc, `display:block;transform:${transform}`);
+    const inside = await readings(canvas, 80, 50);
+    expect(inside.sample).toBe(hex(BANDS[1] as [number, number, number]));
+    expect(inside.lensPx).toEqual(opaque(BANDS[1] as [number, number, number]));
+    expect(inside.captured).toEqual(opaque(BANDS[1] as [number, number, number]));
+    for (const handle of handles.splice(0)) handle.detach();
+    const outside = await readings(canvas, 120, 50);
+    expect(outside.sample).toBeNull();
+    expect(outside.lensPx[3]).toBe(0);
+    expect(outside.captured[3]).toBe(0);
+  },
+);
+
+test.each([
+  ['width:200px;height:100px;object-fit:fill;object-position:10px 0', 55, 50, 0],
+  ['width:300px;height:200px;object-fit:none;object-position:right 10px bottom 20px', 130, 110, 0],
+])('every pixel reader honors %s', async (style, x, y, band) => {
+  const canvas = bands(document, `position:fixed;left:0;top:0;${style}`);
+  const result = await readings(canvas, x, y);
+  const color = BANDS[band] as [number, number, number];
+  expect(result.sample).toBe(hex(color));
+  expect(result.lensPx).toEqual(opaque(color));
+  expect(result.captured).toEqual(opaque(color));
+});
+
+test('a routed region in an offset, scaled iframe reads the same pixel in all three readers', async () => {
+  const frame = document.body.appendChild(document.createElement('iframe'));
+  frame.style.cssText =
+    'position:fixed;left:40px;top:30px;width:200px;height:100px;border:0;transform:scale(0.5);transform-origin:top left';
+  const doc = frame.contentDocument as Document;
+  doc.body.style.margin = '0';
+  const canvas = bands(doc, 'display:block;width:200px;height:100px');
+  const regions = createLensRegions<null>();
+  const pixels = createPixelSource<null>({
+    host: () => canvas,
+    source: createCanvasSource(canvas),
+    onFrame: (run) => requestAnimationFrame(run),
+  });
+  regions.register(canvas, { pixels });
+  const routed = createRoutedSource(regions, 'pixels', null);
+  const r = await readings(canvas, 75, 55, routed);
+  expect(r.sample).toBe('#00ff00');
+  expect(r.lensPx).toEqual([0, 255, 0, 255]);
+  expect(r.captured).toEqual([0, 255, 0, 255]);
 });

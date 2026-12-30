@@ -38,3 +38,34 @@ it('hears a shadow root added later, and one nested in another', async () => {
   expect(heard).toHaveBeenCalledTimes(1);
   off();
 });
+
+it('hears scrolls after a wheel inside a shadow root attached to an existing host', () => {
+  const host = document.body.appendChild(document.createElement('div'));
+  const heard = vi.fn();
+  const off = watchShadowScrolls(document.body, heard);
+  try {
+    const root = host.attachShadow({ mode: 'open' });
+    const scroller = root.appendChild(document.createElement('div'));
+    scroller.dispatchEvent(new WheelEvent('wheel', { composed: true, bubbles: true }));
+    scroller.dispatchEvent(scroll());
+    expect(heard).toHaveBeenCalledTimes(1);
+  } finally {
+    off();
+  }
+});
+
+it('discovers a late shadow root when the existing host mutates', async () => {
+  const host = document.body.appendChild(document.createElement('div'));
+  const heard = vi.fn();
+  const off = watchShadowScrolls(document.body, heard);
+  try {
+    const root = host.attachShadow({ mode: 'open' });
+    const scroller = root.appendChild(document.createElement('div'));
+    host.append(document.createElement('span'));
+    await Promise.resolve();
+    scroller.dispatchEvent(scroll());
+    expect(heard).toHaveBeenCalledTimes(1);
+  } finally {
+    off();
+  }
+});

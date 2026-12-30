@@ -1,4 +1,10 @@
-import { accumulatedTransformOf, isElement, type LinearMap } from '@weasel-js/gestures';
+import {
+  accumulatedTransformOf,
+  isElement,
+  type LinearMap,
+  shownLayoutOf,
+} from '@weasel-js/gestures';
+import { insetOf } from '@weasel-js/routing/internal';
 
 /** A 2D linear map, `[a, b, c, d]`, as gestures' `LinearMap`. */
 export type Linear = LinearMap;
@@ -21,6 +27,8 @@ export interface ElementMap {
   /** Where the element's own (0, 0), its border box's top left, is drawn. */
   left: number;
   top: number;
+  width: number;
+  height: number;
 }
 
 /** How `el`'s own px, from its border box's top left, map to its document's client px: its accumulated transform,
@@ -28,8 +36,7 @@ export interface ElementMap {
  *  drawn, so a mirrored or turned element is met where it is drawn. Null where the map cannot be undone. */
 export function elementMapOf(el: HTMLElement): ElementMap | null {
   const box = el.getBoundingClientRect();
-  const w = el.offsetWidth;
-  const h = el.offsetHeight;
+  const { width: w, height: h } = shownLayoutOf(el, box);
   const corners = [
     [0, 0],
     [w, 0],
@@ -51,24 +58,26 @@ export function elementMapOf(el: HTMLElement): ElementMap | null {
   const det = m[0] * m[3] - m[1] * m[2];
   if (det === 0 || !Number.isFinite(det)) return null;
   // The box's top left is where the transformed border box reaches least on each axis.
-  return { m, left: box.left - span(m, 0).min, top: box.top - span(m, 1).min };
+  return { m, left: box.left - span(m, 0).min, top: box.top - span(m, 1).min, width: w, height: h };
 }
 
 /** `el`'s content box in its own px: inside its border and padding. For a frame, where its document's client px
  *  start; for a canvas, what its bitmap is fitted into. */
-export function contentOf(el: HTMLElement): {
+export function contentOf(
+  el: HTMLElement,
+  layout: { width: number; height: number } = shownLayoutOf(el),
+): {
   x: number;
   y: number;
   width: number;
   height: number;
 } {
-  const style = (el.ownerDocument.defaultView ?? window).getComputedStyle(el);
-  const pad = (side: string) => parseFloat(style.getPropertyValue(`padding-${side}`)) || 0;
+  const inset = insetOf(el);
   return {
-    x: el.clientLeft + pad('left'),
-    y: el.clientTop + pad('top'),
-    width: Math.max(0, el.clientWidth - pad('left') - pad('right')),
-    height: Math.max(0, el.clientHeight - pad('top') - pad('bottom')),
+    x: inset.left,
+    y: inset.top,
+    width: Math.max(0, layout.width - inset.left - inset.right),
+    height: Math.max(0, layout.height - inset.top - inset.bottom),
   };
 }
 
@@ -82,7 +91,7 @@ export function outOfFrame(
   const map = elementMapOf(frame);
   if (!map) return null;
   const { m } = map;
-  const offset = contentOf(frame);
+  const offset = contentOf(frame, map);
   const lx = x + offset.x;
   const ly = y + offset.y;
   return { x: m[0] * lx + m[2] * ly + map.left, y: m[1] * lx + m[3] * ly + map.top };

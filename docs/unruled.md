@@ -1204,6 +1204,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-25 (the ruling's direction, scour fix 1774): `LensRegionProps` is a union in which `render` and `sceneView`
   exclude each other (`?: never` on the other arm), so passing both no longer types; `source` stays allowed beside
   either. No precedence between the two was picked, and both are never drawn.
+- 2026-12-30 (the ruling's direction, scour fix 2555): `LensRegionProps.mode` belongs to the implicit stack
+  source. Region declarations using `render`, `sceneView`, or `source` omit `mode`.
+
 ## Audit scour fix 1775 (2026-12-25): momentum's bounds
 
 - 2026-12-25 (the ruling's direction, scour fix 1775): a flick released with its corner outside `MomentumOptions.bounds`
@@ -11907,3 +11910,19 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   and tracks on the side away from hung stages. Drawing them on the line would obscure the stages they pass.
 - 2026-12-30 (the ruling's direction): wire picks follow authored IDs, or the logical ports at both ends for an unnamed
   wire. An unnamed pick clears if its old scene ID changes meaning and the logical ports do not identify one drawn wire.
+
+## Audit scour fix 2555 (2026-12-30): loupe regions
+
+- 2026-12-30 (the ruling's direction): the newest declaration for an element names its lens sources. Updating a
+  declaration keeps its place, and removing the newest uncovers the previous one. Rejecting duplicate declarations
+  was the alternative (labkit.loupe.regions~b1 D32, D40).
+
+- 2026-12-30 (the ruling's direction): a canvas scrolled entirely out of its iframe is unavailable to a lens outside
+  the frame. A partly visible canvas shows only the portion inside the intervening frame viewports. Reading beyond
+  those viewports was the alternative (labkit.loupe.regions~b1 D45).
+
+## Audit scour fix 2555 (2026-12-30): late loupe shadow roots
+
+- 2026-12-30 (the ruling's direction, scour fix 2555): the loupe discovers open shadow roots attached to existing
+  hosts on composed input or an observed host mutation. A programmatic scroll inside a root before discovery can
+  go unheard.

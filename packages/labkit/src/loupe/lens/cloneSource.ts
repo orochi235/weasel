@@ -1,11 +1,12 @@
 import { clientScaleOf, layoutBoxOf } from '@weasel-js/core';
+import { frameViewAt } from '../frameView';
 import type { Affine } from '../placement';
 import { elementsBeneath, LENS_COPY_ATTR } from '../regions/probeUnderLens';
 import type { LensSource, LensSourceHandle, LensSourceRequest } from '../sources/lensSource';
 import { canvasMirror, controlMirror, mirrorState, STATE_EVENTS, stillCopy } from './copyState';
 import { copyPairs, type ElementPair } from './copyTree';
 import { copyFrameDocument, type FramedRoot, framedRootAt } from './frameCopy';
-import { framesTo, frameViewAt } from './intoFrames';
+import { framesTo } from './intoFrames';
 import type { LoupePoint } from './lensTypes';
 import { TopLayerCopies } from './topLayerCopy';
 import type { Remeasurable } from './useLensRemeasure';

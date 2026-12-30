@@ -1,4 +1,4 @@
-import type { Rect } from '@weasel-js/geom';
+import type { Point, Rect } from '@weasel-js/geom';
 import {
   type CanvasSource,
   createCanvasSource,
@@ -94,7 +94,8 @@ export const hasArea = (box: Rect): boolean =>
   box.width > 0 && box.height > 0 && Number.isFinite(box.width) && Number.isFinite(box.height);
 
 /** Whether `placement` shows all of its bitmap. */
-export const showsAll = ({ shown, natural }: SourcePlacement): boolean =>
+export const showsAll = ({ shown, natural, clip }: SourcePlacement): boolean =>
+  !clip &&
   shown.x <= 0 &&
   shown.y <= 0 &&
   shown.x + shown.width >= natural.width &&
@@ -106,6 +107,14 @@ export function shownIn(placement: SourcePlacement, backing: Extent): PixelRect 
   const ky = placement.natural.height > 0 ? backing.height / placement.natural.height : 1;
   const { x, y, width, height } = placement.shown;
   return { sx: x * kx, sy: y * ky, sw: width * kx, sh: height * ky };
+}
+
+/** The frame clip in backing pixels, if the placement has one. */
+export function clipIn(placement: SourcePlacement, backing: Extent): readonly Point[] | undefined {
+  return placement.clip?.map(({ x, y }) => ({
+    x: (x * backing.width) / placement.natural.width,
+    y: (y * backing.height) / placement.natural.height,
+  }));
 }
 
 /** `placement.toBitmap` answering in the px of a frame `backing` px in size. */
@@ -142,7 +151,7 @@ export function drawSourceLens(
     const backing = imageSizeOf(frame);
     const size = { width, height };
     const box = placement.upright;
-    if (box) {
+    if (box && !placement.clip) {
       drawEnlarged(
         ctx,
         frame,
@@ -152,12 +161,19 @@ export function drawSourceLens(
         showsAll(placement) ? undefined : shownIn(placement, backing),
       );
     } else {
-      drawTurned(ctx, frame, toFrame(placement, backing), shownIn(placement, backing), {
-        aim,
-        factor,
-        size,
-        dpr,
-      });
+      drawTurned(
+        ctx,
+        frame,
+        toFrame(placement, backing),
+        shownIn(placement, backing),
+        {
+          aim,
+          factor,
+          size,
+          dpr,
+        },
+        clipIn(placement, backing),
+      );
     }
   }
   ctx.restore();

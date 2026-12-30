@@ -74,7 +74,7 @@ function gutterOf(
 /** Border, scrollbar and padding on each side of `el`, in its CSS px: the scrollbar of a scroller sits between its
  *  border and its padding. None for an object that is not an element in a window, and no scrollbar for one that
  *  reports no client and offset sizes (an adapter, an `<svg>`) or no client box at all (an inline element). */
-function insetOf(el: ShownElement): typeof NO_INSET {
+export function insetOf(el: ShownElement): typeof NO_INSET {
   const node = el as Partial<Element> & ClientSized;
   const style = node.nodeType === 1 ? node.ownerDocument?.defaultView?.getComputedStyle?.(node as Element) : undefined;
   if (!style) return NO_INSET;

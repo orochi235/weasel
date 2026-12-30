@@ -11,7 +11,11 @@ export type LensProbe = 'beneath' | 'interior';
 /** Marks a lens's inert copy of a story, so a hit test under a lens skips it and an interior probe can land on it. */
 export const LENS_COPY_ATTR = 'data-lk-copy';
 
-const layerOf = (el: Element) => el.closest<HTMLElement>('.lk-lens-layer');
+function closestComposed(el: Element, selector: string): Element | null {
+  for (let at: Element | null = el; at; at = composedParentOf(at))
+    if (at.matches(selector)) return at;
+  return null;
+}
 
 /**
  * Runs `fn`, a synchronous hit test, with the lens layer holding `el` marked for `kind`, and unmarks it after. The
@@ -19,7 +23,7 @@ const layerOf = (el: Element) => el.closest<HTMLElement>('.lk-lens-layer');
  * Outside any lens layer `fn` runs as it is.
  */
 export function probeUnderLens<T>(el: Element, kind: LensProbe, fn: () => T): T {
-  const layer = layerOf(el);
+  const layer = closestComposed(el, '.lk-lens-layer') as HTMLElement | null;
   if (!layer) return fn();
   // Hit testing skips an inert subtree whatever its CSS says, so a copy stays inert for every moment but this one.
   const lifted =
@@ -44,9 +48,7 @@ const LENS_CHROME = `.lk-lens-layer, [${LENS_COPY_ATTR}]`;
 
 /** Whether `el` lies in a lens layer or a lens's copy, looking out through any shadow root it is drawn in. */
 function inLensChrome(el: Element): boolean {
-  for (let at: Element | null = el; at; at = composedParentOf(at))
-    if (at.matches(LENS_CHROME)) return true;
-  return false;
+  return closestComposed(el, LENS_CHROME) !== null;
 }
 
 /**

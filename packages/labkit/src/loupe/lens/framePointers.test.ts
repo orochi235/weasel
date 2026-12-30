@@ -6,11 +6,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** A frame drawn at (`left`, `top`), unscaled, in a body. */
+/** A borderless frame drawn at (`left`, `top`), unscaled, in a body. */
 function framed(left: number, top: number, shadow = false) {
   const body = document.body.appendChild(document.createElement('div'));
   const parent = shadow ? body.attachShadow({ mode: 'open' }) : body;
   const frame = parent.appendChild(document.createElement('iframe'));
+  frame.style.border = '0';
   vi.spyOn(frame, 'getBoundingClientRect').mockReturnValue(new DOMRect(left, top, 200, 100));
   Object.defineProperty(frame, 'offsetWidth', { value: 200 });
   Object.defineProperty(frame, 'offsetHeight', { value: 100 });

@@ -1,4 +1,4 @@
-import type { Rect } from '@weasel-js/geom';
+import type { Point, Rect } from '@weasel-js/geom';
 import { contentBoxOf } from '@weasel-js/routing';
 import {
   composedParent,
@@ -8,6 +8,9 @@ import {
   isFrame,
   type Linear,
 } from './elementMap';
+import { objectOffset } from './objectPosition';
+
+import { clipViewport, hasPolygonArea, polygonBounds, rectPolygon } from './placementClip';
 
 /** A 2D affine map, as a `DOMMatrix` lays one out: x' = a·x + c·y + e, y' = b·x + d·y + f. */
 export interface Affine {
@@ -65,8 +68,10 @@ export interface SourcePlacement {
    *  capture from before a resize) is read at the same place, scaled. */
   readonly natural: { readonly width: number; readonly height: number };
   /** The part of the bitmap the page shows, in the px of {@link natural}: inside the bitmap, and inside the canvas's
-   *  content box where `object-fit` lets the bitmap overflow it. Nothing outside it is read. */
+   *  content box and any intervening frame viewport. When clipped to a polygon, this is its bounds. */
   readonly shown: Rect;
+  /** The visible polygon in natural bitmap px when a frame cuts the bitmap. */
+  readonly clip?: readonly Point[];
   /** Where the whole bitmap lies in host px while `toBitmap` only scales each axis by a positive amount and offsets
    *  it: the bitmap is stretched upright over this rect. Null when the page mirrors or turns it. */
   readonly upright: Rect | null;
@@ -99,22 +104,8 @@ export function uprightPlacement(
   };
 }
 
-/** A length or percentage of `room`, or a simple `calc(P% ± Lpx)` of it, as a computed `object-position` gives one;
- *  the middle where it is none of those. */
-function offsetOf(token: string | undefined, room: number): number {
-  if (!token) return room / 2;
-  if (token.endsWith('%')) return (parseFloat(token) / 100) * room;
-  if (token.endsWith('px')) return parseFloat(token);
-  const calc = /^calc\(\s*(-?[\d.]+)%\s*([+-])\s*(-?[\d.]+)px\s*\)$/.exec(token);
-  if (calc) {
-    const px = parseFloat(calc[3] as string) * (calc[2] === '-' ? -1 : 1);
-    return (parseFloat(calc[1] as string) / 100) * room + px;
-  }
-  return room / 2;
-}
-
 /** Where `el` draws a `natural`-sized bitmap in a `content`-sized content box, in content px, by its computed
- *  `object-fit` and `object-position`: all of the box for `fill`, the default. */
+ *  `object-fit` and `object-position`. */
 export function fittedRect(
   el: Element,
   content: { width: number; height: number },
@@ -122,9 +113,7 @@ export function fittedRect(
 ): Rect {
   const style = (el.ownerDocument.defaultView ?? window).getComputedStyle(el);
   const fit = style.objectFit || 'fill';
-  if (fit === 'fill' || !(natural.width > 0 && natural.height > 0)) {
-    return { x: 0, y: 0, width: content.width, height: content.height };
-  }
+  const fill = fit === 'fill' || !(natural.width > 0 && natural.height > 0);
   const contain = Math.min(content.width / natural.width, content.height / natural.height);
   const k =
     fit === 'contain'
@@ -134,15 +123,14 @@ export function fittedRect(
         : fit === 'scale-down'
           ? Math.min(1, contain)
           : 1;
-  const width = natural.width * k;
-  const height = natural.height * k;
-  const [px, py] = (style.objectPosition || '50% 50%').trim().split(/\s+(?![^(]*\))/);
-  return {
-    x: offsetOf(px, content.width - width),
-    y: offsetOf(py, content.height - height),
-    width,
-    height,
-  };
+  const width = fill ? content.width : natural.width * k;
+  const height = fill ? content.height : natural.height * k;
+  const position = objectOffset(
+    style.objectPosition,
+    content.width - width,
+    content.height - height,
+  );
+  return { ...position, width, height };
 }
 
 /** `a` and `b` overlapping; no area where they do not. */
@@ -156,17 +144,7 @@ function intersect(a: Rect, b: Rect): Rect {
 
 /** The upright bounds of `r` through `m`. */
 function boundsThrough(m: Affine, r: Rect): Rect {
-  const pts = [
-    applyAffine(m, { x: r.x, y: r.y }),
-    applyAffine(m, { x: r.x + r.width, y: r.y }),
-    applyAffine(m, { x: r.x, y: r.y + r.height }),
-    applyAffine(m, { x: r.x + r.width, y: r.y + r.height }),
-  ];
-  const xs = pts.map((p) => p.x);
-  const ys = pts.map((p) => p.y);
-  const x = Math.min(...xs);
-  const y = Math.min(...ys);
-  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+  return polygonBounds(rectPolygon(r).map((point) => applyAffine(m, point)));
 }
 
 const CHECK: CheckVisibilityOptions = { visibilityProperty: true, checkVisibilityCSS: true };
@@ -191,28 +169,70 @@ export function isDrawn(el: Element): boolean {
 
 /** From a frame's document client px to its parent's client px. */
 export function frameContentMap(frame: HTMLIFrameElement): Affine | null {
+  return frameGeometry(frame)?.map ?? null;
+}
+
+function frameGeometry(frame: HTMLIFrameElement) {
   if (!isDrawn(frame)) return null;
   const map = elementMapOf(frame);
   if (!map) return null;
-  const offset = contentOf(frame);
-  return composeAffine(linear(map.m, map.left, map.top), shift(offset.x, offset.y));
+  const offset = contentOf(frame, map);
+  return {
+    ...offset,
+    map: composeAffine(linear(map.m, map.left, map.top), shift(offset.x, offset.y)),
+  };
 }
 
 /** From a frame's document client px to the client px of a document holding it. */
 export function frameMapTo(frame: HTMLIFrameElement, outer: Document): Affine | null {
-  let map = shift(0, 0);
-  for (const holder of framesTo(frame, outer)) {
-    const step = frameContentMap(holder);
-    if (!step) return null;
-    map = composeAffine(step, map);
-    if (holder.ownerDocument === outer) return map;
-  }
-  return null;
+  return framePathTo(framesTo(frame, outer), outer)?.map ?? null;
 }
 
-function outOfFrames(el: Element, outer: Document): Affine | null {
-  const holder = el.ownerDocument === outer ? null : el.ownerDocument.defaultView?.frameElement;
-  return holder && isFrame(holder) ? frameMapTo(holder, outer) : shift(0, 0);
+interface FrameViewport {
+  readonly fromSource: Affine;
+  readonly width: number;
+  readonly height: number;
+}
+
+function framePathTo(frames: readonly HTMLIFrameElement[], outer: Document) {
+  let map = shift(0, 0);
+  const viewports: FrameViewport[] = [];
+  for (const frame of frames) {
+    const step = frameGeometry(frame);
+    if (!step) return null;
+    viewports.push({ width: step.width, height: step.height, fromSource: map });
+    map = composeAffine(step.map, map);
+    if (frame.ownerDocument === outer) break;
+  }
+  return frames.some((frame) => frame.ownerDocument === outer) ? { map, viewports } : null;
+}
+
+function frameAncestors(doc: Document): HTMLIFrameElement[] {
+  const frames: HTMLIFrameElement[] = [];
+  for (
+    let frame = doc.defaultView?.frameElement;
+    frame && isFrame(frame);
+    frame = frame.ownerDocument.defaultView?.frameElement
+  ) {
+    frames.push(frame);
+  }
+  return frames;
+}
+
+function outOfFrames(from: Document, outer: Document) {
+  const identity = { map: shift(0, 0), viewports: [] };
+  if (from === outer) return identity;
+  const source = frameAncestors(from);
+  const host = frameAncestors(outer);
+  const hostDocs = new Set([outer, ...host.map((frame) => frame.ownerDocument)]);
+  const shared = [from, ...source.map((frame) => frame.ownerDocument)].find((doc) =>
+    hostDocs.has(doc),
+  );
+  if (!shared) return source.length ? null : identity;
+  const up = shared === from ? identity : framePathTo(source, shared);
+  const down = shared === outer ? identity : framePathTo(host, shared);
+  const inverse = down && invertAffine(down.map);
+  return up && inverse ? { map: composeAffine(inverse, up.map), viewports: up.viewports } : null;
 }
 
 const isUpright = (m: Affine) => m.b === 0 && m.c === 0 && m.a > 0 && m.d > 0;
@@ -237,8 +257,11 @@ export function placementOf(canvas: HTMLCanvasElement, host: HTMLElement | null)
   if (!(natural.width > 0 && natural.height > 0) || !isDrawn(canvas)) return NOWHERE;
   const hb = host ? contentBoxOf(host) : null;
   const hs = hb?.scale ?? { x: 1, y: 1 };
-  const outer = host?.ownerDocument ?? outermostOf(canvas.ownerDocument);
-  const frames = outOfFrames(canvas, outer);
+  const outer =
+    host?.ownerDocument ??
+    frameAncestors(canvas.ownerDocument).at(-1)?.ownerDocument ??
+    canvas.ownerDocument;
+  const frames = outOfFrames(canvas.ownerDocument, outer);
   const map = elementMapOf(canvas);
   if (!frames || !map) return NOWHERE;
   const r = contentBoxOf(canvas);
@@ -254,6 +277,7 @@ export function placementOf(canvas: HTMLCanvasElement, host: HTMLElement | null)
     const placed = uprightPlacement(image, natural);
     const shown = shownOf(fit, r, natural);
     if (shown === null) return placed;
+    if (!(shown.width > 0 && shown.height > 0)) return NOWHERE;
     const kx = image.width / natural.width;
     const ky = image.height / natural.height;
     const box = {
@@ -265,29 +289,47 @@ export function placementOf(canvas: HTMLCanvasElement, host: HTMLElement | null)
     return { ...placed, shown, box };
   }
   // Bitmap px → content px → the canvas's border-box px → its document's client px → the host's → host px.
-  const own = contentOf(canvas);
-  const size = own.width > 0 && own.height > 0 ? own : { ...own, width: r.width, height: r.height };
+  const size = contentOf(canvas, map);
   const fit = fittedRect(canvas, size, natural);
-  const toHost = [
-    shift(-(hb?.left ?? 0), -(hb?.top ?? 0)),
-    frames,
+  const fromBitmapToSource = composeAffine(
     linear(map.m, map.left, map.top),
-    shift(own.x, own.y),
-  ].reduceRight<Affine>((m, step) => composeAffine(step, m), shift(0, 0));
-  const fromHost = composeAffine(stretch(1 / hs.x, 1 / hs.y), toHost);
-  const fromBitmap = composeAffine(
-    fromHost,
     composeAffine(
-      shift(fit.x, fit.y),
+      shift(size.x + fit.x, size.y + fit.y),
       stretch(fit.width / natural.width, fit.height / natural.height),
     ),
   );
+  const toHost = composeAffine(
+    stretch(1 / hs.x, 1 / hs.y),
+    shift(-(hb?.left ?? 0), -(hb?.top ?? 0)),
+  );
+  const fromBitmap = composeAffine(toHost, composeAffine(frames.map, fromBitmapToSource));
   const toBitmap = invertAffine(fromBitmap);
   if (!toBitmap) return NOWHERE;
   const whole = { x: 0, y: 0, ...natural };
   const shown = shownOf(fit, size, natural) ?? whole;
+  if (!(shown.width > 0 && shown.height > 0)) return NOWHERE;
   const upright = isUpright(fromBitmap) ? boundsThrough(fromBitmap, whole) : null;
-  return { toBitmap, natural, shown, upright, box: boundsThrough(fromBitmap, shown) };
+  const placement = { toBitmap, natural, shown, upright, box: boundsThrough(fromBitmap, shown) };
+  if (!frames.viewports.length) return placement;
+  const corners = rectPolygon(shown);
+  let clip: readonly Point[] = corners;
+  for (const viewport of frames.viewports) {
+    const toClient = composeAffine(viewport.fromSource, fromBitmapToSource);
+    clip = clipViewport(
+      clip,
+      (point) => applyAffine(toClient, point),
+      viewport.width,
+      viewport.height,
+    );
+    if (!hasPolygonArea(clip)) return NOWHERE;
+  }
+  if (clip === corners) return placement;
+  return {
+    ...placement,
+    clip,
+    shown: polygonBounds(clip),
+    box: polygonBounds(clip.map((point) => applyAffine(fromBitmap, point))),
+  };
 }
 
 /** The part of a `natural`-sized bitmap fitted at `fit` that a `content`-sized box shows, in bitmap px; null where
@@ -302,21 +344,12 @@ function shownOf(
     fit.y >= 0 &&
     fit.x + fit.width <= content.width &&
     fit.y + fit.height <= content.height;
-  if (inside) return null;
   if (!(fit.width > 0 && fit.height > 0)) return { x: 0, y: 0, width: 0, height: 0 };
+  if (inside) return null;
   const kx = natural.width / fit.width;
   const ky = natural.height / fit.height;
   return intersect(
     { x: 0, y: 0, ...natural },
     { x: -fit.x * kx, y: -fit.y * ky, width: content.width * kx, height: content.height * ky },
   );
-}
-
-/** The document holding `doc`'s frame, and so on up to the outermost one this page can read. */
-function outermostOf(doc: Document): Document {
-  let at = doc;
-  for (let frame = at.defaultView?.frameElement; frame; frame = at.defaultView?.frameElement) {
-    at = frame.ownerDocument;
-  }
-  return at;
 }
