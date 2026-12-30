@@ -1,5 +1,5 @@
 /** The scene's claim on the poses and data handed to it. */
-import { isDev } from '@weasel-js/registry';
+import { getOwn, isDev } from '@weasel-js/registry';
 
 const DEV = isDev();
 
@@ -57,6 +57,11 @@ function detachIn(value: unknown, copies: Map<object, unknown>): unknown {
     if (k === '__proto__') Object.defineProperty(out, k, { value: v, enumerable: true, writable: true, configurable: true });
     else out[k] = v;
   }
+  for (const key of Object.getOwnPropertySymbols(value)) {
+    if (!Object.prototype.propertyIsEnumerable.call(value, key)) continue;
+    const copy = detachIn(getOwn(value as Record<PropertyKey, unknown>, key), copies);
+    Object.defineProperty(out, key, { value: copy, enumerable: true, writable: true, configurable: true });
+  }
   return out;
 }
 
@@ -75,8 +80,15 @@ function freezePlain(value: unknown): void {
   if (!array && !isPlain(value)) return;
   frozenDeep.add(value);
   Object.freeze(value);
-  if (array) for (const item of value) freezePlain(item);
-  else for (const key of Object.keys(value)) freezePlain((value as Record<string, unknown>)[key]);
+  if (array) {
+    for (const item of value) freezePlain(item);
+    return;
+  }
+  for (const key of Object.keys(value)) freezePlain((value as Record<string, unknown>)[key]);
+  const record = value as Record<PropertyKey, unknown>;
+  for (const key of Object.getOwnPropertySymbols(value)) {
+    if (Object.prototype.propertyIsEnumerable.call(value, key)) freezePlain(getOwn(record, key));
+  }
 }
 
 const sharedSnapshots = new WeakMap<object, { whole: () => unknown; node: (id: string) => unknown }>();
