@@ -127,7 +127,7 @@ export class RetainedSurfaces {
    *  goes, and groups are drawn again within the new one. */
   setBudget(budget: number): void {
     this.budget = budget;
-    if (this.keptBytes() > budget) this.releaseAll();
+    if (!this.retains || this.keptBytes() > budget) this.releaseAll();
   }
 
   /** Open a frame. `stamp` holds what every surface depends on beyond its
@@ -314,11 +314,15 @@ export class RetainedSurfaces {
     this.height = height;
   }
 
+  private get retains(): boolean {
+    return this.budget > 0;
+  }
+
   /** Whether `id` can hold a surface covering `rect` within the budget,
    *  counting what freeing other groups' surfaces that are adrift would make;
    *  with `free`, freeing them, largest first, until it can. */
   private room(id: string, rect: Rect, free: boolean): boolean {
-    if (this.budget <= 0) return false;
+    if (!this.retains) return false;
     const existing = this.surfaces.get(id);
     let over = this.keptBytes() + rectBytes(rect) - (existing ? rectBytes(existing.rect) : 0) - this.budget;
     if (over <= 0) return true;
