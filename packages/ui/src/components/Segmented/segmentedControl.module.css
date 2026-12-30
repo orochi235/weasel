@@ -489,8 +489,12 @@
   }
 
   /* Focus thickens a mixed segment's outline in Highlight and keeps it dashed, so it still reads as mixed. */
-  .segmentMixed:focus-visible {
+  .segmentMixed:focus-visible,
+  .segmentMixed:has(> .cellButton:focus-visible) {
     outline: 2px dashed Highlight;
     outline-offset: -2px;
+  }
+  .segmentMixed > .cellButton:focus-visible {
+    outline: none;
   }
 }
