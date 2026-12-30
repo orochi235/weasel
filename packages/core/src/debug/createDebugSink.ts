@@ -66,8 +66,9 @@ export function createDebugSink(config: DebugFlags): CanvasDebugSink & { forgetD
       snap.frame = null;
       snap.paints.length = 0;
     }
+    const enabled = { hitboxes: config.hitboxes, handles: config.handles, origins: config.origins, layers: config.layers };
     for (const list of PER_PAINT) {
-      if (list === 'bounds' || getOwn(config, list)) continue;
+      if (list === 'bounds' || getOwn(enabled, list)) continue;
       snap[list].length = 0;
       setOwn(heldFrom, list, null);
     }

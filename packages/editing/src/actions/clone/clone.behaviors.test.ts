@@ -28,7 +28,7 @@ function fixture(behavior: CloneBehavior<RectPose> | CloneBehavior<RectPose>[]) 
 describe('cloneAction behaviors', () => {
   it('uses behavior presentation and refreshes it with the accepted frame', () => {
     let refresh: (() => void) | undefined;
-    const overlay = () => [];
+    const overlay = { kind: 'polyline' as const, points: [{ x: 0, y: 0 }, { x: 1, y: 1 }] };
     let cursor: 'crosshair' | 'grab' = 'crosshair';
     const f = fixture({
       onMove: (ctx) => {
