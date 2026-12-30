@@ -1,18 +1,12 @@
 import { replayedInputSurface } from '@weasel-js/gestures';
+import { createEmitter, createPart } from '@weasel-js/registry';
 import { cancelPointerSessionsWithin } from '../pointerSession/pointerSession';
 
-const resets = new WeakMap<Element, Set<() => void>>();
+const resetsOf = createPart((_surface: Element) => createEmitter());
 const held = new WeakMap<Element, object>();
 
 export function registerSurfaceReset(surface: Element, reset: () => void): () => void {
-  let listeners = resets.get(surface);
-  if (!listeners) {
-    listeners = new Set();
-    resets.set(surface, listeners);
-  }
-  const own = () => reset();
-  listeners.add(own);
-  return () => { listeners.delete(own); };
+  return resetsOf(surface).subscribe(reset);
 }
 
 export function acceptsSurfaceInput(surface: Element | null, event: Event): boolean {
@@ -29,7 +23,7 @@ export function beginSurfaceReplay(surface: Element): () => void {
     if (held.get(surface) === own) held.delete(surface);
   };
   try {
-    for (const reset of resets.get(surface) ?? []) reset();
+    resetsOf(surface).emit();
     cancelPointerSessionsWithin(surface);
     return release;
   } catch (error) {
