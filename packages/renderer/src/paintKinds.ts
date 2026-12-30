@@ -7,7 +7,7 @@
  * this registry for any kind it does not recognize.
  */
 
-import { createReflectable, ExtensionConflictError, getOwn, type PushOptions, type Reflection, type Registrant } from '@weasel-js/registry';
+import { createEmitter, createReflectable, ExtensionConflictError, getOwn, type PushOptions, type Reflection, type Registrant } from '@weasel-js/registry';
 import { authoredPaintWgsl, programHasOtherHolders, programSourceRegistry, sameProgramSource, type ProgramSource } from './shaders/registerProgram';
 import { assemblePaintWgsl } from './gpu/webgpu/wgsl/paintPrelude';
 import type { PaintDrawKind } from './paintKindTypes';
@@ -160,7 +160,7 @@ interface LoadAttempt {
   outcome: { status: 'pending' | 'landed' } | { status: 'failed'; error: unknown };
 }
 
-const loadListeners = new Set<() => void>();
+const loadSettled = createEmitter();
 
 /** Each id's loaders, newest live, as the kinds themselves stack. */
 const LOADERS = createReflectable<Loader>();
@@ -243,7 +243,7 @@ async function loadKind(id: string, loader: Loader, attempt: LoadAttempt): Promi
     attempt.outcome = { status: 'failed', error };
     console.error(`weasel: paint kind "${id}" failed to load:`, error);
   }
-  for (const listener of loadListeners) listener();
+  loadSettled.emit();
 }
 
 function kindReady(id: string, loader = LOADERS.get(id)): boolean {
@@ -260,7 +260,7 @@ function waitForKinds(ids: readonly string[]): Promise<void> {
       done = true;
       offLoaders();
       offKinds();
-      loadListeners.delete(wake);
+      offLoads();
     };
     const wake = (): void => {
       if (done || queued) return;
@@ -297,7 +297,7 @@ function waitForKinds(ids: readonly string[]): Promise<void> {
     };
     const offLoaders = LOADERS.subscribe(wake);
     const offKinds = KINDS.subscribe(wake);
-    loadListeners.add(wake);
+    const offLoads = loadSettled.subscribe(wake);
     check();
   });
 }
