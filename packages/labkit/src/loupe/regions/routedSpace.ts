@@ -1,5 +1,6 @@
 import { composedParentOf } from '@weasel-js/gestures';
-import { frameViewAt, isFrame } from '../lens/intoFrames';
+import { isFrame } from '../elementMap';
+import { frameViewAt } from '../frameView';
 import type { LoupePoint } from '../lens/lensTypes';
 import { type Affine, applyAffine, frameMapTo, invertAffine } from '../placement';
 import type { LensSampler, LensSource, LensSourceRequest } from '../sources/lensSource';

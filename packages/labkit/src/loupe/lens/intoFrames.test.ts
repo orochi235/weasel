@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { requireValue } from '../../testing/require';
+import { frameViewAt } from '../frameView';
 import { applyAffine } from '../placement';
-import { frameViewAt, intoFrames, outOfFrame } from './intoFrames';
+import { intoFrames, outOfFrame } from './intoFrames';
 
 function frameAt(
   box: { left: number; top: number; width: number; height: number },
