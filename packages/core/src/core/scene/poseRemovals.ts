@@ -5,6 +5,7 @@
 import { deepEqual } from '@weasel-js/registry';
 import { composesFrames, type PoseComposition } from './composeFrame';
 import type { PoseRemoval, PoseWrite, RemovedNode, ShownNode } from './poseWrites';
+import { carryBoxPath } from './depFrame';
 import { snapshotPose } from './poseSnapshot';
 import type { NodeId } from './types';
 
@@ -117,7 +118,8 @@ export function createRemovalLog<TPose, TNode>(
       if (parent !== null && placing.has(parent)) parent = null;
       placing.delete(g.id);
       const children: RemovedNode<TPose, TNode>[] = [];
-      const node = { id: g.id, ...shown, pose, children };
+      const path = shown.path && carryBoxPath(shown.path, shown.pose, pose);
+      const node = { id: g.id, ...shown, pose, children, ...(path ? { path } : {}) };
       const result = { frame: childFrame(view, node, frame), node, children };
       placed.set(g.id, result);
       if (up) up.children.push(node);
@@ -156,7 +158,10 @@ export function createRemovalLog<TPose, TNode>(
           if (!shown) continue;
           const above = parent?.readings.get(view);
           const frame = above ? childFrame(view, above.shown, above.frame) : frameUnder(view, n.parent);
-          readings.set(view, { shown: { ...shown, pose: snapshotPose(shown.pose) }, frame: frame === null ? null : snapshotPose(frame) });
+          readings.set(view, {
+            shown: { ...shown, pose: snapshotPose(shown.pose), ...(shown.path ? { path: snapshotPose(shown.path) } : {}) },
+            frame: frame === null ? null : snapshotPose(frame),
+          });
         }
         const before = pending.get(n.id)?.from ?? stored.get(n.id)!;
         const g: Gone<TPose, TNode> = { id: n.id, parent: n.parent, readings, before, children: [], up: undefined, how };

@@ -61,9 +61,10 @@ function removalView<TData, TLayer extends string, TPose>(
       if (!node) return undefined;
       const scroll = session.scroll.get(id);
       const shown = nodeAsShown(overrides, node);
-      const alpha = overrides.read(id)?.alpha;
+      const { alpha, path } = overrides.read(id) ?? {};
       return {
         node, pose: effectivePose(source, node),
+        ...(path === undefined ? {} : { path }),
         ...(scroll ? { scroll } : {}),
         ...(shown.data !== node.data ? { data: shown.data } : {}),
         ...(shown.hidden !== node.hidden ? { hidden: shown.hidden === true } : {}),

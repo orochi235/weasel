@@ -4,6 +4,7 @@
  * from, handed to `onPoseWrite` once the change reaches the scene's
  * subscribers.
  */
+import type { Path } from '@weasel-js/geom';
 import { createEmitter, deepEqual, getOwn } from '@weasel-js/registry';
 import { createRemovalLog, type RemovalView } from './poseRemovals';
 import type { RegisteredOp } from './types';
@@ -45,6 +46,8 @@ export interface RemovedNode<TPose, TNode = unknown> {
   node: TNode;
   /** Where it was shown, override included, in the frame this report places it under. */
   pose: TPose;
+  /** The override path, in the unturned box of the reported pose. */
+  path?: Path;
   /** How far its content was scrolled as it went, when it was: the scroll store forgets it once it is gone. */
   scroll?: ScrollOffset;
   /** The data an override showed it with, where one did; `node` holds the stored data. */
