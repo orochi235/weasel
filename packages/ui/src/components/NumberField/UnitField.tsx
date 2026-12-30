@@ -13,7 +13,7 @@ import type { ControlSizeProps } from '../ControlSize';
 import { useFieldSizeClass } from '../Field/fieldSize';
 import { Steppers } from './Steppers';
 import { useRequiredValue } from './useRequiredValue';
-import { useNativeLabel } from '../../useNativeLabel';
+import { useLabelledByResolves, useNativeLabel } from '../../useNativeLabel';
 import { steppedField } from './stepperLabels';
 import { useUnitTyping } from './useUnitTyping';
 import { useSettleOnSubmit } from './useSettleOnSubmit';
@@ -219,7 +219,8 @@ function UnitFieldBody({
   useImperativeHandle(settleRef, () => typing.settle);
   useSettleOnSubmit(input, typing.settle);
 
-  const { 'aria-label': ariaLabel, 'aria-labelledby': labelledBy } = field;
+  const { 'aria-label': ariaLabel, 'aria-labelledby': ids } = field;
+  const labelledBy = useLabelledByResolves(input, ids) ? ids : undefined;
   const nativeLabel = useNativeLabel(input, !!steppers && !labelledBy && !ariaLabel);
 
   // The latest `spin` and `spent`, for the listeners below, which outlive a render.
