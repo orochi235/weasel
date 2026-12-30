@@ -5,8 +5,8 @@
 
 import type { UnsatisfiedConstraintsOptions } from './check';
 import { FLOAT32_EPSILON, type ConstraintPoint } from './points';
-import { scaleAlong, type ConstraintProjections } from './projection';
-import { constraintAnchors, type PathConstraint } from './types';
+import { project, scaleAlong, type ConstraintProjections } from './projection';
+import { constraintAnchors, segmentSlots, type PathConstraint } from './types';
 
 type At = { x: number; y: number } | undefined;
 
@@ -87,4 +87,33 @@ export function movedTogether(
       return moves.every((m) => Math.abs(m.by - moves[0].by) <= m.slack + moves[0].slack);
     });
   };
+}
+
+
+/** Rounding allowed in the direction that brings the length residual closer to zero. */
+export function lengthRounding(
+  c: PathConstraint & { kind: 'length' | 'equalLength' }, points: readonly ConstraintPoint[],
+  maps: ConstraintProjections | undefined, rounding: Rounding, residual: number, linear: number,
+): number {
+  const bounds = segmentSlots(c).map(({ segment: [a, b], slot }) => {
+    const first = maps?.[slot], second = maps?.[slot + 1];
+    const dimensions = ([0, 1] as const).map((k) => {
+      const extent = Math.abs(project(second, k, along(points[b], k)) - project(first, k, along(points[a], k)));
+      const m = scaleAlong(first, k), n = scaleAlong(second, k);
+      const slack = a === b ? Math.abs(n - m) * rounding(2 * a + k)
+        : Math.abs(m) * rounding(2 * a + k) + Math.abs(n) * rounding(2 * b + k);
+      return { extent, slack };
+    });
+    const len = Math.hypot(...dimensions.map(({ extent }) => extent));
+    const lo = Math.hypot(...dimensions.map(({ extent, slack }) => Math.max(0, extent - slack)));
+    const hi = Math.hypot(...dimensions.map(({ extent, slack }) => extent + slack));
+    const radius = Math.hypot(...dimensions.map(({ slack }) => slack));
+    const curvature = len > radius ? radius ** 2 / (2 * (len - radius)) : Infinity;
+    return { shorter: len - lo, longer: hi - len, curvature };
+  });
+  const [first, second] = bounds;
+  if (!second) return residual >= 0 ? first.shorter : first.longer;
+  return residual >= 0
+    ? Math.min(first.shorter + second.longer, linear + second.curvature)
+    : Math.min(first.longer + second.shorter, linear + first.curvature);
 }

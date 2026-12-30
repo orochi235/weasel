@@ -7,7 +7,7 @@ import { constraintApplies, pack, type ConstraintPoint } from './points';
 import { meetings, type NamedAnchor } from './meetings';
 import { projectPoint, type ConstraintProjections } from './projection';
 import { frameAt, nearestParam, residualRows, writeResiduals, type ResidualSpace } from './residuals';
-import { addStoredDerivative, movedTogether, storedRounding } from './rounding';
+import { addStoredDerivative, lengthRounding, movedTogether, storedRounding } from './rounding';
 import { segmentSlots, type PathConstraint } from './types';
 
 /** The residual, in the path's units, under which a constraint counts as holding. */
@@ -151,6 +151,11 @@ export function unsatisfiedConstraints(
       if (withinRounding(old.r, old.slack, rows, tolerance)
         && withinRounding(r.map((value, k) => value - old.r[k]), slack, rows, tolerance)) return;
     }
+    if (rounding && c.kind === 'onPath') {
+      const weights: [number, number] = [1 / (tolerance + slack[0]), 1 / (tolerance + slack[1])];
+      const weighted = measure(c, space, weights);
+      if (withinRounding(weighted.r, weighted.slack, rows, tolerance)) return;
+    }
     out.push(i);
   });
   return out;
@@ -164,14 +169,17 @@ function residualMeasurement(points: readonly ConstraintPoint[], rounding?: (v: 
   const r = new Float64Array(2);
   const slack = new Float64Array(2);
   const byCoordinate = [new Map<number, number>(), new Map<number, number>()];
-  return (c: PathConstraint, space: ResidualSpace) => {
-    if (c.kind === 'onPath') x[param] = nearestParam(c, x, points.length, space.maps);
+  return (c: PathConstraint, space: ResidualSpace, weights?: [number, number]) => {
+    if (c.kind === 'onPath') x[param] = nearestParam(c, x, points.length, space.maps, weights);
     slack.fill(0);
     for (const row of byCoordinate) row.clear();
     writeResiduals(c, x, space, r, 0, rounding && ((k, v, d) => {
       if (v < param) addStoredDerivative(points, byCoordinate[k], v, d);
     }), param);
     if (rounding) byCoordinate.forEach((row, k) => { for (const [v, d] of row) slack[k] += Math.abs(d) * rounding(v); });
+    if (rounding && (c.kind === 'length' || c.kind === 'equalLength')) {
+      slack[0] = lengthRounding(c, points, space.maps, rounding, r[0], slack[0]);
+    }
     return { r, slack };
   };
 }

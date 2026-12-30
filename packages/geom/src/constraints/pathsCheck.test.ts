@@ -81,3 +81,22 @@ it('counts rounding once when two views read the same stored coordinate', () => 
   expect(unsatisfiedPathConstraints([path, path], constraints, opts)).toEqual([0]);
   expect(unsatisfiedPathConstraints([path, { ...path }], constraints, opts)).toEqual([]);
 });
+
+it('finds the on-path parameter allowed by anisotropic storage rounding', () => {
+  const path = (x: number, y: number) => new PathBuilder().setOrigin(0, 0)
+    .moveTo(99999, -1).lineTo(100001, 1).moveTo(x, y).lineTo(x, y + 1).build() as PolygonPath;
+  const onPath: PathConstraint = { kind: 'onPath', anchor: 2, segment: [0, 1] };
+  expect(unsatisfiedPathConstraints([path(100000.0035, 0.0035)], [onPath])).toEqual([]);
+  expect(unsatisfiedPathConstraints([path(100000, 0.03)], [onPath])).toEqual([0]);
+  expect(unsatisfiedPathConstraints([path(100000, 1.02)], [onPath])).toEqual([0]);
+});
+
+it('accounts for rounding that collapses or nearly collapses a stored segment', () => {
+  const center = 65536.0078125;
+  const path = new PathBuilder().setOrigin(0, 0)
+    .moveTo(center - 0.0035, 0).lineTo(center + 0.0035, 0).build() as PolygonPath;
+  const length = (value: number): PathConstraint => ({ kind: 'length', segment: [0, 1], length: value });
+  expect(unsatisfiedPathConstraints([path], [length(0.007), length(0.02)])).toEqual([1]);
+  const tiny = [{ x: center, y: 0 }, { x: center, y: 1e-8 }];
+  expect(unsatisfiedConstraints(tiny, [length(0.007), length(0.02)], { float32: true })).toEqual([1]);
+});
