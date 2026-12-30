@@ -1,5 +1,5 @@
 import { sameValue } from '../scene/sameValue';
-import { refuseTiltedPage } from '../scene/uprightPages';
+import { changesPose } from '../scene/poseRules';
 import { foundHiddenRetargeted } from '../scene/pathEffects/foundHidden';
 import { getOwn } from '@weasel-js/registry';
 import type { ResizeAnchor } from '@weasel-js/routing';
@@ -220,8 +220,7 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
     guard(id);
     const node = requireNode(id);
     posed.add(id);
-    if (sameValue(node.pose, pose)) return;
-    refuseTiltedPage('setPose', id, pose, node);
+    if (!changesPose(node, pose)) return;
     if (!restoringLayout) layouts.pose(node, pose);
     update(id, { pose });
     writes.add(id);
@@ -276,6 +275,7 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
     noteArranged: layouts.arranged,
     setData(id, data) {
       guard(id);
+      if (sameValue(requireNode(id).data, data)) return;
       update(id, { data });
       writes.add(id);
     },
@@ -362,7 +362,7 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
       for (const { id, to } of layouts.settle()) {
         guard(id);
         const node = requireNode(id);
-        refuseTiltedPage('setPose', id, to, node);
+        if (!changesPose(node, to)) continue;
         update(id, { pose: to });
         writes.add(id);
         posed.add(id);

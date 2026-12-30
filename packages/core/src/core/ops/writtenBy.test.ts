@@ -223,6 +223,41 @@ describe('writtenBy holds a batch to the scene\'s rules', () => {
     return { registry, copyLayer, copySelection };
   }
 
+  it('answers staged children consistently through both node and order reads', () => {
+    const registry = createOpRegistry();
+    const copyChildren = (): Op => ({
+      name: 'host.copyChildren', args: {},
+      apply(adapter) {
+        const a = adapter as ReturnType<typeof sceneMutators<unknown, L, Pose>>;
+        a.setData('a', [a.getNode('g')?.children, a.getChildren('g')]);
+      },
+      invert: copyChildren,
+    });
+    registry.register('host.copyChildren', copyChildren);
+    const sc = tree(registry);
+    const ops = [createSetChildOrderOp({ orders: [{ parentId: 'g', ids: ['c2'] }] }), copyChildren()];
+    const predicted = writtenBy(sc as never, ops)?.get('a')?.data;
+    sc.applyBatch(ops, 'Reorder', commitAdapter(sc as never));
+    expect(predicted).toEqual(sc.get(asNodeId('a'))?.data);
+    expect(predicted).toEqual([['c2', 'c1'], ['c2', 'c1']]);
+  });
+
+  it('refuses root insertion on a missing layer', () => {
+    const sc = tree();
+    const insert = createInsertOp({ node: { id: 'inserted', kind: 'mark', layer: 'removed', parent: null, pose: P, data: {} } });
+    const pose = createSetPoseOp({ id: 'inserted', from: P, to: { ...P, x: 2 } });
+    expect(writtenBy(sc as never, [insert, pose])).toBeNull();
+    expect(() => sc.applyBatch([insert, pose], 'Insert', commitAdapter(sc as never))).toThrow(/unknown layer/i);
+  });
+
+  it('refuses a turned pose on an upright page', () => {
+    const sc = tree();
+    const id = sc.add({ kind: 'group', page: {}, layer: 'low', pose: P, data: {} });
+    const pose = createSetPoseOp({ id, from: P, to: { ...P, rotation: 0.5 } });
+    expect(writtenBy(sc as never, [pose])).toBeNull();
+    expect(() => sc.applyBatch([pose], 'Turn page', commitAdapter(sc as never))).toThrow(/upright/);
+  });
+
   it('relayers the whole subtree, so a later op reads a child on its new layer', () => {
     const { registry, copyLayer } = hostRegistry();
     const sc = tree(registry);
@@ -253,7 +288,7 @@ describe('writtenBy holds a batch to the scene\'s rules', () => {
     ])).toBeNull();
   });
 
-  it('quantizes the answer as the commit does, holding the resize anchor', () => {
+  it.each([false, true])('quantizes around the resize anchor with a duplicate write: %s', (duplicate) => {
     const sc = createScene<unknown, 'default', Pose>({
       systemLayers: [{ id: 'default' }],
       quantize: { stored: ({ pose }, _grid, anchor) => ({ pose: quantizeSize(pose, Math.round(pose.width), Math.round(pose.height), anchor) }) },
@@ -262,8 +297,9 @@ describe('writtenBy holds a batch to the scene\'s rules', () => {
     });
     const to = { x: 0.6, y: 0, width: 3.4, height: 4 };
     const op = createSetPoseOp({ id: 'a', from: sc.get(asNodeId('a'))!.pose, to, anchor: { x: 'max', y: 'min' } });
-    const predicted = writtenBy(sc as never, [op])?.get('a')?.pose;
-    sc.applyBatch([op], 'resize', commitAdapter(sc as never));
+    const ops = duplicate ? [op, createSetPoseOp({ id: 'a', from: to, to })] : [op];
+    const predicted = writtenBy(sc as never, ops)?.get('a')?.pose;
+    sc.applyBatch(ops, 'resize', commitAdapter(sc as never));
     expect(predicted).toEqual(sc.get(asNodeId('a'))!.pose);
     expect(predicted).toEqual({ x: 1, y: 0, width: 3, height: 4 });
   });
