@@ -65,3 +65,11 @@ it.each([false, true])('composes a tween and spring in start order (spring first
   h.at(0);
   target.read().forEach((x, i) => expect(x).toBeCloseTo(identity[i]!, 8));
 });
+
+it.each([false, true])('gives a solo spring voice the whole threshold (explicit start: %s)', (explicit) => {
+  const h = clocked();
+  const target = box(0);
+  h.animator.spring({ target, ...(explicit ? { from: 0.075 } : {}), to: explicit ? 0 : 0.075, restThreshold: 0.1 });
+  h.at(0);
+  expect(h.animator.isActive()).toBe(false);
+});

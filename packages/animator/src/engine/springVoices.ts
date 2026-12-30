@@ -79,15 +79,19 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     if (v === moving) bumpOn(s, o.behind, delta, sign);
     else bump(s, delta, sign);
   };
-  /** A coast settles on its speed alone and never runs beside a move, so it takes the whole
-   *  threshold; a voice landing on a destination takes half, so the two together land within it. */
-  const settleFor = (to: number[] | null): number => (to == null ? o.threshold : o.threshold / 2);
+  /** Voices sharing a destination split its threshold so their sum lands within it. */
+  const settleFor = (v: typeof moving, to: number[] | null): number =>
+    to !== null && (v === moving ? resting : moving).id >= 0 ? o.threshold / 2 : o.threshold;
+  const splitBudget = (v: typeof moving): void => {
+    const m = of(v);
+    codec.recue(v.id, m.value, m.velocity, rest(), o.threshold / 2);
+  };
   const cue = (
     v: { id: number }, from: readonly number[], velocity: readonly number[], to: number[] | null, replaces?: string,
   ): void => {
     if (v.id >= 0) {
       const was = codec.own(v.id)!.value;
-      codec.recue(v.id, from.slice(), velocity.slice(), to, settleFor(to));
+      codec.recue(v.id, from.slice(), velocity.slice(), to, settleFor(v, to));
       // Taken out as it was and counted in as it is now.
       adjust(v, was, -1);
       adjust(v, from, 1);
@@ -98,7 +102,7 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     const on = v === moving ? runsOn(s, o.behind) : s;
     seat(s, on, codec.spring({
       id: v.id, on, clock: o.id, axes: n, from: from.slice(), to, velocity: velocity.slice(),
-      stiffness: o.stiffness, damping: o.damping, mass: o.mass, settle: settleFor(to), tag: o.tag, replaces, angles: ax.angles, rotations: ax.rotations,
+      stiffness: o.stiffness, damping: o.damping, mass: o.mass, settle: settleFor(v, to), tag: o.tag, replaces, angles: ax.angles, rotations: ax.rotations,
     }));
     adjust(v, from, 1);
   };
@@ -108,11 +112,16 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
   /** Cues the rest, and the move's voice again after it where the order counts. */
   const cueRest = (from: readonly number[], velocity: readonly number[], replaces?: string): void => {
     const to = coasting ? null : rest();
-    if (!ordered || moving.id < 0) { cue(resting, from, velocity, to, replaces); return; }
+    if (!ordered || moving.id < 0) {
+      const joinsMove = resting.id < 0 && moving.id >= 0 && !coasting;
+      cue(resting, from, velocity, to, replaces);
+      if (joinsMove) splitBudget(moving);
+      return;
+    }
     const m = codec.own(moving.id)!;
     adjust(moving, m.value, -1);
     cue(resting, from, velocity, to, replaces);
-    codec.recue(moving.id, m.value, m.velocity, rest(), settleFor(rest()));
+    codec.recue(moving.id, m.value, m.velocity, rest(), settleFor(moving, rest()));
     adjust(moving, m.value, 1);
   };
 
@@ -134,6 +143,7 @@ export function createSpringVoices(codec: Codec, s: TargetState, o: SpringVoices
     leaving: () => of(moving).velocity,
     move(delta) {
       const m = of(moving);
+      if (moving.id < 0 && resting.id >= 0) splitBudget(resting);
       cue(moving, composeOffsets(ax, m.value, delta), composeVelocities(ax, m.value, m.velocity, delta, still()), rest());
     },
     settleMove: () => drop(moving),
