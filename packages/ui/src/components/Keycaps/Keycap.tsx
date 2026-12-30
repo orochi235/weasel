@@ -84,13 +84,13 @@ export function KeyCap({ label, modifier, name, inverted = false, variant = 'def
   const fit = useLegendFit(ref, probe, label, { wrap, look, fixed: fixed ?? (sized || kind === 'square') });
   const resolvedStyle = {
     ...style,
-    ...(fit.scale !== undefined && { '--key-legend-scale': String(fit.scale) }),
     ...(font && { fontFamily: font }),
   } as CSSProperties;
   const keyName = name ?? getOwn(LEGEND_NAMES, label) ?? getOwn(LEGEND_NAMES, fit.label)
     ?? (fit.label !== label ? label : undefined);
   const spoken = inverted ? `${keyName ?? label}, optional` : keyName;
   const textName = spoken !== fit.label ? spoken : undefined;
+  const legendStyle = fit.scale === undefined ? undefined : { '--key-legend-scale': String(fit.scale) } as CSSProperties;
   const legendClass = fit.wrapped ? `${s.legend} ${s.wrappedLegend}` : s.legend;
   return (
     <kbd
@@ -107,12 +107,12 @@ export function KeyCap({ label, modifier, name, inverted = false, variant = 'def
       style={resolvedStyle}
     >
       {fit.icon ? (
-        <span className={legendClass}>
+        <span className={legendClass} style={legendStyle}>
           <Icon name={fit.icon} className={s.legendIcon} aria-label={spoken} />
           <span className={s.legendText} aria-hidden={spoken ? true : undefined}>{fit.label}</span>
         </span>
       ) : (
-        <span className={legendClass} role={textName ? 'img' : undefined} aria-label={textName}>
+        <span className={legendClass} style={legendStyle} role={textName ? 'img' : undefined} aria-label={textName}>
           {fit.label}
         </span>
       )}

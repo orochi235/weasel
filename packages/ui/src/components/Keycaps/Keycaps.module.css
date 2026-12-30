@@ -127,7 +127,6 @@
      key legends. Consumers wanting a specific face per chip pass the
      `font` prop on KeyCap. */
   font-family: ui-sans-serif, system-ui, sans-serif;
-  /* --key-legend-scale is set by a KeyBank, or by a key printing two lines. */
   --key-wrap-line-height: 0.85;
   --key-legend-icon-scale: 1.25;
   font-size: var(--key-font-size);
@@ -141,6 +140,7 @@
 }
 
 .legend {
+  /* A two-line legend can override the scale it inherits from its bank. */
   zoom: var(--key-legend-scale, 1);
 }
 

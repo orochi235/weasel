@@ -46,12 +46,14 @@ export function useLegendFit(
   useLayoutEffect(() => {
     const kbd = ref.current;
     const container = probe.current;
-    if (!scale || !kbd || !fixed || !container) return;
-    const probes = Array.from(container.querySelectorAll<HTMLElement>('[data-legend]'));
+    if (!scale || !kbd) return;
+    const probes = container ? Array.from(container.querySelectorAll<HTMLElement>('[data-legend]')) : [];
     scale.join(id, {
       el: kbd,
       probes,
-      measure: () => measureLegend(kbd, probes, { wrap, minScale: scale.min, isIcon: (form) => !!legendIconIn(registry, form) }),
+      measure: () => fixed && container
+        ? measureLegend(kbd, probes, { wrap, minScale: scale.min, isIcon: (form) => !!legendIconIn(registry, form) })
+        : null,
       onFit: (pick) => setFit({ ...pick, for: label }),
       same: samePick,
     });
