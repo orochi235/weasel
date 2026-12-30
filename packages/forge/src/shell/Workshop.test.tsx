@@ -210,6 +210,17 @@ describe('Workshop', () => {
       await waitFor(() => expect(names()).toEqual(['Trial X > A', 'Trial X > B']));
     });
 
+    it('restores the stamped trial when Back crosses a swap forgotten on reload', async () => {
+      await twoOfA();
+      pick('B');
+      await waitFor(() => expect(names()).toEqual(['Trial X > A', 'Trial X > B']));
+      dropSwapsFrom(0);
+      fireEvent.pointerDown(screen.getByRole('region', { name: 'Trial X > A' }));
+      act(() => history.back());
+      await waitFor(() => expect(location.hash).toBe('#/x--a'));
+      await waitFor(() => expect(names()).toEqual(['Trial X > A', 'Trial X > A']));
+    });
+
     it('undoes and redoes each swap a jump crosses, each in its own trial', async () => {
       await twoOfA();
       pick('B');

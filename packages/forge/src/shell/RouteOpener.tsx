@@ -54,8 +54,8 @@ const trialOf = (from: { route: string | null; entry: RouteEntry }, shown: reado
  * Shows the story the route names when no trial shows it, once per route, so closing that trial sticks. A history step
  * across in-place swaps this session recorded undoes or redoes each one, in order, in the trial that made it, if that
  * trial is still open. A step across one with no record, as after a reload, goes into the trial the entry it left
- * names, or failing that the trial the previous route was in, wherever the recorded swaps left it, so Back returns that
- * trial to its previous story; otherwise the story goes into the focused trial, as a click in the tree does. Only a lab
+ * names even if another trial already shows the destination. With no named trial, an already shown story stays put;
+ * otherwise the previous route’s trial or the focused trial takes the destination. Only a lab
  * with no trial at all gets a new one: another trial is what Shift-click is for.
  */
 export function RouteOpener() {
@@ -112,9 +112,12 @@ export function RouteOpener() {
     }
     if (handled.current === route || !lab.instruments.some((i) => i.name === route)) return;
     handled.current = route;
-    if (shown.some((trial) => trial.story === route)) return;
+    const crossed = crossesInPlace(from.entry, last.current.entry);
+    const named = crossed ? shown.find((trial) => trial.was === from.entry.trial) : undefined;
+    if (named ? named.story === route : shown.some((trial) => trial.story === route)) return;
     const target =
-      (crossesInPlace(from.entry, last.current.entry) ? shown.find((trial) => trial.id === sourceId) : undefined) ??
+      named ??
+      (crossed ? shown.find((trial) => trial.id === sourceId) : undefined) ??
       shown.find((trial) => trial.was === lab.focusedTrialId) ??
       shown[0];
     const options = linkedOptions(lab, route);

@@ -9978,8 +9978,9 @@ Calls the lanes made without a ruling:
 - 2026-12-25 (the rulings' direction, scour fixes 1748 and 1749, joined in the batch that landed both): a forge history
   entry names the trial its story is in (`RouteEntry.trial`), and an in-place swap is also recorded for the session.
   A history step undoes or redoes the recorded swaps it crosses first, each in its own trial, even while another trial
-  shows the routed story. With no record, as after a reload, a story some trial already shows stays put, and otherwise
-  goes into the trial the entry left names, then the one showing that entry's story, then the focused one
+  shows the routed story. With no record, as after a reload, Mike’s December 27 ruling puts the destination into
+  the trial the entry left names, even if another trial already shows that story. If no named trial is open, an
+  already shown destination stays put, and otherwise goes into the trial showing the entry left’s story, then the focused one
   (forge.shell.a11y D15, forge.shell.story D13). labkit's `addTrial` and `swapTrial` return the id of the trial they
   made, or null.
 
