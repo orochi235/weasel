@@ -1,5 +1,6 @@
 import {
   Lab,
+  LabShell,
   type LabContribution,
   type LabMenus,
   type StorageAdapter,
@@ -73,12 +74,6 @@ export interface WorkshopProps {
 const NO_DECLARATIONS: GlobalDeclarations = {};
 /** The chrome a lab with nothing stored opens with, which the lab's globals follow until it reports its own. */
 const UNOPENED_CHROME: LabChrome = { mode: 'auto' };
-
-function useDocumentTitle(title: string) {
-  useEffect(() => {
-    document.title = title;
-  }, [title]);
-}
 
 /** What a warm frame holds from the moment it loads: the document, and the index and importers it read. */
 interface WarmFrom {
@@ -154,7 +149,6 @@ export function Workshop(props: WorkshopProps) {
   const { index, frameUrl, importers, setup, changes, config, stories = [], storageKey, storage, dependencies } = props;
   const declarations = config?.globals ?? NO_DECLARATIONS;
   const title = config?.title ?? DEFAULT_TITLE;
-  useDocumentTitle(title);
   useEffect(() => trackTopLayer(window), []);
   useEffect(() => trackVideoPosters(window), []);
   const [cssVars] = useState(createCssVarsState);
@@ -211,7 +205,11 @@ export function Workshop(props: WorkshopProps) {
   );
   const [menus, setMenus] = useState<LabMenus>();
   const first = index[0];
-  if (!first) return <NoStories stories={stories} />;
+  if (!first) return (
+    <LabShell title={title} documentTitle={title} bar={false}>
+      <NoStories stories={stories} />
+    </LabShell>
+  );
   return (
     <CssVarsStateContext.Provider value={cssVars}>
     <LibrariesContext.Provider value={libraries}>
@@ -226,6 +224,7 @@ export function Workshop(props: WorkshopProps) {
             <RouteSyncContext.Provider value={routeSync}>
               <Lab
                 title={title}
+                documentTitle={title}
                 density={LAB_DENSITY}
                 {...(labTheme ? { theme: labTheme } : {})}
                 instruments={instruments}
