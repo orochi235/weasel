@@ -27,3 +27,12 @@ export function elementMapOf(el: Element): ElementMap | null {
   const top = box.top - Math.min(0, m[1] * width) - Math.min(0, m[3] * height);
   return { m, left, top, width, height };
 }
+
+/** Convert a client point through a measured element map to border-box CSS pixels. */
+export function clientToElement(map: ElementMap, clientX: number, clientY: number): { x: number; y: number } {
+  const [a, b, c, d] = map.m;
+  const x = clientX - map.left;
+  const y = clientY - map.top;
+  const det = a * d - b * c;
+  return { x: (d * x - c * y) / det, y: (a * y - b * x) / det };
+}
