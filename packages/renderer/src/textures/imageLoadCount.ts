@@ -1,5 +1,6 @@
 import { createPart } from '@weasel-js/registry';
 import { notifyImageReady } from '../images/imageReady';
+import { textureRegistry } from './registerTexture';
 
 interface Loads { count: number; counted: Event | undefined }
 
@@ -8,7 +9,7 @@ const loadsOf = createPart((image: HTMLImageElement): Loads => {
   image.addEventListener('load', (event) => {
     countOnce(loads, event);
     // A draw between the pixels changing and this count kept the old ones.
-    notifyImageReady();
+    if (textureRegistry.entries().some(({ value }) => value.source === image)) notifyImageReady();
   }, { capture: true });
   return loads;
 });
