@@ -10268,8 +10268,9 @@ Calls the lanes made without a ruling:
   the segment is disabled, the bar is held) scrolls the row; and a bar marks itself `data-sweeps` (touch-action none)
   only while some segment can be swept now. `useRunRow` and `useRunScroll` take `drags` for this (Segmented D24, D31).
 - 2026-12-25 (the ruling's direction, scour fix 1779): a form sees what blur would commit. A `UnitField`'s hidden
-  input and its required check read one number, the one its text would settle to (else its value), with text that
-  cannot be read missing; and a submit of the field's form settles the typing inside `flushSync`, from a capture
+  input and its required check read one number, the one its text would settle to (else its restored value).
+  Unreadable text is missing only when there is no value to restore. Provisional composition text is validated
+  against the draft from before composition; and a submit of the field's form settles the typing inside `flushSync`, from a capture
   listener on the input's root, before the form's own handlers and before the browser builds what it sends, so a
   caller's rounding and an update still pending from `onBlur` reach the form. A required field showing `12` it has not
   committed now submits 12 rather than blocking. `NumberField` commits its text the same way on submit

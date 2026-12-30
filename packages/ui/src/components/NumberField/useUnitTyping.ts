@@ -2,7 +2,7 @@ import { type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useRef,
 import { useOnRemoval } from '@weasel-js/react';
 import { imeKey } from '@weasel-js/ui-input';
 import { useIdleSettle } from '../../useIdleSettle';
-import { idleValue, offsetIn, settled, stepFor, type Bounds, type FieldStep } from './typedNumber';
+import { idleValue, numberDraft, settled, stepFor, type Bounds, type FieldStep } from './typedNumber';
 import { useTypedDraft } from './useTypedDraft';
 
 /** What a field's text commits through. */
@@ -42,7 +42,8 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
   const composing = useRef(false);
   const before = useRef<string | null>(null);
 
-  const { draft, typing, take, commit, type, pause, preview, owner } = useTypedDraft({
+  const [composition, setComposition] = useState<{ before: string | null } | null>(null);
+  const { draft, base, typing, take, commit, type, pause, preview, owner } = useTypedDraft({
     value, disabled, mixed, provisional: () => composing.current, reads: (typed) => settled(read(typed), bounds), callbacks: { onInput, onChange, onCancel },
   });
   const canceled = useRef(false);
@@ -86,25 +87,19 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
     return true;
   };
 
+  const resolve = (text: string | null, at: number) => numberDraft(disabled ? null : text, at, {
+    read, readOffset, bounds, clears: onClear !== undefined, offsets: onOffset !== undefined,
+  });
   /** Settles the typing as blur does: its own text, or `own` in its place. */
   const leave = (own?: string | null) => {
     idle.stop();
     const typed = take();
-    const { edit, at } = typed;
-    // A field that came to refuse input while holding a draft drops it, as Escape does.
-    const text = canceled.current || disabled ? null : own === undefined ? typed.text : own;
-    const by = text === null ? null : offsetIn(text, readOffset);
-    if (text?.trim() === '' && !Number.isNaN(at) && onClear) {
-      edit?.cancel();
-      onClear();
-    } else if (by !== null && onOffset) {
-      // A caller taking offsets gets one or nothing: an amount it cannot use commits no absolute value instead.
-      edit?.cancel();
-      if (Number.isFinite(by)) onOffset(by);
-    } else {
-      const n = text === null ? Number.NaN : settled(by !== null ? at + by : read(text), bounds);
-      if (Number.isNaN(n)) edit?.cancel();
-      else commit(typed, n);
+    const result = resolve(canceled.current ? null : own === undefined ? typed.text : own, typed.at);
+    if (result.kind === 'commit') commit(typed, result.number);
+    else {
+      typed.edit?.cancel();
+      if (result.kind === 'clear') onClear?.();
+      if (result.kind === 'offset') onOffset?.(result.number);
     }
   };
   /** Settle typing still held as blur would, less any text an input method has yet to finish; nothing once it has settled. */
@@ -114,17 +109,13 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
   useLayoutEffect(() => {
     settleNow.current = settle;
   });
-  /** The number the text drawn would settle to as blur settles it, NaN for text that reads as none; `value` with no
-   *  text, or for an offset, which a caller taking offsets applies to values of its own. */
-  const pending = (): number => {
-    if (draft === null || disabled) return value;
-    const by = offsetIn(draft, readOffset);
-    if (by !== null) return onOffset ? value : settled(value + by, bounds);
-    return draft.trim() === '' ? Number.NaN : settled(read(draft), bounds);
-  };
+  const result = resolve(composition === null ? draft : composition.before, base);
+  const pending = result.kind === 'commit' ? result.number
+    : result.kind === 'clear' ? Number.NaN
+    : result.kind === 'offset' || draft === null || disabled ? value
+    : base;
   return {
-    draft, spin, settle,
-    pending: pending(),
+    draft, spin, settle, pending,
     /** Whether `key` has nowhere left to step to, as it has nowhere while the field refuses input: that ends a hold. */
     spent: (key: string, carry = false): boolean => next(key, carry) === null,
     atMax: step('ArrowUp', draft, value) === null,
@@ -137,10 +128,12 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
       onCompositionStart: () => {
         composing.current = true;
         before.current = typing.current?.text ?? null;
+        setComposition({ before: before.current });
         idle.stop();
       },
       onCompositionEnd: () => {
         composing.current = false;
+        setComposition(null);
         if (typing.current?.text !== before.current) preview();
         if (typing.current !== null) idle.typed();
       },
@@ -150,6 +143,7 @@ export function useUnitTyping({ value, read, readOffset, bounds, disabled, mixed
     },
     blur: () => {
       composing.current = false;
+      setComposition(null);
       leave();
     },
     key: (e: KeyboardEvent<HTMLInputElement>) => fieldKey(e, typing.current !== null, canceled, spin),

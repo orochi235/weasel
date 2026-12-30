@@ -33,6 +33,7 @@ export function useTypedDraft({ value, reads, disabled, mixed = false, provision
   mixed?: boolean;
   callbacks: { onChange: (value: number) => void; onInput?: (value: number) => void; onCancel?: () => void };
 }) {
+  const [base, setBase] = useState(value);
   const [draft, setDraft] = useState<string | null>(null);
   const typing = useRef<Typing | null>(null);
   // Typing begun for one value has nothing to say to the mixed selection that replaces it: a field turning mixed under
@@ -103,6 +104,7 @@ export function useTypedDraft({ value, reads, disabled, mixed = false, provision
     previewed.current = false;
     if (typed === null) return;
     if (typed.asked !== null) {
+      setBase(value);
       const { text, asked, at } = typed;
       typing.current = { text, at: value, edit: null, asked: null, kept: text === asked ? text : null, mixed: typed.mixed };
       if (text !== asked && !provisional()) preview(typing.current);
@@ -112,13 +114,14 @@ export function useTypedDraft({ value, reads, disabled, mixed = false, provision
     if (!changed || (typed.edit?.open && answering)) return;
     if (!typed.edit?.open && typed.kept === typed.text) take();
     else {
+      setBase(value);
       typed.edit?.rebase(value);
       typing.current = { ...typed, at: value };
     }
   });
 
   return {
-    draft, typing, take, commit,
+    draft, base, typing, take, commit,
     /** Changes when a field turning mixed ends the typing. */
     owner,
     type(text: string): void {
@@ -127,7 +130,10 @@ export function useTypedDraft({ value, reads, disabled, mixed = false, provision
       const fresh = was === null || was.edit?.open === false;
       typing.current = fresh ? { text, at: value, edit: null, asked: null, mixed } : { ...was, text };
       setDraft(text);
-      if (fresh) setDraftMixed(mixed);
+      if (fresh) {
+        setBase(value);
+        setDraftMixed(mixed);
+      }
       // Text typed before the caller has answered a pause's commit previews once it has.
       if (!provisional() && typing.current.asked === null) preview(typing.current);
     },
