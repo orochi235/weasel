@@ -231,17 +231,18 @@ interface MeshTextures {
 const CACHES = new WeakMap<PaintResources, MeshBakeCache<MeshTextures>>();
 
 function cacheFor(ctx: PaintBindContext): MeshBakeCache<MeshTextures> {
-  let cache = CACHES.get(ctx.resources);
+  const { resources, deleteTexture } = ctx;
+  let cache = CACHES.get(resources);
   if (!cache) {
     const made = new MeshBakeCache<MeshTextures>(({ color, coverage }) => {
-      ctx.deleteTexture(color);
-      if (coverage !== color) ctx.deleteTexture(coverage);
+      deleteTexture(color);
+      if (coverage !== color) deleteTexture(coverage);
     });
-    ctx.resources.onRelease(() => {
+    resources.onRelease(() => {
       made.clear();
-      CACHES.delete(ctx.resources);
+      CACHES.delete(resources);
     });
-    CACHES.set(ctx.resources, made);
+    CACHES.set(resources, made);
     cache = made;
   }
   return cache;
