@@ -141,98 +141,98 @@
       {
        "id": "D35",
        "verdict": "fixed",
-       "line": "[D35] (scour): fixed 539856d2c3 (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "539856d2c3"
+       "line": "[D35] (scour): fixed 33cb217e27 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "33cb217e27"
       },
       {
        "id": "D19",
        "verdict": "fixed",
-       "line": "[D19] (scour): fixed 539856d2c3 (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "539856d2c3"
+       "line": "[D19] (scour): fixed 33cb217e27 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "33cb217e27"
       },
       {
        "id": "D36",
        "verdict": "fixed",
-       "line": "[D36] (scour): fixed e94f94a4d2 (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "e94f94a4d2"
+       "line": "[D36] (scour): fixed 3e892c8860 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "3e892c8860"
       },
       {
        "id": "D26",
        "verdict": "fixed",
-       "line": "[D26] (scour): fixed d470ee758e (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "d470ee758e"
+       "line": "[D26] (scour): fixed f5f942a733 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "f5f942a733"
       },
       {
        "id": "D39",
        "verdict": "fixed",
-       "line": "[D39] (scour): fixed d470ee758e (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "d470ee758e"
+       "line": "[D39] (scour): fixed f5f942a733 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "f5f942a733"
       },
       {
        "id": "D28",
        "verdict": "fixed",
-       "line": "[D28] (scour): fixed d470ee758e (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "d470ee758e"
+       "line": "[D28] (scour): fixed f5f942a733 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "f5f942a733"
       },
       {
        "id": "D25",
        "verdict": "fixed",
-       "line": "[D25] (scour): fixed 64ce0fca25 (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "64ce0fca25"
+       "line": "[D25] (scour): fixed 23ef8b42ac (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "23ef8b42ac"
       },
       {
        "id": "D32",
        "verdict": "fixed",
-       "line": "[D32] (scour): fixed e8d62349e4 (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "e8d62349e4"
+       "line": "[D32] (scour): fixed cb7f50c883 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "cb7f50c883"
       },
       {
        "id": "D21",
        "verdict": "fixed",
-       "line": "[D21] (scour): fixed e8d62349e4 (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "e8d62349e4"
+       "line": "[D21] (scour): fixed cb7f50c883 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "cb7f50c883"
       },
       {
        "id": "D22",
        "verdict": "fixed",
-       "line": "[D22] (scour): fixed 2d74c77962 (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "2d74c77962"
+       "line": "[D22] (scour): fixed 220037a30f (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "220037a30f"
       },
       {
        "id": "D20",
        "verdict": "fixed",
-       "line": "[D20] (scour): fixed 7b3ccc4da6 (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "7b3ccc4da6"
+       "line": "[D20] (scour): fixed c25d1af531 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "c25d1af531"
       },
       {
        "id": "D34",
        "verdict": "fixed",
-       "line": "[D34] (scour): fixed adf6057105 (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "adf6057105"
+       "line": "[D34] (scour): fixed b7f9a6ffcf (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "b7f9a6ffcf"
       },
       {
        "id": "D30",
        "verdict": "fixed",
-       "line": "[D30] (scour): fixed 36558bee0b (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "36558bee0b"
+       "line": "[D30] (scour): fixed 29439ea568 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "29439ea568"
       },
       {
        "id": "D31",
        "verdict": "fixed",
-       "line": "[D31] (scour): fixed 9b84f10a3f (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "9b84f10a3f"
+       "line": "[D31] (scour): fixed 028c40cdad (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "028c40cdad"
       },
       {
        "id": "D29",
        "verdict": "fixed",
-       "line": "[D29] (scour): fixed 3a0f188b07 (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "3a0f188b07"
+       "line": "[D29] (scour): fixed 33df9290be (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "33df9290be"
       },
       {
        "id": "D33",
        "verdict": "fixed",
-       "line": "[D33] (scour): fixed 4f442cff56 (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "4f442cff56"
+       "line": "[D33] (scour): fixed 7f59060fec (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "7f59060fec"
       }
      ],
      "commits": 12,
@@ -258,8 +258,8 @@
       {
        "id": "D37",
        "verdict": "fixed",
-       "line": "- **[D37]** Fit-to-viewport scaling left an omitted bend tolerance at 0.5 world units while shrinking a stated one (`scour`): **fixed 5557675bb0**.",
-       "sha": "5557675bb0"
+       "line": "- **[D37]** Fit-to-viewport scaling left an omitted bend tolerance at 0.5 world units while shrinking a stated one (`scour`): **fixed 47577bf236**.",
+       "sha": "47577bf236"
       }
      ],
      "commits": 1,
@@ -267,7 +267,8 @@
      "verify": null,
      "repairs": 0,
      "costUsd": 0.7641735999999999,
-     "minutes": 17.690283333333333
+     "minutes": 17.690283333333333,
+     "byHand": true
     }
    ]
   }

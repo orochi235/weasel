@@ -4,8 +4,8 @@ Repeated blind reviews of the area `forge.vite.watch` (9 files, 892 lines) at th
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: D66 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.24. `skulkr ledger report forge.vite.watch` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.24. `skulkr ledger report forge.vite.watch` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -40,7 +40,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         7 |       30 |       43.8 |   13.8 |    22.8% |       – |
 | all sources | Chao2     |        45 |       86 |       17.0 |   31.7 |    19.1% |       – |
 
 ## Defects

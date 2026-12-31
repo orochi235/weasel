@@ -130,98 +130,98 @@
       {
        "id": "D47",
        "verdict": "fixed",
-       "line": "- [D47] a silently recreated module is never noticed — scour — fixed ac8b9cfa5e",
-       "sha": "ac8b9cfa5e"
+       "line": "- [D47] a silently recreated module is never noticed — scour — fixed 89111caf75",
+       "sha": "89111caf75"
       },
       {
        "id": "D45",
        "verdict": "fixed",
-       "line": "- [D45] a request replays a deletion with no grace period — scour — fixed ab9bd4f286",
-       "sha": "ab9bd4f286"
+       "line": "- [D45] a request replays a deletion with no grace period — scour — fixed 0bd746ce48",
+       "sha": "0bd746ce48"
       },
       {
        "id": "D57",
        "verdict": "fixed",
-       "line": "- [D57] a future mtime delays request recovery — scour — fixed ab9bd4f286",
-       "sha": "ab9bd4f286"
+       "line": "- [D57] a future mtime delays request recovery — scour — fixed 0bd746ce48",
+       "sha": "0bd746ce48"
       },
       {
        "id": "D39",
        "verdict": "fixed",
-       "line": "- [D39] unmatched request URLs pile up for the server's life — scour — fixed 1f8f6c350f",
-       "sha": "1f8f6c350f"
+       "line": "- [D39] unmatched request URLs pile up for the server's life — scour — fixed 9a289bcd72",
+       "sha": "9a289bcd72"
       },
       {
        "id": "D40",
        "verdict": "fixed",
-       "line": "- [D40] cached URL miss survives a successful load — scour — fixed 1f8f6c350f. The failed-transform test passes before and after: vite 8.4.4 graphs the failed module with its file, so no miss gets cached there. A 404 before the file exists is cached by vite itself. The miss cache that allowed the defect is gone.",
-       "sha": "1f8f6c350f"
+       "line": "- [D40] cached URL miss survives a successful load — scour — fixed 9a289bcd72. The failed-transform test passes before and after: vite 8.4.4 graphs the failed module with its file, so no miss gets cached there. A 404 before the file exists is cached by vite itself. The miss cache that allowed the defect is gone.",
+       "sha": "9a289bcd72"
       },
       {
        "id": "D55",
        "verdict": "fixed",
-       "line": "- [D55] a reported unlink keeps the cached transform with HMR off — scour — fixed ac8b9cfa5e",
-       "sha": "ac8b9cfa5e"
+       "line": "- [D55] a reported unlink keeps the cached transform with HMR off — scour — fixed 89111caf75",
+       "sha": "89111caf75"
       },
       {
        "id": "D41",
        "verdict": "fixed",
-       "line": "- [D41] watcher listeners stay attached after stop — scour — fixed 871a826b76",
-       "sha": "871a826b76"
+       "line": "- [D41] watcher listeners stay attached after stop — scour — fixed c889fe5b3c",
+       "sha": "c889fe5b3c"
       },
       {
        "id": "D43",
        "verdict": "fixed",
-       "line": "- [D43] former dependencies keep being recovered — scour — fixed a11c7cecdf",
-       "sha": "a11c7cecdf"
+       "line": "- [D43] former dependencies keep being recovered — scour — fixed ec0263d533",
+       "sha": "ec0263d533"
       },
       {
        "id": "D42",
        "verdict": "fixed",
-       "line": "- [D42] a dependency already deleted when first seen never gets its unlink — scour — fixed ac8b9cfa5e",
-       "sha": "ac8b9cfa5e"
+       "line": "- [D42] a dependency already deleted when first seen never gets its unlink — scour — fixed 89111caf75",
+       "sha": "89111caf75"
       },
       {
        "id": "D44",
        "verdict": "fixed",
-       "line": "- [D44] a second save inherits the first one's deadline — scour — fixed ab9bd4f286",
-       "sha": "ab9bd4f286"
+       "line": "- [D44] a second save inherits the first one's deadline — scour — fixed 0bd746ce48",
+       "sha": "0bd746ce48"
       },
       {
        "id": "D58",
        "verdict": "fixed",
-       "line": "- [D58] probe tests the temp filesystem, not the workspace — scour — fixed f79b0e7c8e",
-       "sha": "f79b0e7c8e"
+       "line": "- [D58] probe tests the temp filesystem, not the workspace — scour — fixed 98849ef904",
+       "sha": "98849ef904"
       },
       {
        "id": "D48",
        "verdict": "fixed",
-       "line": "- [D48] probe settles on a report made before its write — scour — fixed 5c0f9a6834",
-       "sha": "5c0f9a6834"
+       "line": "- [D48] probe settles on a report made before its write — scour — fixed 05ed066232",
+       "sha": "05ed066232"
       },
       {
        "id": "D54",
        "verdict": "fixed",
-       "line": "- [D54] synchronous watch report leads to a write after cleanup — scour — fixed 5c0f9a6834",
-       "sha": "5c0f9a6834"
+       "line": "- [D54] synchronous watch report leads to a write after cleanup — scour — fixed 05ed066232",
+       "sha": "05ed066232"
       },
       {
        "id": "D51",
        "verdict": "fixed",
-       "line": "- [D51] `CHOKIDAR_USEPOLLING` and a mac without fsevents misread — scour — fixed 2d268aa89c (one `watchBackend` follows vite 8.4.4's bundled chokidar)",
-       "sha": "2d268aa89c"
+       "line": "- [D51] `CHOKIDAR_USEPOLLING` and a mac without fsevents misread — scour — fixed 09a63a1031 (one `watchBackend` follows vite 8.4.4's bundled chokidar)",
+       "sha": "09a63a1031"
       },
       {
        "id": "D50",
        "verdict": "fixed",
-       "line": "- [D50] re-export id links but its props are not found — scour — fixed d70e1f1924",
-       "sha": "d70e1f1924"
+       "line": "- [D50] re-export id links but its props are not found — scour — fixed 81a2489cda",
+       "sha": "81a2489cda"
       },
       {
        "id": "D37",
        "verdict": "fixed",
-       "line": "- [D37] bracketed string property printed as a computed key — scour — fixed 73e3b02cc0 (TypeDoc 0.28.20's JSON names `'[draft]'` exactly as a computed `[draft]`; that one form still prints computed, noted on `nameText`)",
-       "sha": "73e3b02cc0"
+       "line": "- [D37] bracketed string property printed as a computed key — scour — fixed 295bf9ce7b (TypeDoc 0.28.20's JSON names `'[draft]'` exactly as a computed `[draft]`; that one form still prints computed, noted on `nameText`)",
+       "sha": "295bf9ce7b"
       }
      ],
      "commits": 12,
@@ -283,32 +283,32 @@
       {
        "id": "D38",
        "verdict": "fixed",
-       "line": "- [D38] setter-only accessor printed as a readable property (scour): fixed 1778465a9a",
-       "sha": "1778465a9a"
+       "line": "- [D38] setter-only accessor printed as a readable property (scour): fixed 761e11b01f",
+       "sha": "761e11b01f"
       },
       {
        "id": "D46",
        "verdict": "fixed",
-       "line": "- [D46] defaulted parameter before a required one loses its undefined input (scour): fixed 8334a8eb3c. It now prints `retries: number | undefined`, as TypeScript's declaration output does, and adds nothing when the type already takes undefined.",
-       "sha": "8334a8eb3c"
+       "line": "- [D46] defaulted parameter before a required one loses its undefined input (scour): fixed 1b608793d8. It now prints `retries: number | undefined`, as TypeScript's declaration output does, and adds nothing when the type already takes undefined.",
+       "sha": "1b608793d8"
       },
       {
        "id": "D49",
        "verdict": "fixed",
-       "line": "- [D49] brackets in a link label break the Markdown link (scour): fixed 1c9615392a. A `{@linkplain}` label's `[`, `]` and `\\` are escaped. A `{@link}` label's code span is now fenced past any backticks in it, which broke the link the same way.",
-       "sha": "1c9615392a"
+       "line": "- [D49] brackets in a link label break the Markdown link (scour): fixed 99aa2a0072. A `{@linkplain}` label's `[`, `]` and `\\` are escaped. A `{@link}` label's code span is now fenced past any backticks in it, which broke the link the same way.",
+       "sha": "99aa2a0072"
       },
       {
        "id": "D56",
        "verdict": "fixed",
-       "line": "- [D56] a source entry and a built forge entry in one package directory are treated as one installation (scour): fixed 4914f8424e",
-       "sha": "4914f8424e"
+       "line": "- [D56] a source entry and a built forge entry in one package directory are treated as one installation (scour): fixed 1352dd2860",
+       "sha": "1352dd2860"
       },
       {
        "id": "D53",
        "verdict": "fixed",
-       "line": "- [D53] a linked helper's own forge is missed when the helper's function returns a story (scour): fixed 4914f8424e. The change follows the ruling. `trace.target` records every file `@weasel-js/forge` resolves to as `forgeEntries`. A single lazy `forgeKinds(trace)` question traces `meta` and `story` once per entry file, and keeps 8ea950a764's rule for a binding declared inside a package named `@weasel-js/forge`. `wrappers.ts` and `foreignStories.ts` (`exported`, `wrappersIn`) both ask it. Every callee is traced before any is judged, so the order they are visited in doesn't change the answer. Two tests in `indexStory.test.ts` cover the nested-forge-through-a-local-barrel case and the source-beside-built case. Both failed on the old code and pass now.",
-       "sha": "4914f8424e"
+       "line": "- [D53] a linked helper's own forge is missed when the helper's function returns a story (scour): fixed 1352dd2860. The change follows the ruling. `trace.target` records every file `@weasel-js/forge` resolves to as `forgeEntries`. A single lazy `forgeKinds(trace)` question traces `meta` and `story` once per entry file, and keeps 8ea950a764's rule for a binding declared inside a package named `@weasel-js/forge`. `wrappers.ts` and `foreignStories.ts` (`exported`, `wrappersIn`) both ask it. Every callee is traced before any is judged, so the order they are visited in doesn't change the answer. Two tests in `indexStory.test.ts` cover the nested-forge-through-a-local-barrel case and the source-beside-built case. Both failed on the old code and pass now.",
+       "sha": "1352dd2860"
       },
       {
        "id": "D52",
@@ -322,7 +322,8 @@
      "verify": null,
      "repairs": 0,
      "costUsd": 1.3469196000000003,
-     "minutes": 7.75745
+     "minutes": 7.75745,
+     "byHand": true
     }
    ]
   }
@@ -332,5 +333,6 @@
  "started": "2026-12-23T13:03:47.816Z",
  "finished": "2026-12-23T13:55:42.616Z",
  "stopped": true,
- "landing": "main merged 4082bf98d8 by hand"
+ "landing": "main merged 4082bf98d8 by hand",
+ "landedAt": "2026-12-23T13:59:15.000Z"
 }

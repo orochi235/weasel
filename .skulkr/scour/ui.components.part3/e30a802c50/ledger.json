@@ -3074,6 +3074,10 @@
      17,
      18
     ]
+   },
+   "movedTo": {
+    "area": "gestures.ui_1",
+    "id": "D55"
    }
   },
   {
@@ -3124,6 +3128,10 @@
      15,
      16
     ]
+   },
+   "movedTo": {
+    "area": "gestures.ui_1",
+    "id": "D56"
    }
   },
   {
@@ -3481,6 +3489,10 @@
      3,
      4
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part4_1",
+    "id": "D1"
    }
   },
   {
@@ -3573,6 +3585,10 @@
     "sightings": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "ui.components.part4_1",
+    "id": "D2"
    }
   },
   {
@@ -3598,6 +3614,81 @@
      "sightings": [
       7
      ]
+    }
+   },
+   "movedTo": {
+    "area": "ui.components.part2_3",
+    "id": "D78"
+   }
+  },
+  {
+   "id": "D139",
+   "claim": "Type scale readouts go stale when a viewport-relative override resizes",
+   "where": "packages/ui/src/components/Foundations/themeEdits.story.ts:10 (useThemeEdits)",
+   "severity": "low",
+   "scenario": "In Forge's Foundations → Text story, override `--wzl-font-size-md` to `2vw`, then resize the preview. The sample recomputes its font size, but the pixel label keeps the old value until a watched DOM mutation happens. The label should track the sample as the preview resizes.",
+   "fix": [
+    "packages/ui/src/components/Foundations/themeEdits.story.ts",
+    "packages/ui/src/components/Foundations/sizeScale.story.tsx"
+   ],
+   "size": "function",
+   "cause": "DOM mutation tracking misses viewport changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "31de76ebe848b4a7c4aa00c000b962f586e1fa27",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part3",
+     "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+     "id": "D133",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part4_1",
+      "commit": "ad06a0cea53600edea944c88134fdb71dbe12cbe",
+      "id": "D3",
+      "sightings": [
+       1,
+       2,
+       3,
+       4
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D140",
+   "claim": "Dragging the sample-size slider triggers unrelated theme measurements",
+   "where": "packages/ui/src/components/Foundations/themeEdits.story.ts:9 (useThemeEdits)",
+   "severity": "low",
+   "scenario": "Open Foundations → All and drag the sample-size slider. InlineRange writes its fill percentage to its own inline style as the thumb moves. The document-wide observer counts each delivered style change as a theme edit, so ColorsView remeasures every swatch and SizeScale remeasures each row during the drag. The slider changes only the family specimens' sample size, so those theme measurements should stay cached.",
+   "size": "function",
+   "cause": "unfiltered document-wide style mutations invalidate theme values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part4_1",
+    "commit": "31de76ebe848b4a7c4aa00c000b962f586e1fa27",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.part3",
+     "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+     "id": "D137",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part4_1",
+      "commit": "ad06a0cea53600edea944c88134fdb71dbe12cbe",
+      "id": "D7",
+      "sightings": [
+       4
+      ]
+     }
     }
    }
   }
@@ -3640,9 +3731,18 @@
    "from": "17caf3cdad65820d57d73ac9e4bae1776831271a",
    "to": "17caf3cdad65820d57d73ac9e4bae1776831271a",
    "changed": false
+  },
+  {
+   "id": "D114",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "d5235e29ccdd3a606ce124633530a731e5b089ad",
+   "to": "0ef79f9acb5d2300d2b814f66f711371f6bceb0d",
+   "changed": true
   }
  ],
- "reviewAt": "d5235e29ccdd3a606ce124633530a731e5b089ad",
+ "reviewAt": "0ef79f9acb5d2300d2b814f66f711371f6bceb0d",
  "fixMoves": [
   {
    "run": 536,

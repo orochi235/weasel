@@ -119,74 +119,74 @@
       {
        "id": "D32",
        "verdict": "fixed",
-       "line": "- [D32] The save preflight throws for a theme that extends another (scour): fixed b96c104c68",
-       "sha": "b96c104c68"
+       "line": "- [D32] The save preflight throws for a theme that extends another (scour): fixed 0a9f2106b6",
+       "sha": "0a9f2106b6"
       },
       {
        "id": "D38",
        "verdict": "fixed",
-       "line": "- [D38] A scale read back from a theme's values can generate different steps (scour): fixed b96c104c68",
-       "sha": "b96c104c68"
+       "line": "- [D38] A scale read back from a theme's values can generate different steps (scour): fixed 0a9f2106b6",
+       "sha": "0a9f2106b6"
       },
       {
        "id": "D36",
        "verdict": "fixed",
-       "line": "- [D36] The panel drops inherited axis values when preparing a save (scour): fixed b96c104c68",
-       "sha": "b96c104c68"
+       "line": "- [D36] The panel drops inherited axis values when preparing a save (scour): fixed 0a9f2106b6",
+       "sha": "0a9f2106b6"
       },
       {
        "id": "D37",
        "verdict": "fixed",
-       "line": "- [D37] A parent save leaves a mounted child panel's fallback values stale (scour): fixed b96c104c68",
-       "sha": "b96c104c68"
+       "line": "- [D37] A parent save leaves a mounted child panel's fallback values stale (scour): fixed 0a9f2106b6",
+       "sha": "0a9f2106b6"
       },
       {
        "id": "D55",
        "verdict": "fixed",
-       "line": "- [D55] A scale save can assign generated values to the wrong steps (scour): fixed 749986f37a",
-       "sha": "749986f37a"
+       "line": "- [D55] A scale save can assign generated values to the wrong steps (scour): fixed 8d88829fa3",
+       "sha": "8d88829fa3"
       },
       {
        "id": "D49",
        "verdict": "fixed",
-       "line": "- [D49] A scale save can write other steps than the trial previewed (scour): fixed 749986f37a. The Theme tab now also lists a step the theme adds to a scale, so the scale can be edited whole; that call is recorded in `docs/unruled.md`.",
-       "sha": "749986f37a"
+       "line": "- [D49] A scale save can write other steps than the trial previewed (scour): fixed 8d88829fa3. The Theme tab now also lists a step the theme adds to a scale, so the scale can be edited whole; that call is recorded in `docs/unruled.md`.",
+       "sha": "8d88829fa3"
       },
       {
        "id": "D47",
        "verdict": "fixed",
-       "line": "- [D47] Decimal unitless zero is read back as the default spacing step (scour): fixed a11d36dd70",
-       "sha": "a11d36dd70"
+       "line": "- [D47] Decimal unitless zero is read back as the default spacing step (scour): fixed 4d02ae0cac",
+       "sha": "4d02ae0cac"
       },
       {
        "id": "D39",
        "verdict": "fixed",
-       "line": "- [D39] A save treats an external rollback as the latest known definition (scour): fixed e1aec0213f",
-       "sha": "e1aec0213f"
+       "line": "- [D39] A save treats an external rollback as the latest known definition (scour): fixed 212c4a9253",
+       "sha": "212c4a9253"
       },
       {
        "id": "D33",
        "verdict": "fixed",
-       "line": "- [D33] The workshop reports that shipped desktop themes have no definition file (scour): fixed 99d3b1b0df. Save messages now name the theme, not its file. The old `docs/unruled.md` entry is corrected and the choices are recorded there.",
-       "sha": "99d3b1b0df"
+       "line": "- [D33] The workshop reports that shipped desktop themes have no definition file (scour): fixed ef6c80109a. Save messages now name the theme, not its file. The old `docs/unruled.md` entry is corrected and the choices are recorded there.",
+       "sha": "ef6c80109a"
       },
       {
        "id": "D34",
        "verdict": "fixed",
-       "line": "- [D34] The preflight accepts two scales the save rejects together (scour): fixed 5f711176a0",
-       "sha": "5f711176a0"
+       "line": "- [D34] The preflight accepts two scales the save rejects together (scour): fixed 120c418e62",
+       "sha": "120c418e62"
       },
       {
        "id": "D42",
        "verdict": "fixed",
-       "line": "- [D42] The preflight skips the pin removal that can refuse a scale save (scour): fixed 5f711176a0",
-       "sha": "5f711176a0"
+       "line": "- [D42] The preflight skips the pin removal that can refuse a scale save (scour): fixed 120c418e62",
+       "sha": "120c418e62"
       },
       {
        "id": "D43",
        "verdict": "fixed",
-       "line": "- [D43] Saving a workspace background in dark mode flattens the light-mode one (scour): fixed 4a22cccfe3",
-       "sha": "4a22cccfe3"
+       "line": "- [D43] Saving a workspace background in dark mode flattens the light-mode one (scour): fixed 4f7b5b9b57",
+       "sha": "4f7b5b9b57"
       },
       {
        "id": "D48",
@@ -197,8 +197,8 @@
       {
        "id": "D56",
        "verdict": "fixed",
-       "line": "- [D56] A quick change back to the prior value leaves an undo step that does nothing (scour): fixed 3b88bcdb88",
-       "sha": "3b88bcdb88"
+       "line": "- [D56] A quick change back to the prior value leaves an undo step that does nothing (scour): fixed 074bcff724",
+       "sha": "074bcff724"
       }
      ],
      "commits": 8,
@@ -289,62 +289,62 @@
       {
        "id": "D44",
        "verdict": "fixed",
-       "line": "[D44] (scour): fixed 81c8a879cd (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "81c8a879cd"
+       "line": "[D44] (scour): fixed c556473420 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "c556473420"
       },
       {
        "id": "D40",
        "verdict": "fixed",
-       "line": "[D40] (scour): fixed df6653506f (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "df6653506f"
+       "line": "[D40] (scour): fixed ed59bda7d6 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ed59bda7d6"
       },
       {
        "id": "D46",
        "verdict": "fixed",
-       "line": "[D46] (scour): fixed df6653506f (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "df6653506f"
+       "line": "[D46] (scour): fixed ed59bda7d6 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ed59bda7d6"
       },
       {
        "id": "D54",
        "verdict": "fixed",
-       "line": "[D54] (scour): fixed df6653506f (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "df6653506f"
+       "line": "[D54] (scour): fixed ed59bda7d6 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ed59bda7d6"
       },
       {
        "id": "D35",
        "verdict": "fixed",
-       "line": "[D35] (scour): fixed df6653506f (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "df6653506f"
+       "line": "[D35] (scour): fixed ed59bda7d6 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ed59bda7d6"
       },
       {
        "id": "D45",
        "verdict": "fixed",
-       "line": "[D45] (scour): fixed df6653506f (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "df6653506f"
+       "line": "[D45] (scour): fixed ed59bda7d6 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "ed59bda7d6"
       },
       {
        "id": "D51",
        "verdict": "fixed",
-       "line": "[D51] (scour): fixed a140d02554 (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "a140d02554"
+       "line": "[D51] (scour): fixed 683c051c45 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "683c051c45"
       },
       {
        "id": "D41",
        "verdict": "fixed",
-       "line": "[D41] (scour): fixed a140d02554 (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "a140d02554"
+       "line": "[D41] (scour): fixed 683c051c45 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "683c051c45"
       },
       {
        "id": "D53",
        "verdict": "fixed",
-       "line": "[D53] (scour): fixed a140d02554 (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "a140d02554"
+       "line": "[D53] (scour): fixed 683c051c45 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "683c051c45"
       },
       {
        "id": "D50",
        "verdict": "fixed",
-       "line": "[D50] (scour): fixed 3a4efd33e2 (read from its commit's Defect trailer; the report gave no line)",
-       "sha": "3a4efd33e2"
+       "line": "[D50] (scour): fixed c768157f47 (read from its commit's Defect trailer; the report gave no line)",
+       "sha": "c768157f47"
       }
      ],
      "commits": 4,
@@ -352,7 +352,8 @@
      "verify": null,
      "repairs": 0,
      "costUsd": 6.029883,
-     "minutes": 46.098083333333335
+     "minutes": 46.098083333333335,
+     "byHand": true
     }
    ]
   }
