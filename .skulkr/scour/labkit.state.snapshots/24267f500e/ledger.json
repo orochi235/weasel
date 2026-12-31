@@ -6,16 +6,20 @@
   "packages/labkit/src/state/readLab.ts",
   "packages/labkit/src/state/records.fixture.tsx",
   "packages/labkit/src/state/savedUndo.ts",
+  "packages/labkit/src/state/sharedRecords.ts",
   "packages/labkit/src/state/snapshotActions.ts",
   "packages/labkit/src/state/snapshots.ts",
+  "packages/labkit/src/state/staleTrials.ts",
   "packages/labkit/src/state/store.ts",
   "packages/labkit/src/state/trialFields.ts",
   "packages/labkit/src/state/trialRecordActions.ts",
   "packages/labkit/src/state/trialRestarts.ts",
   "packages/labkit/src/state/types.ts",
   "packages/labkit/src/state/undock.ts",
+  "packages/labkit/src/state/useKeptValues.ts",
   "packages/labkit/src/state/useOpenOnce.ts",
   "packages/labkit/src/state/usePersistedState.ts",
+  "packages/labkit/src/state/useRead.ts",
   "packages/labkit/src/state/useTrialState.ts",
   "packages/labkit/src/state/view.ts",
   "packages/labkit/src/state/watchTrialHistories.ts"
@@ -87,6 +91,66 @@
    "at": "2026-12-23T22:46:06.093Z",
    "matcher": "claude-opus-5-6",
    "findings": 11
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5057697999999999,
+   "minutes": 2.824416666666667,
+   "at": "2026-12-27T20:12:32.643Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.49150399999999994,
+   "minutes": 2.754633333333333,
+   "at": "2026-12-27T20:15:29.453Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5471193,
+   "minutes": 2.623616666666667,
+   "at": "2026-12-27T20:18:13.995Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5018921000000001,
+   "minutes": 2.5679333333333334,
+   "at": "2026-12-27T20:20:54.339Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.6415468,
+   "minutes": 3.9828,
+   "at": "2026-12-27T20:25:16.616Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
   }
  ],
  "defects": [
@@ -649,6 +713,614 @@
      6
     ]
    }
+  },
+  {
+   "id": "D25",
+   "claim": "Cleaning up an aliased legacy lab can delete another lab's newly written records",
+   "where": "packages/labkit/src/state/readLab.ts:166 (foldOther)",
+   "severity": "medium",
+   "scenario": "An interrupted first write of lab `a` left a trial with ID `layout` (a supported SingletonExperimentProvider ID) at `lk:a:trial:layout` without meta. An old version-3 document of lab `a:trial` also exists at `lk:a:trial:doc`. Reopening lab `a` migrates that document. The recursive fold only cleans up the old document, but the outer cleanup deletes every old bucket, including the recoverable trial of lab `a`, and evicts it from the cache. Cleanup should delete only keys belonging to the migrated lab.",
+   "size": "function",
+   "cause": "duplicate cleanup bypasses key ownership checks",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/state/readLab.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "A remote replacement can retain undo history for the state it replaced",
+   "where": "packages/labkit/src/state/ownUndo.ts:180 (retireOwnUndo)",
+   "severity": "medium",
+   "scenario": "An instrument registers serializable undo without the optional clear callback. Another tab replaces that trial's state with a record containing no instrument undo. The former history remains mounted and ownUndoOf still serializes it on the next save. The replacement record should retire those steps.",
+   "size": "function",
+   "cause": "retirement depends on optional clear",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/state/ownUndo.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "Kept-value callbacks receive the storage sentinel for undefined instead of undefined",
+   "where": "packages/labkit/src/state/useKeptValues.ts:35 (useKeptValues)",
+   "severity": "medium",
+   "scenario": "A widget uses `usePersistedState<number | undefined>` and sets its value to undefined. A callback using `useKeptValues` reads the sentinel object instead of undefined. If it returns undefined from an update, that deletes the record and makes the mounted widget fall back to its initial value. Both APIs should read and write the same logical value.",
+   "fix": [
+    "packages/labkit/src/state/usePersistedState.ts",
+    "packages/labkit/src/state/useKeptValues.ts"
+   ],
+   "size": "function",
+   "cause": "accessors bypass the persisted value codec",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A persisted setter can recreate a closed trial's values",
+   "where": "packages/labkit/src/state/usePersistedState.ts:76 (usePersistedState)",
+   "severity": "medium",
+   "scenario": "An instrument captures its trial-scoped setter in an asynchronous completion callback. The user closes the trial while another trial keeps the lab open. Closing deletes the trial's records, but the completion callback writes the value back under the departed trial's ID and it persists across reloads. The completed close should leave the trial's values deleted.",
+   "size": "design",
+   "cause": "setters lack trial lifetime checks",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/state/Persistence.tsx",
+    "packages/labkit/src/state/labRecordWrites.ts",
+    "packages/labkit/src/state/usePersistedState.ts",
+    "packages/labkit/src/state/context.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "Read readiness from an earlier mount bypasses a reopened provider's fallback",
+   "where": "packages/labkit/src/state/useRead.ts:23 (useRead)",
+   "severity": "medium",
+   "scenario": "A Persistence provider's initial read fails and a retry succeeds. Hide it in a React Activity until its cache closes, then show it while storage is again temporarily unreadable. The new cache is still waiting for its first read, but the hook retains true in React state and mounts children over the unread cache. A child's edit can then overwrite the stored value when the read succeeds. Read readiness should belong to the new cache.",
+   "size": "function",
+   "cause": "readiness is not keyed to the opened resource",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/state/useRead.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "Same-page labs can receive state already deserialized by the first lab",
+   "where": "packages/labkit/src/state/sharedRecords.ts:89 (heard)",
+   "severity": "medium",
+   "scenario": "Open two labs on the same adapter and receive a trial write from another tab. The first holder receives the original nested state. A deserializer that consumes an input array in place can change that object before the second holder's copy is made, so the second deserializer receives different input and the shared cache also holds the mutated form. Each holder should hydrate from its own copy of the original record.",
+   "size": "function",
+   "cause": "raw record handed to the first listener",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/state/sharedRecords.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "Replacing an instrument leaves existing undo steps in its previous state shape",
+   "where": "packages/labkit/src/state/store.ts:110 (setInstruments)",
+   "severity": "high",
+   "scenario": "Make a trial edit with undo enabled, then replace the instrument with one whose deserializer converts its state to a new shape and whose config migration renames a field. The trial's current state converts, but the retained live history still restores the previous state and config on Undo. Its next save also passes those old historical states to the new serializer. Historical edits should convert with the trial or be retired.",
+   "fix": [
+    "packages/labkit/src/state/hydrate.ts",
+    "packages/labkit/src/trial/trialEditOp.ts",
+    "packages/labkit/src/state/store.ts",
+    "packages/labkit/src/state/savedUndo.ts"
+   ],
+   "size": "design",
+   "cause": "instrument replacement migrates records without migrating live history",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Restart counters retain closed trial IDs until another restart",
+   "where": "packages/labkit/src/state/trialRestarts.ts:48 (markTrialRestart)",
+   "severity": "low",
+   "scenario": "Open several trials in one lab, reset each, then close all but one and leave the lab running. The maps retain every closed trial's ID and counters for the rest of the session if no further reset or load occurs. Closing should release a trial's restart bookkeeping.",
+   "fix": [
+    "packages/labkit/src/state/store.ts",
+    "packages/labkit/src/state/trialRestarts.ts"
+   ],
+   "size": "function",
+   "cause": "cleanup runs only during a later restart",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "History persistence misses distinct steps that share the same timestamp",
+   "where": "packages/labkit/src/state/ownUndo.ts:44 (stepKey)",
+   "severity": "medium",
+   "scenario": "A serializable instrument history implementing the documented `undoId` and `undoStamp` hooks records two distinct steps within one millisecond while Undo is already enabled. It notifies after each step. The first write persists, but the second changes neither availability nor timestamp, and the watcher ignores the new entry ID. Reload loses the second undo step unless another write happens first.",
+   "size": "function",
+   "cause": "step detection ignores entry identity",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/state/ownUndo.ts"
+   ]
+  },
+  {
+   "id": "D34",
+   "claim": "Listing snapshots for an empty trial ID lists the entire lab's snapshots",
+   "where": "packages/labkit/src/state/snapshotActions.ts:83 (listSnapshots)",
+   "severity": "low",
+   "scenario": "A caller uses a trial with an empty string as its ID, which the public trial record and the record encoder accept. After saving a snapshot from that trial and another from a second trial, `listSnapshots('')` returns both. An explicitly supplied ID should filter its own snapshots.",
+   "size": "line",
+   "cause": "truthiness used to test optional ID",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Opening an encoded lab can give a legacy neighbor's layout to the wrong lab",
+   "where": "packages/labkit/src/state/readLab.ts:135 (aliasedAt)",
+   "severity": "medium",
+   "scenario": "A legacy lab with storage key `a%3Ab` has layout and theme buckets but no workspace bucket, a combination readLegacyDocument supports. Open the lab with key `a:b` first. Its cache sees the neighbor's layout under its own layout record name, misses the alias because there is no workspaces bucket, and adopts the layout through labWithoutMeta. After it writes meta, the legacy neighbor treats the shared layout key as a live record of the other lab and skips its own layout.",
+   "size": "function",
+   "cause": "alias detection requires one optional legacy bucket",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A write from another holder's subscriber is attributed to the outer holder",
+   "where": "packages/labkit/src/state/sharedRecords.ts:98 (seatsAt)",
+   "severity": "medium",
+   "scenario": "Open two holders on the same cache. A's local subscriber responds to A writing one record by writing a second record through B. The backing cache queues that nested notification until the current delivery returns. B's write scope has ended and A's is still active when the notification is delivered, so A hears the second write as local and B hears it as remote. A lab binding filters local changes out of its inbound record updates, so it can miss B's write.",
+   "fix": [
+    "packages/storage/src/records.ts"
+   ],
+   "size": "design",
+   "cause": "writer identity is inferred at delivery instead of captured at mutation",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A JSON-encoded legacy layout is dropped when it is the only old bucket",
+   "where": "packages/labkit/src/state/readLab.ts:218 (foldOldStorageNow)",
+   "severity": "medium",
+   "scenario": "For an unencoded storage key, leave only the legacy layout bucket containing a JSON string such as `{\"w\":{\"h\":3}}`, using the old storage format in the migration tests. The key looks like a current layout record, so the opener skips legacy parsing. Recovery passes the string to current document normalization, which expects an object and returns an empty layout. Binding writes current meta, so later opens also skip the legacy parser.",
+   "size": "function",
+   "cause": "overlapping key names are classified without checking the stored layout representation",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Partial auto-object edits outside Trial can pin values the hook never showed",
+   "where": "packages/labkit/src/state/useTrialState.ts:55 (useTrialState)",
+   "severity": "medium",
+   "scenario": "Use the hook under the store and trial ID providers without a TrialWritersContext. An auto object resolver uses the trial ID to resolve the object's fields, and the caller edits just one field. The hook reads with the trial-specific asker but passes neither the resolved config nor the asker on write. The untouched siblings come from a resolver call without a trial ID or from raw config, instead of retaining the values shown.",
+   "size": "line",
+   "cause": "missing resolved config on the fallback setter",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Snapshot lists can disagree between tabs on which simultaneous save is first",
+   "where": "packages/labkit/src/state/snapshotActions.ts:84 (listSnapshots)",
+   "severity": "low",
+   "scenario": "Two tabs save a snapshot of the same trial in the same millisecond. A tab applying the other save sorts by timestamp and ID via compareSnapshotOrder, while listSnapshots sorts equal timestamps by input order. A tab with both saves in append order can return a different first snapshot than a reopened tab, which reads the records in canonical order.",
+   "size": "line",
+   "cause": "missing ID tie-break in snapshot listing",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Dropping an inactive undo branch is missed by the persistence watcher",
+   "where": "packages/labkit/src/state/ownUndo.ts:44 (stepKey)",
+   "severity": "medium",
+   "scenario": "Mount a branching History through trialHistoryOf, create an alternate future with undo and a new edit, save the trial, then drop the inactive branch with History.dropBranch. The source notifies, but both active stack tops and their availability stay the same. No write follows, so reloading without any intervening edit restores the discarded branch.",
+   "fix": [
+    "packages/labkit/src/trial/trialHistoryOf.ts",
+    "packages/labkit/src/trial/trialHistory.ts"
+   ],
+   "size": "design",
+   "cause": "active stack tops are used as a proxy for all saved history changes",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A failed snapshot config migration leaves an incompatible snapshot loadable",
+   "where": "packages/labkit/src/state/store.ts:117 (setInstruments)",
+   "severity": "medium",
+   "scenario": "Replace an instrument with a new revision that rejects one saved snapshot's legacy config. The old snapshot stays in savedSnapshots. Loading it still passes the same-name check and supplies the old config to the new deserializer. A deserializer that accepts state independently of config lets the old config overwrite the valid upgraded trial. Opening the same record directly with the new instrument would instead list it as unreadable.",
+   "fix": [
+    "packages/labkit/src/state/hydrate.ts",
+    "packages/labkit/src/state/snapshotActions.ts",
+    "packages/labkit/src/state/store.ts"
+   ],
+   "size": "design",
+   "cause": "failed snapshot migration is indistinguishable from unchanged config",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Superseded instrument history still reports steps for the current history",
+   "where": "packages/labkit/src/state/ownUndo.ts:102 (holdOwnUndo)",
+   "severity": "low",
+   "scenario": "Mount a replacement history for a trial before the previous history's release runs. A step from the previous history still emits the trial ID, and persistence reads the replacement's history as if it had stepped. A step queued in a microtask before replacement can do the same. Only the currently held source should report steps.",
+   "fix": [
+    "packages/labkit/src/state/ownUndo.ts"
+   ],
+   "size": "function",
+   "cause": "notifications lack the ownership check used by release",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A failed instrument swap can change which trials are writable",
+   "where": "packages/labkit/src/state/store.ts:113 (setInstruments)",
+   "severity": "medium",
+   "scenario": "Swap two instrument definitions. An earlier trial fails conversion and becomes stale, then a later instrument's config defaults throw during the same swap. The store keeps the old definitions and records, but the first trial stays marked stale. Routine edits and snapshot saves for that trial are now suppressed under its still-valid definition.",
+   "fix": [
+    "packages/labkit/src/state/store.ts"
+   ],
+   "size": "function",
+   "cause": "stale marks are changed before the instrument swap can commit",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Persisted state reserves a valid user object as its sentinel without escaping it",
+   "where": "packages/labkit/src/state/usePersistedState.ts:20 (decoded)",
+   "severity": "low",
+   "scenario": "A generic persisted widget stores a cloneable one-entry settings map with the literal key `@labkit/undefined` and value `true`. Its next read returns undefined in place of the map, including for functional state updates.",
+   "fix": [
+    "packages/labkit/src/state/usePersistedState.ts"
+   ],
+   "size": "design",
+   "cause": "user data and undefined have the same encoding",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A fallback open hydrates the same mutable values it seeds into the shared cache",
+   "where": "packages/labkit/src/state/readLab.ts:324 (foldedElsewhere)",
+   "severity": "medium",
+   "scenario": "An opener's initial cache lacks meta, then a different adapter completes the fold before the opener checks storage under the lock. The opener lists those records, seeds the shared cache, and hydrates the trial from the same nested state objects. A deserializer that takes ownership of its input, or a trial that edits hydrated state in place, changes what subsequent holders read from the shared cache without any record write or notification.",
+   "fix": [
+    "packages/labkit/src/state/readLab.ts"
+   ],
+   "size": "line",
+   "cause": "the fallback join omits the defensive copy used by the normal join",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A kept-value update that returns undefined deletes the record instead of storing undefined",
+   "where": "packages/labkit/src/state/useKeptValues.ts:28 (useKeptValues)",
+   "severity": "medium",
+   "scenario": "A widget uses usePersistedState<number | undefined> with initial value 1 and sets it to undefined. The corresponding kept-values reader and updater receive the sentinel object in place of undefined. An updater returning undefined deletes the key and makes the widget display 1 again. Both APIs should read and write the same logical value.",
+   "fix": [
+    "packages/labkit/src/state/usePersistedState.ts"
+   ],
+   "size": "function",
+   "cause": "kept-value operations bypass the persisted-value codec",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A second opener can write into a legacy fold before storage confirms it",
+   "where": "packages/labkit/src/state/readLab.ts:281 (foldOldStorageNow)",
+   "severity": "medium",
+   "scenario": "Open two labs on the same adapter and key during a legacy migration. While the first opener is awaiting adapter writes, the second sees the seeded meta in the shared cache and takes the normal writable opening path. It can edit and flush the same trial record while the first fold is still writing its legacy version. Depending on which write finishes last, the new edit can be overwritten or the fold can fail confirmation and stop persistence for both holders. Both openers should wait for the same migration outcome before writing.",
+   "size": "function",
+   "cause": "cache publishes the completion marker before the fold completes",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Undo restoration skips the decoder for an undefined serialized state",
+   "where": "packages/labkit/src/state/savedUndo.ts:96 (withEditStates)",
+   "severity": "medium",
+   "scenario": "An instrument with array state serializes an empty array as undefined and deserializes undefined as an empty array. Record an undoable edit from empty to populated, save and reload, then undo. The current populated state restores normally, but the edit's previous state is never passed to the decoder, so undo writes undefined where the instrument expects an empty array.",
+   "size": "design",
+   "cause": "undefined serialized data is conflated with an unmapped live state",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Kept-value updates report success after their cache has closed",
+   "where": "packages/labkit/src/state/useKeptValues.ts:35 (useKeptValues)",
+   "severity": "low",
+   "scenario": "A lab-scoped widget retains its kept-values handle for async work, then the last provider using the cache unmounts. The held cache can still read the cached record. update runs the callback and returns true after calling set on that closed holder, even though the write is refused. The result should indicate that the value was never replaced.",
+   "fix": [
+    "packages/labkit/src/state/sharedRecords.ts"
+   ],
+   "size": "design",
+   "cause": "retained cache exposes reads after close without a write result",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -671,7 +1343,7 @@
   "lines": 2877
  },
  "firstArea": "labkit.state_2",
- "reviewAt": "d87912975a3f84d7b8f798ad3fad840d27f620e5",
+ "reviewAt": "a97032d7a720ea20d3cf402866cf742060b16911",
  "fixMoves": [
   {
    "run": 701,
@@ -688,7 +1360,43 @@
    "to": "d87912975a3f84d7b8f798ad3fad840d27f620e5",
    "kept": 0.951,
    "gained": 1
+  },
+  {
+   "after": 6,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "a97032d7a720ea20d3cf402866cf742060b16911",
+   "kept": 0.97,
+   "gained": 4
   }
  ],
- "lines": 1338
+ "lines": 1338,
+ "spotFixes": [
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "d87912975a3f84d7b8f798ad3fad840d27f620e5",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": true
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": false
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": false
+  }
+ ]
 }

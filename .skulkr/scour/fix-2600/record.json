@@ -1,0 +1,427 @@
+{
+ "run": 2600,
+ "areas": [
+  {
+   "area": "labkit.state.snapshots",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0e2ee0a584d65182274306d3558967e3adfd9466",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/readLab.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/readLab.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/readLab.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/readLab.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/readLab.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/sharedRecords.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/usePersistedState.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/state/usePersistedState.ts",
+        "packages/labkit/src/state/useKeptValues.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/usePersistedState.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/sharedRecords.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/state/Persistence.tsx",
+        "packages/labkit/src/state/labRecordWrites.ts",
+        "packages/labkit/src/state/usePersistedState.ts",
+        "packages/labkit/src/state/context.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/ownUndo.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/trial/trialHistoryOf.ts",
+        "packages/labkit/src/trial/trialHistory.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/ownUndo.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/state/ownUndo.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/storage/src/records.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/savedUndo.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/snapshotActions.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/snapshotActions.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/state/hydrate.ts",
+        "packages/labkit/src/trial/trialEditOp.ts",
+        "packages/labkit/src/state/store.ts",
+        "packages/labkit/src/state/savedUndo.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/store.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/hydrate.ts",
+        "packages/labkit/src/state/snapshotActions.ts",
+        "packages/labkit/src/state/store.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/store.ts",
+        "packages/labkit/src/state/trialRestarts.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/state/useRead.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/state/useTrialState.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Legacy neighbor’s layout goes to the wrong lab (scour) | fixed `354f87fe74`",
+       "sha": "d4f3543353"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Alias cleanup deletes another lab’s records (scour) | fixed `354f87fe74`",
+       "sha": "d4f3543353"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Standalone JSON layout is dropped (scour) | fixed `354f87fe74`",
+       "sha": "d4f3543353"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Concurrent opener writes before migration is confirmed (scour) | fixed `b36026e3ea`",
+       "sha": "a93278c95e"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Fallback hydration shares mutable state with the cache (scour) | fixed `1a1b858b4b`",
+       "sha": "d16ff3d080"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] First subscriber can mutate another lab’s incoming state (scour) | fixed `1a1b858b4b`. Resource cost grows with the incoming record size because delivery also clones the payload for the first subscriber.",
+       "sha": "d16ff3d080"
+      },
+      {
+       "id": "D46",
+       "verdict": "not a defect",
+       "line": "[D46] Kept-value update deletes an `undefined` value (scour) | not a defect (no longer applies). The frozen code already encodes `undefined` before writing.",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "not a defect",
+       "line": "[D27] Kept-value callbacks receive the storage marker (scour) | not a defect (no longer applies). Both reads and functional updates already decode the marker.",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] User objects collide with the `undefined` marker (scour) | fixed `e4cecc8e39`",
+       "sha": "cef20726b5"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Closed holders report successful kept-value updates (scour) | fixed `c553209b2a`",
+       "sha": "04c238e331"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Late setters recreate closed trial values (scour) | fixed `c553209b2a`. Resource cost grows linearly with the number of open trials because each trial-scoped write checks membership before and after the updater.",
+       "sha": "04c238e331"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Equal-timestamp history steps go unsaved (scour) | fixed `37f6c66a81`",
+       "sha": "f6380f2562"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Dropping an inactive branch goes unsaved (scour) | fixed `37f6c66a81`",
+       "sha": "f6380f2562"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Superseded histories still report steps (scour) | fixed `a49878e41f`",
+       "sha": "465d92baaa"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Remote replacement can resave the previous instrument undo (scour) | fixed `cd9a7d5a87`",
+       "sha": "2251af4b72"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Nested record writes inherit the wrong writer (scour) | fixed `5b30ef6cf1`",
+       "sha": "9d04479362"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Undo skips decoding an omitted serialized state (scour) | fixed `6c2df24b56`",
+       "sha": "59767e5440"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Empty trial ID lists all snapshots (scour) | fixed `1b054a0b35`",
+       "sha": "de275867a8"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Simultaneous snapshots sort differently across tabs (scour) | fixed `0c215120b2`",
+       "sha": "2783d23618"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Instrument replacement leaves live undo in the old format (scour) | fixed `ff6a39c232`",
+       "sha": "fa58dfab19"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Failed instrument swap changes trial writability (scour) | fixed `f187118101`",
+       "sha": "b8a7dad674"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Snapshot remains loadable after its migration fails (scour) | fixed `ac1f8d29c3`",
+       "sha": "c1f9816d82"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Closed trial IDs remain in restart counters (scour) | fixed `4167fa6615`",
+       "sha": "51fd4b1a83"
+      },
+      {
+       "id": "D29",
+       "verdict": "not a defect",
+       "line": "[D29] Earlier read readiness bypasses a reopened provider’s fallback (scour) | not a defect (no longer applies). Read readiness already belongs to the specific opened cache.",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Partial auto-object edits pin values the trial never showed (scour) | fixed `632058932c`",
+       "sha": "98f299e7b7"
+      }
+     ],
+     "commits": 26,
+     "branch": "scour2600-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1691,
+       "total": 1691
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 4.240905096153846,
+     "minutes": 68.50113782051282,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "labkit.clock.hooks",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0e2ee0a584d65182274306d3558967e3adfd9466",
+     "defects": [
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/clock/useTransportControl.ts",
+        "packages/labkit/src/clock/transportHold.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D50",
+       "verdict": "not a defect",
+       "line": "[D50] Pausing a ramp loses the resume rate (scour) | not a defect (no longer applies). Transport pause already captures the ramp target before canceling the ramp and keeps the held rate for a fade to zero.",
+       "sha": null
+      }
+     ],
+     "commits": 26,
+     "branch": "scour2600-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 50,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1691,
+       "total": 1691
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.16963620384615385,
+     "minutes": 2.740045512820513,
+     "byHand": true
+    }
+   ]
+  }
+ ],
+ "commit": "0e2ee0a584d65182274306d3558967e3adfd9466",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-31T00:13:04.250Z",
+ "finished": "2026-12-31T03:15:58.936Z",
+ "stopped": true,
+ "landing": "main merged 3a4389a58e by hand",
+ "landedAt": "2026-12-31T03:17:07.000Z"
+}
