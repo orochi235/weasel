@@ -1,5 +1,6 @@
 import type { InstrumentList } from '../instrument/types';
 import { resetTrial as resetTrialOp } from '../trial/trialOps';
+import { compareSnapshotOrder } from './labRecords';
 import { restartingOwnUndo } from './ownUndo';
 import { loadedFrom, snapshotOf } from './snapshots';
 import { staleTrialsOf } from './staleTrials';
@@ -81,7 +82,9 @@ export function snapshotActions(
     listSnapshots: (trialId) => {
       const all = get().savedSnapshots;
       const filtered = trialId !== undefined ? all.filter((sn) => sn.trialId === trialId) : all;
-      return [...filtered].sort((a, b) => b.savedAt - a.savedAt);
+      return [...filtered].sort((a, b) =>
+        a.savedAt === b.savedAt ? compareSnapshotOrder(a, b) : compareSnapshotOrder(b, a),
+      );
     },
 
     resetTrial: (trialId, instruments) => {
