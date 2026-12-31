@@ -117,6 +117,25 @@ describe('an offscreen pass', () => {
   });
 });
 
+describe('a composite that clears outside its group', () => {
+  it('lands over the whole window when the group\'s buffer is capped short of it', () => {
+    const rec = createGLRecorder();
+    const parameter = rec.gl.getParameter.bind(rec.gl);
+    rec.gl.getParameter = (name: number) => name === rec.gl.MAX_TEXTURE_SIZE ? 128 : parameter(name);
+    const r = new WeaselRenderer({ gl: rec.gl, width: 400, height: 300, dpr: 1 });
+    rec.reset();
+    r.render([{ kind: 'group', composite: 'destination-in', children: [rect(10, 10, 5, 5)] }]);
+    r.dispose();
+    const drawn: unknown[] = [];
+    let viewport: readonly unknown[] = [];
+    for (const call of rec.calls) {
+      if (call.name === 'viewport') viewport = call.args;
+      else if (call.name.startsWith('draw')) drawn.push(viewport);
+    }
+    expect(drawn).toEqual([[0, 0, 128, 128], [0, 0, 400, 300]]);
+  });
+});
+
 describe('a group whose effect has no program', () => {
   it('leaves the effects that run reading as far past the buffer as they do alone', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
