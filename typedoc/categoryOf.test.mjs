@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { RULES } from './categories.mjs';
@@ -116,4 +116,19 @@ describe('the rule table', () => {
       expect(uncoveredIn(pkg)).toEqual([]);
     },
   );
+
+  // The reference build fails on such an export, but a landing does not run that build. Routing's rules go by
+  // directory, which the test above covers.
+  it('covers every sibling package core re-exports from', () => {
+    const src = join(import.meta.dirname, '../packages/core/src');
+    const siblings = new Set();
+    for (const file of readdirSync(src, { recursive: true })) {
+      if (!/\.tsx?$/.test(file) || /\.(test|stories)\.tsx?$/.test(file)) continue;
+      const text = readFileSync(join(src, file), 'utf8');
+      for (const [, name] of text.matchAll(/^export (?:type )?(?:\*|\{[^}]*\})[^;'"]*from ['"]@weasel-js\/([\w-]+)/gm)) siblings.add(name);
+    }
+    siblings.delete('routing');
+    expect(siblings.size).toBeGreaterThan(5);
+    expect([...siblings].filter((name) => categoryOf(`packages/${name}/src/any.ts`, 'any') === null)).toEqual([]);
+  });
 });

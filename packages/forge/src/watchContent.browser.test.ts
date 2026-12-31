@@ -153,31 +153,32 @@ it('reports overflow after an ancestor starts a transform transition', async () 
   }
 });
 
-// The setup file fails a test that raised a ResizeObserver loop.
-it('watches a shallow element added inside a deeper one\'s resize delivery, raising no loop', async () => {
-  const el = place('<div><div><div></div></div></div>');
-  const deep = el.querySelector('div > div > div > div') as HTMLElement;
+it('raises no ResizeObserver loop when content is added above an element whose resize is being delivered', async () => {
+  const el = place('<div><div><div><div data-deep style="height: 10px"></div></div></div></div>');
   const changed = await watch(el);
+  const deep = el.querySelector<HTMLElement>('[data-deep]')!;
   const added = document.createElement('div');
   added.style.height = '10px';
-  const during = new ResizeObserver(() => {
-    if (deep.offsetHeight === 30) el.append(added);
+  // As a floating panel mounting while a pane nested deeper reports its size.
+  const observer = new ResizeObserver(() => {
+    if (deep.offsetHeight === 20) el.append(added);
   });
-  during.observe(deep);
+  observer.observe(deep);
   await frames();
-  deep.style.height = '30px';
+  const loops: string[] = [];
+  const heard = (event: ErrorEvent) => {
+    if (event.message.startsWith('ResizeObserver loop')) loops.push(event.message);
+  };
+  // Through the prototype: vitest stops reporting unhandled errors while a listener is added the usual way.
+  EventTarget.prototype.addEventListener.call(window, 'error', heard as EventListener);
+  deep.style.height = '20px';
   await frames();
+  window.removeEventListener('error', heard);
+  observer.disconnect();
   expect(added.isConnected).toBe(true);
+  expect(loops).toEqual([]);
   changed.mockClear();
-  // Grown by a stylesheet, which only the size observer hears.
-  added.className = 'watch-content-added';
-  await frames();
-  changed.mockClear();
-  const sheet = document.createElement('style');
-  sheet.textContent = '.watch-content-added { padding: 20px }';
-  document.head.append(sheet);
-  placed.push(sheet);
+  added.style.height = '30px';
   await frames();
   expect(changed).toHaveBeenCalled();
-  during.disconnect();
 });

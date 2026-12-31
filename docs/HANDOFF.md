@@ -1,3 +1,38 @@
+# Handoff: the live-lens test that fails on teitou
+
+Written 2026-12-30, about 20:15. Delete this section when the fix is on `main`. A separate handoff, below, is still open.
+
+**The request, word for word** (2026-12-30, evening): "yes, fix the live lens test on teitou. also fix studio's disk
+problems". Studio is done; the Go cache behind it is a task of its own in `~/src/onto/docs/TODO.md` ("Go's build cache").
+
+**The number it moves:** failures of `packages/forge/src/shell/loupe/live.browser.test.tsx`, test "backs a copy of an
+isolated story with the compared mode's background, not the lab's", on teitou. It failed 6 of 6 there on each of two
+versions of `watchContent.ts` (so `31de76ebe8` did not cause it), with "no copy yet", and passed on msb-uai in a promotion.
+
+**Known, from reading the code:**
+
+- The test waits only for `.fg-frame-host` to have a width, takes its center once, and attaches the source.
+  `liveSource.ts`'s `measure` posts nothing when `trialAt` finds no host there, and then watches no element, so nothing
+  measures again. The app re-measures through `useLensRemeasure` in `ForgeLoupe.tsx`; the test does not.
+- Not the cause: `data-pending`. `trialAt` skips a pending host, but a framed story's flag is on its iframe.
+- Untested guess: the host has a width but not yet its height or final place when the test reads its center.
+
+**Next:** branch `fix/live-lens-teitou`, in `.worktrees/live-lens`, holds one WIP commit that logs `DIAG` lines (the host's
+box, its center, and what is under it, at attach, 300 ms, and 900 ms). Run it on teitou alone, since it passes elsewhere:
+
+    onto do --only teitou --task live-lens-diag --kind probe --expect 1m --about "why the isolated live-lens test finds no copy" -- npx vitest run --project=browser packages/forge/src/shell/loupe/live.browser.test.tsx
+
+The fleet holds browser work off teitou while someone is using it. One such run, `live-lens-diag2`, was already waiting
+when this was written: look in `onto jobs` before starting another. Then decide from the readings whether the test aims
+too early (fix the test) or a real lens could be left empty the same way (fix `liveSource.ts`). Drop the WIP commit,
+and count the fix done only when the test passes repeatedly on teitou.
+
+**Also open:** `main` holds `7d246c08bc` (TypeDoc categories) and `31de76ebe8` (the Text Tool story's resize loop), not
+pushed. No promotion had tested them when this was written; read `~/.config/onto/promote/weasel-bc15336f.json`, and the
+`.log` beside it. The live-lens test can turn one red if it is placed on teitou.
+
+---
+
 # Handoff: the five blits-backed entries, the reset button, and parallel lanes
 
 Written 2026-12-27, evening. Delete this file when the work below has merged.
