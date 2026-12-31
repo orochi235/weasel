@@ -1,0 +1,478 @@
+{
+ "run": 2598,
+ "areas": [
+  {
+   "area": "core.domains.paths.anchors",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e5376a724c3367539fe090c6d190545b56594a70",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/editablePath.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/editablePath.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/editablePath.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/editablePath.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/editAnchors.ts",
+        "packages/core/src/domains/paths/editablePath.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/pathEditCommits.ts",
+        "packages/core/src/canvas/deps/editAnchors.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathEditState.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathEditState.ts",
+        "packages/core/src/domains/paths/usePathEdit.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/editAnchors.ts",
+        "packages/core/src/canvas/SceneCanvas/pathEditHost.ts",
+        "packages/core/src/domains/paths/pathEditState.ts",
+        "packages/core/src/canvas/SceneCanvas/useSceneCanvasPathEdit.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathEditState.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathEditState.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/anchorMarkers.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/anchorMarkers.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/paths/anchorValues.ts",
+        "packages/core/src/domains/paths/anchorData.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/nodeFrame.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Collapsed rectangles stay collapsed in path edit (scour) | fixed 453ae39603",
+       "sha": "453ae39603"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Signed rectangles change anchor order (scour) | fixed 453ae39603. `classifyPathStorage` now returns the stored rect. Use `resolveEditablePathOf` for the world-space polygon.",
+       "sha": "453ae39603"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Stale representations receive drawn-path edits (scour) | fixed 7fda594488",
+       "sha": "7fda594488"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Preview classification loses painter metadata (scour) | fixed 0fc48a920e",
+       "sha": "0fc48a920e"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Shown outlines omit geometry overrides (scour) | fixed 59bd330b1e, f96e7f9c2c",
+       "sha": "59bd330b1e"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Finishing extensions lose point origins (scour) | fixed 5fb7c13127. Extension-supplied origins add linear work and output-sized allocations per edit frame. A new blend of earlier blends uses each endpoint’s dominant source, with ties going to the first.",
+       "sha": "5fb7c13127"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Refused requests hide canvas-owned state (scour) | fixed d0fd2f6949",
+       "sha": "d0fd2f6949"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Closing and reopening revives old selection (scour) | fixed d0fd2f6949",
+       "sha": "d0fd2f6949"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Refused retargets clear the current selection (scour) | fixed d0fd2f6949",
+       "sha": "d0fd2f6949"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Acknowledged requests mask later host targets (scour) | fixed d0fd2f6949",
+       "sha": "d0fd2f6949"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Deferred openings select anchors on the wrong path (scour) | fixed d0fd2f6949. Opening anchors apply once the host reports the new target, as recorded in `docs/unruled.md`.",
+       "sha": "d0fd2f6949"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Undefined options erase overlay defaults (scour) | fixed b9cfbfd01b",
+       "sha": "b9cfbfd01b"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Panning displaces an outline’s implicit start (scour) | fixed e52db0e20b",
+       "sha": "e52db0e20b"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Missing vertex colors become transparent black (scour) | fixed 8f0f84bf18",
+       "sha": "8f0f84bf18"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Polygon edits skip scene composition (scour) | fixed 4e19118a2b",
+       "sha": "4e19118a2b"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour2598-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "timed out",
+      "timedOut": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5673,
+       "total": 5673
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.4629276500000001,
+     "minutes": 16.148533333333333,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.views",
+   "ledgerCommit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e5376a724c3367539fe090c6d190545b56594a70",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/adapterPickSource.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/adapterPickSource.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/adapterPickSource.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/adapterPickSource.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/NodeShape.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/NodeShape.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/NodeShape.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/accentColor.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/accentColor.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/buildSceneLayer.ts",
+        "packages/core/src/canvas/buildSceneTree.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/buildSceneLayer.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/Canvas.tsx"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/Canvas.tsx"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/GestureReason.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/GestureReason.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "not a defect",
+       "line": "[D41] Shared adapter metadata collapses pick candidates (scour) | not a defect (no longer applies). The frozen tree keeps a separate candidate for each raw node and ID.",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "not a defect",
+       "line": "[D46] Adapter accessors run on the wrong receiver (scour) | not a defect (no longer applies). Candidate reads use the original adapter node as the receiver.",
+       "sha": null
+      },
+      {
+       "id": "D54",
+       "verdict": "not a defect",
+       "line": "[D54] Unlisted adapter layers remain pickable (scour) | not a defect (no longer applies). Picking checks the adapter’s listed visible layers.",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "not a defect",
+       "line": "[D33] Derived adapter edges are picked through the inherited frame twice (scour) | not a defect (no longer applies). Picking uses the derived path’s own frame.",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "not a defect",
+       "line": "[D39] Painter selection stays stale after a pose change (scour) | not a defect (no longer applies). Custom painter matches are keyed by pose.",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "not a defect",
+       "line": "[D47] Point-pick ink omits derived geometry (scour) | not a defect (no longer applies). The point picker passes the derived path to the ink callback.",
+       "sha": null
+      },
+      {
+       "id": "D53",
+       "verdict": "not a defect",
+       "line": "[D53] Dashed pick regions reuse stale stroke geometry (scour) | not a defect (no longer applies). The cache compares the supplied stroke by reference and value.",
+       "sha": null
+      },
+      {
+       "id": "D51",
+       "verdict": "not a defect",
+       "line": "[D51] Theme watches omit foreign-document ancestors (scour) | not a defect (no longer applies). The scope walk identifies elements and shadow roots across realms.",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "not a defect",
+       "line": "[D38] Popout stylesheet edits leave chrome stale (scour) | not a defect (no longer applies). The stylesheet observer watches the canvas’s owning document.",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "not a defect",
+       "line": "[D43] Flat scene lists skip LOD crossfades (scour) | not a defect (no longer applies). The flat loop uses the shared rung painter, including fades to and from `none`.",
+       "sha": null
+      },
+      {
+       "id": "D52",
+       "verdict": "not a defect",
+       "line": "[D52] Tiled layers keep pixels after post-processing changes (scour) | not a defect (no longer applies). Tile bake dependencies include the post-processor, drawn pose callback, and shape registry.",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "not a defect",
+       "line": "[D34] Replacing a canvas ref leaves its old value behind (scour) | not a defect (no longer applies). Cleanup compares against the value published to that specific ref.",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "not a defect",
+       "line": "[D45] Strict Mode leaves published canvas refs empty (scour) | not a defect (no longer applies). The layout effect republishes refs on replay.",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "not a defect",
+       "line": "[D37] Rotated ancestors displace refusal labels (scour) | not a defect (no longer applies). Placement measures and inverts both axes of the containing block.",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "not a defect",
+       "line": "[D36] Popout labels use the opener’s viewport (scour) | not a defect (no longer applies). Placement uses the label’s owning document and window.",
+       "sha": null
+      }
+     ],
+     "commits": 17,
+     "branch": "scour2598-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "timed out",
+      "timedOut": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5673,
+       "total": 5673
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.4629276500000001,
+     "minutes": 16.148533333333333,
+     "byHand": true
+    }
+   ]
+  }
+ ],
+ "commit": "e5376a724c3367539fe090c6d190545b56594a70",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T23:23:21.507Z",
+ "finished": "2026-12-31T01:06:10.588Z",
+ "landing": "main merged c41caead75 by hand",
+ "landedAt": "2026-12-31T01:06:07.000Z"
+}

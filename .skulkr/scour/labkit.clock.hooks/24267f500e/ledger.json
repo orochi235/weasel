@@ -5,7 +5,6 @@
   "packages/labkit/src/clock/transportHold.ts",
   "packages/labkit/src/clock/trialClock.ts",
   "packages/labkit/src/clock/trialDeclarations.ts",
-  "packages/labkit/src/clock/trialLoads.ts",
   "packages/labkit/src/clock/useLabClocks.ts",
   "packages/labkit/src/clock/useTransportControl.ts",
   "packages/labkit/src/clock/useTransportKeys.ts",
@@ -1777,13 +1776,20 @@
  },
  "lines": 597,
  "firstArea": "labkit.clock_2",
- "reviewAt": "deb8031e0269afab09ad9a0f8015a6569042b2da",
+ "reviewAt": "82dea4e886e7da456708da4479e80012bdf6d507",
  "fixMoves": [
   {
    "run": 344,
    "after": 5,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "43b7227ae98cbca99c619eded973bb0b94ca60d8",
+   "changed": true
+  },
+  {
+   "run": 2168,
+   "after": 10,
+   "from": "deb8031e0269afab09ad9a0f8015a6569042b2da",
+   "to": "82dea4e886e7da456708da4479e80012bdf6d507",
    "changed": true
   }
  ],
@@ -1795,6 +1801,15 @@
    "after": 5,
    "from": "43b7227ae98cbca99c619eded973bb0b94ca60d8",
    "to": "f4e201bc68bc5392daef8c5cc3c1bfe32fa16f8d",
+   "changed": false
+  },
+  {
+   "id": "D40",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "82dea4e886e7da456708da4479e80012bdf6d507",
+   "to": "82dea4e886e7da456708da4479e80012bdf6d507",
    "changed": false
   }
  ],
