@@ -128,6 +128,17 @@ function asRecorded(op: Op): Op[] {
   return op.caused?.() ?? [recordedAdapterOp(op)];
 }
 
+/** Log what an op built outside the scene wrote elsewhere, for a throw to take back, and record it in `into` past the
+ *  kit ops it put there from `before` on: its `external` op, or the op itself when it wrote no scene state. */
+function noteOutside(log: AppliedLog, op: Op, adapter: unknown, into: Op[] | null, before: number): void {
+  const external = op.caused ? undefined : op.external?.();
+  const bound = bindOpToAdapter(external ?? op, adapter);
+  log.logOutside(bound);
+  if (into === null) return;
+  if (external) into.push(recordedAdapterOp(bound));
+  else if (into.length === before) appendAll(into, asRecorded(bound));
+}
+
 /** The outermost open batch's entry, as it collects. */
 interface Collecting {
   label: string;
@@ -148,18 +159,15 @@ function joinBatch(env: RecorderEnv, into: Collecting, ops: readonly Op[], adapt
       const result = op.apply(adapter);
       if (result === false || result === 'noop') continue;
       applied++;
-      const own = op.replayMemory instanceof OpMemory;
-      if (own && into.ops.length > before) continue;
-      const bound = bindOpToAdapter(op, adapter);
-      if (!own) env.log.logOutside(bound);
-      if (into.ops.length === before) appendAll(into.ops, own ? [bound] : asRecorded(bound));
+      if (!(op.replayMemory instanceof OpMemory)) noteOutside(env.log, op, adapter, into.ops, before);
+      else if (into.ops.length === before) into.ops.push(bindOpToAdapter(op, adapter));
     }
   }, () => false);
   return applied;
 }
 
 /** Apply `ops` outside a batch, beside the kit ops an engine step is
- *  `captured`: one that wrote no scene state is captured itself, bound to
+ *  `captured`: what one wrote elsewhere is captured too, bound to
  *  `adapter`, so its entry undoes it. `captured` is null where nothing records. */
 function applyCapturing(log: AppliedLog, ops: readonly Op[], adapter: unknown, captured: Op[] | null): number {
   let applied = 0;
@@ -169,9 +177,7 @@ function applyCapturing(log: AppliedLog, ops: readonly Op[], adapter: unknown, c
     if (result === false || result === 'noop') continue;
     applied++;
     if (op.replayMemory instanceof OpMemory) continue;
-    const bound = bindOpToAdapter(op, adapter);
-    log.logOutside(bound);
-    if (captured !== null && captured.length === before) appendAll(captured, asRecorded(bound));
+    noteOutside(log, op, adapter, captured, before);
   }
   return applied;
 }

@@ -29,6 +29,7 @@ An `Op` is an invertible mutation.
 | `sessionOnly` | The op changes only what no document saves, such as a placed guide, and no other op depends on it. A snapshot leaves it out and keeps the entries around it. |
 | `replayMemory` | What the op's owner remembers of it between replays, a `ReplayMemory`. The history carries it and never reads it. See [below](#replay-memory). |
 | `caused()` | What the entry records in this op's place once it has applied: the ops that replay what it did. For an op whose effect is decided as it runs, so that undo and redo return to what it wrote. Read once, after the batch's first apply. |
+| `external()` | For an op handed to a scene that writes both the scene and state elsewhere: the op for the part elsewhere, or `undefined` when it changed nothing there ([§3.12](../03-the-scene/12-changing-a-scene.md#applying-ops)). A history on its own does not read it. |
 
 ### Replay memory
 

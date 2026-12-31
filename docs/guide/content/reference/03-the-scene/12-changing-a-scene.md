@@ -96,7 +96,7 @@ scene's own: `registerOp` refuses the prefix.
 
 ## Ops
 
-An op is `{ apply(adapter), invert(), name?, args?, label?, coalesceKey?, elideNoop?, sessionOnly?, replayMemory?, caused? }`
+An op is `{ apply(adapter), invert(), name?, args?, label?, coalesceKey?, elideNoop?, sessionOnly?, replayMemory?, caused?, external? }`
 ([§2.4](../02-foundations/04-history.md#an-op)). `apply` writes through an **adapter**, any object with the
 methods it calls ([§3.18](18-the-adapter.md)), and returns `false` or `'noop'` when it changed nothing.
 
@@ -163,7 +163,10 @@ Applies `ops` in order against `adapter` as one undo entry.
   the scene's history ([§3.13](13-history-on-a-scene.md#journals-over-a-scene)).
 - **What it records.** Each op is recorded as the kit ops it caused through the scene. An op that wrote no
   scene state, such as `ops.setSelection` or an app's op over its own store, is recorded as itself, bound to
-  `adapter`. Undo restores the recorded writes and never calls an op's `invert()`.
+  `adapter`. Undo restores the recorded writes and never calls the `invert()` of an op that wrote scene state.
+- **An op that writes both** the scene and state elsewhere names the part elsewhere as an op, through `external()`.
+  That op is recorded beside the kit ops, so undo, redo, and a batch that throws restore both halves. An op without
+  `external()` writes one or the other: beside a scene write, what it wrote elsewhere is not in the entry.
 - **What an op states is not recorded.** An op applied over a document that already holds its result, as
   after an `untracked` preview, records a write from that value to itself, and undo goes nowhere. Put the
   document back first.

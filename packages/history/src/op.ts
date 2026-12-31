@@ -49,6 +49,12 @@ export interface Op {
    *  so that undo and redo return to what it wrote rather than working it out
    *  again. Read once, after the batch's first apply; never on a replay. */
   caused?(): Op[];
+  /** For an op handed to a scene that writes scene state and state elsewhere: the op for the part elsewhere, as this
+   *  apply left it, or undefined when it changed nothing there. A scene records its own writes in the op's place, so
+   *  the entry holds this beside them, and a failed batch takes both back; an op without it writes the scene or
+   *  somewhere else, not both. Read once, after the first apply. It writes no scene state itself. An op with `caused`
+   *  names its outside part there instead. */
+  external?(): Op | undefined;
   /** What the op's owner remembers of it between replays. Its inverse, and any wrapper of either, carries the same. */
   replayMemory?: ReplayMemory | undefined;
   label?: string;

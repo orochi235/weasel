@@ -159,7 +159,8 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
 - The hold on `main` is over (scour rename done, about 17:40), and `main` as of then is merged in here. The command is `scour`, its folder `.scour/`.
 - `scene.whenLanded` (d3 D26) is written and committed, with d3's join and transitions on it. The fleet passed core's scene, ops, and stream tests, all of d3,
   the root typecheck, core and d3 alone, and lint. Not run: `check:unnameable`, the full suite, and a benchmark of the bare-edit path, which gained one call per edit.
-- **Next: an op that writes both the scene and application state** (docs/TODO.md, core.core.scene.recording D26). It is in the same files, `recorder.ts` and `outerOps.ts`.
+- `Op.external()` (core.core.scene.recording D26) is written and committed; the fleet passed core's scene and ops tests, history's, the root typecheck, core and history alone, and lint.
+- **Next: a lab config source writes several paths as one step** (docs/TODO.md, labkit.controls.fields D18), on top of `History.batch`.
 - The fleet ran each entry's tests, typechecks, and lint. After entry one's run, `replaceNodes.ts` was fixed, and only its own test file reran, then all of path-tools with entry two.
   `RoutingLab.browser.test.tsx` ("adds a scene trial…") timed out once in entry two's run and passed three times alone; watch it in the batch.
 - Send an entry's tests and its typecheck and lint as two `onto do` jobs at once. Never edit a shell script while it runs: sh reads on from the new file,

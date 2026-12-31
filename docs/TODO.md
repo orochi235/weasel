@@ -972,12 +972,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   reset copies `over` values into the trial. Closes when one undo restores a reset of two paths, one of them in `over`,
   on the trial's own history and on a mounted one that batches.
 
-- **(P2) [agent] An op that writes both the scene and application state loses its external half on undo and on a failed
-  batch (scour core.core.scene.recording D26).** Once an op causes a kit write, only its kit writes are recorded. Let
-  `Op` name the op for its external part, recorded and unwound beside the captured kit ops in recorder.ts and
-  outerOps.ts, and say in the docs that an op naming none writes one or the other. Closes when a test undoes, redoes, and
-  rolls back such an op, bare and inside `scene.batch`.
-
 - **(P3) [agent] One op instance applied twice undoes wrongly (scour guides.guides D28).** Guides' three ops and core's
   delete, setChildOrder, and reorder ops keep one undo snapshot per instance, so the second application overwrites the
   first. The `Op` contract says an instance stands for one recorded edit, and history refuses one already in the batch or
