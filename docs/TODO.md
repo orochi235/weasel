@@ -815,11 +815,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   for a redraw (found beside scour fix 775).** Have registering with `replace: true` request a frame. Closes when a
   test sees an idle renderer draw after a replacement.
 
-- **(P3) [agent] A compositor-run target tween or spring whose setter rounds its destination ends its run at the
-  requested value, then commits the rounded one, so the last frame jumps (found beside scour animator.engine.offsets
-  D46, which fixed the start).** End the compositor run at the value the setter stored. Closes when a test with a
-  rounding setter sees no jump between the run's last frame and the commit.
-
 - **(P3) [agent] Steering or stopping one of two animations on a rotation still jumps, as does steering or stopping one
   under a hold of partial weight.** Measured 2026-12-26 with springs to X 90° and Y 90°: canceling, retargeting, or
   coasting the first turns what shows by 1.13 rad on the next frame, and under a hold at weight 0.5 a lone spring
