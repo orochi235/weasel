@@ -1,22 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { solid } from '@weasel-js/paint';
-import { asNodeId, easeInOutSine, effectivePose, mat3, RECT_POSE_DESCRIPTOR, rigidRigApply, SceneCanvas, useRig, useScene } from '@weasel-js/core';
-import {
-  jointAxes,
-  resolveSkeleton,
-  sampleTrack,
-  solveIk,
-} from '@weasel-js/animator';
+import { useEffect, useState } from 'react';
+import { solid, type Fill } from '@weasel-js/paint';
+import { easeInOutSine } from '@weasel-js/geom';
+import { asNodeId, effectivePose, mat3, RECT_POSE_DESCRIPTOR, rigidRigApply, SceneCanvas, useRig, useScene } from '@weasel-js/core';
+import { jointAxes, resolveSkeleton, sampleTrack, solveIk } from '@weasel-js/animator';
 import { useAnimator } from '@weasel-js/animator/react';
-import type { NodeId, RectPose, RigApply, Fill } from '@weasel-js/core';
+import type { NodeId, RectPose, RigApply } from '@weasel-js/core';
 import type { TextStyle } from '@weasel-js/text';
 import { createTextPreset } from '@weasel-js/text-tools';
-import type {
-  HoldHandle,
-  SkeletonPose,
-  SampledTrack,
-  Skeleton,
-} from '@weasel-js/animator';
+import type { HoldHandle, SampledTrack, Skeleton, SkeletonPose } from '@weasel-js/animator';
 import num from '@weasel-js/theme/numeric.module.css';
 import { Field } from '@weasel-js/ui/components/Field';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';
@@ -39,16 +30,8 @@ const BONE_WIDTH = 5;
 const JOINT_SIZE = 8;
 
 const skeletonAt = (rootX: number): Skeleton => ({
-  joints: BONES.map((b) => ({
-    name: b.name,
-    parent: b.parent,
-    bind: {
-      x: b.parent === null ? rootX : b.x,
-      y: b.y,
-      rotation: b.rotation,
-      scaleX: 1,
-      scaleY: 1,
-    },
+  joints: BONES.map(({ name, parent, x, y, rotation }) => ({
+    name, parent, bind: { x: parent === null ? rootX : x, y, rotation, scaleX: 1, scaleY: 1 },
   })),
 });
 
@@ -68,24 +51,18 @@ const POSE_B: SkeletonPose = {
 };
 
 type Layer = 'bones' | 'joints' | 'labels' | 'captions' | 'target';
-type Data = { shape: 'rect'; fill: Fill } | { text: string; style: TextStyle; fill: Fill };
+type Data = { fill: Fill } | { text: string; style: TextStyle; fill: Fill };
 interface NodeSpec { id: NodeId; kind: 'mark'; layer: Layer; pose: RectPose; data: Data }
 
 const LABEL_STYLE: TextStyle = { fontFamily: 'sans-serif', fontSize: 10 };
 const CAPTION_STYLE: TextStyle = { fontFamily: 'sans-serif', fontSize: 12 };
-
-interface Figure {
-  skeleton: Skeleton;
-  nodes: NodeSpec[];
-  bindings: Record<string, NodeId[]>;
-}
 
 /**
  * The figure's nodes, laid over its bind pose — where an editor would have the
  * author place them. Each bone is a rect running from its joint along the
  * joint's +x, with a marker on the joint and a label beside it.
  */
-function figure(prefix: string, rootX: number, color: string): Figure {
+function figure(prefix: string, rootX: number, color: string) {
   const skeleton = skeletonAt(rootX);
   const rest = resolveSkeleton(skeleton, {});
   const nodes: NodeSpec[] = [];
@@ -102,12 +79,12 @@ function figure(prefix: string, rootX: number, color: string): Figure {
           x: (ox + tx) / 2 - bone.length / 2, y: (oy + ty) / 2 - BONE_WIDTH / 2,
           width: bone.length, height: BONE_WIDTH, rotation: Math.atan2(ty - oy, tx - ox),
         },
-        data: { shape: 'rect', fill: { paint: solid(color) } },
+        data: { fill: { paint: solid(color) } },
       },
       {
         id: ids[1], kind: 'mark', layer: 'joints',
         pose: { x: ox - JOINT_SIZE / 2, y: oy - JOINT_SIZE / 2, width: JOINT_SIZE, height: JOINT_SIZE },
-        data: { shape: 'rect', fill: { paint: solid('#f0e4cc') } },
+        data: { fill: { paint: solid('#f0e4cc') } },
       },
       {
         id: ids[2], kind: 'mark', layer: 'labels',
@@ -141,7 +118,7 @@ const INITIAL: NodeSpec[] = [
   {
     id: TARGET, kind: 'mark', layer: 'target',
     pose: { x: 235 - TARGET_SIZE / 2, y: 150 - TARGET_SIZE / 2, width: TARGET_SIZE, height: TARGET_SIZE },
-    data: { shape: 'rect', fill: { paint: solid('#e06c75') } },
+    data: { fill: { paint: solid('#e06c75') } },
   },
   ...BY_SLIDER.nodes,
   ...BY_TRACK.nodes,
@@ -159,12 +136,12 @@ const APPLY: RigApply<RectPose> = (world, ctx) => {
 };
 
 export function RigDemo() {
-  const scene = useScene<Data, Layer, RectPose>({
+  const scene = useScene<Data, Layer>({
     systemLayers: [
       { id: 'bones', locked: true }, { id: 'joints', locked: true }, { id: 'labels', locked: true }, { id: 'captions', locked: true },
       { id: 'target' },
     ],
-    initial: useMemo(() => INITIAL, []),
+    initial: INITIAL,
   });
   const animator = useAnimator();
   const [blend, setBlend] = useState(0);
@@ -172,8 +149,7 @@ export function RigDemo() {
   const [labels, setLabels] = useState(true);
   const [playing, setPlaying] = useState(false);
   // How far the track's pose is from A toward B, read off the torso.
-  const trackBlend = useRef(0);
-  const [shownTrackBlend, setShownTrackBlend] = useState(0);
+  const [trackBlend, setTrackBlend] = useState(0);
 
   const sliderRig = useRig({ scene, skeleton: BY_SLIDER.skeleton, bindings: BY_SLIDER.bindings, apply: APPLY });
   const trackRig = useRig({ scene, skeleton: BY_TRACK.skeleton, bindings: BY_TRACK.bindings, apply: APPLY });
@@ -228,22 +204,17 @@ export function RigDemo() {
         { t: 2800, value: POSE_A, easing: easeInOutSine },
       ],
       target: trackRig.target,
-      onTick: (p) => { trackBlend.current = (p.torso!.rotation! - a) / (POSE_B.torso!.rotation! - a); },
+      onTick: (p) => setTrackBlend((p.torso!.rotation! - a) / (POSE_B.torso!.rotation! - a)),
     };
     const tl = animator.timeline({ tracks: [track], loop: true });
     return () => tl.cancel();
   }, [animator, playing, trackRig]);
 
-  useEffect(() => animator.onTick(() => setShownTrackBlend(trackBlend.current)), [animator]);
-
   useEffect(() => scene.setLayerVisible('labels', labels), [scene, labels]);
 
-  // A stopped track puts its figure back at A, so its readout goes back with it, and a replay starts there.
+  // Stopped or starting, the track's figure stands at A.
   const toggleTrack = () => {
-    if (playing) {
-      trackBlend.current = 0;
-      setShownTrackBlend(0);
-    }
+    setTrackBlend(0);
     setPlaying(!playing);
   };
 
@@ -266,7 +237,7 @@ export function RigDemo() {
           {playing ? 'stop track' : 'play track'}
         </Button>
         <Checkbox isSelected={labels} onChange={setLabels}>joint labels</Checkbox>
-        <span className={`ckd-readout ${num.numeric}`}>track u {shownTrackBlend.toFixed(2)}</span>
+        <span className={`ckd-readout ${num.numeric}`}>track u {trackBlend.toFixed(2)}</span>
       </div>
       <DemoStage width={W} height={H}>
         <SceneCanvas

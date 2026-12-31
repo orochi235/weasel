@@ -2,28 +2,20 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import { createTarget, type AnimationKind, type HoldHandle } from '@weasel-js/animator';
 import { useAnimator } from '@weasel-js/animator/react';
 import { solid } from '@weasel-js/paint';
-import { DrawCanvas, type Dims } from '@weasel-js/core';
+import { DrawCanvas } from '@weasel-js/core';
 import { Button } from '@weasel-js/ui/components/Button';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import s from './AnimatorDemo.module.css';
 import { DemoStage } from './DemoStage';
 
-const W = 560, H = 260, SIZE = 28, COUNT = 7, PITCH = 44, INSET = 24;
-const SLIDE = W - 2 * INSET - SIZE - (COUNT - 1) * PITCH;
-const TOP = 40, BOTTOM = H - 40 - SIZE, MIDDLE = (TOP + BOTTOM) / 2;
+const SIZE = 28, COUNT = 7, PITCH = 44, INSET_X = 24, INSET_Y = 40;
 const FILL = solid('#7ab8d4');
 
+/** How far a mark is across and down its travel, in percent, whatever size the stage is dragged to. */
 interface Mark { x: number; y: number }
 
-const slid = (m: Mark): Mark => ({ ...m, x: m.x === 0 ? SLIDE : 0 });
-
-/** A mark's value is laid out for the canvas at W × H; stretch it to the canvas at `size`. */
-const placed = (m: Mark, size: Dims): Mark => {
-  const slide = size.width - 2 * INSET - SIZE - (COUNT - 1) * PITCH;
-  const bottom = size.height - 40 - SIZE;
-  return { x: m.x * slide / SLIDE, y: TOP + (m.y - TOP) * (bottom - TOP) / (BOTTOM - TOP) };
-};
-const dropped = (m: Mark): Mark => ({ ...m, y: m.y === TOP ? BOTTOM : TOP });
+const slid = (m: Mark): Mark => ({ ...m, x: m.x === 0 ? 100 : 0 });
+const dropped = (m: Mark): Mark => ({ ...m, y: m.y === 0 ? 100 : 0 });
 
 const SPEEDS = [{ value: 1, label: '1×' }, { value: 0.25, label: '¼×' }];
 const KINDS: AnimationKind[] = ['tween', 'spring', 'stagger', 'hold'];
@@ -35,7 +27,7 @@ export function AnimatorDemo() {
   // Each mark is a value the demo owns. A target commits a destination to it at once and
   // hands `show` the value to draw; `publish` runs once a frame for every mark it showed.
   const [marks] = useState(() => Array.from({ length: COUNT }, () => {
-    const mark = { value: { x: 0, y: TOP }, shown: { x: 0, y: TOP } };
+    const mark = { value: { x: 0, y: 0 }, shown: { x: 0, y: 0 } };
     const target = createTarget<Mark>({
       get: () => mark.value,
       set: (v) => { mark.value = v; },
@@ -67,7 +59,7 @@ export function AnimatorDemo() {
     setHeld(on);
     if (holds.current.length === 0) {
       holds.current = targets.map((target) => animator.hold({
-        target, value: { x: 0, y: MIDDLE }, axes: ['y'], weight: () => weight.current,
+        target, value: { x: 0, y: 50 }, axes: ['y'], weight: () => weight.current,
       }));
     }
     animator.tween({
@@ -105,18 +97,19 @@ export function AnimatorDemo() {
           size="sm"
         />
       </div>
-      <DemoStage width={W} height={H}>
+      <DemoStage width={560} height={260}>
         <DrawCanvas
           className="ckd-canvas"
           background={{ kind: 'solid', color: '#ffffff' }}
-          draw={(size) => marks.map(({ mark }, i) => {
-            const at = placed(mark.shown, size);
-            return {
+          draw={(size) => {
+            const across = (size.width - 2 * INSET_X - SIZE - (COUNT - 1) * PITCH) / 100;
+            const down = (size.height - 2 * INSET_Y - SIZE) / 100;
+            return marks.map(({ mark: { shown } }, i) => ({
               kind: 'path',
-              path: { kind: 'rect', x: INSET + i * PITCH + at.x, y: at.y, width: SIZE, height: SIZE },
+              path: { kind: 'rect', x: INSET_X + i * PITCH + shown.x * across, y: INSET_Y + shown.y * down, width: SIZE, height: SIZE },
               fill: { paint: FILL },
-            };
-          })}
+            }));
+          }}
         />
       </DemoStage>
       <dl className={s.live}>
