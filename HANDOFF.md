@@ -96,13 +96,26 @@ says "Nothing under the reticle", which is right for that point.
 
 A promotion can turn red over this test if it is placed on teitou.
 
-## The rack demo's visual baseline (2026-12-31, msb account)
+## Two branches ready for one batch (2026-12-31, msb account)
 
-GitHub's visual check has been red since 2026-12-30. `fix/visual-red` fixes the panel stances spec and the rack bypass's
-route. Left: `tests/visual/baselines/effect-chart-rack.png` still shows the arc from before `6b31809a4f`, so
-`effect-chart-rack` fails until it is replaced. Baselines are CI's Linux captures, so it has to wait for the branch to be
-on origin: take `effect-chart-rack-actual.png` from the artifact of the first Visual Regression run that has it
-(`gh run download`), look at it, and commit it as the baseline. Then delete this section.
+Mike, word for word, 2026-12-31: "is this still relevant or did we already do it all? also resume" (about a pasted plan to merge three branches with the
+folder move). It was already done: all of it is on origin's `main`. Of that plan, only his look at the seven rewritten demos has no record: annotation
+capture, the hand-drawn menu model, force-directed graph, audio, minimap, full-screen effect passes, and content ingestion. He then said "yes" to fixing GitHub's red visual check, and "yes" to
+pushing this branch for the capture. The number it moves: failures in the Visual Regression workflow (`gh run list --workflow visual.yml`), 11 when he asked.
+
+- **`fix/visual-red`** (`.worktrees/visual-red`, pushed): the panel stances spec reads a sheet's paint from `::before`, and a rack bypass leaves its port straight. The new route
+  is what the baseline should show; the arc over the stages went on purpose in `6b31809a4f` (2026-12-30).
+- **`fix/live-lens-teitou`** (`.worktrees/live-lens`, not pushed): a vitest run sent with `onto do` takes the installed libraries, not the node's own checkouts, which is what failed the
+  live-lens test on teitou. It passes there now. `dev:fleet` got the same setting and has not been run with it. This branch deletes the live-lens section of this file.
+
+**Next, in order:**
+1. Capture run 53043707173 (`visual-update.yml` on `fix/visual-red`): `gh run download 53043707173 -n visual-baselines` into an empty scratch directory. Look at `effect-chart-rack.png`, and
+   commit that one file to `tests/visual/baselines/` on `fix/visual-red`. The artifact holds every baseline; leave the others alone, since their specs pass.
+2. Merge both branches into one `batch/<date>` branch from `main`. Both edit this file around the live-lens section: keep it deleted.
+3. `npm run test:batch` on its tip, a full run because `vitest.config.ts` changed. Green, fast-forward `main`, then delete both branches, their worktrees, and origin's `fix/visual-red`.
+4. The hourly promotion pushes `main`. When its Visual Regression run is green, delete this section.
+
+The lost skulkr rulings (first section) were being repaired by another session on 2026-12-31 at about 15:45; ask it or read `main` before touching them.
 
 ## Single-branch landing (2026-12-29, msb account)
 
