@@ -37,11 +37,11 @@ export interface PathEditSource {
   extensions?: readonly PathEditExtension[];
 }
 
-/** Which node path editing is on, and its live state, as a canvas reads it. */
 /** Anchors or a mark to select on a requested path. As on an open path, one drops the other, and no anchors leaves a
  *  mark alone. */
 export type RequestedSelection = { anchors: ReadonlySet<number> } | { mark: PathEditMark | null };
 
+/** Which node path editing is on, and its live state, as a canvas reads it. */
 export interface PathEditState {
   /**
    * The node whose anchors are editable now, or `''`: the stored id, or the
