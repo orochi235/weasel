@@ -12,6 +12,9 @@ export interface ReplayMemory {
   /** The op has just been stepped over, and the step back over the same edit runs the op `next` belongs to in its
    *  place: the two halves of a coalesced entry hold different ops for one edit. */
   pass(next: ReplayMemory): void;
+  /** Whether this op edits what `earlier`'s op does, asked of two ops that share a coalesce key once both have applied:
+   *  false keeps this op's push an entry of its own. Without it the shared key is answer enough. */
+  continues?(earlier: ReplayMemory): boolean;
 }
 
 /**

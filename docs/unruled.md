@@ -9,6 +9,13 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Undo of a node or layer replaced under the same id (2026-12-31)
+
+- 2026-12-31 (my call): only the node or layer an op edits has to be the one it was recorded of. A parent, a dependency, or a layer the op
+  puts it on or in is still taken by id, so undoing a move goes back under a group an untracked edit rebuilt.
+- 2026-12-31 (my call): when another scene takes back its add of a node and then adds that id again, this scene takes it for the redo of the
+  same node, so its own edits of the node still undo. The wire does not tell a redone add from a new one.
+
 ## Containers asked about nodes that do not exist yet (2026-12-31)
 
 - 2026-12-31 (my call): a container or page that refuses with a reason (`DropRefusal`) stops an insert or a paste, which used to land on the
@@ -8269,8 +8276,6 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): what an op remembers between replays (`Op.replayMemory`) belongs to the op, and `packages/history`
   carries it unread. The alternative, the engine skipping the return of any op that reported a no-op, would have silenced
   `onSkip` for a placeholder on the way back.
-- 2026-12-16 (the builder's call): only adds and removals tell a node from a replacement under its id. An edit of one (`kit:setPose`,
-  `kit:setData`) still replays onto whatever holds the id, so an untracked edit that rebuilds a node keeps its older entries.
 - 2026-12-16 (the builder's call): a HUD reads the direction its canvas element computes unless told otherwise, so a HUD already on a
   right-to-left page changes sides. Its windows, labels and loupe stay as they were.
 - 2026-12-16 (the builder's call): a tween's interpolator is made from where the interrupt will leave the target, and made again only

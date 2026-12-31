@@ -166,9 +166,20 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
   editing, diagram, routing, editor, chart, the guide, the demos, core's interactions and canvas, their browser tests, the typechecks, and lint. Its judgment calls are at the top of
   `docs/unruled.md`: a refusal with a reason stops an insert or paste (it used to fall through to the page); a plain `false` still passes over, and never stops a copy beside its source.
   Not run for either: `check:unnameable`, the full suite.
-- **Next: undo skips a node or layer an untracked edit replaced under the same id** (docs/TODO.md, core.core.scene.serialization D29, D33, D34). Read so far, nothing changed:
-  `packages/core/src/core/scene/hierarchy/nodeLineage.ts` and `undo/staleReplay.ts`. Today only `kit:add` and `kit:remove` compare lineage; field edits, moves, and layer ops
-  check only that the id exists. It needs benchmarks of the edit and undo paths before and after, on one fleet node (`--kind bench`), so take the "before" first.
+- Undo skips a node or layer an untracked edit replaced under the same id (core.core.scene.serialization D29, D33, D34, D40) is written and
+  committed, one commit after 2b8e021050. `opRoles.ts` says what each kit op is of; `opMemory.ts` notes that node or layer; `staleReplay.ts` skips on a mismatch.
+  The fleet passed core's `src/core`, all of history and d3, the root typecheck, core and history alone, and eslint on the final code but for a
+  three-line reshuffle of `nodeLineage.ts`'s `unrecorded`, after which only `scene.staleReplay.replaced.test.ts` reran, here. Before the size split it also passed
+  editing, path-tools, diagram, routing, labkit's `trial`, and, a version earlier, all of labkit, editor, ui, and the apps. Not run: `check:unnameable`, the browser tests, the full suite.
+  Benchmark: `scripts/bench-scene-undo.mjs`, rows beside it (msb-uai, then teitou for the last version). On teitou, each case is within 5% of before except a pose edit
+  inside a batch of 100, 5.8% slower (0.370 to 0.391 us an op), which is the lookup that notes the node, and a save after an untracked add, about 20% slower
+  (0.104 to 0.124 us an op), which now checks every edit. An entry's heap went from 86 to 77 bytes. Two calls are in `docs/unruled.md`.
+- `npx vitest run --project=core packages/history packages/d3` collects no test of either package: leave `--project` off. The "history" and "d3" passes claimed
+  above for `History.batch`, `whenLanded`, and `Op.external` were not checked for this mistake.
+- **The eight entries up to 2b8e021050 are being landed by another session** ("Batch visual-red and live-lens fixes", on the maintainer's go, as that session reports it)
+  as `batch/2026-12-31c`. Until it messages: no rewriting commits up to 2b8e021050, no suite-sized run, no fast-forward of `main`. Then merge `main` in here; the undo entry
+  goes in the batch after.
+- **Next:** another `[agent]` P2 (`grep -n '^- \*\*(P2) \[agent\]' docs/TODO.md`, 32 left). Nothing is started.
 - The fleet ran each entry's tests, typechecks, and lint. After entry one's run, `replaceNodes.ts` was fixed, and only its own test file reran, then all of path-tools with entry two.
   `RoutingLab.browser.test.tsx` ("adds a scene trial…") timed out once in entry two's run and passed three times alone; watch it in the batch.
 - Send an entry's tests and its typecheck and lint as two `onto do` jobs at once. Never edit a shell script while it runs: sh reads on from the new file,

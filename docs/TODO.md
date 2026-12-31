@@ -1051,15 +1051,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   pick index so the broad phase keeps the container. Closes when a press on a label outside its group's box picks the
   group and a press between two corner badges ranks the child on top.
 
-- **(P2) [agent] Undo skips a node or layer an untracked edit replaced under the same id (scour
-  core.core.scene.serialization D29, D33, D34).** Ruled 2026-12-25: skip, reversing docs/unruled.md 2026-12-16 (commit
-  007036cf92); since 69d717dea7 `reconcileSpecs` reshapes nodes in place, so the kit no longer needs replay onto a
-  rebuilt id. Every op naming a node notes it through `NodeLineage` (`kit:move` and `kit:setLayer` included); layers get
-  the same lineage for rename, visibility, lock, parallax, move, add and remove; the notes survive save, restore and
-  coalescing; `stale` (staleReplay.ts) skips on a lineage mismatch for field edits, moves and layer ops. Benchmark the edit
-  and undo paths before and after. Correct the unruled.md note. Closes when the three scenarios pass live and after a
-  reload.
-
 - **(P2) [agent] A diagram outline knows whether its node is labeled (scour diagram.body D24).** Ruled 2026-12-25: a tall
   labeled bar gets a strip for its label and an unlabeled one keeps its full length, which needs `labeled` passed in the
   outline's context (not a `~labeled:` variant name) to every place that draws, measures or picks an outline in

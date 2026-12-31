@@ -7,10 +7,11 @@
 //
 //   node scripts/bench-written-by.mjs --variants before=<ref>,again=<ref>,after=<ref> --out scripts/bench-written-by.runs.jsonl
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdirSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { bundleCore } from './lib/bench-core.mjs';
 import { cli } from './lib/help.mjs';
 
 const { values } = cli(import.meta.url, {
@@ -80,47 +81,11 @@ async function measure(bundle) {
   return result;
 }
 
-/** Core's modules under test from `ref`, bundled with the other packages' source in this tree. */
-async function bundle(ref, i, outfile) {
-  const { build } = await import('esbuild');
-  const source = join(root, 'packages/core', `.bench-written-by-${i}`);
-  rmSync(source, { recursive: true, force: true });
-  mkdirSync(source, { recursive: true });
-  const packages = {
-    name: 'packages-from-source',
-    setup(b) {
-      b.onResolve({ filter: /^@weasel-js\// }, ({ path }) => {
-        const [, name, ...sub] = path.split('/');
-        const src = name === 'core' ? join(source, 'packages/core/src') : join(root, 'packages', name, 'src');
-        const at = join(src, ...sub);
-        const found = [join(at, 'index.ts'), join(at, 'index.tsx'), `${at}.ts`, `${at}.tsx`].find(existsSync);
-        return found ? { path: found } : undefined;
-      });
-    },
-  };
-  try {
-    const archive = execFileSync('git', ['archive', ref, 'packages/core/src'], { cwd: root, maxBuffer: 1 << 30 });
-    execFileSync('tar', ['-x', '-C', source], { input: archive });
-    const core = join(source, 'packages/core/src/core');
-    await build({
-      stdin: {
-        contents: `
-          export { createScene } from ${JSON.stringify(join(core, 'scene/scene'))};
-          export { sceneMutators } from ${JSON.stringify(join(core, 'scene/sceneMutators'))};
-          export { createSetPoseOp } from ${JSON.stringify(join(core, 'ops/setPose'))};
-          export { writtenBy } from ${JSON.stringify(join(core, 'ops/writtenBy'))};`,
-        resolveDir: root, loader: 'ts',
-      },
-      outfile, bundle: true, format: 'esm', platform: 'node', jsx: 'automatic', logLevel: 'error',
-      loader: { '.css': 'empty' },
-      define: { 'process.env.NODE_ENV': '"production"' },
-      banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
-      plugins: [packages],
-    });
-  } finally {
-    rmSync(source, { recursive: true, force: true });
-  }
-}
+const ENTRY = (core) => `
+  export { createScene } from ${JSON.stringify(join(core, 'scene/scene'))};
+  export { sceneMutators } from ${JSON.stringify(join(core, 'scene/sceneMutators'))};
+  export { createSetPoseOp } from ${JSON.stringify(join(core, 'ops/setPose'))};
+  export { writtenBy } from ${JSON.stringify(join(core, 'ops/writtenBy'))};`;
 
 if (values.child) {
   console.log(JSON.stringify(await measure(values.child)));
@@ -133,7 +98,7 @@ if (values.child) {
   for (const [i, v] of values.variants.split(',').entries()) {
     const [label, ref] = v.split('=');
     const path = join(root, '.bench', `written-by-${i}.mjs`);
-    await bundle(ref, i, path);
+    await bundleCore({ root, ref, name: `written-by-${i}`, entry: ENTRY, outfile: path });
     variants.push({ label, ref, path, rows: [] });
   }
   const rounds = Number(values.rounds);

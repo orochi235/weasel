@@ -13,7 +13,7 @@ import type { Op } from 'core/ops/types';
 import { dwarn } from 'debug/flag';
 import { rebuildingAdapterOps } from '../ops/boundOps';
 import { SCENE_HISTORY_FORM, type SerializedSceneHistory } from './historyForm';
-import { idsNamedBy } from './historyIds';
+import { idsNamedBy, idsNotedBy } from './historyIds';
 import { createSceneJournals } from '../undoRecording/sceneJournals';
 import type { Scene, SceneHistory } from '../types';
 
@@ -103,9 +103,9 @@ export interface SceneHistoryParts {
   adoptJournal(): void;
 }
 
-/** The node IDs still held on any stack or in the pending scene batch. */
-export function heldNodeIds(engine: History, pending: readonly Op[]): ReadonlySet<string> {
-  return new Set([...idsNamedBy(_heldOpsInternal(engine, true)), ...idsNamedBy(pending)]);
+/** The ids of the nodes, or the layers, that ops still held on any stack or in the pending scene batch are of. */
+export function heldIds(engine: History, pending: readonly Op[], of: 'node' | 'layer'): ReadonlySet<string> {
+  return new Set([...idsNotedBy(_heldOpsInternal(engine, true), of), ...idsNotedBy(pending, of)]);
 }
 
 /** The ids the last restored history named, live or gone: the only ones a restarted generator can offer again. */

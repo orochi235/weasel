@@ -7,20 +7,29 @@ import { coalescedRun, isPlain, pairedRun, runsOf, withPlain, type Halves, type 
 import { entryTouchedIds, type Entry } from './serialized';
 import type { HistoryEntry, HistoryStep } from './historyTypes';
 
-/** Whether both lists are non-empty, every op is keyed, and the keys match as multisets. */
+/** Whether `op` edits what `earlier`, which shares its coalesce key, does. */
+function continues(op: Op, earlier: Op): boolean {
+  const memory = op.replayMemory, before = earlier.replayMemory;
+  return memory === undefined || before === undefined || memory.continues?.(before) !== false;
+}
+
+/** Whether both lists are non-empty, every op is keyed, the keys match as multisets, and the ops under each key all
+ *  edit one thing. */
 export function sameCoalesceKeys(top: readonly Op[], incoming: readonly Op[]): boolean {
   if (top.length === 0 || incoming.length === 0 || top.length !== incoming.length) return false;
-  const counts = new Map<string, number>();
+  const byKey = new Map<string, { first: Op; count: number }>();
   for (const op of top) {
     const k = op.coalesceKey;
     if (k === undefined) return false;
-    counts.set(k, (counts.get(k) ?? 0) + 1);
+    const held = byKey.get(k);
+    if (held === undefined) byKey.set(k, { first: op, count: 1 });
+    else if (continues(op, held.first)) held.count++;
+    else return false;
   }
   for (const op of incoming) {
-    const k = op.coalesceKey;
-    const c = k === undefined ? 0 : counts.get(k) ?? 0;
-    if (!c) return false;
-    counts.set(k!, c - 1);
+    const held = op.coalesceKey === undefined ? undefined : byKey.get(op.coalesceKey);
+    if (held === undefined || held.count === 0 || !continues(op, held.first)) return false;
+    held.count--;
   }
   return true;
 }

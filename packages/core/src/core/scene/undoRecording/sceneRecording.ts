@@ -11,9 +11,9 @@ import { createLandings } from './landings';
 import type { ArrivalWindow } from '../layout/arrivalWindow';
 import type { EditMode } from '../sessions/editMode';
 import { createEditPasses, type EditPasses } from '../sessions/editPass';
-import { createSceneHistory, heldNodeIds, type SceneHistoryMethods, type SceneHistoryParts } from '../undo/historyFacade';
+import { createSceneHistory, heldIds, type SceneHistoryMethods, type SceneHistoryParts } from '../undo/historyFacade';
 import type { Notifier } from '../store/notifier';
-import type { OpMemoryEnv } from '../undo/opMemory';
+import { noteUnrecorded, type OpMemoryEnv } from '../undo/opMemory';
 import type { PoseWriteLog } from '../poseWrites/poseWrites';
 import { createOpTable, type OpTable } from '../ops/opTable';
 import { createOuterOps } from '../undo/outerOps';
@@ -65,7 +65,7 @@ export interface SceneRecording {
   setTerminalPass: EditPasses['setTerminal'];
   /** Empty the undo stacks, telling history's subscribers, and forget the ids a restored history named. */
   clearHistory(): void;
-  /** Forget what the node lineage knows of the document being replaced. */
+  /** Forget what the node and layer lineages know of the document being replaced. */
   forgetLineage(): void;
   /** Whether a restored history adds or removes node `id`. */
   namesNode(id: string): boolean;
@@ -136,7 +136,7 @@ function createRecordingCore(
   env: SceneRecordingEnv, gate: ReturnType<typeof createListenerGate>,
   historyParts: () => SceneHistoryParts, replay: (direction: 'undo' | 'redo', step: () => void) => void,
 ) {
-  const { notifier, mode, stale, lifted, selection, arrivals, config, poseWrites, memory: { lineage } } = env;
+  const { notifier, mode, stale, lifted, selection, arrivals, config, poseWrites } = env;
   const { notify } = notifier;
   const landings = createLandings(mode.open, env.afterEdit);
   const passes = createEditPasses({
@@ -238,12 +238,7 @@ function createRecordingCore(
     captureRemoval: (kind, payload) => kind === 'kit:remove' && log.open() ? env.preimage(kind, payload, true) : undefined,
     makeOp: ops.op,
     ranOp: ops.ran,
-    unrecorded: (kind, payload) => {
-      if (kind === 'kit:add') lineage.unrecorded();
-      else if (kind === 'kit:remove') lineage.unrecorded(
-        (payload as { nodes: readonly { id: NodeId }[] }).nodes, () => heldNodeIds(engine, recorder.pendingOps()),
-      );
-    },
+    unrecorded: (kind, payload) => noteUnrecorded(env.memory, kind, payload, (of) => heldIds(engine, recorder.pendingOps(), of)),
     log,
     landings,
     arrivals,
@@ -257,7 +252,7 @@ function createRecordingCore(
 
 export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
   const gate = createListenerGate((fn) => (env.outside ? env.outside(fn) : fn()));
-  const { notifier, mode, stale, lifted, poseWrites, memory: { lineage } } = env;
+  const { notifier, mode, stale, lifted, poseWrites, memory: { lineage, layerLineage } } = env;
   const { notify } = notifier;
   const { engine, landings, log, ops, outer, passes, recorder, runEdit } = createRecordingCore(env, gate, () => facade, replay);
   const { record } = recorder;
@@ -275,7 +270,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
   /** Replay with the notification hold outside the replay, lock, and recording scopes. */
   function replay(direction: 'undo' | 'redo', step: () => void, fresh = false): void {
     stepped(() => poseWrites.replaying(direction, () => atomicEngineStep(() =>
-      lifted(() => (fresh ? stale.fromPeer(() => lineage.fromPeer(step)) : stale.during(step))))));
+      lifted(() => (fresh ? stale.fromPeer(() => lineage.fromPeer(() => layerLineage.fromPeer(step))) : stale.during(step))))));
   }
 
   const refuseUntracked = (verb: string): void => { if (mode.untracked()) throw new Error(`Scene: cannot ${verb} inside untracked() — it records`); };
@@ -293,7 +288,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     replay,
     joinApplying: (ops, onTarget) => recorder.joins(onTarget) && (recorder.join(ops, undefined), true),
     joinApplied: recorder.joinApplied,
-    restoring: (restore) => gate.bracket(() => lineage.adopting(restore)),
+    restoring: (restore) => gate.bracket(() => lineage.adopting(() => layerLineage.adopting(restore))),
     notify,
     refuseUntracked,
     refuseInBatch,
@@ -309,7 +304,11 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     ops,
     recorder,
     setTerminalPass: passes.setTerminal,
-    clearHistory: clear, forgetLineage: lineage.forget, namesNode,
+    clearHistory: clear, namesNode,
+    forgetLineage() {
+      lineage.forget();
+      layerLineage.forget();
+    },
     journalOpen: () => history.openJournals().length > 0,
     methods: {
       registerOp(kind, handler, options) {
