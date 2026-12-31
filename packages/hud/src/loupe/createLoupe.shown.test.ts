@@ -23,6 +23,7 @@ describe('createLoupe, hidden and shown again', () => {
     rememberBackend(el, 'webgl2');
     vi.spyOn(el, 'getContext').mockReturnValue({
       drawingBufferHeight: el.height, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401,
+      getParameter: () => null, bindBuffer: () => {}, pixelStorei: () => {},
       readPixels: (_x: number, _y: number, _w: number, _h: number, _f: number, _t: number, buf: Uint8Array) => {
         buf[0] = 0xff; buf[1] = 0xff; buf[2] = 0xff; buf[3] = 255;
       },

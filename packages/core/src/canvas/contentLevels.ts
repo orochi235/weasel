@@ -6,6 +6,7 @@
  * the nearest clip above: a container's clip goes inside its own copies and outside those below it, so past a clip there
  * is cut content to carry, never a transform.
  */
+import { nodeAsShown } from 'core/scene/nodeAsShown';
 import { sceneClipOf } from './sceneOutlineClip';
 import { multiply, boundsOfPath, meanScale, type Affine, type Path } from '@weasel-js/geom';
 import { axisAlignedBounds, unionAabb } from 'core/geometry/unionBounds';
@@ -91,7 +92,7 @@ export class ContentLevels<TData, TLayer extends string, TPose> {
   }
 
   private copiesOf(node: Node<TData, TLayer, TPose>): readonly Affine[] {
-    const own = ownCopiesOf<TPose>(node as never, this.poseOf(node));
+    const own = ownCopiesOf<TPose>(nodeAsShown(this.scene.overrides, node) as never, this.poseOf(node));
     const { planeOf } = this.reads;
     if (!planeOf) return own;
     const carry = copyCarrier(planeOf);

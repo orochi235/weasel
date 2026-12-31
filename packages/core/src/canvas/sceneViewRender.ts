@@ -31,8 +31,8 @@ import { noteOnceWalk, sceneSubtreeCull } from './reach/sceneVisibility';
 import { paintMissesView, type CullTally, type PaintBoundsFn } from './paintCull';
 import { paintBoundsFor } from './defaultDrawOne';
 import { pixelScaleCtx } from './pixelScale';
-import { flagsAsShown, nodeAsShown, shownLookup } from 'core/scene/nodeAsShown';
-import { proposedWalkOf, withProposedLookup } from './proposedWalk';
+import { shownNodeReader, shownLookup } from 'core/scene/nodeAsShown';
+import { previewPathsOf, proposedWalkOf, withProposedLookup } from './proposedWalk';
 import type { TiledViewLayers } from './sceneViewTiles';
 
 export type { SceneViewDrawOne } from './NodeShape';
@@ -182,7 +182,8 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
   tiled?: { layers: TiledViewLayers; size: { width: number; height: number } },
 ): DrawCommand[] {
   const shown = withProposedLookup(scene, shownLookup(scene));
-  const derivedOnly = withDerivedPaths(scene, withSceneShapes(scene, withInheritedPaints(shown, drawOne)));
+  const paths = previewPathsOf(scene);
+  const derivedOnly = withDerivedPaths(scene, withSceneShapes(scene, withInheritedPaints(shown, drawOne)), undefined, paths.paint);
   const derived = withPaintOverrides(overrides, derivedOnly);
   const drawnAt = drawnPoseOf(scene);
   // Nodes painted, and those of them standing wholly in the cull rect.
@@ -198,7 +199,7 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
     const overrideAlpha = scene.overrides.read(node.id as NodeId)?.alpha ?? 1;
     const ctx = pixelScaleCtx(v, dpr);
     return wrapNodeOutput(
-      derived(nodeAsShown(scene.overrides, node), pose, v, rung === undefined ? ctx : { ...ctx, rung, ...(lod?.state ? { viewKey: viewKeyOf(lod.state) } : {}) }),
+      derived(node, pose, v, rung === undefined ? ctx : { ...ctx, rung, ...(lod?.state ? { viewKey: viewKeyOf(lod.state) } : {}) }),
       pose,
       (alphaFor ? alphaFor(node.id) : 1) * overrideAlpha,
     );
@@ -218,10 +219,10 @@ export function buildSceneViewCommands<TData, TLayer extends string, TPose>(
     wrappedDrawOne as unknown as Parameters<typeof buildSceneTree>[1],
     view,
     {
-      clipOf: sceneClipOf(scene),
-      flagsOf: flagsAsShown(scene.overrides),
+      clipOf: sceneClipOf(scene, undefined, paths.paint),
+      flagsOf: shownNodeReader(scene.overrides),
       culled,
-      drawnPose: drawnAt ? (node: Node<TData, TLayer, TPose>, pose: TPose) => drawnAt(nodeAsShown(scene.overrides, node), pose) : undefined,
+      drawnPose: drawnAt,
       camera,
       ...(tiled ? { leave: tiled.layers.ids } : {}),
       shapes: nodeShapesOf(scene),

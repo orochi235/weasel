@@ -1,6 +1,8 @@
 /** What a copy captures and where a paste lands it. */
 import { describe, expect, it } from 'vitest';
 import { linePath } from '@weasel-js/geom';
+import { IDENTITY_POSE_COMPOSITION, RECT_POSE_COMPOSITION } from 'core/scene/composePose';
+import { parseSnapshot, stringifySnapshot } from 'core/persistence/codec';
 import { createScene } from 'core/scene/scene';
 import type { DerivedDep, Node, RectPose, Scene } from 'core/scene/types';
 import type { PasteOmission } from 'core/adapters/types';
@@ -56,6 +58,23 @@ describe('pasting at a drop point', () => {
 });
 
 describe('pasting onto a page', () => {
+  it('keeps a world-space subtree together when pasting it into a container on a page', () => {
+    const scene = createScene<D, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }], composition: IDENTITY_POSE_COMPOSITION,
+    });
+    const run = createPageRun(scene, [{ id: 'page', width: 100, height: 100 }], { layer: 'main' });
+    const target = scene.add({
+      kind: 'group', layer: 'main', parent: scene.childrenOf(run)[0]!, pose: rect(0), data: { label: 'target' },
+    });
+    const group = scene.add({ kind: 'group', layer: 'main', pose: rect(10), data: { label: 'group' } });
+    scene.add({ kind: 'mark', layer: 'main', parent: group, pose: rect(40), data: { label: 'child' } });
+    const adapter = sceneToAdapter(scene, { pasteInto: () => target });
+    const [root, child] = adapter.commitPaste(adapter.snapshotSelection([group]), { dx: 200, dy: 0 });
+    expect(root!.parent).toBe(target);
+    expect(root!.pose.x).toBeLessThan(110);
+    expect(child!.pose.x - root!.pose.x).toBe(30);
+  });
+
   it('puts each root on its page\'s layer, as an insert there would', () => {
     type L = 'back' | 'main';
     const scene = createScene<D, L, RectPose>({ systemLayers: [{ id: 'back' }, { id: 'main' }] });
@@ -64,6 +83,44 @@ describe('pasting onto a page', () => {
     const adapter = sceneToAdapter(scene);
     const created = adapter.commitPaste(adapter.snapshotSelection([a]), { dx: 0, dy: 0 });
     expect(created.map((n) => n.layer)).toEqual(['main']);
+  });
+});
+
+describe('clipboard snapshot values and frames', () => {
+  it('keeps top-level typed data through a detached snapshot and a JSON paste', () => {
+    const scene = createScene<Uint8Array, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const data = new Uint8Array([2, 7]);
+    const id = scene.add({ kind: 'mark', layer: 'main', pose: rect(0), data });
+    const adapter = sceneToAdapter(scene);
+    const clip = adapter.snapshotSelection([id]);
+    data[0] = 9;
+    const saved = parseSnapshot(stringifySnapshot(clip));
+    const [pasted] = adapter.commitPaste(saved, { dx: 0, dy: 0 });
+    expect(pasted!.data).toBeInstanceOf(Uint8Array);
+    expect(Array.from(pasted!.data)).toEqual([2, 7]);
+  });
+
+  it('uses the copied parent frame even when its hidden child is captured first', () => {
+    const scene: S = createScene({ systemLayers: [{ id: 'main' }], composition: RECT_POSE_COMPOSITION });
+    const group = scene.add({ kind: 'group', layer: 'main', pose: rect(100), data: { label: 'group' } });
+    const child = scene.add({ kind: 'mark', layer: 'main', parent: group, pose: rect(10), data: { label: 'child' } });
+    scene.setHidden(group, true);
+    const edge = scene.add({ kind: 'mark', layer: 'main', pose: rect(0), data: { label: 'edge' }, dependsOn: [child], derivePath: between });
+    const outline = scene.add({ kind: 'mark', layer: 'main', pose: rect(0), data: { label: 'outline' }, dependsOn: [group], derivePath: between });
+    const { byLabel } = paste(scene, [edge, outline]);
+    expect(byLabel.get('child')).toMatchObject({ parent: byLabel.get('group')!.id, pose: { x: 10 } });
+  });
+
+  it('omits a child-derived group whose derivation did not survive JSON', () => {
+    const scene: S = createScene({ systemLayers: [{ id: 'main' }] });
+    const group = scene.add({
+      kind: 'group', layer: 'main', pose: rect(0), data: { label: 'group' }, dependsOn: 'children', derivePath: between,
+    });
+    const adapter = sceneToAdapter(scene);
+    const clip = JSON.parse(JSON.stringify(adapter.snapshotSelection([group])));
+    const omitted: PasteOmission[] = [];
+    expect(adapter.commitPaste(clip, { dx: 0, dy: 0 }, { onOmit: (why) => omitted.push(why) })).toEqual([]);
+    expect(omitted).toEqual([{ id: group, reason: 'derivation-not-registered' }]);
   });
 });
 

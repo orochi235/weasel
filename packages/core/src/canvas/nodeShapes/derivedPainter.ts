@@ -10,7 +10,7 @@ import { derivesPath } from 'core/scene/builtInOutlines';
 import type { InheritedPaint } from 'core/scene/inheritedPaint';
 import { strokedPathBounds } from './strokedBounds';
 import {
-  dashedInkCovers, dashedRegion, dashRegionGeneration, dashScaleOf, headRegions, inkCovers, sameDashScale, trimmedOutline,
+  copiedHeadsCover, dashedInkCovers, dashedRegion, dashRegionGeneration, dashScaleOf, headRegions, inkCovers, sameDashScale, trimmedOutline,
   type DashScale, type PickReach, type TrimmedOutline,
 } from './pickOutline';
 import { inkReach, inkStroke, pathCommand, withAnimatedStrokeTrim, withAnimatedTrim, withAnimatedVertexColors } from './nodePaint';
@@ -192,6 +192,9 @@ export function partsCover(
     const framing = frame ? framedPart(part.path, pose, frame) : null;
     const world = framing?.world ?? part.path;
     const ink = { filled: fill !== null, ...inkReach(stroke, opts.scale), ...inkStroke(stroke) };
+    if (stroke && stroke.paint == null && typeof opts.tolerance === 'object' && opts.tolerance.toScreen) {
+      return copiedHeadsCover(part.path, pose, stroke, ink, x, y, opts);
+    }
     if (stroke?.paint != null && stroke.dash?.length) {
       return dashedInkCovers(() => dashedPartRegion(part.path, pose, frame, stroke, dashScaleOf(opts)), world, ink, x, y, opts);
     }

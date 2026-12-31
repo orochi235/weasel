@@ -35,7 +35,7 @@ export function pixelPickEvery(
   orderOf: (id: string) => number,
 ): string[] | null {
   const r = Math.max(0, radius);
-  const stacks = peelPixels(readIds, { x: screen.x - r, y: screen.y - r, width: 2 * r, height: 2 * r });
+  const stacks = peelPixels(readIds, { x: screen.x - r, y: screen.y - r, width: 2 * r, height: 2 * r }, screen);
   if (stacks === null) return null;
   const found = new Map<number, string>();
   for (const stack of stacks) {
@@ -50,18 +50,20 @@ export function pixelPickEvery(
 }
 
 /**
- * What each pixel of `rect` showed, topmost first, the pixel nearest its middle (the point) first; null with no frame
+ * What each pixel of `rect` showed, topmost first, the pixel nearest the pointer first; null with no frame
  * to read. Pixels that have shown the same ids share one read with those left out, and each takes its own next id
  * from it; a pixel is finished when that read shows it nothing. The pixels nearest the point are peeled first, so the
  * cap on reads cuts the far ones short.
  */
-function peelPixels(readIds: ReadIds, rect: Rect): number[][] | null {
+function peelPixels(readIds: ReadIds, rect: Rect, screen: { x: number; y: number }): number[][] | null {
   const first = readIds(rect);
   if (!first || first.width === 0 || first.height === 0) return null;
   const { width, height } = first;
-  const cx = (width - 1) / 2, cy = (height - 1) / 2;
+  const sx = first.scaleX ?? 1, sy = first.scaleY ?? 1;
+  const cx = screen.x * sx - first.x - 0.5, cy = screen.y * sy - first.y - 0.5;
+  const cssX = 1 / sx, cssY = 1 / sy;
   const order = [...Array(width * height).keys()]
-    .map((i) => ({ i, far: ((i % width) - cx) ** 2 + (Math.floor(i / width) - cy) ** 2 }))
+    .map((i) => ({ i, far: (((i % width) - cx) * cssX) ** 2 + ((Math.floor(i / width) - cy) * cssY) ** 2 }))
     .sort((a, b) => a.far - b.far)
     .map((p) => p.i);
   const stacks: number[][] = order.map(() => []);
@@ -72,7 +74,9 @@ function peelPixels(readIds: ReadIds, rect: Rect): number[][] | null {
     if (id === 0) return;
     stacks[at]!.push(id);
     const key = String(id);
-    open.set(key, [...(open.get(key) ?? []), at]);
+    const peers = open.get(key);
+    if (peers === undefined) open.set(key, [at]);
+    else peers.push(at);
   });
   let reads = 1;
   while (open.size > 0 && reads < MAX_PIXEL_PICK_PASSES) {

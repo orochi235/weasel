@@ -191,7 +191,7 @@ export interface SceneTreeOptions<TNode, TPose> {
    *  lookup, or `adapterDerivedPathOf` for an adapter with no scene. Left out,
    *  a derived container contributes no clip. */
   derivedPathOf?: (node: TNode, pose: TPose) => Path | null;
-  /** The node its `hidden` is read off, where an override gives one: see `flagsAsShown`. Absent, the adapter's own. */
+  /** The node as shown by data and visibility overrides. Absent, the adapter's node. */
   flagsOf?: ((node: TNode) => TNode) | null;
   /** True for a node whose paint cannot be seen — see `paintMissesView`. Its
    *  painter is not called; its clip and its children are walked as usual. */
@@ -313,10 +313,11 @@ export function buildSceneTree<
     forced?: LodPick,
     outgoing = false,
   ): void {
-    const node = adapter.getNode(id);
-    if (!node) return;
+    const stored = adapter.getNode(id);
+    if (!stored) return;
+    const node = flagsOf ? flagsOf(stored) : stored;
     const layerBucket = buckets.get(node.layer);
-    const own = drawnParts(flagsOf ? flagsOf(node) : node, layerBucket !== undefined);
+    const own = drawnParts(node, layerBucket !== undefined);
     if (own === DRAWS_NOTHING) return;
     const local = adapter.getPose(id);
     // Fold once, on the way down: O(1) per node where walking the parent chain

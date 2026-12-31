@@ -70,13 +70,21 @@ export function poseContainsRotated<TPose>(
   descriptor: PoseDescriptor<unknown> = AUTO_POSE_DESCRIPTOR,
   boxOnly = false,
 ): boolean {
+  return poseContainsInFrame(pose, wx, wy, tolerance, descriptor, pose, boxOnly);
+}
+
+/** Containment for geometry drawn through a separate pose's frame, as a derived path is. */
+export function poseContainsInFrame(
+  geometry: unknown, wx: number, wy: number, tolerance: number | PoseSlop | undefined,
+  descriptor: PoseDescriptor<unknown>, pose: unknown, boxOnly = false,
+): boolean {
   const framed = descriptor === AUTO_POSE_DESCRIPTOR ? pose : framedBounds(pose, descriptor);
   const frame = poseFrameOf(framed);
-  if (!frame) return containsInFrame(pose, wx, wy, tolerance, descriptor, null, false, boxOnly);
+  if (!frame) return containsInFrame(geometry, wx, wy, tolerance, descriptor, null, false, boxOnly);
   const back = poseFrameInverseOf(framed);
   if (!back) return false;
   const [lx, ly] = transformPoint(back, wx, wy);
-  return containsInFrame(pose, lx, ly, tolerance, descriptor, frame, poseLinearOf(framed) !== null, boxOnly);
+  return containsInFrame(geometry, lx, ly, tolerance, descriptor, frame, poseLinearOf(framed) !== null, boxOnly);
 }
 
 const WORLD_SCALE = { x: 1, y: 1 };

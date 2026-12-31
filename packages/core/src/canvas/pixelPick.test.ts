@@ -12,7 +12,7 @@ describe('pixelPickEvery', () => {
     let pass = 0;
     // Buffer order puts the front node first; the second pass has nothing to read.
     const readIds = (): IdBuffer | null =>
-      pass++ === 0 ? ({ width: 2, height: 1, data: new Uint32Array([2, 1]) } as unknown as IdBuffer) : null;
+      pass++ === 0 ? ({ x: 0, y: 0, width: 2, height: 1, data: new Uint32Array([2, 1]) } as unknown as IdBuffer) : null;
     expect(pixelPickEvery(readIds, ids, { x: 0, y: 0 }, 1, (id) => order[id]!)).toEqual(['back', 'front']);
   });
 });
@@ -45,6 +45,11 @@ describe('pixelPickEvery, a pixel at a time', () => {
     const two = reader([[1, 2], [1, 2], [1, 2]]);
     expect(pixelPickEvery(two.readIds, pickIds, { x: 1, y: 0 }, 1, (id) => ({ a: 1, b: 0 })[id]!)).toEqual(['b', 'a']);
     expect(two.reads.length).toBe(3);
+  });
+
+  it('takes the order at the pointer when the read is clipped at an edge', () => {
+    const { readIds } = reader([[1, 2], [], [], [2, 1], [], [], []]);
+    expect(pixelPickEvery(readIds, pickIds, { x: 0.25, y: 0.5 }, 6, () => 0)).toEqual(['b', 'a']);
   });
 
   it('takes the nearer pixel\'s order where two disagree', () => {

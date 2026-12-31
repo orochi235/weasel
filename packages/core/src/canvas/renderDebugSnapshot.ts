@@ -31,7 +31,7 @@ export interface RenderDebugSnapshotArgs<TData, TLayer extends string, TPose>
 }
 
 /** The overlay face's hold for a still: taken by {@link debugSnapshotArgs}, so the `warmRender` its arguments feed
- *  warms a face that is there, and kept until the next {@link renderDebugSnapshot} has drawn. One at most. */
+ *  warms a face that is there, and kept until the caller releases it or the still has drawn. */
 let stillHold: (() => void) | null = null;
 
 /**
@@ -44,11 +44,11 @@ let stillHold: (() => void) | null = null;
 export function renderDebugSnapshot<TData, TLayer extends string, TPose>(
   args: RenderDebugSnapshotArgs<TData, TLayer, TPose>,
 ): RasterImage {
+  const prepared = debugSnapshotArgs(args);
   try {
-    return renderSceneToPixels(debugSnapshotArgs(args));
+    return renderSceneToPixels(prepared);
   } finally {
-    stillHold?.();
-    stillHold = null;
+    prepared.release();
   }
 }
 
@@ -56,18 +56,30 @@ export function renderDebugSnapshot<TData, TLayer extends string, TPose>(
  *  rect and scale that reproduce the canvas, with the overlay composed on top.
  *  Holds the overlay's face in the canvas font registry until the next
  *  `renderDebugSnapshot` has drawn, so a `warmRender` fed these arguments
- *  warms glyphs that are still there when the still is drawn. */
+ *  warms glyphs that are still there when the still is drawn. Call `release()`
+ *  if the render is canceled or warming fails. */
 export function debugSnapshotArgs<TData, TLayer extends string, TPose>(
   args: RenderDebugSnapshotArgs<TData, TLayer, TPose>,
-): RenderSceneToPixelsArgs<TData, TLayer, TPose> {
+): RenderSceneToPixelsArgs<TData, TLayer, TPose> & { release(): void } {
   const { view, size, debug, config, pixelRatio = 1, annotations = true, ...rest } = args;
-  // A fresh hold before the last is released, so the face never leaves between a warm and its still.
-  const last = stillHold;
-  stillHold = holdDebugFont();
-  last?.();
-  const overlay = buildDebugOverlayCommands(debug, config, view, size);
+  const drop = holdDebugFont();
+  const release = () => {
+    if (stillHold !== release) return;
+    stillHold = null;
+    drop();
+  };
+  stillHold?.();
+  stillHold = release;
+  let overlay: ReturnType<typeof buildDebugOverlayCommands>;
+  try {
+    overlay = buildDebugOverlayCommands(debug, config, view, size);
+  } catch (error) {
+    release();
+    throw error;
+  }
   return {
     ...rest,
+    release,
     annotations,
     sourceRect: viewportWorldRect(view, size),
     camera: view,

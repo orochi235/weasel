@@ -175,6 +175,7 @@ describe('createLoupe', () => {
     rememberBackend(el, 'webgl2');
     vi.spyOn(el, 'getContext').mockReturnValue({
       drawingBufferHeight: el.height, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401,
+      getParameter: () => null, bindBuffer: () => {}, pixelStorei: () => {},
       readPixels: (
         _x: number, _y: number, _w: number, _h: number, _f: number, _t: number,
         buf: Uint8Array,
@@ -202,6 +203,7 @@ describe('createLoupe', () => {
     rememberBackend(el, 'webgl2');
     vi.spyOn(el, 'getContext').mockReturnValue({
       drawingBufferHeight: el.height, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401,
+      getParameter: () => null, bindBuffer: () => {}, pixelStorei: () => {},
       readPixels: (_x: number, _y: number, _w: number, _h: number, _f: number, _t: number, buf: Uint8Array) => { buf.fill(0); },
     } as unknown as WebGL2RenderingContext);
     const loupe = createLoupe({ hud, canvas: el, source, requestRedraw: () => {} });
@@ -222,6 +224,7 @@ describe('createLoupe', () => {
     rememberBackend(el, 'webgl2');
     vi.spyOn(el, 'getContext').mockReturnValue({
       drawingBufferHeight: el.height, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401,
+      getParameter: () => null, bindBuffer: () => {}, pixelStorei: () => {},
       readPixels: (x: number, y: number, w: number, h: number) => { reads.push({ x, y, width: w, height: h }); },
     } as unknown as WebGL2RenderingContext);
     vi.stubGlobal('createImageBitmap', vi.fn(() => new Promise<ImageBitmap>(() => {})));
@@ -263,6 +266,7 @@ describe('createLoupe', () => {
     rememberBackend(el, 'webgl2');
     vi.spyOn(el, 'getContext').mockReturnValue({
       drawingBufferHeight: el.height, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401,
+      getParameter: () => null, bindBuffer: () => {}, pixelStorei: () => {},
       readPixels: (x: number, y: number) => { reads.push({ x, y }); },
     } as unknown as WebGL2RenderingContext);
     const pane = { x: 420, y: 20, width: 380, height: 360 };
@@ -300,6 +304,7 @@ describe('createLoupe', () => {
     rememberBackend(el, 'webgl2');
     vi.spyOn(el, 'getContext').mockReturnValue({
       drawingBufferHeight: el.height, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401,
+      getParameter: () => null, bindBuffer: () => {}, pixelStorei: () => {},
       readPixels: (x: number, y: number) => { reads.push({ x, y }); },
     } as unknown as WebGL2RenderingContext);
     const loupe = createLoupe({ hud, canvas: el, source, requestRedraw: () => {} });
@@ -337,6 +342,7 @@ describe('createLoupe', () => {
     rememberBackend(el, 'webgl2');
     vi.spyOn(el, 'getContext').mockReturnValue({
       drawingBufferHeight: el.height, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401,
+      getParameter: () => null, bindBuffer: () => {}, pixelStorei: () => {},
       readPixels: () => {},
     } as unknown as WebGL2RenderingContext);
     const createImageBitmap = vi.fn(() => new Promise<ImageBitmap>(() => {}));
@@ -363,6 +369,7 @@ describe('createLoupe', () => {
     rememberBackend(el, 'webgl2');
     vi.spyOn(el, 'getContext').mockReturnValue({
       drawingBufferHeight: el.height, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401,
+      getParameter: () => null, bindBuffer: () => {}, pixelStorei: () => {},
       readPixels: (_x: number, y: number) => { reads.push(y); },
     } as unknown as WebGL2RenderingContext);
 
@@ -414,7 +421,8 @@ describe('createLoupe', () => {
     const el = makeElement();
     rememberBackend(el, 'webgl2');
     vi.spyOn(el, 'getContext').mockReturnValue({
-      drawingBufferHeight: el.height, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401, readPixels: () => {},
+      drawingBufferHeight: el.height, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401,
+      getParameter: () => null, bindBuffer: () => {}, pixelStorei: () => {}, readPixels: () => {},
     } as unknown as WebGL2RenderingContext);
     const bitmaps = [{ close: vi.fn() }, { close: vi.fn() }] as unknown as ImageBitmap[];
     let made = 0;

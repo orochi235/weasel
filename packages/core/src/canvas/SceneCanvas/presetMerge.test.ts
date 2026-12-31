@@ -3,6 +3,22 @@ import { resolveFeatures } from './features';
 import { mergeByKey } from './presetMerge';
 
 describe('resolveFeatures refinement cycles', () => {
+  it.each([false, true])('rejects a cycle closed by an include (reversed: %s)', (reverse) => {
+    const p = { id: 'p' };
+    const q = { id: 'q', includes: [p] };
+    const r = { id: 'r', includes: [q], refines: ['p'] };
+    expect(() => resolveFeatures(reverse ? [r, p] : [p, r])).toThrow(/refinement|refines/);
+  });
+
+  it.each([false, true])('places a preset whose includes share one with the bundle it refines (reversed: %s)', (reverse) => {
+    const shared = { id: 'shared' };
+    const chrome = { id: 'chrome', includes: [shared] };
+    const move = { id: 'move', includes: [shared] };
+    const resize = { id: 'resize', includes: [chrome], refines: ['move'] };
+    const ids = resolveFeatures(reverse ? [resize, move] : [move, resize]).presets.map((x) => x.id);
+    expect(ids).toEqual(['chrome', 'resize', 'shared', 'move']);
+  });
+
   it('throws naming the presets when two refine each other', () => {
     expect(() => resolveFeatures([
       { id: 'a', refines: ['b'], layers: { grid: { layer: {} } as never } },

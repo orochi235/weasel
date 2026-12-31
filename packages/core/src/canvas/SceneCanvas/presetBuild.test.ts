@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { presetAmbient, resolveFeatures, type FeaturePreset } from './features';
-import { usePresetBuilds, type PresetBuildSource } from './presetBuild';
+import { usePresetBuilds, type PresetBuildContext, type PresetBuildSource } from './presetBuild';
 import { resolveToolRegistry, type BuiltinTools } from './toolRegistry';
 import type { Tool } from 'tools/overlayBinding';
 
@@ -16,6 +16,29 @@ function setup() {
 }
 
 describe('usePresetBuilds', () => {
+  it('reads the incoming scene when building and rendering a newly enabled preset', () => {
+    const a = {}, b = {}, c = {};
+    const build = vi.fn((ctx: PresetBuildContext) => {
+      expect(ctx.scene()).toBe(b);
+      return {};
+    });
+    const off = resolveFeatures([]);
+    const on = resolveFeatures([{ id: 'fresh', build }]);
+    const { result, rerender } = renderHook(({ scene, enabled }) => {
+      const { ctx } = usePresetBuilds(enabled, { scene } as PresetBuildSource);
+      return { duringRender: ctx.scene(), ctx };
+    }, { initialProps: { scene: a, enabled: off } });
+    rerender({ scene: b, enabled: on });
+    expect(result.current.duringRender).toBe(b);
+    const componentContext = result.current.ctx;
+    const buildContext = build.mock.calls[0]![0];
+    rerender({ scene: c, enabled: on });
+    expect(result.current.duringRender).toBe(c);
+    expect(componentContext.scene()).toBe(c);
+    expect(buildContext.scene()).toBe(c);
+    expect(build).toHaveBeenCalledTimes(1);
+  });
+
   it('does not rebuild for an inline toolOptions whose array field holds the same values', () => {
     const { build, enabled, source } = setup();
     const { rerender } = renderHook(({ s }) => usePresetBuilds(enabled, s), {
@@ -97,6 +120,15 @@ describe('usePresetBuilds with preset tools of their own', () => {
     const enabled = resolveFeatures([preset], { selectRotates });
     expect(presetAmbient(enabled, {} as Parameters<typeof presetAmbient>[1])).toMatchObject([{ id: 'p' }]);
     expect(mounted(enabled).x).toBe(own);
+  });
+
+  it.each([false, true])('finds a conflict across shared build owners (reversed: %s)', (reverse) => {
+    const build = () => ({ tools: { x: tool('x') } });
+    const a = { id: 'a', build };
+    const b = { id: 'b', build };
+    const c = { id: 'c', refines: ['a'], tools: [tool('x')] };
+    const enabled = resolveFeatures(reverse ? [b, a, c] : [a, b, c]);
+    expect(() => mounted(enabled)).toThrow(/"b" and "c"|"c" and "b"/);
   });
 
   it("mounts a refining preset's built tool over the tool of its own the refined preset lists", () => {

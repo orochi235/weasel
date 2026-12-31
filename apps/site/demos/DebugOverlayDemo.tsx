@@ -87,17 +87,20 @@ export function DebugOverlayDemo() {
     const api = canvasRef.current;
     const sink = api?.getDebug();
     if (!api || !sink || !debug) return;
-    await warmRender({ render: debugSnapshotArgs(snapshotArgs(api, sink, debug)) }).catch(() => {});
-    // Read again after the wait, so the camera, the scene and the overlay all come from the same moment.
-    const config = debugRef.current;
-    if (!config) return;
-    const args = snapshotArgs(api, sink, config);
+    const prepared = debugSnapshotArgs(snapshotArgs(api, sink, debug));
     setFailure(null);
     try {
+      await warmRender({ render: prepared });
+      // Read again so the camera, scene, and overlay come from the same moment.
+      const config = debugRef.current;
+      if (!live.current || !config) return;
+      const args = snapshotArgs(api, sink, config);
       const png = await rasterToPng(renderDebugSnapshot(args));
       if (live.current) setShot({ url: URL.createObjectURL(png), size: args.size });
     } catch (err) {
       if (live.current) setFailure(`Snapshot failed: ${String(err)}`);
+    } finally {
+      prepared.release();
     }
   };
 

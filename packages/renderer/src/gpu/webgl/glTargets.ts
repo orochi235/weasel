@@ -3,7 +3,7 @@
 import type { ResolveExtent } from '../resolveTarget';
 import { mipChainTexels } from '../textureSize';
 import type { GpuFilter, GpuRect, GpuTarget, GpuTargetDesc } from '../types';
-import type { GlCache } from './glCache';
+import { withCpuPixelPack, type GlCache } from './glCache';
 import { createTexture, deleteTexture, dropTextureMips, type GlTexture } from './glResources';
 
 export interface GlTarget extends GpuTarget {
@@ -265,7 +265,7 @@ export function readIds(gl: WebGL2RenderingContext, cache: GlCache, target: GlTa
   if (!target.fbo || !target.ids) return bytes;
   cache.readingFrom(target.fbo, () => {
     gl.readBuffer(gl.COLOR_ATTACHMENT1);
-    readRgba(gl, cache, rect, bytes);
+    readRgba(gl, rect, bytes);
     gl.readBuffer(gl.COLOR_ATTACHMENT0);
   });
   return bytes;
@@ -273,6 +273,6 @@ export function readIds(gl: WebGL2RenderingContext, cache: GlCache, target: GlTa
 
 /** Read `rect` of the bound read buffer into `bytes`, under pack state another
  *  user of the context may have left set. */
-export function readRgba(gl: WebGL2RenderingContext, cache: GlCache, rect: GpuRect, bytes: Uint8Array): void {
-  cache.withCpuPixelPack(() => gl.readPixels(rect.x, rect.y, rect.width, rect.height, gl.RGBA, gl.UNSIGNED_BYTE, bytes));
+export function readRgba(gl: WebGL2RenderingContext, rect: GpuRect, bytes: Uint8Array): void {
+  withCpuPixelPack(gl, () => gl.readPixels(rect.x, rect.y, rect.width, rect.height, gl.RGBA, gl.UNSIGNED_BYTE, bytes));
 }

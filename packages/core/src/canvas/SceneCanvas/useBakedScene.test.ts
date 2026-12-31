@@ -4,6 +4,11 @@ import { createScene } from 'core/scene/scene';
 import { useBakedScene } from './useBakedScene';
 
 describe('useBakedScene', () => {
+  it('reports an unsupported snapshot version when mounting imported JSON', () => {
+    const scene = { ...createScene({ systemLayers: [{ id: 'main' }] }).toJSON(), version: 4 };
+    expect(() => renderHook(() => useBakedScene(scene))).toThrow(/unsupported version/i);
+  });
+
   it('keeps the live scene, with a warning, when the prop turns to serialized JSON', () => {
     const live = createScene({ systemLayers: [{ id: 'main' }] });
     const json = createScene({ systemLayers: [{ id: 'main' }] }).toJSON();

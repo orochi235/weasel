@@ -52,6 +52,20 @@ describe('exportRegionPng', () => {
     expect((await plan).width).toBe(200);
   });
 
+  it('rejects a strict export when raster drawing reports a shader failure', async () => {
+    const { scene, pages } = plainScene();
+    vi.mocked(createRasterSession).mockImplementation((options) => ({
+      bufferSize: () => ({ width: Infinity, height: Infinity }),
+      renderPlan: () => {
+        options?.report?.({ kind: 'shader', subject: 'bad-shader', message: 'Shader failed to compile.' });
+        return { width: 1, height: 1, data: new Uint8ClampedArray(4) };
+      },
+      dispose: () => {},
+    }) as unknown as RasterSession);
+    await expect(exportRegionPng(scene, pageRegion(pages[0]!), { scale: 1, strict: true }))
+      .rejects.toThrow(/Shader failed to compile/);
+  });
+
   it('lets its WebGL2 context go once the pixels are read back, before the PNG is encoded', async () => {
     const { scene, pages } = plainScene();
     const events: string[] = [];

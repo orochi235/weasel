@@ -289,8 +289,8 @@ export function withDerivedPaths<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   drawOne: SceneViewDrawOne<TData, TLayer, TPose>,
   toPose?: (node: Node<TData, TLayer, TPose>) => TPose,
+  pathOf = scenePaintPathOf(scene, toPose),
 ): SceneViewDrawOne<TData, TLayer, TPose> {
-  const pathOf = scenePaintPathOf(scene, toPose);
   return (node, pose, view, ctx) => ctx?.derivedPath === undefined && showsComputedPath(scene, node)
     ? drawOne(node, pose, view, { ...ctx, derivedPath: pathOf(node, pose) })
     : drawOne(node, pose, view, ctx);

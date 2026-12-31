@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deviceRectFor } from './targetRect';
+import { canvasPassFor, deviceRectFor } from './targetRect';
 
 /** The device edge where a tile at `origin` of CSS size `width` x `height` ends, on each axis. */
 function farEdges(x: number, y: number, width: number, height: number, dpr: number): { right: number; bottom: number } {
@@ -25,4 +25,13 @@ describe('deviceRectFor', () => {
   it('sizes the canvas by plain rounding with no target', () => {
     expect(deviceRectFor(null, 10.25, 3.3, 2)).toEqual({ x: 0, y: 0, width: 21, height: 7 });
   });
+});
+
+it('keeps an oversized frame in logical coordinates while fitting the viewport to the buffer', () => {
+  const target = { origin: { x: -18_000, y: -600 } };
+  const pass = canvasPassFor({ x: -18_000, y: -600, width: 20_000, height: 1000 }, target,
+    { canvasSize: () => ({ width: 100, height: 80 }) });
+  expect(pass.viewport).toEqual({ x: 0, y: 0, width: 100, height: 80 });
+  expect(pass.window).toEqual({ x: 18_000, y: 600, width: 100, height: 80 });
+  expect(pass.fragOrigin).toEqual([-18_000, -320]);
 });

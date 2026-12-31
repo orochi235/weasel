@@ -74,9 +74,11 @@ async function rasterOfRegion(scene: ExportScene, region: ExportRegionSource, op
   try {
     const plan = await capturePngRegion(scene, region, opts, reporter.report);
     reporter.settle();
-    const session = createRasterSession();
+    const session = createRasterSession({ report: reporter.report });
     try {
-      return rasterOfPlan(session, plan);
+      const raster = rasterOfPlan(session, plan);
+      reporter.settle();
+      return raster;
     } finally {
       session.dispose();
     }
