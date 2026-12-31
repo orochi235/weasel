@@ -1,78 +1,36 @@
-import { useCallback, useMemo } from 'react';
-import {
-  ANCHOR_HIT_BASE_PX,
-  composeAffordanceLayer,
-  SceneCanvas,
-} from '@weasel-js/core';
-import type {
-  Action,
-  ActionsProp,
-  Affordance,
-  AffordanceRegion,
-  InvocationCtx,
-  OngoingHandle,
-} from '@weasel-js/core';
-import type { CurveRepresentation, SharedAnchor } from '@weasel-js/geom/curves';
+import { useMemo } from 'react';
+import { ANCHOR_HIT_BASE_PX, composeAffordanceLayer, SceneCanvas } from '@weasel-js/core';
+import type { Action, AffordanceRegion, InvocationCtx, OngoingHandle } from '@weasel-js/core';
+import type { CurveRepresentation } from '@weasel-js/geom/curves';
 import { anchorsOf, closesOnSeam, renderLayerOf, REPS, setAnchors, withAnchorAt, type CurveScene } from './curveScene';
-import {
-  createAnchorsLayer,
-  createCurvatureCombLayer,
-  createInflectionsLayer,
-} from './overlays';
+import { createAnchorsLayer, createCurvatureCombLayer, createInflectionsLayer } from './overlays';
 import { ReadoutHud } from './ReadoutHud';
 import { DemoStage } from '../DemoStage';
 
-export interface OverlayFlags {
-  anchors: boolean;
-  comb: boolean;
-  inflections: boolean;
-}
-
-export interface RepresentationPanelProps {
-  rep: CurveRepresentation;
-  /** The scene every panel shows, this one through its own curve's layer. */
-  scene: CurveScene;
-  anchors: SharedAnchor[];
-  overlays: OverlayFlags;
-  width: number;
-  height: number;
-}
+export type Overlay = 'anchors' | 'comb' | 'inflections';
 
 interface AnchorScratch {
   anchorIndex: number;
 }
 
-function anchorIndexOf(hit: { payload?: unknown } | undefined): number | null {
-  const scratch = hit?.payload as AnchorScratch | undefined;
-  return typeof scratch?.anchorIndex === 'number' ? scratch.anchorIndex : null;
-}
-
-export function RepresentationPanel({
-  rep,
-  scene,
-  anchors,
-  overlays,
-  width,
-  height,
-}: RepresentationPanelProps) {
+/** One representation's curve over the anchors every panel shares. */
+export function RepresentationPanel({ rep, scene, overlays }: {
+  rep: CurveRepresentation;
+  scene: CurveScene;
+  overlays: readonly Overlay[];
+}) {
   const layerVisibility = useMemo(
     () => Object.fromEntries(REPS.map((r) => [renderLayerOf(r.kind), r.kind === rep.kind])),
     [rep.kind],
   );
-  const getAnchors = useCallback(() => anchorsOf(scene), [scene]);
 
-  const anchorsLayer = useMemo(() => createAnchorsLayer(rep, getAnchors), [rep, getAnchors]);
-  const combLayer = useMemo(() => createCurvatureCombLayer(rep, getAnchors), [rep, getAnchors]);
-  const inflectionsLayer = useMemo(() => createInflectionsLayer(rep, getAnchors), [rep, getAnchors]);
-
-  // The shared anchors are not the derived path's anchors — NURBS flattens to
-  // a polyline, so the kit's path-edit chrome would grab the wrong points.
-  // Declaring them as affordance regions instead keeps the hit-test, the
-  // exclusive claim and the drag pump on the kit's side of the line.
+  // The shared anchors are not the drawn path's anchors (NURBS flattens to a polyline), so the
+  // kit's path editing would grab the wrong points. Declared as affordance regions, they still
+  // get the kit's hit-test, claim, and drag.
   const layerId = `curve-lab-anchor-handles-${rep.kind}`;
   const actionId = `curveLab.dragAnchor.${rep.kind}`;
 
-  const anchorHandles = useMemo<Affordance>(() => ({
+  const handlesLayer = useMemo(() => composeAffordanceLayer(layerId, 'Curve anchor handles', [{
     id: layerId,
     regions: (): AffordanceRegion[] => {
       const all = anchorsOf(scene);
@@ -87,12 +45,7 @@ export function RepresentationPanel({
         bind: () => ({ initialScratch: { anchorIndex: i } satisfies AnchorScratch }),
       }));
     },
-  }), [scene, layerId]);
-
-  const handlesLayer = useMemo(
-    () => composeAffordanceLayer(layerId, 'Curve anchor handles', [anchorHandles]),
-    [layerId, anchorHandles],
-  );
+  }]), [scene, layerId]);
 
   const dragAnchor = useMemo<Action>(() => ({
     id: actionId,
@@ -102,9 +55,9 @@ export function RepresentationPanel({
     invoker: {
       timing: 'ongoing',
       start(ctx: InvocationCtx): OngoingHandle {
-        const index = anchorIndexOf(ctx.drag?.affordance);
-        const origin = index === null ? undefined : anchorsOf(scene)[index];
-        if (index === null || !origin) return {};
+        const index = (ctx.drag?.affordance?.payload as AnchorScratch | undefined)?.anchorIndex;
+        const origin = index === undefined ? undefined : anchorsOf(scene)[index];
+        if (index === undefined || !origin) return {};
         const from = ctx.drag!.start;
         // Every move goes to the journal, and its commit leaves one entry: the drag is one undo step.
         const journal = scene.history.beginJournal({ label: 'Move anchor' });
@@ -126,24 +79,21 @@ export function RepresentationPanel({
       },
     },
   }), [actionId, scene, layerId]);
+  const actions = useMemo(() => ({ [actionId]: dragAnchor }), [actionId, dragAnchor]);
 
+  const getAnchors = () => anchorsOf(scene);
   const layers = {
-    selectionOverlay: null,
-    ...(overlays.anchors ? { anchorsOverlay: { layer: anchorsLayer, after: 'scene' as const } } : {}),
-    ...(overlays.comb ? { combOverlay: { layer: combLayer, after: 'scene' as const } } : {}),
-    ...(overlays.inflections ? { inflectionsOverlay: { layer: inflectionsLayer, after: 'scene' as const } } : {}),
+    anchorsOverlay: overlays.includes('anchors') ? { layer: createAnchorsLayer(getAnchors), after: 'scene' } : undefined,
+    combOverlay: overlays.includes('comb') ? { layer: createCurvatureCombLayer(rep, getAnchors), after: 'scene' } : undefined,
+    inflectionsOverlay: overlays.includes('inflections') ? { layer: createInflectionsLayer(rep, getAnchors), after: 'scene' } : undefined,
     // The handles go with the anchors they grab: a hidden anchor takes no press.
-    ...(overlays.anchors ? { anchorHandles: { layer: handlesLayer } } : {}),
+    anchorHandles: overlays.includes('anchors') ? { layer: handlesLayer } : undefined,
   };
-
-  const actions = useMemo<ActionsProp>(() => ({
-    [actionId]: dragAnchor,
-  }), [actionId, dragAnchor]);
 
   return (
     <div className="curve-lab-panel">
       <div className="curve-lab-panel-title">{rep.label}</div>
-      <DemoStage width={width} height={height}>
+      <DemoStage width={360} height={360}>
         <SceneCanvas
           className="ckd-canvas"
           scene={scene}
@@ -152,7 +102,7 @@ export function RepresentationPanel({
           layers={layers}
         />
       </DemoStage>
-      <ReadoutHud rep={rep} anchors={anchors} />
+      <ReadoutHud rep={rep} anchors={anchorsOf(scene)} />
     </div>
   );
 }
