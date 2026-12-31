@@ -1,15 +1,16 @@
 # 56. lbx-editor: an editor for someone else's file format
 
-lbx-editor edits Brother P-touch label files (`.lbx`) in the browser. It opens one, lets a person move and change its
-text, rectangles, lines, images, and barcodes on a drawing of the tape, saves it back as `.lbx`, and prints it on a
-P-touch printer over WebUSB or Web Serial. The format belongs to neither weasel nor the app: P-touch Editor writes it,
-the `bil-lbx` library reads and writes it, and `obwat` drives the printer. This chapter reads lbx-editor at fcec91b
-(2026-11-23), a repository of its own that installs weasel 2.0.0 from npm, for four decisions: how another program's
-objects become nodes and poses, which units the app works in, how printing reuses the screen's drawing, and what
-pinning weasel costs and buys. Modules and functions are named in prose, not quoted, and each claim is from the
-source unless it cites the app's CLAUDE.md, its notes for whoever works on it.
+The two labs kept their work in formats they chose. lbx-editor edits a format it did not: Brother P-touch label files
+(`.lbx`), which P-touch Editor writes. It opens one in the browser, lets a person move and change its text,
+rectangles, lines, images, and barcodes on a drawing of the tape, saves it back as `.lbx`, and prints it on a P-touch
+printer over WebUSB or Web Serial. The `bil-lbx` library reads and writes the format, and `obwat` drives the printer.
 
-[Outside it](reference/16-apps/02-outside-it.md#lbx-editor) lists the app's manifest and the files that set it up.
+Working to someone else's file and someone else's hardware decides most of the app. This chapter reads four of those
+decisions: how another program's objects become nodes and poses, which units the app works in, how printing reuses the
+screen's drawing, and what pinning weasel costs and buys. It reads lbx-editor at 6db956a (2026-12-18), a repository of
+its own that installs weasel 2.1.0 from npm. Modules and functions are named in prose, not quoted, and each claim is
+from the source unless it cites the app's CLAUDE.md, its notes for whoever works on it.
+
 Its parts, and the chapters that taught what each is built on:
 
 | Part | Where | Built on | Chapter |
@@ -23,19 +24,22 @@ Its parts, and the chapters that taught what each is built on:
 | Printing | `labelRender.ts`, `printRender.ts`, `usePrintJob.ts`, `usePrintPreview.ts` | `renderSceneToPixels`, then obwat | [40](40-export-and-rendering-off-screen.md) |
 | Chrome | `Toolbar.tsx`, `Inspector.tsx`, `EditorStatusBar.tsx`, `PropertyPanel.tsx`, `prefs.ts` | labkit's `LabShell`; ui's `Bar`, `ToolPalette`, `Sidebar`, `PropertyField`, `LayerList`, `PrefsDialog`, and toasts | [21](21-one-schema-every-surface.md), [30](30-the-ui-kit.md) |
 
+[Outside it](reference/16-apps/02-outside-it.md#lbx-editor) says more of the app's manifest and the files that set it
+up.
+
 What it leaves out says as much. Its frame is labkit's `<LabShell>`, a titled page frame that needs no lab
 ([Labs](reference/13-app-frames/02-labs.md#without-the-runtime-and-driving-your-own-renderer)), not `EditorShell`
-([Chapter 32](32-the-editor-frame.md)). It registers no painters, takes no `@weasel-js/quantity`, and installs neither
-`@weasel-js/p-touch` nor `@weasel-js/dither`. Its settings are a `localStorage` key each, which `PrefsDialog` draws
-from a schema with `values` and `onChange`, not a prefs store ([Chapter 20](20-schemas-and-stores.md)). It leaves out
-the `rotate` preset, since labels do not rotate, and `ingest`, whose drop handling would compete with its own.
+([Chapter 32](32-the-editor-frame.md)). Its settings are a `localStorage` key each, which `PrefsDialog` draws from a
+schema with `values` and `onChange`, not a prefs store ([Chapter 20](20-schemas-and-stores.md)). It leaves out the
+`rotate` preset, since labels do not rotate, and `ingest`, whose drop handling would compete with its own.
 
 ## Mapping a format onto nodes and poses
 
-**One node per file object.** An `.lbx` file holds a flat list of objects, back to front. The app gives each one a
-node: a mark on the `objects` layer whose pose is an axis-aligned box `{ x, y, width, height }` and whose data is
-`LabelNodeData`, a union of five kinds, one for each object type bil-lbx parses. `lbxObjectToNode` in `lbxImport.ts`
-builds the node, and `sceneToLbxConfig` in `lbxExport.ts` writes it back.
+**One node per file object.** An `.lbx` file holds a flat list of objects, back to front, and what a person edits
+has to go back into that list. So the app gives each object a node: a mark on the `objects` layer whose pose is an
+axis-aligned box `{ x, y, width, height }` and whose data is `LabelNodeData`, a union of five kinds, one for each
+object type bil-lbx parses. `lbxObjectToNode` in `lbxImport.ts` builds the node, and `sceneToLbxConfig` in
+`lbxExport.ts` writes it back.
 
 | `.lbx` object | Node `kind` | The pose is | Kept in `data` |
 |---|---|---|---|
@@ -43,7 +47,7 @@ builds the node, and `sceneToLbxConfig` in `lbxExport.ts` writes it back.
 | `rect` | `rect` | The rectangle | Square or rounded, roundness, and the pen's color and width |
 | `line` | `line` | The box the line crosses corner to corner | The pen's color and width, and `descending`, which diagonal it is |
 | `image` | `image` | The picture's box | The bytes as base64, the original file name, and the MIME type |
-| `barcode` | `barcode` | The symbol alone, its quiet zone outside it | Every field of bil-lbx's barcode object but its type and position, kept field for field so that import and export rename fields rather than project them |
+| `barcode` | `barcode` | The symbol alone, its quiet zone outside it | Nearly every field of bil-lbx's barcode object, name for name, so import and export lose nothing between them |
 
 **The pose means one thing inside the app, and the file boundary converts.** Two kinds of object are shaped
 differently in the file. A line there is two points; the node keeps a box and a direction, and `lineEndpoints(pose,
@@ -59,32 +63,30 @@ gives: `substituteFontFamily` picks a registered family only when drawing, so a 
 through a restack. The app's CLAUDE.md says bil-lbx is held at 0.3.1 or later because earlier versions parsed the
 objects grouped by type, so a label opened restacked and saved that way.
 
-**Every kind drawn through `drawOne`.** `drawLabelNode(node, pose, options)` returns the draw commands for all five
-kinds: `textCommand` for text, paths for rectangles, lines, and barcode modules, and an image command from the kit's
-image cache. `useCanvasLayers` hands it to the canvas as `layers.scene.drawOne`. [Chapter 4](04-painting.md) offered
-`drawOne` for decoration across every node, not for teaching the engine a kind of node; the app draws every kind
-through it, and gets one function that draws for the screen and the printer alike. What it gives up, by its
-CLAUDE.md: with no painter's `silhouette` to test ([Chapter 18](18-picking-affordances-and-cursors.md)), a click picks
-by the pose's rectangle, so the empty middle of an unfilled rectangle still selects it.
+**Every kind drawn through `drawOne`.** What a label looks like on screen has to be what comes out of the printer, so
+the app wants one function that draws for both. `drawLabelNode(node, pose, options)` is that function: it returns the
+draw commands for all five kinds, and `useCanvasLayers` hands it to the canvas as `layers.scene.drawOne`.
+[Chapter 4](04-painting.md) offered `drawOne` for decoration across every node, not for teaching the engine a kind of
+node, and the app gives something up by using it this way. With no painter's `silhouette` to test
+([Chapter 18](18-picking-affordances-and-cursors.md)), a click picks by the pose's rectangle, so the empty middle of an
+unfilled rectangle still selects it.
 
 **New nodes come in the file's shape.** The tools are the packages' own, built from public factories: `useRectTool`,
 `useLineTool`, and `useImageTool` from editing, `useTextTool` from text-tools, and `useHandTool` from core. The app adds
 a barcode tool with `defineTool`: one drag binding to the `insert` action, with `params: { kind: 'barcode' }`. As
 [Chapter 16](16-tools.md) taught, a tool only binds; `insertNodeFactories` decides what `insert` mints, and
-`labelInsertFactories` returns `LabelNodeData` for each kind in place of the kit's `{ path, fill }` node. The `tools`
-patch registers them in the palette's order and turns off the lasso that `pick` brings.
+`labelInsertFactories` returns `LabelNodeData` for each kind in place of the kit's `{ path, fill }` node.
 
 **Opening a file is one step.** `useLabelFiles` replaces the document inside one `scene.batch('Open <file name>')`
 that removes every node and adds the file's, so one undo brings the previous objects back
-([Chapter 7](07-history-and-undo.md)). The tape size, the length, the Auto setting, and the cut marks are React state
-in `useLabelConfig`, not document values ([Chapter 11](11-saving-and-loading.md)), so undoing an Open leaves the new
-file's tape and cut marks in place. Autosave writes them beside `scene.toJSON()` in one `localStorage` record, and
-`migratePersistedScene` fills fields added since a snapshot was saved before `scene.loadState` reads it, where Chapter
-11 used node upgrades in the registry.
+([Chapter 7](07-history-and-undo.md)). The tape size, the length, the Auto setting, and the cut marks are React
+state in `useLabelConfig`, not document values ([Chapter 11](11-saving-and-loading.md)), and that has a cost:
+undoing an Open brings back the old objects on the new file's tape. Autosave writes them beside `scene.toJSON()` in
+one `localStorage` record, and `migratePersistedScene` fills fields added since a snapshot was saved before
+`scene.loadState` reads it, where Chapter 11 used node upgrades in the registry.
 
-**What survives a round trip.** The importer's tests save labels and open them again, some of them files P-touch
-wrote, checking the length, every barcode's pose, the opaque background, and the stacking order. What the node data
-does not mirror is lost:
+**What survives a round trip.** A node per object also sets the limit. What the node data does not mirror is lost when
+a file is opened and saved:
 
 | What | Opened, then saved |
 |---|---|
@@ -110,10 +112,10 @@ printer reports one.
 | Millimeters | Tape names, obwat's media lookup (`TAPE_SIZES` carries each `widthMm`), and the status bar's pointer readout | `12mm` |
 | Printer dots | The PT-P710BT's 180 dpi grid, where one dot is 0.4pt | 70 dots print: a 28pt band, 2.8pt in from each edge |
 
-**The arithmetic is the app's.** The property panel shows points through ui's `PropertyField` with `unit="pt"` and one
-decimal place (`PT_DISPLAY`), which the app's CLAUDE.md says is finer than a dot. The status bar multiplies by 25.4 / 72
-itself, and `useCanvasCursor` maps the pointer to world points from the view by hand. A field on
-[Chapter 20](20-schemas-and-stores.md)'s unit display would also read typed millimeters; these read points only.
+**The arithmetic is the app's.** The property panel shows points through ui's `PropertyField` with `unit="pt"` and
+one decimal place, finer than a dot. The status bar multiplies by 25.4 / 72 itself, and `useCanvasCursor` maps the
+pointer to world points from the view by hand. A field on [Chapter 20](20-schemas-and-stores.md)'s unit display
+would also read typed millimeters; these read points only.
 
 **The printable band.** The printhead reaches only the middle of the tape, `printableDots × 72 / dpi` points centered
 across it (`printableBandPt`). The scene slot's `postProcess` draws the scene twice, at 35% opacity and then clipped to
@@ -127,9 +129,10 @@ dot grid in two halves:
 | Size, stored in the pose | `snapNodePose`: each module a whole number of dots | On insert, on open, on a typed size, on a match-size, on a data edit that changes the module count, and on every frame of a resize, through a behavior in `selectTool.resize.behaviors` whose `onMove` returns the snapped pose ([Chapter 14](14-drags-and-previews.md)) |
 | Position, applied when drawn | `gridAligned`: the drawn symbol moved to the nearest dot | Inside `drawLabelNode` when it is given a `grid`, so a move, a nudge, or an align needs no hook |
 
-Core in weasel 2.0.0 has the same split as engine surface: a `QuantizeRule` with `stored` and `drawn` hooks over an
-output grid held in the document ([Quantizing](reference/03-the-scene/12-changing-a-scene.md#quantizing)). The app
-does not use it.
+A size snapped only when drawn would let the property panel show a width that never prints. A position snapped in the
+pose would need a hook in every action that moves a node. Core has the same split as engine surface, a `QuantizeRule`
+with `stored` and `drawn` hooks over an output grid held in the document
+([Quantizing](reference/03-the-scene/12-changing-a-scene.md#quantizing)), which the app does not use.
 
 **A length that follows the drag.** With Auto on, the label ends 5.6pt (2mm) past the rightmost object. A drag commits
 nothing until release ([Chapter 14](14-drags-and-previews.md)), so `useLiveLength` fits the length over the canvas's
@@ -168,20 +171,21 @@ committed change, into one WebGL 2 context it keeps on an `OffscreenCanvas`, dit
 `ditherToMask`, and hands the dots to the paper layer as an image. While it shows, the scene slot's `drawOne` returns
 nothing, so the dots are the label.
 
-**Dithering, and what it must not touch.** The dither is obwat's. `protectedRegions` hands it rectangles in dot space
+**Dithering, and what it must not touch.** Dithering is for tone, and a barcode's edges are its content: error carried
+from one bar into the next can make it unreadable. The dither is obwat's. `protectedRegions` hands it rectangles in dot space
 to quantize at a plain threshold, with no error carried across their edges: every barcode with its quiet zone, and any
 object whose Don't dither flag (`noDither`) is on, the default for everything but images.
 
-**The job.** With its pre-print checks on, `usePrintJob` refuses a barcode that will not encode or whose modules fall
-under a dot, and a tape that differs from the one the printer reports (`queryMedia`). Then it renders, rasterizes, slices at the cut marks so the
-cutter fires between labels, and prints, reporting through ui's toasts ([Chapter 30](30-the-ui-kit.md)). The model is
-fixed: every lookup reads obwat's `Printers.ptP710bt`.
+**The job.** A bad label costs tape, so with its pre-print checks on, `usePrintJob` refuses a barcode that will not
+encode or whose modules fall under a dot, and a tape that differs from the one the printer reports. Then it renders,
+rasterizes, slices at the cut marks so the cutter fires between labels, and prints, reporting through ui's toasts
+([Chapter 30](30-the-ui-kit.md)). The printer's model is fixed, a PT-P710BT.
 
-**What weasel ships for this, which the app does not install.** weasel 2.0.0 includes `@weasel-js/p-touch` and
+**What weasel ships for this, which the app does not install.** weasel includes `@weasel-js/p-touch` and
 `@weasel-js/dither` ([Print and one-bit output](reference/09-data-in-and-out/06-print-and-one-bit-output.md)), which
 cover most of the same ground:
 
-| Job | lbx-editor | weasel 2.0.0 |
+| Job | lbx-editor | weasel |
 |---|---|---|
 | The band and the render arguments | `printableBandPt` and its own `labelRenderPlan` | `printableBand(tape, media)` and p-touch's `labelRenderPlan` |
 | Rendering | `renderLabelToRgba` | `renderLabel`, which awaits `warmRender` first |
@@ -196,18 +200,15 @@ nodes are the file's objects, so its file is written from node data and opens ag
 
 ## Consuming weasel from npm at a pinned version
 
-**Every weasel package at one exact version.** The manifest names eleven `@weasel-js` packages at `"2.0.0"`, no range,
-where bil-lbx and obwat take caret ranges. weasel's own peers are exact (labkit names core, text-tools, and theme at
-2.0.0; ui names animator; core names font), so the app lists animator and font though its source imports neither. The
-app's CLAUDE.md gives the reason: a caret range could let one package resolve ahead of others it must match.
+**Every weasel package at one exact version.** The manifest names every `@weasel-js` package at `"2.1.0"`, with no
+range, where bil-lbx and obwat take caret ranges. weasel's own peers are exact: labkit names core, text-tools, and
+theme at its own version, ui names animator, and core names font. So the app lists animator and font though its source
+imports neither, and a caret range could let one package resolve ahead of others it must match.
 [Peers](reference/01-orientation/02-packages.md#peers) says why weasel uses peers: two copies of core draw blank.
 
-**No checkout.** Nothing links a weasel checkout: the Vite config has no aliases and there is no alpo record, unlike
-segmento's ([Outside it](reference/16-apps/02-outside-it.md)).
-
 **What moving the pin took.** The app went from 1.11.0 to 2.0.0 in two commits on 2026-11-23. The first changed only
-the manifest and the lockfile: eight pins, and Vite from 6 to 8, because labkit 2.0 takes Vite `^8` as a peer. The
-second, fcec91b, ported 19 source and test files, 181 lines added and 95 removed. Its message lists what 2.0 moved:
+the manifest and the lockfile, Vite from 6 to 8 among them, because labkit 2.0 takes Vite `^8` as a peer. The second,
+fcec91b, ported the source. Its message lists what 2.0 moved:
 
 | Change | In the port |
 |---|---|
@@ -217,6 +218,6 @@ second, fcec91b, ported 19 source and test files, 181 lines added and 95 removed
 | Replaced components | labkit's `Toolbar` and the kit's `StatusBar` to ui's `Bar`; `ToggleBar` and `ButtonBar` to `SegmentedBar` |
 | Data shapes | Node kind `'leaf'` to `'mark'`; an image command's `w` and `h` to `width` and `height`; `fitViewToBounds` may return null |
 
-The pin means the app changes only in a commit that moves it. weasel has moved on in the meantime: this repository's
-packages are at 2.1.0, and the app installs 2.0.0
-([Versions and releases](reference/01-orientation/05-versions-and-releases.md)).
+A major version asked for a day's port, and nothing asked for it until the app chose the day. That is what the pin
+buys: the app changes only in a commit that moves it, as it did again on 2026-12-18, to 2.1.0.
+[Versions and releases](reference/01-orientation/05-versions-and-releases.md) has what each kind of release may change.

@@ -91,9 +91,10 @@ canvas and a click on a list row follow the same rules. `useSelection` takes the
 | `initial` | `[]` | What an empty store starts with. |
 | `lock` | `false` | `true` makes every write through the api do nothing. |
 
-`'single'` is a rule about clicks, not a cap on the selection: `set` and a marquee can still select several
-nodes. Stoat asks for `'multiple'` and gives `order` as the list's rows, so Shift-click walks the list as the user
-sees it. A range that crosses a group and its members keeps only the group, by the scene's rule above.
+`'single'` is not a cap on the selection. `add` and `toggle` replace what is selected, as a click does, but `set`
+and a marquee can still select several nodes. Stoat asks for `'multiple'` and gives `order` as the list's rows, so
+Shift-click walks the list as the user sees it. A range that crosses a group and its members keeps only the group,
+by the scene's rule above.
 
 The list is the kit's `ItemList`: a column of rows, each with an `id`, a `label`, and whether it is `selected`.
 It reports a click on a row, or Enter or Space on it, through `onAction`, with the row's id and the keys that were

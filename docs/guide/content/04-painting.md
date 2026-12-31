@@ -205,10 +205,11 @@ it. The standard slots, bottom to top:
 A slot takes a config the canvas builds its layer from, such as the scene slot's options; a pre-built
 layer, as `{ layer }`; or `null`, to leave it empty.
 
-Any other key in the map is a custom entry: `{ layer }`, placed with `after` or `before` naming a slot or
-another custom key. Chapter 3 placed the page `before: 'scene'`. This chapter moves it to `before: 'grid'`,
-so the stack reads page, grid, boxes, and the grid shows on the white page instead of being covered by it.
-An entry with no anchor goes above every standard slot.
+`<SceneCanvas>` names two more: `dispatcherOverlay`, beneath the selection overlay, for a gesture in flight, and
+`pathEditingOverlay`, above it, for anchor editing. Any other key in the map is a custom entry: `{ layer }`, placed
+with `after` or `before` naming a slot or another custom key. Chapter 3 placed the page `before: 'scene'`. This
+chapter moves it to `before: 'grid'`, so the stack reads page, grid, boxes, and the grid shows on the white page
+instead of being covered by it. An entry with no anchor goes above every standard slot.
 
 A layer with `deps` is drawn again only when a value in its list changes; otherwise the canvas reuses its
 last commands. That saves the `draw` call, not the drawing: the commands still go to the renderer every frame,

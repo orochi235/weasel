@@ -1,9 +1,9 @@
 # 11. Saving and loading
 
-Every chapter so far has started Stoat from the same three boxes. This one lets it keep what the user made. Stoat
-gains a File menu: "Save" writes the document to a file and "Open" reads one back, each a toolbar button as
-well, and a "Grid" select on the toolbar sets the grid's spacing. A reopened file comes back with its undo
-history, so the edits made before saving can still be undone, and with the grid spacing it was saved with:
+Every chapter so far has started Stoat from the same three boxes and thrown the user's work away on a reload. This one
+lets Stoat keep it. A new File menu has "Save", which writes the document to a file, and "Open", which reads one back,
+and each is a toolbar button as well. A "Grid" select on the toolbar sets the grid's spacing. A reopened file comes back
+with that spacing and with its undo history, so the edits made before saving can still be undone:
 
 ```weasel-embed
 chapter: 11
@@ -17,27 +17,17 @@ The two new commands, in `commands.ts`:
 --8<-- "stoat/src/steps/11-save/commands.ts:define-action"
 ```
 
-The File menu lists them, and the toolbar draws them as glyphs in a group of their own. The select and the
-status follow the toolbar's other controls, in `Stoat.tsx`:
-
-```tsx
---8<-- "stoat/src/steps/11-save/Stoat.tsx:grid-select"
-```
-
-The select is the kit's `Select`, named by the `Field` around it, and `width="fit"` keeps it as wide as its widest
-option. The status is a `Bar.Readout`, which never wraps.
-
-Saving and opening live in a module of their own, `file.ts`:
+Saving and opening live in a module of their own, `file.ts`. The sections below take its calls in turn:
 
 ```ts
 --8<-- "stoat/src/steps/11-save/file.ts"
 ```
 
-The rest is Chapter 10's app.
+`openFromFile` answers a line that says how it went, and Stoat shows it at the end of the toolbar.
 
 ## Snapshots
 
-A scene is plain data, Chapter 2 said, and saving it means writing that data out. `scene.toJSON()` answers a
+A scene is plain data, as Chapter 2 said, so saving one means writing that data out. `scene.toJSON()` answers a
 **snapshot**: a plain value holding the scene's layers, its nodes, and its document values, which the next
 section covers. It is a copy, so later edits to the scene leave it as it was.
 
@@ -53,10 +43,9 @@ would leave them all pointing at the old one. A load in place keeps the object a
 the canvas repaints as it does after any edit.
 
 `loadState` is all or nothing. It checks the whole snapshot and builds it once as a dry run before touching the
-scene, so a malformed file throws and leaves the document as it was. It also refuses to run inside another edit,
-such as a `batch` or an undo, and while a journal is open. Once it has loaded, it has reset what belonged to the
-old document: the history is empty, every preview is gone, and selected ids the snapshot does not hold leave the
-selection.
+scene, so a malformed file throws and leaves the document as it was. A load also resets what belonged to the old
+document: the history is emptied, every preview is dropped, and selected ids the snapshot does not hold leave the
+selection. It refuses to run inside another edit, such as a `batch` or an undo, and while a journal is open.
 
 The snapshot's shape, a `SerializedScene`, has four fields:
 
@@ -72,10 +61,10 @@ before anything is built, and a snapshot that fails throws a `SnapshotShapeError
 fault.
 
 A snapshot is in-memory data, and it may hold things JSON cannot: a path's coordinates are a typed array, and a
-number can be `NaN` or `Infinity`. The **snapshot codec** turns those into tagged JSON and back:
-`stringifySnapshot(value)` writes text, and `parseSnapshot(text)` reads it. Neither load decodes, so a file
-holding tagged values goes through `decodeSnapshot` first. Stoat holds no typed arrays yet, but it saves through
-a function that encodes anyway, the envelope this chapter comes to under "History with the document".
+number can be `NaN` or `Infinity`. The **snapshot codec** turns those into tagged JSON and back.
+`stringifySnapshot(value)` writes text, and `parseSnapshot(text)` reads it. Neither load decodes, so JSON that has
+been parsed but may hold tagged values goes through `decodeSnapshot` first. Stoat holds no typed arrays yet, but the
+functions it saves and opens with, under "History with the document" below, encode and decode anyway.
 
 ## Document values
 
@@ -98,11 +87,18 @@ A scene starts with the values `useScene`'s `doc` option gives it, outside histo
 --8<-- "stoat/src/steps/11-save/Stoat.tsx:doc-grid"
 ```
 
-The grid layer reads the value on each render and is rebuilt when it changes. The select writes it inside a
+Stoat reads the value on each render and builds the grid layer again when it changes. It writes a new one inside a
 batch, so the history list names the entry "Grid":
 
 ```tsx
 --8<-- "stoat/src/steps/11-save/Stoat.tsx:grid-spacing"
+```
+
+The control is the kit's `Select`, named by the `Field` around it. After it comes the readout for the line
+`openFromFile` answers:
+
+```tsx
+--8<-- "stoat/src/steps/11-save/Stoat.tsx:grid-select"
 ```
 
 Values are JSON, written into the snapshot as they are, so a function or a class instance does not survive a
@@ -119,11 +115,11 @@ A snapshot holds the document and nothing about how someone is looking at it or 
 
 | State | Where it goes instead |
 |---|---|
-| The selection | Not in the snapshot. Each history entry records the selection around its edit, so undo puts it back. |
+| The selection | Nowhere on its own. Each history entry records the selection around its edit, so undo puts it back. |
 | Previews, the overrides a drag draws through (Chapter 14) | Never saved. `loadState` clears them. |
-| The view and scroll offsets | The canvas holds the view, and nothing records scroll. |
+| The view and scroll offsets | Nowhere. The canvas holds the view, and nothing records scroll. |
 | The undo history | Saved beside the snapshot, under "History with the document" below. |
-| Scene settings: `historyLimit`, `registry`, `composition`, and the rest | Not in the snapshot. Pass them again to `loadScene`. |
+| Scene settings: `historyLimit`, `registry`, `composition`, and the rest | In the app's code. Pass them again to `loadScene`. |
 
 Chapter 38 separates what a document holds from what one editing session holds, and says who owns each.
 
@@ -131,9 +127,9 @@ Chapter 38 separates what a document holds from what one editing session holds, 
 
 A few node fields hold functions: a group that sizes itself to its members, a node that derives its path from
 others, a container that lays out its children. JSON has no way to write a function, so each one is saved as a
-string key into the scene's **registry**, a table of functions by key that the app passes as
-`createScene({ registry })` or `loadScene(json, { registry })`. `toJSON` writes a function's key, and the load
-looks the key up and puts the function back.
+string key into the scene's **registry**, a table of functions by key that the app passes as the `registry` option of
+`useScene`, `createScene`, or `loadScene`. `toJSON` writes a function's key, and the load looks the key up and puts
+the function back.
 
 A scene's registry always includes the kit's own entries, such as `kit:unionOfChildren` for a group that tracks
 its members' bounds, so a document using only those loads anywhere. `toJSON` throws on a function the registry
@@ -166,35 +162,34 @@ state and restores only on a match. It answers one of four statuses:
 | `'mismatched'` | The scene's state is not the one the history was saved beside. |
 | `'stale'` | The history was recorded in a form this build does not replay. |
 
-Anything but `'restored'` leaves the history as it was, empty after a load. So the order is fixed: load the
-snapshot, change the loaded data if the app needs to (the next section), then restore. A change that altered
-the content leaves a `'mismatched'` history, which is right: its entries would write the old content back.
-Neither `encodeSceneDocument` nor the scene's own `serializeHistory` is called inside a `batch`, whose writes
-are not recorded yet.
+Anything but `'restored'` leaves the history as it was, which after a load is empty. So the order is fixed: load the
+snapshot, change the loaded data if the app needs to ("Versions", below), then restore. A change that altered the
+content makes the history `'mismatched'`, which is right: its entries would write the old content back. Saving has a
+rule of its own: call `encodeSceneDocument` outside any `batch`, because an open batch's writes are not in the
+history yet.
 
 ### How an entry comes back
 
-Chapter 7 said an entry holds the scene's own writes, the ops the scene records for an edit however it was made.
-`scene.serializeHistory()` saves each op by the `name` and `args` Chapter 6 introduced, and
-`scene.restoreHistory(snapshot)` rebuilds each one from them. That is what `restorePairedHistory` calls on a
-match. The saved form is the history engine's own `SerializedHistory` from `@weasel-js/history`, marked with the
-form the scene records in.
+An entry holds the scene's own writes, as Chapter 7 said, however the edit was made. The scene saves each of them by
+the `name` and `args` Chapter 6 introduced, with `scene.serializeHistory()`, and rebuilds them with
+`scene.restoreHistory(snapshot)`. The two envelope functions call these for you.
 
-The scene rebuilds its own ops itself. An op handed to `applyBatch` that wrote no scene state, such as a change
-of selection, is rebuilt by an **op factory**: a function registered under the op's name that makes it again
-from its `args`. Factories live in an op registry: the kit's are built in, and `registerOpFactory(name, build)`
-adds an app's. A rebuilt op of this kind has no call site to hand it an adapter, so the scene asks for one with
-`setHistoryAdapter(fn)`, which Stoat sets once:
+The scene knows how to rebuild its own ops. An op handed to `applyBatch` that wrote no scene state, such as a change
+of selection, is rebuilt by an **op factory** instead: a function registered under the op's name that makes it again
+from its `args`. The kit's factories are built in, and `registerOpFactory(name, build)` adds an app's. A rebuilt op of
+this kind has no call site to hand it an adapter, so the scene takes one through `setHistoryAdapter(fn)`, which Stoat
+sets once:
 
 ```tsx
 --8<-- "stoat/src/steps/11-save/Stoat.tsx:history-adapter"
 ```
 
-A restore is strict by default. An op nothing can rebuild throws a `HistoryRestoreError` and leaves the history
-as it was, and Stoat's `openFromFile` reports that as a failed open. `restorePairedHistory(scene, history,
-{ recovery: 'best-effort' })` restores the rest, with each op it cannot rebuild left as a step that changes
-nothing. The [history on a scene](reference/03-the-scene/13-history-on-a-scene.md#saving-history) page has the
-rest of the rules.
+A restore is strict by default. An op nothing can rebuild throws a `HistoryRestoreError` and leaves the history as
+it was. The document has loaded by then, so Stoat's `openFromFile` keeps it and reports that it opened without its
+history. `restorePairedHistory(scene, history, { recovery: 'best-effort' })` restores the rest, with each op it
+cannot rebuild left as a step that changes nothing. The
+[history on a scene](reference/03-the-scene/13-history-on-a-scene.md#saving-history) page has the rest of the
+rules.
 
 ## Versions
 
@@ -206,20 +201,23 @@ The kit migrates its own older snapshots as it loads them. Versions 1 and 2 stor
 coordinates; a load makes each one local to its parent's frame, and `toJSON` always writes version 3.
 
 An app's own data is the app's to migrate. A **node upgrade** is a function from a saved node to a saved node,
-`(node: SavedNode) => SavedNode`, kept in the registry's `upgrades` under a key. A load runs every upgrade on
-every saved node before building it, after the shape check, and checks the result again. An upgrade returns a
-new node and never changes the one it is handed, and it returns a node already in the current shape as it is,
-since it runs on every load. Stoat renames nothing yet, so it registers none.
+`(node: SavedNode) => SavedNode`, kept in the registry's `upgrades` under a key. A load checks the snapshot's shape,
+runs every upgrade on every saved node, and checks the result again before building anything. An upgrade returns a
+new node and never changes the one it is handed. It runs on every load, so it returns a node already in the current
+shape as it is. Stoat has nothing to migrate yet and registers none.
 
 ## Where bytes go
 
-A scene answers JSON; what happens to the text is the app's choice. `@weasel-js/storage` has two functions for
+The envelope is JSON, and what happens to its text is the app's choice. `@weasel-js/storage` has two functions for
 files, which Stoat's `file.ts` uses:
 
 - `downloadBlob(blob, filename)` offers a `Blob` as a browser download, replacing each character a file system
   would refuse with `-`.
 - `pickFile(accept)` opens the browser's file picker and resolves with the chosen `File`, or `null` when the
   user cancels. It needs a user gesture: called from anything but a click or a key, it resolves `null` at once.
+
+A file takes time to read, and the user may pick another meanwhile. `openFromFile` checks after the read that its
+file is still the last one chosen, and gives way when it is not.
 
 The same package keeps values without a file: adapters for `localStorage`, IndexedDB, and the URL, behind one
 interface, and a record cache that writes behind as values change. That is how an editor autosaves, and the
@@ -229,7 +227,7 @@ covers both.
 ## Static scenes
 
 A snapshot is also a fine way to write a scene by hand. A `*.scene.json` file holds one, imported as data and
-loaded with `loadScene`; the site's demos keep theirs in `apps/site/demos/data/`, and a test fixture can do the
+loaded with `loadScene`. The site's demos keep theirs in `apps/site/demos/data/`, and a test fixture can do the
 same. Write such a file at version 3, so a child's pose is read in its parent's frame. A file of plain JSON
 numbers needs no decoding.
 
@@ -238,17 +236,6 @@ no registry, so a file it reads may name only the kit's function keys. The
 [saving and loading](reference/03-the-scene/19-saving-and-loading.md#static-scenes) page has the rest, and the full
 shape of every field above.
 
-## The example
-
-This step is Chapter 10's app with a File menu. `saveToFile` encodes the scene and its history as an envelope and
-offers it as `stoat.json`. `openFromFile` asks for a file, decodes it, loads its scene into Stoat's scene in
-place, and restores its history, then answers a line for the status at the end of the toolbar: "Opened boxes.json,
-history restored", or why it could not open. When a second file is chosen while the first is still being read, only the
-second one loads. Start's color slider is Chapter 10's, which shows the color being tried as an override, so a file
-saved mid-drag holds the stored fill and a history that explains it. The grid's spacing is the document value `stoat:grid`, starting at
-20, which the "Grid" select sets to 10, 20, or 50 as one undo step. Stoat also hands the scene an adapter for the
-restored ops that need one.
-
 ## Testing the step
 
 ```tsx
@@ -256,11 +243,6 @@ restored ops that need one.
 ```
 
 A test cannot click through a browser's download or file picker, so it replaces `downloadBlob` and `pickFile` with
-stand-ins that keep the saved file and hand it back. The first test paints Start, saves, and undoes the paint;
-opening the file brings the paint back, and one "Undo" takes it away again, which only a restored history can do,
-since loading empties the history. The second saves at one grid spacing, changes it, and opens the file to find the
-saved spacing. The kit's select is a button named for its value and its label, and its list opens in a layer over
-the page, so the test looks for the options in the document's body. The third narrows the window and finds the panels
-still in it and the whole page on the canvas beside them. They run in a real browser because jsdom has no
-WebGL, and `expect.poll` waits for the frame that paints after each change, and for the open, which finishes after
-the click.
+stand-ins that keep the saved file and hand it back. One test paints Start, saves, and undoes the paint. Opening the
+file brings the paint back, and one "Undo" takes it away again, which only a restored history can do, since loading
+empties the history. Another saves at one grid spacing, changes it, and opens the file to find the saved spacing.

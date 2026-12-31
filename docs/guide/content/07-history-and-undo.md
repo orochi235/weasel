@@ -183,6 +183,7 @@ called with a `HistoryStep` after each change to the stacks:
 | `'coalesce'` | An edit merged into the entry on top. |
 | `'undo'`, `'redo'`, `'goto'` | Entries were stepped across, in the order walked; `'goto'` is a jump. |
 | `'prune'`, `'drop'`, `'clear'`, `'restore'` | `prune` evicted old entries, `dropRedo` took the redo stack away, or the stacks were emptied or replaced. |
+| `'branch'`, `'discard'` | A kept branch became the redo stack, or a run of edits was taken back together. Stoat's history does neither. |
 
 Each step also names the entries it involved, with their labels and the ops it applied for each. `HistoryPanel`
 shows the latest step's kind and labels under the list: let go of a drag of the slider and it reads

@@ -177,7 +177,7 @@ file streaming in. `scene.untracked(fn)` runs `fn` with every write applied and 
 still hear it, once, but undo never restores it: the next recorded edit starts from wherever the untracked
 writes left the scene. `applyBatch` throws inside `untracked`, because recording is all it is for.
 
-A write can also be refused. Chapter 5 locked the backdrop's layer, and every edit to a locked node throws
+A write can also be refused. Chapter 5 locked the backdrop's layer, and an edit to a locked node throws
 before anything is written, naming the node and the edit. Inside a batch, that throw takes back the whole batch.
 So Stoat asks first: `canRecolor` and its neighbors in `edits.ts` read `scene.isLocked`, each button is disabled
 by the function its edit checks, and `canDeleteBox` asks about everything in `scene.removalClosure`, because a

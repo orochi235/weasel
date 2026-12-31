@@ -158,11 +158,12 @@ A layer and a node each have a hidden flag and a locked flag, and the scene comb
 |---|---|
 | The node's own layer is hidden, or the node or an ancestor has `hidden`. | The node or an ancestor has `locked`, or the node or an ancestor is on a locked layer. |
 
-A hidden node is not drawn, and picking, selection, and snapping pass over it. A locked node is still drawn,
-but it is out of reach: picking passes over it, the selection drops it, and every edit to it throws. That is
-what the backdrop's lock is for: once later chapters let the user select, drag, and delete, none of them can
-touch it by accident. `scene.unlocked(fn)` lifts the guard for code that has to edit a locked node, and the
-scene's `initial` nodes are added with it lifted, which is how the backdrop gets onto its locked layer.
+A hidden node is not drawn, and picking, selection, and snapping pass over it. A locked node is still drawn, but it
+is out of reach: picking passes over it, the selection drops it, and every edit to it throws, apart from setting
+its `hidden` and `locked` flags. That is what the backdrop's lock is for: once later chapters let the user select,
+drag, and delete, none of them can touch it by accident. `scene.unlocked(fn)` lifts the guard for code that has to
+edit a locked node, and the scene's `initial` nodes are added with it lifted, which is how the backdrop gets onto
+its locked layer.
 
 The layer edits are `setLayerVisible` and `setLayerLocked`, and `setHidden` and `setLocked` for one node, each an
 undo step. Stoat's panel calls the layer edits from a layer's row and the node edits from a node's. `pickable`,
