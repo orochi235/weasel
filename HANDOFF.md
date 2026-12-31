@@ -9,10 +9,16 @@ For the session picking this up: what is in flight and what has no other home. O
 Mike, word for word, 2026-12-31, about 14:35: "can we process the skulkr triage queue and open questions?" The number it moves: what `skulkr triage ls` and
 `skulkr question ls` list for weasel. Both were empty at about 14:55; the rulings are on local `main`, in `.skulkr/scour/rulings.jsonl`.
 
-**Both lists filled again when 162 areas were named at 15:24** (`5ca26f6dd0`): 39 design-sized defects await a ruling and 221 are unread. Only two of the unread are ones
-read here. Most of the 260 were already open at about 14:50, but not listed as waiting. No ruling was found for any of the 39 under its ids or the ids it was carried from.
-**Not settled:** whether they were never ruled, or were and the rename lost the link. Test it on `svg.meta` D4 (`svg.readers` D27), the subject of the form's q23, which Mike
-answered "a" on 2026-12-07. Settle that before triaging them: if links were lost, the fix is in skulkr's rename or carry, and ruling them again would only hide it.
+**Both lists filled again when 162 areas were named at 15:24** (`5ca26f6dd0`): 39 design-sized defects await a ruling and 221 are unread. **All 260 were already ruled or
+read; the rename lost the links. Do not triage them again, and do not resume the fix queue first:** 236 more defects have lost a `fix` ruling's direction. Two causes, both in skulkr:
+- **127 (39 + 88) lost a ruling.** Clearing a name (`skulkr area unname`, 14 of them, `svg.smil` to `svg.part3` among them) rewrites the links in the ledgers but not the areas in
+  `rulings.jsonl`. A former id covers that until the old name is a live area's id again, which is why these were cleared; `nameCommand` then drops it (`src/scourNames.mjs`).
+  So `svg.meta` D4 links to `svg.part3` D115, and Mike's q23 ruling, with the `fixed` one after it, stands under `svg.smil` D115.
+- **133 lost a read mark.** `symptoms-read.json` is keyed `<area>@<commit>`, a form `renamedWordFor` does not rewrite (`DERIVED`, `src/scourRenamePlan.mjs`).
+
+The counts come from reading both under the right names in memory: `node ~/.local/state/weasel-skulkr/lost-links/lost.mjs <q.txt> <u.txt>` (the two lists are beside it), run from
+this repository. Nothing is repaired. The fix: have a rename rewrite the areas in `rulings.jsonl` and the `@` keys, with a test of each, then repair weasel's two files once,
+moving only rulings whose commit is the old area's, since the new `svg.smil` and the rest may have rulings of their own. Then both lists should be empty.
 
 **Waiting on Mike**, on the rulings form (https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd; its `answers` collection holds what he picks):
 - q113, `ui.components.ToolbarDock` D67: what a torn-off toolbar shows when brought back over a dock. Pick b (it stays under the pointer).
@@ -52,8 +58,7 @@ areas have names from `names.txt`. The copies from before are in `~/.local/state
 **skulkr work is on hiatus** (Mike, 2026-12-31: "for a day or two"). The delve, triage, and fix queues are paused, and weasel's three drains are stopped.
 
 **Before the queues resume, in order:**
-1. Merge skulkr's `origin/main` into its `main` (conflicts in `docs/TODO.md`, `docs/record.md`, and `src/verify.test.ts`). Without it, a landing commits
-   raw reviews again, which `4b756f12d7` took out of this repository.
+1. Repair the lost rulings and read marks (the section above). skulkr's `origin/main` is merged into its local `main` since 2026-12-31 14:39 (`0e699cda`).
 2. `skulkr area cut --force` and commit `.skulkr/partition.json`, which dates from 2026-12-26.
 3. Start the drains on the current code, then resume the queues.
 
