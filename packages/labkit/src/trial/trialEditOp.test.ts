@@ -128,3 +128,17 @@ it.each([
   undo.invert().apply(null);
   expect(stateOf(store)).toEqual({ n: 2 });
 });
+
+it('decodes an undo side omitted by JSON when the codec writes undefined', () => {
+  const instrument: Instrument = {
+    ...plain,
+    serialize: (state) => ((state as number[]).length ? state : undefined),
+    deserialize: (data) => data ?? [],
+  };
+  const store = storeWith(instrument, []);
+  const recorded = trialEditOf(recordOf(store), 'edit', store);
+  store.getState().updateTrialState('t', [1]);
+  const saved = JSON.parse(JSON.stringify(recorded.args)) as TrialEditArgs;
+  trialEditOp(saved, store, 't').invert().apply(null);
+  expect(stateOf(store)).toEqual([]);
+});
