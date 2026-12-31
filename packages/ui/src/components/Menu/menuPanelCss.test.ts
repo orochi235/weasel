@@ -6,6 +6,7 @@ import { MENU_BORDER_WIDTH, MENU_CARET_SIZE, MENU_DEPTH_STEP, MENU_ICON_SIZE, ME
 // The DOM menu's stylesheet sets out the lengths `menuPanelMetrics` reads, which size the HUD menu too. jsdom
 // resolves no var(), so this reads them as text; `measure.browser.test.tsx` holds the laid-out box to the measure.
 const menuCss = readFileSync(resolve(__dirname, 'Menu.module.css'), 'utf8');
+const tokensCss = readFileSync(resolve(__dirname, '../../../../theme/src/generated/tokens.css'), 'utf8');
 const surfaceCss = readFileSync(resolve(__dirname, '../Popover/Popover.module.css'), 'utf8');
 
 /** The declarations of `selector`'s first rule in `css`. */
@@ -53,8 +54,10 @@ describe('Menu.module.css lays a panel out as measureMenuPanel measures it', () 
     });
   });
 
-  it('starts a row MENU_DEPTH_STEP further in for each level of its depth', () => {
-    expect(rule('.row')).toMatchObject({ 'padding-inline-start': `calc(var(--wzl-space-2) + var(--menu-row-depth, 0) * ${MENU_DEPTH_STEP}px)` });
+  it('starts a row --wzl-space-8, which every theme sets to MENU_DEPTH_STEP, further in for each level of its depth', () => {
+    expect(rule('.row')).toMatchObject({ 'padding-inline-start': 'calc(var(--wzl-space-2) + var(--menu-row-depth, 0) * var(--wzl-space-8))' });
+    const steps = [...tokensCss.matchAll(/--wzl-space-8: ([^;]+);/g)].map((m) => m[1]);
+    expect(new Set(steps)).toEqual(new Set([`${MENU_DEPTH_STEP}px`]));
   });
 
   it('pads a row\'s label --wzl-space-8 at its end, past the gap before the trailing part', () => {
