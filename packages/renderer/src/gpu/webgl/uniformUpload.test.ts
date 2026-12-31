@@ -4,7 +4,7 @@ import type { DrawContext } from '../../draw/drawContext';
 import { createGLRecorder } from '../../testing/glRecorder';
 import { WebGLDevice } from './WebGLDevice';
 
-it('uploads bool arrays through floating-point calls so any nonzero component is true', () => {
+it('uploads bool arrays so any nonzero component is true: ints as ints, the rest as floats', () => {
   const rec = createGLRecorder({ activeUniforms: [{ name: 'flags[0]', size: 2, type: 0x8B56 }] });
   const gpu = new WebGLDevice(rec.gl);
   const program = gpu.createProgram({ glsl: {
@@ -16,7 +16,7 @@ it('uploads bool arrays through floating-point calls so any nonzero component is
     rec.reset();
     program.set('flags', 'bool', flags);
     setUniforms({} as DrawContext, program, 'flags', { flags });
-    const uploads = rec.calls.filter((call) => call.name === 'uniform1fv');
+    const uploads = rec.calls.filter((call) => call.name === (flags instanceof Int32Array ? 'uniform1iv' : 'uniform1fv'));
     expect(uploads.map((call) => Array.from(call.args[1] as ArrayLike<number>))).toEqual([Array.from(flags), Array.from(flags)]);
   }
   rec.reset();
