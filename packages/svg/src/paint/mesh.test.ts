@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseSvg } from '../read/parse';
 import { serializeSvg } from '../write/serialize';
+import '@weasel-js/paint-kinds/mesh';
 import { patchPoints, seedMeshPatch } from '@weasel-js/renderer/mesh';
 import { registerNodeShape } from '@weasel-js/core';
 import { boundsOfPath, rotateAboutPoint, type Path, poseFrameOf } from '@weasel-js/geom';
