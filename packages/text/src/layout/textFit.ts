@@ -152,8 +152,9 @@ export function shrinkScale(
     }
     if (f.used < fits[oldest]!.used) oldest = i;
   }
-  const scale = search(runs, opts, width, height);
-  const entry: Fit = { hash, runs, opts: { ...opts }, bidi, shaper, width, height, scale, used: ++clock };
+  const snapshot = { ...opts };
+  const scale = search(runs, snapshot, width, height);
+  const entry: Fit = { hash, runs, opts: snapshot, bidi, shaper, width, height, scale, used: ++clock };
   if (fits.length >= FIT_CACHE_LIMIT) fits[oldest] = entry;
   else fits.push(entry);
   return scale;
