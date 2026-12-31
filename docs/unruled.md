@@ -10055,6 +10055,11 @@ Calls the lanes made without a ruling:
   border with no width) flip with the flow. Chromium runs no transition on `scroll-margin`, the first candidate. A
   consumer that sets the range's `transition`, or every border color, drops that signal. Drawing the fill and marks in logically positioned boxes, which needs no
   sampling, was the alternative (ui.components.InlineRange D33, D34).
+- 2026-12-30 (the ruling's direction, scour fix 2601): the native range skin centers the thumb's whole-pixel shift
+  with a logical margin, including on labkit's bare ranges. InlineRange applies any fractional remainder in its
+  sampled flow. A bare vertical range can miss by half a pixel with an odd gap. A logical inset alone would lose the
+  half pixel for odd gaps in every flow, and sampling bare ranges would add a JavaScript dependency
+  (ui.components.InlineRange D46).
 
 ## Audit scour fix 1752 (2026-12-25): `UnitField` typing, naming and validity
 
@@ -12389,3 +12394,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (scour fix 2578): scene write prediction settles declared layouts against staged state. If an installed
   arrival handler would have to run, prediction answers null because the handler reads the live scene
   (core.core.ops_2 D40, D49).
+## Audit scour fix 2601 (2026-12-30): Slider readouts
+
+- 2026-12-30 (the ruling's direction): a straight Slider stays horizontal in vertical writing modes so its rail,
+  thumbs, and readouts share one axis. Moving only the readout margins would leave the rest of the slider vertical
+  (ui.components.Slider.readouts D80).

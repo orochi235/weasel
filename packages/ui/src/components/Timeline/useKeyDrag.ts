@@ -4,7 +4,7 @@ import { editRun, type ControlDragRun, type ControlPress } from '@weasel-js/rout
 import { sliderAt, spanMap, type Edit } from '@weasel-js/ui-input';
 import { useSnapRadiusPx } from '../../snap';
 import { fromRuler, keyReach, keyTimeAt, toRuler, type RulerMap } from './rulerMap';
-import type { TimeWindow } from './timeScale';
+import { inWindow, type TimeWindow } from './timeScale';
 import { isPrimaryPress } from '@weasel-js/gestures';
 import { alongTrack } from '../../alongTrack';
 import type { KeyPatch } from './keyPart';
@@ -61,8 +61,7 @@ export function useKeyDrag(a: KeyDragArgs) {
     // Under half a pixel from where it began, the key has not moved: mapping its place back to a time is inexact.
     const own = keyTimes[i]!;
     if (Math.abs(f - track.toFraction(toRuler(map, own))) * width < 0.5) return own;
-    // A stop outside the row's reach is no place its key can land.
-    const reach = stops.filter((t) => t >= track.min && t <= track.max);
+    const reach = alt ? undefined : stops.filter((t) => t >= track.min && t <= track.max && inWindow(win, t));
     const ruler = sliderAt(f, { ...track, stops: reach, pull: snapRadiusPx / width, free: alt });
     return keyTimeAt(map, keyTimes, ruler);
   });

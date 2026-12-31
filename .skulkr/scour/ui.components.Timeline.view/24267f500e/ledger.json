@@ -74,6 +74,102 @@
    "at": "2026-12-06T03:30:03.323Z",
    "matcher": "gpt-6.2-sol",
    "findings": 13
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.41180819999999996,
+   "minutes": 2.1177333333333332,
+   "at": "2026-12-27T19:55:04.673Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.40838529999999995,
+   "minutes": 1.7826333333333333,
+   "at": "2026-12-27T19:57:00.813Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.43477219999999994,
+   "minutes": 2.1374666666666666,
+   "at": "2026-12-27T19:59:17.180Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4464407,
+   "minutes": 1.9112,
+   "at": "2026-12-27T20:01:15.350Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4880336,
+   "minutes": 2.27745,
+   "at": "2026-12-27T20:03:38.304Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4095979,
+   "minutes": 2.0158666666666667,
+   "at": "2026-12-27T20:05:51.653Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.38032659999999996,
+   "minutes": 1.4584666666666668,
+   "at": "2026-12-27T20:07:23.768Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.37785959999999996,
+   "minutes": 1.5577666666666667,
+   "at": "2026-12-27T20:09:04.366Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -891,6 +987,469 @@
      27
     ]
    }
+  },
+  {
+   "id": "D35",
+   "claim": "The dope-sheet diamond's focus ring clips at a timeline edge",
+   "where": "packages/ui/src/components/Timeline/Timeline.module.css:174 (.root)",
+   "severity": "low",
+   "scenario": "Tab to the 0 ms key in the Dope story. With the default 9 px handle and the 2 px outline offset by 1 px, the rotated outline reaches about 10.6 px from the key center. The track clips it at 9.75 px. The same calculation leaves too little room at the end of the window.",
+   "size": "line",
+   "cause": "edge allowance adds the outline width after accounting for rotation",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Held key marks block touch scrolling through the lane list",
+   "where": "packages/ui/src/components/Timeline/Timeline.module.css:81 (key and handle touch action)",
+   "severity": "medium",
+   "scenario": "In a read-only timeline with enough lanes to scroll, start a vertical swipe directly on a key mark. The timeline refuses the edit, but the mark still has touch-action none, so the browser cannot scroll the lanes with that swipe. Starting the same swipe on the track beside the mark scrolls normally. Disabled marks retain the same restriction.",
+   "size": "line",
+   "cause": "touch-action ignores the timeline hold state",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    14
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     14
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Timeline/Timeline.module.css"
+   ]
+  },
+  {
+   "id": "D37",
+   "claim": "RTL graph lanes reserve label space for value ticks that are drawn inside the plot",
+   "where": "packages/ui/src/components/Timeline/Timeline.module.css:135 (graph lane label)",
+   "severity": "low",
+   "scenario": "In the RTL setup covered by Timeline.graphLabels.test.tsx, use a numeric track whose name fits the normal column with less than 32 px to spare. Switching to Graph truncates that name because the graph rule adds 32 px of inline-end padding even though LaneGraph puts the value labels inside the plot in RTL.",
+   "size": "function",
+   "cause": "graph label padding ignores value-axis placement",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     12
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Timeline/Timeline.module.css"
+   ]
+  },
+  {
+   "id": "D38",
+   "claim": "Timeline stories overflow narrow Forge previews",
+   "where": "packages/ui/src/components/Timeline/Timeline.stories.module.css:2 (.frame)",
+   "severity": "low",
+   "scenario": "Set the Forge preview to a 400 px viewport and open Dope. Its frame remains 640 px wide, putting the right end of the ruler and lanes outside the visible preview until the user scrolls horizontally. The fixed-height frame can still exercise vertical lane scrolling while fitting the preview width.",
+   "size": "line",
+   "cause": "uncapped fixed frame width",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Pressing an empty lane discards the selection mapping for a pending edit",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:190 (Timeline)",
+   "severity": "medium",
+   "scenario": "Drag the first of three keys past the last one in a controlled track list whose owner saves onChange and applies it after an asynchronous operation. Before the new array arrives, press empty space on any lane while no segment is selected. The unconditional dropSegment call clears the pending edit in useKeyAndSegment. The committed key index now highlights the old last key, and the eventual array replacement can clear the selection when that index no longer names that old key. The timeline should keep the dragged key selected through the change.",
+   "fix": [
+    "packages/ui/src/components/Timeline/keySelection.ts"
+   ],
+   "size": "function",
+   "cause": "empty-lane deselection clears pending key edit state",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A dope-sheet drag ghost shifts right in a default content-box host",
+   "where": "packages/ui/src/components/Timeline/Timeline.module.css:105 (.keyGhost, .eventGhost)",
+   "severity": "low",
+   "scenario": "Use Timeline in a host with the browser's default box sizing. Drag a key to snap onto another row's marker. The ghost's horizontal margin subtracts half the handle width, but its 1 px border adds 2 px to that width, putting its center 1 px right of the snap time. Its vertical translation already uses the full border box, so there is no corresponding vertical shift.",
+   "size": "line",
+   "cause": "ghost centering excludes its border",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Switching modes leaves a drag running on a row that uses marks in both modes",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:153 (Timeline)",
+   "severity": "medium",
+   "scenario": "Start dragging a footstep event in the Dope story and switch the Graph control with a keyboard or second pointer before releasing the first pointer. The event lane stays mounted with its mark renderer, so the drag stays live and release commits. TimelineProps documents mode changes among the actions that cancel a drag. A numeric sampled row does cancel for the same switch because its mark renderer stops drawing.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Lane.tsx",
+    "packages/ui/src/components/Timeline/useTrackEdits.ts"
+   ],
+   "size": "function",
+   "cause": "drag liveness tracks renderer changes without tracking mode changes",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    12
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "In a right-to-left timeline, the lanes' clipping cuts off the first key and its focus ring",
+   "where": "packages/ui/src/components/Timeline/Timeline.module.css:195 (.lanes)",
+   "severity": "medium",
+   "scenario": "Put the Timeline inside a Hebrew or Arabic UI with a dope-sheet key at 0 ms. The label moves to the right of the track, but time still increases from physical left to right. The key at 0 ms is centered on the lanes' physical left clip edge, where its left half and focus outline disappear. The track's clip margin needs room inside the scrollport on that side.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Timeline.module.css"
+   ],
+   "size": "design",
+   "cause": "logical end padding for physical time coordinates",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Deep nesting pushes the disclosure out of the label column, where it is clipped",
+   "where": "packages/ui/src/components/Timeline/Timeline.module.css:31 (.laneLabel)",
+   "severity": "medium",
+   "scenario": "Extend the nested-track chain from the browser test to eleven nested timelines and open the ancestors. At depth 10, the default 12px indent step has already reached the cap of 114px in the 120px column. The disclosure starts in the last 6px of the label, leaving most of it clipped and no room for the name. A narrower label column or larger spacing reaches the same state sooner. A capped indent should leave room to see and operate the disclosure and identify the row.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Timeline.module.css"
+   ],
+   "size": "line",
+   "cause": "indent cap reserves padding alone",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "The Graph switch stays enabled when the caller fixes the mode, so using it does nothing",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:154 (Timeline)",
+   "severity": "low",
+   "scenario": "Supply mode=\"graph\" without onModeChange, as in Timeline.browser.test.tsx's numeric graph fixture. The Graph switch is enabled and focusable. Clicking or pressing Space invokes the setter, which can neither update the controlled value nor notify an owner, so the switch never changes. A fixed mode should be shown without offering an enabled toggle.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Timeline.tsx"
+   ],
+   "size": "function",
+   "cause": "switch ignores controlled mode without a setter",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A narrow label column shifts graph lanes out of alignment with the ruler",
+   "where": "packages/ui/src/components/Timeline/Timeline.module.css:138 (.lane[data-graph='true'] .laneLabel)",
+   "severity": "medium",
+   "scenario": "Set the theme's timeline label width to 32px and switch a numeric row to graph mode with the default 32px value axis. End padding alone exceeds the column width once the spacing token is added. The label box grows beyond the ruler gutter, so a key at time zero and the ruler's zero tick have different x coordinates.",
+   "size": "function",
+   "cause": "graph end padding is uncapped",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The transport and the ruler accept different times for the same playhead",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:67 (TimelineProps)",
+   "severity": "medium",
+   "scenario": "Use the transport's documented start offset to show a 1000ms timeline at start=500, with both scrub controls wired to the same playhead setter. The ruler's Home seeks 0ms while the transport's Home seeks 500ms. At 0ms the transport also displays 500ms because it clamps the shared playhead. The integrated controls need one time domain, or the props need to exclude an incompatible transport offset.",
+   "size": "design",
+   "cause": "inherited transport offset applies to only one time control",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Off-window dope marks still paint over the label column",
+   "where": "packages/ui/src/components/Timeline/Timeline.module.css:103 (.key[data-off-window], .eventMark[data-off-window])",
+   "severity": "medium",
+   "scenario": "Zoom a dope timeline so a key is several pixels to the left of the visible start. The track's clip margin leaves some or all of the diamond visible over the label column. The off-window rule removes pointer interaction only, so it still looks like a key despite its time being outside the displayed interval. The existing browser test checks hit testing and therefore passes for a painted mark with pointer events disabled.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Timeline.module.css"
+   ],
+   "size": "line",
+   "cause": "off-window styling gates hit testing without hiding the mark",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A nested run outside the visible window leaves a false bar at the start of the lane",
+   "where": "packages/ui/src/components/Timeline/Timeline.module.css:145 (.nestedBar)",
+   "severity": "low",
+   "scenario": "In the Nested story, zoom and pan the visible interval to 1200–2000 ms. The blink run occupies 600–1000 ms. `windowRun` gives it `left: 0%` and `width: 0%`, but the nested bar still draws a vertical border at the start of the window. The row should show no run in that interval.",
+   "fix": [
+    "packages/ui/src/components/Timeline/Lane.tsx"
+   ],
+   "size": "line",
+   "cause": "fully clipped run still produces a painted border",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Long graph tick labels are clipped and lose their leading digits",
+   "where": "packages/ui/src/components/Timeline/Timeline.module.css:142 (.lane[data-graph] .laneTrack)",
+   "severity": "medium",
+   "scenario": "Graph a track whose values are near 0.00001 with enough variation to show decimal ticks. The outside value labels are right-aligned 10px left of the plot. The default 32px clip margin leaves only 22px of horizontal text, so longer tick strings lose the leading characters that tell the reader their scale.",
+   "fix": [
+    "packages/ui/src/components/Timeline/LaneGraph.tsx",
+    "packages/ui/src/components/Timeline/Timeline.module.css"
+   ],
+   "size": "function",
+   "cause": "fixed clip margin independent of formatted label width",
+   "confidence": "sure",
+   "recurs": "D25",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "The Live story comment describes controls the other stories omit",
+   "where": "packages/ui/src/components/Timeline/Timeline.stories.tsx:84 (LiveHarness)",
+   "severity": "low",
+   "scenario": "Open Dope, Graph, GraphBezier, or Nested expecting the inert playback controls described by the LiveHarness comment. All four omit transport, so Timeline renders only a time readout and Graph switch. The comment should describe the controls actually present.",
+   "size": "line",
+   "cause": "story comment describes a different transport default",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Scrolling lanes also shrink the ruler out of view",
+   "where": "packages/ui/src/components/Timeline/Timeline.module.css:191 (.body)",
+   "severity": "medium",
+   "scenario": "Open Graph in its 240px-tall story frame. Three lanes at 72px each plus the transport and ruler exceed the frame height. Both `.body` and `.lanes` have a positive flex shrink factor, and `.body` has `overflow: hidden` so its automatic minimum height is zero. Flexbox takes some of the deficit from the ruler wrapper and clips the ruler even though the lane scrollport could absorb all of it. The ruler should keep its height while the lanes scroll.",
+   "size": "line",
+   "cause": "ruler wrapper participates in vertical flex shrink",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Dragging near the window edge snaps to a key outside the visible window",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:255 (snapTimesOf)",
+   "severity": "medium",
+   "scenario": "Zoom a 2-second dope sheet to 500–1000 ms and leave a key on another visible lane just beyond 1000 ms, within the pixel snap radius of the right edge. Drag a key up to the right edge. The marks suppress interaction with the off-window key, but the drag accepts its time as a snap stop because it is within the full 2-second reach. Releasing inside the ruler can place the key outside the window, where its mark stops accepting presses and leaves the tab order. An off-window key should not pull an in-window drop out of view.",
+   "size": "function",
+   "cause": "snap candidates are filtered by row visibility rather than time-window visibility",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Pointer and keyboard scrubbing disagree when the controlled window outlasts a shortened timeline",
+   "where": "packages/ui/src/components/Timeline/Timeline.tsx:161 (Timeline)",
+   "severity": "medium",
+   "scenario": "A caller controls the window at 500–1500 ms and shortens duration from 2000 to 1000 before updating the window. Clicking at the right edge sends onSeek(1500), since the pointer is bounded by the supplied window. Pressing End on the same ruler sends onSeek(1000), since the keyboard is bounded by the duration. Scrubbing should honor the current timeline bounds through either input.",
+   "fix": [
+    "packages/ui/src/components/Timeline/TimeRuler.tsx"
+   ],
+   "size": "line",
+   "cause": "scrubbing uses different bounds for pointer and keyboard",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1283,7 +1842,8 @@
     "matcher": "claude-opus-5-5",
     "findings": 1
    }
-  ]
+  ],
+  "lines": 1951
  },
  "lines": 625,
  "firstArea": "ui.components.Timeline_2",
@@ -1307,5 +1867,22 @@
    "changed": false
   }
  ],
- "reviewAt": "89e94f0e616e84357e8cd5ffa3844d838e1d692e"
+ "reviewAt": "f2b97629b97aed72b7c36b402214c6607fcdb80b",
+ "fixMoves": [
+  {
+   "run": 472,
+   "after": 6,
+   "from": "89e94f0e616e84357e8cd5ffa3844d838e1d692e",
+   "to": "c7d50e6d440b9a2eb9a76086f1b1840a0fdc57c1",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "c7d50e6d440b9a2eb9a76086f1b1840a0fdc57c1",
+   "to": "f2b97629b97aed72b7c36b402214c6607fcdb80b",
+   "kept": 0.903
+  }
+ ]
 }

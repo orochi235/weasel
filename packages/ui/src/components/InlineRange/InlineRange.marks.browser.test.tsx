@@ -5,6 +5,7 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';
 import { rangeFlow } from './rangeFlow';
+import s from './InlineRange.module.css';
 
 // The background's layers are resolved CSS, which jsdom does not compute.
 
@@ -147,6 +148,26 @@ describe('InlineRange flow', () => {
   test.each(FLOWS)('the fill and the marks follow the thumb, %s', async (_, flow) => {
     const { at, marked } = mount(flow);
     await expectFollows(at, marked);
+  });
+
+  test.each(FLOWS)('centers bare and sampled range thumbs across the track in %s', async (_, flow) => {
+    for (const size of [8, 9]) {
+      const style = { ...paint, '--wzl-slider-track-h': '4px', '--wzl-slider-thumb-size': `${size}px`,
+        '--wzl-range-track-bg': 'rgb(0, 0, 255)' } as CSSProperties;
+      const { container, unmount } = render(
+        <div className="lk-root" style={flow}>
+          <div style={{ padding: 8 }}><input type="range" className={s.range} style={style} defaultValue={25} /></div>
+          <div style={{ padding: 8 }}><InlineRange aria-label="Value" value={25} fill={false} style={style} onChange={() => {}} /></div>
+        </div>,
+      );
+      const [bare, sampled] = container.querySelectorAll('input');
+      for (const input of [bare!, sampled!]) {
+        const { thumb, rest } = await read(input);
+        const fractional = input === bare && size === 9 && flow.writingMode !== 'horizontal-tb';
+        expect(Math.abs(mean(thumb, 1) - mean(rest, 1)) / devicePixelRatio).toBeLessThanOrEqual(fractional ? 0.75 : 0.25);
+      }
+      unmount();
+    }
   });
 
   test.each(FLOWS)('and keep following a stylesheet-only change to %s, with no render', async (_, flow) => {

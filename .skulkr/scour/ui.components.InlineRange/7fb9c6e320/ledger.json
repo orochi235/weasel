@@ -1528,7 +1528,7 @@
   "after": 11,
   "lines": 937
  },
- "reviewAt": "e0767c38960e482da50ef99194e77844a7aefa6e",
+ "reviewAt": "0dd1c5d358952e8ceeb460832b7de3162518a5aa",
  "drifts": [
   {
    "after": 0,
@@ -1564,6 +1564,24 @@
    "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
    "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
    "changed": false
+  },
+  {
+   "id": "D45",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "0dd1c5d358952e8ceeb460832b7de3162518a5aa",
+   "to": "0dd1c5d358952e8ceeb460832b7de3162518a5aa",
+   "changed": false
+  }
+ ],
+ "fixMoves": [
+  {
+   "run": 2562,
+   "after": 10,
+   "from": "e0767c38960e482da50ef99194e77844a7aefa6e",
+   "to": "0dd1c5d358952e8ceeb460832b7de3162518a5aa",
+   "changed": true
   }
  ]
 }

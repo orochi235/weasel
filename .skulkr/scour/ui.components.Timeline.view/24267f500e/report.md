@@ -4,8 +4,8 @@ Repeated blind reviews of the area `ui.components.Timeline.view` (4 files, 625 l
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.09. `skulkr scour report ui.components.Timeline.view` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D38 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.26. `skulkr ledger report ui.components.Timeline.view` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -21,6 +21,14 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   4 | codex  |       10 |   2 |       21 |  11 |   7 |       27.5 |    6.5 |    22.7% | $0.24 |    $0.04 |     1.6 |
 |   5 | codex  |        9 |   0 |       21 |   9 |   4 |       29.1 |    8.1 |    17.1% | $0.26 |    $0.05 |     1.7 |
 |   6 | codex  |       13 |   3 |       24 |  10 |   5 |       32.3 |    8.3 |    14.9% | $0.28 |    $0.06 |     2.2 |
+|   7 | codex  |        7 |   7 |       31 |  17 |   5 |       55.8 |   24.8 |    24.6% | $0.41 |    $0.06 |     2.1 |
+|   8 | codex  |        5 |   3 |       34 |  18 |   7 |       54.3 |   20.3 |    23.8% | $0.41 |    $0.07 |     1.8 |
+|   9 | codex  |        6 |   2 |       36 |  16 |  11 |       46.3 |   10.3 |    18.5% | $0.43 |    $0.07 |     2.1 |
+|  10 | codex  |        7 |   0 |       36 |  12 |  12 |       41.4 |    5.4 |    12.1% | $0.45 |    $0.09 |     1.9 |
+|  11 | codex  |        6 |   3 |       39 |  14 |  11 |       47.1 |    8.1 |    13.9% | $0.49 |    $0.09 |     2.3 |
+|  12 | codex  |        8 |   1 |       40 |  14 |   9 |       50.0 |   10.0 |    13.2% | $0.41 |    $0.10 |     2.0 |
+|  13 | codex  |        5 |   1 |       41 |  15 |   7 |       55.8 |   14.8 |    13.9% | $0.38 |    $0.11 |     1.5 |
+|  14 | codex  |        7 |   2 |       43 |  17 |   7 |       62.2 |   19.2 |    14.9% | $0.38 |    $0.11 |     1.6 |
 
 ## Estimates
 
@@ -29,7 +37,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources | Chao2     |        44 |       34 |        6.0 |   31.7 |    23.1% |       – |
+| codex       | Chao2     |         8 |       19 |       29.7 |   10.7 |    12.7% |       – |
+| all sources | Chao2     |        52 |       53 |       14.0 |   43.8 |    19.3% |       – |
 
 ## Defects
 
@@ -71,3 +80,22 @@ Each source's column counts the occasions that found the defect.
 | D32 | A dope-sheet key drag commits against the tracks captured at press, so any edit that landed during the drag is undone    | packages/ui/src/components/Timeline/Timeline.tsx:236 (bindLaneEdits, onKeyChange), packages/ui/src/components/Timeline/useKeyDrag.ts:70 (onKeyPointerDown) |     – |     0 | medium   |
 | D33 | The ruler swallows the page's wheel and does nothing when window is controlled without onWindowChange                    | packages/ui/src/components/Timeline/Timeline.tsx:158 (Timeline → TimeRuler onWindowChange)                                                                 |     – |     0 | low      |
 | D34 | The ruler keeps its ew-resize scrub cursor while the timeline is read-only or disabled, though nothing scrubs            | packages/ui/src/components/Timeline/Timeline.module.css:5 (.ruler)                                                                                         |     – |     0 | low      |
+| D35 | The dope-sheet diamond's focus ring clips at a timeline edge                                                             | packages/ui/src/components/Timeline/Timeline.module.css:174 (.root)                                                                                        |     7 |     4 | low      |
+| D36 | Held key marks block touch scrolling through the lane list                                                               | packages/ui/src/components/Timeline/Timeline.module.css:81 (key and handle touch action)                                                                   |     7 |     4 | medium   |
+| D37 | RTL graph lanes reserve label space for value ticks that are drawn inside the plot                                       | packages/ui/src/components/Timeline/Timeline.module.css:135 (graph lane label)                                                                             |     7 |     4 | low      |
+| D38 | Timeline stories overflow narrow Forge previews                                                                          | packages/ui/src/components/Timeline/Timeline.stories.module.css:2 (.frame)                                                                                 |     7 |     5 | low      |
+| D39 | Pressing an empty lane discards the selection mapping for a pending edit                                                 | packages/ui/src/components/Timeline/Timeline.tsx:190 (Timeline)                                                                                            |     7 |     2 | medium   |
+| D40 | A dope-sheet drag ghost shifts right in a default content-box host                                                       | packages/ui/src/components/Timeline/Timeline.module.css:105 (.keyGhost, .eventGhost)                                                                       |     7 |     2 | low      |
+| D41 | Switching modes leaves a drag running on a row that uses marks in both modes                                             | packages/ui/src/components/Timeline/Timeline.tsx:153 (Timeline)                                                                                            |     7 |     3 | medium   |
+| D42 | In a right-to-left timeline, the lanes' clipping cuts off the first key and its focus ring                               | packages/ui/src/components/Timeline/Timeline.module.css:195 (.lanes)                                                                                       |     8 |     4 | medium   |
+| D43 | Deep nesting pushes the disclosure out of the label column, where it is clipped                                          | packages/ui/src/components/Timeline/Timeline.module.css:31 (.laneLabel)                                                                                    |     8 |     5 | medium   |
+| D44 | The Graph switch stays enabled when the caller fixes the mode, so using it does nothing                                  | packages/ui/src/components/Timeline/Timeline.tsx:154 (Timeline)                                                                                            |     8 |     4 | low      |
+| D45 | A narrow label column shifts graph lanes out of alignment with the ruler                                                 | packages/ui/src/components/Timeline/Timeline.module.css:138 (.lane[data-graph='true'] .laneLabel)                                                          |     9 |     3 | medium   |
+| D46 | The transport and the ruler accept different times for the same playhead                                                 | packages/ui/src/components/Timeline/Timeline.tsx:67 (TimelineProps)                                                                                        |     9 |     4 | medium   |
+| D47 | Off-window dope marks still paint over the label column                                                                  | packages/ui/src/components/Timeline/Timeline.module.css:103 (.key[data-off-window], .eventMark[data-off-window])                                           |    11 |     1 | medium   |
+| D48 | A nested run outside the visible window leaves a false bar at the start of the lane                                      | packages/ui/src/components/Timeline/Timeline.module.css:145 (.nestedBar)                                                                                   |    11 |     1 | low      |
+| D49 | Long graph tick labels are clipped and lose their leading digits                                                         | packages/ui/src/components/Timeline/Timeline.module.css:142 (.lane[data-graph] .laneTrack)                                                                 |    11 |     1 | medium   |
+| D50 | The Live story comment describes controls the other stories omit                                                         | packages/ui/src/components/Timeline/Timeline.stories.tsx:84 (LiveHarness)                                                                                  |    12 |     1 | low      |
+| D51 | Scrolling lanes also shrink the ruler out of view                                                                        | packages/ui/src/components/Timeline/Timeline.module.css:191 (.body)                                                                                        |    13 |     1 | medium   |
+| D52 | Dragging near the window edge snaps to a key outside the visible window                                                  | packages/ui/src/components/Timeline/Timeline.tsx:255 (snapTimesOf)                                                                                         |    14 |     1 | medium   |
+| D53 | Pointer and keyboard scrubbing disagree when the controlled window outlasts a shortened timeline                         | packages/ui/src/components/Timeline/Timeline.tsx:161 (Timeline)                                                                                            |    14 |     1 | medium   |

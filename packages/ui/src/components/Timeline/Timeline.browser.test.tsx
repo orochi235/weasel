@@ -15,10 +15,12 @@ const tracks = [
 test('marks before the window start leave the label column to its labels', () => {
   const { getAllByTestId, getByTestId } = render(
     <div style={{ width: 600 }}>
-      <Timeline tracks={tracks} duration={2000} playhead={0} window={{ from: 1000, to: 2000 }} onChange={() => {}} onSeek={() => {}} />
+      <Timeline tracks={tracks} duration={2000} playhead={0} window={{ from: 920, to: 2000 }} onChange={() => {}} onSeek={() => {}} />
     </div>,
   );
-  const early = getAllByTestId('timeline-key')[1]!.getBoundingClientRect();
+  const key = getAllByTestId('timeline-key')[1]!;
+  expect(getComputedStyle(key).opacity).toBe('0');
+  const early = key.getBoundingClientRect();
   const track = getAllByTestId('timeline-lane-track')[0]!.getBoundingClientRect();
   expect(early.right).toBeLessThan(track.left);
   const atKey = document.elementFromPoint(early.left + early.width / 2, early.top + early.height / 2);
@@ -100,7 +102,7 @@ test("a graph lane's value labels sit inside the track's clip, in the label colu
   );
   const track = getAllByTestId('timeline-lane-track')[0]!;
   const labels = await vi.waitFor(() => {
-    const found = [...track.querySelectorAll('[data-plot-element="tick-label"][data-axis="y"]')];
+    const found = [...track.querySelectorAll('[data-plot-element="tick-label"][data-axis="y"][data-placement="outside"]')];
     expect(found.length).toBeGreaterThan(0);
     return found;
   });
@@ -111,21 +113,33 @@ test("a graph lane's value labels sit inside the track's clip, in the label colu
     expect(box.right).toBeLessThan(edge);
     expect(box.left).toBeGreaterThanOrEqual(edge - margin);
   }
+  track.closest('[data-testid="timeline-root"]')?.parentElement?.style.setProperty('--wzl-timeline-label-w', '32px');
+  await vi.waitFor(() => {
+    expect(labels.every((label) => label.getAttribute('data-placement') === 'inside')).toBe(true);
+    const ruler = track.closest('[data-testid="timeline-root"]')!.querySelector('[data-testid="timeline-ruler"]')!;
+    expect(track.getBoundingClientRect().left).toBeCloseTo(ruler.getBoundingClientRect().left, 0);
+  });
 });
 
 test('a deeply nested row keeps its track lined up with the ruler', async () => {
   let deep = { kind: 'sampled', label: 'leaf', keys: [{ t: 0, value: 0 }], onTick: () => {} } as unknown as Track;
-  for (let i = 0; i < 8; i++) deep = { kind: 'timeline', label: `n${i}`, at: 0, timeline: { duration: 1000, tracks: [deep] } } as unknown as Track;
+  for (let i = 0; i < 11; i++) deep = { kind: 'timeline', label: `n${i}`, at: 0, timeline: { duration: 1000, tracks: [deep] } } as unknown as Track;
   const { getAllByTestId, getByTestId } = render(
     <div style={{ width: 600 }}>
       <Timeline tracks={[deep]} duration={1000} playhead={0} onChange={() => {}} onSeek={() => {}} />
     </div>,
   );
-  for (let open = 0; open < 8; open++) {
+  for (let open = 0; open < 11; open++) {
     await vi.waitFor(() => expect(getAllByTestId('timeline-disclosure')).toHaveLength(open + 1));
     getAllByTestId('timeline-disclosure')[open]!.click();
   }
-  await vi.waitFor(() => expect(getAllByTestId('timeline-lane-track')).toHaveLength(9));
+  await vi.waitFor(() => expect(getAllByTestId('timeline-lane-track')).toHaveLength(12));
+  for (const disclosure of getAllByTestId('timeline-disclosure')) {
+    const box = disclosure.getBoundingClientRect();
+    const label = disclosure.parentElement!.getBoundingClientRect();
+    expect(box.left).toBeGreaterThanOrEqual(label.left);
+    expect(box.right).toBeLessThanOrEqual(label.right);
+  }
   const ruler = getByTestId('timeline-ruler').getBoundingClientRect();
   for (const track of getAllByTestId('timeline-lane-track')) {
     expect(track.getBoundingClientRect().left).toBeCloseTo(ruler.left, 0);
@@ -140,10 +154,10 @@ test('a key at the end of the window draws whole, focus ring included, inside th
   );
   const key = getAllByTestId('timeline-key')[2]!;
   // The focus ring's 2px outline and its 1px offset.
-  const ring = 3;
+  const ring = 3 * Math.SQRT2;
   const lanes = key.closest('[data-lane-key]')!.parentElement!;
   const scrollportRight = lanes.getBoundingClientRect().left + lanes.clientLeft + lanes.clientWidth;
-  expect(key.getBoundingClientRect().right + ring).toBeLessThanOrEqual(scrollportRight);
+  expect(key.getBoundingClientRect().right + ring).toBeLessThanOrEqual(scrollportRight + 0.1);
 });
 
 test("the Graph story's timeline fits its fixed-height frame and scrolls its lanes", () => {
@@ -174,4 +188,43 @@ test('a touch scrub on the ruler and a touch drag on a key are never taken for a
   );
   expect(getComputedStyle(getByTestId('timeline-ruler')).touchAction).toBe('pan-y');
   expect(getComputedStyle(getAllByTestId('timeline-key')[0]!).touchAction).toBe('none');
+});
+
+test.each([{ readOnly: true }, { disabled: true }])('a held timeline leaves touch panning available (%j)', (hold) => {
+  const { getByTestId, getAllByTestId } = render(
+    <Timeline {...hold} tracks={tracks} duration={2000} playhead={0} onChange={() => {}} onSeek={() => {}} />,
+  );
+  expect(getComputedStyle(getByTestId('timeline-ruler')).touchAction).toBe('auto');
+  expect(getComputedStyle(getAllByTestId('timeline-key')[0]!).touchAction).toBe('auto');
+});
+
+test.each([{ readOnly: true }, { disabled: true }])('a held graph plot leaves touch panning available (%j)', async (hold) => {
+  const { getAllByTestId } = render(
+    <Timeline {...hold} tracks={tracks} duration={2000} playhead={0} mode="graph" onChange={() => {}} onSeek={() => {}} />,
+  );
+  await vi.waitFor(() => {
+    const key = getAllByTestId('timeline-lane-track')[0]!.querySelector('[data-keyframe-index]');
+    expect(key).not.toBeNull();
+    expect(getComputedStyle(key!).touchAction).toBe('auto');
+    expect(getComputedStyle(key!.closest('svg')!).touchAction).toBe('auto');
+  });
+});
+
+test.each(['rtl', 'narrow column', 'wide values'])('graph value labels move inside with %s', async (scenario) => {
+  const tiny = [{ kind: 'sampled', label: 'Value', keys: [{ t: 0, value: 0.00001 }, { t: 1000, value: 0.00002 }], onTick: () => {} }] as unknown as Track[];
+  const style = { width: 600, '--wzl-timeline-label-w': scenario === 'narrow column' ? '32px' : '120px' };
+  const { getByTestId } = render(
+    <div dir={scenario === 'rtl' ? 'rtl' : 'ltr'} style={style}>
+      <Timeline tracks={scenario === 'wide values' ? tiny : tracks.slice(0, 1)} duration={2000} playhead={0} mode="graph" onChange={() => {}} onSeek={() => {}} />
+    </div>,
+  );
+  const track = getByTestId('timeline-lane-track');
+  await vi.waitFor(() => {
+    const labels = track.querySelectorAll('[data-plot-element="tick-label"][data-axis="y"]');
+    expect(labels.length).toBeGreaterThan(0);
+    expect([...labels].every((label) => label.getAttribute('data-placement') === 'inside')).toBe(true);
+  });
+  const ruler = getByTestId('timeline-ruler').getBoundingClientRect();
+  expect(track.getBoundingClientRect().left).toBeCloseTo(ruler.left, 0);
+  expect(track.getBoundingClientRect().right).toBeCloseTo(ruler.right, 0);
 });

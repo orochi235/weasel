@@ -84,6 +84,61 @@ describe('Timeline key drags on a row folded away mid-drag', () => {
   });
 });
 
+it.each(['graph', 'dope'] as const)('cancels an event drag when switching from %s', (mode) => {
+  const calls = { onInput: vi.fn(), onChange: vi.fn(), onCancel: vi.fn() };
+  const tracks = [{ kind: 'event', label: 'step', events: [{ t: 300, fire: () => {} }] }] as Track[];
+  const view = renderWithIcons(<Timeline {...base} {...calls} tracks={tracks} mode={mode} />);
+  fireEvent.pointerDown(screen.getByTestId('timeline-event'), { clientX: 150, clientY: 10, button: 0 });
+  fireEvent.pointerMove(document, { clientX: 225, clientY: 10 });
+  expect(calls.onInput).toHaveBeenCalled();
+  view.rerender(<Timeline {...base} {...calls} tracks={tracks} mode={mode === 'graph' ? 'dope' : 'graph'} />);
+  fireEvent.pointerUp(document, { clientX: 225, clientY: 10 });
+  expect(calls.onCancel).toHaveBeenCalledOnce();
+  expect(calls.onChange).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['dope', 2, 502], ['dope', 498, 998], ['graph', 2, 502], ['graph', 498, 998],
+] as const)('in %s mode ignores an off-window stop near x=%d', (mode, x, time) => {
+  const tracks = [
+    { kind: 'sampled', label: 'x', keys: [{ t: 750, value: 0 }], onTick: () => {} },
+    { kind: 'sampled', label: 'y', keys: [{ t: 495, value: 0 }], onTick: () => {} },
+  ] as Track[];
+  const onChange = vi.fn();
+  renderWithIcons(<Timeline {...base} duration={1005} tracks={tracks} mode={mode} window={{ from: 500, to: 1000 }} onChange={onChange} />);
+  const mark = screen.getAllByTestId('timeline-lane-track')[0]!.querySelector('[data-keyframe-index]')!;
+  fireEvent.pointerDown(mark, { clientX: 250, clientY: 10, button: 0 });
+  fireEvent.pointerMove(document, { clientX: x, clientY: 10 });
+  fireEvent.pointerUp(document, { clientX: x, clientY: 10 });
+  expect(keyTimes(onChange.mock.calls[0]![0] as Track[])[0]).toBeCloseTo(time, 5);
+});
+
+it.each(['drag', 'commit'])('keeps the selected key when an empty lane is pressed during a deferred %s', (when) => {
+  const tracks = [{ kind: 'sampled', label: 'x', keys: [
+    { t: 100, value: 0 }, { t: 300, value: 1 }, { t: 500, value: 2 },
+  ], onTick: () => {} }] as Track[];
+  const onChange = vi.fn();
+  const onInput = vi.fn();
+  const view = renderWithIcons(<Timeline {...base} tracks={tracks} onInput={onInput} onChange={onChange} />);
+  const marks = () => screen.getAllByTestId('timeline-key');
+  const empty = () => fireEvent.pointerDown(screen.getByTestId('timeline-lane-track'), { clientX: 350, clientY: 10, button: 0, pointerId: 2 });
+  fireEvent.pointerDown(marks()[0]!, { clientX: 50, clientY: 10, button: 0, pointerId: 1 });
+  fireEvent.pointerMove(document, { clientX: 400, clientY: 10, pointerId: 1 });
+  if (when === 'drag') empty();
+  fireEvent.pointerUp(document, { clientX: 400, clientY: 10, pointerId: 1 });
+  if (when === 'commit') empty();
+  expect(marks()[0]).toHaveAttribute('aria-current', 'true');
+  view.rerender(<Timeline {...base} tracks={onChange.mock.calls[0]![0]} onInput={onInput} onChange={onChange} />);
+  expect(marks()[2]).toHaveAttribute('aria-current', 'true');
+});
+
+it('shows a fixed Graph mode on a disabled switch', () => {
+  renderWithIcons(<Timeline {...base} tracks={plain()} mode="graph" />);
+  const control = screen.getByRole('switch', { name: 'Graph mode' });
+  expect(control).toBeDisabled();
+  expect(control).toHaveAttribute('aria-checked', 'true');
+});
+
 describe('Timeline key drags held back on their own time', () => {
   it('previews keys sharing that time in the order they began in', () => {
     const input = [{ kind: 'sampled', label: 'hold', keys: [{ t: 500, value: 1 }, { t: 500, value: 2 }], onTick: () => {} }] as Track[];

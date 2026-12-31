@@ -55,6 +55,7 @@ export function useDrawn(on: boolean) {
 
 /** What the edit in flight is of, beside its part. Empty between edits: it holds the tracks as they were at the press. */
 interface Opened extends Partial<LaneDrag> {
+  mode?: 'dope' | 'graph';
   /** The key to select once it commits. Unset, the selection stays. */
   selects?: () => KeySelection | null;
 }
@@ -63,7 +64,7 @@ interface Opened extends Partial<LaneDrag> {
  * A timeline's edits, one at a time, over its whole track list: `lane` for the keys on one, and `apply` for a list
  * changed elsewhere, selecting `selection` with it when given. `root` holds every lane, and hears their key drags.
  */
-export function useTrackEdits(root: RefObject<HTMLElement | null>, tracks: readonly Track[], host: TrackEditHost) {
+export function useTrackEdits(root: RefObject<HTMLElement | null>, tracks: readonly Track[], host: TrackEditHost, mode?: Opened['mode']) {
   const opened = useRef<Opened>({});
   const { onInput, onChange, onCancel, send, selectKey, endEdit } = host;
   const { edits } = useControlEdits<readonly Track[]>(tracks, {
@@ -97,7 +98,7 @@ export function useTrackEdits(root: RefObject<HTMLElement | null>, tracks: reado
   // Ahead of the drags' own effect, which takes the rest of the drag with an edit that has ended.
   useLayoutEffect(() => {
     if (!edits.active) opened.current = {};
-    else if (opened.current.live?.() === false) edits.end();
+    else if (opened.current.mode !== mode || opened.current.live?.() === false) edits.end();
   });
   const [{ lanes, drags }] = useState(() => {
     const lanes = new WeakMap<Element, KeyPress | null>();
@@ -130,7 +131,7 @@ export function useTrackEdits(root: RefObject<HTMLElement | null>, tracks: reado
     begin: (keyIndex, fields, own) => {
       if (edits.active) return null;
       const { part, selects } = partOf({ trackPath, keyIndex }, fields);
-      opened.current = { ...own, selects };
+      opened.current = { ...own, selects, mode };
       return edits.begin(part);
     },
     step: (keyIndex, patch, landed) => {

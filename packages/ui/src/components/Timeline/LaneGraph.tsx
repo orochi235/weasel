@@ -1,4 +1,5 @@
-import { useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactElement } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type RefObject, type KeyboardEvent as ReactKeyboardEvent, type ReactElement } from 'react';
+import { observeLaidOut } from '@weasel-js/react';
 import { arrowMove } from '@weasel-js/quantity';
 import { useElementSize } from '@weasel-js/routing/react';
 import { inlineDirection } from '../../useRovingTabIndex';
@@ -9,7 +10,7 @@ import { KeyframeLayer } from '../CurveEditor/KeyframeLayer';
 import type { MarkHold } from '../Disabled/controlHold';
 import s from './Timeline.module.css';
 import { useFieldLocale } from '../../useFieldLocale';
-import { markPlacesOf, markTimeText, TICK_SPACING_PX, windowScale, type TimeWindow } from './timeScale';
+import { inWindow, markPlacesOf, markTimeText, TICK_SPACING_PX, windowScale, type TimeWindow } from './timeScale';
 import { fromRuler, keyBounds, keyTimeAt, toRuler, type RulerMap } from './rulerMap';
 import { useLaneGraphEdits } from './useLaneGraphEdits';
 import type { LaneEdits } from './useTrackEdits';
@@ -77,7 +78,13 @@ function useLayerConfig(props: LaneGraphProps, { origin, scale }: RulerMap) {
   // The layer works in track time; the snap candidates are ruler times. One on a key here is that key's own time,
   // which mapping the stop back can miss by a rounding error.
   const times = useMemo(() => keys.map((k) => k.t), [keys]);
-  const snapX = useMemo(() => snapTimes.map((t) => keyTimeAt(map, times, t)), [snapTimes, map, times]);
+  const { from, to } = win;
+  const snapX = useMemo(() => {
+    const window = { from, to };
+    const stops: number[] = [];
+    for (const t of snapTimes) if (inWindow(window, t)) stops.push(keyTimeAt(map, times, t));
+    return stops;
+  }, [snapTimes, map, times, from, to]);
   const [least, most] = keyBounds(map, times, limit);
   const xClamp = useMemo(() => [least, most] as const, [least, most]);
   const step = useMemo(() => ({ x: KEY_STEP_MS / Math.abs(scale) }), [scale]);
@@ -107,21 +114,61 @@ function activate(target: Element, onSelect: (keyIndex: number) => void, onSelec
   if (segment) onSelectSegment?.(Number(segment.getAttribute('data-segment-index')));
 }
 
+const VALUE_LABEL_GAP = 10;
+
+/** Outside labels occupy the gutter only when they and the lane padding fit there. */
+function useOutsideValueLabels(
+  host: RefObject<HTMLDivElement | null>,
+  probe: RefObject<HTMLSpanElement | null>,
+  height: number,
+  visible: boolean,
+  range: readonly [number, number],
+) {
+  const [outside, setOutside] = useState(false);
+  useLayoutEffect(() => {
+    const graph = host.current;
+    const reserve = probe.current;
+    const gutter = graph?.closest(`.${s.root}`)?.querySelector(`:scope > .${s.body} > .${s.gutter}`);
+    const labels = graph?.querySelector<SVGTextElement>('[data-plot-element="tick-label"][data-axis="y"]')?.parentNode as SVGGElement | undefined;
+    if (!visible || !graph || !reserve || !gutter) return;
+
+    const measure = (): void => {
+      if (!labels) { setOutside(false); return; }
+      const style = getComputedStyle(reserve);
+      const width = Number.parseFloat(style.width);
+      const padding = Number.parseFloat(style.paddingInlineEnd) || 0;
+      const labelWidth = labels.getBBox?.().width ?? 0;
+      const available = Number.isFinite(width) ? width : 32;
+      setOutside(available + padding <= gutter.getBoundingClientRect().width
+        && labelWidth + VALUE_LABEL_GAP <= available);
+    };
+    measure();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    if (observer) {
+      observeLaidOut(observer, reserve, { box: 'border-box' });
+      observeLaidOut(observer, gutter, { box: 'border-box' });
+      if (labels) observeLaidOut(observer, labels);
+    }
+    return () => observer?.disconnect();
+  }, [host, probe, height, visible, range]);
+  return visible && outside && host.current !== null && inlineDirection(host.current) === 'ltr';
+}
+
 /** A numeric lane's graph: one keyframe layer on a curve editor, sized to the
  *  lane and windowed to the ruler. */
 export function LaneGraph(props: LaneGraphProps): ReactElement {
   const { label, window: win, onSelect, onSelectSegment, laneEdits, edits = true } = props;
 
   const hostRef = useRef<HTMLDivElement | null>(null);
+  const probe = useRef<HTMLSpanElement | null>(null);
   const size = useElementSize(hostRef);
   const { state, map, snapTimes, host, onLayerChange, onLayerCancel, onLayerCommit } = useLaneGraphEdits(props);
   const layer = useLayerConfig({ ...props, keys: state.keys, snapTimes }, map);
 
   const times = state.keys.map((k) => k.t);
-  const [yLo, yHi] = valueRange(state.keys);
-  // The plot draws outside value labels only off its physical left, where an RTL lane meets the scrollport, not the
-  // label column; there they go inside.
-  const valueLabels = hostRef.current && inlineDirection(hostRef.current) === 'rtl' ? 'inside' : 'outside';
+  const yRange = useMemo(() => valueRange(state.keys), [state.keys]);
+  const visible = size.width > 0 && size.height > 0;
+  const outside = useOutsideValueLabels(hostRef, probe, size.height, visible, yRange);
   const ticks = windowScale(win, size.width).spacedTicks({ minSpacing: TICK_SPACING_PX }).values;
 
   return (
@@ -130,24 +177,26 @@ export function LaneGraph(props: LaneGraphProps): ReactElement {
     <div
       ref={hostRef}
       className={s.graphHost}
+      data-value-labels-outside={outside ? true : undefined}
       {...host}
       onKeyDownCapture={(e) => { if (!edits || laneEdits.active) refuseStep(e, laneEdits.active); }}
       onClick={(e) => { if (e.detail === 0) activate(e.target as Element, onSelect, onSelectSegment); }}
     >
-      {size.width > 0 && size.height > 0 ? (
+      <span ref={probe} className={s.valueAxisProbe} aria-hidden="true" />
+      {visible ? (
         <LayeredCurveEditor
           className={s.graph}
           aria-label={`${label} graph`}
           width={size.width}
           height={size.height}
           xRange={[keyTimeAt(map, times, win.from), keyTimeAt(map, times, win.to)]}
-          yRange={[yLo, yHi]}
+          yRange={yRange}
           grid={false}
           axes={false}
           // The ruler's ticks, carried into track time.
           xTicks={{ values: ticks.map((t) => fromRuler(map, t)), labels: false }}
           // Clears a key at the track's start edge, which hangs into the gutter.
-          yTicks={{ labels: valueLabels, gap: 10 }}
+          yTicks={{ labels: outside ? 'outside' : 'inside', gap: VALUE_LABEL_GAP }}
           history={false}
           // Read-only still selects; `edits` refuses what a press would change.
           readOnlyPresses

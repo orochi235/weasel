@@ -16,10 +16,10 @@ const labelsIn = (layer: HTMLElement | null | undefined) => [...(layer?.querySel
 const SAME_PLACE = 1;
 
 /** The inward side of a circular track ends at the inner edge of its band. */
-function insideBand(run: TrackRun, band: SVGPathElement | null): ((box: AlongBox) => boolean) | undefined {
+function insideBand(run: TrackRun, thickness: number): ((box: AlongBox) => boolean) | undefined {
   if (run.flipped || run.shape.kind !== 'arc' || !('arc' in run.shape)) return undefined;
   const { center, radius } = (run.shape as ArcTrackShape).arc;
-  const interior = radius - thicknessOf(band) / 2;
+  const interior = radius - thickness / 2;
   return ({ x, y, nx, ny, width, height }) => {
     const dx = x - center.x;
     const dy = y - center.y;
@@ -43,6 +43,7 @@ export function ReadoutsAlong({ readouts, stopLabels, thumbAt, place, run, band 
   band: RefObject<SVGPathElement | null>;
 }): ReactElement {
   const ref = useRef<HTMLDivElement | null>(null);
+  const reach = useRef<HTMLSpanElement | null>(null);
   const thumbEls = () => readouts.map((_, i) => thumbAt?.(i) ?? null);
 
   // Rows depend on where the readouts render and how big they are, so they are measured at the first row and written
@@ -66,7 +67,8 @@ export function ReadoutsAlong({ readouts, stopLabels, thumbAt, place, run, band 
       const others = thumbs.filter((t): t is AlongBox => t !== null && t !== own && !(own && Math.hypot(t.x - own.x, t.y - own.y) < SAME_PLACE));
       return [...labels, ...others];
     };
-    const inside = insideBand(run, band.current);
+    const edge = reach.current && Number.parseFloat(getComputedStyle(reach.current).width);
+    const inside = insideBand(run, edge || thicknessOf(band.current) + 2);
     for (;;) {
       const drops = stackAlong(placed.map((p) => p.box), GAP, fixedOf);
       const overflow = inside ? placed.filter(({ el, box }, i) => !el.hasAttribute('data-outer') && !inside(dropped(box, drops[i]!))) : [];
@@ -86,7 +88,7 @@ export function ReadoutsAlong({ readouts, stopLabels, thumbAt, place, run, band 
 
   return (
     <div ref={ref} className={s.readoutsAlong}>
-      <span className={s.reachProbe} aria-hidden="true" />
+      <span ref={reach} className={s.reachProbe} aria-hidden="true" />
       {readouts.map((r) => (
         <span key={r.key} data-readout="below" className={`${s.readoutAlong} ${on.onRun}`} style={place(r.fraction)}>
           {r.content}
