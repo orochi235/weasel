@@ -99,6 +99,7 @@ export function holdOwnUndo(
   // A load moved the history, and nothing has restored it since.
   let owed = false;
   const off = source.subscribe(() => {
+    if (h.sources.get(trialId) !== source) return;
     if (restoring > 0) {
       owed = false;
       // What was restored or cleared into it is saved already, and holds no step of a replaced state.
@@ -107,15 +108,14 @@ export function holdOwnUndo(
     // Under a restore the baseline still moves, so the step after it is told from what was restored.
     if (!stepped() || restoring > 0) return;
     if (loading === 0) {
-      if (h.retired.get(trialId)?.save === 'record' && h.sources.get(trialId) === source)
-        h.retired.delete(trialId);
+      if (h.retired.get(trialId)?.save === 'record') h.retired.delete(trialId);
       h.steps.emit(trialId);
       return;
     }
     if (owed) return;
     owed = true;
     queueMicrotask(() => {
-      if (owed) h.steps.emit(trialId);
+      if (owed && h.sources.get(trialId) === source) h.steps.emit(trialId);
       owed = false;
     });
   });

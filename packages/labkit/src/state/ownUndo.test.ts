@@ -3,7 +3,7 @@ import type { Instrument } from '../instrument/types';
 import type { TrialHistorySource } from '../trial/trialHistory';
 import { cloneTrial } from '../trial/trialOps';
 import { serializeTrials } from './helpers';
-import { holdOwnUndo, onOwnUndoStep, ownUndoOf, restoringOwnUndo } from './ownUndo';
+import { holdOwnUndo, loadingOwnUndo, onOwnUndoStep, ownUndoOf, restoringOwnUndo } from './ownUndo';
 import { createLabStore } from './store';
 
 const counter: Instrument = {
@@ -274,4 +274,29 @@ describe('onOwnUndoStep', () => {
     expect(after).toHaveBeenCalledWith('t');
     error.mockRestore();
   });
+});
+
+it('ignores both queued and subsequent steps from a superseded history', async () => {
+  const store = storeWithTrial();
+  const heard = vi.fn();
+  onOwnUndoStep(store, heard);
+  let notify = () => {};
+  let id = 0;
+  holdOwnUndo(store, 't', {
+    ...source,
+    undoStamp: () => id,
+    subscribe: (listener) => {
+      notify = listener;
+      return () => {};
+    },
+  });
+  loadingOwnUndo(() => {
+    id++;
+    notify();
+  });
+  holdOwnUndo(store, 't', source);
+  id++;
+  notify();
+  await Promise.resolve();
+  expect(heard).not.toHaveBeenCalled();
 });
