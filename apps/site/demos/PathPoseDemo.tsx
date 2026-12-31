@@ -1,16 +1,13 @@
-import { solid } from '@weasel-js/paint';
-import { IDENTITY_POSE_COMPOSITION, asNodeId, polygonFromPoints, SceneCanvas, useScene } from '@weasel-js/core';
-import { gridSnapSource } from '@weasel-js/guides';
-import type { Fill, Path, Stroke } from '@weasel-js/core';
-import { DemoStage } from './DemoStage';
-import { useSelection } from '@weasel-js/editing';
+import { asNodeId, IDENTITY_POSE_COMPOSITION, SceneCanvas, useScene } from '@weasel-js/core';
 import { move, pick, transform } from '@weasel-js/editing/presets';
+import { polygonFromPoints, type Path } from '@weasel-js/geom';
+import { createGridPreset } from '@weasel-js/guides';
+import { solid, type Fill, type Stroke } from '@weasel-js/paint';
+import { DemoStage } from './DemoStage';
 
-const W = 400, H = 300;
-const SNAP = { sources: [gridSnapSource({ spacing: 20 })] };
-const ID = 'p';
+const GRID = createGridPreset({ spacing: 20 });
 
-const INITIAL_PATH: Path = polygonFromPoints([
+const OUTLINE = polygonFromPoints([
   { x: 80, y: 200 },
   { x: 200, y: 60 },
   { x: 320, y: 200 },
@@ -19,27 +16,25 @@ const INITIAL_PATH: Path = polygonFromPoints([
 ]);
 
 export function PathPoseDemo() {
-  // The trivial `useScene({ items })` form makes each item its own pose, and a Path has no id.
-  const scene = useScene<{ fill: Fill; stroke: Stroke }, 'default', Path>({ composition: IDENTITY_POSE_COMPOSITION,
+  const scene = useScene<{ fill: Fill; stroke: Stroke }, 'default', Path>({
+    composition: IDENTITY_POSE_COMPOSITION,
     systemLayers: [{ id: 'default' }],
     initial: [{
+      id: asNodeId('outline'),
       kind: 'mark',
       layer: 'default',
-      pose: INITIAL_PATH,
+      pose: OUTLINE,
       data: { fill: { paint: solid('#7fb069') }, stroke: { paint: solid('#1a130d'), width: 1.5 } },
-      id: asNodeId(ID),
     }],
   });
-  const selection = useSelection({ scene, initial: [ID] });
 
   return (
-    <DemoStage width={W} height={H}>
+    <DemoStage width={400} height={300}>
       <SceneCanvas
-        features={[pick, move, transform]}
+        features={[pick, move, transform, GRID]}
         className="ckd-canvas"
         scene={scene}
-        selection={selection}
-        snap={SNAP}
+        selection={{ initial: ['outline'] }}
       />
     </DemoStage>
   );
