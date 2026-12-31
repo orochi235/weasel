@@ -24,7 +24,7 @@ describe('StreamingDemo', () => {
   it('mounts on a canvas and asks for the cells of its first view', () => {
     const { container } = render(<StreamingDemo />);
     expect(container.querySelector('canvas')).not.toBeNull();
-    expect(container.textContent).toContain('undo 0');
+    expect(container.textContent).toContain('0 undo entries');
   });
 
   it('reads out the cells and the nodes of the same settled load', async () => {
