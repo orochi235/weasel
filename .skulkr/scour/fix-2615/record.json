@@ -1,0 +1,543 @@
+{
+ "run": 2615,
+ "areas": [
+  {
+   "area": "text.layout",
+   "ledgerCommit": "471ca1528c407484acdf7c57c5ade381f11336f3",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7c333652faabe4f26802bb4c493b91d2ac693330",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/decorationMetrics.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/layoutLines.ts",
+        "packages/text/src/layout/decorationMetrics.ts",
+        "packages/text/src/layout/lineBreak/wrapLines.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/lineBreak/wrapLines.ts",
+        "packages/text/src/layout/layoutLines.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/decorationMetrics.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/layoutEntries.ts",
+        "packages/text/src/layout/layoutLines.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/layoutEntries.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/layoutEntries.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": true,
+       "files": [
+        "packages/text/src/layout/layoutEntries.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/layoutLines.ts",
+        "packages/text/src/layout/layoutEntries.ts",
+        "packages/text/src/layout/shapedRuns.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/layoutLines.ts",
+        "packages/text/src/layout/bidiLines.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/paintRuns.ts",
+        "packages/text/src/layout/shapedRuns.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": true,
+       "files": [
+        "packages/text/src/layout/paintGroups.ts",
+        "packages/text/src/layout/placedBoxes.ts",
+        "packages/text/src/layout/paintRuns.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/shapedRuns.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/shapedRuns.ts",
+        "packages/text/src/layout/layoutLines.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/inkCells.ts",
+        "packages/svg/src/export/commandLeaves.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/inkCells.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": true,
+       "files": [
+        "packages/text/src/layout/textFit.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/textFit.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/textFit.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/lineBreak/wordBreaks.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/lineBreak/wordBreaks.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/bidiRegistry.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/runsEntries.ts",
+        "packages/text/src/layout/layoutCache.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/layoutColumns.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": true,
+       "files": [
+        "packages/text/src/layout/testing/layoutAndPaint.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "question",
+       "line": "[D32] Trailing controls extend decorations (scour) | question (shared trailing-ink rule pending). The decoration scan still counts a zero-width control as ink.",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "question",
+       "line": "[D44] An unused soft hyphen shifts alignment (scour) | question (shared trailing-ink rule pending). The alignment scan still stops at an invisible soft hyphen.",
+       "sha": null
+      },
+      {
+       "id": "D55",
+       "verdict": "question",
+       "line": "[D55] A zero-width space makes trailing spaces count toward wrapping (scour) | question (shared trailing-ink rule pending). The wrap scan still counts the break control as ink.",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Negative tracking shortens underlines (scour) | fixed 27e0178e2c",
+       "sha": "27e0178e2c"
+      },
+      {
+       "id": "D49",
+       "verdict": "question",
+       "line": "[D49] An unavailable face drops hard breaks (scour) | question (structural break entries pending). The no-metrics branch still skips entire runs, including mandatory breaks.",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "question",
+       "line": "[D43] A paint boundary splits joined emoji (scour) | question (mapped cluster rejoining pending). The color resolver still sees run-local slices of a cluster.",
+       "sha": null
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] An erased run shifts source offsets (scour) | fixed 988d3ee27d",
+       "sha": "988d3ee27d"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Shaping drops kerning across runs (scour) | fixed a40d55d02f",
+       "sha": "a40d55d02f"
+      },
+      {
+       "id": "D48",
+       "verdict": "question",
+       "line": "[D48] Wrapping splits a shaped glyph across lines (scour) | question (line-local reshaping pending). A break can still divide the cells that share one glyph.",
+       "sha": null
+      },
+      {
+       "id": "D53",
+       "verdict": "question",
+       "line": "[D53] RTL marks lose their base attachment pen (scour) | question (separate glyph placement pending). Visual iteration still uses the reordered cell pen for unshaped marks.",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Per-layout shapers share outline geometry keys (scour) | fixed a99980b1e1",
+       "sha": "a99980b1e1"
+      },
+      {
+       "id": "D34",
+       "verdict": "question",
+       "line": "[D34] Nested painting overwrites outer scratch state (scour) | question (paint scratch ownership pending). The paint pass still uses shared mutable scratch across font callbacks.",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Shared glyph arrays reuse the wrong source slots (scour) | fixed b898dd0db6",
+       "sha": "b898dd0db6"
+      },
+      {
+       "id": "D50",
+       "verdict": "question",
+       "line": "[D50] Tracking shifts RTL ligatures within their cells (scour) | question (placement correction pending). The origin still subtracts untracked advance shares only.",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "question",
+       "line": "[D46] A partial ink mask breaks SVG ligatures (scour) | question (layout-derived mask pending). SVG still derives its mask from code points, which can divide a shaped cluster.",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "question",
+       "line": "[D40] Unavailable runs inherit the previous ink bit (scour) | question (layout-derived mask pending). The exporter still carries the previous bit into runs that produce no cells.",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Shrinking leaves per-anchor stroke widths at full size (scour) | fixed 25085fc263",
+       "sha": "25085fc263"
+      },
+      {
+       "id": "D45",
+       "verdict": "question",
+       "line": "[D45] Shrink-to-fit skips larger fitting scales (scour) | question (mixed-size wrap search pending). Binary search still assumes that wrapped height changes monotonically with scale.",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Nested layout changes options during shrink-to-fit (scour) | fixed 73000cc9a1",
+       "sha": "73000cc9a1"
+      },
+      {
+       "id": "D51",
+       "verdict": "question",
+       "line": "[D51] A language boundary suppresses a Thai word break (scour) | question (dictionary context across language boundaries pending). Segmentation still splits at language changes and discards each segment’s opening boundary.",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] A dictionary break splits Thai currency from its amount (scour) | fixed 32988a2835",
+       "sha": "32988a2835"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] RTL detection misses Arabic-Indic number groups (scour) | fixed 6d8960d5dd",
+       "sha": "6d8960d5dd"
+      },
+      {
+       "id": "D35",
+       "verdict": "not a defect",
+       "line": "[D35] Reentrant eviction files layout under another runs array (scour) | not a defect (no longer applies). Recycling increments the entry revision, and the outer miss checks that revision before filing.",
+       "sha": null
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Recycled columns retain materialized glyph and cell views (scour) | fixed 67e502a492. Recycling now inspects up to 256 retained line boxes and resets descriptors on boxes with materialized views.",
+       "sha": "67e502a492"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] The layout-and-paint helper drops the ink mask (scour) | fixed 3a71cd0a18",
+       "sha": "3a71cd0a18"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour2615-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 1,
+       "passed": 5327,
+       "total": 5328
+      },
+      "gui": true,
+      "baseline": [
+       "packages/ui/src/components/Menu/menuPanelCss.test.ts"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.1699262588235295,
+     "minutes": 49.13701176470588
+    }
+   ]
+  },
+  {
+   "area": "geom.tessellate",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7c333652faabe4f26802bb4c493b91d2ac693330",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/tessellate/boundary.ts",
+        "packages/geom/src/tessellate/crossings.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/tessellate/trim.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "question",
+       "line": "[D33] Welding collapses authored thin rectangles (scour) | question (tolerance change unverified). The extent term still permits the collapse, and the proposed removal still needs the sliver and random-outline checks.",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Trim snaps to vertices from only one side (scour) | fixed 6008454ceb",
+       "sha": "6008454ceb"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour2615-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 1,
+       "passed": 5327,
+       "total": 5328
+      },
+      "gui": true,
+      "baseline": [
+       "packages/ui/src/components/Menu/menuPanelCss.test.ts"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.18082718823529412,
+     "minutes": 4.094750980392156
+    }
+   ]
+  },
+  {
+   "area": "prefs.part3_4",
+   "ledgerCommit": "f5613ea321f659439984c101dba2447cb6f88e43",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7c333652faabe4f26802bb4c493b91d2ac693330",
+     "defects": [
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/storeWrites.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/storeWrites.ts",
+        "packages/storage/src/localWrites.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/store.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/type.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/prefs/src/weightAxes.ts",
+        "packages/animator/src/axisNames.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Scope replacement loses explicitly empty options (scour) | fixed 18c4cd443d. The round-trip behavior is recorded in `docs/unruled.md`.",
+       "sha": "18c4cd443d"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Late-read replay drops a set that a clear depends on (scour) | fixed 942855bc27. Alternating sets and clears can retain more replay entries while storage is unread. The requested property test remains unwritten.",
+       "sha": "942855bc27"
+      },
+      {
+       "id": "D48",
+       "verdict": "question",
+       "line": "[D48] A late read restores a pin after an Auto request (scour) | question (provisional Auto replay pending). Both setters still return early when provisional state matches the request.",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] A renamed preference type retains its old literal name (scour) | fixed a6f66fa35d",
+       "sha": "a6f66fa35d"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] A selector name collides with a weight axis (scour) | fixed c8078e5366. The axis naming rule is recorded in `docs/unruled.md`.",
+       "sha": "c8078e5366"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour2615-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 37,
+      "testFiles": {
+       "failed": 1,
+       "passed": 5327,
+       "total": 5328
+      },
+      "gui": true,
+      "baseline": [
+       "packages/ui/src/components/Menu/menuPanelCss.test.ts"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.7233087529411765,
+     "minutes": 16.379003921568625
+    }
+   ]
+  }
+ ],
+ "commit": "7c333652faabe4f26802bb4c493b91d2ac693330",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-31T03:37:50.250Z"
+}

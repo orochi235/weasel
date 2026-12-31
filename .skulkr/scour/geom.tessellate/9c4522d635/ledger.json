@@ -14,10 +14,11 @@
   "packages/geom/src/tessellate/nesting.ts",
   "packages/geom/src/tessellate/outlineEdges.ts",
   "packages/geom/src/tessellate/polyline.ts",
-  "packages/geom/src/tessellate/sweep.ts",
+  "packages/geom/src/tessellate/repeats.ts",
   "packages/geom/src/tessellate/tessellate.bench.ts",
   "packages/geom/src/tessellate/tessellate.ts",
-  "packages/geom/src/tessellate/trim.ts"
+  "packages/geom/src/tessellate/trim.ts",
+  "packages/geom/src/tessellate/windings.ts"
  ],
  "occasions": [
   {
@@ -1136,13 +1137,20 @@
   }
  ],
  "lines": 1412,
- "reviewAt": "b80785bf6f5e5f30e02ce4aab5d2f4cf97963804",
+ "reviewAt": "608e82cdf72964546b2109c0e42cdd9440d99bd3",
  "fixMoves": [
   {
    "run": 426,
    "after": 5,
    "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
    "to": "91fd63891e61921fc5fabf524616d55f556b7ef6",
+   "changed": true
+  },
+  {
+   "run": 2119,
+   "after": 15,
+   "from": "b80785bf6f5e5f30e02ce4aab5d2f4cf97963804",
+   "to": "608e82cdf72964546b2109c0e42cdd9440d99bd3",
    "changed": true
   }
  ],
@@ -1171,6 +1179,24 @@
    "from": "91e418df07f31932d0d7d4380c4592681e4f8610",
    "to": "17680a465421069f957a5bd749a6cff835ca4507",
    "changed": true
+  },
+  {
+   "id": "D30",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "608e82cdf72964546b2109c0e42cdd9440d99bd3",
+   "to": "608e82cdf72964546b2109c0e42cdd9440d99bd3",
+   "changed": false
+  },
+  {
+   "id": "D32",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "608e82cdf72964546b2109c0e42cdd9440d99bd3",
+   "to": "608e82cdf72964546b2109c0e42cdd9440d99bd3",
+   "changed": false
   }
  ]
 }

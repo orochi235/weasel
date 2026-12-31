@@ -1,11 +1,11 @@
 # text.layout: saturation
 
-Repeated blind reviews of the area `text.layout` (33 files, 4610 lines) at the frozen commit
+Repeated blind reviews of the area `text.layout` (38 files, 4610 lines) at the frozen commit
 `471ca1528c`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.15. `skulkr scour report text.layout` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D33 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.26. `skulkr ledger report text.layout` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -23,10 +23,15 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   6 | claude |        5 |   1 |       13 |   8 |   3 |       21.9 |    8.9 |    33.1% | $2.65 |    $1.07 |     7.1 |
 |   7 | codex  |        1 |   1 |       14 |   9 |   3 |       25.6 |   11.6 |    36.8% | $0.24 |    $1.01 |     0.1 |
 |   8 | codex  |        0 |   0 |       14 |   9 |   3 |       25.8 |   11.8 |    37.4% | $0.14 |    $1.02 |     0.2 |
-|   9 | codex  |        7 |   6 |       20 |  14 |   4 |       41.8 |   21.8 |    45.1% | $0.49 |    $0.74 |     1.8 |
-|  10 | codex  |        9 |   5 |       25 |  16 |   6 |       44.2 |   19.2 |    38.9% | $0.44 |    $0.61 |     1.5 |
-|  11 | codex  |       12 |   4 |       29 |  16 |   7 |       45.6 |   16.6 |    29.4% | $0.51 |    $0.54 |     1.9 |
-|  12 | codex  |        7 |   1 |       30 |  17 |   5 |       56.5 |   26.5 |    28.8% | $0.42 |    $0.54 |     1.4 |
+|   9 | codex  |        7 |   6 |       19 |  13 |   4 |       37.8 |   18.8 |    43.1% | $0.49 |    $0.78 |     1.8 |
+|  10 | codex  |        9 |   5 |       24 |  15 |   6 |       40.9 |   16.9 |    37.2% | $0.44 |    $0.64 |     1.5 |
+|  11 | codex  |       12 |   4 |       28 |  15 |   7 |       42.6 |   14.6 |    28.0% | $0.51 |    $0.56 |     1.9 |
+|  12 | codex  |        7 |   1 |       29 |  16 |   5 |       52.5 |   23.5 |    27.5% | $0.42 |    $0.56 |     1.4 |
+|  13 | codex  |       13 |  11 |       40 |  27 |   5 |      107.3 |   67.3 |    39.1% | $0.69 |    $0.42 |     3.6 |
+|  14 | codex  |       14 |   7 |       47 |  28 |  11 |       80.1 |   33.1 |    32.6% | $0.77 |    $0.38 |     5.2 |
+|  15 | codex  |       16 |   5 |       52 |  27 |  13 |       78.2 |   26.2 |    26.0% | $0.82 |    $0.36 |     4.9 |
+|  16 | codex  |       11 |   2 |       54 |  28 |  11 |       87.4 |   33.4 |    24.6% | $0.76 |    $0.36 |     3.8 |
+|  17 | codex  |       15 |   3 |       57 |  28 |  10 |       93.9 |   36.9 |    21.8% | $0.80 |    $0.35 |     3.9 |
 
 ## Estimates
 
@@ -35,9 +40,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       17 |       33.2 |   16.2 |    23.8% |       – |
-| all sources    | Chao2     |        12 |       30 |       12.0 |  221.0 |    88.0% |       – |
-| claude × codex | Chapman   |         – |       30 |      251.0 |  221.0 |        – |       0 |
+| codex          | Chao2     |         5 |       29 |       40.5 |   11.5 |    14.6% |       – |
+| all sources    | Chao2     |        17 |       57 |       17.0 |  572.0 |    90.9% |       – |
+| claude × codex | Chapman   |         – |       57 |      629.0 |  572.0 |        – |       0 |
 
 ## Defects
 
@@ -58,11 +63,11 @@ Each source's column counts the occasions that found the defect.
 | D11 | evictRuns leaves the entry's painting keyed on the runs it drops, so a later key built from a refilled array can match stale painting    | packages/text/src/layout/layoutCache.ts:221 (evictRuns)                                                                                    |     4 |      1 |     0 | low      |
 | D12 | The array pool never deletes an emptied bucket, so its map grows with every distinct length ever handed back                             | packages/text/src/layout/arrayPool.ts:39 (take / give)                                                                                     |     4 |      1 |     0 | low      |
 | D13 | Underline, strikethrough and overline extend across a wrapped line's trailing spaces, past the aligned edge                              | packages/text/src/layout/decorationMetrics.ts:120 (lineDecorations, `add`)                                                                 |     6 |      1 |     0 | medium   |
-| D14 | A line broken at a soft hyphen can exceed the wrap width once the visible hyphen is drawn                                                | packages/text/src/layout/lineBreak/wrapLines.ts:135                                                                                        |     7 |      0 |     5 | medium   |
+| D14 | A line broken at a soft hyphen can exceed the wrap width once the visible hyphen is drawn                                                | packages/text/src/layout/lineBreak/wrapLines.ts:135                                                                                        |     7 |      0 |    10 | medium   |
 | D15 | Mixed-direction kerning can leave a line box wider or narrower than its cells                                                            | packages/text/src/layout/layoutLines.ts:309 (placeLine)                                                                                    |     9 |      0 |     1 | medium   |
 | D16 | Glyph positioning that changes only the advance is discarded on atlas faces                                                              | packages/text/src/layout/shapedRuns.ts:107 (isPlain)                                                                                       |     9 |      0 |     4 | medium   |
 | D17 | A text stroke can disappear when the outline threshold is omitted                                                                        | packages/text/src/layout/paintRuns.ts:148 (glyphOutlineD)                                                                                  |     9 |      0 |     2 | medium   |
-| D18 | A terminal hard break loses the empty line after it                                                                                      | packages/text/src/layout/lineBreak/wrapLines.ts:160 (wrapAt)                                                                               |     9 |      0 |     1 | medium   |
+| D18 | A terminal hard break loses the empty line after it                                                                                      | packages/text/src/layout/lineBreak/wrapLines.ts:160 (wrapAt)                                                                               |     9 |      0 |     2 | medium   |
 | D19 | A nested layout from a registered engine overwrites the outer layout                                                                     | packages/text/src/layout/layoutRuns.ts:245 (layoutRuns)                                                                                    |     9 |      0 |     4 | medium   |
 | D20 | A long sequence of flag emoji makes line-break analysis quadratic                                                                        | packages/text/src/layout/lineBreak/lineBreaks.ts:257 (decide)                                                                              |     9 |      0 |     3 | low      |
 | D21 | A long paste of bidi formatting characters can throw during layout                                                                       | packages/text/src/layout/bidiLines.ts:121 (restoreRemoved)                                                                                 |    10 |      0 |     3 | low      |
@@ -75,3 +80,31 @@ Each source's column counts the occasions that found the defect.
 | D28 | Changing only a letter's color can break Arabic joining                                                                                  | packages/text/src/layout/layoutEntries.ts:135 (measureRuns)                                                                                |    11 |      0 |     1 | medium   |
 | D29 | Wrapping tabular text repeatedly scans tabs on earlier lines                                                                             | packages/text/src/layout/tabStops.ts:45 (widthWithTabs)                                                                                    |    11 |      0 |     1 | medium   |
 | D30 | Soft hyphens interrupt visible kerning between their neighbours even when they stay invisible                                            | packages/text/src/layout/layoutLines.ts:309 (placeLine)                                                                                    |    12 |      0 |     1 | low      |
+| D31 | Negative tracking can erase a visible underline                                                                                          | packages/text/src/layout/decorationMetrics.ts:142 (lineDecorations)                                                                        |    13 |      0 |     2 | low      |
+| D32 | Invisible trailing controls defeat decoration space trimming, so decorations still extend across a line's trailing spaces                | packages/text/src/layout/decorationMetrics.ts:125 (lineDecorations)                                                                        |    13 |      0 |     3 | medium   |
+| D33 | Shaping drops pair kerning at outline run boundaries                                                                                     | packages/text/src/layout/layoutEntries.ts:233 (measureInto)                                                                                |    13 |      0 |     5 | medium   |
+| D34 | A nested outline paint overwrites the outer painting's groups and glyph cursor                                                           | packages/text/src/layout/paintRuns.ts:249 (paintRunsInto)                                                                                  |    13 |      0 |     5 | medium   |
+| D35 | A layout cache miss can file a result under another runs array after reentrant eviction                                                  | packages/text/src/layout/layoutCache.ts:228 (cachedLayoutRuns)                                                                             |    13 |      0 |     2 | medium   |
+| D36 | A shaper's shared glyph array can give a different string the wrong cluster slots                                                        | packages/text/src/layout/shapedRuns.ts:69 (shapeRun)                                                                                       |    13 |      0 |     1 | medium   |
+| D37 | Shrink-to-fit can switch options midway through its search                                                                               | packages/text/src/layout/textFit.ts:154 (shrinkScale)                                                                                      |    13 |      0 |     3 | medium   |
+| D38 | Shrinking a run leaves its per-anchor stroke widths at their original size                                                               | packages/text/src/layout/textFit.ts:62 (scaledStroke)                                                                                      |    13 |      0 |     5 | medium   |
+| D39 | The layout-and-paint test helper drops the cell mask                                                                                     | packages/text/src/layout/testing/layoutAndPaint.ts:14 (layoutAndPaint)                                                                     |    13 |      0 |     5 | low      |
+| D40 | A missing-metrics run inherits the previous run's SVG ink mask bit                                                                       | packages/text/src/layout/inkCells.ts:55 (inkedUnits)                                                                                       |    13 |      0 |     3 | low      |
+| D41 | A Thai word boundary can split the currency sign from its amount                                                                         | packages/text/src/layout/lineBreak/wordBreaks.ts:62 (tailorWordBreaks)                                                                     |    13 |      0 |     2 | low      |
+| D42 | Invisible soft hyphens change the spacing of kerned pairs                                                                                | packages/text/src/layout/layoutLines.ts:332 (placeLine)                                                                                    |    14 |      0 |     2 | medium   |
+| D43 | A paint-only run boundary can split a joined emoji into separate pictures                                                                | packages/text/src/layout/layoutEntries.ts:176 (measureInto)                                                                                |    14 |      0 |     1 | medium   |
+| D44 | An unbroken trailing soft hyphen makes the preceding space count toward alignment                                                        | packages/text/src/layout/layoutLines.ts:237 (hungWidth)                                                                                    |    14 |      0 |     3 | medium   |
+| D45 | Shrink-to-fit can skip a larger scale that fits mixed-size text                                                                          | packages/text/src/layout/textFit.ts:116 (search)                                                                                           |    14 |      0 |     3 | medium   |
+| D46 | A partial ink mask breaks a ligature during SVG export                                                                                   | packages/text/src/layout/inkCells.ts:49 (inkedUnits)                                                                                       |    14 |      0 |     3 | medium   |
+| D47 | Overriding the shaper can reuse the outline from a different shaper                                                                      | packages/text/src/layout/paintRuns.ts:164 (glyphOutlineD)                                                                                  |    14 |      0 |     1 | low      |
+| D48 | Wrapping can split the cells of a shaped glyph across lines                                                                              | packages/text/src/layout/layoutLines.ts:173 (breakLines)                                                                                   |    14 |      0 |     1 | medium   |
+| D49 | A hard break styled with an unavailable face disappears                                                                                  | packages/text/src/layout/layoutEntries.ts:147 (measureInto)                                                                                |    15 |      0 |     1 | medium   |
+| D50 | RTL ligatures drift within their cells when letter spacing is applied                                                                    | packages/text/src/layout/shapedRuns.ts:98 (slotsFor)                                                                                       |    15 |      0 |     1 | medium   |
+| D51 | A language tag change suppresses a dictionary word boundary in Thai                                                                      | packages/text/src/layout/lineBreak/wordBreaks.ts:54 (tailorWordBreaks)                                                                     |    15 |      0 |     1 | medium   |
+| D52 | A transformed run that becomes empty shifts all following source offsets                                                                 | packages/text/src/layout/layoutEntries.ts:191 (measureInto)                                                                                |    15 |      0 |     3 | medium   |
+| D53 | Reversing an unshaped RTL cluster places a combining mark on the wrong side of its base                                                  | packages/text/src/layout/layoutLines.ts:325 (placeLine)                                                                                    |    15 |      0 |     1 | medium   |
+| D54 | A glyph's stroke can cover a later glyph's fill within one outline group                                                                 | packages/text/src/layout/paintGroups.ts:68 (groupFor)                                                                                      |    16 |      0 |     2 | medium   |
+| D55 | A zero-width space after ordinary spaces makes those spaces count against the wrap width                                                 | packages/text/src/layout/lineBreak/wrapLines.ts:133 (wrapAt)                                                                               |    16 |      0 |     1 | medium   |
+| D56 | Bidi kerning is dropped across zero-width marks and soft hyphens                                                                         | packages/text/src/layout/bidiKerning.ts:48 (settleLineKerning)                                                                             |    17 |      0 |     1 | medium   |
+| D57 | Recycled layout columns keep materialized glyph and cell views alive                                                                     | packages/text/src/layout/layoutColumns.ts:93 (LayoutColumns.recycle)                                                                       |    17 |      0 |     1 | medium   |
+| D58 | RTL detection misses reordering between Arabic-Indic number groups                                                                       | packages/text/src/layout/bidiRegistry.ts:116 (holdsRtl)                                                                                    |    17 |      0 |     1 | low      |

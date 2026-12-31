@@ -3,6 +3,7 @@
  "commit": "471ca1528c407484acdf7c57c5ade381f11336f3",
  "files": [
   "packages/text/src/layout/arrayPool.ts",
+  "packages/text/src/layout/bidiKerning.ts",
   "packages/text/src/layout/bidiLines.ts",
   "packages/text/src/layout/bidiRegistry.ts",
   "packages/text/src/layout/bidiSeam.ts",
@@ -10,6 +11,8 @@
   "packages/text/src/layout/engineGeneration.ts",
   "packages/text/src/layout/engineSlot.ts",
   "packages/text/src/layout/glyphQuads.ts",
+  "packages/text/src/layout/inkBox.ts",
+  "packages/text/src/layout/inkCells.ts",
   "packages/text/src/layout/inkReach.ts",
   "packages/text/src/layout/layoutCache.ts",
   "packages/text/src/layout/layoutColumns.ts",
@@ -22,9 +25,11 @@
   "packages/text/src/layout/lineBreak/wordBreaks.ts",
   "packages/text/src/layout/lineBreak/wrapLines.ts",
   "packages/text/src/layout/mirrorEntries.ts",
+  "packages/text/src/layout/outlineBox.ts",
   "packages/text/src/layout/paintCache.ts",
   "packages/text/src/layout/paintGroups.ts",
   "packages/text/src/layout/paintRuns.ts",
+  "packages/text/src/layout/placedBoxes.ts",
   "packages/text/src/layout/runsEntries.ts",
   "packages/text/src/layout/runsKey.ts",
   "packages/text/src/layout/shapedRuns.ts",
@@ -168,6 +173,66 @@
    "at": "2026-12-24T04:16:35.273Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.6943367,
+   "minutes": 3.620366666666667,
+   "at": "2026-12-27T20:41:55.024Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.7727553999999999,
+   "minutes": 5.239983333333333,
+   "at": "2026-12-27T20:47:11.684Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.8173068000000001,
+   "minutes": 4.867016666666667,
+   "at": "2026-12-27T20:52:09.441Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 16
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.7605926000000001,
+   "minutes": 3.7768333333333333,
+   "at": "2026-12-27T20:56:00.320Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.7998598,
+   "minutes": 3.8503333333333334,
+   "at": "2026-12-27T20:59:53.548Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 15
   }
  ],
  "defects": [
@@ -486,7 +551,12 @@
     9,
     10,
     11,
-    12
+    12,
+    13,
+    14,
+    15,
+    16,
+    17
    ],
    "sources": {
     "codex": [
@@ -494,7 +564,12 @@
      9,
      10,
      11,
-     12
+     12,
+     13,
+     14,
+     15,
+     16,
+     17
     ]
    },
    "cause": "first segment bypasses hyphen width check",
@@ -585,11 +660,13 @@
    "confidence": "sure",
    "firstOccasion": 9,
    "sightings": [
-    9
+    9,
+    13
    ],
    "sources": {
     "codex": [
-     9
+     9,
+     13
     ]
    }
   },
@@ -860,16 +937,683 @@
      12
     ]
    }
+  },
+  {
+   "id": "D31",
+   "claim": "Negative tracking can erase a visible underline",
+   "where": "packages/text/src/layout/decorationMetrics.ts:142 (lineDecorations)",
+   "severity": "low",
+   "scenario": "Underline `Am.` with tracking stronger than the period's advance but weaker than the letters' advances. Adding the period pulls the end of the open rule back, so the underline loses part of the preceding letter's already-covered pen span. A later backward step should preserve the extent already covered by the stretch.",
+   "size": "function",
+   "cause": "stretch edge overwritten by a retreating pen",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Invisible trailing controls defeat decoration space trimming, so decorations still extend across a line's trailing spaces",
+   "where": "packages/text/src/layout/decorationMetrics.ts:125 (lineDecorations)",
+   "severity": "medium",
+   "scenario": "Underline a line ending in an ordinary space followed by U+200E LEFT-TO-RIGHT MARK. The zero-width control is counted as the last nonspace ink boundary, so the underline runs beneath the trailing space instead of stopping at the last visible letter.",
+   "size": "function",
+   "cause": "decoration trim treats every non-space code point as visible",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Shaping drops pair kerning at outline run boundaries",
+   "where": "packages/text/src/layout/layoutEntries.ts:233 (measureInto)",
+   "severity": "medium",
+   "scenario": "Color A and V separately in an outline face with AV kerning and enable the shaper. Each run is shaped alone, so neither shaped advance contains the pair. The shaped-entry branch resets the previous entry and also discards the inter-run kerning already computed when entering a shaped cluster, making a paint boundary open up the pair.",
+   "size": "function",
+   "cause": "shaped clusters discard boundary kerning state",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A nested outline paint overwrites the outer painting's groups and glyph cursor",
+   "where": "packages/text/src/layout/paintRuns.ts:249 (paintRunsInto)",
+   "severity": "medium",
+   "scenario": "A registered outline parser's glyphD callback paints another string while resolving one glyph of a mixed atlas and outline label. The nested paint resets the module-wide groups and overwrites the outer call's cursor and quad scratch. The outer result can omit groups already emitted or attach the returned outline to the inner glyph's coordinates.",
+   "fix": [
+    "packages/text/src/layout/paintGroups.ts",
+    "packages/text/src/layout/placedBoxes.ts",
+    "packages/text/src/layout/paintRuns.ts"
+   ],
+   "size": "design",
+   "cause": "shared mutable paint scratch across synchronous callbacks",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A layout cache miss can file a result under another runs array after reentrant eviction",
+   "where": "packages/text/src/layout/layoutCache.ts:228 (cachedLayoutRuns)",
+   "severity": "medium",
+   "scenario": "A custom shaper evicts the outer runs during a cache miss, then synchronously lays out different runs. Eviction returns the captured runs entry to the spare pool and the nested call can immediately take it. The outer call resumes and inserts its layout into that entry. A subsequent identity lookup of the inner runs under the same options returns the outer text.",
+   "fix": [
+    "packages/text/src/layout/runsEntries.ts",
+    "packages/text/src/layout/layoutCache.ts"
+   ],
+   "size": "design",
+   "cause": "pooled runs entry retained across shaper callback",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A shaper's shared glyph array can give a different string the wrong cluster slots",
+   "where": "packages/text/src/layout/shapedRuns.ts:69 (shapeRun)",
+   "severity": "medium",
+   "scenario": "A custom shaper interns its immutable outputs. With a font in which `fi` and the precomposed `ﬁ` return the same glyph ID, cluster offset and advance, it returns one array for both. Lay out `fi` first and the cached two-slot shaping is then read for `ﬁ`. Its one cell takes half the ligature advance and can overlap the following text. A shaper's result array identifies the glyph instructions, but the source text still determines the slot count and advance shares.",
+   "size": "function",
+   "cause": "shaping slots keyed without the source text",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Shrink-to-fit can switch options midway through its search",
+   "where": "packages/text/src/layout/textFit.ts:154 (shrinkScale)",
+   "severity": "medium",
+   "scenario": "Call shrinkScale through measureTextBounds with a shaper that measures other text using the same reusable options object, as the nested layout tests already exercise for layout. The first layout snapshots the original options, but subsequent trial layouts read the refilled object, and the cache snapshots it only after the search. One fit therefore combines measurements from different wrap widths and can be cached under the nested settings.",
+   "size": "function",
+   "cause": "trial layouts share mutable options across shaper callbacks",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Shrinking a run leaves its per-anchor stroke widths at their original size",
+   "where": "packages/text/src/layout/textFit.ts:62 (scaledStroke)",
+   "severity": "medium",
+   "scenario": "Set a text pose to shrink and give its outline stroke explicit per-anchor widths using Stroke.vertexWidths. The font size, base stroke width and dashes shrink, but explicit anchor widths stay at their authored size, so those parts of the glyph stroke stay thick while other parts shrink.",
+   "size": "function",
+   "cause": "scaling omits explicit vertex widths",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "The layout-and-paint test helper drops the cell mask",
+   "where": "packages/text/src/layout/testing/layoutAndPaint.ts:14 (layoutAndPaint)",
+   "severity": "low",
+   "scenario": "A test calls layoutAndPaint with `inkCells: []`, accepted through PaintRunsOptions. It reports the full glyph groups and decorations even though applying the same options directly to paintRuns produces none.",
+   "size": "line",
+   "cause": "only one of the paint options is forwarded",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A missing-metrics run inherits the previous run's SVG ink mask bit",
+   "where": "packages/text/src/layout/inkCells.ts:55 (inkedUnits)",
+   "severity": "low",
+   "scenario": "Put an unavailable-face run after an inked cell in a text draw command with an ink mask. Layout creates no cells for that run, but every UTF-16 unit takes the previous cell's true bit. The SVG export uses those bits to keep the run's fill and stroke, so an SVG viewer that supplies a fallback font can show text absent from the painted command.",
+   "size": "function",
+   "cause": "a skipped run reuses the prior cell's mask state",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A Thai word boundary can split the currency sign from its amount",
+   "where": "packages/text/src/layout/lineBreak/wordBreaks.ts:62 (tailorWordBreaks)",
+   "severity": "low",
+   "scenario": "Wrap a price such as `฿๑๐`. The default line breaker keeps the currency prefix with the digits. The whole price is inside the Thai block, so a dictionary segmenter that reports the baht sign as a separate nonword segment causes the tailoring to replace that no-break with a break.",
+   "size": "function",
+   "cause": "dictionary boundaries override punctuation and numeric rules",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Invisible soft hyphens change the spacing of kerned pairs",
+   "where": "packages/text/src/layout/layoutLines.ts:332 (placeLine)",
+   "severity": "medium",
+   "scenario": "Lay out left-to-right `A\\u00adB` on one line in the Inter fixture, which kerns AB by −1. The measurement reads through the unused soft hyphen and records the adjustment on B, but the pen only applies kerning between consecutive logical indices. B lands at x = 23 where the existing cell test expects x = 22. Without a bidi engine the width still includes the adjustment. With the bidi engine the adjacency check strips it before placement. The unbroken pair should retain its kerning in both paths.",
+   "fix": [
+    "packages/text/src/layout/bidiKerning.ts",
+    "packages/text/src/layout/layoutLines.ts",
+    "packages/text/src/layout/layoutEntries.ts"
+   ],
+   "size": "function",
+   "cause": "adjacency follows code points instead of kerning partners",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A paint-only run boundary can split a joined emoji into separate pictures",
+   "where": "packages/text/src/layout/layoutEntries.ts:176 (measureInto)",
+   "severity": "medium",
+   "scenario": "Give the two emoji in a woman-technologist sequence different run styles, cutting the runs before the laptop. Layout computes a single grapheme boundary across the runs, yet asks the color tier to resolve each run's partial cluster independently. A canvas font that supports the joined emoji can draw the woman and laptop separately and allocate two advances instead of drawing the whole cluster once.",
+   "size": "design",
+   "cause": "color cluster resolution uses run-local segmentation",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "An unbroken trailing soft hyphen makes the preceding space count toward alignment",
+   "where": "packages/text/src/layout/layoutLines.ts:237 (hungWidth)",
+   "severity": "medium",
+   "scenario": "Right-align `A \\u00ad` in a fixed-width box with an underline. The soft hyphen has zero width and draws nothing at end of text, but it stops the scan for hanging spaces. The A shifts left by one space and the decoration pass also treats the invisible soft hyphen as the last non-space, extending the underline under that space. The invisible suffix should leave alignment and decoration at A's visible edge.",
+   "fix": [
+    "packages/text/src/layout/layoutLines.ts",
+    "packages/text/src/layout/decorationMetrics.ts",
+    "packages/text/src/layout/lineBreak/wrapLines.ts"
+   ],
+   "size": "function",
+   "cause": "trailing-space scans treat invisible discretionary characters as ink",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Shrink-to-fit can skip a larger scale that fits mixed-size text",
+   "where": "packages/text/src/layout/textFit.ts:116 (search)",
+   "severity": "medium",
+   "scenario": "Use four words with unscaled advances 55, 47, 47, 55, small outer words with 10-unit line boxes and large inner words with 100-unit line boxes in the same face. Separate the words with 1-unit advances and use a 90-by-112 wrap box. At original size each word is on its own line. Around scale 0.92 the two large words share a line and the small words sit on separate lines, taking about 110 units of height. Around 0.75 each large word shares a line with a small word, taking 150 units. The whole-size height gives a starting guess near 0.51, so the next probe is near 0.75. Its failure discards the larger range that contains the fitting 0.92 layout.",
+   "size": "design",
+   "cause": "binary search assumes wrapped height increases monotonically",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A partial ink mask breaks a ligature during SVG export",
+   "where": "packages/text/src/layout/inkCells.ts:49 (inkedUnits)",
+   "severity": "medium",
+   "scenario": "Shape `fi` as a ligature and apply the mask `[[0, 1]]`. The paint path draws the full ligature from the first cell as specified by the mask contract. The SVG text-command exporter uses `inkedUnits`, which marks only the f unit and makes the i a separate unpainted run. SVG can render an isolated f rather than the selected ligature.",
+   "fix": [
+    "packages/text/src/layout/inkCells.ts",
+    "packages/svg/src/export/commandLeaves.ts"
+   ],
+   "size": "design",
+   "cause": "unit mask reconstruction ignores glyph coverage",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Overriding the shaper can reuse the outline from a different shaper",
+   "where": "packages/text/src/layout/paintRuns.ts:164 (glyphOutlineD)",
+   "severity": "low",
+   "scenario": "Use two per-layout `TextShaper` implementations on the same face. Both return the same glyph index and placement, but supply different path data from `glyphD`, for example a shaper that preprocesses the contours alongside one that exposes the original outlines. The layouts are distinct, but painting gives their geometry the same key. The outline mesh cache and the dynamic shaped-glyph bake can then serve the first shaper's geometry for the second. Per-layout overrides do not advance the registered-engine generation.",
+   "fix": [
+    "packages/text/src/layout/paintRuns.ts",
+    "packages/text/src/layout/shapedRuns.ts"
+   ],
+   "size": "function",
+   "cause": "shaped geometry keys omit per-layout shaper identity",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Wrapping can split the cells of a shaped glyph across lines",
+   "where": "packages/text/src/layout/layoutLines.ts:173 (breakLines)",
+   "severity": "medium",
+   "scenario": "Lay out two Han characters in a font or shaper that turns that pair into one ligature. The shape is stored on the opening cell and its advance is shared across both cells. With a box between one share and the full width, the Unicode break opportunity between the ideographs is accepted. The full outline draws on the first line and the second line only carries an empty cell and its share of the width. If the pair is broken, each line needs its own glyphs.",
+   "fix": [
+    "packages/text/src/layout/layoutLines.ts",
+    "packages/text/src/layout/layoutEntries.ts",
+    "packages/text/src/layout/shapedRuns.ts"
+   ],
+   "size": "design",
+   "cause": "wrapping has no shaped-cluster boundaries",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A hard break styled with an unavailable face disappears",
+   "where": "packages/text/src/layout/layoutEntries.ts:147 (measureInto)",
+   "severity": "medium",
+   "scenario": "Lay out runs for `one`, a separately styled newline, and `two`. If the newline's font is still loading and the resolver has no metrics or fallback for it, measureInto skips the run. The surrounding ready runs form one line instead of two and bidi also sees one paragraph. A hard break is structural and needs no glyph from the missing face.",
+   "fix": [
+    "packages/text/src/layout/layoutEntries.ts",
+    "packages/text/src/layout/layoutLines.ts"
+   ],
+   "size": "design",
+   "cause": "mandatory breaks filtered with unmeasurable glyphs",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "RTL ligatures drift within their cells when letter spacing is applied",
+   "where": "packages/text/src/layout/shapedRuns.ts:98 (slotsFor)",
+   "severity": "medium",
+   "scenario": "Shape Arabic lam-alef as one ligature spanning two graphemes, with bidi and nonzero letter spacing. The ligature draws from the logically first cell, which is placed to the right of the other cell. The offset back to the left subtracts the other cell's share of the untracked shaping advance, while the pen has also traversed the other grapheme's tracking. The entire ligature moves right by that tracking, rather than remaining anchored at the start of its combined visual span.",
+   "fix": [
+    "packages/text/src/layout/shapedRuns.ts",
+    "packages/text/src/layout/layoutLines.ts"
+   ],
+   "size": "design",
+   "cause": "RTL cluster origin estimated before tracking is applied",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A language tag change suppresses a dictionary word boundary in Thai",
+   "where": "packages/text/src/layout/lineBreak/wordBreaks.ts:54 (tailorWordBreaks)",
+   "severity": "medium",
+   "scenario": "Set `ภาษาไทย` as two runs, `ภาษา` with inherited language and `ไทย` with explicit `th`. The dictionary can segment the joined phrase at the word boundary. The language change makes two independent segments, and the loops discard each segment's index-zero boundary, so the original no-break at the join survives. It wraps as one overwide word where the same phrase in one run can wrap.",
+   "size": "function",
+   "cause": "segmentation slices never reconsider their joins",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A transformed run that becomes empty shifts all following source offsets",
+   "where": "packages/text/src/layout/layoutEntries.ts:191 (measureInto)",
+   "severity": "medium",
+   "scenario": "Put Turkish lowercase `I`, the combining dot above, and the following `X` in three styled runs. The contextual transform emits `i`, an empty run with source length 1, and `x`. With a loaded face the empty run never enters the inner loop that updates srcIndex, so the X cell starts at UTF-16 offset 1 instead of 2. Carets and source-range operations then address the removed dot where the X is drawn.",
+   "size": "line",
+   "cause": "mapped source length consumed only while emitting a cell",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Reversing an unshaped RTL cluster places a combining mark on the wrong side of its base",
+   "where": "packages/text/src/layout/layoutLines.ts:325 (placeLine)",
+   "severity": "medium",
+   "scenario": "Lay out pointed Hebrew using a bidi engine and a bitmap face whose zero-advance niqqud glyph has a negative x-offset from the pen after its base, as atlas combining marks can. Visual order reverses the mark and base within their shared odd level. placeLine gives both the pen before the base's advance, moving the mark a full base advance left of where the glyph's offset puts it over the consonant. The mark should use the base's attachment pen after reordering.",
+   "fix": [
+    "packages/text/src/layout/layoutLines.ts",
+    "packages/text/src/layout/bidiLines.ts"
+   ],
+   "size": "function",
+   "cause": "visual iteration treats combining marks as independent pen positions",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A glyph's stroke can cover a later glyph's fill within one outline group",
+   "where": "packages/text/src/layout/paintGroups.ts:68 (groupFor)",
+   "severity": "medium",
+   "scenario": "Set overlapping opaque glyphs of the same face and paint in one run, using contrasting fill and outline colors and negative letter spacing. The group shortcut puts both glyphs in one outline group with no overlap check. The renderer draws the entire group's fill, then its entire stroke, so the first glyph's right-side stroke can cover the second glyph's fill. The documented visual-order layering requires the second glyph's fill to cover the earlier stroke where they overlap.",
+   "size": "function",
+   "cause": "batching ignores the separate fill and stroke passes within a group",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/draw/text.ts"
+   ]
+  },
+  {
+   "id": "D55",
+   "claim": "A zero-width space after ordinary spaces makes those spaces count against the wrap width",
+   "where": "packages/text/src/layout/lineBreak/wrapLines.ts:133 (wrapAt)",
+   "severity": "medium",
+   "scenario": "Wrap `one two \\u200bthree` in a box wide enough for `one two` but narrower than `one two `. The zero-width space is classified as the last ink of its fragment, so widthOf includes the ordinary space before it. The line breaks before `two` even though the only advance that does not fit belongs to trailing whitespace.",
+   "fix": [
+    "packages/text/src/layout/lineBreak/wrapLines.ts",
+    "packages/text/src/layout/layoutLines.ts"
+   ],
+   "size": "function",
+   "cause": "zero-width break controls stop trailing-space detection",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Bidi kerning is dropped across zero-width marks and soft hyphens",
+   "where": "packages/text/src/layout/bidiKerning.ts:48 (settleLineKerning)",
+   "severity": "medium",
+   "scenario": "With the bidi engine registered, lay out `A\\u00ADV` on one line in a face with an AV pair. Measurement kerns V against A, but the restored soft hyphen occupies the intervening visual slot and the placement/settling code treats it as a character separating the pair. The invisible discretionary break changes the width and loses the AV kerning even when unused.",
+   "fix": [
+    "packages/text/src/layout/layoutLines.ts"
+   ],
+   "size": "function",
+   "cause": "adjacency checks count zero-width entries",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Recycled layout columns keep materialized glyph and cell views alive",
+   "where": "packages/text/src/layout/layoutColumns.ts:93 (LayoutColumns.recycle)",
+   "severity": "medium",
+   "scenario": "Call cachedLayoutRuns with read use for a very long single-line text, read its glyphs, release the result, then evict the runs and churn the structural cache. The pooled column keeps the LineBox and its previously materialized glyphs array, with one object and font references per character. The cap on saved line boxes does not bound the size of any saved view, and it remains held until that particular box is reused or discarded.",
+   "size": "function",
+   "cause": "recycling keeps lazy views after they become values",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "RTL detection misses reordering between Arabic-Indic number groups",
+   "where": "packages/text/src/layout/bidiRegistry.ts:116 (holdsRtl)",
+   "severity": "low",
+   "scenario": "Probe an LTR run containing `١٢ ٣٤`. The two Arabic-number groups keep their internal order, but the neutral space resolves right-to-left between them, so the bidi engine swaps the groups. holdsRtl is false because it excludes the digits, and the SVG glyph-shift reader can skip its mixed-direction guard for this text.",
+   "size": "function",
+   "cause": "individual digit order is mistaken for the order of groups",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "lines": 4610,
- "reviewAt": "89feceba60b06329a83badaa623558ab759c89a7",
+ "reviewAt": "883dba83b138c845a7d1cf2bb62d0208b4cc6254",
  "fixMoves": [
   {
    "run": 134,
    "after": 7,
    "from": "471ca1528c407484acdf7c57c5ade381f11336f3",
    "to": "d84d80fcfa589fb171ac235343e319211b7f07c1",
+   "changed": true
+  },
+  {
+   "run": 1691,
+   "after": 12,
+   "from": "89feceba60b06329a83badaa623558ab759c89a7",
+   "to": "1cca67219e15ca75ff9007a375b308dcd5ec0968",
    "changed": true
   }
  ],
@@ -880,6 +1624,13 @@
    "to": "89feceba60b06329a83badaa623558ab759c89a7",
    "kept": 0.987,
    "gained": 2
+  },
+  {
+   "after": 12,
+   "from": "1cca67219e15ca75ff9007a375b308dcd5ec0968",
+   "to": "883dba83b138c845a7d1cf2bb62d0208b4cc6254",
+   "kept": 0.955,
+   "gained": 1
   }
  ],
  "spotFixes": [
