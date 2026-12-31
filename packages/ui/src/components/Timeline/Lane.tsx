@@ -215,7 +215,8 @@ function LaneLabel({ row, mark, expanded, toggleExpanded }: {
  *  endless one runs off the window's end. */
 function NestedBar({ row, win }: { row: LaneRow; win: TimeWindow }) {
   const span = nestedSpan(row);
-  return span && <div className={s.nestedBar} data-testid="timeline-nested" style={windowRun(win, ...span)} />;
+  if (!span || Math.max(span[0], win.from) >= Math.min(span[1], win.to)) return null;
+  return <div className={s.nestedBar} data-testid="timeline-nested" style={windowRun(win, ...span)} />;
 }
 
 /** The stretch of a lane past where its timelines stop playing it. */
