@@ -9,7 +9,6 @@ export function layoutAndPaint(
   runs: readonly ResolvedRun[],
   opts: LayoutRunsOptions & PaintRunsOptions,
 ): LaidOutRuns & PaintedRuns {
-  const { outlineMinSize, ...layout } = opts;
-  const laid = layoutRuns(runs, layout);
-  return { ...laid, ...paintRuns(laid, runs, { outlineMinSize }) };
+  const laid = layoutRuns(runs, opts);
+  return { ...laid, ...paintRuns(laid, runs, opts) };
 }
