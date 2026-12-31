@@ -71,6 +71,7 @@ function lensOver(opts: Partial<LoupeOptions> = {}, backend: 'webgl2' | 'webgpu'
   rememberBackend(canvas, backend);
   vi.spyOn(canvas, 'getContext').mockReturnValue({
     drawingBufferHeight: 1200, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401,
+    getParameter: () => null, bindBuffer: () => {}, pixelStorei: () => {},
     readPixels: (_x: number, _y: number, _w: number, _h: number, _f: number, _t: number, buf: Uint8Array) => {
       for (let i = 0; i < buf.length; i++) buf[i] = i % 4 < 2 ? 0 : 255;
     },

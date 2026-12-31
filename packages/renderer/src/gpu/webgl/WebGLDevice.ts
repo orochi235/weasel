@@ -355,7 +355,7 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     const bytes = new Uint8Array(rect.width * rect.height * 4);
     this.cache.readingFrom(null, () => {
       gl.readBuffer(gl.BACK);
-      readRgba(gl, this.cache, rect, bytes);
+      readRgba(gl, rect, bytes);
     });
     return bytes;
   };

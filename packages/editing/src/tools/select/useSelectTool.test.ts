@@ -219,6 +219,13 @@ describe('useSelectTool', () => {
     expect(sel.applyClick).toHaveBeenCalledWith('group-1', NO_MODS);
   });
 
+  it('uses the default hit when a custom pick returns an unrelated node', () => {
+    const tool = mount({ pickEvery: () => ['leaf'], pickBest: () => 'stale' });
+    const sel = selectionStub([]);
+    press(tool, sel.api);
+    expect(sel.applyClick).toHaveBeenCalledWith('leaf', NO_MODS);
+  });
+
   it('pickBest returning null means "no body hit" — nothing is selected', () => {
     const tool = mount({ pickEvery: () => ['anything'], pickBest: () => null });
     const sel = selectionStub([]);

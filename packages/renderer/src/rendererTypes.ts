@@ -15,6 +15,8 @@ export interface RenderSpan {
 /** Per-frame options for {@link WeaselRenderer.render}. */
 export interface RenderOptions {
   spans?: readonly RenderSpan[];
+  /** Called for each requested program that the renderer cannot supply. */
+  onProgramUnavailable?: (id: string) => void;
   /**
    * The frame's screen space → CSS pixels of the drawing surface. `'screen'`-unit
    * paint is measured in screen space, and so is `'world'`-unit paint without a
@@ -49,6 +51,9 @@ export interface RenderIdsOptions extends Pick<RenderOptions, 'screen'> {
 /** What an id frame read back: for each device pixel, the `pickId` of the
  *  last thing that carries one to paint it, 0 where nothing did. */
 export interface IdBuffer {
+  /** Device pixels per CSS pixel along each axis in the drawing that was read. */
+  scaleX?: number;
+  scaleY?: number;
   /** Where the buffer's top-left pixel sits, device pixels from the drawing's top-left. */
   x: number;
   y: number;

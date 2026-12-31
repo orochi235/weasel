@@ -4,6 +4,7 @@ import type { View, Tool } from '@weasel-js/core';
 import type { LayerEnumerableAdapter, MoveAdapter, AreaSelectAdapter, PoseDescriptor } from '@weasel-js/core/engine';
 import { defineTool, topmostOf, rangeAmong } from '@weasel-js/core';
 import type { Action, SelectionApi, WorldPoint } from '@weasel-js/routing';
+import { holderOf } from '@weasel-js/select';
 import { ANY_MODS } from '@weasel-js/gestures';
 import { createSelectPickAction } from './selectPick';
 import { createCollapseDeferredAction, createDeferredClicks } from './collapseDeferred';
@@ -220,13 +221,21 @@ export function createPickerSelectTool<TNode extends { id: string }, TPose>(
   // The node under a point, before any group above it is considered.
   const pickHit = (world: WorldPoint, alt: boolean, sel: readonly string[], viewId?: string | null): string | null => {
     const opts = options();
-    if (opts.pickBest) return opts.pickBest(world, alt, sel, ...routed(viewId));
-    const ids = opts.pickEvery(world, ...routed(viewId));
+    const route = routed(viewId);
+    const chosen = opts.pickBest?.(world, alt, sel, ...route);
+    if (chosen === null) return null;
+    const ids = opts.pickEvery(world, ...route);
     if (ids.length === 0) return null;
     // `pickEvery`'s order is the view's paint order, layer ranks included: it decides, once a child has beaten its
     // own ancestor, and the adapter's own depth is not asked again.
     const tree = adapter();
-    return topmostOf(ids, { getParent: (id) => tree.getParent(id) }) ?? ids[ids.length - 1]!;
+    const getParent = (id: string) => tree.getParent(id);
+    if (chosen !== undefined) {
+      if (ids.includes(chosen)) return chosen;
+      const candidate = new Set([chosen]);
+      if (ids.some((id) => holderOf(candidate, id, getParent) !== null)) return chosen;
+    }
+    return topmostOf(ids, { getParent }) ?? ids[ids.length - 1]!;
   };
 
   const extendLocked = () => options().extendClickLocked?.() === true;

@@ -4,7 +4,7 @@
  */
 import {
   defaultOpenFill, asPolygonPath, pathContainsPoint, pathThroughPoseFrame, poseFrameOf, strokeHitTest,
-  type CurveSpan, type Path, type Scale2,
+  type Affine, type CurveSpan, type Path, type Scale2,
 } from '@weasel-js/geom';
 import { resolveScreenLength, type Stroke, type StrokeTrim } from '@weasel-js/paint';
 import { markerGeneration, markerPlacements, paintedMarkerParts, trimSpan } from '@weasel-js/stroke';
@@ -73,13 +73,21 @@ export function dashedInkCovers(
 
 /** The view scale a stroke's region is built at: a screen tolerance's own, else `opts.scale`. */
 export function dashScaleOf(opts: PickReach): DashScale {
-  return typeof opts.tolerance === 'object' ? opts.tolerance.scale : opts.scale;
+  const slop = opts.tolerance;
+  return typeof slop === 'object' ? (slop.toScreen ? { toScreen: slop.toScreen } : slop.scale) : opts.scale;
 }
-export type DashScale = number | Scale2 | undefined;
+export type DashScale = number | Scale2 | { toScreen: Affine } | undefined;
 
 /** Whether two such scales build the same region. */
 export function sameDashScale(a: DashScale, b: DashScale): boolean {
-  if (typeof a === 'object' && typeof b === 'object') return a.x === b.x && a.y === b.y;
+  if (typeof a === 'object' && typeof b === 'object') {
+    if ('toScreen' in a) {
+      if (!('toScreen' in b)) return false;
+      const [ax, ay, bx, by] = a.toScreen;
+      return ax === b.toScreen[0] && ay === b.toScreen[1] && bx === b.toScreen[2] && by === b.toScreen[3];
+    }
+    return !('toScreen' in b) && a.x === b.x && a.y === b.y;
+  }
   return a === b;
 }
 
@@ -89,13 +97,27 @@ export function dashRegionGeneration(): number {
 }
 
 /** The world region `stroke` paints along `local` under `pose`'s frame, at the view scale `scale`. */
+function strokeScale(scale: DashScale) {
+  return typeof scale === 'object' && 'toScreen' in scale ? scale : { scale };
+}
+
 export function dashedRegion(local: Path, pose: unknown, stroke: Stroke, scale: DashScale): Path {
-  return strokeRegionOfLocal(local, stroke, poseFrameOf(pose), { scale });
+  return strokeRegionOfLocal(local, stroke, poseFrameOf(pose), strokeScale(scale));
 }
 
 /** The world regions of the heads that paint themselves, all a `stroke` with no paint of its own draws. */
 export function headRegions(local: Path, pose: unknown, stroke: Stroke, scale: DashScale): Path[] {
-  return strokePartsOfLocal(local, stroke, poseFrameOf(pose), { scale }).flatMap((p) => (p.paint === 'line' ? [] : [p.path]));
+  return strokePartsOfLocal(local, stroke, poseFrameOf(pose), strokeScale(scale)).flatMap((p) => (p.paint === 'line' ? [] : [p.path]));
+}
+
+/** Test marker outlines in the same affine metric as the copied stroke. */
+export function copiedHeadsCover(
+  local: Path, pose: unknown, stroke: Stroke, ink: NodeInk, x: number, y: number, opts: PickReach,
+): boolean {
+  const fill = pathThroughPoseFrame(local, pose);
+  if (ink.filled && (pathContainsPoint(fill, x, y) || outlineWithin(fill, x, y, 0, opts.tolerance))) return true;
+  return headRegions(local, pose, stroke, dashScaleOf(opts)).some((head) =>
+    pathContainsPoint(head, x, y) || outlineWithin(head, x, y, 0, opts.tolerance));
 }
 
 /** Whether `ink` puts anything down along the outline. */

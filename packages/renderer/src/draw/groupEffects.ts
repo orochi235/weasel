@@ -155,7 +155,7 @@ export function drawGroupWithEffects(
   const scale = deviceScaleFor(width, height, ctx.widthCss, ctx.heightCss);
   const passes = runnableEffects(ctx, cmd);
   const effects = passes.map(({ effect }) => effect);
-  const window = parentTarget?.window ?? { x: 0, y: 0, width, height };
+  const window = parentTarget?.window ?? ctx.canvasWindow ?? { x: 0, y: 0, width, height };
   const rect = effectsWindow(
     { ...cmd, effects }, ctx.state.transform, window,
     width, height, scale, ctx.imageCache.maxTextureSide, ctx.drawnProgramSource, ctx.drawnProgramEpoch,

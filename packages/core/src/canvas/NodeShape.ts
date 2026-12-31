@@ -25,7 +25,7 @@ import type { PickSlop } from 'core/viewport/screenSlop';
 import { derivedPartsOf } from 'core/scene/derivedParts';
 import { partsCover, partsStrokeRegions } from './nodeShapes/derivedPainter';
 import {
-  dashedInkCovers, dashedRegion, dashRegionGeneration, dashScaleOf, headRegions, inkCovers, inkReaches, sameDashScale, trimmedOutline, type DashScale, type TrimmedOutline,
+  copiedHeadsCover, dashedInkCovers, dashedRegion, dashRegionGeneration, dashScaleOf, headRegions, inkCovers, inkReaches, sameDashScale, trimmedOutline, type DashScale, type TrimmedOutline,
 } from './nodeShapes/pickOutline';
 import { derivesPath } from 'core/scene/builtInOutlines';
 import { NO_OVERFLOW, paintsPose } from './nodeShapes/poseBox';
@@ -292,6 +292,10 @@ export function shapeCoversPoint<TData, TPose>(
   if (parts !== undefined) return partsCover(node, parts, pose, x, y, opts);
   const ink = findShapeInk(node, pose, { derivedPath: opts.derivedPath, scale: opts.scale, inherited: opts.inherited, shapes }) ?? DEFAULT_INK;
   const stroke = ink.stroke;
+  if (stroke && stroke.paint == null && typeof opts.tolerance === 'object' && opts.tolerance.toScreen) {
+    const local = localSilhouette(node, pose, { derivedPath: opts.derivedPath, scale: opts.scale, shapes });
+    if (local !== null) return copiedHeadsCover(local, pose, stroke, ink, x, y, opts);
+  }
   if (stroke?.paint != null && stroke.dash?.length) {
     const local = localSilhouette(node, pose, { derivedPath: opts.derivedPath, scale: opts.scale, shapes });
     if (local !== null) {

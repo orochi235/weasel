@@ -15,6 +15,7 @@ import type { ClipboardSnapshot, PasteCtx, PasteOmission } from 'core/adapters/t
 import type { Node, NodeId, Scene } from 'core/scene/types';
 import { asNodeId } from 'core/scene/types';
 import { hasChildren } from 'core/scene/treeShape';
+import { detach } from 'core/scene/owned';
 import { sourcesOf } from 'core/scene/dependents';
 import { definesFrame } from 'core/scene/effectivePose';
 import { composesFrames } from 'core/scene/composePose';
@@ -51,6 +52,7 @@ export interface SceneClipboardEnv<TData, TLayer extends string, TPose> {
 // Spread-level copy per the clipboard contract: mutating a snapshot's
 // pose/data/children must not touch the scene.
 function copyField<T>(value: T): T {
+  if (ArrayBuffer.isView(value)) return detach(value);
   if (Array.isArray(value)) return [...value] as T;
   if (value !== null && typeof value === 'object') return { ...(value as object) } as T;
   return value;
@@ -71,19 +73,9 @@ export function snapshotSceneSelection<TData, TLayer extends string, TPose>(
   const idSet = new Set<string>(roots);
   const taken = new Set<string>();
   const items: Node<TData, TLayer, TPose>[] = [];
-  // A stored pose is relative to its frame, and a node whose frame is not
-  // copied with it lands somewhere else entirely on paste. Capture those in
-  // world coordinates: every root, and under an envelope root, the nodes
-  // sharing the frame the root left behind.
-  const poseFor = (n: Node<TData, TLayer, TPose>, isRoot: boolean): TPose => {
-    if (isRoot) return env.worldPoseOf(n.id);
-    const frame = env.frameAtOrAbove(n.parent);
-    return frame !== null && taken.has(frame) ? n.pose : env.worldPoseOf(n.id);
-  };
-
   // DFS from one snapshot root: push the node, then its subtree —
   // parents-before-children, so paste can re-insert in array order.
-  const capture = (id: string, isRoot = false): void => {
+  const capture = (id: string): void => {
     if (taken.has(id)) return;
     const n = scene.get(asNodeId(id));
     if (!n) return;
@@ -93,7 +85,7 @@ export function snapshotSceneSelection<TData, TLayer extends string, TPose>(
       id: n.id,
       layer: n.layer,
       parent: n.parent,
-      pose: copyField(poseFor(n, isRoot)),
+      pose: n.pose,
       data: copyField(n.data),
       ...(n.children !== undefined ? { children: [...n.children] } : {}),
       ...statedFields(n),
@@ -120,16 +112,20 @@ export function snapshotSceneSelection<TData, TLayer extends string, TPose>(
       if (taken.has(source) || covered(source) || scene.get(source) === undefined || !scene.isHidden(source)) continue;
       carrySources(source);
       const at = items.length;
-      capture(source, true);
+      capture(source);
       if (items[at]) items[at] = { ...items[at], hidden: true };
     }
     if (hasChildren(n)) for (const cid of scene.childrenOf(asNodeId(id))) carrySources(cid);
   };
   for (const id of roots) {
     carrySources(id);
-    capture(id, true);
+    capture(id);
   }
-  return { items };
+  return { items: items.map((item) => {
+    const frame = env.frameAtOrAbove(item.parent);
+    const pose = frame !== null && taken.has(frame) ? item.pose : env.worldPoseOf(item.id);
+    return { ...item, pose: copyField(pose) };
+  }) };
 }
 
 // JSON drops a function, and turns a layout strategy into an object with no
@@ -183,7 +179,7 @@ function omissions<TData, TLayer extends string, TPose>(
         omission = { id: item.id, reason: 'container-not-pasted' };
       } else if (missing.length > 0) {
         omission = { id: item.id, reason: 'dependency-not-copied', missing };
-      } else if (deps.length > 0 && fn.derivePath === undefined && fn.derivePose === undefined) {
+      } else if ((deps.length > 0 || item.dependsOn === 'children') && fn.derivePath === undefined && fn.derivePose === undefined) {
         omission = { id: item.id, reason: 'derivation-not-registered' };
       }
       if (omission === undefined) continue;
@@ -208,6 +204,29 @@ function parentsFirst<T extends { id: string; parent: string | null }>(items: re
     out.push(...chain.reverse());
   }
   return out;
+}
+
+/** A drop point places the cluster's origin, ignoring placeholder poses of path-only roots. */
+function pasteOffset<TPose, T extends { id: string; pose: TPose; dependsOn?: unknown }>(
+  roots: readonly T[], fns: ReadonlyMap<string, Record<string, unknown>>,
+  poseBounds: (pose: TPose, node: T) => Bounds, offset: { dx: number; dy: number },
+  drop?: { x: number; y: number },
+): { dx: number; dy: number } {
+  if (drop === undefined) return offset;
+  const pathOnly = (item: T): boolean => {
+    const fn = fns.get(item.id)!;
+    return sourcesOf(item).length > 0 && fn.derivePath !== undefined && fn.derivePose === undefined;
+  };
+  const placing = roots.filter((item) => !pathOnly(item));
+  let minX = Infinity;
+  let minY = Infinity;
+  for (const item of placing.length > 0 ? placing : roots) {
+    const box = poseBounds(item.pose, item);
+    if (box.x < minX) minX = box.x;
+    if (box.y < minY) minY = box.y;
+  }
+  return Number.isFinite(minX) && Number.isFinite(minY)
+    ? { dx: drop.x - minX, dy: drop.y - minY } : offset;
 }
 
 export function pasteSceneSnapshot<TData, TLayer extends string, TPose>(
@@ -250,30 +269,8 @@ export function pasteSceneSnapshot<TData, TLayer extends string, TPose>(
     }
     return false;
   };
-  let dx = offset.dx;
-  let dy = offset.dy;
-  if (ctx?.dropPoint) {
-    // Drop-point policy: land the cluster origin (min corner of the root
-    // items' bounds) on the drop point; `offset` is ignored. A root deriving
-    // only its path keeps a placeholder pose its path does not follow.
-    const pathOnly = (item: Item<TData, TLayer, TPose>): boolean => {
-      const fn = fns.get(item.id)!;
-      return sourcesOf(item).length > 0 && fn.derivePath !== undefined && fn.derivePose === undefined;
-    };
-    const roots = src.filter(isRoot);
-    const placing = roots.some((item) => !pathOnly(item)) ? roots.filter((item) => !pathOnly(item)) : roots;
-    let minX = Infinity;
-    let minY = Infinity;
-    for (const item of placing) {
-      const b = env.poseBounds(item.pose, item);
-      if (b.x < minX) minX = b.x;
-      if (b.y < minY) minY = b.y;
-    }
-    if (Number.isFinite(minX) && Number.isFinite(minY)) {
-      dx = ctx.dropPoint.x - minX;
-      dy = ctx.dropPoint.y - minY;
-    }
-  }
+  const roots = src.filter(isRoot);
+  const { dx, dy } = pasteOffset(roots, fns, env.poseBounds, offset, ctx?.dropPoint);
   const site = env.landing?.();
   const into = site?.parent != null ? site : null;
   // With no container named, a paged scene puts each root on a page, moved with its subtree to reach it.
@@ -283,7 +280,7 @@ export function pasteSceneSnapshot<TData, TLayer extends string, TPose>(
     const item = byId.get(id);
     return item && rootOf(item).id as string;
   };
-  const paged = into === null ? pagedLandings(env, src.filter(isRoot), { dx, dy }, ctx?.dropPoint, rootIdOf) : null;
+  const paged = into === null ? pagedLandings(env, roots, { dx, dy }, ctx?.dropPoint, rootIdOf) : null;
   const landing = (item: Item<TData, TLayer, TPose>): InsertSite | null => {
     if (!isRoot(item)) return null;
     return paged ? paged.get(item.id)!.site : into;
@@ -299,13 +296,17 @@ export function pasteSceneSnapshot<TData, TLayer extends string, TPose>(
     const above = layerOf(byId.get(item.parent as string)!);
     return (stack.get(item.layer) ?? 0) < (stack.get(above) ?? 0) ? above : item.layer;
   };
+  const namedFit = into?.pageFit;
+  const namedShifts = namedFit && new Map(roots.map((root) =>
+    [root.id, namedFit.shift(env.translate(copyField(root.pose), dx, dy, root))]));
   const placed = (item: Item<TData, TLayer, TPose>): TPose => {
     if (ridesPastedFrame(item)) return copyField(item.pose);
     // Captured in world, so it is made local to the frame its root lands under.
     const root = rootOf(item);
-    const shift = paged?.get(root.id)!.shift ?? { dx: 0, dy: 0 };
+    const shift = paged?.get(root.id)!.shift ?? namedShifts?.get(root.id) ?? { dx: 0, dy: 0 };
     const moved = env.translate(copyField(item.pose), dx + shift.dx, dy + shift.dy, item);
-    return landing(root)?.local(moved) as TPose ?? moved;
+    const site = landing(root);
+    return (site?.pageFit ?? site)?.local(moved) as TPose ?? moved;
   };
   // `src` is parents-before-children, so children re-attach
   // to freshly inserted parents when the caller's InsertOps apply in order.

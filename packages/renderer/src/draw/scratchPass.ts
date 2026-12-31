@@ -49,7 +49,7 @@ export function drawScratchPaint(
   const deviceH = ctx.deviceHeight ?? Math.round(ctx.heightCss);
   // The target's window: inside an effects buffer reaching past the drawing
   // buffer, glyphs there are drawn and need their paint too.
-  const win = ctx.renderTarget?.window ?? { x: 0, y: 0, width: deviceW, height: deviceH };
+  const win = ctx.renderTarget?.window ?? ctx.canvasWindow ?? { x: 0, y: 0, width: deviceW, height: deviceH };
   const px0 = Math.max(win.x, Math.floor(rect.minX * rx));
   const py0 = Math.max(win.y, Math.floor(rect.minY * ry));
   const px1 = Math.min(win.x + win.width, Math.ceil(rect.maxX * rx));

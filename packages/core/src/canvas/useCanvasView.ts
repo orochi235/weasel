@@ -38,7 +38,7 @@ export interface CameraProps {
 
 /** Bounds read at each write: those a view moving from `from` must stay in,
  *  or `null` for none. */
-export type ViewBoundsOf = (from: View, dims: Dims) => Bounds | null;
+export type ViewBoundsOf = (from: View, dims: Dims, next: View) => Bounds | null;
 
 /** Inputs to {@link useCanvasView}: the camera's view props and what a write
  *  needs from whatever the camera looks through. */
@@ -126,7 +126,7 @@ export function useCanvasView(opts: CanvasViewOptions): CanvasViewState {
       controlled, derived, onViewChange: forward, onWrite: tap, viewBounds: bounds, dims: size, requestRedraw: redraw,
     } = live.current;
     const valid = normalizeView(next);
-    const reach = typeof bounds === 'function' ? bounds(getView(), size()) : bounds;
+    const reach = typeof bounds === 'function' ? bounds(getView(), size(), valid) : bounds;
     const clamped = reach ? clampView(valid, reach, size()) : valid;
     if (controlled) {
       // The prop is the authority; writing the ref would put pixels and props

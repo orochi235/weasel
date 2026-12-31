@@ -20,7 +20,7 @@ import type { NodePaintCtx } from './NodeShape';
 import { paintMissesView, type PaintBoundsFn } from './paintCull';
 import { sceneLayerKey } from './sceneLayerPaint';
 import { sceneLayerDeps } from './sceneLayerStamps';
-import { sceneSlotWalk, type SceneSlotWalk } from './sceneSlotWalk';
+import { sceneSlotWalk, slotTreeGeometry, type SceneSlotWalk } from './sceneSlotWalk';
 import { createLodWalk, type LadderNode, type LodOptions } from './lod/lodWalk';
 import { paintAtRung } from './lod/fade';
 import type { LodState } from './lod/lodState';
@@ -51,7 +51,7 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
   derivedPathOf?: (obj: TNode, pose: TPose) => Path | null;
   /** The clip the scene shows at the node's painted pose and layer scale. */
   clipOf?: (obj: TNode, pose: TPose, scale: number, shownPath?: Path) => Path | null;
-  /** Per frame, the node each one's `hidden` is read off, or null for its own: see `flagsAsShown`. `<SceneCanvas>` fills it in. */
+  /** Per frame, the reader of shown nodes, or null if the walk can use stored nodes. `<SceneCanvas>` fills it in. */
   flagsOf?: () => ((obj: TNode) => TNode) | null;
   /** The painters a container's `clip: 'outline'` is read through: the scene's, which
    *  `<SceneCanvas>` fills in. Absent, `defaultNodeShapes`. */
@@ -158,7 +158,7 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
   slot?: { id: string; forLayer: string },
   walk: SceneSlotWalk<TNode, TPose> = sceneSlotWalk(cfg, adapter),
 ): RenderLayer<unknown> {
-  const { toPose, derivedPathOf, adapter: walked } = walk;
+  const { toPose, adapter: walked } = walk;
   const postProcess = cfg.postProcess;
   const drawnAt = cfg.drawnPose ?? ((_obj: TNode, pose: TPose) => pose);
   // A tile bake is culled to its tile whatever the slot says: a tile shows a small part of the scene.
@@ -211,13 +211,13 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
         const proposed = dims.bake ? null : cfg.proposed?.() ?? null;
         const prune = prunedIn(dims);
         const tree = buildSceneTree(
-          (proposed ? proposed.over(walked, cfg.toPose) : walked) as unknown as Parameters<typeof buildSceneTree>[0],
+          (proposed ? proposed.over(walked) : walked) as unknown as Parameters<typeof buildSceneTree>[0],
           filteredDrawOne as unknown as Parameters<typeof buildSceneTree>[1],
           view,
           {
             ...(dims.bake || dims.inPlane ? { camera: null } : cfg.cameraFor ? { camera: cfg.cameraFor(view) } : {}),
-            forLayer: slot?.forLayer, derivedPathOf, clipOf: cfg.clipOf, flagsOf: cfg.flagsOf?.(), culled: culledIn(view, dims), drawnPose: cfg.drawnPose,
-            shapes: cfg.shapes, prune: proposed ? proposed.keeping(prune) : prune, lod: lodFor(data, dims),
+            ...slotTreeGeometry(cfg, walk), forLayer: slot?.forLayer, culled: culledIn(view, dims),
+            prune: proposed ? proposed.keeping(prune) : prune, lod: lodFor(data, dims),
           } as unknown as Parameters<typeof buildSceneTree>[3],
         );
         return finish(postProcess ? postProcess(tree, view, dims) : tree, view, dims);
@@ -229,8 +229,9 @@ export function buildSceneLayer<TNode extends { id: string }, TPose>(
       const flagsOf = cfg.flagsOf?.();
       const draw = (obj: TNode, pose: TPose, v: View, rung?: string) =>
         paintOne(obj, pose, v, dims, rung, debugSink, data, view);
-      for (const obj of cfg.objects ?? []) {
-        const parts = hidden?.has(obj.id) ? DRAWS_NOTHING : drawnParts((flagsOf ? flagsOf(obj) : obj) as PartsNode, true);
+      for (const stored of cfg.objects ?? []) {
+        const obj = flagsOf ? flagsOf(stored) : stored;
+        const parts = hidden?.has(obj.id) ? DRAWS_NOTHING : drawnParts(obj as PartsNode, true);
         if ((parts & DRAWS_SELF) === 0) continue;
         // One pose for its rung, its cull and its paint, as the tree walk has.
         const at = drawnAt(obj, toPose(obj));

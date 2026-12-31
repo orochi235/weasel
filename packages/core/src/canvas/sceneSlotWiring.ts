@@ -15,17 +15,17 @@ import type { Node, NodeId, Scene } from 'core/scene/types';
 import { withInheritedPaintBounds, withInheritedPaints } from './inheritedPaints';
 import { withSceneShapes } from './sceneShapes';
 import { nodeShapesOf } from './nodeShapeRegistry';
-import { withDerivedPaths, withOverridePathBounds, sceneDerivedPathOf, sceneShownToPose } from './derivedPath';
+import { withDerivedPaths, withOverridePathBounds, sceneShownToPose } from './derivedPath';
 import type { PaintBoundsFn } from './paintCull';
 import { withPaintOverrides, type PaintOverrides } from './paintOverrides';
-import { flagsAsShown, nodeAsShown, shownLookup } from 'core/scene/nodeAsShown';
+import { shownNodeReader, nodeAsShown, shownLookup } from 'core/scene/nodeAsShown';
 import { withShownNode } from './shownNodes';
 import { drawnPoseOf } from 'core/scene/outputGrid';
 import type { LodState } from './lod/lodState';
 import { createSceneTileSources, type SceneTileSources } from './reach/tileDamage';
 import { tilePaintBounds } from './defaultDrawOne';
 import { createSceneLayerStamps } from './sceneLayerStamps';
-import { proposedWalkOf, withProposedLookup } from './proposedWalk';
+import { previewPathsOf, proposedWalkOf, withProposedLookup } from './proposedWalk';
 
 /**
  * The alpha a view paints a node at: the view's own `alphaFor` times any
@@ -68,9 +68,9 @@ export function wireSceneSlotToScene<TData, TLayer extends string, TPose>(
   tileSources?: SceneTileSources,
 ): WiredSceneSlot<Node<TData, TLayer, TPose>, TPose> {
   const shown = withProposedLookup(scene, shownLookup(scene));
-  const derived = withDerivedPaths(scene, withSceneShapes(scene, withInheritedPaints(shown, slot.drawOne)), slot.toPose);
+  const paths = previewPathsOf(scene, slot.toPose);
+  const derived = withDerivedPaths(scene, withSceneShapes(scene, withInheritedPaints(shown, slot.drawOne)), slot.toPose, paths.paint);
   const painted = withPaintOverrides(overrides, derived);
-  const derivedPathOf = sceneDerivedPathOf(scene, slot.toPose);
   const drawnAt = drawnPoseOf(scene);
   return {
     ...slot,
@@ -83,10 +83,10 @@ export function wireSceneSlotToScene<TData, TLayer extends string, TPose>(
       : {}),
     drawOne: withShownNode(scene.overrides, painted),
     ...(drawnAt ? { drawnPose: (node: Node<TData, TLayer, TPose>, pose: TPose) => drawnAt(nodeAsShown(scene.overrides, node), pose) } : {}),
-    derivedPathOf: (node, pose) => derivedPathOf(node, pose),
-    clipOf: sceneClipOf(scene, slot.toPose),
+    derivedPathOf: paths.derived,
+    clipOf: sceneClipOf(scene, slot.toPose, paths.paint),
     alphaFor: composeAlphaFor(scene, alphaFor),
-    flagsOf: () => flagsAsShown(scene.overrides),
+    flagsOf: () => shownNodeReader(scene.overrides),
     shapes: nodeShapesOf(scene),
     proposed: () => proposedWalkOf(scene, slot.toPose),
     ...(lodState ? { lodState } : {}),

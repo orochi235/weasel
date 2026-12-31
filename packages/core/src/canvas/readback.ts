@@ -2,6 +2,7 @@
  * Reading a presented canvas back: the one readback a loupe, an eyedropper or
  * anything else showing the canvas's own pixels goes through.
  */
+import { readWebGlRgba } from '@weasel-js/renderer';
 import { clamp, type Rect } from '@weasel-js/geom';
 import { contentBoxOf } from '@weasel-js/routing';
 import { canvasPaintsWith } from './canvasBackend';
@@ -89,7 +90,7 @@ export function devicePointOnCanvas(
  *  are flipped. */
 export function readGl(gl: WebGL2RenderingContext, bufferHeight: number, rect: Rect): ImageData {
   const raw = new Uint8Array(rect.width * rect.height * 4);
-  gl.readPixels(rect.x, bufferHeight - rect.y - rect.height, rect.width, rect.height, gl.RGBA, gl.UNSIGNED_BYTE, raw);
+  readWebGlRgba(gl, { ...rect, y: bufferHeight - rect.y - rect.height }, raw);
   const flipped = new Uint8ClampedArray(raw.length);
   const stride = rect.width * 4;
   for (let row = 0; row < rect.height; row++) {

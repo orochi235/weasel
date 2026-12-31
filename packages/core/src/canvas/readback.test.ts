@@ -110,9 +110,19 @@ describe('regionOnCanvas', () => {
 describe('readGl', () => {
   it('reads from the bottom-left origin and flips the rows back to top-down', () => {
     const calls: number[][] = [];
+    const packBuffer = {};
+    let bound: unknown = packBuffer;
+    const pack = new Map([[1, 8], [2, 9], [3, 2], [4, 3]]);
     const gl = {
       RGBA: 0x1908, UNSIGNED_BYTE: 0x1401,
+      PACK_ALIGNMENT: 1, PACK_ROW_LENGTH: 2, PACK_SKIP_ROWS: 3, PACK_SKIP_PIXELS: 4,
+      PIXEL_PACK_BUFFER_BINDING: 5,
+      getParameter: (key: number) => key === 5 ? bound : pack.get(key),
+      bindBuffer: (_target: number, buffer: unknown) => { bound = buffer; },
+      pixelStorei: (key: number, value: number) => { pack.set(key, value); },
       readPixels: (x: number, y: number, w: number, h: number, _f: number, _t: number, buf: Uint8Array) => {
+        expect(bound).toBeNull();
+        expect([...pack.values()]).toEqual([4, 0, 0, 0]);
         calls.push([x, y, w, h]);
         // GL row 0 (bottom) red; GL row h-1 (top) blue.
         for (let row = 0; row < h; row++) {
@@ -126,6 +136,8 @@ describe('readGl', () => {
       },
     } as unknown as WebGL2RenderingContext;
     const img = readGl(gl, 600, { x: 180, y: 90, width: 2, height: 2 });
+    expect(bound).toBe(packBuffer);
+    expect([...pack.values()]).toEqual([8, 9, 2, 3]);
     expect(calls[0]).toEqual([180, 600 - 90 - 2, 2, 2]);
     // ImageData row 0 must be GL row h-1 → blue.
     expect(img.data[2]).toBe(255);
@@ -174,6 +186,7 @@ describe('createCanvasReader on WebGL', () => {
     const calls: number[][] = [];
     const gl = {
       RGBA: 0x1908, UNSIGNED_BYTE: 0x1401, drawingBufferHeight: 400,
+      getParameter: () => null, bindBuffer: () => {}, pixelStorei: () => {},
       readPixels: (x: number, y: number, w: number, h: number) => { calls.push([x, y, w, h]); },
     };
     const canvas = document.createElement('canvas');

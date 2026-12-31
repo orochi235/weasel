@@ -36,17 +36,37 @@ export function deviceRectFor(
   return { x, y, width, height: roundTileEdge((oy + heightCss) * dpr) - y };
 }
 
+export interface CanvasPass extends GpuPassDesc {
+  /** The visible window in logical frame pixels, if the physical buffer clips the frame. */
+  window?: Rect;
+  /** The logical frame's original bottom-left origin in the physical buffer. */
+  fragOrigin?: readonly [number, number];
+}
+
 /** The canvas pass a renderer at `device` draws in: its rect as GL addresses
  *  it, from the buffer's bottom left, scissored to it when a `target` says it
  *  shares the drawing buffer. Begun anew each frame, because a co-tenant on the
  *  same context moves viewport and scissor between frames. */
 export function canvasPassFor(
   device: Rect, target: RenderTarget | null, gpu: Pick<GpuDevice, 'canvasSize'>,
-): GpuPassDesc {
+): CanvasPass {
   const { x, y, width, height } = device;
   if (!target) return { target: null, viewport: { x: 0, y: 0, width, height }, scissor: null };
-  const rect = { x, y: gpu.canvasSize().height - y - height, width, height };
-  return { target: null, viewport: rect, scissor: rect };
+  const size = gpu.canvasSize();
+  const bottom = size.height - y - height;
+  if (x >= 0 && bottom >= 0 && x + width <= size.width && bottom + height <= size.height) {
+    const rect = { x, y: bottom, width, height };
+    return { target: null, viewport: rect, scissor: rect };
+  }
+  const clamp = (value: number, limit: number) => Math.max(0, Math.min(limit, value));
+  const left = clamp(x, size.width), low = clamp(bottom, size.height);
+  const right = clamp(x + width, size.width), high = clamp(bottom + height, size.height);
+  const viewport = { x: left, y: low, width: right - left, height: high - low };
+  return {
+    target: null, viewport, scissor: viewport,
+    window: { x: left - x, y: bottom + height - high, width: viewport.width, height: viewport.height },
+    fragOrigin: [x, bottom],
+  };
 }
 
 /** Size a canvas's drawing buffer for a CSS size at `dpr`. */

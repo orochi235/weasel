@@ -157,7 +157,8 @@ export function sceneReachSource(
   const rungsOf = fadingRungs ? rungsNodeCanFadeFrom : rungsNodeCanShow;
   const otherPlanes = crossPlaneCopies ? otherPlaneTags(scene, tagOf) : null;
   const reachBounds = paintBounds === defaultPaintBounds ? defaultReachBounds : paintBounds;
-  const bounds = sceneCullPaintBounds(scene, reachBounds, shownLookup(scene), toPose);
+  const shown = shownLookup(scene);
+  const bounds = sceneCullPaintBounds(scene, reachBounds, shown, toPose);
   const drawnAtPose = drawnScenePoseOf(scene, toPose);
   const fallback = octaves.values().next().value as View | undefined;
   const probe = createBoundsProbe(paintBounds.boundsShrinkWithZoom);
@@ -192,7 +193,7 @@ export function sceneReachSource(
       return node === undefined ? undefined : node.parent;
     },
     ownBox: (id, out, at) => {
-      const node = scene.get(asNodeId(id));
+      const node = shown.get(asNodeId(id));
       if (node === undefined) return BOX_NONE;
       const drawn = drawnAtPose(node);
       const view = octaves.get(node.layer) ?? fallback;
@@ -211,7 +212,7 @@ export function sceneReachSource(
       return node === undefined ? 0 : 1 << tagOf(node.layer);
     },
     imagesOf: (id, childTags = 0) => {
-      const node = scene.get(asNodeId(id));
+      const node = shown.get(asNodeId(id));
       if (node?.copiesFromPose === undefined) return null;
       const copies = ownCopiesOf(node as CopyBearing<unknown>, drawnAtPose(node));
       if (copies.length === 0) return null;

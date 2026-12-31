@@ -41,18 +41,18 @@ export function sceneViewBounds(
   const opts = prop === 'content' ? {} : prop.content;
   const margin = opts.margin ?? DEFAULT_CONTENT_MARGIN;
   const include = opts.include ?? [];
-  return (from, dims) => contentReach(unionAabb([contentBounds(), ...include]), margin, from, dims);
+  return (from, dims, next) => contentReach(unionAabb([contentBounds(), ...include]), margin, from, dims, next);
 }
 
 /**
  * The world rect a view moving from `from` may show: `content` grown by
- * `margin` screen pixels at `from`'s zoom, and what `from` already shows.
+ * `margin` screen pixels at the requested zoom, and what `from` already shows.
  * `null` for no content.
  */
-export function contentReach(content: Bounds | null, margin: number, from: View, dims: Dims): Bounds | null {
+export function contentReach(content: Bounds | null, margin: number, from: View, dims: Dims, next: View = from): Bounds | null {
   if (!content) return null;
-  const mx = margin / Math.abs(from.scale.x);
-  const my = margin / Math.abs(from.scale.y);
+  const mx = margin / Math.abs(next.scale.x);
+  const my = margin / Math.abs(next.scale.y);
   const grown = { x: content.x - mx, y: content.y - my, width: content.width + 2 * mx, height: content.height + 2 * my };
   return unionAabb([grown, viewportWorldRect(from, dims)]);
 }

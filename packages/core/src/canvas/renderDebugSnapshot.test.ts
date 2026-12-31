@@ -14,7 +14,7 @@ describe('debugSnapshotArgs', () => {
     const scene = createScene<null, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     scene.add({ kind: 'mark', layer: 'main', pose: { x: 10, y: 10, width: 10, height: 10 }, data: null });
     const seen: NodePaintCtx[] = [];
-    const plan = planPixelRender(debugSnapshotArgs({
+    const prepared = debugSnapshotArgs({
       scene,
       drawOne: (_n, _p, _v, ctx) => { seen.push(ctx ?? {}); return []; },
       debug: createDebugSink({}).snapshot(),
@@ -22,7 +22,9 @@ describe('debugSnapshotArgs', () => {
       view: { x: 5, y: 5, scale: { x: 2, y: 2 } },
       size: { width: 40, height: 30 },
       pixelRatio: 2,
-    }));
+    });
+    const plan = planPixelRender(prepared);
+    prepared.release();
     expect([plan.width, plan.height]).toEqual([80, 60]);
     // A { px } length resolves against `scale`: 2 CSS px per world unit, as on the canvas, painted at density 2.
     expect(seen[0]).toMatchObject({ scale: 2, pixelScale: 4 });
@@ -34,6 +36,7 @@ describe('debugSnapshotArgs', () => {
       scene, drawOne: () => [], debug: createDebugSink({}).snapshot(), config: {},
       view: { x: 0, y: 0, scale: { x: 1, y: 1 } }, size: { width: 4, height: 4 }, annotations: undefined,
     });
+    args.release();
     expect(args.annotations).toBe(true);
   });
 
@@ -49,11 +52,13 @@ describe('debugSnapshotArgs', () => {
   it("holds the overlay's face from the arguments a warm reads until the still is drawn", () => {
     unregisterCanvasFont(DEBUG_FONT);
     const scene = createScene<null, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
-    debugSnapshotArgs({
+    const prepared = debugSnapshotArgs({
       scene, drawOne: () => [], debug: createDebugSink({}).snapshot(), config: { layers: true },
       view: { x: 0, y: 0, scale: { x: 1, y: 1 } }, size: { width: 10, height: 10 },
     });
     expect(isCanvasFont(DEBUG_FONT)).toBe(true);
-    unregisterCanvasFont(DEBUG_FONT);
+    prepared.release();
+    prepared.release();
+    expect(isCanvasFont(DEBUG_FONT)).toBe(false);
   });
 });

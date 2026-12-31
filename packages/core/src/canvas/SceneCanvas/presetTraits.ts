@@ -123,8 +123,15 @@ export function usePresetShapes(enabled: EnabledPresets, scene: object): void {
     sameList(a, b, (x, y) => x.painter === y.painter && x.priority === y.priority));
   useEffect(() => {
     const registry = nodeShapesOf(scene);
-    const releases = shapes.map((s) => registry.register(s.painter, s.priority ? { priority: s.priority } : {}));
-    return () => { for (const r of releases) r(); };
+    const releases: (() => void)[] = [];
+    const release = () => { for (const r of releases) r(); };
+    try {
+      for (const { painter, priority } of shapes) releases.push(registry.register(painter, priority ? { priority } : {}));
+    } catch (error) {
+      release();
+      throw error;
+    }
+    return release;
   }, [shapes, scene]);
 }
 

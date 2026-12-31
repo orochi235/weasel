@@ -4,7 +4,7 @@ import type { DrawCommand } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
 import { adapterDerivedPathOf, type DerivingAdapter } from './adapterDerivedPath';
 import { composedReads } from './adapterWorldPose';
-import type { SceneSlotConfig } from './buildSceneLayer';
+import type { SceneSlotConfig, WiredSceneSlot } from './buildSceneLayer';
 import type { HierarchicalAdapter } from './buildSceneTree';
 import { withoutInheritedFrame } from './derivedPath';
 import type { NodePaintCtx } from './NodeShape';
@@ -116,5 +116,15 @@ export function paintCtxFor(shapes: NodeShapes | undefined): (v: View, dpr: numb
       ctx = withShapes;
     }
     return rung === undefined ? ctx : { ...ctx, rung };
+  };
+}
+
+/** Geometry every tree walking a slot reads, including live preview measurement. */
+export function slotTreeGeometry<TNode extends { id: string }, TPose>(
+  cfg: WiredSceneSlot<TNode, TPose>, walk: SceneSlotWalk<TNode, TPose>,
+) {
+  return {
+    derivedPathOf: walk.derivedPathOf, clipOf: cfg.clipOf, flagsOf: cfg.flagsOf?.(),
+    drawnPose: cfg.drawnPose, shapes: cfg.shapes,
   };
 }

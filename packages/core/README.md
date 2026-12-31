@@ -42,7 +42,7 @@ A bare `<SceneCanvas>` only renders. It keeps a selection that nothing sets from
 
 | Preset | Turns on |
 |---|---|
-| `presets.view` | wheel pan and zoom, pinch, the zoom keys, edge pan, the hand tool (H, or hold Space). The only way to navigate: `viewport` configures it and turns nothing on. |
+| `presets.view` | wheel pan and zoom, pinch, the zoom keys, edge pan, the hand tool (H, or hold Space). Mounting the hand tool alone also enables drag panning. The `viewport` prop configures the preset. |
 | `presets.select` | the select tool, active from the start: click to pick, drag on empty to marquee, click on empty to clear |
 | `presets.outline` | the selection outline, whichever tool sets the selection |
 | `presets.pick` | `presets.select` and `presets.outline` |

@@ -148,6 +148,8 @@ export interface DrawContext extends DrawnPrograms {
    *  back on the canvas resumes after an offscreen pass. The renderer owns its
    *  rect — see `WeaselRenderer.canvasPass`. */
   canvasPass?: GpuPassDesc;
+  /** The visible part of a logical frame that extends outside the canvas. */
+  canvasWindow?: Rect;
   /** Where a registered paint kind renders for atlas glyphs to sample. Absent
    *  without a renderer behind the context, and then such glyphs draw
    *  nothing. */

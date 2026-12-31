@@ -1,5 +1,5 @@
-import { createPart, identityKeyOf } from '@weasel-js/registry';
-import { useMemo, type RefObject } from 'react';
+import { identityKeyOf } from '@weasel-js/registry';
+import { useInsertionEffect, useMemo, type RefObject } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { SelectionApi, WorldPoint } from '@weasel-js/routing';
 import { asNodeId, type Scene } from 'core/scene/types';
@@ -42,7 +42,7 @@ export interface CanvasPickers {
 }
 
 /** What a canvas hands a preset's `build`: `toolOptions`, and everything else read live, so a tool built once
- *  reads the canvas as it is when a gesture runs. Call the getters at dispatch, when they see the committed canvas. */
+ *  reads the canvas as it is when a gesture runs. The getters see the current render during a build or preset component render, and the committed canvas at dispatch. */
 export interface PresetBuildContext {
   scene(): Scene<unknown, string, unknown>;
   /** The adapter the canvas's tools and actions drive. */
@@ -86,10 +86,62 @@ export interface PresetBuildSource {
   canvasApiRef: RefObject<{ requestRedraw(): void } | null>;
 }
 
-/** Each build's output in one context, so turning one preset on or off runs no other preset's build again. */
-const buildsMadeIn = createPart(
-  (_ctx: PresetBuildContext) => new Map<NonNullable<FeaturePreset['build']>, PresetBuild>(),
-);
+type ContextValues = {
+  source: PresetBuildSource;
+  enabled: Pick<EnabledPresets, 'presets' | 'builds' | 'buildOwners' | 'refines'>;
+};
+
+function presetContext(toolOptions: SceneCanvasToolOptions, read: () => ContextValues): PresetBuildContext {
+  return {
+    scene: () => read().source.scene as ReturnType<PresetBuildContext['scene']>,
+    adapter: () => read().source.adapter as ReturnType<PresetBuildContext['adapter']>,
+    poseDescriptor: () => read().source.poseDescriptor as ReturnType<PresetBuildContext['poseDescriptor']>,
+    toolOptions,
+    selection: () => read().source.selection,
+    selectTool: () => (read().source.selectTool ?? {}) as ReturnType<PresetBuildContext['selectTool']>,
+    resizeBehaviors: () => presetResizeBehaviors(read().enabled),
+    requestRedraw: () => { read().source.canvasApiRef.current?.requestRedraw(); },
+    insertNodeFactories: () => read().source.insertNodeFactories,
+    pick: {
+      everyIn: (world, viewId) => read().source.picking.pickEveryIn(world, viewId),
+      bestIn: (world, viewId) => read().source.picking.pickBestIn(world, viewId),
+      between: (from, to, viewId) => read().source.picking.between(from, to, viewId),
+      boundsOf: (id, viewId) => read().source.picking.boundsIn(id, viewId),
+      reachable: (id) => read().source.picking.reachable(id),
+      alphaOf: () => read().source.picking.alphaOf,
+      lodFor: (view) => read().source.picking.lodFor(view),
+      targetOf: (id) => {
+        const { scene, picking } = read().source;
+        const sc = scene as Scene<unknown, string, unknown>;
+        const tree = { getParent: (n: string) => sc.get(asNodeId(n))?.parent ?? null, getNode: (n: string) => sc.get(asNodeId(n)) };
+        return pressTarget(tree, id, picking.enteredGroup.get());
+      },
+    },
+  };
+}
+
+/** Once the render or synchronous build ends, any retained getters read the live canvas. */
+function scopedPresetContext(toolOptions: SceneCanvasToolOptions, values: ContextValues, live: () => ContextValues) {
+  let active: ContextValues | null = values;
+  return {
+    ctx: presetContext(toolOptions, () => active ?? live()),
+    release: () => { active = null; },
+  };
+}
+
+
+type Build = NonNullable<FeaturePreset['build']>;
+type BuiltPreset = readonly [Build, PresetBuild];
+
+function presetBuildCache() {
+  const held = new WeakMap<Build, PresetBuild>();
+  return {
+    get: (build: Build) => held.get(build),
+    commit(entries: readonly BuiltPreset[]) {
+      for (const [build, output] of entries) held.set(build, output);
+    },
+  };
+}
 
 /** What every enabled preset's `build` makes on this canvas: the tools offered by id, a refining preset's winning
  *  an id two offer, and the contributions in preset order. A preset's own tools are weighed with the offered ones,
@@ -98,49 +150,40 @@ export function usePresetBuilds(
   enabled: Pick<EnabledPresets, 'presets' | 'builds' | 'buildOwners' | 'refines'>,
   source: PresetBuildSource,
 ): { tools: Readonly<Record<string, Tool>>; contributions: readonly SurfaceContribution[]; ctx: PresetBuildContext } {
-  const live = useLatest(source);
-  const livePresets = useLatest(enabled);
-  const toolOptions = useStableToolOptions(source.toolOptions);
-  const ctx = useMemo<PresetBuildContext>(() => ({
-    scene: () => live.current.scene as ReturnType<PresetBuildContext['scene']>,
-    adapter: () => live.current.adapter as ReturnType<PresetBuildContext['adapter']>,
-    poseDescriptor: () => live.current.poseDescriptor as ReturnType<PresetBuildContext['poseDescriptor']>,
-    toolOptions,
-    selection: () => live.current.selection,
-    selectTool: () => (live.current.selectTool ?? {}) as ReturnType<PresetBuildContext['selectTool']>,
-    resizeBehaviors: () => presetResizeBehaviors(livePresets.current),
-    requestRedraw: () => { live.current.canvasApiRef.current?.requestRedraw(); },
-    insertNodeFactories: () => live.current.insertNodeFactories,
-    pick: {
-      everyIn: (world, viewId) => live.current.picking.pickEveryIn(world, viewId),
-      bestIn: (world, viewId) => live.current.picking.pickBestIn(world, viewId),
-      between: (from, to, viewId) => live.current.picking.between(from, to, viewId),
-      boundsOf: (id, viewId) => live.current.picking.boundsIn(id, viewId),
-      reachable: (id) => live.current.picking.reachable(id),
-      alphaOf: () => live.current.picking.alphaOf,
-      lodFor: (view) => live.current.picking.lodFor(view),
-      targetOf: (id) => {
-        const { scene, picking } = live.current;
-        const sc = scene as Scene<unknown, string, unknown>;
-        const tree = { getParent: (n: string) => sc.get(asNodeId(n))?.parent ?? null, getNode: (n: string) => sc.get(asNodeId(n)) };
-        return pressTarget(tree, id, picking.enteredGroup.get());
-      },
-    },
-  }), [toolOptions, live, livePresets]);
+  const values = { source, enabled };
+  const live = useLatest(values);
+  const options = useStableToolOptions(source.toolOptions);
+  const { toolOptions, made } = useMemo(() => ({ toolOptions: options, made: presetBuildCache() }), [options]);
+  const component = scopedPresetContext(toolOptions, values, () => live.current);
+  useInsertionEffect(component.release);
   const { presets, builds, buildOwners, refines } = enabled;
-  return useMemo(() => {
+  // Source values are sampled only when a preset build needs to run.
+  const built = useMemo(() => {
+    const pending: BuiltPreset[] = [];
     const offered: { preset: string; values: Readonly<Record<string, Tool>> | undefined }[] = [];
     const contributions: SurfaceContribution[] = [];
-    const made = buildsMadeIn(ctx);
     builds.forEach((build, i) => {
       const owners = buildOwners[i]!;
       let out = made.get(build);
-      if (!out) made.set(build, (out = build.call(owners[0], ctx)));
+      if (!out) {
+        const current = scopedPresetContext(toolOptions, values, () => live.current);
+        try {
+          out = build.call(owners[0], current.ctx);
+          pending.push([build, out]);
+        } finally {
+          current.release();
+        }
+      }
       for (const owner of owners) offered.push({ preset: owner.id, values: out.tools });
       contributions.push(...(out.contributions ?? []));
     });
-    return { tools: mergeByKey([...offered, ...presetOwnToolPools(presets)], refines, 'tool'), contributions, ctx };
-  }, [presets, builds, buildOwners, refines, ctx]);
+    return { tools: mergeByKey([...offered, ...presetOwnToolPools(presets)], refines, 'tool'), contributions, pending };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [presets, builds, buildOwners, refines, made, toolOptions, live]);
+  useInsertionEffect(() => {
+    made.commit(built.pending);
+  }, [built, made]);
+  return { tools: built.tools, contributions: built.contributions, ctx: component.ctx };
 }
 
 /** `options`, kept while every entry's fields are the same values: an inline `toolOptions={{ lasso: { mode } }}`

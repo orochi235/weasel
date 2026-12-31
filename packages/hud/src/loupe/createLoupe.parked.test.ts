@@ -20,6 +20,7 @@ function makeElement(pixel: () => number[]) {
   rememberBackend(el, 'webgl2');
   vi.spyOn(el, 'getContext').mockReturnValue({
     RGBA: 0x1908, UNSIGNED_BYTE: 0x1401,
+    getParameter: () => null, bindBuffer: () => {}, pixelStorei: () => {},
     readPixels: (_x: number, _y: number, _w: number, _h: number, _f: number, _t: number, out: Uint8Array) => {
       const px = pixel();
       for (let i = 0; i < out.length; i++) out[i] = px[i % 4]!;

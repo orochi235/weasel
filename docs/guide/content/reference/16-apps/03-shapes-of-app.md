@@ -75,7 +75,7 @@ Rules that bite:
 - **`selectable={false}`** wraps whichever selection the canvas has in `readOnlySelection`, so no click, marquee,
   lasso, action, tool, or op committed through the canvas's adapter writes it. The consumer's own `SelectionApi`
   still writes, and the canvas draws what it holds. The default is `true`.
-- **`view` is the only thing that turns navigation on.** `viewport` configures it and implies nothing.
+- **`view` enables wheel pan and zoom, pinch, zoom keys, edge pan, and the hand tool.** A hand tool mounted alone also enables drag panning. `viewport` configures the preset.
 - **`SceneViewCanvas`** paints through its frame loop rather than from React; its first paint on mount is
   synchronous, and nothing paints while it is off screen or the tab is hidden. With `worker`, a function returning
   a `Worker` whose module calls `serveSceneRender`, the worker paints into the canvas and the page sends only what

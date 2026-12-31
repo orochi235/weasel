@@ -4,9 +4,9 @@
  * leftovers in a buffer the session reuses.
  */
 import { describe, it, expect } from 'vitest';
-import { createScene, createRasterSession, renderSceneToPixels, type RasterImage } from '@weasel-js/core';
+import { CANVAS_CONTEXT_ATTRIBUTES, createScene, createRasterSession, renderSceneToPixels, type RasterImage } from '@weasel-js/core';
 import type { RectPose } from 'core/scene/composePose';
-import type { DrawCommand } from '@weasel-js/renderer';
+import { blur, registerProgram, type DrawCommand } from '@weasel-js/renderer';
 
 interface Box { color: string }
 
@@ -28,6 +28,58 @@ function pixel(img: RasterImage, x: number, y: number): number[] {
 }
 
 describe('raster session in a real browser', () => {
+  it('reports a shader whose registered GLSL cannot compile', () => {
+    const diagnostics: unknown[] = [];
+    const session = createRasterSession({ report: (diagnostic) => diagnostics.push(diagnostic) });
+    const program = registerProgram('raster-invalid-test', { glsl: { frag: `#version 300 es
+precision highp float;
+out vec4 color;
+void main() { color = undeclaredColor; }
+` } });
+    try {
+      session.renderCommands([{ kind: 'shader', program, uniforms: {}, bounds: { x: 0, y: 0, width: 8, height: 8 } }],
+        { width: 8, height: 8 });
+      expect(diagnostics).toEqual([expect.objectContaining({ kind: 'shader', subject: 'raster-invalid-test' })]);
+    } finally {
+      session.dispose();
+    }
+  });
+
+  it('draws a window beyond the viewport limit like a small frame', () => {
+    const canvas = new OffscreenCanvas(48, 32);
+    const gl = canvas.getContext('webgl2', CANVAS_CONTEXT_ATTRIBUTES)!;
+    const limit = (gl.getParameter(gl.MAX_VIEWPORT_DIMS) as Int32Array)[0]!;
+    const session = createRasterSession({ gl });
+    const program = registerProgram('raster-wide-window-test', { glsl: { frag: `#version 300 es
+precision highp float;
+uniform vec2 u_fragOrigin;
+uniform float u_start;
+out vec4 color;
+void main() {
+  float x = gl_FragCoord.x - u_fragOrigin.x - u_start;
+  color = x < 18.0 ? vec4(1.0, 0.0, 0.0, 1.0) : vec4(0.0, 0.0, 1.0, 1.0);
+}
+` } });
+    const commands = (start: number): DrawCommand[] => [{
+      kind: 'group', clip: { kind: 'rect', x: start + 8, y: 4, width: 30, height: 24 },
+      effects: blur({ radius: 2 }),
+      children: [{ kind: 'shader', program, uniforms: { u_start: start }, bounds: { x: start + 4, y: 2, width: 36, height: 28 } }],
+    }];
+    const size = { width: 48, height: 32 };
+    try {
+      const small = session.renderCommands(commands(0), size);
+      const wide = session.renderCommands(commands(limit), size,
+        { window: { x: limit, y: 0, dims: { width: limit + 48, height: 32, dpr: 1 } } });
+      expect(pixel(wide, 12, 16)).toEqual(pixel(small, 12, 16));
+      expect(pixel(wide, 32, 16)).toEqual(pixel(small, 32, 16));
+      expect(pixel(wide, 3, 16)).toEqual([0, 0, 0, 0]);
+      expect(pixel(small, 12, 16)).toEqual([255, 0, 0, 255]);
+      expect(pixel(small, 32, 16)).toEqual([0, 0, 255, 255]);
+    } finally {
+      session.dispose();
+    }
+  });
+
   it('renders two different scenes through one session, each with its own pixels', () => {
     // Red on the left half of a 40×20 page.
     const left = sceneOf([{ x: 0, y: 0, width: 20, height: 20, color: '#ff0000' }]);

@@ -104,7 +104,7 @@ async function writeRegions(
     read: (doc, rs, hear) => pagesOf(doc, rs, background, hear),
   }, report);
 
-  const session = createRasterSession();
+  const session = createRasterSession({ report });
   try {
     const { bytes, skipped } = await writePdf(out, {
       fonts: registryFontSource,

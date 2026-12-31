@@ -11,6 +11,8 @@ import {
   dispatcherInsertBounds,
 } from './dispatcherGestureBounds';
 
+import { previewPoseIn } from '../previewLookup';
+
 function makeDispatcher(
   handles: OngoingHandle[],
   extra?: Partial<Pick<Dispatcher, 'subscribe' | 'getVersion'>>,
@@ -244,4 +246,14 @@ describe('createGestureSource', () => {
     expect(fired).toBe(0);
     expect(source.getVersion()).toBe(0);
   });
+});
+
+it('reads mutable preview ownership anew for each lookup', () => {
+  const ids = ['a'];
+  const pose = { x: 4 };
+  const handles = [{ previewIds: () => ids, previewPose: () => pose }];
+  expect(previewPoseIn(handles, 'a')).toBe(pose);
+  ids[0] = 'b';
+  expect(previewPoseIn(handles, 'a')).toBeNull();
+  expect(previewPoseIn(handles, 'b')).toBe(pose);
 });

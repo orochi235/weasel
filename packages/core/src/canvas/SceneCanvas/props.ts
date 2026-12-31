@@ -189,8 +189,8 @@ export type SceneCanvasProps<TData, TLayer extends string, TPose> =
      * consumer adds work. A preset the app does not import is not in its bundle.
      *
      * - `corePresets.view` — wheel pan and zoom, pinch, the zoom keys, edge pan, and
-     *   the hand tool (H, or hold Space). The only thing that turns navigation
-     *   on: `viewport` configures it and implies nothing.
+     *   the hand tool (H, or hold Space). Mounting the hand tool alone also
+     *   enables drag panning. The `viewport` prop configures the preset.
      * - `presets.select` — the select tool, as the initial active tool and
      *   Escape's return target: click to pick, drag on empty to marquee, click
      *   on empty to clear.

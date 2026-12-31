@@ -1,5 +1,5 @@
 import type { ShaderProgram } from './shaders/ShaderProgram';
-import type { GpuDevice, GpuPassDesc } from './gpu/types';
+import type { GpuDevice } from './gpu/types';
 import { openWebGL } from './gpu/webgl/openWebGL';
 import { openWebGPU } from './gpu/webgpu/openWebGPU';
 import { onDeviceLost } from './gpu/webgpu/deviceLoss';
@@ -24,8 +24,9 @@ import { BakedTiles, type RendererTiles } from './retain/bakeTile';
 import { ContextResources, startFrame } from './contextResources';
 import { deviceScaleFor, finestScale } from './deviceScale';
 import { watchContextLoss, type ContextLossWatch } from './contextLoss';
-import { canvasPassFor, deviceRectFor, sizeCanvas } from './targetRect';
+import { canvasPassFor, deviceRectFor, sizeCanvas, type CanvasPass } from './targetRect';
 import { beginPatternFrame, endPatternFrame } from './patterns/resolveSpec';
+import { windowProjection } from './draw/effects';
 import { retainStampFor } from './retain/retainStamp';
 import {
   DEFAULT_RETAIN_BUDGET, type IdBuffer, type RenderIdsOptions, type RenderOptions, type RenderSpanStats,
@@ -173,7 +174,7 @@ export class WeaselRenderer {
     return deviceRectFor(this.target, this.widthCss, this.heightCss, this.dpr);
   }
 
-  private canvasPass(): GpuPassDesc {
+  private canvasPass(): CanvasPass {
     return canvasPassFor(this.deviceRect(), this.target, this.gpu);
   }
 
@@ -285,11 +286,28 @@ export class WeaselRenderer {
     gpu.beginPass(this.target?.clear !== false ? { ...canvas, clear: { color: true, stencil: true } } : canvas);
     const own = canvas.viewport;
     const ctx = this.frameContext(this.programs.forRender(), viewMatrix, opts?.screen, counters, {
-      retained: this.retained, renderTarget: null, fragOrigin: [own.x, own.y], canvasPass: canvas,
+      retained: this.retained, renderTarget: null, fragOrigin: canvas.fragOrigin ?? [own.x, own.y], canvasPass: canvas,
     });
+    if (canvas.window && own.width > 0 && own.height > 0) {
+      const device = this.deviceRect();
+      ctx.canvasWindow = canvas.window;
+      ctx.projection = windowProjection(canvas.window, deviceScaleFor(device.width, device.height, this.widthCss, this.heightCss));
+    }
+    const onProgramUnavailable = opts?.onProgramUnavailable;
+    const failed = onProgramUnavailable ? new Set<string>() : undefined;
+    if (failed) {
+      const ensure = ctx.ensureProgram!;
+      ctx.ensureProgram = (id) => {
+        const program = ensure(id);
+        if (!program) failed.add(id);
+        return program;
+      };
+    }
     const retained = this.retained;
     try {
-      drawInPass(gpu, canvas, () => drawStream(ctx, commands, opts?.spans ?? [], spanStats, counters));
+      drawInPass(gpu, canvas, () => {
+        if (own.width > 0 && own.height > 0) drawStream(ctx, commands, opts?.spans ?? [], spanStats, counters);
+      });
     } finally {
       this.res.meshCache.freeTransient();
       this.res.textLayers.endFrame();
@@ -302,6 +320,7 @@ export class WeaselRenderer {
         declined: retained.declined, bytes: retained.bytes,
       },
     };
+    if (failed && onProgramUnavailable) for (const id of failed) onProgramUnavailable(id);
   }
 
   /**
