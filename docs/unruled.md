@@ -9460,8 +9460,8 @@ Calls the lanes made without a ruling:
   fields that open on auto.
 - 2026-12-24 (the ruling's direction): opening a lab with no records of its own first folds any lab from before records
   whose unencoded keys sit among them (`a%3Ab` for `a:b`, `a:trial` or `a:save` for `a`) into that lab's own records. If
-  that cannot be confirmed, the lab opens empty and does not persist. A layout with no `workspaces` beside it stays the
-  opening lab's.
+  that cannot be confirmed, the lab opens empty and does not persist. An object at a shared layout key stays with the opening lab unless a legacy `workspaces`,
+  `saves`, or `theme` bucket identifies its neighbor. A layout stored as a JSON string belongs to the old lab.
 ## Audit scour fix 1411 (2026-12-24): what an animated SVG shows
 
 - 2026-12-24 (the fixer's call): a pose override's `hidden` is read by painting, picking, content bounds, and the live

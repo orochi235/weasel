@@ -366,3 +366,41 @@ describe('folding old storage — two opens at once, under Web Locks', () => {
     expect(backing.get(P + trialRecord('w1'))).toMatchObject({ state: { n: 7 } });
   });
 });
+
+it.each(['theme', 'saves'])(
+  'gives an aliased layout to the legacy lab identified by its %s bucket',
+  async (bucket) => {
+    const backing = new Map<string, unknown>([
+      [labStorageKey('a%3Ab', 'layout'), { w: { h: 3 } }],
+      [labStorageKey('a%3Ab', bucket), bucket === 'theme' ? 'dark' : []],
+    ]);
+    const storage = createMemoryAdapter(backing);
+    const opened = await openLabStore({ storageKey: 'a:b', storage });
+    expect(opened.store.getState().layout).toEqual({});
+    await opened.close();
+    const neighbor = await openLabStore({ storageKey: 'a%3Ab', storage });
+    expect(neighbor.store.getState().layout).toEqual({ w: { h: 3 } });
+    await neighbor.close();
+  },
+);
+
+it('keeps current records with legacy bucket names during a neighboring fold', async () => {
+  const backing = new Map<string, unknown>([
+    ['lk:a:trial:layout', trial('layout')],
+    [
+      labDocumentKey('a:trial'),
+      { version: 3, trials: [trial('w')], saves: [], layout: {}, mode: 'auto' },
+    ],
+  ]);
+  const opened = await openLabStore({ storageKey: 'a', storage: createMemoryAdapter(backing) });
+  expect(ids(opened)).toEqual(['layout']);
+  await opened.close();
+  expect(backing.get('lk:a:trial:layout')).toMatchObject({ id: 'layout' });
+});
+
+it('parses a legacy layout stored alone as JSON', async () => {
+  const backing = new Map<string, unknown>([[labStorageKey('test', 'layout'), '{"w":{"h":3}}']]);
+  const opened = await open(backing);
+  expect(opened.store.getState().layout).toEqual({ w: { h: 3 } });
+  await opened.close();
+});
