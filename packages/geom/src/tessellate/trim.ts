@@ -62,10 +62,12 @@ function vertexSample(
  *  `Float32Array` lengths and the same length summed in doubles can disagree by. */
 const ROUNDING = 4 * 2 ** -23;
 
-/** Whether sample `s` lies within `slack` of point `i`. */
-function nearVertex(pl: Polyline, s: Sample, i: number, slack: number): boolean {
-  const x = pl.points[i * 2], y = pl.points[i * 2 + 1];
-  return Math.hypot(s.x - x, s.y - y) <= slack;
+/** Nearest endpoint of the sampled segment, or -1 when neither is within rounding. */
+function snapVertex(cum: Float64Array, next: number, length: number, slack: number): number {
+  const before = Math.abs(length - cum[next - 1]);
+  const after = Math.abs(cum[next] - length);
+  if (Math.min(before, after) > slack) return -1;
+  return before <= after ? next - 1 : next;
 }
 
 /** Each point's length along `pl` from its first. */
@@ -149,12 +151,16 @@ function cutBetween(
   // An end not cut keeps every point to it, a last chord too short to sample along included.
   const head = from > 0 ? sampleAt(pl, cum, A, B, T, W, O, from, true) : { ...vertexSample(pl, A, B, T, W, O, 0), next: 0 };
   const tail = cutsEnd ? sampleAt(pl, cum, A, B, T, W, O, to, false) : { ...vertexSample(pl, A, B, T, W, O, n - 1), next: n };
-  // A cut within rounding of a kept vertex is that vertex: the sliver
-  // between them has a direction made of noise, which skews a cap or a head.
-  const interior = tail.next - head.next;
-  const headOnVertex = from <= 0 || (interior > 0 && nearVertex(pl, head, head.next, slack));
-  const tailOnVertex = !cutsEnd
-    || (interior > 0 && nearVertex(pl, tail, tail.next - 1, slack) && interior + (headOnVertex ? 0 : 1) >= 2);
+  let headVertex = from > 0 ? snapVertex(cum, head.next, from, slack) : 0;
+  let tailVertex = cutsEnd ? snapVertex(cum, tail.next, to, slack) : n - 1;
+  let first = headVertex < 0 ? head.next : headVertex;
+  let last = tailVertex < 0 ? tail.next - 1 : tailVertex;
+  if (last - first + 1 + Number(headVertex < 0) + Number(tailVertex < 0) < 2) {
+    headVertex = from > 0 ? -1 : 0;
+    tailVertex = cutsEnd ? -1 : n - 1;
+    first = head.next;
+    last = tail.next - 1;
+  }
 
   const points: number[] = [];
   const aOut: number[] = [];
@@ -172,15 +178,15 @@ function cutBetween(
     if (vOut) vOut.push(s.v);
   };
 
-  if (!headOnVertex) push(head);
-  for (let i = head.next; i < tail.next; i++) {
+  if (headVertex < 0) push(head);
+  for (let i = first; i <= last; i++) {
     points.push(pl.points[i * 2], pl.points[i * 2 + 1]);
     aOut.push(A[i]); bOut.push(B[i]); tOut.push(T[i]);
     if (wOut) wOut.push(W![i]);
     if (oOut) oOut.push(O![i]);
     if (vOut) vOut.push(V![i]);
   }
-  if (!tailOnVertex) push(tail);
+  if (tailVertex < 0) push(tail);
 
   const polyline: Polyline = {
     points,
@@ -193,5 +199,5 @@ function cutBetween(
     ...(oOut ? { offsets: new Float32Array(oOut) } : {}),
     ...(vOut ? { bevels: new Uint8Array(vOut) } : {}),
   };
-  return { polyline, start: headOnVertex ? cum[head.next] : from };
+  return { polyline, start: headVertex < 0 ? from : cum[headVertex] };
 }
