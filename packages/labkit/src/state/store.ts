@@ -102,6 +102,7 @@ export function createLabStore(options: CreateLabStoreOptions = {}): LabStore {
       }
       const s = get();
       const stale = staleTrialsOf(api);
+      const nextStale = new Map(stale);
       const trials = s.trials.map((w) => {
         if (!changed.has(w.instrumentName)) return w;
         // A trial a definition before could not convert still holds the state of the one before that.
@@ -112,13 +113,15 @@ export function createLabStore(options: CreateLabStoreOptions = {}): LabStore {
         const moved = rehydratedTrial(w, { [w.instrumentName]: codec }, next, () => {
           failed = true;
         });
-        if (failed) stale.set(w.id, codec);
-        else stale.delete(w.id);
+        if (failed) nextStale.set(w.id, codec);
+        else nextStale.delete(w.id);
         return withoutRetiredTool(moved, before, instruments);
       });
       const savedSnapshots = s.savedSnapshots.map((sn) =>
         changed.has(sn.instrumentName) ? rehydrated('snapshot', sn, next) : sn,
       );
+      stale.clear();
+      for (const [id, codec] of nextStale) stale.set(id, codec);
       hooks = next;
       set({ instruments, trials, savedSnapshots });
     },
