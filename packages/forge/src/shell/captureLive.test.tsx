@@ -37,7 +37,7 @@ describe('a story capture of live control state', () => {
   it('preserves authored border edges on a scrolled input', async () => {
     const host = hostOf('<input style="appearance:auto;border:2px inset;border-bottom:4px solid red">');
     host.querySelector('input')!.scrollLeft = 20;
-    const copy = parse((await captureHost(host)).markup).getElementsByTagName('fg-control')[0];
+    const copy = parse((await captureHost(host)).markup).getElementsByTagName('input')[0];
     expect(copy?.getAttribute('style')).toContain('border-bottom: 4px solid');
   });
 
@@ -61,7 +61,7 @@ describe('a story capture of live control state', () => {
 
   it('embeds each decoded image by its pixels, since an SVG drawn as an image loads no URL', async () => {
     const host = hostOf(
-      '<picture><source srcset="/wide.png"><img class="photo" src="/photo.png" srcset="/photo@2x.png 2x" sizes="10vw"></picture>' +
+      '<img class="photo" src="/photo.png">' +
         '<img class="foreign" src="https://elsewhere.test/a.png"><img class="loading" src="/later.png">',
     );
     const [photo, foreign] = host.querySelectorAll('img');

@@ -1,3 +1,4 @@
+import { laidOutPx } from './captureBaseline';
 import { scrollbarsOf } from './captureControls';
 
 /** Writes `declarations` inline on `out`, over any rule. */
@@ -28,11 +29,16 @@ function scaleFactor(value: string): number {
   return value.endsWith('%') ? factor / 100 : factor;
 }
 
-function linearTransform(style: CSSStyleDeclaration): DOMMatrix {
+const INLINE_BOXES = new Set(['audio', 'button', 'canvas', 'embed', 'iframe', 'img', 'input', 'meter', 'object', 'progress', 'select', 'textarea']);
+
+export const isInlineRun = (el: Element, style: CSSStyleDeclaration): boolean =>
+  style.display === 'inline' && el.namespaceURI !== 'http://www.w3.org/2000/svg' && !INLINE_BOXES.has(el.localName);
+
+function linearTransform(el: Element, style: CSSStyleDeclaration): DOMMatrix {
   const matrix = new DOMMatrix();
   const zoom = scaleFactor(style.getPropertyValue('zoom')) || 1;
   matrix.scaleSelf(zoom, zoom, zoom);
-  if (style.display === 'contents' || style.display === 'inline') return matrix;
+  if (style.display === 'contents' || isInlineRun(el, style)) return matrix;
   if (style.rotate && style.rotate !== 'none') {
     const [first = '0deg', second, third, fourth] = style.rotate.split(' ');
     const axes = fourth ? [Number(first), Number(second), Number(third)] : [Number(first === 'x'), Number(first === 'y'), Number(first !== 'x' && first !== 'y')];
@@ -54,7 +60,7 @@ function linearTransform(style: CSSStyleDeclaration): DOMMatrix {
 /** Converts a viewport displacement into the layout axes of `el`. */
 export function localDisplacement(el: Element, x: number, y: number): Point {
   let matrix = new DOMMatrix();
-  for (let at: Element | null = el; at; at = parentOf(at)) matrix = linearTransform(getComputedStyle(at)).multiply(matrix);
+  for (let at: Element | null = el; at; at = parentOf(at)) matrix = linearTransform(at, getComputedStyle(at)).multiply(matrix);
   const inverse = new DOMMatrix([matrix.a, matrix.b, matrix.c, matrix.d, 0, 0]).inverse();
   return Number.isFinite(inverse.a) ? inverse.transformPoint({ x, y }) : { x, y };
 }
@@ -116,17 +122,11 @@ export function heldStyle(el: Element, anchor: Element): Record<string, string> 
   // An anchor broken over lines holds a box from the first of them.
   const from = anchor.getClientRects()[0] ?? anchor.getBoundingClientRect();
   const center = localDisplacement(anchor, box.x + box.width / 2 - from.x - from.width / 2, box.y + box.height / 2 - from.y - from.height / 2);
-  const frame = anchor as HTMLElement;
   const zoom = scaleFactor(style.getPropertyValue('zoom')) || 1;
-  // A content box computes as what its scrollbars leave, and is asked for with them.
-  const bars = el instanceof HTMLElement && style.boxSizing === 'content-box' ? scrollbarsOf(el, style) : { across: 0, down: 0 };
-  const width = px(style.width) + bars.across;
-  const height = px(style.height) + bars.down;
-  const borderBox = style.boxSizing === 'border-box';
-  const across = width + (borderBox ? 0 : px(style.paddingLeft) + px(style.paddingRight) + px(style.borderLeftWidth) + px(style.borderRightWidth));
-  const down = height + (borderBox ? 0 : px(style.paddingTop) + px(style.paddingBottom) + px(style.borderTopWidth) + px(style.borderBottomWidth));
-  const left = (center.x + (frame.offsetWidth - across * zoom) / 2 - px(border.borderLeftWidth)) / zoom;
-  const top = (center.y + (frame.offsetHeight - down * zoom) / 2 - px(border.borderTopWidth)) / zoom;
+  const { width, height, across, down } = boxSize(el, style);
+  const frame = boxSize(anchor, border);
+  const left = (center.x + (frame.across - across * zoom) / 2 - px(border.borderLeftWidth)) / zoom;
+  const top = (center.y + (frame.down - down * zoom) / 2 - px(border.borderTopWidth)) / zoom;
   return {
     position: 'absolute',
     inset: `${top}px auto auto ${left}px`,
@@ -140,4 +140,19 @@ export function heldStyle(el: Element, anchor: Element): Record<string, string> 
     width: `${width}px`,
     height: `${height}px`,
   };
+}
+
+function boxSize(el: Element, style: CSSStyleDeclaration) {
+  const px = (value: string) => parseFloat(laidOutPx(value)) || 0;
+  const borderBox = style.boxSizing === 'border-box';
+  const bars = el instanceof HTMLElement && !borderBox ? scrollbarsOf(el, style) : { across: 0, down: 0 };
+  const width = px(style.width) + bars.across;
+  const height = px(style.height) + bars.down;
+  const across = style.width.endsWith('px')
+    ? width + (borderBox ? 0 : px(style.paddingLeft) + px(style.paddingRight) + px(style.borderLeftWidth) + px(style.borderRightWidth))
+    : (el as HTMLElement).offsetWidth;
+  const down = style.height.endsWith('px')
+    ? height + (borderBox ? 0 : px(style.paddingTop) + px(style.paddingBottom) + px(style.borderTopWidth) + px(style.borderBottomWidth))
+    : (el as HTMLElement).offsetHeight;
+  return { width, height, across, down };
 }

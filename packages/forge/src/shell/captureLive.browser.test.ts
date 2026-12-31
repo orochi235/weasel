@@ -154,3 +154,37 @@ test('a file input capture shows its selection within the space beside the nativ
   }
   expect(doc.querySelectorAll('input[type=file]')).toHaveLength(4);
 });
+
+test('a vertical file input places its filename after the button on the inline axis', async () => {
+  const host = hostOf(`<style>
+    input { writing-mode: vertical-rl; padding: 0 }
+    input::file-selector-button { box-sizing: border-box; width: 22px; height: 57px; margin: 0 }
+  </style><input type="file">`);
+  const files = new DataTransfer();
+  files.items.add(new File(['content'], 'report.txt'));
+  host.querySelector('input')!.files = files.files;
+  const doc = new DOMParser().parseFromString((await captureHost(host)).markup, 'image/svg+xml');
+  const style = document.createElement('span').style;
+  style.cssText = doc.querySelector('fg-file > span')!.getAttribute('style')!;
+  expect(style.insetInlineStart).toBe('57px');
+  expect(style.lineHeight).toBe('22px');
+});
+
+test.each([
+  ['ltr', 'start', 'search'],
+  ['rtl', 'start', 'search'],
+  ['ltr', 'center', 'number'],
+])('a scrolled %s %s field keeps its native %s control', async (direction, align, type) => {
+  const host = hostOf(`<style>
+    input::-webkit-search-cancel-button, input::-webkit-inner-spin-button { opacity: 1 }
+  </style><input type="${type}" style="width:60px;direction:${direction};text-align:${align};text-indent:6px">`);
+  const input = host.querySelector('input')!;
+  input.value = type === 'number' ? '1234567890'.repeat(8) : 'search term '.repeat(8);
+  input.focus();
+  input.scrollLeft = direction === 'rtl' ? -24 : 24;
+  expect(Math.abs(input.scrollLeft)).toBeGreaterThan(0);
+  const doc = new DOMParser().parseFromString((await captureHost(host)).markup, 'image/svg+xml');
+  const copy = doc.querySelector('input')!;
+  expect(copy.getAttribute('type')).toBe(type);
+  expect(copy.getAttribute('style')).toContain('text-indent: calc(');
+});

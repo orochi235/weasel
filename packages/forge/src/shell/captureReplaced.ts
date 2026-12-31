@@ -1,3 +1,4 @@
+import { listenToCaptureEvents, type CaptureEvent } from './captureEvents';
 import { laidOutPx } from './captureBaseline';
 
 /** `source` drawn at its natural size; undefined when it taints the canvas (another origin's), which then refuses to be read. */
@@ -53,72 +54,108 @@ export function copyMedia(el: Element, inert: Document): Element | undefined {
   return img;
 }
 
-/** How many of `src`'s pixels `el`, showing it, lays out as one, as its `srcset` or `sizes` chose; undefined where `src` is not decoded. */
-function densityOf(el: HTMLImageElement, src: string): number | undefined {
-  if (!el.srcset && el.parentElement?.localName !== 'picture') return 1;
-  // The browser holds the image it is showing, so another of it is complete at once.
+export interface ImageSource {
+  readonly url: string;
+  readonly density: number;
+}
+
+const settledImages = new WeakMap<HTMLImageElement, ImageSource>();
+
+export function settledImage(img: HTMLImageElement): ImageSource | undefined {
+  return settledImages.get(img);
+}
+
+function responsive(el: HTMLImageElement): boolean {
+  return !!el.srcset || !!el.parentElement?.matches('picture:has(> source)');
+}
+
+function fullSizeImage(el: HTMLImageElement, url: string): HTMLImageElement {
   const whole = el.ownerDocument.createElement('img');
-  whole.src = src;
-  if (!whole.complete || whole.naturalWidth === 0) return;
-  const [across, down] = [whole.naturalWidth / el.naturalWidth, whole.naturalHeight / el.naturalHeight];
-  // Natural sizes are whole pixels, so the longer side gives the closer answer.
-  return el.naturalWidth >= el.naturalHeight ? across : down;
+  whole.crossOrigin = el.crossOrigin;
+  whole.referrerPolicy = el.referrerPolicy;
+  whole.src = url;
+  return whole;
 }
 
-/** The attributes that show what `el` shows, at its natural size, with nothing left to load; undefined where it can't be read. */
-function shownSource(el: HTMLImageElement): { name: 'src' | 'srcset'; value: string } | undefined {
-  const selected = el.currentSrc || el.src;
-  const density = selected.startsWith('data:') ? densityOf(el, selected) : undefined;
-  if (density === 1) return { name: 'src', value: selected };
-  // With a `src` beside it, a denser candidate is passed over on a screen of one pixel to the pixel.
-  if (density) return { name: 'srcset', value: `${selected.replace(/\s|,$/g, encodeURIComponent)} ${density}x` };
-  const src = pixelsOf(el, el.naturalWidth, el.naturalHeight);
-  return src === undefined ? undefined : { name: 'src', value: src };
+interface ImageChoice {
+  readonly url: string;
+  readonly width: number;
+  readonly height: number;
+  readonly whole: HTMLImageElement;
 }
 
-/**
- * Swaps an `<img>`'s source for a data URL of its decoded pixels, since an SVG drawn as an image loads no URL it names.
- * An image not yet decoded, or one that taints a canvas, names the one source it would show, for its file to be embedded.
- */
-export function keepImage(el: HTMLImageElement, out: HTMLImageElement): void {
-  // One that has not begun to load has chosen nothing from its set, which `embedResources` has it do.
-  const chosen = el.currentSrc || (el.srcset || el.parentElement?.localName === 'picture' ? '' : el.src);
-  const source = (el.complete && el.naturalWidth > 0 && shownSource(el)) || (chosen && { name: 'src', value: chosen });
-  if (!source) return;
-  for (const name of ['src', 'srcset', 'sizes', 'loading']) out.removeAttribute(name);
-  out.setAttribute(source.name, source.value);
-  // A `<picture>`'s sources would choose again over the new source.
-  if (out.parentElement?.localName === 'picture') {
-    for (const choice of Array.from(out.parentElement.querySelectorAll(':scope > source'))) choice.remove();
+const pendingImages = new WeakMap<HTMLImageElement, ImageChoice>();
+
+export function pendingImage(img: HTMLImageElement): ImageChoice | undefined {
+  return pendingImages.get(img);
+}
+
+export function selectedImage(el: HTMLImageElement): ImageChoice | undefined {
+  if (!el.currentSrc || !el.naturalWidth || !el.naturalHeight) return undefined;
+  return { url: el.currentSrc, width: el.naturalWidth, height: el.naturalHeight, whole: fullSizeImage(el, el.currentSrc) };
+}
+
+/** A selected source and the density at which the browser lays it out. */
+export function imageSource({ url, width, height, whole }: ImageChoice): ImageSource | undefined {
+  if (!whole.complete || !whole.naturalWidth || !whole.naturalHeight) return undefined;
+  // Layout exposes whole natural pixels. The longer side gives the closer density.
+  const density = width >= height ? whole.naturalWidth / width : whole.naturalHeight / height;
+  return { url, density };
+}
+
+export function writeImageSource(img: HTMLImageElement, source: ImageSource): void {
+  for (const name of ['src', 'srcset', 'sizes', 'loading']) img.removeAttribute(name);
+  for (const choice of Array.from(img.parentElement?.matches('picture') ? img.parentElement.querySelectorAll(':scope > source') : [])) {
+    choice.remove();
   }
+  if (source.density === 1) img.setAttribute('src', source.url);
+  else img.setAttribute('srcset', `${source.url.replace(/\s|,$/g, encodeURIComponent)} ${source.density}x`);
+  pendingImages.delete(img);
+  settledImages.set(img, source);
+}
+
+/** Records a decoded choice, or leaves its candidates for embedding to resolve. */
+export function keepImage(el: HTMLImageElement, out: HTMLImageElement): void {
+  if (!responsive(el)) {
+    const url = el.currentSrc || el.src;
+    if (!url) return;
+    const pixels = !url.startsWith('data:') && el.complete && el.naturalWidth
+      ? pixelsOf(el, el.naturalWidth, el.naturalHeight) : undefined;
+    writeImageSource(out, { url: pixels ?? url, density: 1 });
+    return;
+  }
+  const choice = selectedImage(el);
+  if (!choice) return;
+  const source = imageSource(choice);
+  if (source) writeImageSource(out, source);
+  else pendingImages.set(out, choice);
 }
 
 const dismissedPosters = new WeakSet<HTMLVideoElement>();
 
+function trackPoster(event: Event): void {
+  const video = event.target;
+  if (!(video instanceof HTMLVideoElement)) return;
+  if (event.type === 'emptied') dismissedPosters.delete(video);
+  else dismissedPosters.add(video);
+}
+
+export const posterEvents: readonly CaptureEvent[] = [
+  ['seeking', trackPoster], ['play', trackPoster], ['emptied', trackPoster],
+];
+
 export function trackVideoPosters(target: Window): () => void {
-  const track = (event: Event) => {
-    const video = event.target;
-    if (!(video instanceof HTMLVideoElement)) return;
-    if (event.type === 'emptied') dismissedPosters.delete(video);
-    else dismissedPosters.add(video);
-  };
-  const events = ['seeking', 'play', 'emptied'];
-  for (const event of events) target.addEventListener(event, track, true);
-  return () => {
-    for (const event of events) target.removeEventListener(event, track, true);
-  };
+  return listenToCaptureEvents(target, posterEvents);
 }
 
 /** What a video shows now: its poster until it first plays or seeks, then its current frame. Undefined while neither is decoded. */
 function videoPixels(el: HTMLVideoElement): string | undefined {
-  // Media events in a shadow root do not reach the window listener.
   if (el.poster && !dismissedPosters.has(el) && el.paused && el.currentTime === 0 && el.played.length === 0) {
     // The browser holds the poster it is showing, so an image of it is complete at once.
     const poster = el.ownerDocument.createElement('img');
     poster.src = el.poster;
     if (poster.complete && poster.naturalWidth > 0) {
-      const pixels = pixelsOf(poster, poster.naturalWidth, poster.naturalHeight);
-      if (pixels) return pixels;
+      return pixelsOf(poster, poster.naturalWidth, poster.naturalHeight) ?? el.poster;
     }
   }
   if (el.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || el.videoWidth === 0) return;

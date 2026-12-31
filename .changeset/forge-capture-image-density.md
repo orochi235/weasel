@@ -2,6 +2,6 @@
 "@weasel-js/forge": patch
 ---
 
-A story's exported picture lays an image out at the size its `srcset` density gave it.
+Story captures preserve the full detail and intrinsic size of responsive images.
 
 <!-- entry: fix visual -->

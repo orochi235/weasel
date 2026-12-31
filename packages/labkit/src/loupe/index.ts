@@ -131,3 +131,5 @@ export { createSceneSource, sceneLensView } from './sources/sceneSource';
 export type { StackSourceOptions } from './sources/stackSource';
 export { createStackSource } from './sources/stackSource';
 export { useFrameSchedule } from './sources/useFrameSchedule';
+
+export { watchOpenTree } from './watchOpenTree';

@@ -1,3 +1,5 @@
+import { listenToCaptureEvents, type CaptureEvent } from './captureEvents';
+
 /** Whether `el` is a dialog shown as a modal. */
 const isModal = (el: Element): boolean =>
   el.localName === 'dialog' && el.hasAttribute('open') && typeof (el as HTMLDialogElement).showModal === 'function' && el.matches(':modal');
@@ -11,13 +13,15 @@ export function inTopLayer(el: Element): boolean {
 let opened = 0;
 const openedAt = new WeakMap<EventTarget, number>();
 
-/** Keeps the order dialogs and popovers open in, which nothing else tells; one inside a shadow root is not heard. Returns what stops it. */
+function trackOpening(event: Event): void {
+  if ((event as ToggleEvent).newState === 'open' && event.target) openedAt.set(event.target, ++opened);
+}
+
+export const topLayerEvents: readonly CaptureEvent[] = [['beforetoggle', trackOpening]];
+
+/** Keeps the opening order of dialogs and popovers. Returns what stops tracking it. */
 export function trackTopLayer(target: Window): () => void {
-  const onToggle = (event: Event) => {
-    if ((event as ToggleEvent).newState === 'open' && event.target) openedAt.set(event.target, ++opened);
-  };
-  target.addEventListener('beforetoggle', onToggle, true);
-  return () => target.removeEventListener('beforetoggle', onToggle, true);
+  return listenToCaptureEvents(target, topLayerEvents);
 }
 
 /** Whether `el` is what a press at its middle reaches, as only the topmost of several modals is. */

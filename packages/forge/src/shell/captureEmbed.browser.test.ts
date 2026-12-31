@@ -85,3 +85,32 @@ test("a picture's text is in the web font the story shows it in, and it holds no
   expect(byUrl === fallback).toBe(false);
   expect((await captureHost(host)).markup).not.toContain('Fg Unused');
 });
+
+test('a sprite styles its own shapes and embeds the images it names relative to its file', async () => {
+  const sprite = new URL('/test-capture/sprites/sprite.svg', document.URL).href;
+  const image = new URL('tile.svg', sprite).href;
+  const rawFetch = globalThis.fetch;
+  globalThis.fetch = async (input, options) => {
+    if (input === sprite) return new Response(
+      '<svg xmlns="http://www.w3.org/2000/svg"><style>#body{fill:lime}path{fill:url(#paint)}</style>' +
+        '<linearGradient id="paint"><stop stop-color="blue"/></linearGradient>' +
+        '<symbol id="tile" viewBox="0 0 30 10"><rect id="body" width="10" height="10"/>' +
+        '<path d="M10 0H20V10H10Z"/><image x="20" width="10" height="10" href="tile.svg"/></symbol></svg>',
+      { headers: { 'Content-Type': 'image/svg+xml' } },
+    );
+    if (input === image) return new Response(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="red"/></svg>',
+      { headers: { 'Content-Type': 'image/svg+xml' } },
+    );
+    return rawFetch(input, options);
+  };
+  cleanups.push(() => { globalThis.fetch = rawFetch; });
+  const host = mounted(
+    `<svg width="30" height="10" style="display:block"><use href="${sprite}#tile"></use></svg>` +
+    '<svg width="30" height="10" style="display:block"><path d="M0 0H10V10H0Z" fill="lime"></path></svg>',
+  );
+  const picture = await pictureOf(host);
+  expect([picture.at(host, 5, 5), picture.at(host, 15, 5), picture.at(host, 25, 5), picture.at(host, 5, 15)]).toEqual([
+    LIME, BLUE, RED, LIME,
+  ]);
+});

@@ -13,7 +13,7 @@ interface Track {
   offset: number;
   overflow: string;
   vertical: boolean;
-  reverse?: boolean;
+  reverse: boolean;
 }
 
 function partPaint(style: CSSStyleDeclaration): Record<string, string> {
@@ -60,6 +60,34 @@ function scrollbar(el: HTMLElement, layer: HTMLElement, track: Track, colors: re
   layer.append(bar);
 }
 
+function scrollbarCorner(el: HTMLElement, layer: HTMLElement, left: number, top: number, width: number, height: number, color: string): void {
+  const style = getComputedStyle(el, '::-webkit-scrollbar-corner');
+  const corner = layer.ownerDocument.createElement('fg-scroll-corner');
+  corner.setAttribute(FLAT, '');
+  writeAll(corner, {
+    background: color,
+    ...partPaint(style),
+    position: 'absolute',
+    'box-sizing': 'border-box',
+    width: `${width}px`,
+    height: `${height}px`,
+    left: `${left}px`,
+    top: `${top}px`,
+  });
+  layer.append(corner);
+}
+
+/** At zero, the logical start edge determines which way the scroll offset grows. */
+function scrollReverses(style: CSSStyleDeclaration, vertical: boolean, offset: number): boolean {
+  if (offset !== 0) return offset < 0;
+  const mode = style.writingMode;
+  const inline = vertical === (mode !== 'horizontal-tb');
+  const rtl = style.direction === 'rtl';
+  const reversed = inline ? rtl !== (mode === 'sideways-lr') : !vertical && mode.endsWith('-rl');
+  const reverseFlex = style.display.includes('flex') && style.flexDirection === (inline ? 'row-reverse' : 'column-reverse');
+  return reversed !== reverseFlex;
+}
+
 /** Paints the bars occupying space in the live scrollport and returns its start-side insets. */
 export function keepScrollbars(el: HTMLElement, out: HTMLElement, style: CSSStyleDeclaration): { left: number; top: number } {
   const { across, down } = scrollbarsOf(el, style);
@@ -71,18 +99,23 @@ export function keepScrollbars(el: HTMLElement, out: HTMLElement, style: CSSStyl
   writeAll(layer, { display: 'block', position: 'relative', width: '0', height: '0', 'margin-left': '0', 'margin-right': 'auto', direction: 'ltr', 'pointer-events': 'none' });
   const [thumb = 'GrayText', track = 'Canvas'] = style.getPropertyValue('scrollbar-color').match(/[a-z]+\([^)]*\)|[^\s]+/gi)
     ?.filter((color) => color !== 'auto') ?? [];
-  const rtl = style.direction === 'rtl';
+  const bothEdges = style.getPropertyValue('scrollbar-gutter').includes('both-edges');
+  const barOnLeft = left > 0 && (!bothEdges || style.direction === 'rtl');
   const width = el.clientWidth;
   const height = el.clientHeight;
+  const verticalLeft = barOnLeft ? 0 : left + width;
+  const verticalWidth = bothEdges && left > 0 && across > left ? across / 2 : across;
+  const horizontalTop = top > 0 ? 0 : height;
+  const { scrollTop, scrollLeft } = el;
   scrollbar(el, layer, {
-    left: rtl ? 0 : left + width, top, length: height,
-    breadth: style.getPropertyValue('scrollbar-gutter').includes('both-edges') ? across / 2 : across,
-    content: el.scrollHeight, offset: el.scrollTop, overflow: style.overflowY, vertical: true,
+    left: verticalLeft, top, length: height, breadth: verticalWidth,
+    content: el.scrollHeight, offset: scrollTop, overflow: style.overflowY, vertical: true, reverse: scrollReverses(style, true, scrollTop),
   }, [thumb, track]);
   scrollbar(el, layer, {
-    left, top: top + height, length: width, breadth: down,
-    content: el.scrollWidth, offset: el.scrollLeft, overflow: style.overflowX, vertical: false, reverse: rtl,
+    left, top: horizontalTop, length: width, breadth: down,
+    content: el.scrollWidth, offset: scrollLeft, overflow: style.overflowX, vertical: false, reverse: scrollReverses(style, false, scrollLeft),
   }, [thumb, track]);
+  if (layer.childElementCount === 2) scrollbarCorner(el, layer, verticalLeft, horizontalTop, verticalWidth, down, track);
   if (layer.hasChildNodes()) out.append(layer);
   return { left, top };
 }

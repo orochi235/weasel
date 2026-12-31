@@ -100,6 +100,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/text-dom/src/domText/overlayHolder.ts', 'set to the record of the edit an overlay is under, deleted when it has none, and read without being made'],
   // ui, labkit, forge, prefs, routing
   ['packages/forge/src/csf/playSteps.ts', 'set to the step path and thrown value of an error as it is made, and read without being made'],
+  ['packages/forge/src/shell/captureReplaced.ts', ['set to the source written on a copied image, or to the choice still loading for it, which is deleted once written; both read without being made', 2]],
   ['packages/forge/src/shell/captureTopLayer.ts', 'overwritten with a new place in the order each time a dialog or popover opens, and read without being made'],
   ['packages/forge/src/shell/openingFault.ts', 'set by openingFaultState to the error it was given, which the state it is kept under does not hold'],
   ['packages/forge/src/shell/revealTrial.ts', 'replaced with a new timer and deleted when it fires'],

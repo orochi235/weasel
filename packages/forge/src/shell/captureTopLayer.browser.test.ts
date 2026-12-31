@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'vitest';
-import { trackTopLayer } from '@weasel-js/forge/testing/shell';
+import { captureHost, trackTopLayer } from '@weasel-js/forge/testing/shell';
 import { type Picture, pictureOf, storyHost } from './capturePicture.fixture';
 
 const cleanups: (() => void)[] = [];
@@ -106,7 +106,11 @@ test('a backdrop keeps its authored bounds within the visible story', async () =
   expect(colors(picture, host, [[split - 10, 10], [split + 10, 10]])).toEqual(['0,0,255', '255,255,255']);
 });
 
-test.each([false, true])('overlapping popovers keep their opening order across a shadow boundary (%s)', async (mixed) => {
+test.each([
+  [false, 'auto'],
+  [true, 'auto'],
+  [false, 'none'],
+])('overlapping popovers keep their opening order across a shadow boundary (mixed: %s, pointer events: %s)', async (mixed, pointerEvents) => {
   cleanups.push(trackTopLayer(window));
   const host = storyHost(`<style>${CSS}</style><x-popovers></x-popovers>${mixed ? '<div popover="manual"></div>' : ''}`);
   cleanups.push(() => host.remove());
@@ -114,8 +118,8 @@ test.each([false, true])('overlapping popovers keep their opening order across a
   root.innerHTML = `<style>${CSS}</style><div popover="manual"></div>${mixed ? '' : '<div popover="manual"></div>'}`;
   const last = root.querySelector<HTMLElement>('[popover]')!;
   const first = (mixed ? host : root).querySelectorAll<HTMLElement>('[popover]')[mixed ? 0 : 1]!;
-  first.style.cssText = at(host, 100, 60);
-  last.style.cssText = `${at(host, 100, 60)};background:lime`;
+  first.style.cssText = `${at(host, 100, 60)};pointer-events:${pointerEvents}`;
+  last.style.cssText = `${at(host, 100, 60)};background:lime;pointer-events:${pointerEvents}`;
   first.showPopover();
   last.showPopover();
   expect((await pictureOf(host)).at(host, 120, 80)).toBe('0,255,0');
@@ -148,4 +152,52 @@ test('a disjoint popover does not hide the order of a pair that overlaps', async
   underneath!.showPopover();
   last.showPopover();
   expect((await pictureOf(host)).at(host, 120, 80)).toBe('0,255,0');
+});
+
+test('controls keep custom properties against the ancestry they inherit from in the picture', async () => {
+  const host = storyHost(
+    '<style>input::-webkit-inner-spin-button{background:var(--spin)}</style>' +
+    '<div style="--spin:lime"><div popover="manual"><input id="raised" type="number"></div></div>' +
+    '<x-control style="--spin:red"><input id="slotted" type="number" style="--spin:red"></x-control>',
+  );
+  cleanups.push(() => host.remove());
+  const root = host.querySelector('x-control')!.attachShadow({ mode: 'open' });
+  root.innerHTML = '<slot style="--spin:blue"></slot>';
+  host.querySelector<HTMLElement>('[popover]')!.showPopover();
+  const { markup } = await captureHost(host);
+  const picture = document.importNode(new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement, true);
+  document.body.append(picture);
+  cleanups.push(() => picture.remove());
+  const spinOf = (id: string) => getComputedStyle(picture.querySelector(id)!).getPropertyValue('--spin').trim();
+  expect(spinOf('#raised')).toBe('lime');
+  expect(spinOf('#slotted')).toBe('red');
+});
+
+test('a backdrop gradient keeps its viewport-sized paint box', async () => {
+  const host = storyHost(
+    '<style>dialog::backdrop{background:linear-gradient(to right, red 50%, blue 50%)}</style><dialog></dialog>',
+    200,
+  );
+  cleanups.push(() => host.remove());
+  host.style.cssText += ';position:fixed;left:0;top:0';
+  const dialog = host.querySelector('dialog')!;
+  dialog.style.cssText = 'position:fixed;inset:100px auto auto 0';
+  dialog.showModal();
+  expect((await pictureOf(host)).at(host, 175, 10)).toBe('255,0,0');
+});
+
+test('a viewport-filling backdrop covers the visible story past the viewport', async () => {
+  const viewportHeight = document.documentElement.clientHeight;
+  const host = storyHost(
+    '<style>dialog::backdrop{background:rgba(0, 0, 255, 0.6)}</style><dialog></dialog>',
+    200,
+    viewportHeight + 40,
+  );
+  cleanups.push(() => host.remove());
+  host.style.cssText += ';position:fixed;left:0;top:0';
+  const dialog = host.querySelector('dialog')!;
+  dialog.style.cssText = 'position:fixed;inset:100px auto auto 0';
+  dialog.showModal();
+  const picture = await pictureOf(host);
+  expect(colors(picture, host, [[10, 10], [10, viewportHeight + 20]])).toEqual(['102,102,255', '102,102,255']);
 });

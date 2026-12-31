@@ -43,17 +43,21 @@ export function drawFileInput(el: HTMLInputElement, out: HTMLElement): HTMLInput
     'text-align': 'inherit',
   });
 
-  const buttonGap = [button.width, button.marginInlineStart, button.marginInlineEnd];
+  const horizontal = style.writingMode === 'horizontal-tb';
+  const blockStart = horizontal ? button.marginTop : style.writingMode.endsWith('-lr') ? button.marginLeft : button.marginRight;
+  const buttonGap = horizontal ? [button.width, button.marginLeft, button.marginRight] : [button.height, button.marginTop, button.marginBottom];
   if (button.boxSizing !== 'border-box') {
-    buttonGap.push(button.paddingInlineStart, button.paddingInlineEnd, button.borderInlineStartWidth, button.borderInlineEndWidth);
+    buttonGap.push(...(horizontal
+      ? [button.paddingLeft, button.paddingRight, button.borderLeftWidth, button.borderRightWidth]
+      : [button.paddingTop, button.paddingBottom, button.borderTopWidth, button.borderBottomWidth]));
   }
   const start = [style.paddingInlineStart, ...buttonGap].reduce((sum, size) => sum + (parseFloat(size) || 0), 0);
   writeAll(label, {
     position: 'absolute',
     'inset-inline-start': `${start}px`,
     'inset-inline-end': style.paddingInlineEnd,
-    'inset-block-start': `calc(${style.paddingBlockStart} + ${button.marginBlockStart})`,
-    'line-height': button.height,
+    'inset-block-start': `calc(${style.paddingBlockStart} + ${blockStart})`,
+    'line-height': horizontal ? button.height : button.width,
     overflow: 'hidden',
     'text-overflow': 'ellipsis',
     'white-space': 'nowrap',

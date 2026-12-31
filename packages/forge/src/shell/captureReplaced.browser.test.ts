@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from 'vitest';
+import { captureHost } from '@weasel-js/forge/testing/shell';
 import { trackVideoPosters } from './captureReplaced';
 import { pictureOf, storyHost } from './capturePicture.fixture';
 
@@ -123,15 +124,17 @@ test('a video with a failed poster is pictured by its decoded frame', async () =
   expect(nameOf((await pictureOf(host)).at(video, 32, 16))).toBe('red');
 });
 
-test('a paused video seek back to zero keeps the poster dismissed', async () => {
+test.each([false, true])('a paused video seek back to zero keeps the poster dismissed (shadow: %s)', async (shadow) => {
   const stop = trackVideoPosters(window);
   try {
     const poster = document.createElement('canvas');
     poster.width = 60;
     poster.height = 30;
     paint(poster);
-    const host = hostOf('<video></video>');
-    const video = host.querySelector('video')!;
+    const host = hostOf(shadow ? '<div></div>' : '<video></video>');
+    const scope = shadow ? host.querySelector('.fg-story__scroll > div')!.attachShadow({ mode: 'open' }) : host;
+    if (shadow) scope.innerHTML = '<video></video>';
+    const video = scope.querySelector('video')!;
     video.poster = poster.toDataURL();
     const loaded = new Promise((resolve) => video.addEventListener('loadeddata', resolve, { once: true }));
     video.src = VIDEO;
@@ -152,4 +155,30 @@ test('a transparent canvas pixel and an opaque black pixel have distinct alpha',
   canvas.getContext('2d')!.fillRect(0, 0, 10, 20);
   const picture = await pictureOf(host);
   expect([picture.rgbaAt(canvas, 5, 5), picture.rgbaAt(canvas, 15, 5)]).toEqual(['0,0,0,255', '0,0,0,0']);
+});
+
+test.each(['data', 'blob', 'lazy'])('a dense %s image keeps its original pixels and intrinsic size', async (kind) => {
+  const bitmap = document.createElement('canvas');
+  bitmap.width = 60;
+  bitmap.height = 30;
+  paint(bitmap);
+  const src = kind === 'blob' ? URL.createObjectURL(await (await fetch(bitmap.toDataURL())).blob()) : bitmap.toDataURL();
+  try {
+    const lazy = kind === 'lazy' ? 'loading="lazy"' : '';
+    const host = hostOf(`<img ${lazy} srcset="${src} 2x" style="width:50px;height:20px;object-fit:none;object-position:left top;background:lime">`);
+    const img = host.querySelector('img')!;
+    if (kind !== 'lazy') await img.decode();
+    const markup = (await captureHost(host)).markup;
+    const copy = new DOMParser().parseFromString(markup, 'image/svg+xml').querySelector('img')!;
+    const candidate = copy.getAttribute('srcset')!;
+    expect(candidate).toMatch(/^data:.* 2x$/);
+    const full = new Image();
+    full.src = candidate.slice(0, -3);
+    await full.decode();
+    expect([full.naturalWidth, full.naturalHeight]).toEqual([60, 30]);
+    const picture = await pictureOf(host);
+    expect([picture.at(img, 25, 10), picture.at(img, 35, 10)]).toEqual([BLUE, '0,255,0']);
+  } finally {
+    if (kind === 'blob') URL.revokeObjectURL(src);
+  }
 });

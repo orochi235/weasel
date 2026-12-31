@@ -87,29 +87,38 @@ function parentStandIn(host: HTMLElement, baselines: Baselines): { stand: HTMLEl
   return { stand, inherited };
 }
 
-/** Writes on each copy the `vars` its element sets for itself, for the kept rules that read them, and on `stand` what the host's parent hands down. */
+/** Preserves the live values of custom properties read by kept rules across changes in ancestry. */
 function keepVars(host: HTMLElement, stand: HTMLElement, copies: ReadonlyMap<Element, Element>, vars: ReadonlySet<string>): void {
   if (vars.size === 0) return;
-  const read = (el: Element | null | undefined) => {
-    const style = el && getComputedStyle(el);
-    return Array.from(vars, (name) => style?.getPropertyValue(name).trim() ?? '');
-  };
+  const names = [...vars];
+  const sources = new Map<Element, Element>();
+  for (const [el, out] of copies) sources.set(out, el);
   const held = new Map<Element, string[]>();
   const valuesOf = (el: Element) => {
-    const values = held.get(el) ?? read(el);
+    const known = held.get(el);
+    if (known) return known;
+    const style = getComputedStyle(el);
+    const values = names.map((name) => style.getPropertyValue(name).trim());
     held.set(el, values);
     return values;
   };
   const write = (el: Element, out: Element, above: readonly string[]) => {
     if (!('style' in out)) return;
     valuesOf(el).forEach((value, i) => {
-      if (value !== above[i]) (out as HTMLElement).style.setProperty([...vars][i]!, value || 'initial');
+      if (value !== above[i]) (out as HTMLElement).style.setProperty(names[i]!, value || 'initial');
     });
   };
   const { parentElement } = host;
   if (parentElement) write(parentElement, stand, []);
   for (const [el, out] of copies) {
-    const above = el.parentElement ?? (el.getRootNode() as Partial<ShadowRoot>).host;
+    let above: Element | null = parentElement;
+    for (let parent = out.parentElement; parent; parent = parent.parentElement) {
+      const source = sources.get(parent);
+      if (source) {
+        above = source;
+        break;
+      }
+    }
     write(el, out, above ? valuesOf(above) : []);
   }
 }
