@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { repairPrefValue, type PrefLeaf } from '@weasel-js/prefs-schema';
+import { isPrefCoreLeaf, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { namedPrefType } from './type';
 
 const Stop = namedPrefType('GradientStop', {
@@ -14,7 +14,8 @@ describe('namedPrefType', () => {
     expectTypeOf(width.type).toEqualTypeOf<'Width'>();
     expectTypeOf(width.kind).toEqualTypeOf<'number'>();
     expectTypeOf(Stop.type).toEqualTypeOf<'GradientStop'>();
-    if (Stop.kind === 'object') expect(Stop.children).toHaveProperty('at');
+    if (!isPrefCoreLeaf(Stop) || Stop.kind !== 'object') throw new Error('not an object leaf');
+    expect(Stop.children).toHaveProperty('at');
   });
 
   it('names the leaf and leaves the rest of it as it was', () => {
