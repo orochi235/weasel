@@ -5,7 +5,7 @@ Repeated blind reviews of the area `replay` (14 files, 1016 lines) at the frozen
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
-Stopped: D73 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.16. `skulkr ledger report replay` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.16. `skulkr ledger report replay` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -38,7 +38,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       34 |       53.3 |   19.3 |    18.5% |       – |
 | all sources | Chao2     |        15 |       84 |       15.0 |   26.1 |    11.5% |       – |
 
 ## Defects

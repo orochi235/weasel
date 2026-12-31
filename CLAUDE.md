@@ -260,7 +260,7 @@ not Mike's, and the report says which went in. The controller merges every ready
 one `batch/<date>` branch in a worktree, and runs `npm run test:batch` once on its tip, which runs
 `test:fleet` (with the `gate` project) and `test:fleet:postbuild` at once on separate nodes; it covers the whole batch, since a branch run selects tests
 from the diff against the merge-base. Green, `main` fast-forwards to that tip, and that run is
-`main`'s post-merge run, since `main` is then the commit it tested. Red, the failing file says whose it
+`main`'s post-merge run, since `main` is then the commit it tested; delete the batch's branch and worktree then, and those of every branch in it. Red, the failing file says whose it
 is: fix that branch or drop it, and rerun the batch. Hold a ready branch for the next batch rather
 than running one for it alone, unless the fleet is idle as above; a batch touching a `triggers` path, dependencies or build tooling gets a
 full run, which is one more reason to fold such a change in rather than run it separately. The

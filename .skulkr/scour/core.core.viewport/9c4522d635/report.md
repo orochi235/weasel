@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.core.viewport` (23 files, 1520 lines) a
 `9c4522d635`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D29 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.16. `skulkr scour report core.core.viewport` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: D45 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.18. `skulkr ledger report core.core.viewport` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -44,6 +44,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  27 | codex  |        3 |   0 |       36 |  15 |  10 |       46.8 |   10.8 |    13.5% | $0.29 |    $0.41 |     0.9 |
 |  28 | codex  |        7 |   5 |       41 |  20 |  10 |       60.3 |   19.3 |    17.1% | $0.42 |    $0.37 |     1.6 |
 |  29 | codex  |        5 |   2 |       43 |  22 |  10 |       66.4 |   23.4 |    18.1% | $0.33 |    $0.36 |     1.2 |
+|  30 | codex  |        9 |   9 |       52 |  31 |  10 |       98.4 |   46.4 |    23.9% | $0.49 |    $0.31 |     2.7 |
+|  31 | codex  |        7 |   2 |       54 |  28 |  15 |       79.3 |   25.3 |    20.2% | $0.42 |    $0.31 |     2.0 |
+|  32 | codex  |        5 |   3 |       57 |  30 |  15 |       86.1 |   29.1 |    20.9% | $0.44 |    $0.30 |     1.8 |
+|  33 | codex  |        9 |   3 |       60 |  31 |  14 |       93.3 |   33.3 |    20.4% | $0.49 |    $0.29 |     2.4 |
+|  34 | codex  |        6 |   2 |       62 |  32 |  13 |      100.2 |   38.2 |    20.3% | $0.39 |    $0.29 |     1.8 |
 
 ## Estimates
 
@@ -52,9 +57,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       15 |       67.8 |   52.8 |    44.1% |       – |
-| all sources    | Chao2     |        29 |       43 |       29.0 |   32.7 |    43.2% |       – |
-| claude × codex | Chapman   |         – |       43 |       75.7 |   32.7 |        – |       8 |
+| codex          | Chao2     |         5 |       19 |       32.3 |   13.3 |    24.2% |       – |
+| all sources    | Chao2     |        34 |       62 |       34.0 |   62.2 |    50.1% |       – |
+| claude × codex | Chapman   |         – |       62 |      124.2 |   62.2 |        – |       8 |
 
 ## Defects
 
@@ -105,3 +110,22 @@ Each source's column counts the occasions that found the defect.
 | D41 | useNodeOverlayFrame throws during server rendering before it can return null                                                                                                                      | packages/core/src/core/viewport/useNodeOverlayFrame.ts:77 (useNodeOverlayFrame)                       |    28 |      0 |     1 | medium   |
 | D42 | A second move can discard nearly the entire measured throw velocity                                                                                                                               | packages/core/src/core/viewport/createVelocityTracker.ts:34 (createVelocityTracker.getVelocity)       |    29 |      0 |     1 | medium   |
 | D43 | An unmount callback can start a coast after teardown has cleared the current one, leaving it running after unmount                                                                                | packages/core/src/core/viewport/useDecayLoop.ts:213 (useDecayLoop)                                    |    29 |      0 |     1 | low      |
+| D44 | Zoom-out fitting in fill mode can leave the bounds just as clipped                                                                                                                                | packages/core/src/core/viewport/fitViewToBounds.ts:119 (fitViewToBounds)                              |    30 |      0 |     3 | medium   |
+| D45 | Size fitting can choose a zoom that exceeds a subpixel viewport                                                                                                                                   | packages/core/src/core/viewport/fitSize.ts:54 (fitSize)                                               |    30 |      0 |     5 | low      |
+| D46 | Small viewports can put the start-anchored fit entirely offscreen                                                                                                                                 | packages/core/src/core/viewport/fitViewToBounds.ts:131 (fitViewToBounds)                              |    30 |      0 |     3 | medium   |
+| D47 | The pure wheel reducer can zoom in on a zoom-out wheel event                                                                                                                                      | packages/core/src/core/viewport/wheelHandler.ts:90 (viewAfterWheel)                                   |    30 |      0 |     3 | medium   |
+| D48 | Additive view animations keep calling a detached channel                                                                                                                                          | packages/core/src/core/viewport/useViewAnimation.ts:120 (useViewAnimationOn)                          |    30 |      0 |     3 | medium   |
+| D49 | Repeated layout clamping on one axis drops coast frames on the other                                                                                                                              | packages/core/src/core/viewport/useDecayLoop.ts:157 (useDecayLoop)                                    |    30 |      0 |     2 | medium   |
+| D50 | Bounded coast options permit a call that always throws                                                                                                                                            | packages/core/src/core/viewport/useDecayLoop.ts:48 (DecayLoopOptions)                                 |    30 |      0 |     1 | low      |
+| D51 | Retained overlay projections can fall back to an older camera for the same node                                                                                                                   | packages/core/src/core/viewport/useNodeOverlayFrame.ts:98 (useNodeOverlayFrame)                       |    30 |      0 |     1 | medium   |
+| D52 | The wheel reducer's DOM input documentation gives the wrong units for mouse wheels                                                                                                                | packages/core/src/core/viewport/wheelHandler.ts:11 (WheelInput)                                       |    30 |      0 |     1 | low      |
+| D53 | A slow release outside a pan bound skips the return to the edge                                                                                                                                   | packages/core/src/core/viewport/useDecayLoop.ts:198 (useDecayLoop)                                    |    31 |      0 |     3 | medium   |
+| D54 | A backward clock step discards the velocity of an active drag                                                                                                                                     | packages/core/src/core/viewport/createVelocityTracker.ts:45 (createVelocityTracker)                   |    31 |      0 |     1 | low      |
+| D55 | A live pan moved away from a wall mid-coast can still stop at the old wall                                                                                                                        | packages/core/src/core/viewport/useDecayLoop.ts:148 (tick)                                            |    32 |      0 |     2 | medium   |
+| D56 | Node overlays drift off the artwork on parallax layers                                                                                                                                            | packages/core/src/core/viewport/useNodeOverlayFrame.ts:90 (useNodeOverlayFrame)                       |    32 |      0 |     2 | medium   |
+| D57 | A replacement animation started from a camera cancellation callback becomes untracked                                                                                                             | packages/core/src/core/viewport/useViewAnimation.ts:194 (cancel)                                      |    32 |      0 |     1 | medium   |
+| D58 | Render-time projection can publish fallback state from an abandoned render                                                                                                                        | packages/core/src/core/viewport/useNodeOverlayFrame.ts:105 (useNodeOverlayFrame)                      |    33 |      0 |     1 | low      |
+| D59 | A live view thunk leaves the rendered overlay behind on uncontrolled pan                                                                                                                          | packages/core/src/core/viewport/useNodeOverlayFrame.ts:77 (useNodeOverlayFrame)                       |    33 |      0 |     1 | medium   |
+| D60 | A tied last timestamp can still fling after a full sampling window at rest                                                                                                                        | packages/core/src/core/viewport/createVelocityTracker.ts:54 (createVelocityTracker)                   |    33 |      0 |     1 | low      |
+| D61 | An outside write during a clamped additive animation shifts the resting camera                                                                                                                    | packages/core/src/core/viewport/useViewAnimation.ts:166 (createLiveView)                              |    34 |      0 |     1 | medium   |
+| D62 | Parallax rect mapping preserves coordinate literal types after changing their values                                                                                                              | packages/core/src/core/viewport/parallax.ts:102 (rectToPlane, rectFromPlane)                          |    34 |      0 |     1 | low      |

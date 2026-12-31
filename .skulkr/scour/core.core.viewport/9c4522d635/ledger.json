@@ -323,6 +323,66 @@
    "at": "2026-12-24T00:26:56.699Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 30,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/30-codex.md",
+   "costUsd": 0.48730470000000004,
+   "minutes": 2.72635,
+   "at": "2026-12-27T21:19:18.651Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 31,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/31-codex.md",
+   "costUsd": 0.4234828,
+   "minutes": 1.9525833333333333,
+   "at": "2026-12-27T21:21:23.895Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 32,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/32-codex.md",
+   "costUsd": 0.4437376,
+   "minutes": 1.7953166666666667,
+   "at": "2026-12-27T21:23:14.335Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 33,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/33-codex.md",
+   "costUsd": 0.487646,
+   "minutes": 2.3743333333333334,
+   "at": "2026-12-27T21:25:41.602Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 34,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/34-codex.md",
+   "costUsd": 0.3868531,
+   "minutes": 1.8415833333333333,
+   "at": "2026-12-27T21:27:38.116Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -1250,6 +1310,441 @@
      29
     ]
    }
+  },
+  {
+   "id": "D44",
+   "claim": "Zoom-out fitting in fill mode can leave the bounds just as clipped",
+   "where": "packages/core/src/core/viewport/fitViewToBounds.ts:119 (fitViewToBounds)",
+   "severity": "medium",
+   "scenario": "Fit a 200×100 bounds into 100×100 with zero padding, current scale 1, mode 'fill' and zoom 'out'. The width fails the fit check, but fill proposes scale 1, so the result still clips half the width despite 'out' promising to zoom out as far as needed to fit.",
+   "size": "design",
+   "cause": "containment check paired with fill scale",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    34
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31,
+     34
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Size fitting can choose a zoom that exceeds a subpixel viewport",
+   "where": "packages/core/src/core/viewport/fitSize.ts:54 (fitSize)",
+   "severity": "low",
+   "scenario": "A CSS layout gives the measured viewport width 0.5px and height 100px on the way to expanding. Fitting 1×1 content with no padding returns zoom 1 and panX -0.25, clipping half the content. The matching bounds fitter uses the actual width as the floor here and returns zoom 0.5.",
+   "size": "line",
+   "cause": "padded span floor exceeds viewport",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    32,
+    33,
+    34
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31,
+     32,
+     33,
+     34
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/viewport/fitSize.ts"
+   ]
+  },
+  {
+   "id": "D46",
+   "claim": "Small viewports can put the start-anchored fit entirely offscreen",
+   "where": "packages/core/src/core/viewport/fitViewToBounds.ts:131 (fitViewToBounds)",
+   "severity": "medium",
+   "scenario": "A pane is 12px wide during a resize. Fit a 200px-wide box with the default 16px padding and 'start' anchoring. The available width falls back to 1px, but placement still puts the leading edge at screen x=16. The viewport shows no part of the box even though it has room to show its leading edge.",
+   "size": "function",
+   "cause": "anchor uses requested padding after sizing exhausts it",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    33
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31,
+     33
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/viewport/fitViewToBounds.ts"
+   ]
+  },
+  {
+   "id": "D47",
+   "claim": "The pure wheel reducer can zoom in on a zoom-out wheel event",
+   "where": "packages/core/src/core/viewport/wheelHandler.ts:90 (viewAfterWheel)",
+   "severity": "medium",
+   "scenario": "Start at 5% after a fit with a custom minimum, then feed the public reducer a Ctrl+wheel event with deltaY=100. It clamps up to 10%. The canvas action for that same event widens the clamp from the current scale and leaves it at 5%.",
+   "size": "function",
+   "cause": "reducer bypasses wheel gesture clamp widening",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    33
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31,
+     33
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/viewport/wheelHandler.ts",
+    "packages/core/src/interactions/actions/defaults/viewportZoom.ts"
+   ]
+  },
+  {
+   "id": "D48",
+   "claim": "Additive view animations keep calling a detached channel",
+   "where": "packages/core/src/core/viewport/useViewAnimation.ts:120 (useViewAnimationOn)",
+   "severity": "medium",
+   "scenario": "Use a shared animator and start a shake on the documented viewTarget with a separate cancel key. Unmount the viewport mid-shake while the animator stays mounted. Cleanup cancels only the hook's own key. The shake retains the target and its channel setter and can still call it on subsequent frames.",
+   "size": "function",
+   "cause": "unmount uses single-key cancellation",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    33
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31,
+     33
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/viewport/useViewAnimation.ts"
+   ]
+  },
+  {
+   "id": "D49",
+   "claim": "Repeated layout clamping on one axis drops coast frames on the other",
+   "where": "packages/core/src/core/viewport/useDecayLoop.ts:157 (useDecayLoop)",
+   "severity": "medium",
+   "scenario": "Fling a SceneCanvas diagonally toward the x edge of its configured viewBounds with room to continue in y. The drag action supplies a live position reader. The canvas clamps x, so on the next frame the coast sees a mismatch and re-cues both axes at that frame's time. The freshly cued glide reports zero displacement, dropping y's movement every time the preceding tick hit the x clamp.",
+   "size": "function",
+   "cause": "re-cue discards a full frame of displacement",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    34
+   ],
+   "sources": {
+    "codex": [
+     30,
+     34
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Bounded coast options permit a call that always throws",
+   "where": "packages/core/src/core/viewport/useDecayLoop.ts:48 (DecayLoopOptions)",
+   "severity": "low",
+   "scenario": "Start a coast with a velocity, onTick, viewBounds and boundary 'stop', leaving the two optional position fields absent. The call typechecks but always throws before starting. Selecting bounds and a boundary should require a position source in the options type.",
+   "size": "design",
+   "cause": "optional fields omit the bounded variant's dependency",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Retained overlay projections can fall back to an older camera for the same node",
+   "where": "packages/core/src/core/viewport/useNodeOverlayFrame.ts:98 (useNodeOverlayFrame)",
+   "severity": "medium",
+   "scenario": "A drag retains toLocal from a valid frame at scale 1. The same node rerenders at scale 2 with a fresh inline view thunk reading the same camera. The hook publishes that invertible view. Collapse an axis before the retained callback is invoked again. It falls back to the scale-1 view under its old read key, although scale 2 is the last invertible camera the hook read for this node.",
+   "size": "function",
+   "cause": "fallback identity includes the view thunk",
+   "confidence": "sure",
+   "recurs": "D35",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "The wheel reducer's DOM input documentation gives the wrong units for mouse wheels",
+   "where": "packages/core/src/core/viewport/wheelHandler.ts:11 (WheelInput)",
+   "severity": "low",
+   "scenario": "A consumer follows the module comment that describes the DOM wheel deltas as screen pixels and passes deltaY=3 from a line-mode mouse wheel event. The reducer pans 3px at unit zoom. The dispatcher's input channel converts the same three lines to pixels before applying the viewport convention. The reducer's input contract needs to say that deltas have already been converted.",
+   "size": "line",
+   "cause": "DOM delta units documented as pixels",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A slow release outside a pan bound skips the return to the edge",
+   "where": "packages/core/src/core/viewport/useDecayLoop.ts:198 (useDecayLoop)",
+   "severity": "medium",
+   "scenario": "Configure hand-tool inertia with `boundary: 'spring', bounds: { minX: 0 }`, drag the camera to x = −20, hold still, then release. The drag action passes the outside position and zero release velocity. The loop reports `end` immediately and leaves the camera outside, although its boundary contract brings an outside release that is heading nowhere back to the edge.",
+   "size": "function",
+   "cause": "speed cutoff precedes the outside-bound check",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31,
+    32,
+    34
+   ],
+   "sources": {
+    "codex": [
+     31,
+     32,
+     34
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/viewport/useDecayLoop.ts"
+   ]
+  },
+  {
+   "id": "D54",
+   "claim": "A backward clock step discards the velocity of an active drag",
+   "where": "packages/core/src/core/viewport/createVelocityTracker.ts:45 (createVelocityTracker)",
+   "severity": "low",
+   "scenario": "The momentum behavior uses `Date.now()` by default. If the system clock steps back a second after the drag begins, the next move samples and release can all have timestamps earlier than the retained initial sample. The old sample also prevents pruning from advancing. The tracker computes a negative interval and returns zero even when the node was still moving at release.",
+   "fix": [
+    "packages/core/src/animation/behaviors/momentum.ts"
+   ],
+   "size": "function",
+   "cause": "timestamp ordering assumes a monotonic clock",
+   "confidence": "sure",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A live pan moved away from a wall mid-coast can still stop at the old wall",
+   "where": "packages/core/src/core/viewport/useDecayLoop.ts:148 (tick)",
+   "severity": "medium",
+   "scenario": "Coast right toward maxX=100 with boundary 'stop' and a live position reader. After a tick displays x=95, a keyboard pan moves the view back to x=50. If the next frame's travel would have crossed 100 from 95, tick advances the old glide into the wall before reading x=50. Recue then copies its stopped x velocity, so the coast ends at 50 despite having room to continue.",
+   "fix": [
+    "packages/core/src/core/viewport/useDecayLoop.ts"
+   ],
+   "size": "function",
+   "cause": "boundary integration precedes the live position check",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 32,
+   "sightings": [
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     32,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Node overlays drift off the artwork on parallax layers",
+   "where": "packages/core/src/core/viewport/useNodeOverlayFrame.ts:90 (useNodeOverlayFrame)",
+   "severity": "medium",
+   "scenario": "Put a gradient-filled node at x=100 on a layer with parallax pan=0 and pass the documented canvas getView thunk. With camera x=50 and unit scale, buildSceneTree draws the node at screen x=100 using the plane camera. The hook projects its handle to screen x=50 and maps a pointer over the visible handle into the wrong node coordinates.",
+   "fix": [
+    "packages/core/src/core/viewport/useNodeOverlayFrame.ts"
+   ],
+   "size": "function",
+   "cause": "projection uses the outer camera for a parallax node",
+   "confidence": "sure",
+   "firstOccasion": 32,
+   "sightings": [
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     32,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A replacement animation started from a camera cancellation callback becomes untracked",
+   "where": "packages/core/src/core/viewport/useViewAnimation.ts:194 (cancel)",
+   "severity": "medium",
+   "scenario": "A host uses Animator.watch to start a fallback camera tween when the current one emits cancel. Call stop() on the runner. cancelKey synchronously emits the event after removing the old tween, and the listener's animate call registers the fallback. When cancelKey returns, the outer cancel clears runningOn and targetRef, so isAnimating reports false and a second stop or unmount leaves the fallback writing the camera.",
+   "fix": [
+    "packages/core/src/core/viewport/useViewAnimation.ts"
+   ],
+   "size": "function",
+   "cause": "runner state cleared after synchronous cancellation callbacks",
+   "confidence": "sure",
+   "firstOccasion": 32,
+   "sightings": [
+    32
+   ],
+   "sources": {
+    "codex": [
+     32
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Render-time projection can publish fallback state from an abandoned render",
+   "where": "packages/core/src/core/viewport/useNodeOverlayFrame.ts:105 (useNodeOverlayFrame)",
+   "severity": "low",
+   "scenario": "Render a local gradient with a stable getView thunk at scale 1. Change its live camera to scale 2 and begin a render that reaches GradientHandles but suspends farther down the tree. GradientHandles calls toScreen during render, so remember stores the scale-2 view in the cache shared with the committed callbacks. If the camera then flattens before another render commits, those callbacks fall back to scale 2. The insertion effect that publishes committed readings never ran for the abandoned render.",
+   "fix": [
+    "packages/core/src/core/viewport/useNodeOverlayFrame.ts"
+   ],
+   "size": "design",
+   "cause": "projection callbacks mutate committed fallback state during render",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A live view thunk leaves the rendered overlay behind on uncontrolled pan",
+   "where": "packages/core/src/core/viewport/useNodeOverlayFrame.ts:77 (useNodeOverlayFrame)",
+   "severity": "medium",
+   "scenario": "Follow the hook's documented uncontrolled SceneCanvas setup and give SceneGradientHandles the canvas handle's getView. Pan 100 px without changing the scene or container size. GradientHandles computes its SVG coordinates during render, and the hook subscribes only to scene mutations and overrides, so the drawn handles stay at the old coordinates. Their next pointer projection reads the new camera, so editing uses a different frame from the visible handles. The canvas exposes subscribeView for camera-only writes.",
+   "fix": [
+    "packages/core/src/core/viewport/useNodeOverlayFrame.ts",
+    "packages/ui-canvas/src/components/SceneGradientHandles/SceneGradientHandles.tsx"
+   ],
+   "size": "design",
+   "cause": "live camera reads lack change notifications",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A tied last timestamp can still fling after a full sampling window at rest",
+   "where": "packages/core/src/core/viewport/createVelocityTracker.ts:54 (createVelocityTracker)",
+   "severity": "low",
+   "scenario": "viewportDragPan records performance.now(), so successive moves can share a timestamp on clocks with reduced timer precision. With the default 100 ms window, record at 0 ms, then at 10 ms, then record another 10 px at 10 ms. Release at 110 ms. The positive-duration sample contributes zero, but the tied sample contributes all 10 px, producing 0.1 px/ms and clearing the default 0.01 coast threshold after a full window without movement.",
+   "fix": [
+    "packages/core/src/core/viewport/createVelocityTracker.ts"
+   ],
+   "size": "line",
+   "cause": "zero-duration deltas count at the expired window boundary",
+   "confidence": "sure",
+   "firstOccasion": 33,
+   "sightings": [
+    33
+   ],
+   "sources": {
+    "codex": [
+     33
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "An outside write during a clamped additive animation shifts the resting camera",
+   "where": "packages/core/src/core/viewport/useViewAnimation.ts:166 (createLiveView)",
+   "severity": "medium",
+   "scenario": "Start at x = 100 with a view channel that caps x at 105, as a bounded canvas does. An additive camera nudge currently contributes +10, so the channel displays x = 105. While the nudge runs, make an outside write that preserves that displayed x and pans only y. The rebase subtracts the full +10 from the displayed 105, establishing a new base of 95. When the nudge returns to zero, x lands at 95 even though the outside pan changed only y.",
+   "size": "function",
+   "cause": "rebase uses the animator's unclamped contribution in place of the contribution displayed by the channel",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34
+   ],
+   "sources": {
+    "codex": [
+     34
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Parallax rect mapping preserves coordinate literal types after changing their values",
+   "where": "packages/core/src/core/viewport/parallax.ts:102 (rectToPlane, rectFromPlane)",
+   "severity": "low",
+   "scenario": "Keep an origin-aligned source rect as a const object `{ x: 0, y: 0, width: 10, height: 10 } as const`, then map it into a plane offset by 5 on x. The returned rect has x = 5, but its declared x type is still the literal 0, so TypeScript accepts it in a consumer that requires an origin-aligned rect. The result type should widen the four remapped fields while allowing metadata to retain its type.",
+   "size": "design",
+   "cause": "generic return type retains input coordinate refinements",
+   "confidence": "sure",
+   "firstOccasion": 34,
+   "sightings": [
+    34
+   ],
+   "sources": {
+    "codex": [
+     34
+    ]
+   }
   }
  ],
  "spotFixes": [
@@ -1292,9 +1787,27 @@
    "after": 23,
    "from": "884994ed93b6599345a342c882095dec1ea60d70",
    "to": "884994ed93b6599345a342c882095dec1ea60d70"
+  },
+  {
+   "id": "D29",
+   "run": null,
+   "verdict": "fixed",
+   "after": 29,
+   "from": "ef05c0e64c279a1f7d2de013293a3f92d666081b",
+   "to": "844321834557b122d2e564173206bcaa16409a21",
+   "changed": true
+  },
+  {
+   "id": "D31",
+   "run": null,
+   "verdict": "fixed",
+   "after": 29,
+   "from": "844321834557b122d2e564173206bcaa16409a21",
+   "to": "844321834557b122d2e564173206bcaa16409a21",
+   "changed": false
   }
  ],
- "reviewAt": "ef05c0e64c279a1f7d2de013293a3f92d666081b",
+ "reviewAt": "1560a1ef662a0d1c3b165315148357374daf7fbb",
  "lines": 1520,
  "fixMoves": [
   {
@@ -1311,6 +1824,12 @@
    "from": "791b84386010a5931f510e727d7f54746e5385ca",
    "to": "ef05c0e64c279a1f7d2de013293a3f92d666081b",
    "kept": 0.984
+  },
+  {
+   "after": 29,
+   "from": "844321834557b122d2e564173206bcaa16409a21",
+   "to": "1560a1ef662a0d1c3b165315148357374daf7fbb",
+   "kept": 0.99
   }
  ]
 }

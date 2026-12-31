@@ -5,7 +5,7 @@ Repeated blind reviews of the area `ui.components.part3` (50 files, 2902 lines) 
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
-Stopped: D114 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.22. `skulkr ledger report ui.components.part3` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.22. `skulkr ledger report ui.components.part3` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -41,7 +41,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       24 |       26.8 |    2.8 |    10.2% |       – |
 | all sources    | Chao2     |        18 |       81 |       18.0 |   36.5 |    31.1% |       – |
 | claude × codex | Chapman   |         – |       81 |      117.5 |   36.5 |        – |       5 |
 
@@ -189,3 +188,5 @@ Each source's column counts the occasions that found the defect.
 | D136 | The size scale lists the relative inline-code size as if it were a step of the type scale                                                          | packages/ui/src/components/Foundations/sizeScale.story.tsx:9 (SIZE_TOKENS)                                                 |     – |      0 |     0 | low      |
 | D137 | Dragging the sample-size slider triggers unrelated theme measurements                                                                              | packages/ui/src/components/Foundations/themeEdits.story.ts:9 (useThemeEdits)                                               |     – |      0 |     0 | low      |
 | D138 | A padded DragGhost renders wider than the row width it is given                                                                                    | packages/ui/src/components/DragGhost/DragGhost.module.css:7 (ghost)                                                        |     – |      0 |     0 | low      |
+| D139 | Type scale readouts go stale when a viewport-relative override resizes                                                                             | packages/ui/src/components/Foundations/themeEdits.story.ts:10 (useThemeEdits)                                              |     – |      0 |     0 | low      |
+| D140 | Dragging the sample-size slider triggers unrelated theme measurements                                                                              | packages/ui/src/components/Foundations/themeEdits.story.ts:9 (useThemeEdits)                                               |     – |      0 |     0 | low      |
