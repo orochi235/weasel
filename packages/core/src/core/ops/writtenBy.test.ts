@@ -266,7 +266,8 @@ describe('writtenBy holds a batch to the scene\'s rules', () => {
   it('refuses a turned pose on an upright page', () => {
     const sc = tree();
     const id = sc.add({ kind: 'group', page: {}, layer: 'low', pose: P, data: {} });
-    const pose = createSetPoseOp({ id, from: P, to: { ...P, rotation: 0.5 } });
+    const turned = { ...P, rotation: 0.5 };
+    const pose = createSetPoseOp({ id, from: P, to: turned });
     expect(writtenBy(sc as never, [pose])).toBeNull();
     expect(() => sc.applyBatch([pose], 'Turn page', commitAdapter(sc as never))).toThrow(/upright/);
   });
