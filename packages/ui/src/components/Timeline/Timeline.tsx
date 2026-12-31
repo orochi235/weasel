@@ -64,7 +64,7 @@ export interface TimelineProps extends HoldProps {
 
   /** The playback controls. Omitted, the row holds the time readout and the
    *  Graph switch alone; `false` hides the row. */
-  transport?: Omit<TransportProps, 'playhead' | 'duration'> | false;
+  transport?: Omit<TransportProps, 'playhead' | 'duration' | 'start'> | false;
   selection?: KeySelection | null;
   onSelectionChange?: (sel: KeySelection | null) => void;
   renderKeyEditor?: (ctx: KeyEditorCtx) => ReactNode;
@@ -223,7 +223,7 @@ function TransportRow({ transport, playhead, duration, hold, graph, onGraphChang
   return (
     <div className={s.transportRow}>
       {transport ? (
-        <Transport {...transport} playhead={playhead} duration={duration} />
+        <Transport {...transport} playhead={playhead} duration={duration} start={0} />
       ) : (
         <div className={s.transport}>
           <PlayheadReadout playhead={playhead} duration={duration} />
