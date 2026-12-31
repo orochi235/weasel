@@ -7,7 +7,7 @@ For the session picking this up: what is in flight and what has no other home. O
 ## Triage and open questions, ruled by hand (2026-12-31, msb account)
 
 Mike, word for word, 2026-12-31, about 14:35: "can we process the skulkr triage queue and open questions?" The number it moves: what `skulkr triage ls` and
-`skulkr question ls` list for weasel. Both were empty at about 14:55; the rulings are on local `main`, in `.skulkr/scour/rulings.jsonl`.
+`skulkr question ls` list for weasel. Both were empty at about 14:55; the rulings are on local `main`, in `.scour/ledgers/rulings.jsonl`.
 
 **Both lists filled again when 162 areas were named at 15:24, and were emptied again by a repair the same day** (`4cbd987905`). Nothing had gone unruled: clearing 13 names
 had moved 13 live areas' ledgers onto ids no area has (`svg.properties` to `svg.part2_3`), and a rename left rulings and read marks under the old ids. skulkr is fixed on its
@@ -37,7 +37,7 @@ proximity"; then "also would be nice if we could take anything with just a part 
 it, update the skulkr documentation with our findings/decisions". The number it moves: ids in `skulkr area ls` ending `.part<N>` or `_<N>` (170 when asked).
 
 - **weasel, on `main` since 2026-12-31** (batch green, unpushed): every flat directory over 3,250 lines (the largest arm, 2,600, times its 1.25 tolerance),
-  and `registry`, split into a folder per topic. Moves and import paths only, so no changeset. `.skulkr/config.mjs` lists those directories in `splitDirs`.
+  and `registry`, split into a folder per topic. Moves and import paths only, so no changeset. `.scour/config.mjs` lists those directories in `splitDirs`.
 - **skulkr, on its `main`** (unpushed): `partition.splitDirs` and `splitMinLines`, with a test, `docs/config.md`, `docs/decisions.md`, `docs/TODO.md`, and the onboard skill.
 - **Kept in `~/.local/state/weasel-skulkr/topic-folders/`:** `mv/*.map` and `mv/move.mjs` (the moves, repeatable on a newer `main`), `sweep.mjs` (short paths in prose),
   `sim2.mjs` (the cut a commit would give), and `names.txt` (a name for every numbered area of the new cut).
@@ -52,25 +52,11 @@ areas have names from `names.txt`. The copies from before are in `~/.local/state
 **skulkr work is on hiatus** (Mike, 2026-12-31: "for a day or two"). The delve, triage, and fix queues are paused, and weasel's three drains are stopped.
 
 **Before the queues resume, in order:**
-1. `skulkr area cut --force` and commit `.skulkr/partition.json`, which dates from 2026-12-26.
+1. `skulkr area cut --force` and commit `.scour/partition.json`, which dates from 2026-12-26.
 2. Start the drains on the current code, then resume the queues.
 
 **A skulkr bug, not filed there yet:** `skulkr ledger carry` leaves a defect behind, and exits 0, when a fix run has already put renamed paths in its ledger's file
 list but the defect's `where` still has the old one (`carryPlanOf`, `src/scourCarry.mjs`). It moved 8 of `text.layout`'s 58 at first.
-
-## GitHub's red visual check (2026-12-31, msb account)
-
-Mike, word for word, 2026-12-31: "is this still relevant or did we already do it all? also resume" (about a pasted plan to merge three branches with the
-folder move). It was already done: all of it is on origin's `main`. Of that plan, only his look at the seven rewritten demos has no record: annotation
-capture, the hand-drawn menu model, force-directed graph, audio, minimap, full-screen effect passes, and content ingestion. He then said "yes" to fixing GitHub's red visual check, and "yes" to
-pushing this branch for the capture. The number it moves: failures in the Visual Regression workflow (`gh run list --workflow visual.yml`), 11 when he asked.
-
-- **The two fixes**, merged as `batch/2026-12-31b`: the panel stances spec reads a sheet's paint from `::before` (ten failures), and a rack bypass leaves its port
-  straight, with its baseline from CI capture run 53043707173 (one failure). The arc over the stages went on purpose in `6b31809a4f` (2026-12-30).
-- **In the same batch:** a vitest run sent with `onto do`, and `dev:fleet`, take the installed libraries, not the node's own checkouts. That was the live-lens failure on
-  teitou. `dev:fleet` was run there on 2026-12-31: draw and forge loaded without errors, and forge took windease and blits from `node_modules`.
-
-**Next:** the hourly promotion pushes `main`. The fleet does not run the visual specs, so the proof is GitHub's Visual Regression run on that push. When it is green, delete this section.
 
 ## Single-branch landing (2026-12-29, msb account)
 
@@ -218,7 +204,7 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
   keyboard". `launchctl bootout gui/501/tech.michaelbaker.shared-chrome` stops it.
 - **2026-12-26:** should a straight slider nested under a curved one take pointer input (`pointer-events: auto` on `.root`), or stay display-only (run 1931)?
 - **2026-12-24:** which account takes `fix/stroke-tiny-dash`, and when?
-- **2026-12-24:** `minFiles: 10` (`.skulkr/config.mjs`) folds theme's `apply`, `hooks`, and `prefs` into the `theme` area; 4 would split them, but took the repo from 327 areas to 516.
+- **2026-12-24:** `minFiles: 10` (`.scour/config.mjs`) folds theme's `apply`, `hooks`, and `prefs` into the `theme` area; 4 would split them, but took the repo from 327 areas to 516.
 - **2026-12-24:** teitou needs a reboot, by the maintainer, for its `fseventsd` (SIP refuses `launchctl kickstart -k`): 36 GB and a full core after 58 days, file events 2.4 to 3.8 s late, and 3 of 10 lost. icons-plugin's
   `watch.build` and `plugin.build` tests failed there and passed on msb-uai.
 - **2026-12-20:** the runtime and authoring splits of `text-tools` (`TEXT_PAINTER`), `plot`, and `diagram` (`withDiagramRegistry`) in `docs/TODO.md` are one arc, and each needs a new npm package. The names and the
@@ -348,6 +334,9 @@ scrolling twice; and Stoat's Box glyph, which could be read as a "remove" badge.
 ## Not seen in a browser
 
 Passed its tests and was never looked at by a person. Delete a line when someone has.
+
+- 2026-12-31: Mike's look at the seven rewritten demos has no record: annotation capture, the hand-drawn menu model, force-directed graph, audio,
+  minimap, full-screen effect passes, and content ingestion.
 
 - 2026-12-27, tests only: forge's `Bar` story, whose rows now hide a reset at its default, and the solver lab demo after pin warps moved to `@weasel-js/geom/warp/pins`.
 

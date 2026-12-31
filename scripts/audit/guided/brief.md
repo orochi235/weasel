@@ -12,7 +12,7 @@ ruling's direction ("cleared to fix, the ruling's direction: …"), which you fo
 - Read `CLAUDE.md` at the worktree's root once, and the `docs/traps/*.md` file its table names for what you touch.
 - Read in few, targeted calls: the defects and the code they cite together, a function rather than a whole file, and a
   check's verdict rather than its log (`… | tail -5`, or `grep -E "Tests |×|error"`).
-- Leave `.skulkr/` alone and out of every commit.
+- Leave `.scour/` alone and out of every commit.
 
 ## Writing
 

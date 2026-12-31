@@ -132,7 +132,7 @@ postbuild alongside, with one exit status and a closing `test-batch:`
 line naming which failed. Either failing stops the other, onto jobs included. The status is 0 when both pass, 75 or 70
 (below) when nothing in it failed any other way, and 1 otherwise.
 
-**A scour fix branch lands on `npm run test:landing -- <ref>`** (`land.narrow` in `.skulkr/config.mjs`): `test:fleet`, and
+**A scour fix branch lands on `npm run test:landing -- <ref>`** (`land.narrow` in `.scour/config.mjs`): `test:fleet`, and
 `check:unnameable` over the packages the branch changes, as two jobs at once. Neither stops the other, so a refused landing names
 everything it failed. Its statuses are `test:batch`'s. The rest of the postbuild waits for `onto promote`, which tests `main` whole
 each hour, moves `stable`, and runs `npm run push-stable`: `stable` goes to origin's `main` by fast-forward, so what is
