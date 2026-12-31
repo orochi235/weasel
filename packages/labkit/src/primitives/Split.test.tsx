@@ -13,6 +13,13 @@ function renderBody(props: Partial<Parameters<typeof Split>[0]> = {}) {
   );
 }
 
+/** The box the strip places a pane in. */
+function boxOf(container: HTMLElement, id: string): HTMLElement {
+  const box = container.querySelector(`[data-node="${id}"]`)?.parentElement;
+  if (!box) throw new Error(`no pane ${id}`);
+  return box;
+}
+
 describe('Split', () => {
   it('renders both panes', () => {
     renderBody();
@@ -68,9 +75,7 @@ describe('Split', () => {
 
   describe('in a zone too narrow for both floors', () => {
     const widths = (container: HTMLElement) =>
-      ['lk-split-sidebar', 'lk-split-content'].map(
-        (id) => (container.querySelector(`[data-node="${id}"]`) as HTMLElement).style.width,
-      );
+      ['lk-split-sidebar', 'lk-split-content'].map((id) => boxOf(container, id).style.width);
     const at = (w: number, sidebar: ReactNode | null = <p>side</p>) => (
       <Split viewport={{ w, h: 600 }} width={320} sidebar={sidebar}>
         <p>main</p>
@@ -89,7 +94,7 @@ describe('Split', () => {
 
     it('holds a lone content pane to the zone', () => {
       const { container } = render(at(100, null));
-      const pane = container.querySelector('[data-node="lk-split-content"]') as HTMLElement;
+      const pane = boxOf(container, 'lk-split-content');
       expect(pane.style.width).toBe('100px');
     });
 
@@ -243,7 +248,7 @@ describe('Split', () => {
       expect(container.querySelector('.lk-x__side')).toBeNull();
       expect(screen.queryByRole('separator')).toBeNull();
       expect(container.querySelector('.windease-affordance-hit')).toBeNull();
-      const pane = container.querySelector('[data-node="lk-split-content"]') as HTMLElement;
+      const pane = boxOf(container, 'lk-split-content');
       expect(pane.style.left).toBe('0px');
       expect(pane.style.width).toBe(`${VIEWPORT.w}px`);
     },

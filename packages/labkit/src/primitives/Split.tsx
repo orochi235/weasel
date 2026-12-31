@@ -1,23 +1,6 @@
-import { useLatest } from '@weasel-js/core';
-import {
-  Fragment,
-  isValidElement,
-  type ReactNode,
-  startTransition,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useReducer,
-  useRef,
-} from 'react';
-import { asNodeId, createNode, Store, stripStrategy } from 'windease';
-import { type ChromeMap, Container, Provider, StrategyRegistryProvider } from 'windease/react';
+import { Fragment, isValidElement, type ReactNode, useRef } from 'react';
+import { PaneStrip, type StripPane } from 'windease/react';
 import { splitFloors, useZoneWidth } from './splitFloors';
-
-const ZONE_ID = asNodeId('lk-split');
-const SIDEBAR_ID = asNodeId('lk-split-sidebar');
-const CONTENT_ID = asNodeId('lk-split-content');
-const STRATEGIES = { strip: stripStrategy as never };
 
 /** Props for `<Split>`. */
 export interface SplitProps {
@@ -61,16 +44,6 @@ export interface SplitProps {
   viewport?: { w: number; h: number };
 }
 
-interface SplitInit {
-  side: 'start' | 'end';
-  label: string;
-  hasSidebar: boolean;
-  sidebarWidth: number;
-  minWidth: number;
-  maxWidth: number;
-  contentMinWidth: number;
-}
-
 const isIterable = (value: object): value is Iterable<unknown> =>
   typeof (value as Partial<Iterable<unknown>>)[Symbol.iterator] === 'function';
 
@@ -86,59 +59,6 @@ function rendersSomething(node: ReactNode): boolean {
   // A generator can be read only once, which is React's to do.
   if ('next' in node) return true;
   return Array.from(node).some(rendersSomething);
-}
-
-/** A strip holding the sidebar and the content pane, sized as the first render asks. */
-function createSplitStore({
-  side,
-  label,
-  hasSidebar,
-  sidebarWidth,
-  minWidth,
-  maxWidth,
-  contentMinWidth,
-}: SplitInit): Store {
-  const store = new Store();
-  store.registerNode(
-    createNode({
-      kind: 'zone',
-      id: ZONE_ID,
-      // A strip's seam resizes the pane before it, which on the end side is the
-      // content; 'neighbor' has the seam size the sidebar after it too.
-      container: {
-        strategyId: 'strip',
-        config: {
-          axis: 'x',
-          resizable: true,
-          // Without it a content pane on its own sits at its minimum width.
-          fill: true,
-          ...(side === 'end' ? { resizeMode: 'neighbor' } : {}),
-        },
-      },
-    }),
-  );
-  const sidebarNode = createNode({
-    kind: 'sidebar',
-    id: SIDEBAR_ID,
-    parentId: ZONE_ID,
-    meta: { title: label },
-    placement: { size: { w: sidebarWidth } },
-    hints: { minSize: { w: minWidth, h: 0 }, maxSize: { w: maxWidth, h: 0 } },
-  });
-  const contentNode = createNode({
-    kind: 'content',
-    id: CONTENT_ID,
-    parentId: ZONE_ID,
-    meta: { title: 'Content' },
-    hints: { minSize: { w: contentMinWidth, h: 0 } },
-  });
-  // A strip lays its children out in registration order.
-  for (const node of side === 'end' ? [contentNode, sidebarNode] : [sidebarNode, contentNode]) {
-    store.registerNode(node);
-  }
-  if (hasSidebar) store.showNode(SIDEBAR_ID);
-  store.showNode(CONTENT_ID);
-  return store;
 }
 
 /**
@@ -165,101 +85,48 @@ export function Split({
   onWidthChange,
   viewport,
 }: SplitProps) {
-  // The cross-axis half of every size hint below is inert: a horizontal strip
-  // stretches its panes to the container's height and never reads `h`.
   const hasSidebar = rendersSomething(sidebar);
   const [zoneWidth, frameRef] = useZoneWidth(viewport?.w);
   const floors = splitFloors(zoneWidth, hasSidebar, minWidth, contentMinWidth);
-  const storeRef = useRef<Store | null>(null);
-  if (storeRef.current === null) {
-    storeRef.current = createSplitStore({
-      side,
-      label,
-      hasSidebar,
-      sidebarWidth: width ?? defaultWidth,
-      minWidth: floors.sidebar,
-      maxWidth,
-      contentMinWidth: floors.content,
-    });
-  }
-  const store = storeRef.current;
-
-  // What the store last held, so the placement event can tell a drag from the
-  // echo of our own write and a controlled `width` does not fight the seam.
-  const widthRef = useRef(width ?? defaultWidth);
-
-  useLayoutEffect(() => {
-    const shown = store.getNode(SIDEBAR_ID)?.lifecycle.state === 'visible';
-    if (hasSidebar && !shown) store.showNode(SIDEBAR_ID);
-    else if (!hasSidebar && shown) store.hideNode(SIDEBAR_ID);
-  }, [store, hasSidebar]);
-
-  // Before paint, with the floors the zone's first measurement gives.
-  useLayoutEffect(() => {
-    store.setHints(SIDEBAR_ID, {
-      minSize: { w: floors.sidebar, h: 0 },
-      maxSize: { w: maxWidth, h: 0 },
-    });
-    store.setHints(CONTENT_ID, { minSize: { w: floors.content, h: 0 } });
-  }, [store, floors.sidebar, floors.content, maxWidth]);
-
-  useEffect(() => {
-    store.setMeta(SIDEBAR_ID, { title: label });
-  }, [store, label]);
-
-  // Bumped after each reported drag, so a parent that keeps its `width` still
-  // renders this and the store goes back to it. In a transition, so it renders
-  // after the parent's own update rather than before it.
-  const [reported, bumpReported] = useReducer((n: number) => n + 1, 0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `reported` is the trigger, read through the store.
-  useLayoutEffect(() => {
-    if (width === undefined) return;
-    const held = (store.getPlacement(SIDEBAR_ID)?.size as { w?: number } | undefined)?.w;
-    widthRef.current = width;
-    if (held !== width) store.patchPlacement(SIDEBAR_ID, { size: { w: width } });
-  }, [store, width, reported]);
-
-  const onWidthChangeRef = useLatest(onWidthChange);
-  const controlledRef = useLatest(width !== undefined);
-  useEffect(
-    () =>
-      store.events.on('node.placementChanged', () => {
-        // A neighbor drag pins the content's width too; unpinned, it goes on filling the strip.
-        if ((store.getPlacement(CONTENT_ID)?.size as { w?: number } | undefined)?.w !== undefined) {
-          store.patchPlacement(CONTENT_ID, { size: {} });
-        }
-        const next = (store.getPlacement(SIDEBAR_ID)?.size as { w?: number } | undefined)?.w;
-        if (typeof next !== 'number' || next === widthRef.current) return;
-        widthRef.current = next;
-        onWidthChangeRef.current?.(next);
-        if (controlledRef.current) startTransition(bumpReported);
-      }),
-    [controlledRef, onWidthChangeRef, store],
-  );
-
-  const chrome = useMemo<ChromeMap>(
-    () => ({
-      sidebar: () => <div className={sidebarClassName}>{sidebar}</div>,
-      content: () => <div className={contentClassName}>{children}</div>,
-    }),
-    [sidebar, children, sidebarClassName, contentClassName],
-  );
-
+  // The width last reported, so that ending a drag reports nothing twice.
+  const reported = useRef<number | null>(null);
+  const report = (next: number | undefined) => {
+    if (next === undefined || next === reported.current) return;
+    reported.current = next;
+    onWidthChange?.(next);
+  };
+  const sidebarPane: StripPane = {
+    id: 'sidebar',
+    title: label,
+    size: defaultWidth,
+    min: floors.sidebar,
+    max: maxWidth,
+    hidden: !hasSidebar,
+    content: hasSidebar ? <div className={sidebarClassName}>{sidebar}</div> : null,
+  };
+  const contentPane: StripPane = {
+    id: 'content',
+    title: 'Content',
+    fill: true,
+    min: floors.content,
+    content: <div className={contentClassName}>{children}</div>,
+  };
   return (
     // Boxless, so the zone is laid out in the parent as before; it is there to be measured from before the strip
     // lays out its first pane.
     <div ref={frameRef} className="lk-split__frame">
-      <Provider store={store}>
-        <StrategyRegistryProvider strategies={STRATEGIES}>
-          <Container
-            parentId={ZONE_ID}
-            chrome={chrome}
-            className={className ? `lk-split windease-zone ${className}` : 'lk-split windease-zone'}
-            affordances
-            viewport={viewport}
-          />
-        </StrategyRegistryProvider>
-      </Provider>
+      <PaneStrip
+        id="lk-split"
+        axis="x"
+        className={className ? `lk-split ${className}` : 'lk-split'}
+        panes={side === 'end' ? [contentPane, sidebarPane] : [sidebarPane, contentPane]}
+        sizes={width === undefined ? undefined : { sidebar: width }}
+        onSizing={(_, next) => report(next)}
+        onSizesChange={() => {
+          reported.current = null;
+        }}
+        viewport={viewport}
+      />
     </div>
   );
 }
