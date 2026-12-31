@@ -160,5 +160,5 @@ export type { SelectIntent } from '@weasel-js/select';
 
 export type { KitTargetSettings } from '@weasel-js/react';
 export type { SelectionStore as KeySelectionStore } from '@weasel-js/select';
-export type { PrefValuelessBase } from '@weasel-js/prefs-kernel';
+export type { PrefEnumGroup, PrefValuelessBase } from '@weasel-js/prefs-kernel';
 export type { PrefColor, PrefPaint, PrefQuantity } from '@weasel-js/prefs-schema';

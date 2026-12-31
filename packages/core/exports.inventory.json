@@ -1241,6 +1241,7 @@
     "PrefEnumBase": "type",
     "PrefEnumControl": "type",
     "PrefEnumEncoding": "type",
+    "PrefEnumGroup": "type",
     "PrefEnumOption": "type",
     "PrefField": "type",
     "PrefFieldsOf": "type",
