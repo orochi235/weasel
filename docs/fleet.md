@@ -74,6 +74,11 @@ has alpo linking weasel or blits to its checkouts, the setup build writes those 
 exist. `CI=1` on the typecheck does not undo it, since only a vite or vitest start rewrites the file. On 2026-12-24
 teitou and msb-uai did this and studio and keiei did not. Look for `/src/weasel/packages` in that file first.
 
+**A vitest run sent with `onto do` takes the libraries npm installed, as the suite does.** Until 2026-12-31 only the
+suite set `CI`, so such a run was served the node's own `~/src/windease` and `~/src/blits`: windease 2.1.0 on teitou and
+2.4.0 on msb-uai, where weasel installs 3.0.0. One forge test failed on teitou alone for it. The vitest configs set `CI`
+themselves in an onto job now; `CI=0` in the job's command keeps the checkouts.
+
 **keiei takes no weasel jobs** (`onto set keiei --refuse repo:orochi235/weasel`, 2026-10-29). With 24 GB
 and 7–11 GB of swap it failed forge's timeline test in five full runs on 2026-10-20, where the other nodes
 pass it in 20–44 s. `onto set keiei --allow repo:orochi235/weasel` takes it back.

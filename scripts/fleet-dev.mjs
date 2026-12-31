@@ -82,8 +82,9 @@ const ran = await new Promise((done) => {
 if (ran.status !== 0) process.exit(ran.status ?? 1);
 say(`installed on ${node} in ${Math.round((Date.now() - started) / 1000)}s`);
 
-// One service, since a node runs one job per tree. WAKE_EXTRA keeps each vite from taking over another copy's port.
-const servers = names.map((n) => `"WAKE_EXTRA=${APPS[n].port} npx vite --config ${APPS[n].config} --port ${APPS[n].port}"`);
+// One service, since a node runs one job per tree. WAKE_EXTRA keeps each vite from taking over another copy's port,
+// and CI has alpo serve the installed libraries rather than the node's own checkouts.
+const servers = names.map((n) => `"CI=1 WAKE_EXTRA=${APPS[n].port} npx vite --config ${APPS[n].config} --port ${APPS[n].port}"`);
 onto(['service', 'down', tree]);
 const up = onto(['service', 'up', tree, '--in', tree, '--prefer', node, ...names.flatMap((n) => ['--port', String(APPS[n].port)]),
   '--icon', 'rectangle.and.pencil.and.ellipsis', '--about', `Dev servers (${names.join(', ')}) for a session driving them from another machine.`,

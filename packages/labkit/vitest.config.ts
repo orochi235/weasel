@@ -8,6 +8,9 @@ import { assertOwnInstall } from '../../scripts/lib/own-install.mjs';
 const weaselRoot = fileURLToPath(new URL('../../', import.meta.url)).replace(/\/$/, '');
 assertOwnInstall(weaselRoot);
 
+// As in the root vitest config: a fleet job takes the installed libraries, not its node's checkouts.
+if (process.env.ONTO_JOB) process.env.CI ??= '1';
+
 // Reuse the monorepo's canonical alias map so tests resolve @weasel-js/core*
 // (and weasel's bare core/ domains/ imports) against source — same as the
 // root vite/vitest configs.

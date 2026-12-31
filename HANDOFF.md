@@ -65,44 +65,6 @@ areas have names from `names.txt`. The copies from before are in `~/.local/state
 **A skulkr bug, not filed there yet:** `skulkr ledger carry` leaves a defect behind, and exits 0, when a fix run has already put renamed paths in its ledger's file
 list but the defect's `where` still has the old one (`carryPlanOf`, `src/scourCarry.mjs`). It moved 8 of `text.layout`'s 58 at first.
 
-## The live-lens test that fails on teitou (2026-12-30)
-
-Written 2026-12-30, about 20:15. Delete this section when the fix is on `main`.
-
-**The request, word for word** (2026-12-30, evening): "yes, fix the live lens test on teitou. also fix studio's disk
-problems". Studio is done; the Go cache behind it is a task of its own in `~/src/onto/docs/TODO.md` ("Go's build cache").
-
-**The number it moves:** failures of `packages/forge/src/shell/loupe/live.browser.test.tsx`, test "backs a copy of an
-isolated story with the compared mode's background, not the lab's", on teitou. It failed 6 of 6 there on each of two
-versions of `watchContent.ts` (so `31de76ebe8` did not cause it), with "no copy yet", and passed on msb-uai in a promotion.
-
-**Known, from reading the code:**
-
-- The test waits only for `.fg-frame-host` to have a width, takes its center once, and attaches the source.
-  `liveSource.ts`'s `measure` posts nothing when `trialAt` finds no host there, and then watches no element, so nothing
-  measures again. The app re-measures through `useLensRemeasure` in `ForgeLoupe.tsx`; the test does not.
-- Not the cause: `data-pending`. `trialAt` skips a pending host, but a framed story's flag is on its iframe.
-
-**Read on teitou, 2026-12-30** (the same at attach, 300 ms, and 900 ms, so it is no race): the story's host is 158 px wide
-from x = 381 to 539, inside `.fg-live-test-host`, which is only 400 px wide. The test aims at the host's center, x = 460.
-What lies there is a plain `div`, then `body`: the host is not hit, most likely because it is clipped there. The lens
-says "Nothing under the reticle", which is right for that point.
-
-**Next:**
-
-1. Find what puts the host that far right on teitou. Branch `fix/live-lens-teitou`, in `.worktrees/live-lens`, holds one WIP
-   commit that logs those `DIAG` lines. Run it on msb-uai too and compare. Untested candidate: classic scrollbars, which
-   macOS shows with a mouse attached, taking width from the lab's panes.
-2. If the lab only lacks room at 400 px, give the test's host enough width for its panes, clear of the slot fixed at
-   x = 520, and have the test check that its aim hits the host. If the lab lays out wrongly on teitou, fix that instead.
-3. Drop the WIP commit. The fix is done when the test passes repeatedly on teitou:
-
-       onto do --only teitou --task live-lens-check --kind test --expect 1m --about "the isolated live-lens test, which failed only on teitou" -- npx vitest run --project=browser packages/forge/src/shell/loupe/live.browser.test.tsx
-
-   The fleet holds browser work off teitou while someone is using it.
-
-A promotion can turn red over this test if it is placed on teitou.
-
 ## Single-branch landing (2026-12-29, msb account)
 
 Mike, word for word, 2026-12-29: "switch it" (to skulkr landing weasel's fixes one branch at a time), then "i'm ok with auto pushing in weasel on the
