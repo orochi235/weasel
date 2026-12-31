@@ -12,6 +12,7 @@
  * them.
  */
 import type { ResolveResult } from '@weasel-js/font';
+import { identityKeyOf } from '@weasel-js/registry';
 import type { ResolvedRun } from '../runs/resolveRuns';
 import type { ShapedCluster, ShapedGlyph, TextShaper } from './shaperSeam';
 import { shapingFace } from './shaperRegistry';
@@ -47,17 +48,6 @@ type CachedSlots = ShapedRun & {
 
 const slotsOf = new WeakMap<readonly ShapedGlyph[], CachedSlots>();
 const atlasSlotsOf = new WeakMap<readonly ShapedGlyph[], CachedSlots>();
-
-const shaperIDs = new WeakMap<TextShaper, number>();
-let lastShaperID = 0;
-
-function shaperID(shaper: TextShaper): number {
-  const held = shaperIDs.get(shaper);
-  if (held !== undefined) return held;
-  const id = ++lastShaperID;
-  shaperIDs.set(shaper, id);
-  return id;
-}
 
 const fmt = (v: number): string => String(Math.round(v * 1e5) / 1e5);
 
@@ -99,7 +89,7 @@ function slotsFor(
 ): ShapedRun {
   const slots: (ShapedSlot | undefined)[] = new Array(text.length);
   const ends = graphemeEnds(text);
-  const keyPrefix = String(shaperID(shaper));
+  const keySuffix = identityKeyOf(shaper);
   let g = 0;
   let i = 0;
   while (i < glyphs.length) {
@@ -117,7 +107,7 @@ function slotsFor(
       const total = advanceOf(glyphs, i, j);
       const share = total / (inner + 1);
       const shift = glyphs[i].rtl ? share - total : 0;
-      slots[start] = clusterSlot(shaper, face, glyphs, i, j, text.slice(start, end), shift, share, keyPrefix);
+      slots[start] = clusterSlot(shaper, face, glyphs, i, j, text.slice(start, end), shift, share, keySuffix);
       const opens = share === 0 ? COVERED : { cluster: NOTHING_DRAWN, advance: share };
       for (let at = start + 1, k = g; at < end; at++) {
         const opening = k < ends.length && ends[k] === at;
@@ -155,19 +145,20 @@ function holdsNotdef(glyphs: readonly ShapedGlyph[], from: number, to: number): 
  *  its opening code point taking `advance` of the cluster's width. */
 function clusterSlot(
   shaper: TextShaper, face: ArrayBuffer, glyphs: readonly ShapedGlyph[], from: number, to: number, text: string,
-  shift: number, advance: number, keyPrefix: string,
+  shift: number, advance: number, keySuffix: string,
 ): ShapedSlot {
   const placed: ShapedCluster['glyphs'][number][] = [];
   let pen = shift;
   let d = '';
-  let key = keyPrefix;
+  let key = '';
   for (let k = from; k < to; k++) {
     const g = glyphs[k];
     const x = pen + g.dx, y = g.dy;
     placed.push({ gid: g.gid, x, y, advance: g.advance });
     d += shaper.glyphD(face, g.gid, x, y) ?? '';
-    key += `${k === from ? ':' : ';'}${g.gid}${x === 0 && y === 0 ? '' : `@${fmt(x)},${fmt(y)}`}`;
+    key += `${k === from ? '' : ';'}${g.gid}${x === 0 && y === 0 ? '' : `@${fmt(x)},${fmt(y)}`}`;
     pen += g.advance;
   }
+  key += keySuffix;
   return { cluster: { d: d.length > 0 ? d : null, key, glyphs: placed, rtl: glyphs[from].rtl, text }, advance };
 }
