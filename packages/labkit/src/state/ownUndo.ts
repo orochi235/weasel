@@ -40,8 +40,10 @@ function unpark(h: Held, trialId: string): void {
 
 /** What a source's subscribers hear that its saved form could change on: a
  *  scene notifies on every frame of a drag, which moves no step. */
-function stepKey(source: TrialHistorySource): string {
-  return `${source.canUndo()}:${source.canRedo()}:${source.undoStamp?.()}:${source.redoStamp?.()}`;
+function stepKey(source: TrialHistorySource): string | number {
+  const version = source.getVersion?.();
+  if (version !== undefined) return version;
+  return `${source.canUndo()}:${source.canRedo()}:${source.undoStamp?.()}:${source.redoStamp?.()}:${source.undoId?.()}:${source.redoId?.()}`;
 }
 
 /** Tells, at each notification, whether `source` stepped since the last. A source with stamps steps when they or
@@ -50,6 +52,7 @@ function stepKey(source: TrialHistorySource): string {
  *  with a copy of the last. */
 function stepWatch(source: TrialHistorySource): () => boolean {
   const byForm = () =>
+    source.getVersion === undefined &&
     source.serialize !== undefined &&
     source.undoStamp === undefined &&
     source.redoStamp === undefined;

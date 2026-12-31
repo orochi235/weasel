@@ -21,6 +21,7 @@ export function trialHistoryOf(history: History): TrialHistorySource {
     canRedo: () => history.canRedo(),
     undo: () => history.undo(),
     redo: () => history.redo(),
+    getVersion: () => history.getVersion(),
     undoStamp: () => stampOf(history, stamps, 'undo'),
     redoStamp: () => stampOf(history, stamps, 'redo'),
     undoId: () => entryIdOf(history, 'undo'),

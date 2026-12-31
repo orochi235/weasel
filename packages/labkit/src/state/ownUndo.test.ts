@@ -300,3 +300,25 @@ it('ignores both queued and subsequent steps from a superseded history', async (
   await Promise.resolve();
   expect(heard).not.toHaveBeenCalled();
 });
+
+it.each(['version', 'id'])('detects changes to history by %s', (tracking) => {
+  const store = storeWithTrial();
+  const heard = vi.fn();
+  onOwnUndoStep(store, heard);
+  let notify = () => {};
+  let count = 0;
+  holdOwnUndo(store, 't', {
+    ...source,
+    undoStamp: () => 1,
+    ...(tracking === 'version' ? { getVersion: () => count } : { undoId: () => String(count) }),
+    subscribe: (listener) => {
+      notify = listener;
+      return () => {};
+    },
+  });
+  notify();
+  expect(heard).not.toHaveBeenCalled();
+  count++;
+  notify();
+  expect(heard).toHaveBeenCalledExactlyOnceWith('t');
+});
