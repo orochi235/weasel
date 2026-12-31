@@ -46,9 +46,8 @@ Owner tags, after the priority (2026-10-26):
 
 - **(P3) [maintainer] External-content ingestion — the drag ghost seen in a real OS drag.** While a drag
   hovers, the dispatcher calls the drop action's `preview`, and `ingest` draws a placeholder box per claimable
-  file (or one for text) through `previewPaths` (`packages/core/src/domains/ingestion/ghost.ts`). No test can
-  start a real OS drag, so the ghost has not been seen: check that it follows the pointer, clears on Esc, on
-  leave and on drop, and looks right in WeaselDraw. A handler-supplied ghost (a handler naming its own
+  file (or one for text) through `previewPaths` (`packages/editing/src/ingest/ghost.ts`). No test can
+  start a real OS drag, so the ghost has not been seen. A handler-supplied ghost (a handler naming its own
   preview size or shape per MIME) is not built.
   Closes when the maintainer has watched a real OS drag in WeaselDraw and the ghost follows the
   pointer, clears on Esc, on leave and on drop, and looks right.
@@ -56,9 +55,7 @@ Owner tags, after the priority (2026-10-26):
 - **(P3) [maintainer] Long-press: the native `contextmenu` a touch hold sends is unseen on a real device.**
   `useGestureDispatcher` treats a `contextmenu` that arrives while a touch or pen hold is in
   progress as that hold's long-press, so a `contextMenu` binding runs once. Tested only in jsdom
-  with a hand-sent event (`useGestureDispatcher.nativeLongPress.test.tsx`). Left: hold a finger on
-  a canvas with a `contextMenu` binding in Android Chrome and confirm one menu, and that the event
-  really arrives while the pointer is still held rather than after a `pointercancel`.
+  with a hand-sent event (`useGestureDispatcher.nativeLongPress.test.tsx`).
   Closes when a held finger on a canvas with a `contextMenu` binding in Android Chrome opens exactly
   one menu, with the event arriving before any `pointercancel`.
 
@@ -91,9 +88,9 @@ Owner tags, after the priority (2026-10-26):
 - **(P3) [agent] Booleans and Outline Stroke count the marker heads of a stroke with no paint (scour editing.booleans
   D11).** A stroke with no line paint still draws heads that have a paint of their own (SVG draws markers under
   `stroke="none"`), but `inkOf` treats the stroke as absent, and `outlineStroke.ts` (path-tools) makes the same choice.
-  Under `include`, and for unfilled operands under `unfilled`, take the heads' region: give `strokeToPath`/`strokeRegion`
-  a heads-only outline (today they always add the ribbon), and rule the fill the result wears when heads differ in
-  paint. Closes when both booleans and Outline Stroke take the heads' region of an unpainted stroke, each with a test.
+  Under `include`, and for unfilled operands under `unfilled`, take the heads' region, which
+  `strokePartsOfLocal` answers alone since 38e9786d84 (2026-12-30), and rule the fill the result wears when heads
+  differ in paint. Closes when both booleans and Outline Stroke take the heads' region of an unpainted stroke, each with a test.
 - **(P3) [design] A tween's `autoAlign` start search grows with the square of the outline's size** (scour
   geom.paths.part2_3 D29). `prepareTween` tries every start of a closed contour in both directions, rotating,
   re-subdividing and rescoring it each time (`tweenPaths.ts`). The replacements both change the starts chosen: an exact
@@ -103,6 +100,9 @@ Owner tags, after the priority (2026-10-26):
 
 ### Path editing tricks
 
+A **Tune … hands-on** entry here closes when the maintainer has driven it hands-on and the defaults and keys he
+picks are committed.
+
 - **(P2) [maintainer] Tune Poise hands-on, with the maintainer driving.** First-draft behavior: a
   grip drag scales both handles by one factor, read off the pointer's projection onto the line the
   grip slides along, and a length lock (`handleLock.length`, or Mod) holds it still
@@ -111,28 +111,20 @@ Owner tags, after the priority (2026-10-26):
   them on a press (`packages/path-tools/src/poise/poiseMarks.ts`). Off by
   default under `path-edit.poise`, with no key to show it, and Equalize handles has only the
   grip's double-click (`apps/site/demos/PoiseLabDemo.tsx`).
-  Closes when the maintainer has driven Poise hands-on and the defaults and keys he picks are
-  committed.
 - **(P2) [maintainer] Tune handle locks hands-on, with the maintainer driving.** Which locks deserve keys, and
   whether a lock holds through a modifier drag (`handleLock.*`, `packages/path-tools/src/handleLocks/handleLocks.tsx`).
-  Closes when the maintainer has driven handle locks hands-on and the defaults and keys he picks are
-  committed.
 - **(P2) [maintainer] Tune anchor selection along the path hands-on, with the maintainer driving.**
   First-draft behavior and keys: `]` grows and `[` shrinks by one anchor, Alt+N selects every Nth
   (N defaults to 2, counted from the first selected anchor, with no UI for N outside the lab's
   `tune`), Alt+C corners, Alt+M smooth anchors, and Alt+I the complement; grow and shrink stay
   within a subpath, and none of them is an undo step
   (`packages/path-tools/src/anchorSelect/anchorSelect.ts`, `packages/geom/src/paths/anchorSelection.ts`).
-  Closes when the maintainer has driven anchor selection along the path hands-on and the defaults and
-  keys he picks are committed.
 - **(P2) [maintainer] Tune Resample hands-on, with the maintainer driving.** First-draft behavior: no key,
   run as a command whose params are adjusted afterward in the last-operation panel; a count of 0 keeps
   the path's anchor count, corners are held by default, the refit tolerance is 0.5 and a piece that
   misses it is split, at a turning original anchor inside it or else in half, until it holds, so the
   result can hold more anchors than asked for (`packages/path-tools/src/resample/resample.ts`,
   `packages/geom/src/paths/resamplePath.ts`).
-  Closes when the maintainer has driven Resample hands-on and the defaults and keys he picks are
-  committed.
 - **(P2) [maintainer] Tune Fillet hands-on, with the maintainer driving.** First-draft behavior and keys:
   a widget sits 14 screen px inside each corner anchor, past the middle of its cut, and is hit
   within 6px; anchors within 0.05 rad of straight get none. A widget drag sets the radius from the
@@ -144,13 +136,9 @@ Owner tags, after the priority (2026-10-26):
   panel's curvature slider spans -4 to 4, and the widgets show by default under
   `path-edit.fillets` with no key to hide them (`packages/path-tools/src/fillet/`,
   `packages/geom/src/paths/cornerShape.ts`, `apps/site/demos/FilletLabDemo.tsx`).
-  Closes when the maintainer has driven Fillet hands-on and the defaults and keys he picks are
-  committed.
 - **(P2) [maintainer] Tune Tween, Bend along a path, and Repeat along a path hands-on, with the maintainer
   driving.** First-draft step counts, spacing, and turn defaults, their keys, and how an effect is
   re-edited and expanded (`packages/path-tools/src/pathEffects/`, and core's `domains/pathEffects/`).
-  Closes when the maintainer has driven Tween, Bend along a path, and Repeat along a path hands-on and
-  the defaults and keys he picks are committed.
 - **(P2) [maintainer] Tune Tug hands-on, with the maintainer driving.** First-draft behavior and keys: the
   path-edit tool (`useTugTool`) has no key; a plain drag grows along the end tangent and Shift along the end
   curvature (the `mode` param, Shape in the last-operation panel after a drag, flips which, and `'eased'` makes the
@@ -171,7 +159,6 @@ Owner tags, after the priority (2026-10-26):
   every unlocked, shown path and text node while nothing is selected (only the selection otherwise, a ruling of 2026-10-31), that text converts to outlines the moment the brush's disc meets
   its drawn box, the conversion and the knead landing as one undo entry (ruled 2026-10-31;
   `packages/path-tools/src/shared/outlineSession.ts`). Its key is U, and Reach moved to Shift+U (ruled 2026-11-12).
-  Closes when the maintainer has driven Knead hands-on and the defaults he picks are committed.
 - **(P2) [maintainer] Tune path constraints hands-on, with the maintainer driving.** First-draft behavior and
   keys: `constrainAnchors` and `unconstrainAnchors` have no default keys (the lab binds C and
   Shift+C through `tune`); WeaselDraw binds Alt+Shift+H, V, L, P, C and F to horizontal, vertical,
@@ -184,8 +171,6 @@ Owner tags, after the priority (2026-10-26):
   yields to the rest (`HELD_MOBILITY` in `packages/geom/src/constraints/solve.ts`); and that the
   whole-path commands drop the list rather than keep what still applies
   (`pathCommands/pathNodes.ts`).
-  Closes when the maintainer has driven path constraints hands-on and the defaults and keys he picks
-  are committed.
 - **(P2) [maintainer] Tune Plane warp hands-on, with the maintainer driving.** First-draft
   corner handles (8 screen px squares, 8 px hit reach, `packages/path-tools/src/warp/warpHandles.ts`), that a
   new plane warp starts Free rather than Perspective, the refit tolerance (0.5,
@@ -196,15 +181,11 @@ Owner tags, after the priority (2026-10-26):
   `packages/path-tools/src/shared/outlineSession.ts`), that the selection's resize and rotation handles hide
   while a warp tool is active (`hides` in `useWarpTool.ts`), and its tool key, F
   (`KEYS` in `packages/path-tools/src/warp/useWarpTool.ts`).
-  Closes when the maintainer has driven Plane warp hands-on and the defaults and keys
-  he picks are committed.
 - **(P2) [maintainer] Tune Cloth warp hands-on, with the maintainer driving.** First-draft 3 by 3 Bicubic
   mesh (`DEFAULT_CLOTH_SIZE`, `packages/path-tools/src/warp/warpTargets.ts`), the grid lines drawn
   between mesh points (`packages/path-tools/src/warp/warpHandles.ts`), that Rows and Columns change through
   `configureWarp` or the last-operation panel after a drag, which resamples the mesh the drag bent, and its tool
   key, Shift+F beside Plane Warp's F, since draw's crop mode holds C (`packages/path-tools/src/warp/useWarpTool.ts`).
-  Closes when the maintainer has driven Cloth warp hands-on and the defaults and keys he picks are
-  committed.
 - **(P2) [maintainer] Tune Pin warp hands-on, with the maintainer driving.** First-draft mesh density (about
   400 vertices, `pinWarpMesh` in `packages/geom/src/warp/pinWarpMesh.ts`), the solve's round caps
   (`ARAP_ROUNDS` and `ARAP_INJECTIVE_ROUNDS` in `packages/geom/src/warp/arap.ts`), that a click on the
@@ -212,48 +193,34 @@ Owner tags, after the priority (2026-10-26):
   `packages/path-tools/src/warp/warpHandles.ts`), the refit tolerance (in the last-operation panel after a pin
   drag), and its tool key, B
   (`packages/path-tools/src/warp/useWarpTool.ts`).
-  Closes when the maintainer has driven Pin warp hands-on and the defaults and keys he picks are
-  committed.
 - **(P2) [maintainer] Tune draw's Symmetry toggle hands-on, with the maintainer driving.** Its key, the default
   kind and copy count, and where a new group's center lands (`toggleSymmetry`,
   `apps/draw/src/useSymmetry.ts`).
-  Closes when the maintainer has driven draw's Symmetry toggle hands-on and the defaults and keys he
-  picks are committed.
 - **(P2) [maintainer] Tune the Measure tool hands-on, with the maintainer driving.** First-draft behavior and
   keys: its tool key, M, which moved Cloth warp off it when the two met in draw; the Shift angle
   step; that Move by and Rotate by fall back to the newest measurement when none is picked; and the
   readout's look (`packages/measure/`, its `<MeasureReadout>` included).
-  Closes when the maintainer has driven the Measure tool hands-on and the defaults and keys he picks
-  are committed.
 - **(P2) [maintainer] Tune path start and direction hands-on, with the maintainer driving.** First-draft
   behavior and keys: `setPathStart` and `reversePath` have no default keys, an open subpath's
   interior anchor cannot become its start, and the direction marks' look (a 9 px orange arrow per
   segment and an 8 px start ring, `DIRECTION_DEFAULTS`), off by default under
   `path-edit.direction`, switched by the `pathEdit.show.direction` toggle, which draw keeps as a View
   preference (`packages/path-tools/src/pathStructure/`, `apps/draw/src/usePathOverlays.ts`).
-  Closes when the maintainer has driven path start and direction hands-on and the defaults and keys he
-  picks are committed.
 - **(P2) [maintainer] Tune segment type hands-on, with the maintainer driving.** First-draft behavior and keys:
   a curved segment's handles start at its thirds, Shift+C with no `to` flips the lot by whether
   any is straight, and Shift+double-click flips one segment
   (`packages/path-tools/src/segmentType/convertSegments.ts`). Shift+C is also what the path
   constraints lab tunes onto `unconstrainAnchors`.
-  Closes when the maintainer has driven segment type hands-on and the defaults and keys he picks are
-  committed.
 - **(P2) [maintainer] Tune anchor fields hands-on, with the maintainer driving.** First-draft behavior: the
   panel shows X and Y for any selection and handles only for a lone anchor, a typed handle mirrors
   on a smooth anchor, `+=`/`-=` offsets each anchor by its own amount, and draw shows it at the
   top of Properties in points (`packages/ui-canvas/src/components/inspector/AnchorFields/`,
   `packages/geom/src/paths/anchorFields.ts`, `apps/draw/src/RightSidebar.tsx`).
-  Closes when the maintainer has driven anchor fields hands-on and the defaults and keys he picks are
-  committed.
 - **(P2) [maintainer] Tune the Girth tool hands-on, with the maintainer driving.** First-draft behavior and
   keys: Shift+W in draw; how near an edge a press must land to grab it (6 px, Grab reach in the last-operation
   panel after a drag); Alt moving one edge alone (One edge only in that panel flips it) and Alt-click clearing a
   width point; and whether a press between anchors should insert one
   (`packages/path-tools/src/girth/`).
-  Closes when the maintainer has driven the Girth tool hands-on and the defaults and keys he picks are
-  committed.
 - **(P2) [maintainer] Tune snapping hands-on, with the maintainer driving.** First-draft behavior: one
   `targets.snapPx` reach of 8; every canvas snapping point gestures to other nodes' anchors through
   a default `'path-snap'` source; every path kind on, `nearest` included, once a consumer registers
@@ -261,8 +228,6 @@ Owner tags, after the priority (2026-10-26):
   suspend; and that draw turns on the grid, measurement ends and anchors but not the other path kinds
   ([`docs/snapping.md`](./snapping.md), `packages/core/src/domains/snap/`,
   `packages/core/src/domains/paths/pathSnap/`).
-  Closes when the maintainer has driven snapping hands-on and the defaults and keys he picks are
-  committed.
 - **(P3) [design] A round or square line cap shows inside hollow marker heads and past open ones** (scour stroke_2
   D12 D14). `triangle-hollow` and `diamond-hollow` cut the line at their back edge, so the cap reaches into the
   hollow; `arrow-open` and the crow's feet cut at or near the tip, so it pokes past (`strokeMarkerShapes.ts`). Cutting
@@ -398,11 +363,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   Linux Chrome; if it reproduces, the likely fix is for the keydown to suppress the native event.
   Closes when Shift+F10 on a real Windows or Linux Chrome opens the menu once.
 
-- **(P3) [waiting] Nothing in an app animates a selector's weights yet.** `createWeightAxes` gives an
-  animator target the axes, and nothing yet asks for a transition.
-  Closes when an app animates a selector's weights through `createWeightAxes`, or on 2026-12-31 with none,
-  delete it.
-
 - **(P3) [maintainer] Some site demos still draw a dark look in light mode.** Every demo now sits under a
   theme in the reader's mode, and a scene reads a theme color with `useColorHex`
   (`ViewportDemo`'s background). Left after the 2026-10-21 pass through every demo in light mode:
@@ -487,6 +447,23 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   node-changed signal `UseTextEditOptions` lacks. Closes when commit's behavior here is documented and tested in
   `useTextEdit.commit.test.ts`.
 
+- **(P3) [maintainer] Which modifier-click on a Tree twisty folds one branch at every level?** Proposed (2026-12-01, not
+  confirmed): Option-click folds that branch at every level, as Finder, Xcode, and DevTools do. A Cmd/Ctrl- or
+  Shift-click folds every branch in the tree. Hook points: `fold()`,
+  `bindRowPointer` (`treeRowPointer.ts`), and `useTreeFold` (`treeUtils.ts`). Closes when the key is confirmed and
+  it lands.
+
+- **(P3) [agent] A `Lab` hidden by an outer Suspense boundary loops** (2026-12-25, seen in scour fix 1773). `LabSurface`'s canvas ref
+  attaches again each time the fallback shows it. Making the refs stable (d0d9b39e2f) was tried and reverted (7dad9bdcd0).
+  Closes when a browser test hides a lab under a Suspense fallback and shows it again with no loop.
+
+- **(P3) [agent] A sibling locked before a drag starts is shown moving, and the release then refuses the whole drop** (2026-12-27). The
+  preview reflows a container a child leaves (`packages/editing/src/actions/move/layout/dropPass.ts`) without asking about locks, while the
+  commit's arrange is refused. Closes when the preview shows what the release will do with a locked sibling, in a test.
+
+- **(P3) [agent] A container sized to its members leaves out an embed** (2026-12-05). Diagram JSON lists a nested plot or sequence in `embeds`,
+  not `members`, so a nested plot can reopen outside its container. Closes when a saved container holding a plot reopens around it.
+
 ### WeaselDraw app follow-ups (defer)
 
 - **(P3) [maintainer] Give Draw's "Snap to grid" its own glyph.** "Snapping" (all snapping) and "Snap to grid" (the
@@ -510,26 +487,6 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   Closes when the maintainer has driven a tuning session through draw's surface assets and their groups,
   defaults, and switching are what he settled on.
 
----
-
-### d3 integration plugin
-
-- **(P3) [maintainer] `d3-zoom` / `d3-drag` adapters — parked.** Both duplicate kit systems
-  (the `viewport.zoom` / `viewport.dragPan` / `viewport.wheelPan` actions, `useHandTool`,
-  `useViewAnimation`; `useDragGesture`).
-  Worth building only for d3 semantics the kit genuinely lacks, not for parity —
-  none identified yet.
-  Closes when a d3 zoom or drag behavior the kit lacks is named and adapted, or on 2026-12-31 with none,
-  delete it.
-
----
-
-- **(P3) [maintainer] Which modifier-click on a Tree twisty folds one branch at every level?** Proposed (2026-12-01, not
-  confirmed): Option-click folds that branch at every level, as Finder, Xcode, and DevTools do. A Cmd/Ctrl- or
-  Shift-click folds every branch in the tree. Hook points: `fold()`,
-  `bindRowPointer` (`treeRowPointer.ts`), and `useTreeFold` (`treeUtils.ts`). Closes when the key is confirmed and
-  it lands.
-
 ## forge
 
 `@weasel-js/forge` is the component workshop built on labkit: each story renders
@@ -545,27 +502,45 @@ only story runner in the repo.
   through the header's bindings, without stealing keys a story binds itself. Closes when ⌘I opens Info with an
   isolated story focused, proven by a browser test.
 
-- **(P3) [waiting] What holds `fseventsd` when macOS file events stop arriving is not known.** Measured
-  2026-10-13 with `fseventsd` at 98% CPU and 2.6 GB: a write in a temp directory reached neither
-  `fs.watch` on that directory nor the `fsevents` module in 12 seconds, while a watch on the file
-  itself fired at once, and a dev server served none of three edits. Every dev server in the repo
-  now warns when it starts in this state (`watchProbe`, `packages/forge/src/vite/watchProbe.ts`),
-  and the one test that needs a real watcher skips. Since 2026-10-30 the symptom is covered: dev
-  servers find unreported edits by modification time (`watchRecovery`, beside `watchProbe`), so a
-  page gets the edit within seconds rather than never. The cause needs the machine in that state.
-  Closes when a capture of `fseventsd` in that state (a `sample` or `spindump`) names what holds it, or
-  on 2026-12-31 with no sighting, delete it.
-- **(P2) [agent] [scour] A Pixels capture of a story in the workshop document renders at the story host's width, so
-  media queries, `vw`/`vh` and `innerWidth` answer the host box where the screen answers the workshop window.**
-  (2026-12-22; scour area forge.vite.capture, D51.) `render` (`packages/forge/src/vite/capture/browser.ts`) sizes the
-  page to the host box because the payload never carries the window's size. One change across forge.shell.loupe,
-  forge.vite.capture and forge.frame: `capturePayload.ts` sends `viewport` (the `innerWidth`/`innerHeight` of
-  `host.ownerDocument.defaultView`); `payload.ts` validates it and it joins the cache key; `browser.ts` sets the
-  page's viewport from it while the shot stays the `[data-fg-capture]` element at `box`; `capture.css` and
-  `CaptureView` are checked with a box larger than the viewport. An isolated story keeps its frame's own viewport
-  (`capture.css` relies on `100vh` being the box there), and `captureBoxFits`' device-pixel limit is restated for a
-  viewport and box that differ. Closes when a workshop story whose layout switches on a media query captures in the
-  layout the screen shows, with a test on a box wider than the viewport.
+- **(P3) [waiting] What holds `fseventsd` when macOS file events stop arriving is not known.** The symptom is covered:
+  every dev server in the repo warns when it starts in this state (`watchProbe`, `packages/forge/src/vite/watchProbe.ts`)
+  and finds unreported edits by modification time (`watchRecovery`, beside it), and the one test that needs a real
+  watcher skips. Seen: 2026-10-13, 98% CPU and 2.6 GB, when a write in a temp directory reached neither `fs.watch` on
+  that directory nor the `fsevents` module in 12 seconds, while a watch on the file itself fired at once; 2026-11-22,
+  103% CPU and 2.9 GB; and 2026-12-24 on teitou after 58 days up, a full core and 36 GB, with events 2.4 to 3.8 s late
+  and 3 of 10 lost. Closes when a capture of `fseventsd` in that state (a `sample` or `spindump`) names what holds it.
+- **(P2) [agent] [scour] A Pixels capture leaves out three things the screen's picture depends on.** Each is one change
+  across forge.shell.loupe, forge.vite.capture, and forge.frame: `capturePayload.ts` sends more, `payload.ts` validates
+  it, and it joins the endpoint's cache key. Closes when all three do.
+  - **A Pixels capture of a story in the workshop document renders at the story host's width, so media queries,
+    `vw`/`vh` and `innerWidth` answer the host box where the screen answers the workshop window** (2026-12-22; scour
+    area forge.vite.capture, D51). `render` (`packages/forge/src/vite/capture/browser.ts`) sizes the page to the host box
+    because the payload never carries the window's size. Send `viewport` (the `innerWidth`/`innerHeight` of
+    `host.ownerDocument.defaultView`), and have `browser.ts` set the page's viewport from it while the shot stays the
+    `[data-fg-capture]` element at `box`; check `capture.css` and `CaptureView` with a box larger than the viewport. An
+    isolated story keeps its frame's own viewport (`capture.css` relies on `100vh` being the box there), and
+    `captureBoxFits`' device-pixel limit is restated for a viewport and box that differ. Closes when a workshop story
+    whose layout switches on a media query captures in the layout the screen shows, with a test on a box wider than the
+    viewport.
+  - **A Pixels capture carries a null state and a state entry holding undefined as the screen has them** (2026-12-22;
+    scour forge.shell.loupe.lenses D16, D20, D23). `null` doubles as "not initialized", so `CaptureView` runs
+    `initialState` over a story that set its state to null (D20), and `withoutUndefined` strips an entry holding
+    undefined, so a story testing `Object.hasOwn` renders another branch (D16). Encode state so undefined entries, and
+    references shared within state and within config (D23), survive JSON, with `payload.ts` owning the encoding and its
+    decoding and the cache key taken from the encoded form. The payload or the published `TrialInputs` says whether the
+    trial has initialized its state, so `CaptureView` never infers it from null, and a trial whose `initialState` is
+    pending or threw is reported as not capturable. `StoryTrial` and `storySession` read null as uninitialized on a
+    remount too, and change with it. Refusing undefined entries instead would undo 7d3a1d67e3 (2026-11-22), which made
+    those stories capturable on purpose. Closes when a story that sets its state to null, one whose state is
+    `{ hovered: undefined }` and tests `Object.hasOwn`, and one whose state is `{ items, selected: items[1] }`,
+    highlighting by identity, each capture as the screen shows them.
+  - **A Pixels capture shows every scrollable region inside the story at its start** (2026-12-27; scour
+    forge.shell.loupe.lenses D61). `capturePayload` sends one scroll position, the story scroller's. Send the position of
+    each scrolled element inside the host, addressed by its path from it, open shadow roots included; `CaptureView`
+    stands each one where it was, again before the shot; an isolated story's frame reports its inner positions over the
+    protocol. A path that finds no element is skipped. Check Live too, whose `useCopyScroll` follows only the story's own
+    scroller. Closes when a story with a scrolled inner list captures at the position the screen shows, in the workshop
+    document and isolated, with a test of each.
 
 ---
 
@@ -593,77 +568,19 @@ only story runner in the repo.
   `apps/site/icons/packages.mjs` and need the maintainer's sketch first. `releaseIcons.test.ts` holds the list
   and fails on a new package without one. Closes when every one has one.
 
-- **(P3) [waiting] `segmentsAlong`'s first "a lit end segment fills the well round its cap" case failed
-  intermittently** (full fleet run of `main` at `437648aa4`, 2026-10-26). Since ac92a714c the test waits
-  for `document.fonts.ready` after a first frame; that the face was the cause is inferred, not
-  reproduced. Delete the entry if the next full runs pass it.
-  Closes when 10 full fleet runs after 2026-10-26 pass it, or at its next failure, which makes it a fix.
-- **(P3) [waiting] `LabFit.browser.test.tsx`'s "sidebar fits a medium viewport" failed once in a full fleet
-  run.** At 5aad5f94b on 2026-10-21 (onto job fe292e77, 2791 ms) the browser project failed it; the
-  same file passed 15 of 15 in three runs alone on the fleet at the same commit. 2791 ms is the
-  test's 2 s `waitFor` running out, so whatever was wrong held for 2 s. Its assertion is lost
-  because `onto logs` keeps only stdout, and vitest's failure report goes to stderr (checked
-  2026-10-21 with a test failing on purpose); the test now prints to stdout each problem it saw
-  and when, plus `document.fonts.status`, so the next sighting names the cause. Ruled out on
-  2026-10-21, on teitou: CPU slowness — the sidebar fixture settled within 412 ms at every
-  viewport under 20× CDP CPU throttling (36 runs) — and six tabs of contention, where 12 copies
-  of the file at 4× throttling settled all 540 cases within 321 ms. The lab has no `storageKey`
-  here, so no persisted sidebar width carries between tests or files.
-  Closes when the next failure's stdout names the problem it saw, which makes it a fix, or on 2026-11-30
-  with no second sighting, delete it.
-
-- **(P3) [waiting] `MenuTextValue.browser.test.tsx`'s "commits it on Enter without closing" closed the menu once under load.**
-  In the full fleet run of 7168695bf (2026-11-03) `close` was called once, with no arguments, by the time Enter
-  had committed `Nested`; the file passed alone on the fleet minutes later, and in about 45 other full runs. The failure
-  screenshot (still on studio, under `.vitest/attachments/failure-screenshots/`) shows the menu whole, Name highlighted,
-  `Nested` in the field and the field's focus border mid-fade, so focus had just left it. `close` was a mock, so it
-  could have been called any time after render. Read from the code (2026-11-03), no path reaches it from the test's
-  own input: the controller closes only on Escape, Tab or choosing an item, and the field's keys never reach it; the
-  dismiss closes on a window `blur`, a `resize`, or a press or wheel outside the panel. Ruled out by reading vitest
-  5.1 and Playwright, not by a run: a `blur` from another tab (Playwright emulates focus per page), from another frame
-  (each tab holds one test iframe, and the orchestrator focuses nothing), a `resize` from the next file's viewport
-  reset (it lands before `execute`), and a command left running by an earlier file (no test timed out in that run, and
-  every `userEvent`/`commands` call is awaited). The test now records the event each `close` and `set` call ran
-  in, and requires that Enter's keydown wrote the row, so the next failure names its trigger.
-  Also ruled out by reading (2026-11-05): the fading focus border is Enter handing focus to the panel, which every
-  pass does; the click's own events (its bubbled press opens a text row, its pointerup is disarmed, and vitest's
-  `focusIframe` calls `window.focus()` only with focus on `body`); and an earlier file's frame, which vitest
-  removes before it creates the next.
-  Closes when the cause is found and fixed, or after 20 fleet full runs with the file green.
-
 - **(P3) [waiting] `effect-chart.spec.ts`'s `maxDiffRatio` of 0.004 was copied from `diagram.spec.ts`.** Its
   baselines were first captured on 2026-10-26 (CI run 40266349908); once a few CI runs have compared
   against them, set the ratio from the diffs they report.
   Closes when `maxDiffRatio` in `tests/visual/effect-chart.spec.ts` is set from the largest diff five CI
   runs report against these baselines.
 
-- **(P3) [waiting] A dev server on orochi has missed a file write.** A site dev server there served a file
-  as it was before an edit on 2026-10-12, and a `touch` did not wake it. Seen once and not
-  reproduced. `forge/src/vite/plugin.test.ts` lost file events for its temp directory the same way,
-  7 of 26 tests in one run on 2026-10-13, and polls since. Every dev server now recovers from a
-  missed event (2026-10-30): `watchRecovery` (`packages/forge/src/vite/watchRecovery.ts`, in
-  `devWatch()` and forge's plugin) compares each served file's modification time with the one vite
-  read, on each request and after two quiet seconds, and logs `[watch] <file> changed with no file
-  event` when it fixes one. What is left is the cause: the next time that line appears for a file in
-  a checkout, note the server, the file, and whether `fseventsd` was busy, here.
-  Sighting (2026-11-22): dev:draw, edits to `packages/hud/src/**` with `fseventsd` at 103% CPU and 2.9 GB.
-  The server logged that it had fallen back to modification times, but the edits never reached the page:
-  draw loads `@weasel-js/hud` from the workspace pre-bundle (`scripts/vite-prebundle.ts`), and recovery checks
-  only files the server serves itself, so the stale bundle stood until `emilia restart dev:draw`. Recovery
-  covering the pre-bundle's inputs is the fix for that half.
-  Closes when such a line is recorded here with its server, file, and `fseventsd` state, or on 2026-12-31
-  with none, delete it.
+- **(P3) [agent] Watch recovery does not cover the workspace pre-bundle.** Where macOS reports no event for an edit to a
+  package a dev server loads from the pre-bundle (`scripts/vite-prebundle.ts`), the stale bundle stands until the server
+  restarts, since `watchRecovery` (`packages/forge/src/vite/watchRecovery.ts`) compares only the files the server serves
+  itself. Seen 2026-11-22: dev:draw, edits to `packages/hud/src/**`. Closes when such an edit re-bundles with no file
+  event, in a test.
 
 ---
-
-## Text & fonts
-
-- **(P3) [design] A player that draws text nodes installs editing: `TEXT_PAINTER` ships only from
-  `@weasel-js/text-tools`** (2026-12-13, seen in the guide's Chapter 48 example). The painter imports nothing from
-  editing (`text-tools/src/node/textPainter.ts`), but the package depends on `@weasel-js/editing` and exports it from
-  its root, so a viewer showing a document with labels installs the authoring side (CLAUDE.md, "Plan for two
-  consumers"). The same split as plot's entry under "Release-gate & build hygiene". Closes when the text painter and
-  what it reads come from a package with no editing dependency, and Chapter 48's runtime half imports it from there.
 
 ## Scale
 
@@ -679,11 +596,6 @@ these entries are what is left of them.
   counts against the cap. Closes when `TileBudget` and `bake`'s doc say which and both follow it.
 
 ## Backends (WebGL future)
-
-- **(P3) [waiting] Gradient ramp resolution at print scale** — 1×256 LINEAR ramps verified adequate for 8-bit
-  output (interpolation error < 1/255 per channel); revisit only if >8-bit output lands.
-  Closes when output deeper than 8 bits lands and the ramp's error is measured under one step of it, or
-  on 2027-01-01 with none, delete it.
 
 - **(P2) [agent] [scour] Read a WGSL module's declarations with one parser instead of regexes** (2026-12-20). Scour
   renderer.gpu.webgpu.wgsl D6 D7 D8 D9 D10 D12 D13 D14 D15 D16 and renderer.gpu.webgpu.device D11, ruled filed: eleven
@@ -706,17 +618,21 @@ these entries are what is left of them.
 
 ## Release-gate & build hygiene
 
-- **(P3) [design] Split `@weasel-js/plot`'s authoring half (`PlotView`, editing integrations, structure setters) from
-  its compiler entry, so a player installs neither editing nor text-tools** (2026-12-05). Scour plot.part1_3 D13, ruled
-  filed: CLAUDE.md ("What gets its own package") puts a feature's runtime and authoring halves in separate packages or
-  subpaths, and plot's one entry exports `compilePlot` and `plotSpecs` beside `PlotView` and the editing integrations,
-  with `@weasel-js/editing` a dependency and `@weasel-js/text-tools` a peer. A subpath stops the import but not the
-  install, so the fix is a package split, which breaks the 2.0 entry. Closes when the scour defects' scenarios pass, with tests.
-- **(P3) [design] A player that loads connectors installs editing: `withDiagramRegistry` and the edge derive-path
-  registry ship only from `@weasel-js/diagram`'s root** (2026-12-13, seen in the guide's Chapter 51 example). The
-  diagram package depends on `@weasel-js/editing`, so a viewer of any document with connectors installs the authoring
-  side (CLAUDE.md, "Plan for two consumers"); Chapter 51's viewer file holds no connector for this reason. The same
-  split as plot's entry above. Closes when the derive-path registry comes from an entry with no editing dependency.
+- **(P3) [design] A player installs editing through three packages, each needing its runtime half split off.** CLAUDE.md
+  ("What gets its own package") keeps a feature's runtime and authoring halves apart. A subpath stops the import but not
+  the install, so each is a package split.
+  - **Split `@weasel-js/plot`'s authoring half (`PlotView`, editing integrations, structure setters) from its compiler
+    entry** (2026-12-05; scour plot.part1_3 D13). Its one entry exports `compilePlot` and `plotSpecs` beside them, with
+    `@weasel-js/editing` a dependency and `@weasel-js/text-tools` a peer. The split breaks the 2.0 entry. Closes when the
+    scour defect's scenarios pass, with tests.
+  - **`TEXT_PAINTER` ships only from `@weasel-js/text-tools`** (2026-12-13), so a viewer showing a document with labels
+    installs the authoring side. The painter imports nothing from editing (`text-tools/src/node/textPainter.ts`), but the
+    package depends on `@weasel-js/editing` and exports it from its root. Closes when the painter and what it reads come
+    from a package with no editing dependency, and the runtime half of the guide's Chapter 48 imports it from there.
+  - **`withDiagramRegistry` and the edge derive-path registry ship only from `@weasel-js/diagram`'s root** (2026-12-13),
+    and the package depends on `@weasel-js/editing`, so a viewer of any document with connectors installs it; the viewer
+    file in the guide's Chapter 51 holds no connector for this reason. Closes when the derive-path registry comes from an
+    entry with no editing dependency.
 
 - **(P3) [maintainer] Consider a check that a player's packages never reach authoring ones** (2026-11-25). CLAUDE.md
   ("What gets its own package") says package lines are drawn so a distributable player installs only runtime
@@ -765,12 +681,6 @@ these entries are what is left of them.
   The sweep already failed on axe rules before (e.g. `dlitem` in Counts). Closes when `npm run test:a11y`
   passes, or lists each remaining stop in `apps/forge/a11y.known.ts` with a reason.
 
-- **(P3) [waiting] The gate's `npm run lint` step failed in 93 ms with no output** in the full run of
-  `0852e33894` (2026-11-18), while `npm run lint` alone on the same commit on the fleet linted the repo and exited
-  0. 93 ms is too short for eslint to have linted anything, so it died starting up, printing nothing. The gate
-  now reports a failed step's exit code and signal. Closes when it fails that way again and those say why, or
-  after five more full runs without it.
-
 - **(P2) [agent] Node crashes in a vm worker on teitou, and can hold a promotion** (2026-12-26). The cause was found on
   2026-12-30, from a core dump: a V8 bug once a process has 2^23 (8.4 million) JS dispatch handles in use. Optimized code
   reads a handle as a signed 32-bit integer, so a later one is negative, and a deopt that rebuilds a closure the optimized code never
@@ -801,10 +711,6 @@ these entries are what is left of them.
 
   Closes when each is fixed with a test, or ruled not worth fixing.
 
-- **(P3) [waiting] `workerRender.browser.test.tsx` "dims a node by the alpha the page computes" read a null pixel
-  once under the full suite** at `b7ed8c10f` (2026-11-11), then passed 3 of 3 runs alone. Waiting on a second
-  sighting under load.
-
 - **(P3) [waiting] typedoc's own minimatch 10 carries GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4 (both
   moderate, dev only).** Neither is reachable: the first needs an attacker's glob pattern and ours come from our
   own typedoc configs, and typedoc never calls `escape`, which the second is about. The root overrides minimatch
@@ -819,6 +725,9 @@ these entries are what is left of them.
   app does not import, holds more in dev than in the build, or fails only the build (scour icons-plugin D14). Either
   the build's `/all` and namespace variants read the reachable set too, or dev narrows to the app's dependencies.
   Closes when both hold the same tables for the same app, with a test.
+
+- **(P3) [agent] kernel3d's `deps` and `screen` property suites fail at the fixed seed** (24301, 2026-12-26, already failing on `main` then).
+  `WEASEL_PBT=1` replays that seed, so the suites are red on every run. Closes when both pass at it.
 
 ---
 
@@ -841,21 +750,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   comment and 3D reference that say children "compose flat along that axis" get corrected with it. Closes when a
   property test finds `worldPoseOf`'s matrix equal to the product of the chain's matrices under arbitrary non-uniform
   scales and turns.
-
-- **(P2) [agent] A Pixels capture carries a null state and a state entry holding undefined as the screen has them (scour
-  forge.shell.loupe.lenses D16, D20).** `null` doubles as "not initialized", so `CaptureView` runs `initialState` over a
-  story that set its state to null (D20), and `withoutUndefined` strips an entry holding undefined, so a story testing
-  `Object.hasOwn` renders another branch (D16). One change across forge.shell.loupe, forge.vite.capture and forge.frame:
-  `capturePayload.ts` encodes state so undefined entries survive JSON, with `payload.ts` owning the encoding and its
-  decoding; the endpoint cache key is taken from the encoded form; the payload or the published `TrialInputs` says
-  whether the trial has initialized its state, so `CaptureView` never infers it from null; a trial whose `initialState`
-  is pending or threw is reported as not capturable. `StoryTrial` and `storySession` read null as uninitialized on a
-  remount too, and change with it. Refusing undefined entries instead would undo 7d3a1d67e3 (2026-11-22), which made
-  those stories capturable on purpose. Closes when a story that sets its state to null, and one whose state is
-  `{ hovered: undefined }` and tests `Object.hasOwn`, each capture as the screen shows them.
-  The encoding also keeps references shared within state and within config, and `CaptureView` decodes them (scour
-  forge.shell.loupe.lenses D23), so it closes only when a story whose state is `{ items, selected: items[1] }`,
-  highlighting by identity, captures as the screen shows it too.
 
 - **(P2) [agent] Pick inside nested isolated groups by the chain of composites they land through (scour
   renderer.draw.effects D23, D27).** `composeMapping` collapses enclosing isolated groups into one matrix and one alpha,
@@ -979,7 +873,7 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   the graph arrives, and have `indexEnvOf` and `LibraryBadge` read it there. Closes when an index opened in a frame
   and in the workshop renders the same library badge, Dependencies and History.
 - **(P3) [agent] An annotated capture of a WebGL canvas made without `preserveDrawingBuffer` exports blank:
-  `keepCanvas` (`packages/forge/src/shell/captureLive.ts`) reads `toDataURL` after the buffer was composited and
+  `canvasPixels` (`packages/forge/src/shell/captureReplaced.ts`) reads `toDataURL` after the buffer was composited and
   cleared.** Give capture a redraw hook a story's canvas can register (keyed by the canvas element, called
   synchronously right before `toDataURL`), and have `@weasel-js/loupe`'s `CanvasSource` redraw path register it.
   Closes when exporting an annotated capture of `LensOverlay.stories.tsx`'s on-demand WebGL story shows its drawn
@@ -1171,12 +1065,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   read. Closes when an anchor inserted halfway between a width-5 anchor and an inheriting one on a `{ px: 2 }` stroke
   draws the halfway width at zoom 0.5, 1, and 4.
 
-- **(P2) [design] Path edit on a rounded path under a stretched or skewed pose shows the expanded corners as anchors
-  (scour core.domains.paths.anchors D13).** The first edit then loses the corners, and per-anchor widths, colors, and
-  constraints no longer match by index. Show the authored anchors carried through the pose, and read the drawn outline
-  separately. Closes when a rounded rect stretched 2:1 opens with its four anchors, moving one keeps the other three
-  corners and every per-anchor width, and undo restores it.
-
 - **(P3) [agent] A canvas mark target cannot export more than the rect its marks are placed in (scour
   apps.guide-stoat.src.steps.34-lab-pages D13).** So the guide's route picture crops a box dragged past it. Let a target
   name an export extent apart from its mark frame, which may depend on state. Closes when PNG and SVG exports of the
@@ -1253,14 +1141,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   Closes when, for a curve that turns back, a test fires and books the same events over one long frame as over 1 ms
   frames.
 
-- **(P2) [agent] The Paste button and Cmd+V keep separate paste runs, so alternating them stacks copies (scour
-  apps.guide-stoat.src.steps.27-clipboard_2 D23).** `useClipboardOps` keys its run on the in-memory items and
-  `kitWeaselJsonHandler` on the canvas's adapter and the payload text, so neither sees the other's steps, nor does a
-  second canvas on the same scene. Keep one `PasteRun` per scene, keyed on the copy's payload, a copy whose flavors
-  the app makes itself included; a paste at a point still restarts the landing. Needs a changeset, and the paste-run
-  lines in docs/unruled.md rewritten. Closes when Paste, Cmd+V, Paste, and Cmd+V in a second canvas on the scene each
-  land one `getPasteOffset` step past the last, in a test.
-
 - **(P3) [agent] A snap moving straight from one target to another is announced nowhere (scour
   apps.guide-stoat.src.steps.44-sound D17).** `SnapOutcomeStore.held()` (core `domains/snap/outcomeStore.ts`) stays
   true across the change, so Chapter 44's `SnapClick` misses the group's top edge, where the chapter says it clicks.
@@ -1285,15 +1165,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   guide says every write glides, so ops animate in both. An exit then has to remove its node at once and show a ghost,
   as `departures.ts` does for `poseTransition`, or the removal lands as a second undo entry. Closes when a batch of
   transform, insert, and delete ops applied through a wrapped scene adapter animates each and is one undo entry.
-
-- **(P2) [agent] A boolean group loses its operands' outlines and clips in a tree-shaken build (scour core.barrel
-  D20).** `core/scene/derived/booleanOfChildren.ts` starts with stand-in readers, and top-level calls in `canvas/shapeTrait/NodeShape.ts`
-  and `canvas/nodeDraw/ownClip.ts` install the real ones, which a bundler can drop: neither file is in core's `sideEffects`,
-  and listing them would break `check:treeshake`'s budget. Move the painter registry, silhouette lookup, and clip
-  reader into `core/scene`, with the `domains/paths` helpers they use, and delete both setters. The registry moves,
-  not the painters: a scene still carries only the painters its app imports. Importing `canvas/` from `core/` is not
-  the fix. Closes when `check:treeshake` bundles `booleanOfChildren` alone, and `createScene` with
-  `sceneDerivedPathOf`, and each evaluates a boolean group of two shapes, one operand clipped, to the right path.
 
 - **(P2) [agent] A tiled layer records no level-of-detail rungs, so picks, id reads, and color samples disagree with
   its tiles (scour core.canvas.renderWorker D47, D71; core.canvas.views D42).** A bake picks rungs at the tile's own
@@ -1346,23 +1217,17 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   rescan on it. Closes when a test that changes a held theme definition with no attribute change sees the new value
   reported.
 
-- **(P2) [agent] [scour] A Pixels capture shows every scrollable region inside the story at its start (scour
-  forge.shell.loupe.lenses D61).** `capturePayload` sends one scroll position, the story scroller's. One change across
-  forge.shell.loupe, forge.vite.capture, and forge.frame: send the position of each scrolled element inside the host,
-  addressed by its path from it, open shadow roots included; `payload.ts` validates the list and it joins the cache
-  key; `CaptureView` stands each one where it was, again before the shot; an isolated story's frame reports its inner
-  positions over the protocol. A path that finds no element is skipped. Check Live too, whose `useCopyScroll` follows
-  only the story's own scroller. Closes when a story with a scrolled inner list captures at the position the screen
-  shows, in the workshop document and isolated, with a test of each.
-
-- **(P2) [agent] A cornered path stretched unevenly by its pose box draws outside the box (scour geom.paths.measure
-  D57).** `pathInPoseBox` maps the drawn bounds onto the box but keeps the corner specs at the mean scale. Expanding
-  them there loses the editable corners e5c6d0b4ec (2026-12-10) kept on purpose, so split the two uses: painting,
-  bounds, hit-testing, and export read an outline with corners resolved before the stretch and per-anchor arrays
-  remapped, while editors read the authored anchors and specs carried through the pose. The entry on path edit under a
-  stretched or skewed pose wants the same split for `transform`; build them together. Closes when D57's beveled
-  diamond, doubled in width, draws exactly to its pose box and still opens with four editable corners and its
-  per-anchor colors in place.
+- **(P2) [agent] Give a cornered path under an uneven pose one outline to draw and another to edit.** Painting, bounds,
+  hit-testing, and export read an outline with corners resolved before the stretch and per-anchor arrays remapped, while
+  editors read the authored anchors and specs carried through the pose. It fixes two defects:
+  - **Path edit on a rounded path under a stretched or skewed pose shows the expanded corners as anchors** (scour
+    core.domains.paths.anchors D13). The first edit then loses the corners, and per-anchor widths, colors, and
+    constraints no longer match by index. Closes when a rounded rect stretched 2:1 opens with its four anchors, moving
+    one keeps the other three corners and every per-anchor width, and undo restores it.
+  - **A cornered path stretched unevenly by its pose box draws outside the box** (scour geom.paths.measure D57).
+    `pathInPoseBox` maps the drawn bounds onto the box but keeps the corner specs at the mean scale. Expanding them there
+    loses the editable corners e5c6d0b4ec (2026-12-10) kept on purpose. Closes when D57's beveled diamond, doubled in
+    width, draws exactly to its pose box and still opens with four editable corners and its per-anchor colors in place.
 
 - **(P3) [agent] Alignment and spacing targets ignore clips (scour guides.guides D49).** `siblingBounds` and the snap
   sources both measure through a reader that leaves clips out, so a child outside its container's clip offers lines

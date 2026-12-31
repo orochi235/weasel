@@ -366,3 +366,120 @@ describe('folding old storage — two opens at once, under Web Locks', () => {
     expect(backing.get(P + trialRecord('w1'))).toMatchObject({ state: { n: 7 } });
   });
 });
+
+it.each(['theme', 'saves'] as const)(
+  'gives an aliased layout to the legacy lab identified by its %s bucket',
+  async (bucket) => {
+    const backing = new Map<string, unknown>([
+      [labStorageKey('a%3Ab', 'layout'), { w: { h: 3 } }],
+      [labStorageKey('a%3Ab', bucket), bucket === 'theme' ? 'dark' : []],
+    ]);
+    const storage = createMemoryAdapter(backing);
+    const opened = await openLabStore({ storageKey: 'a:b', storage });
+    expect(opened.store.getState().layout).toEqual({});
+    await opened.close();
+    const neighbor = await openLabStore({ storageKey: 'a%3Ab', storage });
+    expect(neighbor.store.getState().layout).toEqual({ w: { h: 3 } });
+    await neighbor.close();
+  },
+);
+
+it('keeps current records with legacy bucket names during a neighboring fold', async () => {
+  const backing = new Map<string, unknown>([
+    ['lk:a:trial:layout', trial('layout')],
+    [
+      labDocumentKey('a:trial'),
+      { version: 3, trials: [trial('w')], saves: [], layout: {}, mode: 'auto' },
+    ],
+  ]);
+  const opened = await openLabStore({ storageKey: 'a', storage: createMemoryAdapter(backing) });
+  expect(ids(opened)).toEqual(['layout']);
+  await opened.close();
+  expect(backing.get('lk:a:trial:layout')).toMatchObject({ id: 'layout' });
+});
+
+it('parses a legacy layout stored alone as JSON', async () => {
+  const backing = new Map<string, unknown>([[labStorageKey('test', 'layout'), '{"w":{"h":3}}']]);
+  const opened = await open(backing);
+  expect(opened.store.getState().layout).toEqual({ w: { h: 3 } });
+  await opened.close();
+});
+
+it('keeps another opener behind a fold until the adapter confirms it', async () => {
+  const backing = new Map<string, unknown>();
+  storeV3(backing, { trials: [trial('w1')], mode: 'auto' });
+  const memory = createMemoryAdapter(backing);
+  let unblock = () => {};
+  let entered = () => {};
+  const paused = new Promise<void>((resolve) => {
+    unblock = resolve;
+  });
+  const writing = new Promise<void>((resolve) => {
+    entered = resolve;
+  });
+  const storage: StorageAdapter = {
+    ...memory,
+    set: async (key, value) => {
+      if (key === P + trialRecord('w1')) {
+        entered();
+        await paused;
+      }
+      await memory.set(key, value);
+    },
+  };
+  const first = openLabStore({ storage, storageKey: 'test' });
+  await writing;
+  let secondOpened = false;
+  const second = openLabStore({ storage, storageKey: 'test' }).then((lab) => {
+    secondOpened = true;
+    return lab;
+  });
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(secondOpened).toBe(false);
+  } finally {
+    unblock();
+    await (await first).close();
+    await (await second).close();
+  }
+});
+
+it.each(['local fold', 'fold elsewhere'] as const)(
+  'isolates cached state from a consuming decoder after a %s',
+  async (path) => {
+    const backing = new Map<string, unknown>();
+    storeV3(backing, { trials: [trial('w', { state: [1, 2] })], mode: 'auto' });
+    const memory = createMemoryAdapter(backing);
+    let folded = false;
+    const storage: StorageAdapter =
+      path === 'local fold'
+        ? memory
+        : {
+            ...memory,
+            subscribe: undefined,
+            get: async (key) => {
+              const value = await memory.get(key);
+              if (!folded && key === labDocumentKey('test')) {
+                folded = true;
+                const other = await open(backing);
+                await other.close();
+              }
+              return value;
+            },
+          };
+    const instruments = [
+      {
+        name: 'T',
+        initialState: () => [],
+        render: () => null,
+        deserialize: (data: unknown) => (data as number[]).splice(0),
+      },
+    ];
+    const first = await openLabStore({ storageKey: 'test', storage, instruments });
+    const second = await openLabStore({ storageKey: 'test', storage, instruments });
+    expect(first.store.getState().trials[0]?.state).toEqual([1, 2]);
+    expect(second.store.getState().trials[0]?.state).toEqual([1, 2]);
+    await second.close();
+    await first.close();
+  },
+);

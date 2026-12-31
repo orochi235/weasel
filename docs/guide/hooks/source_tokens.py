@@ -1,6 +1,8 @@
 """Splits an expression in a code span into its names and strings, each with the part it plays: a member written
 after its receiver, an option key, a prop of a tag, an argument, or a bare name. source_resolve.py decides what
 each one links to."""
+from __future__ import annotations  # `Target` is source_resolve's, which imports this file
+
 import re
 from dataclasses import dataclass
 

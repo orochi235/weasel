@@ -17,7 +17,7 @@ import type { LayoutMove, Node, NodeId, SceneArrivalHandler } from '../types';
 
 /** What the window needs from the scene it serves. */
 export interface ArrivalWindowEnv<TData, TLayer extends string, TPose> {
-  nodes: Map<NodeId, Node<TData, TLayer, TPose>>;
+  nodes: Pick<ReadonlyMap<NodeId, Node<TData, TLayer, TPose>>, 'get' | 'has'>;
   /** The pass over the scene's declared layouts, which settles arrivals once
    *  a container has declared one. An installed handler takes its place. */
   layoutPass: SceneArrivalHandler<TPose>;
@@ -45,6 +45,8 @@ export interface ArrivalWindow<TPose> {
   noteDeparture(id: NodeId, from: NodeId | null, to: NodeId | null): void;
   /** A container's child set or order changed, it changed size, or a child was posed. */
   noteChange(id: NodeId | null): void;
+  /** Run `fn`, whose writes put back a settled arrangement, with no container it changes noted. */
+  withoutChanges<T>(fn: () => T): T;
   /** Forget what the open edit has done to `ids` but bring nodes in: its own writes have arranged them for it. */
   noteArranged(ids: readonly NodeId[]): void;
   /** Whether a bare scene call has to run as a batch of its own, so the
@@ -103,11 +105,21 @@ const copyNotes = (notes: ArrivalNotes): ArrivalNotes => ({
   changed: new Set(notes.changed), before: new Map(notes.before), unlocked: new Set(notes.unlocked),
 });
 
+/** Drop what `notes` holds of `ids`, but for what arrived in them. */
+function forget(notes: ArrivalNotes, ids: readonly NodeId[]): void {
+  for (const id of ids) {
+    notes.departures.delete(id);
+    notes.changed.delete(id);
+    notes.before.delete(id);
+    notes.unlocked.delete(id);
+  }
+}
+
 /** Of the ids noted per container, those the landed edit bears out: still
  *  under it when `joined`, gone from it otherwise. A container that is itself
  *  gone is left out. */
 function heldMoves(
-  nodes: ReadonlyMap<NodeId, { parent: NodeId | null }>,
+  nodes: Pick<ReadonlyMap<NodeId, { parent: NodeId | null }>, 'get' | 'has'>,
   noted: ReadonlyMap<NodeId, NodeId[]>,
   joined: boolean,
 ): Map<NodeId, NodeId[]> {
@@ -181,7 +193,7 @@ function runArrivalEdit(
 }
 
 function unlockedBy(
-  nodes: ReadonlyMap<NodeId, { parent: NodeId | null }>, unlocked: ReadonlySet<NodeId>, id: NodeId,
+  nodes: Pick<ReadonlyMap<NodeId, { parent: NodeId | null }>, 'get' | 'has'>, unlocked: ReadonlySet<NodeId>, id: NodeId,
 ): boolean {
   if (unlocked.size === 0) return false;
   for (let at: NodeId | null = id; at !== null; at = nodes.get(at)?.parent ?? null) {
@@ -192,7 +204,7 @@ function unlockedBy(
 
 function settleNotes<TPose>(
   pending: ArrivalNotes,
-  nodes: ReadonlyMap<NodeId, { parent: NodeId | null; pose: TPose }>,
+  nodes: Pick<ReadonlyMap<NodeId, { parent: NodeId | null; pose: TPose }>, 'get' | 'has'>,
   handler: SceneArrivalHandler<TPose>,
   refuses: (id: NodeId) => boolean,
 ): ArrangedPose[] {
@@ -219,6 +231,7 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
   const { nodes } = env;
   let installed: { handler: SceneArrivalHandler<TPose> } | null = null;
   let hasLayouts = false;
+  let suppressChanges = false;
   let current: ArrivalNotes | null = null;
   let enclosing: ArrivalNotes[] = [];
   const reflowListeners = createEmitter<[moves: readonly LayoutMove<TPose>[]]>();
@@ -291,19 +304,22 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
       if (!takeOut(owner.arrivals, from, id)) noteIn(owner.departures, from, id);
     },
     noteChange(id) {
-      if (current !== null && id !== null) change(id);
+      if (!suppressChanges && current !== null && id !== null) change(id);
     },
-    noteArranged(ids) {
-      if (current === null) return;
-      for (const id of ids) {
-        current.departures.delete(id);
-        current.changed.delete(id);
-        current.before.delete(id);
-        current.unlocked.delete(id);
+    withoutChanges(fn) {
+      const previous = suppressChanges;
+      suppressChanges = true;
+      try {
+        return fn();
+      } finally {
+        suppressChanges = previous;
       }
     },
+    noteArranged(ids) {
+      if (current !== null) forget(current, ids);
+    },
     handlerInstalled: () => installed !== null,
-    bareLayoutEdit: () => activeHandler() !== null && current === null && env.recordsBareEdits(),
+    bareLayoutEdit: () => !suppressChanges && activeHandler() !== null && current === null && env.recordsBareEdits(),
     open,
     settle,
     emitReflow,

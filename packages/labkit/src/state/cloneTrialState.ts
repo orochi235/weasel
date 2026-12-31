@@ -10,7 +10,7 @@ export function cloneTrialState(
   state: unknown,
   config: unknown,
 ): unknown {
-  return codec?.serialize && codec.deserialize && state !== undefined
+  return codec?.serialize && codec.deserialize
     ? codec.deserialize(structuredClone(codec.serialize(state)), config)
     : structuredClone(state);
 }

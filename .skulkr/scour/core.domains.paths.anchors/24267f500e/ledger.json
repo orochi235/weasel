@@ -80,6 +80,54 @@
    "at": "2026-12-24T05:02:28.300Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.6066805,
+   "minutes": 2.887383333333333,
+   "at": "2026-12-29T06:50:47.777Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.47157630000000006,
+   "minutes": 2.1547833333333335,
+   "at": "2026-12-29T06:52:59.722Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5630343,
+   "minutes": 2.8037333333333336,
+   "at": "2026-12-29T06:55:55.198Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5519606,
+   "minutes": 3.0294833333333333,
+   "at": "2026-12-29T06:59:11.000Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -269,18 +317,28 @@
    "fix": [
     "packages/core/src/domains/paths/anchorData.ts",
     "packages/paint/src/vertexWidth.ts",
-    "packages/stroke/src/tessellate/vertexWidths.ts"
+    "packages/stroke/src/tessellate/vertexWidths.ts",
+    "packages/core/src/canvas/deps/editAnchors.ts",
+    "packages/stroke/src/"
    ],
    "size": "design",
    "cause": "mixed-unit interpolation is stored as an unset width",
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    7,
+    8,
+    9,
+    10
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     7,
+     8,
+     9,
+     10
     ]
    }
   },
@@ -386,18 +444,22 @@
    "scenario": "Open a data.path rounded rectangle under an affine skew and edit an anchor. pathInWorld uses pathThroughPoseFrame, which expands corner specs into drawn curve segments before path edit reads its anchors. This exposes the tangent endpoints of each fillet in place of the original corner and changes anchor numbering. An edit with tracked origins then remaps any original four-entry paint data using indices from the expanded outline.",
    "fix": [
     "packages/core/src/domains/paths/editablePath.ts",
-    "packages/core/src/canvas/deps/editAnchors.ts"
+    "packages/core/src/canvas/deps/editAnchors.ts",
+    "packages/core/src/domains/paths/anchorData.ts",
+    "packages/geom/src/poseFrame.ts"
    ],
    "size": "design",
    "cause": "editable anchor geometry is decoded from a topology-changing draw projection",
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    9
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     9
     ]
    }
   },
@@ -466,6 +528,371 @@
      6
     ]
    }
+  },
+  {
+   "id": "D17",
+   "claim": "Overlay settings passed as explicit undefined erase the defaults",
+   "where": "packages/core/src/domains/paths/anchorMarkers.ts:58 (pathOverlayStyleOf)",
+   "severity": "medium",
+   "scenario": "Pass `{ anchorSizePx: userSettings.anchorSizePx }` with no user override. The optional setting type allows undefined, and the spread replaces the 8 px default with undefined. Square markers receive an undefined size and the crowding comparison also stops working. An omitted setting and an undefined setting should both use the default.",
+   "size": "function",
+   "cause": "unfiltered spread over resolved defaults",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/core/src/domains/paths/anchorMarkers.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "A retarget the host refuses still clears the current path's selection",
+   "where": "packages/core/src/domains/paths/pathEditState.ts:167 (createPathEditState, setEditingId)",
+   "severity": "medium",
+   "scenario": "Use a host with selected anchor 2 on path A and a mode target that refuses to open B, as in createPathEditHost.test.ts. The canvas clears the host’s anchors and drops its own edit state before asking the host to switch. The host still reports A, but A loses its selection. The pending request also makes canvas-owned state for A unreadable until the requested id is observed or another request supersedes it.",
+   "fix": [
+    "packages/core/src/canvas/deps/editAnchors.ts",
+    "packages/core/src/canvas/SceneCanvas/pathEditHost.ts",
+    "packages/core/src/domains/paths/pathEditState.ts",
+    "packages/core/src/canvas/SceneCanvas/useSceneCanvasPathEdit.ts"
+   ],
+   "size": "design",
+   "cause": "state reset before the host accepts the target",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Host-owned anchor writes can select anchors on the wrong path during a deferred switch",
+   "where": "packages/core/src/domains/paths/pathEditState.ts:190 (createPathEditState, setSelectedAnchors)",
+   "severity": "medium",
+   "scenario": "Extend the deferred host in pathEditState.test.ts to own the anchor set as permitted by PathEditHost. While A is open, request B and seed B with anchor 1, as defaultPathEdit does. The canvas immediately writes anchor 1 to the host while it still reports A, and exposes it on A through getSelectedAnchors. A host that clears its selection when adopting B then loses the seed. The canvas-owned variant hides and preserves the seed until B opens.",
+   "size": "design",
+   "cause": "pending target ownership bypassed for hosted anchors",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Preview classification can turn a custom-painted mark into a rectangle",
+   "where": "packages/core/src/domains/paths/editablePath.ts:165 (previewedShape)",
+   "severity": "medium",
+   "scenario": "Register a scene painter whose matches callback checks the node’s layer to draw a custom mark with only a rect pose. The committed storage check sees that painter and rejects the rectangle fallback. liveEditablePath rebuilds the node with only pose, data, and kind, even with an empty preview list. The painter sees no layer and the same mark now yields four rectangle anchors if asked to draw the edit overlay.",
+   "size": "function",
+   "cause": "preview strips fields read by painter predicates",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A collapsed stored RectPath stays collapsed in path edit after its pose expands",
+   "where": "packages/core/src/domains/paths/editablePath.ts:66 (classifyPathStorage)",
+   "severity": "low",
+   "scenario": "A data.path RectPath of width 0 is drawn with a rect pose that has been widened to 40. The painter gives the RectPath the pose width through pathInPoseBox, so the visible mark is a rectangle. Path edit converts the stored path to a polygon before fitting it to the pose, and fitting a polygon cannot expand a zero-width axis. Both pairs of anchors stay on the same vertical edge.",
+   "size": "function",
+   "cause": "rectangle promotion runs before the pose-box fit",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   },
+   "fix": [
+    "packages/core/src/domains/paths/editablePath.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "Panning displaces the edit outline's implicit start from its anchor",
+   "where": "packages/core/src/domains/paths/anchorMarkers.ts:69 (onScreen)",
+   "severity": "medium",
+   "scenario": "Open a path built with new PathBuilder().lineTo(100, 0).build(), the implicit-start form covered by geom tests. At camera x = 25 and unit scale, the first anchor is drawn at screen x = -25. The outline projects the stored endpoint to x = 75 but still starts at screen x = 0 because the initial pen is implicit. The outline should start at the projected anchor.",
+   "size": "function",
+   "cause": "coordinate projection omits the implicit initial pen",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Anchor edits turn missing stroke colors into transparent black",
+   "where": "packages/core/src/domains/paths/anchorData.ts:63 (anchorDataPatch)",
+   "severity": "medium",
+   "scenario": "Give a three-anchor path a stroke with one explicit RGBA entry, using the documented plain-paint fallback for anchors beyond the array. Drag an anchor without changing the topology. The remapper writes four zeros for each previously absent entry, so the stroke now sees explicit transparent colors at those anchors instead of taking its paint.",
+   "size": "function",
+   "cause": "color remap uses zero for a missing channel",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/geom/src/paths/anchorValues.ts",
+    "packages/core/src/domains/paths/anchorData.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "Path edit ignores a composing scene's frame for polygon poses",
+   "where": "packages/core/src/domains/paths/nodeFrame.ts:46 (nodeFramesOf)",
+   "severity": "medium",
+   "scenario": "Configure a Path-pose scene with geom’s documented composePath and decomposePath pair. Put a polygon line with local x = 10 under a parent path at x = 90. The scene composition draws the line at x = 100, while nodeFramesOf returns null and the edit overlay reads x = 10. documentFramesOf has the same guard, so writes also bypass the frame inverse.",
+   "size": "function",
+   "cause": "frame lookup assumes polygon poses always use identity composition",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A path can recover stale edit state after a host closes and reopens it",
+   "where": "packages/core/src/domains/paths/pathEditState.ts:146 (createPathEditState, getEditingId)",
+   "severity": "medium",
+   "scenario": "Use a host that owns the edit id while the canvas owns the anchors. Select anchor 2 on A, then switch out of the host’s path-edit mode and let the overlay redraw. It reads getEditingId, sees no open path, and exits before reading the selection or marquee. Reenter the mode on A. The old selection reappears because the closed id was observed only through getEditingId, which never settles the path-owned state.",
+   "size": "design",
+   "cause": "id reads bypass edit-state reconciliation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   },
+   "fix": [
+    "packages/core/src/domains/paths/pathEditState.ts",
+    "packages/core/src/domains/paths/usePathEdit.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "An open request the host has already applied stays pending and can mask the next path the host sets",
+   "where": "packages/core/src/domains/paths/pathEditState.ts:169 (createPathEditState)",
+   "severity": "medium",
+   "scenario": "Open A through setEditingId on a host that sets its id immediately. Before any state call settles the request, the host opens B through its own mode machine. getEditingId returns B, but setSelectedAnchors and setMarquee still write against A, and their getters hide those writes on B. The completed request should stop governing subsequent writes.",
+   "size": "function",
+   "cause": "synchronous host acknowledgement is only sampled on a later settle",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A finishing extension can reorder path points but has no way to carry their origins",
+   "where": "packages/core/src/domains/paths/pathEditExtension.ts:170 (FinishedPathEdit)",
+   "severity": "medium",
+   "scenario": "Install a finishEdit extension that canonicalizes a closed contour by moving its first anchor to the end. Drag an anchor on a contour with distinct vertex colors. The extension can return its reordered path, but the result type cannot return a matching origin map. pathEditCommits passes the original map to subsequent extensions, and editAnchors remaps the colors against the finished path with that same map, shifting which anchors own the colors.",
+   "fix": [
+    "packages/core/src/canvas/deps/pathEditCommits.ts",
+    "packages/core/src/canvas/deps/editAnchors.ts"
+   ],
+   "size": "design",
+   "cause": "extension result omits point provenance for returned geometry",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The shown outline ignores a path-only geometry override",
+   "where": "packages/core/src/domains/paths/nodeFrame.ts:132 (shownNodeOf)",
+   "severity": "medium",
+   "scenario": "A rect-posed mark stores a straight line in data.path and receives a bent path via scene.overrides.set, as in overridePath.test.ts and the skin rig. Painting takes the override path. shownNodeOf reads the override's pose and data but omits its path, so editAnchors.getOutlinePath returns the authored straight line for the shown node even while the canvas draws the bend.",
+   "fix": [
+    "packages/core/src/canvas/deps/editAnchors.ts",
+    "packages/core/src/domains/paths/editablePath.ts"
+   ],
+   "size": "function",
+   "cause": "shown node read omits geometry override",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Stale representations receive edits in the wrong coordinate layout",
+   "where": "packages/core/src/domains/paths/editablePath.ts:146 (storeEditablePath)",
+   "severity": "medium",
+   "scenario": "A preset's representation returns null from editPath when a node's saved form no longer describes its drawn path. Path edit then exposes the drawn anchors. Dragging one calls store with those drawn anchors despite its contract that edited is an edit of the representation's own edit path. A store implementation that reads its usual control-point indices can change the wrong geometry or throw. The stale form should be dropped and the drawn-path edit stored directly.",
+   "size": "function",
+   "cause": "save dispatch checks representation kind without checking whether the form is in use",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Rect path promotion can change which drawn corner each anchor index names",
+   "where": "packages/core/src/domains/paths/editablePath.ts:66 (classifyPathStorage)",
+   "severity": "medium",
+   "scenario": "Use a rect data path with width -40 and a positive-width pose at x=100 with width 40. The path painter fits the rect to the pose and starts its contour at x=100. Path edit first polygonizes the original signed rect, so it fits the polygon's AABB and puts anchor zero at x=140. The first edit then preserves vertex paint entries by that reversed corner order, moving them to different corners. Anchor indices should follow the fitted rect's order.",
+   "size": "function",
+   "cause": "data rect is polygonized before rect-specific pose fitting",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "An unaccepted host request can hide canvas-owned path-edit state indefinitely",
+   "where": "packages/core/src/domains/paths/pathEditState.ts:129 (createPathEditState)",
+   "severity": "medium",
+   "scenario": "A host that owns only the edit id declines a request to open B, then later opens C through its own mode UI. The stored id is C and path edit shows its outline, but the pending request for B is never settled. Clicking anchors or selecting an extension mark on C updates state attributed to B, and the getters keep hiding it. Opening C should allow selections and the marquee on C.",
+   "size": "design",
+   "cause": "pending target expires only when the host reports that exact target",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Editing a stretched rounded path assigns paint from the wrong source anchors",
+   "where": "packages/core/src/domains/paths/anchorData.ts:55 (anchorDataPatch)",
+   "severity": "medium",
+   "scenario": "Give a rounded polygon a different color at each stored anchor and a nonuniform pose transform. The renderer rounds in the pose box and carries per-anchor paint onto the rounded contour. Path edit gets an already expanded world path from pathInWorld. Drag an anchor. The tracked origins index that expanded path, but the remap treats those indices as positions in the original, shorter color array. Colors shift or become transparent even at untouched corners. Width entries have the same indexing problem.",
+   "fix": [
+    "packages/core/src/domains/paths/editablePath.ts",
+    "packages/core/src/canvas/deps/editAnchors.ts"
+   ],
+   "size": "design",
+   "cause": "corner expansion loses the mapping back to stored paint entries",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -489,7 +916,7 @@
  },
  "lines": 1198,
  "firstArea": "core.domains.paths_1",
- "reviewAt": "2b458564b4cb8c1a88774153345e24c3e9dd16e6",
+ "reviewAt": "c4d250d267626b239f7685500a22af86ea60b7f9",
  "fixMoves": [
   {
    "run": 572,
@@ -506,6 +933,41 @@
    "to": "2b458564b4cb8c1a88774153345e24c3e9dd16e6",
    "kept": 0.944,
    "gained": 1
+  },
+  {
+   "after": 6,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "c4d250d267626b239f7685500a22af86ea60b7f9",
+   "kept": 0.997
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "2b458564b4cb8c1a88774153345e24c3e9dd16e6",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": true
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": false
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "filed",
+   "after": 10,
+   "from": "c4d250d267626b239f7685500a22af86ea60b7f9",
+   "to": "c4d250d267626b239f7685500a22af86ea60b7f9",
+   "changed": false
   }
  ]
 }

@@ -11,11 +11,11 @@
 import { createPart, getOwn } from '@weasel-js/registry';
 import { dwarn } from 'debug/flag';
 import type { LayoutStrategy } from '../../../layout/types';
-import { arrangedNoteOf, layoutWriterOf } from '../layout/layoutWriters';
+import { arrangedNoteOf, layoutWriterOf, withLayoutRestore } from '../layout/layoutWriters';
 import { requireDocumentPose } from './scenePoseAdapter';
 import { createNodeFnFields, insertedFns, recordedFns, type FnBearingNode, type NodeFnKeys } from '../nodeFields/nodeFnFields';
 import { statedFields } from '../nodeFields/statedFields';
-import { asNodeId, type Node, type Scene, type SetPoseOptions } from '../types';
+import { asNodeId, type LayoutMove, type Node, type Scene, type SetPoseOptions } from '../types';
 
 /** The calls an op commits through: the scene's tree, read, and each field an op writes. */
 export interface SceneMutators<TData, TLayer extends string, TPose> {
@@ -31,12 +31,18 @@ export interface SceneMutators<TData, TLayer extends string, TPose> {
   /** What an arrange op tells of the containers it settled: the open edit's layouts leave them as they are. */
   noteArranged(ids: readonly string[]): void;
   setParent(id: string, parentId: string | null): void;
+  /** Reorder one named child among its siblings, respecting its lock. */
+  placeChild?(id: string, index: number): void;
   /** One undo step when called bare; inside a batch it joins that batch. */
   setChildOrder(parentId: string | null, ids: string[]): void;
   setData(id: string, data: TData): void;
   setLayer(id: string, layer: TLayer): void;
   /** What a `setDependsOn` op writes through. */
   setDependsOn(id: string, dependsOn: readonly string[] | 'children' | undefined): void;
+  /** Restore captured layout state without scheduling another layout pass for those writes. */
+  withLayoutRestore?(restore: () => void): void;
+  /** Set a layout and report the poses it arranged before returning. */
+  setLayoutWithMoves?(id: string, layout: LayoutStrategy<TPose> | string | null): readonly LayoutMove<TPose>[];
   setLayout(id: string, layout: LayoutStrategy<TPose> | string | null): void;
   /** The strategy `key` names in the scene's `registry.layout`. */
   resolveLayout(key: string): LayoutStrategy<TPose> | undefined;
@@ -134,14 +140,26 @@ export function sceneMutators<TData, TLayer extends string, TPose>(
     getRemovalClosure: (ids, keep) => [...scene.removalClosure(ids.map(asNodeId), keep && { keep: keep.map(asNodeId) })],
     setPose: (id, pose, options) => scene.setPose(asNodeId(id), pose, options),
     setLayoutPose: (id, pose) => layoutWriterOf(scene)(id, pose),
+    withLayoutRestore: (restore) => withLayoutRestore(scene, restore),
     noteArranged: arrangedNoteOf(scene),
     setParent: (id, parentId) => scene.move(asNodeId(id), parentId == null ? null : asNodeId(parentId)),
+    placeChild: (id, index) => scene.reorder(asNodeId(id), index),
     setChildOrder: (parentId, ids) => setChildOrder(scene, parentId, ids, getChildren),
     setData: (id, data) => scene.update(asNodeId(id), { data }),
     setLayer: (id, layer) => scene.setLayer(asNodeId(id), layer),
     setDependsOn: (id, dependsOn) =>
       scene.setDependsOn(asNodeId(id), Array.isArray(dependsOn) ? dependsOn.map(asNodeId) : dependsOn as 'children' | undefined),
     setLayout: (id, layout) => scene.setLayout(asNodeId(id), layout),
+    setLayoutWithMoves(id, layout) {
+      const changed: LayoutMove<TPose>[] = [];
+      const off = scene.onReflow((moves) => { for (const move of moves) changed.push(move); });
+      try {
+        scene.setLayout(asNodeId(id), layout);
+        return changed;
+      } finally {
+        off();
+      }
+    },
     resolveLayout: (key) => (scene.registry.layout ? getOwn(scene.registry.layout, key) : undefined),
     getLayoutKey: (layout) => Object.entries(scene.registry.layout ?? {}).find(([, strategy]) => strategy === layout)?.[0],
     setHidden: (id, hidden) => scene.setHidden(asNodeId(id), hidden),

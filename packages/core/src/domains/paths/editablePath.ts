@@ -44,7 +44,7 @@ function drawsPoseAlone(node: EditableShape, shapes: NodeShapes | undefined): bo
 
 /** Resolve where a node's editable polygon lives. Returns null when the
  *  node has neither a polygon pose nor a polygon or rect on `data.path`.
- *  A rect comes back as the polygon it draws. `shapes` is the painter
+ *  A rect stays a rect until it is fitted to the pose. `shapes` is the painter
  *  registry of the scene holding `node` (`nodeShapesOf(scene)`), which
  *  says whether a bare rect pose is drawn as that rect; every function
  *  over this one takes it the same way, and a read and its store must
@@ -52,23 +52,18 @@ function drawsPoseAlone(node: EditableShape, shapes: NodeShapes | undefined): bo
 export function classifyPathStorage(
   node: EditableShape | undefined | null,
   shapes?: NodeShapes,
-): { kind: 'pose' } | { kind: 'data'; pose: RectPose; data: { path: PolygonPath } } | null {
+): { kind: 'pose' } | { kind: 'data'; pose: RectPose; data: { path: Path } } | null {
   if (!node) return null;
   const pose = node.pose as { kind?: string } | undefined;
   if (pose?.kind === 'polygon') return { kind: 'pose' };
   if (isRectPose(node.pose) && drawsPoseAlone(node, shapes)) {
     const { width, height } = node.pose;
-    return { kind: 'data', pose: node.pose, data: { ...(node.data as object), path: asPolygonPath(rectPath(0, 0, width, height)) } };
+    return { kind: 'data', pose: node.pose, data: { ...(node.data as object), path: rectPath(0, 0, width, height) } };
   }
   const data = node.data as { path?: Path } | null;
   const kind = (data?.path as { kind?: string } | undefined)?.kind;
   if (!data?.path || (kind !== 'polygon' && kind !== 'rect') || !isRectPose(node.pose)) return null;
-  const path = asPolygonPath(data.path);
-  return {
-    kind: 'data',
-    pose: node.pose,
-    data: (path === data.path ? data : { ...data, path }) as { path: PolygonPath },
-  };
+  return { kind: 'data', pose: node.pose, data: data as { path: Path } };
 }
 
 /** Whether `node` has a path that path edit can show anchors for. */
@@ -90,7 +85,7 @@ export function resolveEditablePathOf(
   if (storage.kind === 'pose') return (node as { pose: PolygonPath }).pose;
   // data.path: translate to the pose origin AND bake `pose.rotation`, so anchors render on
   // the rotated contour the renderer draws.
-  return pathInWorld(storage.data.path, storage.pose) as PolygonPath;
+  return asPolygonPath(pathInWorld(storage.data.path, storage.pose));
 }
 
 /**
@@ -109,15 +104,15 @@ export function pathEditPathOf(
 
 /** The representation path edit shows `node` through, and the edit path it gives;
  *  null where path edit edits the drawn path instead. */
-function formInUse(
+export function formInUse(
   node: EditableShape | undefined | null,
-  extensions: readonly PathEditExtension[],
-  shapes: NodeShapes | undefined,
-): { representation: PathRepresentation; form: PathForm; editPath: PolygonPath } | null {
-  const path = resolveEditablePathOf(node, shapes);
-  const held = path ? representationOf(extensions, node!.data) : null;
-  const editPath = held?.representation.editPath(path!, held.form) ?? null;
-  return held && editPath ? { ...held, editPath } : null;
+  extensions: readonly PathEditExtension[] = [],
+  shapes?: NodeShapes,
+): { representation: PathRepresentation; form: PathForm; editPath: PolygonPath; drawnPath: PolygonPath } | null {
+  const held = representationOf(extensions, node?.data);
+  const path = held && resolveEditablePathOf(node, shapes);
+  const editPath = held && path && held.representation.editPath(path, held.form);
+  return held && path && editPath ? { ...held, editPath, drawnPath: path } : null;
 }
 
 /**
@@ -142,8 +137,8 @@ export function storeEditablePath(
   let path = worldPath;
   let data = node!.data;
   if (pathFormOf(data)) {
-    const held = representationOf(extensions, data);
-    const solved = held ? held.representation.store(resolveEditablePathOf(node, shapes)!, held.form, worldPath, origins) : null;
+    const held = formInUse(node, extensions, shapes);
+    const solved = held ? held.representation.store(held.drawnPath, held.form, worldPath, origins) : null;
     path = solved?.path ?? worldPath;
     data = solved ? { ...(data as object), representation: solved.form } : withoutPathForm(data);
   }
@@ -162,11 +157,9 @@ function previewedShape(
 ): EditableShape {
   const previewed = previewLookup(previews);
   const data = previewed.data(id);
-  return {
-    pose: previewed.pose(id) ?? node.pose,
-    data: data !== undefined ? data : node.data,
-    kind: node.kind,
-  };
+  const pose = previewed.pose(id);
+  if (data === undefined && pose == null) return node;
+  return { ...node, pose: pose ?? node.pose, data: data === undefined ? node.data : data };
 }
 
 /**

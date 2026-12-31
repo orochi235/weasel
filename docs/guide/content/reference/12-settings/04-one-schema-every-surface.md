@@ -73,9 +73,10 @@ root), `pref`, `source`, `disabled`, `hidden`, `active`, `setValue`, `setValueAt
 | `panel` | `SelectionPanel`, `PrefsBar` | yes | no | yes | yes | 0 ms |
 | `lab` | `ControlPanel` | no | no | no | no | 150 ms |
 
-A form stores settings, so every typed field writes on blur or Enter. A panel edits a scene, where every write is an
-undo step, so a typed field settles there too while a slider stays live and its drag is one step through drafts. A
-lab follows every change.
+A form stores settings, so every typed field writes when it settles: on blur, on Enter, or once typing has paused for
+800 ms. The `typing.settleWhenIdle` and `typing.idleMs` kit settings turn the pause off or change it. A panel edits a
+scene, where every write is an undo step, so a typed field settles there too while a slider stays live and its drag is
+one step through drafts. A lab follows every change.
 
 `useParamsPolicy(surface)` is the policy as a surface reads it: each `params.<surface>.textWaitMs` and
 `params.<surface>.settles.<control>` kit setting a provider sets, else `PARAMS_SETTLES` and `PARAMS_TEXT_WAIT_MS`

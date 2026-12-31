@@ -1,10 +1,15 @@
+import { createPart } from '@weasel-js/registry';
 import type { InstrumentList } from '../instrument/types';
 import { resetTrial as resetTrialOp } from '../trial/trialOps';
+import { compareSnapshotOrder } from './labRecords';
 import { restartingOwnUndo } from './ownUndo';
 import { loadedFrom, snapshotOf } from './snapshots';
 import { staleTrialsOf } from './staleTrials';
 import { announceTrialRestart, markTrialRestart, type TrialRestartKind } from './trialRestarts';
 import type { InstrumentHooks, LabStoreState, SavedSnapshot } from './types';
+
+/** A snapshot is stale only while the store holds the object whose migration failed. */
+export const staleSnapshotsOf = createPart((_store: object) => new WeakSet<SavedSnapshot>());
 
 /** The store's actions that save a trial, or put one back: to a snapshot, or to what it opened on. */
 export interface SnapshotActions {
@@ -35,7 +40,7 @@ export function snapshotActions(
   ): void =>
     restartingOwnUndo(api, trialId, () => {
       staleTrialsOf(api).delete(trialId);
-      markTrialRestart(api, trialId, kind, trials);
+      markTrialRestart(api, trialId, kind);
       set(() => ({ trials }));
       announceTrialRestart(api, trialId);
     });
@@ -58,6 +63,12 @@ export function snapshotActions(
       if (!snapshot) return;
       const trial = get().trials.find((w) => w.id === trialId);
       if (!trial) return;
+      if (staleSnapshotsOf(api).has(snapshot)) {
+        console.warn(
+          `[labkit] loadSnapshot: snapshot "${snapshotId}" could not be migrated; refusing to load`,
+        );
+        return;
+      }
       if (snapshot.instrumentName !== trial.instrumentName) {
         console.warn(
           `[labkit] loadSnapshot: instrument mismatch (snapshot=${snapshot.instrumentName}, trial=${trial.instrumentName}); refusing to load`,
@@ -80,8 +91,10 @@ export function snapshotActions(
 
     listSnapshots: (trialId) => {
       const all = get().savedSnapshots;
-      const filtered = trialId ? all.filter((sn) => sn.trialId === trialId) : all;
-      return [...filtered].sort((a, b) => b.savedAt - a.savedAt);
+      const filtered = trialId !== undefined ? all.filter((sn) => sn.trialId === trialId) : all;
+      return [...filtered].sort((a, b) =>
+        a.savedAt === b.savedAt ? compareSnapshotOrder(a, b) : compareSnapshotOrder(b, a),
+      );
     },
 
     resetTrial: (trialId, instruments) => {

@@ -83,16 +83,17 @@ Arrowheads are stroke style as well. `markerStart` and `markerEnd` put a head at
 point (`markerEnd: 'arrow'`), and the line stops short of the head so its end doesn't poke through the tip.
 Stoat draws no lines yet; Chapter 25 gives it connectors.
 
-Patterns, images, and registered kinds of paint exist too; Chapter 22 edits paint, and Chapter 48 says where a new kind registers.
-[Paint and stroke](reference/02-foundations/02-paint-and-stroke.md) has all of them.
+Patterns, images, and registered kinds of paint exist too, and
+[Paint and stroke](reference/02-foundations/02-paint-and-stroke.md) has all of them. Chapter 22 edits paint, and
+Chapter 48 says where a new kind registers.
 
 ## Registering a painter
 
 The canvas draws its scene through the **scene slot**, one of the places in its drawing order described
-below. The slot walks the scene's nodes and hands each to the default painter from Chapter 2, which draws
-nothing but the label itself. It asks a registry of **painters** which one claims the node, and draws what that
-painter returns. The rules Chapter 2 listed, a `shape` drawn as that shape and a bare rect pose drawn as a
-rectangle, are the built-in painters, each claiming the nodes it recognizes.
+below. The slot walks the scene's nodes and hands each to the default painter from Chapter 2. That painter
+draws little itself. It asks a registry of **painters** which one claims the node, returns what that painter
+draws, and lays the label over it. The rules Chapter 2 listed, a `shape` drawn as that shape and a bare rect
+pose drawn as a rectangle, are the built-in painters, each claiming the nodes it recognizes.
 
 So Stoat teaches the engine to draw a box by adding a painter of its own. A painter is a `NodeShapeEntry`:
 
@@ -135,8 +136,8 @@ from an effect that returns the disposer `register` hands back:
 ```
 
 The painter goes ahead of the built-in rectangle, which claims only what nothing else does, and registering it
-repaints the canvas. A painter can answer more than paint: its optional `silhouette` and `ink` are what picking
-and clipping read, which Chapter 18 covers. A preset can install painters too, which Chapter 17 covers, and
+repaints the canvas. A painter can answer more than paint: picking and clipping read its optional `silhouette`
+and `ink` (Chapter 18). A preset can install painters too (Chapter 17).
 [Painters](reference/04-drawing/06-painters.md) has the evaluation order and the other fields.
 
 The scene slot also takes a `drawOne` function in place of the default painter. That is the hook for
@@ -204,10 +205,11 @@ it. The standard slots, bottom to top:
 A slot takes a config the canvas builds its layer from, such as the scene slot's options; a pre-built
 layer, as `{ layer }`; or `null`, to leave it empty.
 
-Any other key in the map is a custom entry: `{ layer }`, placed with `after` or `before` naming a slot or
-another custom key. Chapter 3 placed the page `before: 'scene'`. This chapter moves it to `before: 'grid'`,
-so the stack reads page, grid, boxes, and the grid shows on the white page instead of being covered by it.
-An entry with no anchor goes above every standard slot.
+`<SceneCanvas>` names two more: `dispatcherOverlay`, beneath the selection overlay, for a gesture in flight, and
+`pathEditingOverlay`, above it, for anchor editing. Any other key in the map is a custom entry: `{ layer }`, placed
+with `after` or `before` naming a slot or another custom key. Chapter 3 placed the page `before: 'scene'`. This
+chapter moves it to `before: 'grid'`, so the stack reads page, grid, boxes, and the grid shows on the white page
+instead of being covered by it. An entry with no anchor goes above every standard slot.
 
 A layer with `deps` is drawn again only when a value in its list changes; otherwise the canvas reuses its
 last commands. That saves the `draw` call, not the drawing: the commands still go to the renderer every frame,
@@ -235,11 +237,6 @@ the paper's edge. Without it the grid covers whatever the canvas shows. The laye
 
 The grid only draws. Snapping to it is a separate piece, and waits for Chapter 19.
 
-## The example
-
-Put together, the step is Chapter 3's app plus a stroke in `BoxData`, the box painter on the scene, and the
-grid. Two boxes are solid; the third has a `'bounds'` gradient and a dashed stroke. Nothing else changed.
-
 ## Testing the step
 
 ```tsx
@@ -248,5 +245,4 @@ grid. Two boxes are solid; the third has a `'bounds'` gradient and a dashed stro
 
 The test sets the view to 100%, so that world units are CSS pixels, and reads back the canvas: the first box's
 fill and its stroke come from the box's data, a grid line shows on the page between the boxes, and a box covers
-the grid line beneath it. It runs in a real browser because jsdom has no WebGL, and `expect.poll` waits for the
-frame that paints after the click.
+the grid line beneath it.

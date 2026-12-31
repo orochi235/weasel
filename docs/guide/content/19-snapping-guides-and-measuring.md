@@ -1,11 +1,11 @@
 # 19. Snapping, guides, and measuring
 
-Since Chapter 14 a box goes exactly where it is let go. This chapter gives it places to land. Drag Start a little
-to the right and it jumps onto a grid line; drag it near the group's top edge and it lines up with that edge
-instead, with an orange line showing what it met. Drag down from the strip along the canvas's top and a guide
-follows the pointer, landing as one "Add Guide" entry in the history; a box dragged near it snaps to it. Drag a
-connection from Start's handle toward Work and its end settles on Work's center before you let go. Untick "Snap"
-and every drag lands where it is released again.
+Chapter 18 settled what a drag starts on. This one is about where it ends. So far a box goes exactly where it is let
+go, and this chapter gives it places to land. Drag Start a little to the right and it jumps onto a grid line. Drag it
+near the group's top edge and it lines up with that edge instead, with an orange line showing what it met. Drag down
+from the strip along the canvas's top and a guide follows the pointer, landing as one "Add Guide" entry in the
+history; a box dragged near it snaps to it. Drag a connection from Start's handle toward Work and its end settles on
+Work's center before you let go. Untick "Snap" and every drag again lands where it is released.
 
 ```weasel-embed
 chapter: 19
@@ -30,9 +30,9 @@ pipeline, through the **`snap` dep** that every `<SceneCanvas>` provides:
 | The **readout** | A layer that draws what the result met: the line along an aligned edge, a gap's size, a point. |
 
 **A gesture never talks to a source.** The kit's move does not know a grid exists; it asks its session, and the
-grid is one of the sources the session asks. So adding the grid to Stoat made the move, the resize, the box tool's
-corners, and the ruler guides snap to it at once, and a source added later reaches every one of them. Sources come
-from the presets' `snapSources`, from `<SceneCanvas snap={{ sources }}>`, and from a single gesture's request.
+grid is one of the sources the session asks. So one grid preset makes the move, the resize, the box tool's corners,
+and the ruler guides snap to it at once, and a source added later reaches every one of them. Sources come from the
+presets' `snapSources`, from `<SceneCanvas snap={{ sources }}>`, and from a single gesture's request.
 
 ## The model
 
@@ -51,9 +51,9 @@ A source answers with **candidates**: for one probe, a **locus** where it may la
 one, or two directions. No direction is a point, one is a line, and two is a plane: a box's center is a point
 locus, a grid line a line locus.
 
-Before any source answers, the gesture decides the subspace its move is held to. Unconstrained, that is the whole
-plane. With Shift held, the kit's move is held to the nearest of the axes and diagonals through the press, and a
-snap then lands where that line meets a target, so a constraint and a snap never disagree.
+A gesture can also hold its move to part of the plane before any source answers. With Shift held, the kit's move is
+held to the nearest of the axes and diagonals through the press. A snap then lands where that line meets a target, so
+a constraint and a snap never disagree.
 
 ## Ranking
 
@@ -75,9 +75,11 @@ rest use the kit setting `targets.snapPx`, 8 by default (Chapter 18 introduced t
 
 Drag Start up 7 pixels and both kinds of answer are in play. Its drawn top, at 32, is about 2 from the group's top
 edge, a target, and its bottom, at 114, is 6 from the grid line at 120, a fallback. The target wins on the second
-key alone, and Start lines up with the group. The marks the readout draws are every in-reach candidate the result
-meets, not only the winners, so when three boxes share the edge you landed on, all three lines show.
-[Snapping](reference/05-input/18-snapping.md) has every field of the request, the session, and the resolver.
+key alone, and Start lines up with the group.
+
+The readout marks every in-reach candidate the result meets, not only the winners, so when three boxes share the edge
+you landed on, all three lines show. [Snapping](reference/05-input/18-snapping.md) has every field of the request, the
+session, and the resolver.
 
 ## Modifiers
 
@@ -88,12 +90,12 @@ Two keys change every snapping drag while held:
 | `snap.suspend` | Ctrl | No source answers. The Shift constraint still applies. |
 | `snap.constrain` | Shift | Holds the move to an axis or diagonal, a resize to its aspect, an angle to 15° steps. |
 
-These are **modifier roles**: names for what a held key means, which a binding can map to another key.
-[Keys](reference/05-input/09-keys.md) covers them. An action that snaps declares `SNAP_ROLES` as its
-`modifierRoles`, and reads which are held with `snapMods(ctx)`.
+These are **modifier roles**: names for what a held key means, which a binding can map to another key. An action that
+snaps declares `SNAP_ROLES` as its `modifierRoles`, and reads which are held with `snapMods(ctx)`.
+[Keys](reference/05-input/09-keys.md) covers modifier roles in general.
 
-The "Snap" checkbox on the toolbar, the kit's `Checkbox`, turns snapping off for both canvases.
-`<SceneCanvas snap>`'s `enabled: false` makes every frame behave as though Ctrl were held:
+The "Snap" checkbox on the toolbar is a longer-lasting suspend, for both canvases. With `enabled: false` in the
+canvas's `snap` prop, every frame behaves as though Ctrl were held:
 
 ```tsx
 --8<-- "stoat/src/steps/19-snapping/Stoat.tsx:snap-on"
@@ -105,23 +107,23 @@ The "Snap" checkbox on the toolbar, the kit's `Checkbox`, turns snapping off for
 
 ## Grids
 
-Stoat has drawn a grid since Chapter 4, its spacing a document value since Chapter 11. `createGridPreset` draws
-the same grid and adds a grid source on the same lines, so what is drawn is what snaps:
+Stoat has drawn a grid since Chapter 4, and kept its spacing in the document since Chapter 11. `createGridPreset`
+draws the same grid and adds a grid source on the same lines, so what is drawn is what snaps:
 
 ```tsx
 --8<-- "stoat/src/steps/19-snapping/Stoat.tsx:canvas-features"
 ```
 
 The preset fills the canvas's `grid` slot, so the canvas no longer lists a grid layer of its own. It is rebuilt
-when the spacing changes, as the layer was. The grid lines up a box's drawn edges, stroke included, which is why
-Start, with a 2-pixel stroke, lands with its pose one unit inside the line.
+when the spacing changes, as the layer was. The grid lines up a box's drawn edges, stroke included, so Start, with its
+2-unit stroke, lands with its pose one unit inside the line.
 
-`spacing` takes more than one number. `{ x: 20, y: 10 }` sets each axis apart, and an axis left out has no lines
-and does not snap. An axis can be `{ pitch, offset, from, to }`, a pitch whose lines pass through `offset` within a
+`spacing` takes more than one number. `{ x: 20, y: 10 }` sets each axis apart, and an axis left out has no lines and
+does not snap. An axis can be `{ pitch, offset, from, to }`, a pitch whose lines pass through `offset` within a
 range, or `{ at: [...] }`, lines at listed positions for uneven bays. A container can run a grid of its own, which
 its children snap to in its frame, turned as it is: the preset's `snap.gridOf` names each container's grid, and
-`sceneGridRegions` hands the layer the same regions to draw.
-[Placement aids](reference/06-editing/11-placement-aids.md#grids) covers units, regions, and cells.
+`sceneGridRegions` hands the layer the same regions to draw. [Placement
+aids](reference/06-editing/11-placement-aids.md#grids) covers units, regions, and cells.
 
 ## Rulers and guides
 
@@ -132,11 +134,10 @@ placed guide moves it, and dropping it back on a ruler removes it.
 **Guides live outside the document.** They are kept in a `GuideStore`, here the one `useGuides()` holds in React
 state, and they are not scene nodes, so they are not saved with the file. Placing, moving, and removing one is
 still one undo step each, "Add Guide", "Move Guide", and "Remove Guide", because the rulers commit an op that
-writes to the store and joins the canvas's history. Opening a file clears them, outside the history: guides
-placed over one document would go on drawing and snapping in the next, and the load has already dropped the
-entries that would undo them.
+writes to the store and joins the canvas's history. Since a load replaces only the document, Stoat clears the guides
+itself when it opens a file.
 
-Stoat wraps the rulers in a hook that returns them with a preset:
+Stoat wraps the rulers in a hook that returns them with two presets:
 
 ```ts
 --8<-- "stoat/src/steps/19-snapping/rulers.ts"
@@ -146,22 +147,21 @@ Stoat wraps the rulers in a hook that returns them with a preset:
 --8<-- "stoat/src/steps/19-snapping/Stoat.tsx:main-features"
 ```
 
-The hook hands back two presets. `preset` carries the rulers' contribution, which follows the view, claims presses
-on the two strips, and runs the drag. `guides` carries the guides layer, which draws every guide across the canvas,
-and `guideSnapSource`, which offers each guide as a line. The guide being placed is itself a `point` gesture, so it
-snaps to the grid and to other boxes like any other. **One rulers object serves one canvas**, so only the main canvas
-gets `preset`, added to the features the two canvases share. The guides belong to the document, not to the strips,
-so `guides` is one of those shared features (the `guides` in the grid's list above): the overview draws them and
-snaps to them too, and both canvases repaint when one moves. The guide being dragged is drawn by the rulers, so the
-overview shows it where it lands. The strips themselves are chrome over the canvas, drawn by `<Rulers>` from
-`@weasel-js/ui-canvas`:
+There are two because the rulers and the guides go in different places. `preset` carries the rulers'
+contribution, which follows the view, claims presses on the two strips, and runs the drag. **One rulers object serves
+one canvas**, so only the main canvas gets it. `guides` carries the guides layer, which draws every guide across the
+canvas, and `guideSnapSource`, which offers each guide as a line. It is among the features both canvases share (the
+`guides` in the grid's list above), so the overview draws the guides and snaps to them too.
+
+Placing a guide is itself a `point` gesture, so the guide snaps to the grid and to other boxes on its way. The strips
+themselves are chrome over the canvas, drawn by `<Rulers>` from `@weasel-js/ui-canvas`:
 
 ```tsx
 --8<-- "stoat/src/steps/19-snapping/Stoat.tsx:rulers"
 ```
 
-Chapter 30 returns to it with the rest of the UI kit. `DOCUMENT_UNITS` is the document's **unit scope**, the
-unit system its lengths read in; Stoat counts in pixels, and Chapter 23 gives containers units of their own.
+The rulers' labels read in the document's **unit scope**, the unit system its lengths are shown in. `DOCUMENT_UNITS`
+makes Stoat's count in pixels, and Chapter 23 gives containers units of their own.
 
 ## Alignment and spacing
 
@@ -174,18 +174,19 @@ While a box moves, its siblings offer lines through their edges and centers, and
 
 `align: true` adds `alignmentSnapSource`: each sibling's two edges and center on each axis, as targets. Siblings
 share a parent, so Start lines up with the group, and Work with Done. When the result meets one, the readout draws
-an orange line from the dragged box to the farthest sibling on it. The spacing source, on by default, offers
-positions that repeat a gap already between two siblings, or center the box between two; a met gap is marked, with
-its size, wherever it occurs. The `filter` keeps the backdrop and the links out, so a box lines up with boxes and
-groups only. The preset also adds a readout: hold Alt over a box and it shows that box's distances from the
-selection.
+an orange line from the dragged box to the farthest sibling on it. The `filter` keeps the backdrop and the links out,
+so a box lines up with boxes and groups only.
+
+The spacing source, on by default, offers positions that repeat a gap already between two siblings, or that center the
+box between two. A met gap is marked, with its size, wherever it occurs. The preset also adds a readout that needs no
+drag: hold Alt over a box and it shows that box's distances from the selection.
 
 ## Measuring
 
-A **measurement** is a line between two world points, read as a distance, an offset, and an angle.
-`@weasel-js/measure` keeps each one as a scene node on an **annotation layer**: a layer whose nodes are drawn,
-saved, and undone with the document, while export and ordinary picking pass them by. Stoat does not measure yet,
-but the parts plug into the same canvas:
+That readout goes when Alt comes up. A **measurement** stays: it is a line between two world points, read as a
+distance, an offset, and an angle. `@weasel-js/measure` keeps each one as a scene node on an **annotation layer**,
+Chapter 5's layer for notes that export and ordinary picking pass by. Stoat does not measure yet, but the parts plug
+into the same canvas:
 
 | Piece | Goes in | Brings |
 |---|---|---|
@@ -194,14 +195,15 @@ but the parts plug into the same canvas:
 | `measureEndSource()` | A canvas's snap sources | Measurement ends as targets. |
 | `<MeasureReadout>` | Beside the canvas | A chip showing the current measurement, with commands that move or turn the selection by it. |
 
-`createMeasurements({ layer })` makes the one object they share: which measurement is picked, the one being
-drawn, and whether the tool is active. Both ends of a new measurement snap through a session, the end with the
-start as its `origin`, so Shift holds the line to 15° steps from where it began.
-[Measuring](reference/06-editing/12-measuring.md) covers the node's data and every command.
+`createMeasurements({ layer })` makes the one object they share: which measurement is picked, the one being drawn,
+and whether the tool is active. Both ends of a new measurement snap through a session, the end with the start as its
+`origin`, so Shift holds the line to 15° steps from where it began. [Measuring](reference/06-editing/12-measuring.md)
+covers the node's data and every command.
 
 ## Writing a source
 
-A connector should end at a box's center, which no shipped source offers. Stoat writes one:
+Chapter 18's connections should end at a box's center, which none of the sources so far offers. Stoat writes one that
+does:
 
 ```ts
 --8<-- "stoat/src/steps/19-snapping/centers.ts"
@@ -219,14 +221,14 @@ candidates. Three rules keep a source honest:
 The reach here is 24 pixels, three times the canvas's, since a center sits deep inside its box. The `mark` is what
 the readout draws when the result lands on the candidate: a `point` mark with the `center` glyph.
 
-`boxCenters` takes the drop's own pick, `boxAt`, and offers a center only where that pick answers the box the center
-belongs to. A box whose center lies under another box offers none, so the line never ends on a mark the release
-would not link. `BOX_CENTERS` is the same source with no pick to agree with.
+A target should also be one the gesture can use. `boxCenters` takes `boxAt`, the pick the connect drag makes when it
+is let go, and offers a center only where that pick answers the center's own box. A box whose center lies under
+another box offers none, so the line never snaps somewhere a release would not link.
 
 ## An action that snaps
 
-Chapter 18's connect action took the pointer as it was. Now it opens a session when the drag starts, runs every
-pointer move through it, and ends it on release:
+The connect action is what asks that source. In Chapter 18 it took the pointer as it was. Now it opens a session when
+the drag starts, runs every pointer move through it, and ends it on release:
 
 ```ts
 --8<-- "stoat/src/steps/19-snapping/connect.ts:snap"
@@ -244,22 +246,17 @@ The request says what kind of gesture this is and where it began:
 | `omit` | `'grid'`: a connector's end should not jump between grid lines on its way to a box. |
 | `constrain` | `{ step: SNAP_ANGLE_STEP }`: with Shift held, the line keeps to steps of 15° from the source's center. |
 
-So the box centers are not on the canvas at all: the box tool and the rulers never see them. The alignment
-sources still answer, as they answer any `point` gesture, but a center is a point and beats their lines.
+So the box centers are not on the canvas at all: the box tool and the rulers never see them. The alignment source
+still answers, as it answers any `point` gesture, but a center is a point and beats its lines.
 
-The source is handed `boxAt`, the drop's own pick, and offers a center only where that pick answers the center's
-box: one covered by another box, or outside the group the canvas has entered, offers none, so the line never snaps
-somewhere the release would not link. One function, `reach`, says for each move what a release would link and where
-the line ends: the box at the snapped point, or, where a guide pulled the point just off the box under the pointer and
-Shift is not held, that box. A snap onto the source, or a release on it, links nothing, even over a box it covers.
-While there is a box, the line ends at its center, where the link will; otherwise at the snapped point. The overlay
-and the drop both read that answer, so the line shown is the link made, and a release the page never saw links what
-the line last showed. The source box is checked again on every frame, and once it is deleted, replaced, hidden, or
-locked, itself or through a group or its layer, the drag offers nothing.
+**The preview and the commit read one answer.** `reach` says, for each move, which box a release would link and where
+the line ends: at that box's center if there is one, else at the snapped point. The overlay draws to it and the drop
+links from it, so the line shown is the link made. A snapping action that computed the two apart could show one box
+and link another.
 
-The action declares `SNAP_ROLES` as its `modifierRoles`. The handle claims a press whatever is held, and a spec
-naming no `mods` matches only an unmodified press, so its bindings take `ANY_MODS`; `snapMods` still reads Shift
-and Ctrl from each move:
+The action declares `SNAP_ROLES` as its `modifierRoles`, but its binding has to let the keys through as well. A spec
+naming no `mods` matches only an unmodified press, so the handle's bindings take `ANY_MODS`, and `snapMods` reads
+Shift and Ctrl from each move:
 
 ```ts
 --8<-- "stoat/src/steps/19-snapping/connect.ts:drag-binding"
@@ -268,20 +265,12 @@ and Ctrl from each move:
 `snap` joins `requires`, but the action still works without the dep: `snap` is then `null`, and the end follows
 the pointer as it did. `end()` runs in a `finally`, so a canceled drag clears its marks too.
 
-## The example
-
-The grid, alignment, and the rulers are presets on the canvas, so the kit's move, resize, and box tool snap to
-them without naming any of them. The one source Stoat names is the one its own drag adds. `preset.ts` is
-unchanged from Chapter 18.
-
 ## Testing the step
 
 ```tsx
 --8<-- "stoat/src/steps/19-snapping/Stoat.browser.test.tsx"
 ```
 
-The tests pin one claim each: the grid pulls a box onto its lines, and with "Snap" off a drag lands unsnapped; a
-sibling's edge, a target, beats the grid; a guide placed off the ruler is one "Add Guide" entry and holds a box's
-edge; and Stoat's own source puts a connector's end on a box's center, which shows as a level line through the
-gap. Each reads pixels clear of Start's stroke and handles, and they run in a real browser because the canvas
-needs WebGL.
+The grid pulls a box onto its lines, and with "Snap" off a drag lands where it is let go. A sibling's edge, a
+target, beats the grid. A guide placed off the ruler is one "Add Guide" entry and holds a box's edge. And Stoat's own
+source puts a connection's end on a box's center, which shows as a level line through the gap between the boxes.

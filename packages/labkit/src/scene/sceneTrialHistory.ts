@@ -89,6 +89,7 @@ export function sceneTrialHistory<TData, TLayer extends string, TPose>(
     canRedo: () => scene.canRedo(),
     undo: () => scene.undo(),
     redo: () => scene.redo(),
+    getVersion: () => scene.history.getVersion(),
     undoStamp: () => stampOn('undo'),
     redoStamp: () => stampOn('redo'),
     undoId: () => idOn('undo'),

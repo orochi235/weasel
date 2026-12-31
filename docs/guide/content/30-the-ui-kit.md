@@ -1,11 +1,11 @@
 # 30. The UI kit
 
-Stoat's buttons, bars, lists, sliders, dialogs, and menus have been components of `@weasel-js/ui` since Chapter 3,
-each brought in where a chapter first needed one. This chapter covers the kit as one thing: the systems every
-component shares, the families it comes in, the pieces an app's layout is made of, and the headless functions
-underneath, which the widgets drawn on a canvas run too. The step moves Stoat's shell onto the layout pieces: its
-toolbars go into a dock and its panels into tabs, with the history kept in view under them. One control, the
-stencil palette, is rebuilt by hand on the headless functions.
+Back to Stoat, as Chapter 28 left it. Its buttons, bars, lists, sliders, dialogs, and menus have been components of
+`@weasel-js/ui` since Chapter 3, each brought in where a chapter first needed one. This chapter covers the kit as one
+thing: the systems every component shares, the families it comes in, the pieces an app's layout is made of, and the
+headless functions underneath, which the widgets drawn on a canvas run too. The step moves Stoat's shell onto the
+layout pieces: its toolbars go into a dock and its panels into tabs, with the history kept in view under them. One
+control, the stencil palette, is rebuilt by hand on the headless functions.
 
 ```weasel-embed
 chapter: 30
@@ -16,19 +16,23 @@ height: 720
 Drag a toolbar by the name at its start to the foot of the app, or off its row to float it. Focus the name and
 press Alt+Down for the same move from the keyboard. Choose a tab. Tab to the stencils, press the Right arrow,
 type "r", and press Enter. Press B five times: the lane holds four boxes, and the fifth press raises a toast that
-says so. Reload, and each thing is where you left it.
+says so. Reload, and the toolbars and the open tab are where you left them. The document is not: it waits for
+Chapter 32.
 
 ## What the kit is for
 
 The kit is the chrome around a canvas: React components with no dependency on `@weasel-js/core`, so a page with no
 canvas can use them. What makes them a canvas's chrome is what they share with it. They take every color, length, and
-face from the theme's `--wzl-*` tokens, which an app also hands to what it paints on a canvas (Chapter 31). And their
-input runs on the canvas's model: a control decides what a key means with the functions a canvas widget calls, and a
-control with a drag of its own runs it as an action on a dispatcher.
+face from the theme's `--wzl-*` tokens, which an app also hands to what it paints on a canvas (Chapter 31). Their
+input runs on the canvas's model too: a control decides what a key means with the functions a canvas widget calls,
+and its drags are actions on a dispatcher.
 
 `@weasel-js/ui` exports everything, and `@weasel-js/ui/components/<Name>`, the form Stoat uses, exports one
 component's directory. A component that draws a glyph looks it up by name in the icon registry, which is why Stoat
-has mounted `kitIcons` since Chapter 5. Each component has stories in the forge workshop, which Chapter 35 covers.
+has mounted `kitIcons` since Chapter 5. An app imports `@weasel-js/theme/tokens.css` and then the built sheets,
+`@weasel-js/ui/style.css` and, for the components bound to a scene, `@weasel-js/ui-canvas/style.css`. Stoat's page
+imports only the tokens, since it runs from weasel's source, where each component imports its own stylesheet. Each
+component has stories in the forge workshop, which Chapter 35 covers.
 
 ## Systems every component shares
 
@@ -44,23 +48,23 @@ has mounted `kitIcons` since Chapter 5. Each component has stories in the forge 
 
 ## Reasons that come from actions
 
-Chapter 9 promised a button that watches its deps for itself. The kit's `ActionButton` component is not that: it is
-one action's face, drawn in the form of where it sits, and it is told whether it is held. What watches is the hook
-`useActionStates`, which every action button the kit draws from a schema is built on, an `ActionBar`'s among them.
+Chapter 9's `ActionButton` asks `enabled` again on every render, and that chapter said the kit has a hook that
+watches instead. The hook is `useActionStates`, which every action button the kit draws from a schema is built on.
 It asks each action whether it would run, where `trigger` would run it, and asks again whenever a canvas says its
 scene, selection, or history changed. Stoat's `ActionButton.tsx` stays, since it finds an action by id, reads its
-label and key, and runs it. The part that asked `enabled` on every render is now the hook:
+label and key, and runs it. Only the asking moves to the hook:
 
 ```tsx
 --8<-- "stoat/src/steps/30-kit/ActionButton.tsx:action-state"
 ```
 
 `reasonLabel` gives the kit's words for a reason from the closed set, so a button held for want of a selection
-reads "Selection required", and passes any other text through, as it does "The lane is full". Chapter 9 also
-left the refusal a key reports when it reaches only actions that refuse. The kit's `ToastRegion`, mounted once
-near the root, listens through `subscribeRefusals` and raises a toast titled with the action's label and holding
-its reason, in the same words. A second refused key replaces the first toast. A click on a held button raises
-none: the button already says why.
+reads "Selection required", and passes any other text through, as it does "The lane is full".
+
+A key has no button to say why it did nothing. Chapter 9 left it reporting a refusal when it reaches only actions
+that refuse, and the kit's `ToastRegion`, mounted once near the root, is what listens. It raises a toast titled with
+the action's label and holding its reason, in the same words, and a second refused key replaces the first toast. A
+click on a held button raises none: the button already says why.
 
 ## The families
 
@@ -73,7 +77,7 @@ none: the button already says why.
 | Tool palettes and option bars | `ToolPalette`, `ToolRail`, `ToolGroup`, `ToolOptionsBar`, `ActiveToolOptionsBar` | Chapter 16, `ToolPalette` |
 | Settings surfaces | `PrefsForm`, `PrefsDialog`, `PrefsBar`, `PropertyPanel`, `ActionBar`, `CommandPalette` | Chapter 21, `PrefsDialog` |
 | Overlays | `Dialog`, `Popover`, `Tooltip`, `Callout`, `ToastRegion` | Chapter 9, a held button's tooltip |
-| Menus and keys | `ContextMenuHost`, `MenuBar`, `MenuButton`, `PathPicker`, `ShortcutSheet`, `KeymapHint`, `KeyCap` | Chapter 15, `KeymapHint` |
+| Menus and keys | `ContextMenuHost`, `MenuBar`, `MenuButton`, `PathPicker`, `ShortcutSheet`, `KeymapHint`, `KeyCap` | Chapter 9, `MenuBar` |
 | Color and paint editors | `ColorField`, `PaintField`, `PaintInput`, `GradientEditor`, `SwatchGrid` | Chapter 10, `ColorField` |
 | Curves, data, and time | `CurveEditor`, `Timeline`, `Transport`, `Plot2D`, `Legend` | Not yet |
 | Text display | `Code`, `CodeBlock`, `Badge`, `Icon`, `Spinner`, `QuantityText` | Not yet |
@@ -106,87 +110,91 @@ may sit in, so a person can only put a bar somewhere the app offers:
 under the menu bar. With `movable`, the lead of each `Bar` becomes a handle: its name, where the bar shows one. A
 drag moves the bar between rows and docks, or off them to float; Alt and an arrow key move it a slot, a row, or a
 dock at a time, and Alt+Enter floats or docks it. A stored layout is a hint, reconciled with the docks and bars
-on offer now; with none, every bar lands in one row of its home dock, which is where Stoat's default puts them too.
-Stoat's docks take `wrap`, so a row too long for the frame carries on onto another line, each bar at its full
-length. A docked bar is as long as its content, so `overflow="menu"` replaces Chapter 3's `wrap`: squeezed onto a
-line of its own, a bar keeps the controls that fit and opens the rest from a button at its end. The dock redraws a bar only when it is handed a new
-bar object, so Stoat builds its bars on every render:
+on offer now; with none, every bar lands in one row of its home dock.
+
+Two options say what a row too long for the frame does. Stoat's docks take `wrap`, so the row carries on onto another
+line, each bar at its full length. `overflow="menu"` on the bar covers one too long even for a line of its own: it
+keeps the controls that fit and opens the rest from a button at its end. Stoat's status line stays out of the
+toolbars for that reason, under the canvas, since a status folded into a menu would be neither seen nor announced.
+
+The dock redraws a bar only when it is handed a new bar object, so Stoat builds its bars on every render:
 
 ```tsx
 --8<-- "stoat/src/steps/30-kit/Stoat.tsx:toolbars"
 ```
 
-The menu bar stays out of the dock. The dock moves a bar by the lead a `Bar` draws, and a `MenuBar` draws none; it
+The menu bar stays out of the dock too. The dock moves a bar by the lead a `Bar` draws, and a `MenuBar` draws none; it
 is also the one bar people look for along the top.
 
 **Tabs** share one pane among panels. `Tabs` holds a `TabList` of `Tab`s and a `TabPanel` for each, and only the
 chosen panel is mounted, so a panel keeps no state of its own between visits. Stoat's panels never did: the
-selection and the tree are the scene's. The overview stays above the tabs, so its canvas stays mounted.
+selection and the tree are the scene's. The overview stays above the tabs, so its canvas stays mounted:
 
 ```tsx
 --8<-- "stoat/src/steps/30-kit/Panels.tsx:sidebar-panel"
 ```
 
 The history stays out of the tabs, as the sidebar's last panel. The inspector, the list, and the tree are each a
-view of what is selected or what the document holds, and a person reads one at a time. The history changes on
-every edit and reads the same whatever is selected, so it is the one worth keeping in view while the tabs change.
-A panel can also float over the workspace in a `FloatingPanel`, which a drag moves;
+view of what is selected or what the document holds, and a person reads one at a time. The history changes on every
+edit and reads the same whatever is selected, so it is the one worth keeping in view while the tabs change. A panel
+can also float over the workspace in a `FloatingPanel`, which a drag moves;
 [the UI kit](reference/11-app-chrome/01-the-ui-kit.md#bars-docks-sidebars-tabs-floating-panels-and-resize-handles)
 has it.
 
 **Every seam is resizable.** The `ResizeHandle` between the canvas and the sidebar has been there since
-Chapter 5, clamped to a least and a greatest width, and its width has been a preference since Chapter 20. The
-least is the overview's width, and `useSideFit`, in `sideFit.ts`, holds the greatest to what the frame leaves
-beside the canvas. In a frame too narrow for both, the panels go under the canvas and the seam goes away.
+Chapter 5, clamped to a least and a greatest width, and its width has been a preference since Chapter 20.
 
 ## Lists and trees
 
-A list holds no selection. `ItemList` is told which rows are selected and reports a press on a row with the
-modifiers held, and Stoat hands that to Chapter 8's click policy, so the list, the canvas, and undo share one
-selection. `LayerList` is a tree of rows that open and close, with each feature on when its handler is given:
-`onVisibilityChange` and `onLockChange` since Chapter 5, and `onReorder` for a drag that moves a row, or Alt+Up
-and Alt+Down from the keyboard. Stoat builds its rows by hand; `useSceneLayerList` builds them from a scene.
+Most of what fills those panes is lists, and a list holds no selection. `ItemList` is told which rows are selected and
+reports a press on a row with the modifiers held, and Stoat hands that to Chapter 8's click policy, so the list, the
+canvas, and undo share one selection. `LayerList` is a tree of rows that open and close, with each feature on when its
+handler is given: `onVisibilityChange` and `onLockChange` since Chapter 5, and `onReorder` for a drag that moves a row,
+or Alt+Up and Alt+Down from the keyboard. Stoat builds its rows by hand; `useSceneLayerList` builds them from a scene.
 
 ## Drags inside a control
 
 A control that needs its own way of dragging does not add a pointer handler. Chapter 13's rule holds inside the
 kit: `SegmentedBar` mounts a dispatcher on its row, and a drag across its segments is an action bound to a drag
-there, as moving a cut between an `ItemList`'s rows is. A slider's thumb is not one of these. It follows one
-pointer from press to release and reports through the edit protocol.
+there. A slider's thumb, a cut moved between an `ItemList`'s rows, and the seam's own handle work the same way.
 
 ## Headless logic
 
 What a control does is kept apart from how it is drawn, in a pair of packages with no React and no DOM in them.
+
 `@weasel-js/ui-input` is what a key or a pointer means to a control, as pure functions: each returns what the key
-asks for and changes nothing, and the caller moves the highlight or writes the value. `@weasel-js/ui-logic` is
-what a DOM component and a canvas widget share past input: a contract that splits a control into `measure`,
-shared code that answers a box from a state and a theme, and `draw`, written per target; and `FocusScope`,
-keyboard focus as one interface, which `createDomFocusScope` answers for elements and a HUD for its widgets.
+asks for and changes nothing, and the caller moves the highlight or writes the value.
+
+`@weasel-js/ui-logic` is what a DOM component and a canvas widget share past input. Its contract splits a control into
+`measure`, shared code that answers a box from a state and a theme, and `draw`, written per target. Its `FocusScope`
+is keyboard focus as one interface, which `createDomFocusScope` implements for elements and a HUD for its widgets.
 
 The stencil palette is the one control this step builds by hand, and it calls the functions the way the kit's
 lists do. Its roles come from `listMode`, which says what a list is to assistive tech from what its rows can do.
-`rowKey` reads one key on one row and answers a move, an activation, or a letter to search for, given `KEYS`, the
-keys these rows answer: the arrows along the strip, Enter and Space, and typed text. `dir` is the strip's own
+`rowKey` reads one key on one cell and answers a move, an activation, or a letter to search for, given `KEYS`, the
+keys these cells answer: the arrows along the strip, Enter and Space, and typed text. `dir` is the strip's own
 direction, so in a right-to-left layout the Left arrow is the one that moves forward. `typeaheadStep` turns the
-letter, with the letters typed before it, into the row they find:
+letter, with the letters typed before it, into the cell they find:
 
 ```tsx
 --8<-- "stoat/src/steps/30-kit/StencilPalette.tsx:on-key-down"
 ```
 
-The component's part is what is left: the elements and their roles, which row holds the tab stop, and moving
+The component's part is what is left: the elements and their roles, which cell holds the tab stop, and moving
 focus where the functions say. [Headless behavior](reference/11-app-chrome/02-headless-behavior.md) lists the
 functions.
 
 ## Widgets on the canvas
 
-A **HUD**, from `@weasel-js/hud`, is an ordered list of widgets in screen space over a canvas: rectangles, text,
-images, buttons, lists, and windows, each drawn by the canvas's WebGL2 renderer and each answering a hit test. Its
-entry on the canvas takes the input that lands on a widget before the active tool sees it. `useHud(canvasRef)`
-returns one and attaches it, and `hud.button(...)` or `hud.window(...)` adds a widget on top. The widgets measure
-with the contract above, and the HUD is a focus scope, so Tab walks them. For it the DOM holds only hidden elements:
-a live region naming the focused widget, a mirror of that widget's accessible tree, and an input for an input
-method's text.
+The other caller of those functions is a widget drawn on the canvas. A **HUD**, from `@weasel-js/hud`, is an ordered
+list of widgets in screen space over a canvas: rectangles, text, images, buttons, lists, and windows, each drawn by the
+canvas's WebGL2 renderer and each answering a hit test. Its entry on the canvas takes the input that lands on a widget
+before the active tool sees it. `useHud(canvasRef)` returns one and attaches it, and `hud.button(...)` or
+`hud.window(...)` adds a widget on top.
+
+The widgets measure with the contract above, and the HUD is a focus scope, so Tab walks them. The DOM holds only
+hidden elements for it: a live region naming the focused widget, a mirror of that widget's accessible tree, and an
+input for an input method's text.
 
 A widget on the canvas moves on the same frame as the scene under it and exists where no DOM is drawn over the
 canvas, which is what Chapter 28's menu on the canvas is for. A DOM control gets text entry, layout, and a screen
@@ -195,11 +203,12 @@ reader's attention from the browser. Stoat's chrome is DOM throughout, so this s
 
 ## Components bound to a scene
 
-`@weasel-js/ui-canvas` holds the kit components that read a canvas or a scene. `Rulers` is Chapter 19's strips
-along the canvas's top and left: chrome that draws what the rulers' model lays out and writes nothing, while the
-model's entry on the canvas takes the drags. `SelectionPanel` is Chapter 21's inspector, which draws each selected
-node's property schema and writes an edit as one entry of the history, and `LastOperationPanel` is the form that
-reruns the last command at new values. The package also has `useSceneLayerList`, gradient handles, and `kitIcons`.
+`@weasel-js/ui` never touches a scene, so the components that read a canvas or a scene are in a package of their
+own, `@weasel-js/ui-canvas`. `Rulers` is Chapter 19's strips along the canvas's top and left: chrome that draws
+what the rulers' model lays out and writes nothing, while the model's entry on the canvas takes the drags.
+`SelectionPanel` is Chapter 21's inspector, which draws each selected node's property schema and writes an edit as
+one entry of the history, and `LastOperationPanel` is the form that reruns the last command at new values. The
+package also has `useSceneLayerList`, gradient handles, and `kitIcons`.
 [Components bound to a scene](reference/11-app-chrome/07-components-bound-to-a-scene.md) has each one's props.
 
 ## The loupe
@@ -216,17 +225,12 @@ nothing. This step mounts neither. [The loupe](reference/11-app-chrome/08-the-lo
 | File | Change |
 |---|---|
 | `shell.ts` | New. The docks, the toolbars' and tabs' names, and the hidden preferences, which `prefs.ts` mounts. |
-| `toolbars.tsx` | New. Chapter 28's toolbar split into the View, Edit, History, and File bars, each a component taking what it reads, and `toolbar`, which makes one a dock's bar. The status line stays out of them, under the canvas: a bar folds the cells that do not fit into its More menu, and a folded status would be neither seen nor announced. |
-| `Panels.tsx` | New. The seam, the sidebar, the overview above the tabs, the tabs, and the history under them. |
-| `sideFit.ts` | New. Fits the sidebar into the frame, under the canvas where there is no room beside it. |
+| `toolbars.tsx` | New. Chapter 28's toolbar split into the View, Edit, History, and File bars, each a component taking what it reads, and `toolbar`, which makes one a dock's bar. |
+| `Panels.tsx` | New. The seam, the sidebar, the overview, the tabs, and the history under them. |
 | `StencilPalette.tsx` | Rebuilt on `rowKey`, `typeaheadStep`, and `listMode`. The carry and the click are Chapter 27's. |
 | `ActionButton.tsx` | Asks `useActionStates`, and words a reason with `reasonLabel`. |
 | `Stoat.tsx` | Mounts `ToastRegion` and the dock, and passes the bars and panels what they read. |
-| `Stoat.css` | Sizes the dock and the tabs' panels, and draws the stencils' rows, all from tokens. |
 
-Stoat runs from weasel's source, where each component imports its own stylesheet, so its page imports
-`@weasel-js/theme/tokens.css` and no sheet for the components. A published app imports the tokens and then the
-built sheets: `@weasel-js/ui/style.css` and, for the components bound to a scene, `@weasel-js/ui-canvas/style.css`.
 `file.ts` did not change: the shell's arrangement goes to `localStorage` through the preferences' store, and the
 file this step saves is the file Chapter 28's saved.
 
@@ -236,13 +240,7 @@ file this step saves is the file Chapter 28's saved.
 --8<-- "stoat/src/steps/30-kit/Stoat.browser.test.tsx"
 ```
 
-The first test moves the File toolbar to the foot with Alt+Down on its handle, reads the dock's announcement, and
-mounts Stoat again to find the bar where it was left. The second checks that one panel is mounted at a time, that a
-row selected under one tab is what the inspector shows under another, and that the open tab is a preference. The
-third walks the stencils with the arrow keys, Home, and a typed letter, then lands one with Enter, one with a
-click, and one with a carry. The fourth fills the lane with B, reads the reason on the held button, taps B once more, and finds the toast holding the same
-reason. The last saves, rearranges the shell, saves again, and compares the two files.
-
-Each test removes the shell's records from `localStorage`, which every test shares, and dismisses the toast it
-raised, since the queue outlives the app. Pointer moves and releases go to the document, where a drag in progress
-listens. The tests run in a real browser because a dock places its bars by measured layout.
+Alt+Down on the File toolbar's handle moves it to the foot, and a second Stoat opens with it there. One panel is
+mounted at a time, and a row selected under one tab is what the inspector shows under another. The stencils walk by
+the arrow keys, Home, and a typed letter. With the lane filled by B, "Add box" is held with its reason, and one more B
+raises a toast holding the same one. A file saved before the shell is rearranged matches one saved after.

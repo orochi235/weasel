@@ -109,8 +109,8 @@ canvas's center, and a wheel zoom would pass the pointer.
 **`fitViewToPage(page, size, view)`** returns the view that shows the whole page in a canvas of `size`,
 centered, with 16 pixels of padding. It is `fitViewToBounds` applied to the page's rect, and
 `fitViewToBounds` fits any world rectangle the same way: the selection, or everything in the scene. Both
-return `null` when there is nothing to fit, so Stoat keeps the current view then. Stoat also uses the fitted
-view as its `defaultView`, the view the canvas opens on.
+return `null` when there is nothing to fit, and Stoat then keeps the view it has. The fitted view is also
+Stoat's `defaultView`, the view the canvas opens on.
 
 **Going home** is `setView(HOME_VIEW)`: back to the world origin at 100%.
 
@@ -161,8 +161,8 @@ engine's fixed vocabulary.
 Stoat's caption is an ordinary DOM element placed on the page. It has to move whenever the view does, and it
 has to move on the same frame as the pixels; a caption that trails the page by a frame looks loose.
 
-`subscribeView` gives exactly that. The canvas calls its subscribers as it takes each new view, before the
-frame that paints it, so the caption and the page land together:
+`subscribeView` is made for this. The canvas calls its subscribers as it takes each new view, before the frame
+that paints it, so the caption and the page land together:
 
 ```tsx
 --8<-- "stoat/src/steps/03-view/PageCaption.tsx"
@@ -184,5 +184,4 @@ drawn in the DOM.
 
 The first test reads pixels back after each button: the canvas opens fitted, with workspace in its corner;
 zooming in covers the corner with page; 100% puts the first box back where Chapter 2 drew it; and fitting
-again brings the workspace back. The second test pins the caption to the page's corner as the view moves. Both run in a real
-browser, because jsdom has no WebGL and does no layout.
+again brings the workspace back. The second pins the caption to the page's corner as the view moves.

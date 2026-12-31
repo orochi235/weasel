@@ -169,6 +169,8 @@ export interface PathEditOtherRemoval {
 /** What an edit commits once an extension has finished it. */
 export interface FinishedPathEdit {
   path: PolygonPath;
+  /** Each returned point's origin in the path passed to this extension. Omit when point order is unchanged. */
+  origins?: readonly (PointOrigin | null)[];
   /** Data fields to set beside the path. */
   data?: Record<string, unknown>;
   /** Other nodes the edit changes, committed in the same history entry and previewed with it. */

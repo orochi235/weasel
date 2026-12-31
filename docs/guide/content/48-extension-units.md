@@ -1,10 +1,11 @@
 # 48. Extension units
 
-Since Chapter 4, Stoat has added to the engine through seams made for it: a painter, an action, a tool, a snap source.
-Each is an **extension unit**: a value of a type the kit declares, handed over through a registering call, a prop, or a
-role of a preset. This chapter gathers the units, says which to reach for, and ships Stoat's own as one **feature**: its
-box kind, a snap source, its resize behavior, and its Box tool, in one preset. The example is a side example, off the
-line of Stoat: three boxes on a bare canvas, where everything Stoat-like arrives through that preset.
+Chapter 47 was Stoat's last step. All along, Stoat has added to the engine through seams made for it: a painter in
+Chapter 4, then actions, tools, and a snap source. Each is an **extension unit**: a value of a type the kit
+declares, handed over through a registering call, a prop, or a role of a preset. This chapter gathers the units,
+says which to reach for, and ships Stoat's own as one **feature**: its box kind, a snap source, its resize
+behavior, and its Box tool, in one preset. The example is a side example: three boxes on a bare canvas, where
+everything Stoat-like arrives through that preset.
 
 ```weasel-embed
 chapter: 48
@@ -15,8 +16,10 @@ height: 410
 Press Box in the palette (or R) and drag on empty canvas: a box labeled Drawn appears, and the History panel gains
 Draw box. Drag the small orange box toward the middle of the green one, and once its center comes within 24 pixels
 of the green box's center, it jumps so the two centers meet, and a mark appears there while you hold it. Drag a
-resize handle inward, and the box stops at 60 by 40. Then clear Editing: Select, Lasso, and Box leave the palette,
-the Hand stays and turns active, the boxes still draw, and a drag or the wheel pans. That is what a player gets.
+resize handle inward, and the box stops at 60 by 40.
+
+Then clear Editing. Select, Lasso, and Box leave the palette, the Hand stays and turns active, the boxes still
+draw, and a drag or the wheel pans. That is what a player gets.
 
 A composer's canvas takes the feature beside the kit's presets, and a player's takes only its runtime half:
 
@@ -26,8 +29,8 @@ A composer's canvas takes the feature beside the kit's presets, and a player's t
 
 ## The units
 
-A unit often has several homes: a preset role or a prop for one canvas, and a module-level `register…` call, which
-returns a disposer, for every canvas on the page.
+A unit often has several homes: a preset role or a prop for one canvas, and a module-level `register…` call for
+every canvas on the page.
 
 | To add | The unit | Installed through | Chapter |
 |---|---|---|---|
@@ -57,48 +60,50 @@ returns a disposer, for every canvas on the page.
 | A control drawn on the canvas | A HUD widget | `useHud(canvasRef)`, then `hud.button(…)` and the like | 30 |
 | What a lab's trial provides | A capability | A field of the instrument | 33 |
 
-A different value under an id already held throws for node shapes, content handlers, programs, and effects, unless
-`replace` is passed, and stacks over the old one for paint kinds, markers, export formats, and units.
+What happens when two units claim one id depends on the unit. For node shapes, content handlers, programs, and
+effects, a different value under a held id throws, unless `replace` is passed. For paint kinds, markers, and export
+formats, it stacks over the old one. Chapter 49 covers both rules.
 [Extension units](reference/15-extending/01-extension-units.md) gives every unit's type and members.
 
 ## A node kind, end to end
 
 A kind of node is four traits, each owned by a different part of the kit, and Stoat's box has all four. Its painter
-(Chapter 4) draws it and says what of it can be grabbed. Its routing entry (Chapter 21) tests a node's data and names
-its kind, which the inspector and the canvas's input routing read. Its properties entry (Chapter 21) is the schema an
-inspector edits under that name. Its insert (Chapter 16) is what a tool's drag makes. The feature hands the canvas
-the routing and properties entries as preset roles, and names the kind its insert builds:
+(Chapter 4) draws it and says what of it can be grabbed. Its routing entry (Chapter 21) tests a node's data and
+names its kind, which the inspector and the canvas's input routing read. Its properties entry (Chapter 21) is the
+schema an inspector edits under that name. Its insert (Chapter 16) is what a tool's drag makes. The feature hands
+the canvas the routing and properties entries as preset roles, and names the kind its insert builds:
 
 ```ts
 --8<-- "stoat/src/steps/48-feature/authoring.ts:box-kind"
 ```
 
-A preset's painter is registered in the scene's own registry, `nodeShapesOf(scene)`, while a canvas runs the preset;
-`registerNodeShape` registers one for every scene. Last of all comes the kit's fallback, `kit:rect-fallback`, which
-paints any rect-posed mark nothing claimed as a plain rectangle in its `fill` and `stroke`, so a box with no painter
-looks almost right: only its square corners give it away.
+A preset's painter is registered in the scene's own registry, `nodeShapesOf(scene)`, while a canvas runs the
+preset; `registerNodeShape` registers one for every scene. A box whose painter never got registered looks almost
+right, since the kit's fallback, `kit:rect-fallback`, paints any rect-posed mark nothing claimed as a plain
+rectangle in its `fill` and `stroke`. Only its square corners give it away.
 
 `createNodeKindPreset({ id, kind, matches, shape, insert, properties })` bundles the four under one name: `kind`
 and `matches` become the routing entry, `shape` the painter, `insert` a factory for `kind`, and `properties` the
-entry. Stoat's box uses none of it, for two reasons. Its insert makes two nodes, the box and its label, where a
-factory returns one node's data; so Stoat covers the `insert` dep instead, from `BoxInsert`. And one preset holding
-a painter and an insert cannot be split into the halves described under "Shipping it".
+entry. It is the shorter way for a kind whose insert makes one node and whose painter ships with its editing.
+Stoat's box is neither. Its insert makes two nodes, the box and its label, where a factory returns one node's data,
+so Stoat covers the `insert` dep instead, from `BoxInsert`. And one preset holding a painter and an insert cannot
+be split into the halves described under "Shipping it".
 [Node-kind traits](reference/05-input/14-presets.md#node-kind-traits) has the rules for two presets naming one
 kind.
 
 ## A pose shape
 
-Stoat's boxes are rects, so its feature brings no geometry. A node whose pose is some other shape needs two units. A
-**pose descriptor** (`PoseDescriptor`, Chapter 24) tells the kit's rect-driven actions how to read and rewrite the pose,
-through `getBounds`, `remapBounds`, `fromBounds`, and the rotation members; move, resize, rotate, picking, and the
-selection chrome read a pose only through it. It goes to `<SceneCanvas poseDescriptor>`. A **pose composition**
-(`PoseComposition`, Chapter 5) says how a parent's pose folds into its children's. It belongs to the scene, not the
-canvas, so it is the `composition` option the scene is made with, as Chapter 45's 3D scene was. [Pose
-descriptors](reference/03-the-scene/06-pose-descriptors.md) has both.
+Stoat's boxes are rects, so its feature brings no geometry. A node whose pose is some other shape needs two units.
+A **pose descriptor** (`PoseDescriptor`, Chapter 24) tells the kit's rect-driven actions how to read and rewrite
+the pose, through `getBounds`, `remapBounds`, `fromBounds`, and the rotation members; move, resize, rotate,
+picking, and the selection chrome read a pose only through it. It goes to `<SceneCanvas poseDescriptor>`. A **pose
+composition** (`PoseComposition`, Chapter 5) says how a parent's pose folds into its children's. It belongs to the
+scene, not the canvas, so it is the `composition` option the scene is made with, as Chapter 45's 3D scene was.
+[Pose descriptors](reference/03-the-scene/06-pose-descriptors.md) has both.
 
 ## Behaviors, actions, tools, deps
 
-Each of these changes what input does, and each answers a different want:
+These units change what input does, and they can be mistaken for one another:
 
 | You want | Reach for | Why |
 |---|---|---|
@@ -107,9 +112,9 @@ Each of these changes what input does, and each answers a different want:
 | An existing drag to be held, shaped, or refused | A behavior | The action stays the kit's, and the behavior is folded into each frame of it (Chapter 14). |
 | An action to act on something the app owns | A dep | The action reads it by name when it runs (Chapter 10). To change what a kit action makes, cover its dep, never the action. |
 
-Stoat's behavior since Chapter 14 holds a resized box to at least 60 by 40. Stoat gave it to the canvas until now
-through `<SceneCanvas selectTool>`, a prop a feature cannot set. A preset has a role for each of the two drags
-instead: `moveBehaviors` is folded into every move on the canvas, and `resizeBehaviors` into every resize, after the
+Since Chapter 14, Stoat has held a resized box to at least 60 by 40 with a behavior it gave the canvas through
+`<SceneCanvas selectTool>`, a prop a feature cannot set. A preset has a role for each of the two drags instead:
+`moveBehaviors` is folded into every move on the canvas, and `resizeBehaviors` into every resize, after the
 canvas's own and in preset order:
 
 ```ts
@@ -120,9 +125,9 @@ canvas's own and in preset order:
 --8<-- "stoat/src/steps/48-feature/authoring.ts:resize-behaviors"
 ```
 
-The tool is Stoat's `BOX_TOOL`, unchanged. A package that ships tools also ships a **tool set** naming them, so that
-an app's palette can include them by one value, as editing ships `SELECT_TOOLS` and `SHAPE_TOOLS` and path-tools
-ships `RESHAPE_TOOLS`. The set is named for the palette group its tools sit in:
+The tool is Stoat's `BOX_TOOL`, unchanged. A package that ships tools also ships a **tool set** naming them, so
+that an app's palette can include them by one value, as editing ships `SELECT_TOOLS` and `SHAPE_TOOLS` and
+path-tools ships `RESHAPE_TOOLS`. The set is named for the palette group its tools sit in:
 
 ```ts
 --8<-- "stoat/src/steps/48-feature/authoring.ts:box-tools"
@@ -140,18 +145,19 @@ brings one for moving one box: the dragged box's center lands on another box's c
 --8<-- "stoat/src/steps/48-feature/centers.ts"
 ```
 
-A move offers a source three probes of role `box`, at the dragged box's corner, its center, and its far corner,
-measured with its stroke. This source answers the center probe only, and lists only `'move'` in `gestures`, so a
-resize and the box tool never see it. Those probes measure the whole subject's box, so when several nodes move, the
-center probe sits between them; the source reads the subject from `q.ids` and answers only when it is one box. Its reach is three times the canvas's default, as Chapter 19's was, and its id
-must be unique on the canvas: two sources sharing one throw when a gesture begins.
+A move offers a source three probes of role `box`: the dragged box's corner, its center, and its far corner. This
+one answers the center probe only, and lists only `'move'` in `gestures`, so a resize and the box tool never see
+it. The probes measure whatever is moving as one box, so with several nodes the center probe sits between them; the
+source reads the subject from `q.ids` and answers only when it is a single box. Its reach is three times the
+canvas's default, as Chapter 19's was. Its id must be unique on the canvas: two sources sharing one throw when a
+gesture begins.
 
-Three more units act on content rather than input. A **layout strategy** (Chapter 23) places a container's children
-from the node's `layout`, and saves as its key in the scene's `registry`, as Stoat's lane does. A **content handler**
-(Chapter 27) turns pasted or dropped content into nodes, from a preset's `contentHandlers` or from
-`registerContentHandler` for every canvas. An **export format** (Chapter 40) writes regions to a file. It belongs to
-no canvas, so no preset carries one: the app calls `registerExportFormat` while it needs one, as Stoat's
-`registerStoatExports` registers SVG and PDF.
+Three units from the table act on content rather than input. A **layout strategy** (Chapter 23) places a
+container's children from the node's `layout`, and saves as its key in the scene's `registry`, as Stoat's lane
+does. A **content handler** (Chapter 27) turns pasted or dropped content into nodes, from a preset's
+`contentHandlers` or from `registerContentHandler` for every canvas. An **export format** (Chapter 40) writes
+regions to a file. It belongs to no canvas, so no preset carries one: the app calls `registerExportFormat` while it
+needs one, as Stoat's `registerStoatExports` registers SVG and PDF.
 
 ## Renderer extensions
 
@@ -165,27 +171,27 @@ pixels; both return a handle, and compile when a frame first draws with one. `re
 
 ## Path-edit extensions
 
-A **path-edit extension** (Chapter 24) adds to path edit without path edit knowing of it: marks drawn under the anchors,
-points to press, a share of an anchor drag, and a rule every edit of the path keeps. A preset carries them in
-`pathEdit`, and path-tools' fillet and curvature comb are two. [The extension
-seam](reference/06-editing/08-paths.md#the-extension-seam) has the contract.
+A **path-edit extension** (Chapter 24) adds to path edit without path edit knowing of it: marks drawn under the
+anchors, points to press, a share of an anchor drag, and a rule every edit of the path keeps. A preset carries them
+in `pathEdit`, and path-tools' fillet and curvature comb are two.
+[The extension seam](reference/06-editing/08-paths.md#the-extension-seam) has the contract.
 
 ## Shipping it
 
-**A preset for behavior a canvas turns on, a contribution for what attaches to a surface.** The two are not rivals:
-a preset carries contributions in its `contributions` role, so a feature that needs both ships a preset holding its
-entries. Some roles only one of them has:
+With its units written, a feature needs a carrier. **A preset for behavior a canvas turns on, a contribution for
+what attaches to a surface.** The two are not rivals: a preset carries contributions in its `contributions` role,
+so a feature that needs both ships a preset holding its entries. Some roles only one of them has:
 
 | Only a preset has | Only a contribution has |
 |---|---|
 | Painters (`shapes`), routing, properties, and insert kinds | Views and view markers |
-| Snap sources and move behaviors | Layers that take presses |
+| Snap sources, and move and resize behaviors | Layers that take presses |
 | Tools, and actions registered only for a tool | When its bindings are live (`eligibility`) |
 | Content handlers, path-edit extensions, and components | Dep sources (`deps`), menus, `attach`, and frame hooks |
 | Its place among presets (`includes`, `refines`) | The kit versions it was written against (`requires`) |
 
-Stoat's feature attaches nothing to the surface, so it carries no contribution. One with a layer to press or work to
-do each frame ships one, as measure's `createMeasurementsContribution` does.
+Stoat's feature attaches nothing to the surface, so it carries no contribution. One with a layer to press or work
+to do each frame ships one, as measure's `createMeasurementsContribution` does.
 
 **Settings as a schema.** A standing preference goes in the package's kit settings, a schema whose leaves default
 to the constants the code falls back to; one run's setting goes in an action's `params`; one instance's goes in an
@@ -196,10 +202,10 @@ shipped feature would declare only the leaves it reads.
 shows one.
 
 **Runtime and authoring halves in separate entries.** A *composer* is the app that makes a document, and a *player*
-is the small distributable that only shows one. A player must not install the composer's editing, tools, chrome, or
-preferences, so a feature that both plays and edits puts its two halves in separate packages or separate subpaths,
-never one barrel. Stoat's feature does it with two modules, standing in for two subpaths. The runtime half is
-painting and nothing else:
+is the small distributable that only shows one (Chapter 1). A player must not install the composer's editing,
+tools, chrome, or preferences, so a feature that both plays and edits puts its two halves in separate packages or
+separate subpaths, never one barrel. Stoat's feature does it with two modules, standing in for two subpaths. The
+runtime half is painting and nothing else:
 
 ```ts
 --8<-- "stoat/src/steps/48-feature/runtime.ts"
@@ -216,8 +222,8 @@ The authoring half is the rest, and it includes the runtime half, so a composer 
 | Runtime | `runtime.ts`, `stoatRuntime` | Stoat's painters and the font they draw titles in, and the kit's text painter |
 | Authoring | `authoring.ts`, `stoatFeature` | The runtime half, editing's `insert` preset and resize behavior, the box tool and its options, the routing and properties entries, `BoxInsert` and Stoat's preferences, and the snap source |
 
-One import crosses the line: the text painter's package, `@weasel-js/text-tools`, depends on `@weasel-js/editing`, so
-a player on `stoatRuntime` installs editing too. Chapter 51 builds a player on this split.
+One import crosses the line: the text painter's package, `@weasel-js/text-tools`, depends on `@weasel-js/editing`,
+so a player on `stoatRuntime` installs editing too. Chapter 51 builds a player on this split.
 
 **Public surface only.** A feature imports a package's root and documented subpaths, never an `/internal` or
 `/test-seams` entry or anything marked `@internal`, and exports every type its own public declarations name.
@@ -225,22 +231,17 @@ a player on `stoatRuntime` installs editing too. Chapter 51 builds a player on t
 
 ## The example
 
-The example's app is a palette, a switch, a canvas, and the history beside it:
+The Editing switch swaps the composer's presets for the player's on one canvas:
 
 ```tsx
 --8<-- "stoat/src/steps/48-feature/Feature.tsx:tool-palette"
 ```
 
 With Editing on, the palette lists the kit's Select and Lasso from `SELECT_TOOLS`, the feature's Box from
-`BOX_TOOLS`, and the Hand from core's `VIEW_TOOLS`. With it off, the canvas mounts only the Hand, which `useToolFor`
-makes active, since a canvas picks its starting tool only as it mounts; turning Editing back on makes Select active
-again. With Editing off, the session it edits through turns read-only, so undo and
-redo refuse, and the history is disabled. `document.ts` holds the three boxes, `centers.ts` the snap source, and
-`Feature.css` the layout, in the theme's tokens. From step 47 the example imports, unchanged, `STOAT_PAINTERS` from
-`drawBox.ts`, `BOX_TOOL` from `tools.ts`, `BOX_ROUTING` and `BOX_PROPERTIES` from `properties.ts`, `BoxInsert`,
-`createBlankScene` from `document.ts`, `HistoryPanel`, the glyphs from `icons.ts`, and the theme from `theme.ts`.
-The resize behavior's figures are Stoat's from Chapter 14, which step 47 passes to its canvas inline. From step 37
-it imports `useSplit`, which fits the history beside the canvas. The example keeps nothing between visits.
+`BOX_TOOLS`, and the Hand from core's `VIEW_TOOLS`. With it off, the canvas mounts only the Hand. A canvas picks
+its starting tool only as it mounts, so the app makes the Hand active itself, and Select again when Editing comes
+back. Taking the presets away leaves nothing that edits, but undo is not a preset's: the scene is edited through a
+session (Chapter 38) that turns read-only with the switch, so undo and redo refuse too.
 
 ## Testing the step
 
@@ -248,13 +249,8 @@ it imports `useSplit`, which fits the history beside the canvas. The example kee
 --8<-- "stoat/src/steps/48-feature/Feature.browser.test.tsx"
 ```
 
-The first test finds Work's fill at its center and neither of its colors at its pose's corner, so the feature's
-rounded painter drew it, not the kit's plain rectangle. The second draws with the palette's Box and pins one Draw
-box entry. The third drags Done to half the source's reach from Work's center and finds Done's fill where only a
-box centered there reaches. The fourth drags Start's corner to a quarter of its size and finds its fill where only
-a box held to 60 by 40 reaches. The fifth clears Editing, pins that Box leaves the palette, and pans by a box's
-width to find Start's fill where the pan put it, in a frame only the runtime half painted. The sixth clears Editing,
-finds the Hand active, pans with a drag, and finds Select active again once Editing is back. The seventh moves Work,
-clears Editing, and finds that neither the history nor the undo key takes the move back until Editing is on again.
-The last sends the seam to each end in a narrow frame and finds the canvas and the history inside it. Every point
-comes from the document's poses, the view, and the source's reach.
+The feature's rounded painter draws the boxes, not the kit's plain rectangle: the test finds neither of Work's
+colors at its pose's corner. The palette's Box adds one Draw box entry, a box dragged to within half the source's
+reach of another's center lands on it, and a corner dragged to a quarter of the box's size stops at 60 by 40. With
+Editing cleared, the boxes still paint, a drag pans, Box is gone from the palette, and neither the history nor the
+undo key takes back a move until Editing is on again.

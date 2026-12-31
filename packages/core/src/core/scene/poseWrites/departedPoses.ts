@@ -40,6 +40,10 @@ export function registerOwnFrame(scene: object, frame: ResolvedLayoutFrame<unkno
   ownFrames.set(scene, frame);
 }
 
+export function ownLayoutFrame(scene: object): ResolvedLayoutFrame<unknown> | undefined {
+  return ownFrames.get(documentScene(scene));
+}
+
 /** `descriptorOf` as a layout frame. */
 function descriptorFrame(descriptorOf: (id: NodeId) => PoseDescriptor<unknown>): ResolvedLayoutFrame<unknown> {
   const boxOf = ({ x, y, width, height }: ContainerBounds): ContainerBounds => ({ x, y, width, height });
@@ -57,7 +61,7 @@ function departureFrame(
   layoutOf: LayoutOf,
   byDescriptor: ResolvedLayoutFrame<unknown>,
 ): ResolvedLayoutFrame<unknown> {
-  const own = ownFrames.get(documentScene(scene));
+  const own = ownLayoutFrame(scene);
   if (own === undefined) return byDescriptor;
   const chosen = new Map<NodeId, ResolvedLayoutFrame<unknown>>();
   const frameFor = (id: NodeId, pose: unknown): ResolvedLayoutFrame<unknown> => {
@@ -146,7 +150,7 @@ export interface LayoutPreviewEdit {
 /** The scene's declared layouts' stored pose writes for an edit, or null if a layout refuses an arrival. */
 export function previewLayoutEdit(scene: AnyScene, edit: LayoutPreviewEdit): ReadonlyMap<NodeId, unknown> | null {
   const source = sceneLayoutSource(scene);
-  const frame = ownFrames.get(documentScene(scene)) ?? resolveLayoutFrame(undefined);
+  const frame = ownLayoutFrame(scene) ?? resolveLayoutFrame(undefined);
   const staged = new Map<NodeId, Node<unknown, string, unknown>>();
   const removed = new Set(edit.removes);
   const children = new Map<NodeId, NodeId[]>();

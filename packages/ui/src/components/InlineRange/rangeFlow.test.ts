@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { flowProperties, rangeFlow } from './rangeFlow';
+import { renderHook } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { flowProperties, rangeFlow, useRangeFlow } from './rangeFlow';
 
 describe('rangeFlow', () => {
   it.each([
@@ -35,5 +36,31 @@ describe('rangeFlow', () => {
       '--wzl-range-thumb-y': '0',
     });
     expect(flowProperties(rangeFlow('vertical-lr', 'ltr'))['--wzl-range-thumb-x']).toBe('1');
+  });
+});
+
+describe('useRangeFlow', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('reads the flow again when the range resizes, with no render', () => {
+    const resized: (() => void)[] = [];
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: (entries: ResizeObserverEntry[]) => void) { resized.push(() => callback([])); }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    });
+    const range = document.createElement('input');
+    document.body.append(range);
+    try {
+      renderHook(() => useRangeFlow({ current: range }));
+      expect(range.style.getPropertyValue('--wzl-range-start')).toBe('');
+      range.style.setProperty('direction', 'rtl');
+      expect(resized).toHaveLength(1);
+      resized[0]();
+      expect(range.style.getPropertyValue('--wzl-range-start')).toBe('right');
+    } finally {
+      range.remove();
+    }
   });
 });

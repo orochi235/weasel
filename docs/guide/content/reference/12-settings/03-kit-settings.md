@@ -232,7 +232,7 @@ The `--wzl-kit-` prefix keeps kit settings clear of theme tokens, which are `--w
 `interactions/actions/defaults/segmentUnder.ts`, `domains/paths/anchorUnder.ts`, `canvas/deps/editAnchors.ts`,
 `canvas/deps/snap.ts`, and `interactions/gestures/pointerDrag/pointerDrag.ts`; `packages/routing/src/kitSettings.ts`,
 and the reads in `interactions/dispatcher/useGestureDispatcher.tsx`, `interactions/dispatcher/channels/pointer.ts`,
-and `interactions/dispatcher/longPressState.ts`; `packages/gestures/src/recognizer/thresholds.ts` and
+and `interactions/dispatcher/surface/longPressState.ts`; `packages/gestures/src/recognizer/thresholds.ts` and
 `ui/dragThreshold.ts`; the `kitSettings.ts` of `ui`, `path-tools`, `rig`, `kernel3d`, and `labkit`, each package's
 `src/index.ts` export line, and `packages/ui/package.json`; `packages/prefs/src/KitSettingsFromPrefs.tsx`, `kitCss.ts`,
 and `merge.ts`; `apps/site/demos/KitSettingsDemo.tsx` (2026-12-13).

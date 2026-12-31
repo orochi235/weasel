@@ -120,3 +120,58 @@ describe('a trial whose state a replaced definition cannot read', () => {
     await opened.close();
   });
 });
+
+it('keeps a rejected snapshot without loading its old config into an upgraded trial', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const opened = await openWithTrial(new Map());
+  const state = opened.store.getState;
+  state().updateTrialConfig('s', 'reject', true);
+  state().saveSnapshot('s', 'legacy');
+  const id = state().savedSnapshots[0]?.id ?? '';
+  state().updateTrialConfig('s', 'reject', false);
+  state().setInstruments([
+    {
+      ...setty,
+      migrateConfig: (config) => {
+        if ((config as { reject?: boolean }).reject) throw new Error('legacy snapshot');
+        return config;
+      },
+    },
+  ]);
+  state().loadSnapshot(id, 's');
+  expect(state().savedSnapshots.map((snapshot) => snapshot.id)).toEqual([id]);
+  expect(state().trials[0]?.config).toEqual({ reject: false });
+  state().setInstruments([{ ...setty }]);
+  state().loadSnapshot(id, 's');
+  expect(state().trials[0]?.config).toEqual({ reject: true });
+  await opened.close();
+});
+
+it('leaves trial writability unchanged when a later definition aborts a swap', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const opened = await openWithTrial(new Map());
+  const state = opened.store.getState;
+  const other: Instrument = { ...setty, name: 'Other' };
+  state().setInstruments([setty, other]);
+  state().addTrial({
+    id: 'other',
+    instrumentName: 'Other',
+    config: {},
+    state: { seen: new Set() },
+    view: null,
+  });
+  expect(() =>
+    state().setInstruments([
+      picky,
+      {
+        ...other,
+        defaultConfig: () => {
+          throw new Error('bad defaults');
+        },
+      },
+    ]),
+  ).toThrow('bad defaults');
+  state().saveSnapshot('s', 'still writable');
+  expect(state().savedSnapshots.map(({ name }) => name)).toEqual(['still writable']);
+  await opened.close();
+});

@@ -4,11 +4,11 @@ packages: [registry]
 
 # 2.3 Registries
 
-`@weasel-js/registry` is the smallest package under everything else: the keyed store every kit registry is
-built on, the rules an extension table follows, and the small shared pieces a store needs (an emitter, an
+`@weasel-js/registry` is the package at the bottom of the dependency graph: the keyed store every kit registry
+is built on, the rules an extension table follows, and the small shared pieces a store needs (an emitter, an
 equality test, a timer). It has no React, no DOM, and no dependency.
 
-Every other weasel package uses it. A package that depends on no other weasel package inlines the parts it
+Most weasel packages use it. A package that depends on no other weasel package inlines the parts it
 uses rather than listing it ([§1.2](../01-orientation/02-packages.md#peers)). The list of every registry in
 the kit, with its scope and rule, is [§15.3](../15-extending/03-the-registry-catalog.md).
 

@@ -16,7 +16,7 @@ import type { createNodeStore } from '../nodeState/nodeStore';
 import type { Recorder } from '../undoRecording/recorder';
 import { relayerMisfit } from '../hierarchy/treeRules';
 import type { NodeId, Scene } from '../types';
-import { refuseTiltedPage } from '../layers/uprightPages';
+import { changesPose } from '../poseWrites/poseRules';
 
 export interface FieldEditsEnv<TData, TLayer extends string, TPose> {
   store: Pick<ReturnType<typeof createNodeStore<TData, TLayer, TPose>>, 'requireNode' | 'descendants'>;
@@ -61,8 +61,7 @@ export function createFieldEdits<TData, TLayer extends string, TPose>(
     setPose(id, pose, options) {
       const node = requireNode(id);
       refuse(id, 'set the pose of');
-      if (sameValue(node.pose, pose)) return;
-      refuseTiltedPage('setPose', id, pose, node);
+      if (!changesPose(node, pose)) return;
       // The layout pass hears only containers with a layout, which own where their children go however one is
       // moved; an installed handler arranges any container, so it hears them all.
       const custom = handlerInstalled();

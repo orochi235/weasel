@@ -240,7 +240,7 @@ export { anchorDataPatch, withoutAnchorData } from '../domains/paths/anchorData'
 export { representationOf } from '../domains/paths/pathRepresentation';
 export { segmentUnder } from '../interactions/actions/defaults/segmentUnder';
 export {
-  classifyPathStorage, pathEditPathOf, resolveEditablePathOf, storeEditablePath, type EditableShape,
+  classifyPathStorage, formInUse, pathEditPathOf, resolveEditablePathOf, storeEditablePath, type EditableShape,
 } from '../domains/paths/editablePath';
 export { nodeOutline } from '../domains/paths/strokeOutline';
 export { PATH_OVERLAY_SIZES, pathOverlayStyleOf } from '../domains/paths/anchorMarkers';

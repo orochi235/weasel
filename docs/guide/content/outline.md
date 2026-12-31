@@ -177,8 +177,8 @@ The apps in Part XI were chosen to differ from each other: two editors, two labs
 | segmento's lab | A lab tuning an algorithm | A font and a glyph set | Screen; exported designs | `labkit` pages, `font`, `geom` |
 | agnew's lab | A lab for art | Parameters | Screen; saved pieces | `labkit`, 3D drawing |
 | lbx-editor | Authoring in a fixed domain | An outside file format (`.lbx`) | Points (72 to the inch), shown in millimeters in the status bar; a physical printer | Scene, tools, text, from npm |
-| tracey | Playback only, baked at build time | An SVG file | A runtime with no dependencies, or CSS alone | `geom` and `svg` at build time; nothing at runtime, or blits through `tracey/blits` |
-| skulkr's dashboard | Read-only and live | A server's event stream | Screen | `ui` (lanes on `SpanStrips`), a scene synced untracked on a `SceneCanvas` with `pick`, `prefs` |
+| tracey | Playback only, baked at build time | An SVG file | A runtime with no dependencies, a blits patch, or a file that plays itself (CSS, SMIL, or Lottie) | `geom`, `svg`, `animator`, and `lottie` at build time; nothing at runtime, or blits through `tracey/blits` |
+| skulkr's dashboard | Read-only and live | A server's listings, asked for again as they change | Screen | `ui`, a scene synced untracked on a `SceneCanvas` with `pick`, `prefs` |
 
 ## Appendices
 

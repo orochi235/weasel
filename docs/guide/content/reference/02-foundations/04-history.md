@@ -125,6 +125,10 @@ the redo stack lists them as `retired`, next redo first:
 | `'prune'` | The undo entries `prune` evicted. |
 | `'drop'` | The redo entries `dropRedo` took away, or the kept entries `dropBranch` evicted. |
 | `'clear'`, `'restore'` | The stacks were replaced wholesale; no entries. |
+| `'discard'` | A [session](#sessions)'s edits were taken back. The entries it took off the stacks, each with nothing `applied`; the step's own `applied` holds every op it ran. |
+
+A step's own `applied` lists what it applied for no entry. A `'discard'` has it, and so does the `'goto'` of a
+canceled journal that took back edits no entry held.
 
 ## Coalescing
 
@@ -172,6 +176,31 @@ A `Journal` has the history's own surface for its entries (`applyOps`, `recordEn
 - **Commit and cancel are terminal.** Resuming a committed or cancelled journal throws.
 - **Staleness is the caller's to check.** Before resuming a suspended journal, compare its `forkedAtEntryId`
   with `history.nextEntryId()` and decide whether the history has moved on too far.
+
+## Sessions
+
+A session records every edit made on a history from one moment, so that they can be taken back together while each
+still lands as its own entry. A mode machine opens one for a soft mode it does not journal
+([§5.19](../05-input/19-modes-and-capabilities.md)).
+
+```ts
+const session = history.beginSession();
+```
+
+`beginSession()` throws while a journal is active or another session is open. A `HistorySession`:
+
+| Method | What it does |
+|---|---|
+| `discard()` | Takes back every edit since the session opened, all or none, restores the selection it opened with, and closes it. The entries pushed since leave the history without becoming redo or a branch, and the stacks and kept branches return to what they were. Does nothing on a closed session. |
+| `end()` | Closes the session and keeps its edits. |
+| `isOpen()` | Whether it is still recording. |
+| `holdsEdits()` | Whether a discard now would take anything back. |
+
+- **`discard` throws while a journal is active**, and while one opened or edited since the session began is
+  suspended. The session stays open.
+- **When an op throws**, what was taken back is made again and the session stays open.
+- **Where the start is out of reach**, because entries were evicted past it or the history was cleared or restored,
+  the edits it cannot reach are taken back by one entry labeled `Discard`, and the redo stack is left empty.
 
 ## Branches
 
@@ -221,4 +250,4 @@ wrong shape is refused whole: a strict restore throws, and a best-effort one war
 ## Read from
 
 `packages/history/src/index.ts`, `op.ts`, `createSwapOp.ts`, `historyTypes.ts`, `history.ts`, `journal.ts`,
-`serialized.ts`, and `restore.ts` (2026-12-12).
+`serialized.ts`, and `restore.ts` (2026-12-12), and `historyTypes.ts` again with `session.ts` (2026-12-31).

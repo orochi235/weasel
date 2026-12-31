@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { circlePath, PathBuilder, squarePath, type PolygonPath, type View } from '@weasel-js/geom';
+import { circlePath, PathBuilder, pathToAnchors, squarePath, type PolygonPath, type View } from '@weasel-js/geom';
 import type { PathDrawCommand } from '@weasel-js/renderer';
 import { anchorMarkerCommands, pathOverlayStyleOf } from './anchorMarkers';
 
@@ -22,6 +22,15 @@ const square = (x: number, y: number) => squarePath(x, y, STYLE.anchorSizePx);
 const dot = (x: number, y: number) => circlePath(x, y, STYLE.denseDotRadiusPx);
 
 describe('pathOverlayStyleOf', () => {
+  it('uses the same defaults for omitted and undefined settings', () => {
+    expect(pathOverlayStyleOf(null, {
+      anchorSizePx: undefined, anchorFill: undefined, handleDotRadiusPx: undefined,
+      handleStroke: undefined, handleDotFill: undefined, outlineStroke: undefined,
+      outlineWidthPx: undefined, denseDotRadiusPx: undefined, marqueeStroke: undefined,
+      marqueeFill: undefined, anchorStroke: undefined, anchorFillSelected: undefined,
+    })).toEqual(STYLE);
+  });
+
   it('fills a selected anchor in the anchor stroke a style sets, unless it sets that fill too', () => {
     expect(pathOverlayStyleOf(null, { anchorStroke: 'red' }).anchorFillSelected).toBe('red');
     expect(pathOverlayStyleOf(null, { anchorStroke: 'red', anchorFillSelected: 'blue' }).anchorFillSelected).toBe('blue');
@@ -29,6 +38,13 @@ describe('pathOverlayStyleOf', () => {
 });
 
 describe('anchorMarkerCommands', () => {
+  it('projects the implicit start of the outline to its anchor marker', () => {
+    const path = new PathBuilder().lineTo(100, 0).build();
+    const [outline, start] = draw(path, at(2, 25, 5));
+    expect(pathToAnchors(outline.path as PolygonPath).anchors[0][0]).toMatchObject({ x: -50, y: -10 });
+    expect(start.path).toEqual(square(-50, -10));
+  });
+
   it('paints overlapping controls over their own and neighboring anchors', () => {
     const path = new PathBuilder().moveTo(0, 0).curveTo(4, 0, 4, 0, 8, 0).build();
     expect(draw(path, at(1)).slice(-2).map((cmd) => cmd.path)).toEqual([

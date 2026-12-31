@@ -80,13 +80,14 @@ Chapter 4 replaces the default painter with one Stoat writes itself.
 
 ## Testing a step
 
-Each step of Stoat has a test beside it, and the book's code is quoted from the same files, so a change to
-the engine that breaks a step fails a test rather than leaving the book wrong. This step's test reads back
-the pixels the canvas painted:
+Each step of Stoat has a test beside it, and the book quotes its code from the same files, so an engine change
+that breaks a step fails a test rather than leaving the book wrong. This step's test reads back the pixels the
+canvas painted:
 
 ```tsx
 --8<-- "stoat/src/steps/02-scene/Stoat.browser.test.tsx"
 ```
 
-It runs in a real browser, because jsdom has no WebGL. `expect.poll` waits for the first paint, which lands
-on an animation frame after React mounts the canvas.
+It runs in a real browser, because jsdom has neither WebGL nor layout, and so does every step's test after it.
+`expect.poll` waits for the first paint, which lands on an animation frame after React mounts the canvas. Later
+tests poll for the same reason after each click or drag: the pixels follow a frame behind.

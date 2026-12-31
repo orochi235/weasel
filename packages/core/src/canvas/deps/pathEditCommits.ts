@@ -4,7 +4,7 @@
  * a whole-node transform's batch.
  */
 import { nodeShapesOf } from 'canvas/shapeTrait/nodeShapeRegistry';
-import type { PointOrigin, PolygonPath } from '@weasel-js/geom';
+import { composePointOrigins, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
 import type { Op } from 'core/ops/types';
 import { createSetPoseOp } from 'core/ops/setPose';
 import { createSetDataOp } from 'core/ops/setData';
@@ -27,6 +27,9 @@ type DocumentNode = Node<unknown, string, unknown>;
 /** What {@link finishEdit} answers: the edited path, the data set beside it, and the other nodes it changes, by id. */
 export interface Finished {
   path: PolygonPath;
+  origins?: readonly (PointOrigin | null)[];
+  /** The final points' origins in the edit before extensions ran. */
+  finishOrigins?: readonly (PointOrigin | null)[];
   data: Record<string, unknown> | null;
   others: Map<string, PathEditOther>;
 }
@@ -67,6 +70,7 @@ export function finishEdit(
   ctx: PathEditFinishCtx,
 ): Finished | null {
   let path = worldPath;
+  let finishOrigins: Finished['finishOrigins'];
   let data: Record<string, unknown> | null = null;
   const others = new Map<string, PathEditOther>();
   for (const ext of extensions) {
@@ -74,10 +78,14 @@ export function finishEdit(
     const done = ext.finishEdit(node, path, origins, ctx);
     if (!done) return null;
     path = done.path;
+    if (done.origins) {
+      finishOrigins = composePointOrigins(finishOrigins, done.origins);
+      origins = composePointOrigins(origins, done.origins);
+    }
     if (done.data) data = { ...(data ?? {}), ...done.data };
     for (const o of done.others ?? []) addOther(others, o);
   }
-  return { path, data, others };
+  return { path, data, others, origins, finishOrigins };
 }
 
 /** The ops that commit `others`, each from its node as committed. */

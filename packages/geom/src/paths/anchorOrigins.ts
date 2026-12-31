@@ -27,6 +27,62 @@ export interface PointOrigin {
   implicitAnchor?: number;
 }
 
+/**
+ * Carry a point map through an earlier map. A kept point retains its source blend. When a new blend
+ * joins earlier blends, each endpoint uses its dominant source (the first on a tie), since a point
+ * origin holds at most two sources. An untraceable endpoint contributes no source.
+ */
+export function composePointOrigins(
+  previous: readonly (PointOrigin | null)[] | undefined, next: readonly (PointOrigin | null)[],
+): readonly (PointOrigin | null)[] {
+  if (previous === undefined) return next;
+  const dominant = (origin: PointOrigin): number => origin.t > 0.5 ? origin.b : origin.a;
+  return next.map((origin) => {
+    if (origin === null) return null;
+    const a = previous[origin.a] ?? null;
+    const b = previous[origin.b] ?? null;
+    const left = origin.t === 1 ? b : a;
+    if (origin.t === 0 || origin.t === 1 || origin.a === origin.b) {
+      if (left === null) return null;
+      if (!origin.made && !origin.reversed) return left;
+      const { reversed, ...copied } = left;
+      return {
+        ...copied,
+        ...(origin.made ? { made: true } : {}),
+        ...(Boolean(origin.reversed) !== Boolean(reversed) ? { reversed: true } : {}),
+      };
+    }
+    if (!a || !b) {
+      const known = a ?? b;
+      return known && { ...known, made: true };
+    }
+    return { a: dominant(a), b: dominant(b), t: origin.t, made: true, ...(origin.reversed ? { reversed: true } : {}) };
+  });
+}
+
+/** The anchors in `after` kept from the selected flat anchor indices of `before`. */
+export function remapAnchorSelection(
+  before: PolygonPath, after: PolygonPath, origins: readonly (PointOrigin | null)[], selected: Iterable<number>,
+): number[] {
+  const indices = anchorPointIndices(before);
+  const chosen = new Set(selected);
+  const points = new Set<number>();
+  for (const index of chosen) {
+    const point = indices[index];
+    if (point !== undefined && point >= 0) points.add(point);
+  }
+  const result: number[] = [];
+  anchorPointIndices(after).forEach((point, index) => {
+    const origin = origins[point];
+    if (origin && !origin.made && (
+      origin.implicitAnchor !== undefined ? chosen.has(origin.implicitAnchor)
+        : (origin.t === 0 || origin.t === 1 || origin.a === origin.b)
+          && points.has(origin.t === 1 ? origin.b : origin.a)
+    )) result.push(index);
+  });
+  return result;
+}
+
 /** The point `h` has where its subpath, `reversed` or not, now leaves it or arrives at it: the two differ only on an
  *  anchor that held a closing curve's end beside its own point. -1 where no command stored one. */
 export function pointOn(h: Held, side: 'leaving' | 'arriving', reversed = false): number {

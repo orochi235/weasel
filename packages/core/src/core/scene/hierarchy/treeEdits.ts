@@ -12,9 +12,9 @@ import type { Recorder } from '../undoRecording/recorder';
 import { SceneMembershipError } from '../undo/staleReplay';
 import { statedFields } from '../nodeFields/statedFields';
 import { slotIndex } from './treeOrder';
-import { parentMisfit } from './treeRules';
+import { parentMisfit, validatePlacement } from './treeRules';
 import { isPageStructure } from '../nodeState/nodeGates';
-import { refuseNestedPageRun, refusePageRunOrigin, refuseTiltedPage } from '../layers/uprightPages';
+import { refuseNestedPageRun } from '../layers/uprightPages';
 import type { AddNodeSpec, Node, NodeId, RemoveOptions, Scene } from '../types';
 
 export interface TreeEditsEnv<TData, TLayer extends string, TPose> {
@@ -153,15 +153,12 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
   function addPayload(spec: AddNodeSpec<TData, TLayer, TPose>) {
     const id = spec.id ?? env.generateId();
     if (nodes.has(id)) throw new SceneMembershipError(`Scene: id collision on "${id}"`);
-    requireLayerIndex(spec.layer);
-    refusePageRunOrigin('add', spec.pageRun);
-    refuseTiltedPage('add', id, spec.pose, spec);
+    const misfit = validatePlacement(ruleReads, id, spec);
     if (!isPageStructure(spec)) refuseLayer(spec.layer, 'add to');
     const parent = spec.parent ?? null;
-    refuseNestedPageRun('add', id, parent, spec.pageRun);
     if (parent !== null) {
       const p = requireNode(parent);
-      assertSubtreeLayer(spec.id, spec.layer, parent, p.layer);
+      if (misfit === 'sinks') assertSubtreeLayer(spec.id, spec.layer, parent, p.layer);
       refuse(parent, 'add under');
     }
     const payload: {

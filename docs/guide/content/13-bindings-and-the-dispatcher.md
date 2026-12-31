@@ -1,11 +1,12 @@
 # 13. Bindings and the dispatcher
 
-Chapter 12 described gestures and Chapter 9 declared actions; this chapter joins them. Until now a click on Stoat's
-canvas selected nothing, as Chapter 8 noted. Now a click on a box selects it under the selection's click policy, a
-click on empty canvas clears the selection, and Delete deletes it, each through a **binding** that pairs a gesture
-with an action. Chapter 12's gesture log is gone. In its place, under the canvas, is the canvas's own record of
-each input it resolved: every binding that matched, in the order they were ranked, why each sat where it did, and
-what happened when the dispatcher reached it.
+Chapter 12 described gestures and Chapter 9 declared actions; this chapter joins them. A **binding** pairs a
+gesture with an action, and Stoat gets its first two of its own: a click on a box selects it, under Chapter 8's
+click policy, and a click on empty canvas clears the selection.
+
+Once several bindings can match one input, something has to choose between them, so this step also shows the
+choosing. In place of Chapter 12's gesture log is the canvas's own record of each input it resolved: every binding
+that matched, in the order they were ranked, why each sat where it did, and what happened when its turn came.
 
 ```weasel-embed
 chapter: 13
@@ -19,15 +20,14 @@ The canvas takes the new bindings through its `actions` prop, and the log sits u
 --8<-- "stoat/src/steps/13-bindings/Stoat.tsx:scene-canvas"
 ```
 
-`bindings.ts` declares the two actions, and `DispatchLog.tsx` draws the log. The rest is Chapter 12's app, less
-its gesture log.
+`bindings.ts` declares the two actions, and `DispatchLog.tsx` draws the log.
 
 ## A binding
 
 A binding is plain data, a `GestureBinding`: `{ spec, actionId, opts }`. The spec is a gesture spec from Chapter 12,
 the action id names what runs, and the options say where the binding is live and what it hands the action. A
-binding runs nothing itself. The canvas gathers the live ones for each input, and the **dispatcher** decides which
-one runs.
+binding runs nothing itself. For each input, the canvas's **dispatcher** gathers the live ones and decides which one
+runs.
 
 An action usually carries its own bindings, in its `defaultBinding`. Each entry there is a spec, or `{ spec, opts }`,
 with no action id, since the action owning it is the one it runs. Stoat's select action binds a click:
@@ -38,12 +38,14 @@ with no action id, since the action owning it is the one it runs. Stoat's select
 
 The spec takes a click anywhere, with any modifiers held. The binding does not filter on the modifiers because the
 action reads them: `applyClick` gives Shift, and Cmd or Ctrl, the meanings Chapter 8's click policy gives them, so
-a click on the canvas and a click on a list row agree. The action finds what was clicked through the `hitAt` dep,
-which the canvas publishes and which answers from the same picking the dispatcher uses to match a target, so the
-binding and the action never disagree about what is under the pointer. Chapter 18 covers picking.
+a click on the canvas and a click on a list row agree.
 
-The kit's `delete` action already binds its own keys, which is how Chapter 9's Delete key worked: its
-`defaultBinding` takes Delete and Backspace, with the id `delete.key`.
+The action finds what was clicked through the `hitAt` dep, which the canvas publishes. It answers from the same
+picking the dispatcher uses to match a target, so the binding and the action never disagree about what is under the
+pointer. Chapter 18 covers picking.
+
+Most of the kit's actions come with bindings already, which is how Chapter 9's Delete key worked: the `defaultBinding` of
+`delete` takes Delete and Backspace, with the id `delete.key`.
 
 The options Stoat meets, and the ones later chapters add:
 
@@ -55,9 +57,8 @@ The options Stoat meets, and the ones later chapters add:
 | `over`, `inFields` | Which key bindings a key reaches. | Chapter 15 |
 | `dragThresholdPx` | How far a drag travels before its action starts. | Chapter 14 |
 
-What a binding's gesture must land on is not an option but the spec's `target`. Besides the strings of Chapter 12
-(`'empty'`, `'selected-body'`, `` `kind:${k}` ``), a target can be `{ kindOf }` with a predicate, and routing names
-the ones the kit's actions share: `isBody`, `isEmpty`, `isResizeHandle`, and more.
+What a binding's gesture must land on is not an option but the spec's `target`. For the `{ kindOf }` form,
+`@weasel-js/routing` names the predicates the kit's actions share: `isBody`, `isEmpty`, `isResizeHandle`, and more.
 [Bindings](reference/05-input/05-bindings.md) lists every option and predicate.
 
 ## Adding and changing bindings
@@ -74,9 +75,12 @@ the ones the kit's actions share: `isBody`, `isEmpty`, `isResizeHandle`, and mor
 | A partial action, for an id already registered | Laid over the registered one. A `defaultBinding` given here replaces the action's bindings whole. |
 | `null` | Mutes that id on this canvas. A sibling canvas sharing the registry keeps it. |
 
-`actions={null}` mutes every one of the canvas's defaults at once. The kit's `clearSelection` has no binding of
-its own: the select tool binds it, and Chapter 16 covers tools. Stoat passes the whole action with a
-`defaultBinding` added, a click on empty canvas. Pass a stable object, as Stoat does with a module constant.
+`actions={null}` mutes every one of the canvas's defaults at once. Pass a stable object, as Stoat does with a
+module constant.
+
+The kit's `clearSelection` has no binding of its own, because the kit's select tool binds it (Chapter 16 covers
+tools). Nothing in this step registers it either, so Stoat passes the whole action, with a click on empty canvas
+added as its `defaultBinding`.
 
 An action's own bindings are **ambient**: live whenever the canvas is, whatever tool is active. Every binding in
 this step is one.
@@ -108,23 +112,24 @@ flowchart TD
 ```
 
 Matching is Chapter 12's `matchSpec`. A **claim** is how a piece of chrome, such as a resize handle, keeps a press
-from the bindings that do not know about it; Chapter 18 covers it. An `eligible` rule says where an action applies
-at all, and Chapter 29's modes are where it matters.
+from the bindings that do not know about it (Chapter 18). An `eligible` rule says where an action applies at all,
+and it matters once an app has modes (Chapter 29).
 
 `enabled()` has the last word. A binding can win every ranking step and still be passed over if its action
 answers a reason: the walk goes on to the next candidate, and the input goes unhandled only when the list runs out.
 Press Delete with nothing selected and the log shows it, `delete` declined with `selection-required` and the key
 unhandled.
 
-One input runs at most one action. Two bindings of one action with equal params are one **variant**, and the
-dispatcher asks each variant once, marking a second binding of it a duplicate.
-[One input, one action](reference/05-input/06-the-dispatcher.md#the-pipeline) has each step in full.
+One input runs at most one action, except a hover, which runs every one that matches it. Two bindings of one action
+with equal params are one **variant**, and the dispatcher asks each variant once, marking a second binding of it a
+duplicate. [One input, one action](reference/05-input/06-the-dispatcher.md#the-pipeline) has each step in full.
 
 ## Which binding wins
 
-The dispatcher ranks the matches by these rules, the first that tells two apart deciding:
+The dispatcher ranks the matches by these rules, and the first rule that tells two apart decides. The last column is
+what Stoat's log shows for it:
 
-| Step | Rule | The log's "Placed by" |
+| Step | Rule | "Placed by" |
 |---|---|---|
 | 1 | A binding whose `views` names the view the input landed in outranks every binding that does not. | `view` |
 | 2 | Tier: `hotkey` above `active` above `ambient`. | `tier` |
@@ -133,7 +138,7 @@ The dispatcher ranks the matches by these rules, the first that tells two apart 
 | 5 | Registration order. | `order` |
 
 The tiers belong to tools and keys: a tool's bindings are `active` while it is the current tool, and a held key
-that switches tools for a moment lifts them to `hotkey`. Chapter 15 and Chapter 16 cover both.
+that switches tools for a moment lifts them to `hotkey`. Chapter 16 covers both.
 
 Click empty canvas in Stoat and two bindings match: `clearSelection`'s, whose spec targets `'empty'`, and
 `stoat.select`'s, which targets anything. Both are ambient, so the tier ties, and specificity's first number, the
@@ -151,25 +156,27 @@ an action that passes at run time, so it still names that action.
 
 A `DispatchRecord` holds the input, every binding that `matched`, the ones a filter `dropped`, the survivors
 `ranked` best first with each one's `placedBy` and `walk`, and what `fired`. The canvas keeps the records of real
-dispatches in its **dispatch trace**, a ring of the last 200, and publishes it as the `dispatchTrace` dep. Stoat's
-log reaches it through the dep registry, which answers from the canvas, and watches it so it records in any build,
-not only in development. The ring holds every input, matched or not, so the log reads each push as it lands, drops
-the records that matched nothing, and keeps five of the rest itself; reading the ring whole would let 200 stray keys
-push the last match out:
+dispatches in its **dispatch trace**, a ring of the last 200, and publishes it as the `dispatchTrace` dep.
+
+A trace records only in development unless something watches it, so Stoat's log calls `watch()`. The ring holds
+every input, matched or not, and a run of stray keys would push the last match out of it. So the log reads each
+record as it lands and keeps the newest few that matched something:
 
 ```tsx
 --8<-- "stoat/src/steps/13-bindings/DispatchLog.tsx:dispatch-log"
 ```
 
-Chapter 50's devtools read the same trace.
+The grid under each record is the kit's `DataGrid`. Its columns can sort when their headers are clicked, and here
+every one sets `sortable: false`, because the order of the rows is the ranking. Chapter 50's devtools read the same
+trace.
 [The dispatch record and the trace](reference/05-input/06-the-dispatcher.md#the-dispatch-record-and-the-trace)
 lists every field.
 
 ## Passing
 
-An immediate action's `run` may return `'pass'`: having looked at the input, it has nothing to do with it, and the
-dispatcher walks on to the next candidate as it would past a declined `enabled()`. `enabled()` cannot always
-decide, because it is asked without the input in hand; `run` has it.
+`enabled()` is told where the input landed, but not the modifiers held or how far a wheel turned, so it cannot always
+decide. An immediate action's `run` hears all of that, and may return `'pass'`: having looked, it has nothing to do
+here, and the dispatcher walks on to the next candidate as it would past a declined `enabled()`.
 
 `stoat.select` passes when no node is under the click. Shift-click empty canvas: `clearSelection`'s spec holds no
 modifiers, so under Chapter 12's strict rule it does not match, and only `stoat.select` does. It finds nothing,
@@ -180,22 +187,10 @@ untouched, which is what a Shift-click that misses should do.
 
 The dispatcher is not tied to a canvas. `useGestureDispatcher` mounts it on any element, with an actions registry
 and the providers the canvas mounts for itself, and the same matching, ranking, and walk decide what a press there
-runs. The UI kit's segmented bar does this: a drag across its segments is an action bound to a drag on the bar's
-row. So before writing a pointer handler for a new way of dragging, ask whether it is an action bound to an
-existing gesture; usually it is, and the new code is the action. Chapter 14 covers drags, and Chapter 30 the UI
-kit. `usePageActions(actions)` binds actions' keys on the page with no element at all.
-
-## The example
-
-This step is Chapter 12's app with its gesture log replaced. `bindings.ts` declares `stoat.select`, which selects
-the node under a click by the selection's click policy and passes when there is none, and gives the kit's
-`clearSelection` a click on empty canvas; the canvas takes both through `actions`. The kit's `delete` keeps its own
-Delete and Backspace binding. `DispatchLog` reads the canvas's dispatch trace, keeps the five newest records an
-input matched something in, and prints each as a line, "click ran clearSelection: handled", over a grid of its
-candidates in rank order with the route, tier, specificity, placing step, and walk step of each. The grid is the
-kit's `DataGrid`, which takes its rows as objects and its columns as a list. A `DataGrid` column sorts its rows
-when its header is clicked, and here every column sets `sortable: false`, because the order of the rows is the
-dispatcher's ranking.
+runs. The UI kit's controls work this way: a drag of a slider's thumb is an action, started by a dispatcher of the
+control's own. So before writing a pointer handler for a new way of dragging, ask whether it is an action bound to
+an existing gesture; usually it is, and the new code is the action. `usePageActions(actions)` binds actions' keys on
+the page with no element at all.
 
 ## Testing the step
 
@@ -203,9 +198,7 @@ dispatcher's ranking.
 --8<-- "stoat/src/steps/13-bindings/Stoat.browser.test.tsx"
 ```
 
-The tests set the view to 100%, so a world unit is a CSS pixel, and send pointer and key events. A click on Start
-selects it, and the canvas paints its outline. A click on empty canvas clears, with `clearSelection` ranked first by
-its target and `stoat.select` never asked. A Shift-click on empty canvas passes and leaves the selection alone.
-Delete with nothing selected declines and goes unhandled, and with Start selected deletes it. They read the log,
-not only the result, because the record is what this chapter claims: which binding won and why. They run in a real
-browser because the canvas needs WebGL and the dispatcher measures real pointer events against the canvas's rect.
+The tests read the log as well as the result, because the record is what this chapter claims: which binding won, and
+why. A click on empty canvas clears the selection, with `clearSelection` ranked first by its target and
+`stoat.select` never asked. A Shift-click there passes and leaves the selection alone. Delete declines and goes
+unhandled with nothing selected, and deletes Start once Start is.

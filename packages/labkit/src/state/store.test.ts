@@ -285,6 +285,44 @@ describe('save/load/delete snapshots', () => {
     expect(s.getState().savedSnapshots).toHaveLength(0);
   });
 
+  it('filters snapshots for an explicitly empty trial id', () => {
+    const s = makeStore();
+    for (const id of ['', 'other']) {
+      s.getState().addTrial({ id, instrumentName: 'T', config: {}, state: {}, view: VIEW });
+      s.getState().saveSnapshot(id, id);
+    }
+    expect(
+      s
+        .getState()
+        .listSnapshots('')
+        .map((snapshot) => snapshot.trialId),
+    ).toEqual(['']);
+  });
+
+  it('breaks equal snapshot timestamps by id', () => {
+    const s = makeStore();
+    const snapshot = {
+      trialId: 't',
+      instrumentName: 'T',
+      name: 'save',
+      config: {},
+      state: {},
+      savedAt: 1,
+    };
+    s.setState({
+      savedSnapshots: [
+        { ...snapshot, id: 'z' },
+        { ...snapshot, id: 'a' },
+      ],
+    });
+    expect(
+      s
+        .getState()
+        .listSnapshots()
+        .map(({ id }) => id),
+    ).toEqual(['a', 'z']);
+  });
+
   it('listSnapshots returns newest first', () => {
     const s = makeStore();
     s.getState().addTrial({
@@ -294,8 +332,13 @@ describe('save/load/delete snapshots', () => {
       state: {},
       view: { zoom: 1, pan: { x: 0, y: 0 } },
     });
-    s.getState().saveSnapshot('w1', 'first');
-    s.getState().saveSnapshot('w1', 'second');
+    const now = vi.spyOn(Date, 'now').mockReturnValueOnce(1).mockReturnValueOnce(2);
+    try {
+      s.getState().saveSnapshot('w1', 'first');
+      s.getState().saveSnapshot('w1', 'second');
+    } finally {
+      now.mockRestore();
+    }
     const list = s.getState().listSnapshots('w1');
     expect(list[0]?.name).toBe('second');
   });

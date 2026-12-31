@@ -5,7 +5,6 @@
  * draws.
  */
 import type { NodeId, Scene } from 'core/scene/types';
-import { isRectPose } from 'core/geometry/autoPoseDescriptor';
 import { scenePoseAdapter } from 'core/scene/store/scenePoseAdapter';
 import { viewPoseAdapter } from 'core/scene/layout/scrollOffsets';
 import { poseFrame, scenePoseFrame, type PoseReading } from 'interactions/actions/transforms/poseFrame';
@@ -26,8 +25,7 @@ export interface NodeFrame {
 /** What a frame lookup reads of a node: its id, its parent, and its stored pose. */
 export type FramedNode = { id: string; parent?: string | null; pose: unknown };
 
-/** `node`'s frame, or null where its stored pose is already world: a root, or
- *  a polygon pose, which draws as stored. */
+/** `node`'s frame, or null where its stored pose is already world: a root or a node without a frame-defining ancestor. */
 export function nodeFrameOf(
   scene: Scene<unknown, string, unknown>,
   node: FramedNode | null | undefined,
@@ -43,9 +41,9 @@ export function nodeFramesOf(
 ): (node: FramedNode | null | undefined) => NodeFrame | null {
   let frame: ReturnType<typeof scenePoseFrame> | null = null;
   return (node) => {
-    if (node?.parent == null || !isRectPose(node.pose)) return null;
+    if (node?.parent == null) return null;
     frame ??= scenePoseFrame(scene, changed);
-    return frameUnder(frame, node.id);
+    return frameUnder(frame, node);
   };
 }
 
@@ -58,20 +56,20 @@ export function documentFramesOf(
 ): (node: FramedNode | null | undefined) => NodeFrame | null {
   let frame: ReturnType<typeof poseFrame> | null = null;
   return (node) => {
-    if (node?.parent == null || !isRectPose(node.pose)) return null;
+    if (node?.parent == null) return null;
     frame ??= poseFrame(viewPoseAdapter(scene, scenePoseAdapter(scene)), scene.composition);
-    return frameUnder(frame, node.id);
+    return frameUnder(frame, node);
   };
 }
 
-function frameUnder(frame: ReturnType<typeof scenePoseFrame>, id: string): NodeFrame | null {
-  const parent = frame.parentWorld(id as NodeId);
+function frameUnder(frame: ReturnType<typeof scenePoseFrame>, node: FramedNode): NodeFrame | null {
+  const parent = frame.parentWorld(node.id as NodeId);
   if (parent === null) return null;
   const { compose, decompose } = frame.pc;
   return {
     world: (stored) => compose(parent, stored),
     local: (world) => decompose(parent, world),
-    inverts: decompose(parent, parent) !== null,
+    inverts: decompose(parent, node.pose) !== null,
   };
 }
 
@@ -102,7 +100,7 @@ export function drawnNodeOf<S extends FramedNode>(
 
 /** Node `id` of `scene` at the pose `reading` sees, in world, or undefined when missing. Read `'shown'`, its data is
  *  the shown data too, an override's included (`nodeAsShown`), as painting and picking read it; `'document'` reads
- *  the stored data. Never commit what a `'shown'` read gives. */
+ *  the stored data. A geometry override is read separately through `sceneOverridePathAt`. */
 export function shownNodeOf(
   scene: Scene<unknown, string, unknown>,
   id: string,

@@ -4,6 +4,7 @@ import { createFirstRead, type FirstRead } from './firstRead';
 import { heldValues, HeldRecords } from './heldRecords';
 import { createLocalWrites, type RecordEdit } from './localWrites';
 import { onLeave } from './onLeave';
+import { inOrder } from './recordChanges';
 import { createRemote, stillHeld } from './remote';
 import type { StorageAdapter, StorageChange, SyncStorageAdapter } from './types';
 import { createWriteQueue } from './writeQueue';
@@ -54,7 +55,7 @@ export interface RecordCache {
   /** Whether `a` and `b` are the same as storage keeps them: the adapter's own `sameStored`, else `cloneEqualNow`'s
    *  structured-clone equality. The order of an object's keys counts. Compare a stored value with this, not with JSON. */
   sameStored(a: unknown, b: unknown): boolean;
-  subscribe(listener: (changes: RecordChange[]) => void): () => void;
+  subscribe(listener: (changes: RecordChange[], writer?: unknown) => void): () => void;
   /** Send queued writes now. Resolves true once every write queued or on its
    *  way when it was called has landed, or a newer one to the same record has;
    *  false when a write threw (it stays queued), writing is off and writes were
@@ -106,6 +107,8 @@ export interface OwnedRecordCache extends RecordCache {
 
 /** Options for `openRecords`, and the part of `createRecordCache`'s the two share. */
 export interface RecordCacheOptions {
+  /** Identifies the writer of a local change when it enters the notification queue. */
+  localWriter?(): unknown;
   storage: StorageAdapter;
   prefix: string;
   /** Trailing debounce on writes. Default 300 ms. */
@@ -147,20 +150,14 @@ function buildCache(
   // Two reasons writing is off. A read landing clears `unread`; nothing
   // clears `stopped`, which is the opener's choice.
   let stopped = !(options.writable ?? true);
-  let closed = false;
   const endFirstRead = (): void => {
     firstRead.stopRetrying();
     local.forget();
   };
-  const closing = createClosing(async () => {
+  const closing = createClosing(() => {
     endFirstRead();
-    try {
-      return await queue.close();
-    } finally {
-      closed = true;
-      detach();
-    }
-  });
+    return queue.close();
+  }, () => detach());
   const firstRead = createFirstRead({
     ...from,
     startUnread,
@@ -197,7 +194,7 @@ function buildCache(
     values,
     owns: (name) => queue.owns(name),
     queued: (name) => queue.has(name),
-    live: () => !closed && !stopped,
+    live: () => !closing.done() && !stopped,
     read: (key) => storage.get(key),
     same: storage.sameStored?.bind(storage) ?? cloneEqual,
     sameNow,
@@ -220,7 +217,7 @@ function buildCache(
     unread: firstRead.unread,
     done: () => stopped || closing.began(),
     same: sameNow,
-    emit: emitChanges,
+    emit: (changes) => options.localWriter ? emitChanges(changes, options.localWriter()) : emitChanges(changes),
     held: firstRead.awaited,
   });
 
@@ -265,37 +262,11 @@ function buildCache(
 /** The records a cache holds, starting with `initial`, and those who hear of changes to them. */
 function createHeld(initial: CreateRecordCacheOptions['initial']) {
   const values = new HeldRecords();
-  const changed = createEmitter<[RecordChange[]]>();
+  const changed = createEmitter<[RecordChange[], writer?: unknown]>();
   const { emit, notices } = inOrder(changed.emit);
   const held = heldValues(values, emit);
   if (initial) held.seed(initial);
   return { values, held, subscribe: changed.subscribe, emit, notices };
-}
-
-/** `emit`, a batch raised while a pass is running delivered once that pass ends, so every listener hears changes in
- *  the order they were made and ends on the value the cache holds: a listener writing the record it is told of would
- *  otherwise have the listeners after it hear its write, then the older change. `notices` counts them. */
-function inOrder(emit: (changes: RecordChange[]) => void): { emit(changes: RecordChange[]): void; notices: { raised: number; told: number } } {
-  const notices = { raised: 0, told: 0 };
-  const waiting: RecordChange[][] = [];
-  let delivering = false;
-  return {
-    notices,
-    emit: (changes) => {
-      waiting.push(changes);
-      notices.raised++;
-      if (delivering) return;
-      delivering = true;
-      try {
-        for (let next = waiting.shift(); next; next = waiting.shift()) {
-          emit(next);
-          notices.told++;
-        }
-      } finally {
-        delivering = false;
-      }
-    },
-  };
 }
 
 function detachedCopy(options: CreateRecordCacheOptions, initial: [string, unknown][], unread: boolean): OwnedRecordCache {
@@ -307,18 +278,31 @@ function detachedCopy(options: CreateRecordCacheOptions, initial: [string, unkno
 /** Runs `shut` once, however often `close` is called. `began` turns true before `shut` calls any adapter code, which may
  *  write to the cache or close it again: nothing written since is sent, no first read lands, and the cache reads as
  *  not writable. */
-function createClosing(shut: () => Promise<boolean>): { began(): boolean; close(): Promise<boolean> } {
+function createClosing(
+  shut: () => Promise<boolean>,
+  detach: () => void,
+): { began(): boolean; done(): boolean; close(): Promise<boolean> } {
   let began = false;
+  let done = false;
+  const shutAndDetach = async (): Promise<boolean> => {
+    try {
+      return await shut();
+    } finally {
+      done = true;
+      detach();
+    }
+  };
   let finish = (_sent: Promise<boolean>): void => {};
   const closed = new Promise<boolean>((resolve) => {
     finish = resolve;
   });
   return {
     began: () => began,
+    done: () => done,
     close: () => {
       if (!began) {
         began = true;
-        finish(shut());
+        finish(shutAndDetach());
       }
       return closed;
     },

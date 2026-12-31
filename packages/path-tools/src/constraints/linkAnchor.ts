@@ -11,6 +11,7 @@ import {
 import {
   editAnchorSetTracked,
   pathAnchorPoints,
+  remapAnchorSelection,
   pathToAnchors,
   segmentAt,
   segmentBetween,
@@ -169,7 +170,11 @@ function linkOps(deps: ActionDeps, path: PolygonPath, anchor: number, target: Li
   if (changed?.remove) return [];
   const targetPath = changed?.path ?? dep.getEditablePath(target.id);
   if (!targetPath || (targetPath as PolygonPath).kind !== 'polygon') return [];
-  const constraint = linkConstraint(anchor, editedPoints.length, target);
+  const linkedAnchor = finished.finishOrigins
+    ? remapAnchorSelection(finalPath, finished.path as PolygonPath, finished.finishOrigins, [anchor])[0]
+    : anchor;
+  if (linkedAnchor === undefined) return [];
+  const constraint = linkConstraint(linkedAnchor, editedPoints.length, target);
   const projections = target.projection ? [null, target.projection] : undefined;
   if (!linkHolds([finished.path as PolygonPath, targetPath as PolygonPath], constraint, projections)) return [];
   const label = LABEL;

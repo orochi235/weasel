@@ -1,13 +1,15 @@
 # 52. WeaselDraw: a general vector editor
 
-WeaselDraw (`apps/draw`) is the repository's general vector editor: shapes, paths, and text on pages, saved as SVG
-files and kept between visits in the browser. It runs one `<SceneCanvas>` inside the editor frame, and it takes nearly
-all of the engine. This chapter reads it for what it takes from the engine as it comes, where it changes what the
-engine does, how it keeps documents, commands, and preferences, and what it keeps for itself rather than leaving to
-a package. Every passage quoted is the app's own source.
+The rest of the book reads apps built on weasel, for the decisions that shaped each. The player in Chapter 51 left
+almost everything out; the first app here takes almost everything in. WeaselDraw (`apps/draw`) is the repository's
+general vector editor: shapes, paths, and text on pages, saved as SVG files and kept between visits in the browser. It
+runs one `<SceneCanvas>` inside the editor frame.
 
-[In this repository](reference/16-apps/01-in-this-repository.md#weaseldraw-appsdraw) lists the app's entry and every
-package it imports. Its parts, and the chapters that taught what each is built on:
+One decision runs through it: where the kit has a mechanism, the app uses it, and what the app writes is the values to
+put in it. This chapter follows that decision through the canvas, the documents, the commands, and the preferences,
+and ends with the code that was left over. Every passage quoted is the app's own source.
+
+Its parts, and the chapters that taught what each is built on:
 
 | Part | Where | Built on | Chapter |
 |---|---|---|---|
@@ -24,50 +26,56 @@ package it imports. Its parts, and the chapters that taught what each is built o
 | Files and export | `saveSvg.ts`, `openSvg.ts`, `exportPage.ts` | SVG in and out, and the export registry | [27](27-clipboard-drop-and-paste.md), [40](40-export-and-rendering-off-screen.md) |
 | Recording | `recording/` | `@weasel-js/replay` | [50](50-devtools-debugging-and-tests.md) |
 
+[In this repository](reference/16-apps/01-in-this-repository.md#weaseldraw-appsdraw) lists the app's entry and every
+package it imports.
+
 ## What it takes whole
 
-**The presets.** Every behavior on the canvas comes from presets ([Chapter 17](17-presets-and-contributions.md)),
-named once in a module of their own:
+**The presets.** Every behavior on the canvas comes from a preset ([Chapter 17](17-presets-and-contributions.md)). The
+app names them once, in a module of their own:
 
 ```ts
 --8<-- "draw/src/drawFeatures.ts"
 ```
 
-`presets.draw` turns on the kit's editing, path-tools' preset brings every family path-tools ships, from the pen and path
-edit to its warps and constraints, and text-tools' brings text. A fourth joins while the "Spacing hints" preference
-is on: `useSpacingHints` answers `createSpacingHintsPreset` from `@weasel-js/guides`, or nothing. Because a preset
-turned off is a preset left out of the list, a preference can switch a whole feature without the app knowing what
+`presets.draw` turns on the kit's editing. Path-tools' preset brings every family that package ships, from the pen and
+path edit to its warps and constraints, and text-tools' brings text. A fourth joins while the "Spacing hints"
+preference is on: `useSpacingHints` answers `createSpacingHintsPreset` from `@weasel-js/guides`, or nothing. A preset
+turned off is a preset left out of the list, so a preference can switch a whole feature without the app knowing what
 the feature binds.
 
-**The tools.** WeaselDraw defines no tool of its own; it has no `defineTool` anywhere in its source. It asks for the
+**The tools.** WeaselDraw defines no tool of its own; `defineTool` is called nowhere in its source. It asks for the
 kit's tools by set, takes the tools that path-tools and text-tools build with hooks, and adds three more from
 packages: measure's `useMeasureTool`, and editing's `useEyedropperTool` and `useOpacityScrubTool`. The canvas's props
-show all of it, with the overrides the next section reads:
+show all of it, along with the overrides the next section reads:
 
 ```tsx
 --8<-- "draw/src/Workspace.tsx:scene-canvas"
 ```
 
 `defaultTools` asks for built-ins by set, and `tools` adds the tools built by hooks ([Chapter 16](16-tools.md)).
-The palette lists the packages' tool sets, `SELECT_TOOLS` to `SLICE_TOOLS`, and is handed the mode registry with
-`ineligible="hide"`, so a tool the open mode does not allow leaves the palette
+The palette is grouped by the packages' tool sets, so a tool a package adds to a set turns up in it. It is handed the
+mode registry with `ineligible="hide"`, so a tool the open mode does not allow leaves the palette
 ([Chapter 29](29-modes-and-capabilities.md)).
 
 **The modes.** `useModality` makes one machine on the scene with `useModeMachine` and `DEFAULT_MODES`: the app runs
-every mode the modes package ships, and defines none. Of the machine's options it sets only `journalSoftModes`, read
-from the "Undo inside a mode" preference, so a person decides whether a mode's edits land on the history as one
-step or each as its own ([Chapter 29](29-modes-and-capabilities.md)).
+every mode the modes package ships, and defines none. Of the machine's options it sets only `journalSoftModes`, and
+that one it leaves to the user: the "Undo inside a mode" preference decides whether a mode's edits land on the
+history as one step or each as its own.
 
 **The frame.** `Editor.tsx` mounts `<EditorShell>` ([Chapter 32](32-the-editor-frame.md)) with the app's store,
-menus, and dialog. The page strip and the page and session hooks come from the frame. By its imports, the app uses
-none of `animator`, `audio`, `diagram`, `kernel3d`, `minimap`, `plot`, or `simulation`, and it creates no editing
-sessions ([Chapter 38](38-documents-and-editing-sessions.md)): its document is one scene with one history.
+menus, and dialog. The page strip and the page and session hooks come from the frame too.
+
+What it leaves out is what a drawing does not need. It imports none of `animator`, `audio`, `diagram`, `kernel3d`,
+`minimap`, `plot`, or `simulation`, and it creates no editing sessions
+([Chapter 38](38-documents-and-editing-sessions.md)): its document is one scene with one history.
 
 ## Where it overrides
 
-The rule from [Chapter 10](10-deps-and-the-adapter.md) is that an app changes what a kit action does by sourcing what
-the action reads, never by replacing the action. WeaselDraw does that for the clipboard and for path edit's aids,
-and makes its other changes through props the canvas offers for them.
+Taking behavior whole works only if the app can still change it. The rule from
+[Chapter 10](10-deps-and-the-adapter.md) is that an app changes what a kit action does by sourcing what the action
+reads, never by replacing the action. WeaselDraw does that for the clipboard and for path edit's aids, and makes
+its other changes through props the canvas offers for them.
 
 **The clipboard.** The kit's copy, cut, and paste actions call the `clipboard` dep, and the kit sources none
 ([Chapter 27](27-clipboard-drop-and-paste.md)). The app builds one from `useClipboardOps` in its toolbar and
@@ -77,14 +85,16 @@ publishes it:
 --8<-- "draw/src/Toolbar.tsx:clipboard-dep"
 ```
 
-Its options are where the app differs: `produceFlavors` adds the copy as SVG, under `image/svg+xml` and as
-`text/plain`, so it pastes into other drawing programs, and `pasteInto` reads the `insertInto` dep, so the Paste
-button lands a copy in the entered group. Through the canvas's `ingestion` prop, a dropped or pasted SVG file is
-unpacked into nodes by `unpackSvgFiles` rather than kept as one image.
+The options it gives `useClipboardOps` are where the app differs. `produceFlavors` adds the copy as SVG, under
+`image/svg+xml` and as `text/plain`, so it pastes into other drawing programs. `pasteInto` reads the `insertInto`
+dep, so the Paste button lands a copy in the entered group. What comes in from outside follows the same idea: through
+the canvas's `ingestion` prop, a dropped or pasted SVG file is unpacked into nodes by `unpackSvgFiles` rather than
+kept as one image.
 
-**Which aids path edit shows.** Path edit's overlays, its direction marks, curvature comb, poise lines, and fillet
-widgets, are each a piece of chrome whose rule the `chromeRules` dep holds; the `pathEdit.show.*` toggles write it.
-The app makes those toggles preferences by sourcing the dep from a contribution:
+**Which aids path edit shows.** Path edit draws aids over an open path: direction marks, a curvature comb, poise lines,
+and fillet widgets. Each is a piece of chrome whose rule the `chromeRules` dep holds, and the kit's `pathEdit.show.*`
+toggles write it. WeaselDraw wants those toggles remembered, so it makes them preferences, by sourcing the dep from a
+contribution:
 
 ```ts
 --8<-- "draw/src/usePathOverlays.ts:prefs-chrome-rules"
@@ -94,57 +104,60 @@ An id that is one of path edit's aids reads and writes the View preferences' Pat
 to `below()`, the canvas's own source. The View menu's rows for the aids are the same `pathEdit.show.*` actions, so
 the menu, the preferences dialog, and the canvas agree without the app writing a toggle.
 
-**The rest are props and values.** Path-tools' constraint actions ship with no keys, so `tune={DRAW_TUNE}` adds
-Alt+Shift keys beside them ([Chapter 13](13-bindings-and-the-dispatcher.md)). `routing={DRAW_NODE_ROUTING}` gives
-each path effect a routing kind of its own, by which the Properties panel titles it
-([Chapter 21](21-one-schema-every-surface.md)). `geometry={{ picking: 'shape' }}` picks on a shape's drawn outline,
-so a click on the notch of a star reaches what is behind it ([Chapter 18](18-picking-affordances-and-cursors.md)).
-A new shape's fill is `INITIAL_FILL`, a blue tool-option paint, so a shape drawn on the white page shows.
+**The rest are props and values.** Path-tools' constraint actions ship with no keys, so `tune={DRAW_TUNE}` gives them
+Alt+Shift keys ([Chapter 13](13-bindings-and-the-dispatcher.md)). `routing={DRAW_NODE_ROUTING}` gives each path effect
+a routing kind of its own, by which the Properties panel titles it ([Chapter 21](21-one-schema-every-surface.md)).
+`geometry={{ picking: 'shape' }}` picks on a shape's drawn outline, so a click on the notch of a star reaches what is
+behind it ([Chapter 18](18-picking-affordances-and-cursors.md)). And a new shape is filled with `INITIAL_FILL`, a
+blue, because the kit's white default would not show on a white page.
 
 ## Documents, commands, and prefs
 
 ### Documents
 
-A drawing is one scene: `useScene` over `DRAW_LAYERS`, a content layer and an annotation layer that holds
-measurements, and `DRAW_REGISTRY`, the derive functions for group bounds, symmetry copies, and the kit's path effects,
-so a document holding any of them saves and opens again ([Chapter 25](25-nodes-that-follow-other-nodes.md)).
+A drawing is one scene with two layers, one for content and an annotation layer that holds measurements. It is made
+over `DRAW_REGISTRY`, the derive functions for group bounds, symmetry copies, and the kit's path effects, so a
+document holding any of them saves and opens again ([Chapter 25](25-nodes-that-follow-other-nodes.md)). It is kept in
+two places, for two different purposes.
 
-**The session.** Between visits the drawing lives in IndexedDB. `openSession` calls the frame's `openSessionRecords`
-over `createIndexedDbAdapter({ database: 'weaseldraw' })`, which moves a newer session across from `localStorage`, and
-leaves the session in `localStorage` where IndexedDB will not open. The scene is built from those records, which read
-synchronously only once they are open, so the entry waits on them before the app renders at all:
+**The session** is for coming back tomorrow. Between visits the drawing lives in IndexedDB, opened by the frame's
+`openSessionRecords`, which moves a newer session across from `localStorage` and leaves it there when IndexedDB will
+not open. The scene is built from those records, and they can be read synchronously only once they are open. So the
+entry waits on them before the app renders at all, rather than painting a starter drawing and replacing it:
 
 ```tsx
 --8<-- "draw/src/main.tsx:session-opened"
 ```
 
-`useSessionPersistence` is the frame's hook under the app's keys, handed the records as `records`. `loadInitial` reads
-the scene back with `readStored`, and a session it cannot read, or none, gives one page with a rectangle labeled
-Welcome.
+From then on the frame's `useSessionPersistence` keeps the session up to date, under the app's keys. A session that is
+missing or that cannot be read opens as one page with a rectangle labeled Welcome.
 
-**The file.** File, then Save writes every page as one SVG through `exportDocumentSvg`, and Open reads one back
-through `parseSvg` and `svgNodesToKitDrafts`; an SVG is the document's durable form. Both declare draw's old `wd:`
-namespace (`svgLegacy.ts`): Open reads files written before the kit had a scene vocabulary, and Save writes the
-first page's paper size there for readers from before pages. New is an undoable command, with a variant for each
-paper size:
+**The file** is for keeping, and for other programs. Save writes every page as one SVG through `exportDocumentSvg`, and
+Open reads one back through `parseSvg` and `svgNodesToKitDrafts`, so the document's durable form is a format any
+browser can show. Files written before the kit's SVG package had its own vocabulary for scenes still open:
+`svgLegacy.ts` rewrites draw's old `wd:` attributes into the kit's.
+
+New replaces the drawing, but it does not throw it away. It is an undoable command, with a variant for each paper size:
 
 ```ts
 --8<-- "draw/src/fileCommands.ts:new-command"
 ```
 
 Replacing the pages and the background runs in one batch named "New document", so Undo brings the old drawing back.
-The filename is document state outside the history, and is not restored.
+The filename lives outside the history, and is not restored.
 
-**Export.** `registerDrawExports` adds SVG and PDF to `@weasel-js/export`'s PNG, and File, then Export lists every
-format registered, read live ([Chapter 40](40-export-and-rendering-off-screen.md)).
+**Export** is for everything else. `registerDrawExports` adds SVG and PDF to `@weasel-js/export`'s PNG, and the File
+menu's Export row lists every format registered, read live ([Chapter 40](40-export-and-rendering-off-screen.md)).
 
 ### Commands
 
-Each button in the command row runs an action, so a button's shortcut is the binding that fires it. The kit's
-actions come from the presets. The app's own commands are actions too: the toggles for the grid, snapping, rulers,
-the bounded view, symmetry, and each toolbar and panel, and Commands, which opens the palette on Mod+K. Each reads
-one dep the app defines, `appCommands` ([Chapter 10](10-deps-and-the-adapter.md)). One contribution carries the
-actions, the dep's source, and the app's context menus:
+Every command in WeaselDraw is an action, whether the kit defined it or the app did, so a button, a menu row, the
+command palette, and a key all run the same thing, and a button shows the shortcut that fires it. The kit's
+actions come from the presets. The app's own are the toggles for the grid, snapping, rulers, the bounded view,
+symmetry, and each toolbar and panel, and Commands, which opens the palette on Mod+K. They need the app's state, and
+an action reads what it needs through deps, so each reads one dep the app defines, `appCommands`
+([Chapter 10](10-deps-and-the-adapter.md)). One contribution carries the actions, the dep's source, and the app's
+context menus:
 
 ```ts
 --8<-- "draw/src/appCommands/index.ts:app-commands-contribution"
@@ -156,36 +169,37 @@ bind Alt+N, Mod+O, and Mod+S unless told otherwise.
 
 **Menus.** The menu bar is the frame's `editorMenuBar` over runs of action rows the app files under File, Edit,
 Arrange, and View (`menuBar.ts`, [Chapter 32](32-the-editor-frame.md)). The shell draws it, and `menuBar="inline"`
-hands it to the app's `topbar` function, which puts it first in the toolbar's row. The context menus are the
-shell's two, with one addition:
+hands it to the app's `topbar` function, which puts it first in the toolbar's row. The context menus on the canvas are
+the shell's two, with one addition, and the rows of the Layers panel have menus of their own:
 
 ```ts
 --8<-- "draw/src/menus.ts:selection-menu"
 ```
 
 A menu filed under the id of the shell's selection menu adds its sections after the shell's rather than replacing
-them. Here it adds the `enterPathEdit` and `enterTextEdit` actions while the press is on a selected body, and the
-same menu, with those rows, is what a row of the Layers panel opens ([Chapter 28](28-menus-and-commands.md)).
+them. Here it adds the `enterPathEdit` and `enterTextEdit` actions while the press is on a selected body. A node's row in
+the Layers panel opens the same menu, with those rows ([Chapter 28](28-menus-and-commands.md)).
 
 ### Preferences
 
-One store holds every preference, opened on first use over `localStorage`, one record per leaf under the prefix
-`weaseldraw.prefs/` ([Chapter 20](20-schemas-and-stores.md)). Its schema's groups are Interface, View, Text, Modes,
-Loupe, Input recording, and Tools. Most of the View group is schemas the packages ship for their own
-settings: `pageGridSchema` from the editor frame, `rulersSchema` from guides, `symmetrySchema`, and path-tools'
-`pathEditAidsSchema`; the loupe's group is `loupePrefsSchema` from `@weasel-js/hud`. The Tools group is
-`toolOptionsPrefs` over every tool that has options, and `drawToolOptionValues` hands the canvas
-`prefsToolOptionValues` over that group, so a tool's options are preferences and survive a reload
+Most of what the sections above left to the user is a preference, and one store holds them all, over `localStorage`,
+one record per leaf ([Chapter 20](20-schemas-and-stores.md)). Its schema is mostly other packages' schemas set in the
+app's groups. The View group holds `pageGridSchema` from the editor frame, `rulersSchema` from guides,
+`symmetrySchema`, and path-tools' `pathEditAidsSchema`, and the Loupe group is `loupePrefsSchema` from
+`@weasel-js/hud`. The Tools group is `toolOptionsPrefs` over every tool that has options, and `drawToolOptionValues`
+hands the canvas `prefsToolOptionValues` over that group, so a tool's options are preferences and survive a reload
 ([Chapter 21](21-one-schema-every-surface.md)).
 
 The schema adds two leaf kinds of its own. A `registry-enum` leaf picks from a registry at run time, as the last-used
 tool picks from the canvas's tools, and a `data` leaf holds a value other code owns, such as the toolbar layout. Each
-has a validator in the store, and a renderer in the preferences dialog through `<EditorShell prefsDialog>`. The
-store opens with the app's `MIGRATIONS`, each taking stored records one version forward.
+has a validator in the store, and a renderer in the preferences dialog through `<EditorShell prefsDialog>`. A schema
+that has lived this long has also changed shape, so the store opens with the app's `MIGRATIONS`, each taking stored
+records one version forward.
 
-**The chrome is drawn from schemas**, [Chapter 21](21-one-schema-every-surface.md)'s rule carried to the app's own
-toolbars and panels. Each of them but the tool palette and the status bar is a **surface asset**: a prefs schema
-with the surfaces it may be drawn on.
+**The chrome is drawn from schemas**, too. That is [Chapter 21](21-one-schema-every-surface.md)'s rule carried to the
+app's own toolbars and panels. A person may want the alignment buttons as a toolbar, a panel, or a menu, and writing
+each control three times would let the three drift apart. So every toolbar and panel but the tool palette and the
+status bar is a **surface asset**: a prefs schema with the surfaces it may be drawn on.
 
 ```ts
 --8<-- "draw/src/surfaces/types.ts:surface-asset"
@@ -198,9 +212,9 @@ switch to the other surfaces. Which surface each asset is on, and whether its pa
 
 ## What stayed in the app
 
-The repository records the code the app holds that a package could have taken, each item kept on purpose in a
-survey of 2026-12-03. Read against the source, every one is a value or a history only this app has, set on a
-mechanism a package already owns:
+An app this close to the kit raises the question of what is left. The repository keeps a list, `docs/retained.md`, of
+code the app holds that a package might have taken, each item looked at and kept on purpose. Every one is a value, or a
+history only this app has, set on a mechanism a package already owns:
 
 | What | Why it is the app's |
 |---|---|

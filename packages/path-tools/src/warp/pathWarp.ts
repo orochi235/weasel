@@ -12,6 +12,7 @@
  * ignored, the way a stale shape generator is.
  */
 import {
+  asPolygonPath,
   boundsOfPath,
   fillsOpenSubpaths,
   hasCorners,
@@ -21,6 +22,7 @@ import {
   invert,
   multiply,
   originOf,
+  pathInPoseBox,
   poseFrameOf,
   worldCoords,
   type Affine,
@@ -121,6 +123,9 @@ export function storedPathOf(node: EditableShape): { path: PolygonPath; toWorld:
   if (!storage) return null;
   if (storage.kind === 'pose') return { path: node.pose as PolygonPath, toWorld: identity() };
   const { pose, data } = storage;
+  if (data.path.kind === 'rect') {
+    return { path: asPolygonPath(pathInPoseBox(data.path, pose)), toWorld: poseFrameOf(pose) ?? identity() };
+  }
   const b = boundsOfPath(data.path);
   const box = rectToRect(b.x, b.y, b.width, b.height, pose.x, pose.y, pose.width, pose.height);
   return { path: data.path, toWorld: multiply(poseFrameOf(pose) ?? identity(), box) };

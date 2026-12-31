@@ -1,5 +1,10 @@
 import { createKeyedEmitter } from '@weasel-js/registry';
-import type { OwnedRecordCache, RecordChange } from '@weasel-js/storage';
+import type {
+  OwnedRecordCache,
+  RecordCache,
+  RecordCacheOptions,
+  RecordChange,
+} from '@weasel-js/storage';
 
 /** One record cache as several holders on a page see it. */
 export interface SharedRecords {
@@ -44,17 +49,20 @@ export function ownCopy(value: unknown): unknown {
  * Other holders hear a write in a microtask, as they would another tab's: a lab writes one change as several records,
  * and must not be answered halfway through. What they hear is what the cache holds by then.
  */
-export function shareRecords(cache: OwnedRecordCache): SharedRecords {
-  const join = seatsAt(cache);
+export async function shareRecords(
+  open: (options: Pick<RecordCacheOptions, 'localWriter'>) => Promise<OwnedRecordCache>,
+): Promise<SharedRecords> {
+  const writer = { current: null as Holder | null };
+  const cache = await open({ localWriter: () => writer.current });
+  const join = seatsAt(cache, writer);
   return { cache, hold: (sent) => heldThrough(cache, join(), sent) };
 }
 
 /** The seats holders of `cache` take, told of each other's writes and of the cache's own changes. */
-function seatsAt(cache: OwnedRecordCache): () => Seat {
+function seatsAt(cache: OwnedRecordCache, writer: { current: Holder | null }): () => Seat {
   const live = new Set<Holder>();
   const changed = createKeyedEmitter<Holder, [RecordChange[]]>();
   const overruled = createKeyedEmitter<Holder, [[string, unknown][]]>();
-  let writing: Holder | null = null;
   // The records written and not yet told to the other holders, with who wrote each last.
   let untold = new Map<string, Holder>();
   // Nobody has stopped a cache just opened, so it reads as writable exactly when it has been read.
@@ -83,19 +91,17 @@ function seatsAt(cache: OwnedRecordCache): () => Seat {
 
   const heard = (changes: RecordChange[]): void => {
     for (const { name } of changes) untold.delete(name);
-    let first = true;
     for (const holder of [...live]) {
-      const current = changes.filter(({ name }) => !untold.has(name));
-      const own = first
-        ? current
-        : current.map((change) => ({ ...change, value: ownCopy(change.value) }));
-      first = false;
+      if (changed.size(holder) === 0) continue;
+      const own = changes
+        .filter(({ name }) => !untold.has(name))
+        .map((change) => ({ ...change, value: ownCopy(change.value) }));
       if (own.length > 0) changed.emit(holder, own);
     }
   };
 
-  cache.subscribe((changes) => {
-    if (writing && changes[0]?.origin === 'local') wrote(writing, changes);
+  cache.subscribe((changes, by) => {
+    if (by) wrote(by as Holder, changes);
     else heard(changes);
   });
   cache.onOverruled((changes) => {
@@ -113,12 +119,12 @@ function seatsAt(cache: OwnedRecordCache): () => Seat {
     live.add(me);
     return {
       write: (make) => {
-        const outer = writing;
-        writing = me;
+        const outer = writer.current;
+        writer.current = me;
         try {
           make();
         } finally {
-          writing = outer;
+          writer.current = outer;
         }
       },
       subscribe: (listener) => changed.subscribe(me, listener),
@@ -135,6 +141,12 @@ function seatsAt(cache: OwnedRecordCache): () => Seat {
       },
     };
   };
+}
+
+const closedHolders = new WeakSet<RecordCache>();
+
+export function isClosedHolder(records: RecordCache): boolean {
+  return closedHolders.has(records);
 }
 
 /** `cache` as the holder in `seat` sees it. Closed, it reads on and does nothing else. */
@@ -158,6 +170,7 @@ function heldThrough(
     closed = new Promise((resolve) => {
       finish = resolve;
     });
+    closedHolders.add(holder);
     wasRead = seat.read();
     seat.leave();
     finish(sent());
@@ -165,7 +178,7 @@ function heldThrough(
   };
   const close = async (): Promise<boolean> => (await (closed ?? release())) && !refused;
 
-  return {
+  const holder: OwnedRecordCache = {
     prefix: cache.prefix,
     get revision() {
       return cache.revision;
@@ -201,4 +214,5 @@ function heldThrough(
     },
     close,
   };
+  return holder;
 }

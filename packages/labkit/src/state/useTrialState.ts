@@ -53,6 +53,6 @@ export function useTrialState<TS = unknown, TC = unknown>(): TrialStateHandle<TS
         ? writes.draftState(next)
         : updateTrialState(trialId, next as Parameters<typeof updateTrialState>[1]),
     setConfig: (path, value) =>
-      writes ? writes.setConfig(path, value) : updateTrialConfig(trialId, path, value),
+      writes ? writes.setConfig(path, value) : updateTrialConfig(trialId, path, value, config),
   };
 }

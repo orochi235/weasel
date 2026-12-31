@@ -1,10 +1,11 @@
 # 29. Modes and capabilities
 
-Most nontrivial creative apps simply have too many controls and options for all of them to be active at once.
-Weasel supports **modes**: named contexts that say which tools and actions may run, what the canvas dims, and how
-edits land in history. This chapter covers the tags a mode allows, a mode's definition, the machine that enters and
-leaves modes, how tools, actions, and chrome follow the active mode, and creating a new custom mode. Its example
-leaves Stoat for a small app of its own, and Chapter 30 picks Stoat up again where Chapter 28 left it.
+Chapter 28 put every action within reach at once. Most nontrivial creative apps have too many controls and options
+for all of them to be active at the same time. Weasel supports **modes**: named contexts that say which tools and
+actions may run, what the canvas dims, and how edits land in history. This chapter covers the tags a mode allows, a
+mode's definition, the machine that enters and leaves modes, how tools, actions, and chrome follow the active mode,
+and creating a mode of your own. Its example leaves Stoat for a small app of its own, and Chapter 30 picks Stoat up
+again where Chapter 28 left it.
 
 ```weasel-embed
 chapter: 29
@@ -23,10 +24,10 @@ A mode does not list tools. It lists **capability tags**, and a tool, a contribu
 it carries. A tag names one thing an entry does, so a mode written today bars a tool written later, as long as the
 tool says what it does.
 
-A tag is written `noun.verb`, as a property is: what the entry acts on, then what it does to it. `path.create`
-draws paths, and `anchors.edit` moves a path's anchors. The verbs are a closed list (`create`, `select`, `edit`,
-`transform`, `sample`, `apply`, `navigate`) and the type checks them, so `path.draw` fails to compile. Nouns are
-open. `@weasel-js/modes` ships these tags, among others:
+A tag is written `noun.verb`: what the entry acts on, then what it does to it. `path.create` draws paths, and
+`anchors.edit` moves a path's anchors. The verbs are a closed list (`create`, `select`, `edit`, `transform`, `sample`,
+`apply`, `navigate`) and the type checks them, so `path.draw` fails to compile. Nouns are open. `@weasel-js/modes`
+ships these tags, among others:
 
 | Tag | Carried by, for example |
 |---|---|
@@ -52,14 +53,13 @@ names the tags it carries.
 
 An app adds a tag by writing one, with a noun of its own under its namespace: the example's is
 `stoat:link.create`. Registering the noun with `registerCapabilityNoun` gives it a label for chrome that groups
-tags by noun; matching never needs it. The kit's normal mode allows the app's tag without being told, since it bars
-only the two tags it names, and a mode that lists what it allows, as the example's own does, has to list it.
-[Capability tags](reference/05-input/19-modes-and-capabilities.md#capability-tags) lists what carries each
-shipped tag, and has the patterns and the noun registry.
+tags by noun; matching never needs it. [Capability
+tags](reference/05-input/19-modes-and-capabilities.md#capability-tags) lists what carries each shipped tag, and has the
+patterns and the noun registry.
 
 ## A mode
 
-A mode is a `ModeDefinition`: data, with no behavior of its own.
+The other half is the mode that allows them. A mode is a `ModeDefinition`: data, with no behavior of its own.
 
 | Field | What it says |
 |---|---|
@@ -113,8 +113,9 @@ history, and the scene sends every edit to it until the mode is left:
 | A strict mode, and a soft mode unless told otherwise | Undo and redo step through the session's own edits. The history's entries stay as they were at entry. | One entry, under the mode's label. | No entry, and the document as it was at entry. |
 | A soft mode, on a machine made with `journalSoftModes: () => false` | Each edit is its own entry on the history. | The entries stay. | The history is put back where it stood at entry. |
 
-A session with no edits leaves no entry, so entering a mode and leaving it is never an undo step by itself. With a
-journal open, `scene.historyEntries()` lists only the entries under it, and `scene.jumpToHistoryIndex` refuses, so the example disables its history list.
+A session with no edits leaves no entry, so entering a mode and leaving it is never an undo step by itself. While a
+journal is open, `scene.historyEntries()` lists only the entries under it, and `scene.jumpToHistoryIndex` refuses, so
+the example disables its history list.
 
 In React, `useModeMachine(scene, { modes })` from `@weasel-js/modes/react` makes a machine on the scene's
 history, and `useModeId(machine)` re-renders on a change of mode:
@@ -123,17 +124,17 @@ history, and `useModeId(machine)` re-renders on a change of mode:
 --8<-- "stoat/src/steps/29-modes/Modes.tsx:mode-machine"
 ```
 
-The last line is Chapter 24's promise kept. `createMachinePathEditHost(machine)` is a path-edit host that holds no
-open path of its own: the open path is the path-edit mode's target, so opening one enters the mode on it, and
-leaving the mode closes it. Chapter 24 said each anchor edit is one undo entry. Under a machine that holds while
-the path is open, and once the mode is left the whole session is one entry, "Path Edit". `usePathEditMode(scene)`
-from `@weasel-js/path-tools` makes both, for an app whose only mode is path edit.
+The last line makes path edit a mode, as Chapter 24 said it could be. `createMachinePathEditHost(machine)` is a
+path-edit host that holds no open path of its own: the open path is the path-edit mode's target, so opening one enters
+the mode on it, and leaving the mode closes it. Chapter 24 said each anchor edit is one undo entry. Under a machine
+that holds while the path is open, and once the mode is left the whole session is one entry, "Path Edit".
+`usePathEditMode(scene)` from `@weasel-js/path-tools` makes both, for an app whose only mode is path edit.
 [The mode machine](reference/05-input/19-modes-and-capabilities.md#the-mode-machine) has the rest.
 
 ## Eligibility
 
-`<SceneCanvas modes={registry}>` is what makes a canvas follow the mode. Each kind of entry says what it does in
-its own place, and the canvas reads all of them against the active mode:
+The machine changes the mode, and `<SceneCanvas modes={registry}>` is what makes a canvas follow it. Each kind of
+entry says what it does in its own place, and the canvas reads all of them against the active mode:
 
 | Entry | Where its tags are | In a mode that does not allow them |
 |---|---|---|
@@ -142,10 +143,10 @@ its own place, and the canvas reads all of them against the active mode:
 | An action | An `eligible` rule, such as `{ capability: 'scene.edit' }` (Chapters 9 and 13) | No binding reaches it, and a button that asks first is disabled. |
 | Selection chrome | A visibility rule (Chapter 18) | It is neither drawn nor hit. |
 
-The kit's own rules name tags and never mode ids. Move asks for `selection.transform`, delete for `scene.edit`,
+The kit's own rules name tags wherever they can. Move asks for `selection.transform`, delete for `scene.edit`,
 and the selection's resize and rotate handles are chrome whose rule asks for `selection.transform`. That is why
 the handles go while a path is open, and why a mode the kit has never heard of bars all three by leaving their
-tags out. A rule can name a mode where an action belongs to exactly one: the double-click that opens a path is
+tags out. A rule can name a mode instead, where an action belongs to exactly one: the double-click that opens a path is
 `eligible: { mode: 'normal' }`.
 
 Chrome outside the canvas asks the registry. Given `modeRegistry`, the kit's `ToolPalette` grays out each tool the
@@ -158,6 +159,10 @@ example's tool carries the app's tag:
 ```
 
 ## Decorations and scoping
+
+Eligibility settles what may run. A mode can also change how the canvas looks while it is on, in three ways, and
+[Decorations and scoping](reference/05-input/19-modes-and-capabilities.md#decorations-and-scoping) has every option of
+each.
 
 A **mode decoration** is a painter that belongs to a mode, not to a tool: it runs on every paint while its mode
 is on, whichever tool is active. `createModeDecorations({ registry })` keeps the painters, `register(modeId,
@@ -172,9 +177,7 @@ every node is lit and reachable, so the lookup stays wired in every mode. The ca
 `redrawOn`.
 
 The **workspace tint** is `createWorkspaceTintLayer({ registry })`, a layer that paints the active mode's
-`workspace` color. The example puts it under the scene, and
-[Decorations and scoping](reference/05-input/19-modes-and-capabilities.md#decorations-and-scoping) has every option
-of all three:
+`workspace` color. The example puts it under the scene. All three are set up together:
 
 ```tsx
 --8<-- "stoat/src/steps/29-modes/Modes.tsx:scoping"
@@ -182,7 +185,8 @@ of all three:
 
 ## Adding a new mode
 
-The example's mode joins ports. Its file holds the app's tag and registers its noun, then the tool's id, the mode, its own normal mode, and the machine's modes:
+Everything so far applies to a mode of an app's own. The example's joins ports. Its file holds the app's tag, the
+tool's id, the mode, its own normal mode, and the list the machine is given:
 
 ```ts
 --8<-- "stoat/src/steps/29-modes/modeDefs.ts:connects-ports"
@@ -193,9 +197,9 @@ app's tag and none of the kit's, so select, move, delete, the pen, and path edit
 definition naming any of them. It starts on the connector tool, and leaving it brings back the tool that was
 active. A registry freezes each definition as it takes it, and a machine needs a mode with the id `normal`.
 
-The kit's normal mode would let the connector tool run too, since it allows every tag it does not bar. The example
-wants ports joined only inside a round of connecting, so its normal is a copy of the kit's that bars
-`stoat:link.create` beside anchor and text editing. An app whose own tool belongs everywhere leaves normal alone.
+The kit's normal mode would let the connector tool run too, since it allows every tag it does not bar, an app's own
+included. The example wants ports joined only inside a round of connecting, so its normal is a copy of the kit's that
+bars `stoat:link.create` beside anchor and text editing. An app whose own tool belongs everywhere leaves normal alone.
 
 A definition declares keys, and something has to bind them. `createModeMachineShortcuts(machine, { target })`
 returns a contribution for `<SceneCanvas ambient>` with one action for each key the modes declare, named
@@ -217,17 +221,10 @@ in beside a tool's own.
 
 ## The example
 
-The example is a side example: a step of its own, off the line of Stoat, that the next chapter does not build on.
-`document.ts` holds Chapter 24's scene, `modeDefs.ts` the tag and the mode, `connect.ts` the action, the tool, and
-their preset, `ports.ts` where the ports are, and `scope.ts` what each mode leaves in scope. `Modes.tsx` mounts
-them, with the status strip of `ModeReadout.tsx` and the history list of `HistoryPanel.tsx`.
-
-`document.ts` marks a connector with `connector: true` in its data, the opening one and each one connect mode adds, and
-the count in the status strip reads that mark. A missing fill would not tell a connector from an open path drawn with
-the pen.
-
-A port is not a node. Every shape with a fill, connectors aside, offers one at the middle of each side of its box, computed from
-where the shape is drawn now, so the document holds nothing that normal mode would have to hide:
+The rest of the example is what connect mode shows and does: where the ports are, what is in scope, and the action
+that joins two of them. A port is not a node. Every shape with a fill, connectors aside, offers one at the middle of
+each side of its box, computed from where the shape is drawn now, so the document holds nothing that normal mode would
+have to hide:
 
 ```ts
 --8<-- "stoat/src/steps/29-modes/ports.ts:ports-of"
@@ -263,12 +260,8 @@ journal. The canvas takes the registry, the host, the keys, and the layers:
 --8<-- "stoat/src/steps/29-modes/Modes.browser.test.tsx"
 ```
 
-The first test pins a shipped mode: a double-click on the connector puts the machine in path edit, the palette
-bars Select, Pen, and Connector, the box dims, and the pixel a resize handle covered is bare until the mode is
-left, which adds no history entry. The second pins the example's mode: the ports are painted, the connector dims
-while the box stays lit, two drags add two connectors with the undo stack unchanged, a commit lands one entry
-named "Connect", and one undo takes both back. The third pins the cancel. The rest pin the
-history list, disabled while a mode is open and in reach in a short frame, and the count, which neither an open pen
-path nor a group changes. The tests read the mode, the count, and
-the history from the page, and pixels only for what is only painted. They run in a real browser because the
-canvas needs WebGL and the dispatcher measures real pointer events.
+A double-click on the connector enters path edit, where the palette bars Select, Pen, and Connector, the box dims, and
+the pixel a resize handle covered is bare until the mode is left, which adds no history entry. In connect mode the
+ports are painted and the connector dims while the box stays lit. Two drags add two connectors with the undo stack
+unchanged, a commit lands them as one entry named "Connect", and one undo takes both back. A cancel leaves no entry and
+no connector, and the history list is disabled for as long as a mode is open.

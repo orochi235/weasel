@@ -120,17 +120,19 @@ the project's site and opens presenting, the picture alone, under `?bare`.
 
 ### Dashboard
 
-A dashboard shows live data in the UI kit. skulkr's dashboard builds a scene from that data with `createScene`,
-syncs it inside `scene.untracked` so no refresh enters history, and keeps node ids so the selection survives a
-refresh. Its map is a `SceneCanvas` with `features={[pick]}` from `@weasel-js/editing/presets`; there is no frame,
-no saving, and no editing preset but `pick` ([§16.2](02-outside-it.md#skulkrs-dashboard)).
+A dashboard shows live data in the UI kit. skulkr's dashboard builds a scene from that data with `createScene`, syncs
+it inside `scene.untracked` so no refresh enters history, and keeps node ids so the selection survives a refresh. Its
+map is a `SceneCanvas` with `features={[pick]}` from `@weasel-js/editing/presets`, traded for `outline` and core's
+`view` when the viewer turns on zooming; there is no frame, no saving, and no preset that edits
+([§16.2](02-outside-it.md#skulkrs-dashboard)).
 
 ### Player
 
 A player is the distributable for what a composer makes. It loads a document, draws it, and may play it; it ships
-no authoring code. tracey is the limit case: weasel is a `devDependency` there, its manifest has no `dependencies`,
-and its runtime entries (`tracey`, `tracey/compile`) need nothing. weasel's geometry measures the paths at build time
-(`tracey/bake`, over `@weasel-js/geom` and `@weasel-js/svg`), and the runtime reads the JSON the bake wrote.
+no authoring code. tracey is the limit case: its manifest has no `dependencies`, weasel is in `devDependencies` and
+among its optional peers, and its runtime entry, `tracey`, needs nothing. weasel works at build time. `tracey/bake`
+measures the paths with `@weasel-js/geom` and `@weasel-js/svg`, and the runtime reads the JSON the bake wrote;
+`tracey/compile` writes a file that plays by itself, with `@weasel-js/animator`, `geom`, `lottie`, and `svg`.
 
 ## Composer and player in practice
 
@@ -166,8 +168,8 @@ What a player leaves out:
 | `@weasel-js/replay/canvas` | Binds a recording session to a mounted canvas |
 
 core itself depends on none of these. Its dependencies are `animator`, `cursor`, `geom`, `gestures`, `history`,
-`icons`, `modes`, `paint`, `paint-kinds`, `prefs-schema`, `quantity`, `react`, `registry`, `renderer`, `routing`,
-`select`, `stroke`, and `tiles` under `@weasel-js`, with `earcut` and `polygon-clipping`.
+`icons`, `modes`, `paint`, `paint-kinds`, `prefs-kernel`, `prefs-schema`, `quantity`, `react`, `registry`, `renderer`,
+`routing`, `select`, `stroke`, `text`, and `tiles` under `@weasel-js`, with `earcut` and `polygon-clipping`.
 
 ### Measuring what a bundle holds
 
@@ -190,9 +192,10 @@ The React-free entries, from `REACT_FREE_ENTRIES`:
 | `@weasel-js/icons`, `@weasel-js/icons-plugin` | Yes |
 | `@weasel-js/core/math`, `@weasel-js/core/json` | Yes |
 | `@weasel-js/font/metrics`, `@weasel-js/font/sfnt` | Yes |
+| `@weasel-js/text/line-break` | Yes |
 | `@weasel-js/diagram/layout` | Yes |
 | `@weasel-js/scale`, `@weasel-js/simulation`, `@weasel-js/clock`, `@weasel-js/animator` | Yes |
-| `@weasel-js/prefs-schema` | Yes |
+| `@weasel-js/prefs-schema`, `@weasel-js/prefs-kernel` | Yes |
 | `@weasel-js/renderer`, `@weasel-js/dither`, `@weasel-js/pdf`, `@weasel-js/prefs` | No (`dom: true`) |
 
 Rules that bite:
@@ -226,8 +229,9 @@ package's tier and entries; `packages/core/src/index.ts`, `barrel/canvas.ts`, `b
 `scripts/check-treeshake.mjs`, `check-react-free.mjs`, `react-free-entries.mjs`, `check-package-needs.mjs`,
 `check-bundled-deps.mjs`, `smoke-consumer-bundle.mjs`, and `smoke-consumer-install.mjs`; the pages
 [§16.1](01-in-this-repository.md), [§16.2](02-outside-it.md), and [§15.2](../15-extending/02-shipping-a-feature.md);
-`~/src/tracey/package.json`, `~/src/agnew/apps/lab/package.json`, `~/src/skulkr/dashboard/src/audits/Treemap.tsx`,
-and the `@weasel-js` imports of `apps/guide-stoat/src` (2026-12-13).
+and the `@weasel-js` imports of `apps/guide-stoat/src` (2026-12-13). Read again on 2026-12-31:
+`packages/core/package.json` and `scripts/react-free-entries.mjs`; tracey's `package.json` and `src/compile/clip.ts`
+at 4e3e573; agnew's `apps/lab/package.json` at 56e0dba; and skulkr's `dashboard/src/map/Treemap.tsx` at 0c8fb52.
 
 Not yet covered here, and still to be read from the source: `renderSceneToPixels`
 and its raster session (`planPixelRender`, `createRasterSession`, `warmRender`), the render worker's client

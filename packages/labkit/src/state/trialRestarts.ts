@@ -37,17 +37,14 @@ export function trialRestarts(store: object, id: string): TrialRestarts {
   return restartsOf(store).get(id) ?? NO_RESTARTS;
 }
 
-/** Count a restart of trial `id`, one of the store's `open` trials, before the store holds the record it writes, so the
- *  render of that record sees it. The trials no longer open are forgotten. */
-export function markTrialRestart(
-  store: object,
-  id: string,
-  kind: TrialRestartKind,
-  open: readonly { id: string }[],
-): void {
+/** Forget the counters when a trial leaves the store. */
+export function forgetTrialRestarts(store: object, id: string): void {
+  restartsOf(store).delete(id);
+}
+
+/** Count a restart of trial `id` before the store holds the record it writes, so the render sees it. */
+export function markTrialRestart(store: object, id: string, kind: TrialRestartKind): void {
   const marks = restartsOf(store);
-  const ids = new Set(open.map((t) => t.id));
-  for (const known of marks.keys()) if (!ids.has(known)) marks.delete(known);
   const { loads, resets } = trialRestarts(store, id);
   marks.set(
     id,
