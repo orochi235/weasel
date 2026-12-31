@@ -103,14 +103,6 @@ export function ClipDemo() {
         </DemoStage>
       </div>
       <div className={s.editor}>{handle && <AnimatedTimeline handle={handle} />}</div>
-      <div className="ckd-hint">
-        The animation on the right is the JSON on the left. <code>bindClip</code> turns a clip
-        into a timeline by resolving its names: <code>sceneClipTargets</code> answers
-        <code> pose:box</code> with that node&apos;s pose target, and the demo&apos;s binder turns the
-        event name <code>log</code> into a callback. Edit the JSON and load it, or drag a key
-        in the editor below and save: <code>toClip</code> reads the live timeline back into
-        data, easings included.
-      </div>
     </div>
   );
 }
