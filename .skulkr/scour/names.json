@@ -320,7 +320,6 @@
  "ui.components.PanelCells_2": "ui.components.PanelCells.render",
  "ui.components.Prefs.part1": "ui.components.Prefs.views",
  "ui.components.Prefs.part2": "ui.components.Prefs.leaves",
- "ui.components.Properties.part1_1": "ui.components.Properties.controls",
  "ui.components.Properties.part1_2": "ui.components.Properties.fields",
  "ui.components.Properties.part1_3": "ui.components.Properties.list",
  "ui.components.Properties.part2": "ui.components.Properties.rows",

@@ -1,5 +1,5 @@
 {
- "area": "ui.components.Properties.controls",
+ "area": "ui.components.Properties.part1_1",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
   "packages/ui/src/components/Properties/ColorControls.tsx",
