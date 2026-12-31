@@ -53,19 +53,23 @@ afterEach(() => {
 });
 
 describe('VertexColorAnimationDemo', () => {
-  it('commits a tween to the node only when it ends, and tweens back on the next click', () => {
+  it('gives the node its new colors at once, paints the tween over them, and tweens back on the next click', () => {
+    const red = solidVertexColors(7, 0.95, 0.25, 0.3);
     render(<VertexColorAnimationDemo />);
     expect(strokeColors('tween')).toEqual(RAINBOW);
 
     click('tween');
+    expect(strokeColors('tween')).toEqual(red);
+    shown('tween').forEach((v, i) => { expect(v).toBeCloseTo(RAINBOW[i]!, 6); });
     advance(400);
-    // Mid-flight the colors live in the animator's override, not the scene.
-    expect(strokeColors('tween')).toEqual(RAINBOW);
+    expect(shown('tween')).not.toEqual(RAINBOW);
+    expect(shown('tween')).not.toEqual(red);
     advance(1000);
-    expect(strokeColors('tween')).toEqual(solidVertexColors(7, 0.95, 0.25, 0.3));
+    expect(shown('tween')).toEqual(red);
 
     click('tween');
     advance(1000);
+    expect(shown('tween')).toEqual(RAINBOW);
     expect(strokeColors('tween')).toEqual(RAINBOW);
   });
 
@@ -82,14 +86,16 @@ describe('VertexColorAnimationDemo', () => {
     expect(strokeColors(id)).toEqual(RAINBOW);
   });
 
-  it('commits a stagger once its last anchor finishes', () => {
+  it('paints a stagger until its last anchor finishes, then the node\'s own colors', () => {
+    const white = solidVertexColors(7, 1, 1, 1);
     render(<VertexColorAnimationDemo />);
 
     click('stagger');
     // Seven anchors 120ms apart, 400ms each: the last one ends at 1120ms.
     advance(900);
-    expect(strokeColors('stagger')).toEqual(RAINBOW);
+    expect(shown('stagger')).not.toEqual(white);
     advance(500);
-    expect(strokeColors('stagger')).toEqual(solidVertexColors(7, 1, 1, 1));
+    expect((animators[0] as Animator).colorOverrides.get('stagger', 'stroke')).toBeUndefined();
+    expect(strokeColors('stagger')).toEqual(white);
   });
 });

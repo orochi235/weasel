@@ -1,11 +1,16 @@
 import type { NodeId, PoseHold, Scene } from '@weasel-js/core';
 
 interface Positioned { id: string; x: number; y: number }
-type Pose = { x: number; y: number; width: number; height: number };
-type GraphScene = Scene<{ group: number }, 'graph', Pose>;
+export type GraphPose = { x: number; y: number; width: number; height: number };
+type GraphScene = Scene<{ group: number }, 'graph', GraphPose>;
+
+/** The box of a node's circle, which the simulation knows by its center. */
+export const graphPose = (n: { x: number; y: number }, radius: number): GraphPose => (
+  { x: n.x - radius, y: n.y - radius, width: radius * 2, height: radius * 2 }
+);
 
 /** The simulation's claim on the scene's overrides, and its pose buffer per node, per scene. */
-const heldOf = new WeakMap<GraphScene, { hold: PoseHold<Pose>; poses: Map<NodeId, Pose> }>();
+const heldOf = new WeakMap<GraphScene, { hold: PoseHold<GraphPose>; poses: Map<NodeId, GraphPose> }>();
 
 /**
  * Mirror the simulation's positions into the scene for **this frame only**.
@@ -17,7 +22,7 @@ export function syncGraphPoses(scene: GraphScene, nodes: readonly Positioned[], 
   let held = heldOf.get(scene);
   if (held === undefined) heldOf.set(scene, held = { hold: scene.overrides.hold(), poses: new Map() });
   const { hold, poses } = held;
-  const frame: [NodeId, Pose][] = [];
+  const frame: [NodeId, GraphPose][] = [];
   for (const n of nodes) {
     const id = n.id as NodeId;
     let pose = poses.get(id);
@@ -37,14 +42,7 @@ export function syncGraphPoses(scene: GraphScene, nodes: readonly Positioned[], 
 /** Promote the settled layout to document state: one undo entry, and the simulation's overrides gone, another writer's kept. */
 export function bakeGraphPoses(scene: GraphScene, nodes: readonly Positioned[], radius: number): void {
   scene.batch('settle', () => {
-    for (const n of nodes) {
-      scene.setPose(n.id as NodeId, {
-        x: n.x - radius,
-        y: n.y - radius,
-        width: radius * 2,
-        height: radius * 2,
-      });
-    }
+    for (const n of nodes) scene.setPose(n.id as NodeId, graphPose(n, radius));
   });
   heldOf.get(scene)?.hold.drop();
   heldOf.delete(scene);

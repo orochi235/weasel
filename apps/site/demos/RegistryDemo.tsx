@@ -7,16 +7,16 @@ import s from './RegistryDemo.module.css';
 type Tool = 'pen' | 'hand' | 'zoom';
 type Source = 'kit' | 'plugin';
 
-const TOOLS: { value: Tool; label: string }[] = [
-  { value: 'pen', label: 'pen' },
-  { value: 'hand', label: 'hand' },
-  { value: 'zoom', label: 'zoom' },
-];
+const TOOLS: Tool[] = ['pen', 'hand', 'zoom'];
 
 const CURSORS: Record<Source, Record<Tool, string>> = {
   kit: { pen: 'crosshair', hand: 'grab', zoom: 'zoom-in' },
   plugin: { pen: 'cell', hand: 'all-scroll', zoom: 'zoom-out' },
 };
+
+// The kit's cursors are defaults, so a plugin pushing over one is an override, not a clash.
+const pushAs = (cursors: Reflectable<string>, source: Source, tool: Tool) =>
+  cursors.push(tool, CURSORS[source][tool], { source, fallback: source === 'kit' });
 
 const sourceOf = (r: Registrant<string>) => (r.fallback ? `${r.source} (fallback)` : r.source);
 
@@ -37,20 +37,22 @@ function Entry({ cursors, id, registrant, source }: {
 
 export function RegistryDemo() {
   const [tool, setTool] = useState<Tool>('pen');
-  // Each tool's CSS cursor, keyed by tool id: one registry per mount, so a revisit opens empty.
-  const [cursors] = useState(() => createReflectable<string>({ name: 'cursors' }));
+  // Each tool's CSS cursor, keyed by tool id, the kit's own pushed first: one registry per mount, so a revisit starts over.
+  const [cursors] = useState(() => {
+    const registry = createReflectable<string>({ name: 'cursors' });
+    for (const id of TOOLS) pushAs(registry, 'kit', id);
+    return registry;
+  });
   const { reflection } = cursors;
   const version = useSyncExternalStore(reflection.subscribe, reflection.getVersion);
   const entries = reflection.entries();
-  // The kit's cursors are defaults, so a plugin pushing over one is an override, not a clash.
-  const push = (source: Source) => cursors.push(tool, CURSORS[source][tool], { source, fallback: source === 'kit' });
 
   return (
     <div className={s.demo}>
       <div className={s.controls}>
-        <SegmentedBar items={TOOLS} value={tool} onChange={(v) => v && setTool(v)} aria-label="Key" size="sm" />
-        <Button size="sm" onClick={() => push('kit')}>push as kit</Button>
-        <Button size="sm" onClick={() => push('plugin')}>push as plugin</Button>
+        <SegmentedBar items={TOOLS.map((value) => ({ value, label: value }))} value={tool} onChange={(v) => v && setTool(v)} aria-label="Key" size="sm" />
+        <Button size="sm" onClick={() => pushAs(cursors, 'kit', tool)}>push as kit</Button>
+        <Button size="sm" onClick={() => pushAs(cursors, 'plugin', tool)}>push as plugin</Button>
         <Button size="sm" onClick={() => cursors.set(tool, 'wait', { source: 'app' })}>set as app</Button>
         <Button size="sm" variant="ghost" disabled={entries.length === 0} onClick={cursors.clear}>clear</Button>
         <span className={s.version}>version <span className={s.count}>{version}</span></span>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { asNodeId, easeInOutSine, momentum, SceneCanvas, WeaselProvider, useAnimatedReflow, useScene } from '@weasel-js/core';
 import { useAnimator } from '@weasel-js/animator/react';
-import type { Dims, PoseTransitionSeat } from '@weasel-js/core';
+import type { Dims, PoseTransitionSeat, RectPose } from '@weasel-js/core';
 import type { Animator } from '@weasel-js/animator';
 import type { DrawCommand } from '@weasel-js/core/renderer';
 import { Field } from '@weasel-js/ui/components/Field';
@@ -15,18 +15,15 @@ import { DemoStage } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';
 import { move, pick } from '@weasel-js/editing/presets';
 import { maxOf } from '@weasel-js/geom';
-import { createEmitter } from '@weasel-js/registry';
 
-interface Card { id: string; x: number; y: number; width: number; height: number; color: string }
-interface Pose { x: number; y: number; width: number; height: number }
+interface Card extends RectPose { id: string; color: string }
 
 const W = 600, H = 400;
-const CARD_FILL = '#d4c4a8';
-const ACCENT_FILLS = ['#d4c4a8', '#c4d4a8', '#a8c4d4'];
+const TAN = '#d4c4a8';
 export const INITIAL: Card[] = [
-  { id: 'a', x: 100, y: 100, width: 80, height: 60, color: ACCENT_FILLS[0] },
-  { id: 'b', x: 220, y: 100, width: 80, height: 60, color: ACCENT_FILLS[1] },
-  { id: 'c', x: 340, y: 100, width: 80, height: 60, color: ACCENT_FILLS[2] },
+  { id: 'a', x: 100, y: 100, width: 80, height: 60, color: TAN },
+  { id: 'b', x: 220, y: 100, width: 80, height: 60, color: '#c4d4a8' },
+  { id: 'c', x: 340, y: 100, width: 80, height: 60, color: '#a8c4d4' },
 ];
 
 /** The size of a card "add card" makes. */
@@ -51,16 +48,10 @@ export function AnimationCards({ animator }: { animator: Animator }) {
   const nextId = useRef(1);
   const [size, setSize] = useState<Dims>({ width: W, height: H });
 
-  // Read by drawOne and written by the breathing loop and the stagger fade; the
-  // canvas repaints on the animator's own frames and on `effectsSettled`, for a
-  // write made with no frame to follow it (`redrawOn`).
+  // Read by drawOne and written by the breathing loop and the stagger fade: `<SceneCanvas animator>`
+  // repaints on the animator's frames, so neither renders React.
   const effects = useRef(new Map<string, CardEffect>());
   usePruneCardEffects(scene, effects);
-  const [effectsSettled] = useState(() => createEmitter());
-  const redrawOn = useMemo(
-    () => [{ subscribe: (repaint: () => void) => animator.onTick(repaint) }, effectsSettled],
-    [animator, effectsSettled],
-  );
 
   const [timeScale, setTimeScaleState] = useState(1);
   const [paused, setPausedState] = useState(false);
@@ -84,17 +75,7 @@ export function AnimationCards({ animator }: { animator: Animator }) {
     [glide],
   );
 
-  const selectToolOpts = useMemo(() => ({
-    move: {
-      behaviors: [
-        momentum<Card>({
-          animator,
-          friction: 0.93,
-          bounds: flingBounds(size),
-        }),
-      ],
-    },
-  }), [animator, size]);
+  const coast = useMemo(() => momentum<Card>({ animator, bounds: flingBounds(size) }), [animator, size]);
 
   const insertCard = (card: Card) => {
     scene.add({ id: asNodeId(card.id), kind: 'mark', layer: 'default', pose: card, data: card });
@@ -102,30 +83,29 @@ export function AnimationCards({ animator }: { animator: Animator }) {
 
   const tweenTo = (id: string, x: number, y: number) => {
     const node = scene.get(asNodeId(id));
-    if (!node) return;
-    scene.setPose(node.id, { ...node.pose, x, y });
+    if (node) scene.setPose(node.id, { ...node.pose, x, y });
   };
 
   const removeSelected = () => {
     const ids = selection.current;
-    scene.batch('Remove', () => ids.forEach((id) => scene.remove(asNodeId(id))));
+    scene.batch('Remove', () => ids.forEach((id) => scene.remove(id)));
   };
 
   const addCard = () => {
     const id = `n${nextId.current++}`;
-    insertCard({ id, x: 200 + Math.random() * 100, y: 250, ...ADDED, color: CARD_FILL });
+    insertCard({ id, x: 200 + Math.random() * 100, y: 250, ...ADDED, color: TAN });
   };
 
   // Loop handles are not registered by id with the animator, so the effect cancels its own.
   const selectedIds = selection.current;
-  const breathingFocus = selectedIds.length === 1 ? (selectedIds[0] as string) : null;
+  const breathingFocus = selectedIds.length === 1 ? selectedIds[0] : null;
   useEffect(() => {
     if (!breathingFocus) return;
-    const id = breathingFocus;
+    const id: string = breathingFocus;
     const effectsMap = effects.current;
     if (!effectsMap.has(id)) effectsMap.set(id, { scale: 1, alpha: 1 });
     const handle = animator.tweenLoop<number>({
-      from: 1.0,
+      from: 1,
       to: 1.06,
       ms: 800,
       direction: 'alternate',
@@ -133,16 +113,16 @@ export function AnimationCards({ animator }: { animator: Animator }) {
       label: 'breathe',
       onTick: (v) => updateCardEffect(effectsMap, id, (e) => {
         e.scale = v;
-        e.alpha = 0.85 + (v - 1.0) * 2.5;
+        e.alpha = 0.85 + (v - 1) * 2.5;
       }),
     });
     return () => {
       handle.cancel();
-      const e = effectsMap.get(id);
-      if (e) { e.scale = 1; e.alpha = 1; }
-      effectsSettled.emit();
+      effectsMap.delete(id);
+      // No animation frame is due to repaint the card at rest, so ask for one.
+      scene.overrides.commit();
     };
-  }, [breathingFocus, animator, effectsSettled]);
+  }, [breathingFocus, animator, scene]);
 
   const addBatch = () => {
     const newIds: string[] = [];
@@ -153,7 +133,7 @@ export function AnimationCards({ animator }: { animator: Animator }) {
       effects.current.set(id, { scale: 1, alpha: 0.3 });
     }
     scene.batch('Add 5', () => newIds.forEach((id, i) =>
-      insertCard({ id, x: 60 + i * 100, y: 320, width: 60, height: 50, color: CARD_FILL })));
+      insertCard({ id, x: 60 + i * 100, y: 320, width: 60, height: 50, color: TAN })));
     animator.stagger(newIds, 50).tween<number>({
       from: 0.3,
       to: 1,
@@ -187,32 +167,28 @@ export function AnimationCards({ animator }: { animator: Animator }) {
         <span className="ckd-toolbar-note">Select one card to see the breathing pulse.</span>
       </div>
       <DemoStage width={W} height={H}>
-        <SceneCanvas features={[pick, move]}
+        <SceneCanvas
           className="ckd-canvas"
+          features={[pick, move]}
           onResize={setSize}
           scene={scene}
           selection={selection}
-          selectTool={selectToolOpts}
+          selectTool={{ move: { behaviors: [coast] } }}
           poseTransition={poseTransition}
-          redrawOn={redrawOn}
+          animator={animator}
           layers={{
             scene: {
-              drawOne: (n, p): DrawCommand[] => {
-                const id = String(n.id);
-                const e = effects.current.get(id) ?? { scale: 1, alpha: 1 };
-                const r = p as Pose;
-                const cx = r.x + r.width / 2;
-                const cy = r.y + r.height / 2;
-                const w = r.width * e.scale;
-                const h = r.height * e.scale;
+              drawOne: (node, pose): DrawCommand[] => {
+                const { scale, alpha } = effects.current.get(node.id) ?? { scale: 1, alpha: 1 };
+                const width = pose.width * scale;
+                const height = pose.height * scale;
                 return [{
                   kind: 'path',
-                  path: { kind: 'rect', x: cx - w / 2, y: cy - h / 2, width: w, height: h },
-                  fill: { paint: { color: (n.data as Card).color, opacity: e.alpha } },
+                  path: { kind: 'rect', x: pose.x + (pose.width - width) / 2, y: pose.y + (pose.height - height) / 2, width, height },
+                  fill: { paint: { color: node.data.color, opacity: alpha } },
                 }];
               },
             },
-            selectionOverlay: { handles: false },
           }}
         />
       </DemoStage>
@@ -227,7 +203,7 @@ export function AnimationDemo() {
       <WeaselProvider isolate><AnimationCards animator={animator} /></WeaselProvider>
       <AnimatorWatch animator={animator} />
       <span className="ckd-toolbar-note">
-        Flick-snap: drag the block, release with velocity. Decay first, then snaps to nearest 60-px grid cell.
+        Flick the block: it coasts, then springs into the nearest grid cell.
       </span>
       <FlickSnapPanel animator={animator} />
     </div>
