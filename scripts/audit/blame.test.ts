@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blameStep } from '../../.skulkr/config.mjs';
+import { blameStep } from './projectConfig.mjs';
 
 /** Round 64's gate log around its failed `check:unnameable`, as the gate printed it. */
 const LOG = [

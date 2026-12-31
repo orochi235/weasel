@@ -6,7 +6,7 @@ case "${1:-}" in -h|--help|'') echo "usage: fill.sh <run> <area>   write guided 
 run=$1 area=$2
 d=$(cd "$(dirname "$0")" && pwd)
 out=${SKULKR_GUIDED_OUT:-${TMPDIR:-/tmp}/skulkr-guided}; mkdir -p "$out"
-st=~/.local/state/weasel-skulkr/scour/fix-$run
+st=$(ls -d ~/.local/state/weasel-{scour,skulkr}/scour/fix-$run 2>/dev/null | head -1)
 defects=$(ls -t $st/jobs/*/scour.md | head -1)
 wt=/Users/mike/src/weasel/.worktrees/audit-scour-guide$run
 branch=$(git -C $wt branch --show-current)

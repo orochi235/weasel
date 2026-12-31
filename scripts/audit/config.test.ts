@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { blameStep } from '../../.skulkr/config.mjs';
+import { blameStep, config as cfg } from './projectConfig.mjs';
 
 const step = 'the checks ci.yml runs as steps > npm run lint -w @weasel-js/labkit';
 const summary = (diagnostics: string) => [
@@ -50,13 +50,11 @@ describe('blameStep', () => {
 
 describe('the fixer verify', () => {
   it("checks the changed packages' types last, built first, failing the verify but not stopping the tests", async () => {
-    const { default: cfg } = await import('../../.skulkr/config.mjs');
     const command: string = cfg.checks.verify.command;
-    expect(command).toMatch(/; npm run -s check:unnameable -- --build \{files\} \|\| \{ echo "skulkr: failed step: check:unnameable"; s=1; \}; exit \$s$/);
+    expect(command).toMatch(/; npm run -s check:unnameable -- --build \{files\} \|\| \{ echo "(?:skulkr|scour): failed step: check:unnameable"; s=1; \}; exit \$s$/);
   });
 
   it("runs ci.yml's checks for a repair only where they failed, and only those", async () => {
-    const { default: cfg } = await import('../../.skulkr/config.mjs');
     const bin = mkdtempSync(join(tmpdir(), 'weasel-verify-'));
     try {
       writeFileSync(join(bin, 'npx'), '#!/bin/bash\nprintf "[%s]" "$@"; echo\n', { mode: 0o755 });

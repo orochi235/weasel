@@ -3,7 +3,7 @@
 # then writes its fixer brief from brief.md into $SKULKR_GUIDED_OUT (default $TMPDIR/skulkr-guided) and prints its path.
 set -e
 case "${1:-}" in -h|--help|'') echo "usage: group.sh <area> <area>…   open a guided group on weasel's areas and write its fixer brief"; exit 0;; -*) echo "group.sh: unknown flag $1" >&2; exit 2;; esac
-S=/Users/mike/src/skulkr/bin/skulkr.mjs; d=$(cd "$(dirname "$0")" && pwd)
+S=$(ls /Users/mike/src/scour/bin/scour.mjs /Users/mike/src/skulkr/bin/skulkr.mjs 2>/dev/null | head -1); d=$(cd "$(dirname "$0")" && pwd)
 out=${SKULKR_GUIDED_OUT:-${TMPDIR:-/tmp}/skulkr-guided}; mkdir -p "$out"
 cd /Users/mike/src/weasel
 log=$(node $S drive open "$@" --tenant weasel 2>&1) || { echo "$log"; exit 1; }

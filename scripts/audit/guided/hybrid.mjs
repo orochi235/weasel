@@ -4,11 +4,15 @@
 // --open opens it with group.sh and writes its brief; --plan N prints the next N groups without opening any; --floor N
 // takes a group of as few as N open defects (default 12) once the queue holds only scattered small areas.
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HYBRID, hybridPoolOf, nextHybridGroupOf } from '/Users/mike/src/skulkr/src/scourHybrid.mjs';
 
-const S = '/Users/mike/src/skulkr/bin/skulkr.mjs', WEASEL = '/Users/mike/src/weasel';
+/** The first of `paths` there is: scour's, then the one from when it was skulkr. */
+const first = (...paths) => paths.find((path) => existsSync(path));
+const { HYBRID, hybridPoolOf, nextHybridGroupOf } = await import(first('/Users/mike/src/scour/src/hybrid.mjs', '/Users/mike/src/skulkr/src/hybrid.mjs', '/Users/mike/src/skulkr/src/scourHybrid.mjs'));
+
+const S = first('/Users/mike/src/scour/bin/scour.mjs', '/Users/mike/src/skulkr/bin/skulkr.mjs'), WEASEL = '/Users/mike/src/weasel';
 const args = process.argv.slice(2);
 if (args.includes('-h') || args.includes('--help')) {
   console.log('usage: hybrid.mjs [--open] [--plan N] [--floor N]   pick (and with --open, open) weasel\'s next hybrid drive');
