@@ -192,7 +192,6 @@ function measureInto(
       const srcStart = map ? runBase + map.starts[at] : runBase + at;
       const srcEnd = map ? runBase + map.ends[at] : runBase + at + len;
       at += len;
-      srcIndex = map ? runBase + map.length : srcEnd;
 
       if (slot !== undefined && slot.cluster !== null && slot.cluster.text.length > len && (color || isHardLineBreak(cp) || cp === SOFT_HYPHEN || cp === 9 || cp === 32)) {
         unshapedEnd = at - len + slot.cluster.text.length;
@@ -251,6 +250,7 @@ function measureInto(
         }
       }
     }
+    srcIndex += map?.length ?? text.length;
     drawnBase += text.length;
   }
   entries.length = n;
