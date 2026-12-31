@@ -69,19 +69,19 @@ function stretchInVerticalFlow(track: HTMLElement): () => void {
   };
 }
 
+type SliderBodyProps<T extends Thumb> = PlainSliderProps<T> & {
+  spokenAt?: (v: number, thumb: T) => string | undefined;
+  /** A thumb's value in the terms the caller gave them, for `valueText`. */
+  valueOut?: (thumb: T) => unknown;
+  /** The finite range, where the track runs past its end to an endless stop. */
+  range?: readonly [number, number];
+  /** How a `bounds` function sees the thumbs, in the caller's own type. */
+  boundsView?: BoundsView;
+};
+
 /** The slider proper, in track values: {@link Slider} maps an endless end's
  *  ±Infinity onto the end stop and back, and speaks it through `spokenAt`. */
-export function SliderBody<T extends Thumb = Thumb>(
-  given: PlainSliderProps<T> & {
-    spokenAt?: (v: number, thumb: T) => string | undefined;
-    /** A thumb's value in the terms the caller gave it, for a `valueText` function. Default: its track value. */
-    valueOut?: (thumb: T) => unknown;
-    /** The finite range, where the track runs past it to an endless end's stop. */
-    range?: readonly [number, number];
-    /** How a `bounds` function sees the thumbs: as the consumer gave them, an endless end's at ±Infinity. */
-    boundsView?: BoundsView;
-  },
-): ReactElement {
+export function SliderBody<T extends Thumb = Thumb>(given: SliderBodyProps<T>): ReactElement {
   const { props, hold, refuses, edits } = useSliderEdits<T, typeof given>(given);
   const { thumbs, step, className, renderReadout, display } = props;
   const span = useSpan(props);
