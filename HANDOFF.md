@@ -17,24 +17,22 @@ it, update the skulkr documentation with our findings/decisions". The number it 
   `sim2.mjs` (the cut a commit would give), and `names.txt` (a name for every numbered area of the new cut).
 - **Decided here:** no folder takes an id an earlier area had unless it holds most of that area's files (hence `subviews`, `viewWiring`, `hierarchy`, `undo`), since rulings and
   `Defect:` trailers resolve by id. `ui.components.part<N>` stays cut in path order: it packs whole small component folders, so it gets names, not moves.
-- **In flight:** other branches edit files moved here (`hand/2026-12-30-scour-2`, `hand/scour2578-ops`, `hand/scour2598`, and skulkr's fix branches). git follows the renames, but a file they *add*
-  to a moved directory lands at its old place: check for new files directly under each `splitDirs` directory after merging.
 
 He added, 2026-12-31: "make sure defects and ledgers and stats also get divided up and carried along".
 
-He agreed on 2026-12-31 to pause the delve, triage, and fix queues "once their current work finishes", and all three are paused.
+**Done, 2026-12-31:** every ledger is carried, `text.layout`'s included (56 of its 58 defects moved; D10 and D39 stay, as their files do), and all 162 numbered
+areas have names from `names.txt`. The copies from before are in `~/.local/state/weasel-batch-1231/`, whose `scour-before-names/` is the whole scour state.
 
-**Do not resume them as they are.** Their drains (`skulkr <queue> drain`, up since the evening of 2026-12-30) run skulkr code from before `splitDirs`, so they cut areas the old way. The delve drain
-did so at 06:07 UTC while pausing, and carried 37 ledgers into areas that no longer exist. Stop each drain and start it again on the current code first. He has not yet been asked to agree to that.
+**skulkr work is on hiatus** (Mike, 2026-12-31: "for a day or two"). The delve, triage, and fix queues are paused, and weasel's three drains are stopped.
 
-**The carry ran** (2026-12-31, 06:12 UTC) and put those right: no defect is lost or in two places, and every new area has inherited passes. Seven had lost theirs to the extra hop and were given their
-donors' again. `scour-before-carry/`, beside the maps, is the state from before, and `verify-carry.mjs` there compares. `text.layout` was held by a fix run and still has to be carried.
+**Before the queues resume, in order:**
+1. Merge skulkr's `origin/main` into its `main` (conflicts in `docs/TODO.md`, `docs/record.md`, and `src/verify.test.ts`). Without it, a landing commits
+   raw reviews again, which `4b756f12d7` took out of this repository.
+2. `skulkr area cut --force` and commit `.skulkr/partition.json`, which dates from 2026-12-26.
+3. Start the drains on the current code, then resume the queues.
 
-**Next, in order:**
-1. Once the live fix runs have landed: `skulkr ledger carry --all` for `text.layout` (about 5 to 17 minutes), then `verify-carry.mjs`.
-2. Stop the three drains. The names also wait for guided fixes 1752, 1804, 1810, and 1811, which are his.
-3. `skulkr area unname` each clash `skulkr area migrate --dry` lists whose area is gone, `skulkr area name --file names.txt`, and `skulkr area ls` to see that no id ends in a number.
-4. `skulkr area cut --force`, commit `partition.json`, start the drains on the current code, and resume the queues. Pushing is his call.
+**A skulkr bug, not filed there yet:** `skulkr ledger carry` leaves a defect behind, and exits 0, when a fix run has already put renamed paths in its ledger's file
+list but the defect's `where` still has the old one (`carryPlanOf`, `src/scourCarry.mjs`). It moved 8 of `text.layout`'s 58 at first.
 
 ## The live-lens test that fails on teitou (2026-12-30)
 
