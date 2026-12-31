@@ -186,7 +186,6 @@
  "kernel3d_3": "kernel3d.lines",
  "kernel3d_5": "kernel3d.tools",
  "labkit.annotations_1": "labkit.annotations.panels",
- "labkit.annotations_2": "labkit.annotations.calibration",
  "labkit.annotations_3": "labkit.annotations.marks",
  "labkit.annotations_4": "labkit.annotations.overlays",
  "labkit.annotations_5": "labkit.annotations.store",
