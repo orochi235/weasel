@@ -9,7 +9,7 @@ import { KeyframeLayer } from '../CurveEditor/KeyframeLayer';
 import type { MarkHold } from '../Disabled/controlHold';
 import s from './Timeline.module.css';
 import { useFieldLocale } from '../../useFieldLocale';
-import { markPlacesOf, markTimeText, TICK_SPACING_PX, windowScale, type TimeWindow } from './timeScale';
+import { inWindow, markPlacesOf, markTimeText, TICK_SPACING_PX, windowScale, type TimeWindow } from './timeScale';
 import { fromRuler, keyBounds, keyTimeAt, toRuler, type RulerMap } from './rulerMap';
 import { useLaneGraphEdits } from './useLaneGraphEdits';
 import type { LaneEdits } from './useTrackEdits';
@@ -77,7 +77,13 @@ function useLayerConfig(props: LaneGraphProps, { origin, scale }: RulerMap) {
   // The layer works in track time; the snap candidates are ruler times. One on a key here is that key's own time,
   // which mapping the stop back can miss by a rounding error.
   const times = useMemo(() => keys.map((k) => k.t), [keys]);
-  const snapX = useMemo(() => snapTimes.map((t) => keyTimeAt(map, times, t)), [snapTimes, map, times]);
+  const { from, to } = win;
+  const snapX = useMemo(() => {
+    const window = { from, to };
+    const stops: number[] = [];
+    for (const t of snapTimes) if (inWindow(window, t)) stops.push(keyTimeAt(map, times, t));
+    return stops;
+  }, [snapTimes, map, times, from, to]);
   const [least, most] = keyBounds(map, times, limit);
   const xClamp = useMemo(() => [least, most] as const, [least, most]);
   const step = useMemo(() => ({ x: KEY_STEP_MS / Math.abs(scale) }), [scale]);
