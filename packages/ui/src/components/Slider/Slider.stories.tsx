@@ -265,11 +265,13 @@ export const ThumbFit: Story = {
   argTypes: { thumbFit: { table: { disable: true } } } as never,
   render: (args) => {
     const hue = paintGradientTrack({ gradient: (t) => oklchDegToHex(0.7, 0.18, t * 360), samples: 24 });
-    const ends: Thumb[] = [{ value: 0 }, { value: 0.5 }, { value: 1 }];
+    const { min, max } = linearDomainOf(args.min, args.max);
+    const domain = `${min}–${max}`;
+    const ends: Thumb[] = [{ value: min }, { value: lerp(min, max, 0.5) }, { value: max }];
     return (
       <div className={st.stack}>
-        <Wrapper {...args} aria-label={`${args['aria-label']} (inside)`} thumbFit="inside" initial={ends} renderTrack={hue} />
-        <Wrapper {...args} aria-label={`${args['aria-label']} (overhang)`} thumbFit="overhang" initial={ends} renderTrack={hue} />
+        <Wrapper key={domain} {...args} aria-label={`${args['aria-label']} (inside)`} thumbFit="inside" initial={ends} renderTrack={hue} />
+        <Wrapper key={domain} {...args} aria-label={`${args['aria-label']} (overhang)`} thumbFit="overhang" initial={ends} renderTrack={hue} />
       </div>
     );
   },
