@@ -228,7 +228,6 @@
  "minimap_2": "minimap.view",
  "paint_1": "paint.color",
  "paint_2": "paint.patterns",
- "path-tools.part1_1": "path-tools.constraints",
  "path-tools.part1_2": "path-tools.constraintLinks",
  "path-tools.part1_3": "path-tools.fillet",
  "path-tools.part1_4": "path-tools.girth",
