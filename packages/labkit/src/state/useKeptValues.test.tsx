@@ -84,3 +84,32 @@ it('is null with nothing above it to keep values', () => {
   render(<Probe />);
   expect(kept).toBeNull();
 });
+
+it.each(['@labkit/undefined', '@labkit/escaped'])(
+  'round-trips a value shaped like %s through both hooks',
+  async (key) => {
+    let kept: KeptValues | null = null;
+    let set: (value: unknown) => void = () => {};
+    let seen: unknown;
+    function Probe() {
+      kept = useKeptValues();
+      [seen, set] = usePersistedState<unknown>('value', 1);
+      return null;
+    }
+    render(
+      <Persistence storageKey="value-codec" storage={createMemoryAdapter()}>
+        <Probe />
+      </Persistence>,
+    );
+    await waitFor(() => expect(kept).not.toBeNull());
+    const values = kept as unknown as KeptValues;
+    const tagged = { [key]: true };
+    act(() => set(tagged));
+    expect(values.read('value')).toEqual(tagged);
+    expect(seen).toEqual(tagged);
+    act(() => expect(values.update('value', () => undefined)).toBe(true));
+    expect(seen).toBeUndefined();
+    act(() => values.set('value', tagged));
+    expect(seen).toEqual(tagged);
+  },
+);

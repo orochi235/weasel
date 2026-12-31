@@ -12244,3 +12244,10 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction, scour fix 2597): a path target must be inside every ancestor clip, with
   both paths tested at a crossing. Copies offer targets under their original owner's ID, with the clips above
   each copy staying in place and the clips it encloses following it.
+
+
+## Labkit persisted values
+
+- 2026-12-30 (the ruling's direction): kept values and persisted state share one record format. The existing
+  `@labkit/undefined` marker still reads as undefined. A user object whose only key is the marker or the escape
+  key is stored inside an escape wrapper, which reading removes once (D44).

@@ -4,7 +4,7 @@ import { useContext } from 'react';
 import { TrialIdContext } from './context';
 import { valueRecord } from './labRecords';
 import { PersistenceContext } from './Persistence';
-import { decoded, encoded } from './storedValue';
+import { readStoredValue, writeStoredValue } from './storedValue';
 import type { PersistedStateOptions } from './usePersistedState';
 
 /** The values `usePersistedState` keeps, as they stand when asked rather than when last rendered. */
@@ -25,10 +25,10 @@ const keptIn = createPart((_records: RecordCache) => new Map<string | null, Kept
 function createKeptValues(records: RecordCache, trialId: string | null): KeptValues {
   const read = <T>(name: string): T | undefined => {
     const record = valueRecord(trialId, name);
-    return records.has(record) ? (decoded(records.get(record)) as T) : undefined;
+    return readStoredValue<T>(records, record);
   };
   const set = <T>(name: string, value: T): void =>
-    records.set(valueRecord(trialId, name), encoded(value));
+    writeStoredValue(records, valueRecord(trialId, name), value);
   return {
     read,
     set,

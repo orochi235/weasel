@@ -9,7 +9,7 @@ import {
 import { TrialIdContext } from './context';
 import { valueRecord } from './labRecords';
 import { PersistenceContext } from './Persistence';
-import { decoded, encoded } from './storedValue';
+import { readStoredValue, writeStoredValue } from './storedValue';
 
 /** Options for `usePersistedState`. */
 export interface PersistedStateOptions {
@@ -51,14 +51,18 @@ export function usePersistedState<T>(
     [records, record],
   );
   const read = (): T =>
-    records && record && records.has(record) ? (decoded(records.get(record)) as T) : local;
+    records && record && records.has(record) ? (readStoredValue<T>(records, record) as T) : local;
   const persisted = useSyncExternalStore(subscribe, read, read);
 
   const setPersisted = useCallback<Dispatch<SetStateAction<T>>>(
     (next) => {
       if (!records || !record) return;
-      const prev = records.has(record) ? (decoded(records.get(record)) as T) : local;
-      records.set(record, encoded(typeof next === 'function' ? (next as (p: T) => T)(prev) : next));
+      const prev = records.has(record) ? (readStoredValue<T>(records, record) as T) : local;
+      writeStoredValue(
+        records,
+        record,
+        typeof next === 'function' ? (next as (p: T) => T)(prev) : next,
+      );
     },
     [records, record, local],
   );
