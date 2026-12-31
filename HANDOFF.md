@@ -22,14 +22,19 @@ it, update the skulkr documentation with our findings/decisions". The number it 
 
 He added, 2026-12-31: "make sure defects and ledgers and stats also get divided up and carried along".
 
-He agreed on 2026-12-31 to pause the delve, triage, and fix queues "once their current work finishes". All three have been paused since; **resume each (`skulkr <queue> resume`) once the names are applied.**
-`skulkr ledger carry --all` started that night, planned at 2,716 defects (428 open) into 158 areas, 152 of them new and each starting with its main donor's passes. `scour-before-carry/`, beside the maps,
-is the state from before it, and `verify-carry.mjs` there compares the two. `text.layout` is a donor a live fix run held, so expect a second carry for it.
+He agreed on 2026-12-31 to pause the delve, triage, and fix queues "once their current work finishes", and all three are paused.
 
-**Next, in order:** `skulkr ledger carry --all` (it moves each defect, open or closed, to the area holding its file, with its rulings, sightings, and queue place; a new area takes its main donor's passes;
-a ledger a live process holds is skipped, so run it again until it says no ledger lists files another area holds). `carrydry.mjs`, beside the maps, plans it and counts what moves without writing.
-Then the names, which wait for the delve, triage, and fix drains and the guided fixes to stop: clear the stale names `skulkr area migrate --dry` lists as clashes or drift, then
-`skulkr area name --file names.txt`, checking its ids against `skulkr area ls` first. Last, `skulkr area cut --force` and commit `partition.json`. Pausing the queues and pushing are Mike's calls.
+**Do not resume them as they are.** Their drains (`skulkr <queue> drain`, up since the evening of 2026-12-30) run skulkr code from before `splitDirs`, so they cut areas the old way. The delve drain
+did so at 06:07 UTC while pausing, and carried 37 ledgers into areas that no longer exist. Stop each drain and start it again on the current code first. He has not yet been asked to agree to that.
+
+**The carry ran** (2026-12-31, 06:12 UTC) and put those right: no defect is lost or in two places, and every new area has inherited passes. Seven had lost theirs to the extra hop and were given their
+donors' again. `scour-before-carry/`, beside the maps, is the state from before, and `verify-carry.mjs` there compares. `text.layout` was held by a fix run and still has to be carried.
+
+**Next, in order:**
+1. Once the live fix runs have landed: `skulkr ledger carry --all` for `text.layout` (about 5 to 17 minutes), then `verify-carry.mjs`.
+2. Stop the three drains. The names also wait for guided fixes 1752, 1804, 1810, and 1811, which are his.
+3. `skulkr area unname` each clash `skulkr area migrate --dry` lists whose area is gone, `skulkr area name --file names.txt`, and `skulkr area ls` to see that no id ends in a number.
+4. `skulkr area cut --force`, commit `partition.json`, start the drains on the current code, and resume the queues. Pushing is his call.
 
 ## The live-lens test that fails on teitou (2026-12-30)
 
