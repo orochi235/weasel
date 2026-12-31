@@ -45,7 +45,10 @@ export const BADGE_OCTANTS_LAB: LabPage = {
   href: `${BADGE_LAB.href}#/badge-octants`,
 };
 
-/** The project's labs, in the order each one's title menu lists them. */
-export const LABS: readonly LabPage[] = [
-  FORGE_LAB, PALETTE_LAB, THEME_EDITOR_LAB, THEME_PREFS_LAB, BADGE_LAB, BADGE_SHAPES_LAB, BADGE_OCTANTS_LAB,
-];
+/** The labs `.github/workflows/pages.yml` puts on the site. */
+export const DEPLOYED_LABS: readonly LabPage[] = [FORGE_LAB];
+
+/** The labs each one's title menu lists, in order: every one in dev, and in a build those on the site. */
+export const LABS: readonly LabPage[] = dev
+  ? [FORGE_LAB, PALETTE_LAB, THEME_EDITOR_LAB, THEME_PREFS_LAB, BADGE_LAB, BADGE_SHAPES_LAB, BADGE_OCTANTS_LAB]
+  : DEPLOYED_LABS;
