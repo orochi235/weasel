@@ -17,8 +17,10 @@ type Outcome = 'handled' | 'unhandled';
 
 /** What the router asks of the dispatcher. */
 export interface KeymapPasses {
-  /** Run `ctx` with `keymapPass` set to `pass`. */
-  run(pass: 'only' | 'none', event: InputEvent): Outcome;
+  /** Run `ctx` with `keymapPass` set to `pass`, or, `unclaimed`, the bindings that pass's exclusive claim barred. */
+  run(pass: 'only' | 'none', event: InputEvent, unclaimed?: boolean): Outcome;
+  /** Whether a pass run so far passed an exclusive claim on the input on. Absent in a prediction, which runs nothing. */
+  claimPassed?(): boolean;
   /** Whether any binding of the innermost keymap matches `event`, without running one. */
   binds(event: InputEvent): boolean;
   /** Whether a binding of the innermost keymap would fire on `event` now, its gates asked, without running one. */
@@ -164,7 +166,14 @@ export function routeThroughKeymap(
   }
 
   const openings = stack.openings?.();
-  const outcome = passes.run('none', event);
+  let outcome = passes.run('none', event);
+  if (outcome === 'unhandled' && passes.claimPassed?.()) {
+    if (passes.run('only', event, true) === 'handled') {
+      effects.inputSeen();
+      return 'handled';
+    }
+    outcome = passes.run('none', event, true);
+  }
   const sameLevel = stack.innermost()?.id === open.id && stack.openings?.() === openings;
   const stroke = STROKES.has(event.kind) || (event.kind === 'pointerdown' && outcome === 'handled');
   // A click the keymap passes on may be the first of a double click it binds, and a long-press nothing took is

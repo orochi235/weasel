@@ -508,6 +508,18 @@ describe('list widget', () => {
       expect(l.scrollTop).toBeGreaterThan(before);
     });
 
+    it('passes a wheel that does not scroll it: a sideways one, and one past either end', () => {
+      const l = make();
+      const wheel = (deltaX: number, deltaY: number) => l.onPointer({ type: 'wheel', x: 10, y: 10, deltaX, deltaY, native: null });
+      expect(wheel(0, -30)).toBe('pass');
+      expect(wheel(40, 3)).toBe('pass');
+      expect(l.scrollTop).toBe(0);
+      expect(wheel(3, 40)).toBeUndefined();
+      expect(l.scrollTop).toBe(40);
+      wheel(0, 10_000);
+      expect(wheel(0, 10)).toBe('pass');
+    });
+
     it('scrolls by the wheel, within its rows, and claims the wheel only while it can scroll', () => {
       const l = make();
       expect(l.claims).toContain('wheel');

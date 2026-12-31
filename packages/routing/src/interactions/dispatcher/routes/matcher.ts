@@ -182,6 +182,8 @@ export interface MatchOutcome {
   barred: MatchResult[];
   /** `matches` and `barred` together, in that same order; `matches` itself when `collectBarred` is off. */
   matched: MatchResult[];
+  /** Whether an exclusive claim applied, and so barred every binding that does not read its affordance. */
+  exclusive: boolean;
   /** Owner of the exclusive claim, when one applied. */
   claimOwner?: string;
   /** Whether an exclusive claim left no binding to receive the input: see {@link reportDeadClaim}. Said only by
@@ -192,7 +194,8 @@ export interface MatchOutcome {
 /**
  * {@link matchSorted} that can also report the bindings an exclusive claim
  * kept out. Collecting them costs a spec match per barred binding, so it is
- * opt-in — the dispatcher asks only when it is recording.
+ * opt-in — the dispatcher asks only when it is recording, or once the claim
+ * has been passed on.
  */
 export function matchSortedWithBarred(
   e: InputEvent,
@@ -240,7 +243,7 @@ export function matchSortedWithBarred(
   const deadClaim = exclusive && out.length === 0 && bindings.length > 0 && !isEagerPress(e);
   const owner = exclusive ? claimOf(e)?.owner : undefined;
   return {
-    matches: out, barred, matched: opts.collectBarred ? matched : out, deadClaim,
+    matches: out, barred, matched: opts.collectBarred ? matched : out, exclusive, deadClaim,
     ...(owner !== undefined ? { claimOwner: owner } : {}),
   };
 }

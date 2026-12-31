@@ -10,10 +10,14 @@ export interface RecordPass {
   r: Ranking;
   walked: Walked;
   ctx: Pick<DispatcherContext, 'keymapPass'>;
+  /** Whether it walked what an exclusive claim, since passed on, had barred. */
+  unclaimed?: boolean;
 }
 
-const rankedPassOf = (keymapPass: DispatcherContext['keymapPass']): RankedPass =>
-  keymapPass === 'only' ? 'keymap' : keymapPass === 'none' ? 'outside' : 'all';
+const rankedPassOf = ({ ctx: { keymapPass }, unclaimed }: RecordPass): RankedPass => {
+  const reach = keymapPass === 'only' ? 'keymap' : keymapPass === 'none' ? 'outside' : 'all';
+  return unclaimed ? `${reach}-unclaimed` : reach;
+};
 
 /** Project the walks one input took, pass by pass, into a plain {@link DispatchRecord}: a keymap's own pass first.
  *  `skipped` says why its passes were not walked, for a record of candidates no walk reached. */
@@ -60,10 +64,10 @@ export function buildDispatchRecord(
       ...(first?.ruleCtx !== undefined ? { mode: first.ruleCtx.mode } : {}),
     },
     matched: passes.flatMap(({ r }) => r.matched.map((m) => candidateOf(r, m))),
-    dropped: passes.flatMap(({ r, ctx: passCtx }) => droppedOf(r, rankedPassOf(passCtx.keymapPass), (m) => candidateOf(r, m))),
-    passes: skipped === undefined ? passes.map(({ ctx: passCtx }) => rankedPassOf(passCtx.keymapPass)) : [],
-    ranked: passes.flatMap(({ r, walked, ctx: passCtx }) =>
-      rankedOf(r, walked, rankedPassOf(passCtx.keymapPass), view, (m) => candidateOf(r, m))),
+    dropped: passes.flatMap((p) => droppedOf(p.r, rankedPassOf(p), (m) => candidateOf(p.r, m))),
+    passes: skipped === undefined ? passes.map(rankedPassOf) : [],
+    ranked: passes.flatMap((p) =>
+      rankedOf(p.r, p.walked, rankedPassOf(p), view, (m) => candidateOf(p.r, m))),
     ...(skipped !== undefined ? { skipped } : {}),
     predicted,
     fired: passes.find(({ walked }) => walked.winner)?.walked.winner?.action.id ?? null,

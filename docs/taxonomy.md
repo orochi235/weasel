@@ -1201,7 +1201,11 @@ gesture is the same drag throughout; only the action bound to it changes.
 An immediate action passes the same way, by returning `'pass'` from `run`
 once the event shows it has nothing to do: the dispatcher walks on to the
 next matching binding as though `enabled()` had declined. A container's wheel
-scroll at the end of its range passes, so the wheel pans the view.
+scroll at the end of its range passes, so the wheel pans the view. When an
+exclusive [affordance](#affordance) claim admitted the action, passing gives up
+the claim: once every admitted binding has had the input, the bindings the claim
+barred are walked in their own order. A refusing `enabled()` and an ongoing
+action's empty handle leave the claim standing.
 
 ### Gesture overlay
 

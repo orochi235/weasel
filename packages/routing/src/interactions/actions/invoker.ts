@@ -389,6 +389,8 @@ export interface ImmediateInvoker<P = Record<string, unknown>> {
    *  Return `'pass'` when, having looked at the event, there is nothing to do
    *  with it — a scroll already at the end of its range — and the dispatcher
    *  walks on to the next matching binding, as for a declined `enabled()`.
+   *  From a binding an exclusive claim admitted, it passes the claim on too:
+   *  once every admitted binding has had the input, those the claim barred do.
    *  Prediction cannot run the invoker, so it still names this action. */
   run(deps: ActionDeps, params?: Partial<P>): void | 'pass';
 }

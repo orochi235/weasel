@@ -195,7 +195,10 @@ export interface Widget {
    *  point rather than read off hover state, because the layer's `hitTest`
    *  runs for a point and hover state may lag it. */
   cursorAt?(x: number, y: number): string;
-  onPointer(evt: HudPointerEvent): void;
+  /** Hears each event the widget claims. Return `'pass'` for a wheel it has no use for, such as one along an axis it
+   *  does not scroll or past the end of its range: the wheel then goes to the canvas, as if the widget had not claimed
+   *  it. The answer to any other event is not read. */
+  onPointer(evt: HudPointerEvent): void | 'pass';
   /** True if the widget takes keyboard focus. A press on it focuses it, and
    *  Tab reaches it. Absent means false. */
   readonly focusable?: boolean;

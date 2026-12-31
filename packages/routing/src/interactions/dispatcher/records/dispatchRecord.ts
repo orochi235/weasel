@@ -42,9 +42,10 @@ export type WalkSkipped = 'in-flight' | 'keymap';
 /**
  * The ranking a candidate was walked in. `'all'`: every binding, with no keymap open. With one open, `'keymap'` is the
  * pass over the innermost keymap's own bindings, and `'outside'` the fresh pass over the rest that follows when the
- * keymap passes the input on.
+ * keymap passes the input on. The `-unclaimed` passes follow when an exclusive claim's own binding answered `'pass'`:
+ * each ranks what the claim barred from the pass it is named for, which `dropped` lists too.
  */
-export type RankedPass = 'all' | 'keymap' | 'outside';
+export type RankedPass = 'all' | 'keymap' | 'outside' | 'all-unclaimed' | 'keymap-unclaimed' | 'outside-unclaimed';
 
 /** The input a {@link DispatchRecord} describes, reduced to plain data. */
 export interface DispatchRecordInput {

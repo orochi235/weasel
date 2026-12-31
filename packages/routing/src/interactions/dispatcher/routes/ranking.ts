@@ -184,7 +184,12 @@ export interface Ranking {
   barred: MatchResult[];
   /** Every match, admitted or barred, in matcher order: before `ordered`'s view and context preferences. */
   matched: MatchResult[];
+  /** Whether an exclusive claim applied. */
+  exclusive: boolean;
   claimOwner?: string;
+  /** What the claim barred, ranked as if there were no claim: where the input goes once the claim's own binding has
+   *  passed it. Reads the bindings this ranking was made from. */
+  unclaimed(): Ranking;
   /** Whether an exclusive claim left no binding to receive the input in this pass (`MatchOutcome.deadClaim`). */
   deadClaim: boolean;
   actionMap: Map<string, Action>;
@@ -193,6 +198,13 @@ export interface Ranking {
   apple: boolean;
   /** Whether a match survives the eligibility filter. */
   eligible(m: MatchResult): boolean;
+}
+
+/** Whether `walked`, a walk of `r`, passed an exclusive claim on: an immediate action the claim admitted ran and
+ *  answered `'pass'`. A refusing `enabled` and an ongoing action's empty handle leave the claim standing. */
+export function passedClaim(r: Ranking, walked: Walked): boolean {
+  return r.exclusive && walked.steps.some(({ match, step }) => step.kind === 'empty-handle'
+    && r.actionMap.get(match.binding.actionId)?.invoker?.timing === 'immediate');
 }
 
 /** One candidate a walk came to and what it did with it. */

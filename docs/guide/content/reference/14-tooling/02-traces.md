@@ -159,7 +159,8 @@ a fixture.
 | `eligible` | The action's `eligible` rule as text, when it declares one |
 
 One candidate object stands for one match throughout a record, so the same `RecordCandidate` can appear in
-`matched` and again in `dropped` or `ranked`.
+`matched` and again in `dropped` or `ranked`, and in both when the claim that barred it was then passed on: its `pass`
+in `ranked` is then an `-unclaimed` one.
 
 | `DroppedCandidate` | Meaning |
 |---|---|

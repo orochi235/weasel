@@ -1229,14 +1229,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   for the picture and the color. Closes when a browser test on each backend parks a pixel Glass lens over known
   artwork and reads that artwork's color at the lens center across several frames.
 
-- **(P2) [agent] A HUD widget cannot hand on a wheel it has no use for (scour hud.widgets.list D36).** An overflowing
-  list claims every wheel and reads only `deltaY`, and an exclusive claim bars the viewport's bindings even when the
-  claim's own action passes, so a horizontal wheel over it is lost. In routing, when an exclusive claim's own binding
-  returns `'pass'`, go on to the bindings the claim barred, as docs/taxonomy.md has an immediate action pass a wheel
-  it has nothing to do with; `onPointer` may then answer `'pass'`, and `hud.wheel` returns it. Closes when a
-  horizontal wheel over an overflowing HUD list pans the canvas, a vertical one still scrolls the list, and an active
-  tool's wheel binding still does not outrank the list.
-
 - **(P3) [agent] A held clock whose mix wraps a blits mix loses state a patch steps by the frame (scour
   labkit.clock.transport D51).** `heldMixRun` cannot see the subjects behind a wrapper, so `openPlaced` plays to `at`
   with nothing read on the way. Fix it in blits: a transport reports, or can be told to follow, the subjects read with
