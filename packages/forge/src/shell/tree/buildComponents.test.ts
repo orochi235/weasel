@@ -288,7 +288,7 @@ describe('librariesIn', () => {
 });
 
 describe('sidebar pages come from the whole index', () => {
-  const UI_BAR = '/repo/packages/ui/src/components/Bar/fields/Bar.stories.tsx';
+  const UI_BAR = '/repo/packages/ui/src/components/Bar/Bar.stories.tsx';
   const at = (title: string, name: string, file: string, extra: Partial<IndexEntry> = {}): IndexEntry => ({ ...entry(title, name, file), ...extra });
   const pageOf = (nodes: readonly TreeNode[], label: string): string | undefined => {
     for (const node of nodes) {
