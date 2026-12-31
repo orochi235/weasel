@@ -42,15 +42,16 @@ export interface SetLayoutArgs<TPose = unknown> {
   /** Stored poses to write back once the layout is set, where they differ: an inverse's, naming what the
    *  arrangement it undoes moved. */
   restore?: LaidOutPose[];
-  /** What the first apply's arrangement moved, as it was: the container's, its subtree's and its ancestors' stored
-   *  poses that changed. Written by `apply`; what the inverse restores. */
+  /** What the apply's arrangement moved, as it was, wherever in the tree the reflow reached. Written by `apply`; what
+   *  the inverse restores. A pose is put back only while its node is under the parent it was saved with. */
   moved?: LaidOutPose[];
   /** The same poses as the arrangement left them. Written by `apply`; a later apply, a redo, writes them back where
    *  they differ, since a scene replaying its history does not arrange. */
   laidOut?: LaidOutPose[];
 }
 
-/** The ids whose stored poses arranging `id` can move: it, its subtree, and its ancestors. Empty without tree reads. */
+/** The ids to watch while `id` is arranged through an adapter that does not report moves: it, its subtree, and its
+ *  ancestors. Empty without tree reads. */
 function arrangeable<TPose>(a: SetLayoutAdapter<TPose>, id: string): string[] {
   if (!a.getNode || !a.getChildren) return [];
   const out: string[] = [];
