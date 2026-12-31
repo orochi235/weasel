@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PathBuilder, boundsOfPath, pathInWorld, type PolygonPath } from '@weasel-js/geom';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/types';
 import { defaultCommitAdapter } from 'interactions/actions/defaultCommitAdapter';

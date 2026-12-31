@@ -1,5 +1,6 @@
 /** The pen finishing a path by joining it onto another open subpath's end. */
-import { commitOps, type Op } from '@weasel-js/core';
+import { commitOps } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import type { ActionDeps } from '@weasel-js/routing';
 import { anchorsToPath, boundsOfPath, editAnchorSetTracked, pathToAnchors, reverseAnchors, type PathAnchorHit, type PolygonPath } from '@weasel-js/geom';
 import { commitPen, type PenCommitSettings } from './penCommit';

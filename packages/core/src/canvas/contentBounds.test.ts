@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { translate } from '@weasel-js/geom';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/composePose';
-import type { NodeId, Scene } from 'core/scene/types';
+import type { Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { sceneContentBounds } from './contentBounds';
 
 const BOX: RectPose = { x: 0, y: 0, width: 0, height: 0 };

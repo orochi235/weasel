@@ -1,4 +1,6 @@
-import { ActionDisabledReason, BETWEEN_GESTURES, useCommand, type ActionParamsOf, type BoundGesture, type ClipboardDep, type CommandOptions } from '@weasel-js/core';
+import { type ClipboardDep } from '@weasel-js/core';
+import { ActionDisabledReason, BETWEEN_GESTURES, type ActionParamsOf, type BoundGesture } from '@weasel-js/routing';
+import { useCommand, type CommandOptions } from '@weasel-js/routing/react';
 import { useClipboard, type UseClipboardOptions } from '@weasel-js/editing';
 import * as groups from '@weasel-js/editing/groups';
 

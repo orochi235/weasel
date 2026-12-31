@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { type InvocationCtx, type LayoutDropTargetMode, type LayoutStrategy, type NodeId } from '@weasel-js/core';
+import { type LayoutDropTargetMode, type LayoutStrategy } from '@weasel-js/core';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { tileGrid } from './tileGrid';
 import {
   squarePolygon,

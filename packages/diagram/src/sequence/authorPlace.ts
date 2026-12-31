@@ -3,8 +3,8 @@
  * frame, the lifeline nearest it, the participant index it falls between, and
  * the row slot nearest it. What the authoring actions read a press with.
  */
-import type { Vec2, AnyScene } from '@weasel-js/core';
-import { minOf } from '@weasel-js/geom';
+import type { AnyScene } from '@weasel-js/core';
+import { minOf, type Point as Vec2 } from '@weasel-js/geom';
 import { samePlace } from './edit';
 import { placedSequences, sequenceLocked, shownSequences, type PlacedSequence } from './layer';
 import type { SeqSlot } from './layout';

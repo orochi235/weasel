@@ -4,9 +4,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import type { BindingOptions, InvocationCtx } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, NodeId } from '@weasel-js/routing';
 import { createScene, unionOfChildren, RIGID_POSE_COMPOSITION, type MoveBehavior } from '@weasel-js/core/engine';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import { momentum, type MomentumOptions } from '@weasel-js/core';
 import { useAnimator } from '@weasel-js/animator/react';
 import { moveAction } from './action';

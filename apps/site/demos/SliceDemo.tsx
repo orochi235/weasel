@@ -1,5 +1,6 @@
 import { solid } from '@weasel-js/paint';
-import { ellipsePath, rectPath, SceneCanvas, starPath, useScene, WeaselProvider, type Path, pathNode } from '@weasel-js/core';
+import { SceneCanvas, useScene, WeaselProvider, pathNode } from '@weasel-js/core';
+import { ellipsePath, rectPath, starPath, type Path } from '@weasel-js/geom';
 import { useSliceTool } from '@weasel-js/path-tools';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { DemoStage } from './DemoStage';

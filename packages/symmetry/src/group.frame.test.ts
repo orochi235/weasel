@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { asNodeId, createScene, RIGID_POSE_COMPOSITION, worldPoseOf, type NodeId, type RectPose } from '@weasel-js/core';
+import { asNodeId, createScene, RIGID_POSE_COMPOSITION, worldPoseOf, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { translate, type Affine } from '@weasel-js/geom';
 import { bakeSymmetry } from './bake';
 import { createSymmetry } from './controller';

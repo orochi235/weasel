@@ -1,4 +1,4 @@
-import type { NodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { EasingFn } from '@weasel-js/animator';
 import type { CustomTween } from './transitionTweens';
 import type { D3Transition } from './types';

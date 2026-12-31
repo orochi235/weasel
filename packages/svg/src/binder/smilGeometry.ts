@@ -8,8 +8,12 @@
  */
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { createTarget, type Target, type TargetAxes } from '@weasel-js/animator';
-import { boundsOfPath, transformPath, type DataTargetScene, type NodeId, type Path, type PoseOverride } from '@weasel-js/core';
-import { multiply, poseFrameInverseOf, poseFrameOf, poseLinearOf, type Affine, type Rect } from '@weasel-js/geom';
+import { type DataTargetScene, type PoseOverride } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import {
+  multiply, poseFrameInverseOf, poseFrameOf, poseLinearOf, type Affine, type Rect, boundsOfPath, transformPath,
+  type Path,
+} from '@weasel-js/geom';
 import { storedFrameOf } from '../geometry/framedPath';
 import { shapePath, sizeDisables, type ShapeGeometry } from '../read/lowerLeaf';
 import type { AnimatedShape } from '../types';

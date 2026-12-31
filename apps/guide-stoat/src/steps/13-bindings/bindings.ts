@@ -1,4 +1,6 @@
-import { ANY_MODS, asNodeId, defineAction, type ActionsProp, type ImmediateParams } from '@weasel-js/core';
+import { asNodeId } from '@weasel-js/core';
+import { ANY_MODS } from '@weasel-js/gestures';
+import { defineAction, type ActionsProp, type ImmediateParams } from '@weasel-js/routing';
 import { clearSelectionAction } from '@weasel-js/editing';
 
 // --8<-- [start:select-action]

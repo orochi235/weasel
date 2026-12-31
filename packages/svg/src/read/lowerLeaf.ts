@@ -2,13 +2,13 @@
 
 import { getOwn, setOwn } from '@weasel-js/registry';
 import {
-  boundsOfPath, type Path, type PolygonPath, PATH_L, PATH_M, PATH_Z, pathFromD, transformPath,
-} from '@weasel-js/core';
-import {
   autoRadii, rectElementToPath, circleToPath, ellipseToPath, lineToPath, parsePoints, polylineToPath,
   polygonToPath,
 } from './shapes';
-import { hasOpenSubpath, worldCoords, type Rect } from '@weasel-js/geom';
+import {
+  hasOpenSubpath, worldCoords, type Rect, boundsOfPath, PATH_L, PATH_M, PATH_Z, pathFromD, transformPath, type Path,
+  type PolygonPath,
+} from '@weasel-js/geom';
 import { IDENTITY_MATRIX, type Matrix } from '../types';
 import { readLength, type LengthAxis } from '../properties/lengths';
 import { geometryAttribute } from '../cssAnimation/cssGeometry';

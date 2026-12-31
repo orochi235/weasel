@@ -6,7 +6,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { applyOpsTo, dispatchApplyBatch } from './applyOps';
-import type { Op } from './ops/types';
+import type { Op } from '@weasel-js/history';
 
 const noOp = (): Op => ({
   apply: vi.fn(),

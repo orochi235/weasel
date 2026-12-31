@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createScene, RIGID_POSE_COMPOSITION, worldPosesOf, type NodeId, type RectPose } from '@weasel-js/core';
+import { createScene, RIGID_POSE_COMPOSITION, worldPosesOf, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { removedData, resizeReports } from './diagramEditing';
 import { withDiagramRegistry } from './edge';
 import { diagramScene, edgeIdOf, type DiagramData, type DiagramSceneData } from './fromData';

@@ -1,5 +1,6 @@
 import { act, render } from '@testing-library/react';
-import type { View, ViewApi } from '@weasel-js/core';
+import type { ViewApi } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { memo, useContext, useInsertionEffect, useMemo, useRef } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CameraContext, type CameraContextValue } from '../canvas/CameraInput';

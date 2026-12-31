@@ -1,4 +1,4 @@
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import type { OrbitLimits } from '@weasel-js/kernel3d';
 import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 import { layoutSize } from '../canvas/hostBox';

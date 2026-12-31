@@ -1,4 +1,5 @@
-import type { NodeId, Scene } from '@weasel-js/core';
+import type { Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 
 /**
  * The node whose own box a whole-node transform of `ids` is measured from, when

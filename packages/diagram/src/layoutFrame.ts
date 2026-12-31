@@ -9,13 +9,8 @@
  * answers `getBounds` as the screen box a solid covers, so a diagram laid out
  * through it would place, port and route in screen pixels.
  */
-import {
-  AUTO_POSE_DESCRIPTOR,
-  translatePoseViaDescriptor,
-  type PoseDescriptor,
-  type Vec2,
-} from '@weasel-js/core/math';
-import { poseFrameOf, rotateAboutPoint, type Affine } from '@weasel-js/geom';
+import { AUTO_POSE_DESCRIPTOR, translatePoseViaDescriptor, type PoseDescriptor } from '@weasel-js/core/math';
+import { poseFrameOf, rotateAboutPoint, type Affine, type Point as Vec2 } from '@weasel-js/geom';
 import type { Aabb, Vec3 } from '@weasel-js/geom/3d';
 import { createPart } from '@weasel-js/registry';
 import type { Bounds } from './outlines/types';

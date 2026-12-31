@@ -2,10 +2,9 @@ import { describe, it, expect, vi } from 'vitest';
 import { createViewportLayer, type ViewportLayer } from './viewportLayer';
 import { createViewResolver } from './viewResolver';
 import type { RenderLayer } from 'core/layers/render';
-import type { View } from 'core/viewport/view';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
 import { viewToMat3 } from '@weasel-js/renderer';
-import { ellipsePath, mat3, type GlMat3 } from '@weasel-js/geom';
+import { ellipsePath, mat3, type GlMat3, type View } from '@weasel-js/geom';
 
 const OUTER: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const DIMS = { width: 600, height: 400, dpr: 1 };

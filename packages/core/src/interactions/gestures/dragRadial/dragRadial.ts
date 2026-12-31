@@ -2,9 +2,8 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { useDragGesture } from '../dragGesture';
 import { newDragScratch, type DragHookArgs, type DragScratchInit } from '../shared/dragScratch';
-import type { ModifierState } from '../types';
-import type { WorldPoint } from '@weasel-js/routing';
-import { dlog } from '../../../debug/flag';
+import { dlog } from '@weasel-js/routing';
+import type { WorldPoint, ModifierState } from '@weasel-js/routing';
 
 /** A point in world coordinates. */
 export type DragRadialPoint = WorldPoint;

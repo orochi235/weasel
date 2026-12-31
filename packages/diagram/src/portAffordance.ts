@@ -22,17 +22,12 @@ import type { AffordanceClaim } from '@weasel-js/routing';
  */
 import { portLookIn, type PortLook } from './chromeColors';
 import type {
-  Affordance,
-  AffordanceRegion,
-  AffordanceRegionBase,
-  ChromeState,
-  CommandStroke,
-  CursorSpec,
-  CommandFill,
-  PointRegionPaint,
-  PointRegionShape,
+  Affordance, AffordanceRegion, AffordanceRegionBase, ChromeState, PointRegionPaint, PointRegionShape,
 } from '@weasel-js/core';
-import { ellipsePath, paintsLayer, viewToTransform } from '@weasel-js/core';
+import type { CommandStroke, CommandFill } from '@weasel-js/paint';
+import type { CursorSpec } from '@weasel-js/cursor';
+import { paintsLayer, viewToTransform } from '@weasel-js/core';
+import { ellipsePath } from '@weasel-js/geom';
 import { createSettledCache } from '@weasel-js/geom/nd';
 import { boxIndex, boxesMeeting, keyedIndex } from './keyedIndex';
 import { frameFor, type FrameOptions } from './layoutFrame';

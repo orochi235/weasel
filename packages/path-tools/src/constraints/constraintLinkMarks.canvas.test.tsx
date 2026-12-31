@@ -6,8 +6,8 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
-import { IDENTITY_POSE_COMPOSITION, SceneCanvas, createScene, polygonFromPoints, type PolygonPath, type RenderLayer, type View } from '@weasel-js/core';
-import { viewWorldToScreen } from '@weasel-js/geom';
+import { IDENTITY_POSE_COMPOSITION, SceneCanvas, createScene, type RenderLayer } from '@weasel-js/core';
+import { viewWorldToScreen, polygonFromPoints, type PolygonPath, type View } from '@weasel-js/geom';
 import { constraintLinkNode } from './constraintLinks';
 import { createConstraintLinkMarks } from './constraintLinkMarks';
 

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { IDENTITY_POSE_COMPOSITION, createScene, moveNodes, moveNodesOps, type GeometryProjection, type InvocationCtx, type NodeId, type PoseChange } from '@weasel-js/core';
+import {
+  IDENTITY_POSE_COMPOSITION, createScene, moveNodes, moveNodesOps, type GeometryProjection, type PoseChange,
+} from '@weasel-js/core';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import type { Affine } from '@weasel-js/geom';
 import { createCamera } from './camera';
 import { add, intersectRayPlane, pointOnRay, sub, type Vec3 } from '@weasel-js/geom/3d';

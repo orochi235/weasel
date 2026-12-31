@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { defaultCommitAdapter, type Op, type RectPose } from '@weasel-js/core';
+import { defaultCommitAdapter, type RectPose } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import * as coreOps from '@weasel-js/core/ops';
 import { createScene, PATH_GEOMETRY_PROJECTION, type GeometryProjection, type PoseDescriptor } from '@weasel-js/core/engine';
 import { boundsOfPath, invert, multiply, poseFrameOf, rectPath, transformPoint, type Affine, type Path, type PoseLinear } from '@weasel-js/geom';

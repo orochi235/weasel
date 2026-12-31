@@ -1,4 +1,5 @@
-import { createHistory, type Op } from '@weasel-js/core';
+import { createHistory } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { lastEditStamp } from '../undo/editStamp';
 import { TRIAL_GUIDES_OP } from './trialEditOp';

@@ -5,10 +5,10 @@
  * the data in `GEOMETRY_BOUND_DATA`, which no longer make it or name anchors
  * it no longer has, are dropped.
  */
-import type { ActionDeps } from '@weasel-js/routing';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
 import { countPathAnchors, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
-import type { Node, NodeId, Scene } from 'core/scene/types';
-import type { Op } from 'core/ops/types';
+import type { Node, Scene } from 'core/scene/types';
+import type { Op } from '@weasel-js/history';
 import { createSetPoseOp } from 'core/ops/setPose';
 import { createSetDataOp } from 'core/ops/setData';
 import { resolveEditablePathOf, storeEditablePath } from 'domains/paths/editablePath';

@@ -3,7 +3,7 @@ import '../../page.css';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { measurePath } from '@weasel-js/core';
+import { measurePath } from '@weasel-js/geom';
 import { labIndexedDbAdapter, type PresentationState } from '@weasel-js/labkit';
 import { ROUTE_BOXES } from './config';
 import { DEFAULTS, route, type Point } from './route';

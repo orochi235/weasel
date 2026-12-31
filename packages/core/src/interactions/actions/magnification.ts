@@ -1,7 +1,8 @@
 import { transformPoint, invert, type Affine, type Point } from '@weasel-js/geom';
 import { magnificationOf } from '@weasel-js/quantity';
 import { sceneDeclaredScopes } from 'core/scene/unitScopes';
-import type { NodeId, Scene } from 'core/scene/types';
+import type { Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { sceneBoxFrames, scenePoseFrame } from './poseFrame';
 
 /** A container whose children are drawn at a size its unit scopes do not declare. */

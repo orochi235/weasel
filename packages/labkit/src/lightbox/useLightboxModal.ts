@@ -1,4 +1,4 @@
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { createClaims, createPart } from '@weasel-js/registry';
 import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 import type { SurfaceScope } from '../surface/measureTiles';

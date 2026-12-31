@@ -1,5 +1,5 @@
 import type { InertiaOptions } from 'core/viewport/useDecayLoop';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { EdgePanOptions } from './useEdgePan';
 import type { TouchZoomOptions } from 'interactions/actions/defaults/touchZoom';
 import type { ViewportWheelPanOptions } from 'interactions/actions/defaults/viewportWheelPan';

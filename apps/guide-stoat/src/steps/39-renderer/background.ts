@@ -1,4 +1,5 @@
-import { parseColor, type RenderLayer } from '@weasel-js/core';
+import { type RenderLayer } from '@weasel-js/core';
+import { parseColor } from '@weasel-js/paint';
 import { registerProgram, type ShaderUniform } from '@weasel-js/renderer';
 
 /** The background's dots, in world units: how far apart their centers are, and each one's radius. */

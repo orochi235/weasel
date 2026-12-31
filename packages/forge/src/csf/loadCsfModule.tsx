@@ -26,10 +26,9 @@ import {
   StoryRoleContext,
 } from './argsContext';
 import { type ArgType, argChoices, argsToSchema, type ControlMatchers } from './argsToSchema';
-import { isPlainObject } from '@weasel-js/core';
 import { createGlobalAnswers } from './globalAnswers';
 import { choiceLabel, restoreArg } from './choiceArgs';
-import { getOwn, setOwn } from '@weasel-js/registry';
+import { getOwn, setOwn, isPlainObject } from '@weasel-js/registry';
 import { stepUnder } from './playSteps';
 import { PROP_ARG_TYPES_EXPORT } from './propArgTypes';
 import { RESERVED_CSF_EXPORTS } from './reservedExports';

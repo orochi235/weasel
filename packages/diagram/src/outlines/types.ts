@@ -1,5 +1,4 @@
-import type { Path } from '@weasel-js/core/math';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, Path } from '@weasel-js/geom';
 
 /** An axis-aligned box. This is `PoseDescriptor.getBounds`'s return shape
  *  minus its optional `rotation`, deliberately: an outline is built in the

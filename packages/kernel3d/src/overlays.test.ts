@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { OngoingHandle, OngoingOverlay } from '@weasel-js/core';
+import type { OngoingHandle, OngoingOverlay } from '@weasel-js/routing';
 import { collectOverlayBoxes } from './overlays';
 
 /** The pane's top-left in client coordinates — what a box is measured from. */

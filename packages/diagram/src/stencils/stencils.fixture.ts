@@ -1,6 +1,7 @@
 /** The checks every stencil group's test runs on each of its stencils. */
 import { expect, vi } from 'vitest';
-import { RIGID_POSE_COMPOSITION, boundsOfPath, worldPosesOf } from '@weasel-js/core';
+import { RIGID_POSE_COMPOSITION, worldPosesOf } from '@weasel-js/core';
+import { boundsOfPath } from '@weasel-js/geom';
 import { headerBandBox, type MeasureRowText, type Row } from '../body';
 import { containerBounds, containerBuild, type ContainerStencil } from '../containers/containerStencils';
 import { titleIdOf } from '../containers/trait';

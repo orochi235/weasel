@@ -1,5 +1,4 @@
-import type { View } from './view';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, View } from '@weasel-js/geom';
 
 /** The world rect a view is not allowed to show outside of. */
 export type ClampBounds = Rect;

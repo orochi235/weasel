@@ -1,7 +1,7 @@
 import { ANY_MODS } from '@weasel-js/gestures';
 import { useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
-import { defineTool } from '../../overlayBinding';
+import { defineTool } from '@weasel-js/routing';
 import type { Tool } from '../../overlayBinding';
 import type { InertiaOptions } from 'core/viewport/useDecayLoop';
 import { icon } from '../../../icons.gen';

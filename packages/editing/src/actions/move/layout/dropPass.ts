@@ -1,4 +1,5 @@
-import { asNodeId, type NodeId } from '@weasel-js/core';
+import { asNodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { composeWorldPose, rebaseLocalPose, sceneViewPoseAdapter, sceneKeyOf } from '@weasel-js/core/engine';
 import type { DropTarget, LayoutChild, LayoutContainer, LayoutDrop } from '@weasel-js/core/engine';
 import type { MoveDelta, MoveSession } from '../session';

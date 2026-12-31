@@ -3,7 +3,8 @@
  * `svgNodesToKitDrafts`. Each leaf is written by `svgLeafFromKit`, or by the
  * painter of the app's own that draws it.
  */
-import { boundsOfPath, definesFrame, nodeShapesOf, ownClipOf, pathInPoseBox, type NodeClip, type Path, type NodeShapes } from '@weasel-js/core';
+import { definesFrame, nodeShapesOf, ownClipOf, type NodeClip, type NodeShapes } from '@weasel-js/core';
+import { boundsOfPath, pathInPoseBox, type Path } from '@weasel-js/geom';
 import { groupPaintFromKit, markInherits, NO_UP_PAINT, paintBelow, resolvedData, type SvgKitInherited } from './kitInherits';
 import { painterLeafFromKit, sayVertexColors, warnOncePerCall } from './painterLeaf';
 import type { SvgKitPose } from './kitPaint';

@@ -5,7 +5,7 @@
  * Everything here reads and writes `state.nodes` and `state.roots` directly;
  * none of it records. The kit ops call it from both of their directions.
  */
-import { dwarn } from 'debug/flag';
+import { dwarn, type NodeId } from '@weasel-js/routing';
 import { createDependentsIndex, type DependentsIndex } from './dependents';
 import { shownCopyOf } from './nodeAsShown';
 import { dropPoseKeyedMemoSlots, noteNodeFieldWrite } from './nodeMemo';
@@ -14,7 +14,7 @@ import { SceneMembershipError } from './staleReplay';
 import { adoptChildList } from './childList';
 import { own } from './owned';
 import { slotIndex } from './treeOrder';
-import type { AddNodeSpec, Node, NodeId } from './types';
+import type { AddNodeSpec, Node } from './types';
 import type { MutableNode } from './nodeTypes';
 
 /** What the store keeps of a scene's state. */

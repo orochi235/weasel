@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ActionDeps, ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/core';
+import type { ActionDeps, ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
 import { createKitSettingsStore, type KitSettingsOverrides } from '@weasel-js/react';
 import { createCamera, type Camera3d } from './camera';
 import { DOLLY_RATE, ORBIT_RATE, cameraDollyAction, cameraOrbitAction } from './tools';

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { HistoryRestoreError, type UnresolvedOp } from '@weasel-js/history';
+import { HistoryRestoreError, type UnresolvedOp, type Op } from '@weasel-js/history';
 import { createScene } from './scene';
 import { RestoredOpError } from './boundOps';
-import type { Op } from 'core/ops/types';
 import { createOpRegistry, type OpRegistry } from 'core/ops/registry';
 import { POSE, type Data, type Layer } from './testing/makeScene';
 

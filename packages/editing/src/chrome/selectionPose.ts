@@ -3,13 +3,12 @@
  * the in-flight overlays and the stored pose, a container's union over its
  * leaves, and the drawn box a scene supplies.
  */
-import type { Scale2 } from '@weasel-js/geom';
+import type { Scale2, FramedRect as Bounds } from '@weasel-js/geom';
 import { drawnAabbOf, drawnBoundsOf, type DrawnBoundsScene } from '@weasel-js/core';
 import { unionAabb } from '@weasel-js/core/engine';
 import { framedBounds, visualBoundsViaDescriptor, type PoseDescriptor } from '@weasel-js/core';
 import { AUTO_POSE_DESCRIPTOR } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
-import type { Bounds } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 
 /**
  * Transitive leaf ids under `id`. A childless node is a leaf only if it is not

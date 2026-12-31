@@ -1,9 +1,8 @@
 /** The `snap` dep: what a drawn or dragged point locks to. */
 
-import type { Path } from '@weasel-js/geom';
+import type { Path, FramedRect as Bounds } from '@weasel-js/geom';
 import type { ResizeAnchor, WorldPoint } from '@weasel-js/routing';
 import type { PlaneMap } from 'core/viewport/parallax';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { SnapGesture, SnapMark, SnapSource } from 'domains/snap/types';
 
 /** Geometry a gesture brings to snap to that is in no scene node: what stays

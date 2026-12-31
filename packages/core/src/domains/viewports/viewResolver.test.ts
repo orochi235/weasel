@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createViewResolver, type ResolvableView } from './viewResolver';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 
 const ROOT: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const CANVAS = { left: 100, top: 50 };

@@ -5,9 +5,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { createScene, type PoseDescriptor } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
+import { asNodeId, type RectPose, type Scene } from '@weasel-js/core';
 import { expectSamePoseForTests as expectSamePose } from '@weasel-js/core/test-seams';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { resizeAction } from './action';
 
 const U = asNodeId('upright');

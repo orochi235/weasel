@@ -1,6 +1,6 @@
 /** A `<CanvasView>`'s own dispatcher, and what the view reads off it. */
 import { useCallback, useEffect, useMemo } from 'react';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { createDispatcher, type SelectionApi } from '@weasel-js/routing';
 import {
   createGestureSource,

@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { resolveCorners, type PolygonPath } from '@weasel-js/core';
+import { resolveCorners, type PolygonPath } from '@weasel-js/geom';
 import { FILLET_CONTROLS_PROMPT } from '@weasel-js/path-tools';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';

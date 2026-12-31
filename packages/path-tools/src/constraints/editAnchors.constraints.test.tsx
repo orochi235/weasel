@@ -4,11 +4,13 @@ import { createElement, type ReactNode } from 'react';
 import {
   PathBuilder, pathAnchorPoints, pathToAnchors, polygonFromPoints, type AnchorSet, type PathConstraint, type PolygonPath,
 } from '@weasel-js/geom';
-import type { ActionDeps, ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
+import type {
+  ActionDeps, ImmediateInvoker, InvocationCtx, OngoingInvoker, NodeId, SelectionApi,
+} from '@weasel-js/routing';
 import { DepRegistryProvider, useDepRegistry } from '@weasel-js/routing/react';
 import {
-  IDENTITY_POSE_COMPOSITION, createScene, defaultCommitAdapter, type EditAnchorsDep, type NodeId, type PathEditExtension,
-  type PathEditMark, type SelectionApi, type AnyScene,
+  IDENTITY_POSE_COMPOSITION, createScene, defaultCommitAdapter, type EditAnchorsDep, type PathEditExtension,
+  type PathEditMark, type AnyScene,
 } from '@weasel-js/core';
 import { deleteAnchorsAction, selectAnchorAction } from '../pathEdit/anchorEditing';
 import { editAnchorsAction } from '../pathEdit/editAnchors/editAnchors';

@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
-import { HOME_VIEW, isSolidPaint, pathContainsPoint } from '@weasel-js/core';
+import { HOME_VIEW } from '@weasel-js/core';
+import { isSolidPaint } from '@weasel-js/paint';
+import { pathContainsPoint } from '@weasel-js/geom';
 import {
   intersectRayAabb, invert, normalize, quatFromAxisAngle, sub, transformPoint, type Ray, type Vec3,
 } from '@weasel-js/geom/3d';

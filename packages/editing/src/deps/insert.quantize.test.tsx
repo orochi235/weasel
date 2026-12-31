@@ -12,7 +12,7 @@ import { createScene, OUTPUT_GRID_KEY, quantizeSize, insertPreviewExtent } from 
 import { paletteColorAt, solid } from '@weasel-js/paint';
 import { sceneMutators } from '@weasel-js/core';
 import type { RectPose, Scene, InsertDep } from '@weasel-js/core/engine';
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { insertAction } from '../actions/insert/action';
 import { useInsertDepSource } from './insert';
 

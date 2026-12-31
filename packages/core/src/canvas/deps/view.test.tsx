@@ -3,7 +3,7 @@ import { render, renderHook } from '@testing-library/react';
 import { useRef } from 'react';
 import { useViewDepSource } from './view';
 import type { ViewAnimationApi } from 'core/viewport/useViewAnimation';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 
 describe('useViewDepSource', () => {
   it('reads through the ref and writes through the callback', () => {

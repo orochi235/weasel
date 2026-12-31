@@ -1,5 +1,7 @@
 import { useLatest } from '@weasel-js/react';
-import { createLongPressStore, type ActionsRegistry, type Dispatcher, type TraceRing, type WorldPoint } from '@weasel-js/routing';
+import {
+  createLongPressStore, type ActionsRegistry, type Dispatcher, type TraceRing, type WorldPoint, type RuleCtx,
+} from '@weasel-js/routing';
 import {
   useActionsRegistry, useDepRegistry, useGestureDispatcher, type DepRegistry, type HeldPointerFeed,
 } from '@weasel-js/routing/react';
@@ -7,8 +9,7 @@ import { routedEntries } from '@weasel-js/routing/internal';
 import type { Affordance } from 'affordances/types';
 import type { SelectionChrome } from '../selectionChrome';
 import { EMPTY_CHROME_STATE } from 'core/selection/chromeState';
-import type { View } from 'core/viewport/view';
-import type { RuleCtx } from 'domains/chrome-caps';
+import type { View } from '@weasel-js/geom';
 import type React from 'react';
 import { useCallback, useLayoutEffect, useEffect, useInsertionEffect, useMemo, useState } from 'react';
 import type { Contribution } from '../../tools/overlayBinding';
@@ -46,7 +47,7 @@ export interface SceneGestureDispatcherInputs {
   /** Take the keyboard on mount. Wired to `claimKeys`. */
   claimKeys: boolean;
   selectionRef?: React.RefObject<import('@weasel-js/routing').SelectionApi>;
-  boundsOf?: (id: string) => import('core/viewport/fitViewToBounds').Bounds | null;
+  boundsOf?: (id: string) => import('@weasel-js/geom').FramedRect | null;
   /** The parallax plane a node is drawn through, under the surface's camera —
    *  so path anchors are hit where the plane draws them. */
   planeOfNode?: (id: string) => import('core/viewport/parallax').PlaneMap | null;

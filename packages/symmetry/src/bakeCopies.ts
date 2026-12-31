@@ -1,8 +1,9 @@
 import type { Affine, Point } from '@weasel-js/geom';
 import {
-  DRAWS_SELF, composeWorldPose, definesFrame, findNodeShape, nodeGates, ownClipOf, planeKey,
-  sceneDerivedPathOf, sceneViewPoseAdapter, standaloneCopyNode, statedFields, worldPoseOf, type NodeId, type Scene, type SceneNode,
+  DRAWS_SELF, composeWorldPose, definesFrame, findNodeShape, nodeGates, ownClipOf, planeKey, sceneDerivedPathOf,
+  sceneViewPoseAdapter, standaloneCopyNode, statedFields, worldPoseOf, type Scene, type SceneNode,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { carriedClip, unshown } from './bakeClips';
 import { carryPose, isBox } from './carry';
 import { localPoseUnder } from './frames';

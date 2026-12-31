@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { IDENTITY_POSE_COMPOSITION, SceneCanvas, defineTool, useScene } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, SceneCanvas, useScene } from '@weasel-js/core';
+import { defineTool } from '@weasel-js/routing';
 import {
   CURSOR_MAX_CSS_PX,
   cursorFor,

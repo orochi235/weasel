@@ -1,8 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import {
-  WeaselProvider, dynamicActionId, encodeSceneDocument, useActionsRegistry, type View,
-} from '@weasel-js/core';
+import { WeaselProvider, encodeSceneDocument } from '@weasel-js/core';
+import { dynamicActionId } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
+import type { View } from '@weasel-js/geom';
 import type { DocPages } from '@weasel-js/editor';
 import { useCommands } from './commands';
 import { ID, createFirstScene } from './document';

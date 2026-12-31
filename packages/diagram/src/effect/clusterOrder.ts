@@ -1,6 +1,5 @@
 /** Where each cluster sits along the main chain, and the sequence a cluster's title drags it along. */
-import type { Vec2 } from '@weasel-js/core';
-import { maxOf, minOf, rectContainsPoint, type Rect } from '@weasel-js/geom';
+import { maxOf, minOf, rectContainsPoint, type Rect, type Point as Vec2 } from '@weasel-js/geom';
 import { clusterLabelIdOf } from '../dataClusters';
 import { slotsAlong, type ReorderItem, type ReorderSlots } from '../reorder';
 import type { ReorderSource } from './editorReorder';

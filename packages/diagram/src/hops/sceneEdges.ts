@@ -2,8 +2,9 @@
  * A scene's connectors as line jumps read them: each one's route before any
  * hop, and the data write that stores its hops.
  */
-import { AUTO_POSE_DESCRIPTOR, documentPose, type DerivedDep, type Op, type AnyScene } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import { AUTO_POSE_DESCRIPTOR, documentPose, type DerivedDep, type AnyScene } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { drawnEdgeRouter, type EdgeRouteOptions } from '../edge';
 import { diagramEdgeOf, type DiagramEdge } from '../edgeTrait';
 import type { EdgeHop } from './types';

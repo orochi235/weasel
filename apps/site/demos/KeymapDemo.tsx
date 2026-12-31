@@ -1,4 +1,6 @@
-import { key, createKeymapContribution, SceneCanvas } from '@weasel-js/core';
+import { SceneCanvas } from '@weasel-js/core';
+import { key } from '@weasel-js/gestures';
+import { createKeymapContribution } from '@weasel-js/routing';
 import { KeymapHint } from '@weasel-js/ui/components/KeymapHint';
 import { DemoStage } from './DemoStage';
 import s from './KeymapDemo.module.css';

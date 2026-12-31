@@ -3,10 +3,9 @@
  * and what each action's gesture adds to them.
  */
 import type { PlaneMap } from 'core/viewport/parallax';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import type { LassoSelectAdapter, MoveAdapter, SnapTarget } from 'core/adapters/types';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
-import type { View } from 'core/viewport/view';
+import type { FramedRect as Bounds, View } from '@weasel-js/geom';
 import type { KitSettingsStore } from '@weasel-js/react';
 import type { ModifierState } from '@weasel-js/routing';
 import type { GestureFrames } from './frames';

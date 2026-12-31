@@ -1,9 +1,7 @@
 export { undoAction, redoAction } from './undoRedo';
-export { createToolOffhandAction, buildToolOffhandBindings, TOOL_OFFHAND_ID, type ToolOffhandBindingSpec } from '@weasel-js/routing';
 export {
   createToolActivateAction,
   buildToolActivateBindings,
-  TOOL_ACTIVATE_ID,
   type ToolActivateKeyOptions,
   type ToolActivateBindingSpec,
 } from './toolActivate';

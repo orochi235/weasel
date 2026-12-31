@@ -1,5 +1,6 @@
 import { act, screen, waitFor } from '@testing-library/react';
-import { type ActionsRegistry, checkActive, useActionsRegistry } from '@weasel-js/core';
+import { checkActive, type ActionsRegistry } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { createMemoryAdapter } from '@weasel-js/storage';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';

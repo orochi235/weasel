@@ -4,7 +4,8 @@ import { RIGID_POSE_COMPOSITION, composeWorldPose } from './composePose';
 import { scenePoseAdapter } from './scenePoseAdapter';
 import { sceneMutators } from './sceneMutators';
 import { asNodeId } from './types';
-import type { NodeId, RectPose } from './types';
+import type { RectPose } from './types';
+import type { NodeId } from '@weasel-js/routing';
 import type { LayoutStrategy } from '../../layout/types';
 import { createSetPoseOp } from 'core/ops/setPose';
 import { createSetLayoutOp } from 'core/ops/setLayout';
@@ -602,7 +603,7 @@ describe('scene container layout', () => {
         const scene = bare();
         const layout = stack();
         const depth = scene.historyIndex();
-        const custom = (to: LayoutStrategy<RectPose> | null): import('core/ops/types').Op => ({
+        const custom = (to: LayoutStrategy<RectPose> | null): import('@weasel-js/history').Op => ({
           name: 'test:layOut',
           apply: (adapter) => { (adapter as ReturnType<typeof adapterOf>).setLayout(C as string, to); },
           invert: () => custom(to === null ? layout : null),

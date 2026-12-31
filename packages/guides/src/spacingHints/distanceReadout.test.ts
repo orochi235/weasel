@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ANY_MODS, createScene, createSnapOutcomeStore, type ActionDeps, type CanvasExtensionApi, type NodeId } from '@weasel-js/core';
+import { createScene, createSnapOutcomeStore, type CanvasExtensionApi } from '@weasel-js/core';
+import { ANY_MODS } from '@weasel-js/gestures';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
 import { createDistanceReadoutContribution } from './distanceReadout';
 
 type Pose = { x: number; y: number; width: number; height: number };

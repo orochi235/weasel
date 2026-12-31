@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
-import { ActionsProvider, useCommand } from '@weasel-js/core';
+import { ActionsProvider, useCommand } from '@weasel-js/routing/react';
 import type { PrefGroup, PrefLeaf, PrefSection } from '@weasel-js/prefs';
 import { PreviewPane } from './PreviewPane';
 

@@ -1,7 +1,7 @@
-import {
-  ellipsePath, nodeGates, rotatedRectCorners, worldPoseOf,
-  type DrawCommand, type NodeId, type RectPose, type Scene, type SceneNode,
-} from '@weasel-js/core';
+import { nodeGates, rotatedRectCorners, worldPoseOf, type RectPose, type Scene, type SceneNode } from '@weasel-js/core';
+import { ellipsePath } from '@weasel-js/geom';
+import type { DrawCommand } from '@weasel-js/renderer';
+import type { NodeId } from '@weasel-js/routing';
 import { isConnector, type PathData } from './document';
 
 type At = { x: number; y: number };

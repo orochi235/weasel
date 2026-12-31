@@ -1,5 +1,11 @@
-import { canvasToClient, contentBoxOf, SceneCanvas, useDepSource, useLatest, useScene, useTransformFollower, viewRectToScreen, WeaselProvider, type FeaturePreset, type RectPose, type CanvasSize, type Scene, type SceneCanvasApi, type SceneCanvasHit } from '@weasel-js/core';
-import { adoptCssOnce } from '@weasel-js/react';
+import {
+  SceneCanvas, useScene, useTransformFollower, WeaselProvider, type FeaturePreset, type RectPose, type CanvasSize,
+  type Scene, type SceneCanvasApi, type SceneCanvasHit,
+} from '@weasel-js/core';
+import { canvasToClient, contentBoxOf } from '@weasel-js/routing';
+import { useDepSource } from '@weasel-js/routing/react';
+import { viewRectToScreen } from '@weasel-js/geom';
+import { adoptCssOnce, useLatest } from '@weasel-js/react';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactElement, type Ref, type RefObject } from 'react';
 import { createSpecRouter } from './avoid/specRoutes';
 import { bodyFollower } from './bodyFollower';

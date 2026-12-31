@@ -1,8 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { BindingOptions, InvocationCtx } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, NodeId } from '@weasel-js/routing';
 import { rotateAction } from './action';
 import { createScene } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
 import type { RotateBehavior } from '@weasel-js/core/engine';
 import * as coreOps from '@weasel-js/core/ops';
 

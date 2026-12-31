@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { createNodeRouting, type NodeRoutingEntry } from 'core/scene/NodeRouting';
-import type { NodeId, Scene } from 'core/scene/types';
+import type { Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { inferredNodeRouting } from './defaultNodeRouting';
 
 export interface NodeKinds<TData> {

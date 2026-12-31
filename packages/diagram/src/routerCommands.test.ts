@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ActionDisabledReason, createScene, type ImmediateInvoker, type RectPose } from '@weasel-js/core';
+import { createScene, type RectPose } from '@weasel-js/core';
+import { ActionDisabledReason, type ImmediateInvoker } from '@weasel-js/routing';
 import { installAvoidRouting } from './avoid/install';
 import { EDGE_DERIVE_PATH, edgeDerivePath, orthogonal, withDiagramRegistry } from './edge';
 import type { DiagramEdge } from './edgeTrait';

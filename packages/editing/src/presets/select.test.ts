@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Action, ActionDeps, WorldPoint } from '@weasel-js/routing';
+import type { Action, ActionDeps, WorldPoint, NodeId } from '@weasel-js/routing';
 import { createSelectionStore } from '@weasel-js/select';
-import type { NodeId } from '@weasel-js/core';
 import { createSelection } from '../selection/useSelection';
 import { selectPreset } from './select';
 import { selectToolsOfferedPreset } from './tools';

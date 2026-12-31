@@ -6,8 +6,8 @@ import { describe, it, expect } from 'vitest';
 import { resizeAction } from './action';
 import { RIGID_POSE_COMPOSITION } from '@weasel-js/core/engine';
 import { makeFrameFixtureForTests as makeFrameFixture, expectSamePoseForTests as expectSamePose, FRAME_FIXTURE_IDSForTests as FRAME_FIXTURE_IDS, FRAME_FIXTURE_LOCALForTests as FRAME_FIXTURE_LOCAL } from '@weasel-js/core/test-seams';
-import type { NodeId, RectPose, Scene } from '@weasel-js/core';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { RectPose, Scene } from '@weasel-js/core';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 
 const { upright } = FRAME_FIXTURE_IDS;
 

@@ -1,10 +1,9 @@
 /** Dispatch records made the way a canvas makes them: a scenario's bindings and one input, put through a dispatcher. */
-import type { DispatchRecord } from '@weasel-js/core/routing';
 import type { InputEvent } from '@weasel-js/gestures';
 import { DEFAULT_MODES, activeModeOf } from '@weasel-js/modes';
 import {
-  buildRuleCtx, createDispatcher, createDispatchTrace, createKeymapStack, type Action, type Contribution, type DepRegistry,
-  type Dispatcher, type DispatcherContext,
+  buildRuleCtx, createDispatcher, createDispatchTrace, createKeymapStack, type Action, type Contribution,
+  type DepRegistry, type Dispatcher, type DispatcherContext, type DispatchRecord,
 } from '@weasel-js/routing';
 
 type Mods = Partial<Record<'alt' | 'ctrl' | 'meta' | 'shift', boolean>>;

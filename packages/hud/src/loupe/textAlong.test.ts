@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DrawCommand, GroupDrawCommand, TextDrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand, GroupDrawCommand, TextDrawCommand } from '@weasel-js/renderer';
 import { ellipseShape, lineShape } from '@weasel-js/geom';
 import { runAlong, textAlong, textAt } from './textAlong';
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
-import { ActionsProvider, DepRegistryProvider } from '@weasel-js/core';
+import { ActionsProvider, DepRegistryProvider } from '@weasel-js/routing/react';
 import { ChartToolbar } from './ChartToolbar';
 import { App } from '../App';
 import { chartPrefs } from '../prefs';

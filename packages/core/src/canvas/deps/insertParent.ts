@@ -1,4 +1,4 @@
-import type { NodeId } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { isPaged, pageNodeOf, placedPagesOf } from 'core/pages/pageNodes';
 import { pageForPoint, pasteboardOn } from 'core/pages/pagePlacement';
 import { pageHolding, type PlacedPage } from 'core/pages/pages';

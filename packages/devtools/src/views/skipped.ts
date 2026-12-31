@@ -1,4 +1,4 @@
-import type { WalkSkipped } from '@weasel-js/core/routing';
+import type { WalkSkipped } from '@weasel-js/routing';
 
 /** What settled an input whose bindings were never walked. */
 export const SETTLED_BY: Record<WalkSkipped, string> = {

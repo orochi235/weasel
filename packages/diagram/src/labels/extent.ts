@@ -1,4 +1,4 @@
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 
 /** A label's box, turned `rotation` radians in the route's frame. */
 export interface LabelSize {

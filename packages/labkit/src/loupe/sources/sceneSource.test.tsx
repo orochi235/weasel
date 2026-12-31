@@ -1,5 +1,6 @@
 import { act, render } from '@testing-library/react';
-import { screenToWorld, type View, viewToTransform } from '@weasel-js/core';
+import { screenToWorld, viewToTransform } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { loupeInnerView } from '@weasel-js/loupe';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LensSourceRequest } from './lensSource';

@@ -5,14 +5,12 @@
  * lines through them, a pin warp's pins. Over operands holding no warp of
  * the kind, the controls of a fresh one are shown where it would start.
  */
-import {
-  transformPoint, ellipsePath, polylineFromPoints, type Affine, type Point,
-} from '@weasel-js/geom';
+import { transformPoint, ellipsePath, polylineFromPoints, type Affine, type Point, type View } from '@weasel-js/geom';
 import { clothUvMap, warpControls, type PathWarp } from '@weasel-js/geom/warp';
 import type { DrawCommand } from '@weasel-js/renderer';
 import {
-  type Affordance, type AffordanceRegion, type ChromeState, CHROME_COLORS, chromeColorFrom, composeAffordanceLayer, PATH_OVERLAY_SIZES,
-  type RenderLayer, type View, viewToTransform, worldToScreen, type AnyScene,
+  type Affordance, type AffordanceRegion, type ChromeState, CHROME_COLORS, chromeColorFrom, composeAffordanceLayer,
+  PATH_OVERLAY_SIZES, type RenderLayer, viewToTransform, worldToScreen, type AnyScene,
 } from '@weasel-js/core';
 import { type CreateOutlinesAdapter } from '../outlines/createOutlines';
 import { warpLeavesOf } from './warpSelection';

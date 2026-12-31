@@ -7,7 +7,8 @@
  * payload, a name in the snapshot, and a registry lookup on restore.
  */
 import { getOwn } from '@weasel-js/registry';
-import type { NodeId, SceneRegistry } from './types';
+import type { SceneRegistry } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** A node's function field, opaque here: the table moves these around by
  *  reference and never calls one. A node's `layout` is an object rather

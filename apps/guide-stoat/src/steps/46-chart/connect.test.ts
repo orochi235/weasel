@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { createBareSnapSession, type InvocationCtx, type NodeId } from '@weasel-js/core';
+import { createBareSnapSession } from '@weasel-js/core';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { connectAction } from '../36-large/connect';
 import { linkPath, linkPose } from '../36-large/link';
 import { ID, createBlankScene, createFirstScene } from './document';

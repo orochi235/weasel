@@ -1,5 +1,6 @@
 // #region tint-action
-import { commitOps, defineAction, defineTool, resolveParams } from '@weasel-js/core';
+import { commitOps } from '@weasel-js/core';
+import { defineAction, defineTool, resolveParams } from '@weasel-js/routing';
 import { isGem, type GemData } from './gem.js';
 import * as ops from '@weasel-js/core/ops';
 

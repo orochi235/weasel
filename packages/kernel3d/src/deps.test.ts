@@ -16,7 +16,7 @@ import { projectAabbToScreen } from './screen';
 import {
   boundsOfTestNode, createTestScene, type TestNode, type TestScene,
 } from './testScene';
-import type { NodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 
 const WIDTH = 800;
 const HEIGHT = 600;

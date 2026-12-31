@@ -1,4 +1,6 @@
-import { runEvery, type Op, type NodeId } from '@weasel-js/core';
+import { runEvery } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
+import type { NodeId } from '@weasel-js/routing';
 import type { BehaviorResult, MoveBehavior, ReflowTransition } from '@weasel-js/core/engine';
 import { layoutDropOps } from '../commit/layoutDrop';
 import { layoutReleaseOps } from '../commit/layoutRelease';

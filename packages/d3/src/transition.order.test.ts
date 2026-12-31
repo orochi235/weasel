@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act } from '@testing-library/react';
-import { linear } from '@weasel-js/core';
+import { linear } from '@weasel-js/geom';
 import { createTransitionRig } from './transitionRig.fixture';
 
 describe('d3Bind transition — interrupted as it starts', () => {

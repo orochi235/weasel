@@ -3,8 +3,7 @@ import type { Ref } from 'react';
 import type { DepSchema } from '@weasel-js/routing';
 import type { CanvasViewCamera } from './canvasExtension';
 import type { Dims, RenderLayer } from 'core/layers/render';
-import type { View } from 'core/viewport/view';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import type { View, FramedRect as Bounds } from '@weasel-js/geom';
 import type { AimRect, AimRectInput } from 'domains/viewports/aim';
 
 import type { ViewRect, ViewShape } from 'domains/viewports/viewResolver';

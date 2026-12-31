@@ -1,6 +1,5 @@
-import {
-  adjacentPage, fitViewToPage, pageInView, type PlacedPage, type View,
-} from '@weasel-js/core';
+import { adjacentPage, fitViewToPage, pageInView, type PlacedPage } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 
 type Size = { width: number; height: number };
 

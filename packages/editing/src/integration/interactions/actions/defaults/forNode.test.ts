@@ -4,9 +4,8 @@
  * pose it produces, so a write through the unspecialized one shows.
  */
 import { describe, expect, it } from 'vitest';
-import type { Action, InvocationCtx, SelectionApi } from '@weasel-js/routing';
+import type { Action, InvocationCtx, SelectionApi, NodeId } from '@weasel-js/routing';
 import { createScene, RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
 import { nudgeRightAction, duplicateAction } from '@weasel-js/editing';
 import { moveAction } from '../../../../actions/move/action';
 import { cloneAction } from '../../../../actions/clone/action';

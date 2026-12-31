@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
 import type { RenderLayer } from 'core/layers/render';
 import { CHROME_COLORS, chromeColorFrom } from 'core/selection/chromeColors';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { EnteredGroupApi } from 'canvas/deps/enteredGroup';
-import { transformPath, translatePath, viewRectToScreen, type Path } from '@weasel-js/geom';
+import { transformPath, translatePath, viewRectToScreen, type Path, type FramedRect as Bounds } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { NodeId, Scene } from 'core/scene/types';
+import type { Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { enteredOperandOutlines } from './enteredOperands';
 
 const FRAME_WIDTH = 1;

@@ -1,4 +1,6 @@
-import { asNodeId, type NodeId, type View } from '@weasel-js/core';
+import { asNodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { View } from '@weasel-js/geom';
 import { readStored } from '@weasel-js/editor';
 import { PANES, START_VIEWS, type PaneId, type PaneSessions } from './documents';
 

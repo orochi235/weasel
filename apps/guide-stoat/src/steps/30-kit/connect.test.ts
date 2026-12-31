@@ -1,9 +1,8 @@
 import { expect, it } from 'vitest';
 import {
-  asNodeId, createBareSnapSession, createScene, type InvocationCtx, type NodeId, type RectPose, type SnapBegin,
-  type SnapSession,
+  asNodeId, createBareSnapSession, createScene, type RectPose, type SnapBegin, type SnapSession,
 } from '@weasel-js/core';
-import { actionItems } from '@weasel-js/routing';
+import { actionItems, type InvocationCtx, type NodeId } from '@weasel-js/routing';
 import { connectAction, grabHandleAction, linkable } from './connect';
 import { ID, STOAT_SCENE } from '../27-clipboard/document';
 import type { StoatData, StoatLayer } from '../27-clipboard/model';

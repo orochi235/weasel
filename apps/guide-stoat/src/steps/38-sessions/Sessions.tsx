@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
-import { WeaselProvider, type View } from '@weasel-js/core';
+import { WeaselProvider } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { useAutosave } from '@weasel-js/editor';
 import { ThemeProvider } from '@weasel-js/theme/react';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';

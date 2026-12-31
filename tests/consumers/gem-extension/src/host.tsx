@@ -4,10 +4,9 @@
  */
 import { act, useEffect, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import {
-  ActionsProvider, useActionsRegistry,
-  type ActionsRegistry, type FeaturePreset, type RectPose, type Scene, type SceneCanvasHit, type ToolsApi,
-} from '@weasel-js/core';
+import { type FeaturePreset, type RectPose, type Scene, type SceneCanvasHit, type ToolsApi } from '@weasel-js/core';
+import { ActionsProvider, useActionsRegistry } from '@weasel-js/routing/react';
+import type { ActionsRegistry } from '@weasel-js/routing';
 import { GemEditor } from './editor.js';
 
 export type GemScene = Scene<unknown, 'default', RectPose>;

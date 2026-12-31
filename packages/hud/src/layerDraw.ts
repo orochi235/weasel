@@ -1,5 +1,5 @@
 import { depsUnchanged, type RenderLayer } from '@weasel-js/core';
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { ellipsePath } from '@weasel-js/geom';
 import { faceGeneration } from '@weasel-js/font';
 import { textEngineGeneration } from '@weasel-js/text';

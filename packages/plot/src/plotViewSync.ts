@@ -1,5 +1,7 @@
 /** How {@link PlotView} keeps its scene's chart in step with its props, and reports the edits made in it. */
-import { useLatest, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
+import { type RectPose, type Scene } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
+import type { NodeId } from '@weasel-js/routing';
 import { createPart, deepEqual } from '@weasel-js/registry';
 import { useEffect, useMemo, useRef } from 'react';
 import type { PlotMeasure } from './measure';

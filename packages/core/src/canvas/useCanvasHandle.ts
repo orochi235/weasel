@@ -1,6 +1,6 @@
 import { useCallback, useImperativeHandle, useRef } from 'react';
 import type React from 'react';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { Dims } from 'core/layers/render';
 import type { CanvasExtensionApi } from './canvasExtension';
 import type { CanvasElements } from './useCanvasElements';

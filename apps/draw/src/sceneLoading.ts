@@ -1,16 +1,9 @@
 import { solid, solidStroke } from '@weasel-js/paint';
 import {
-  type AddNodeSpec,
-  asNodeId,
-  createScene,
-  decodeSnapshot,
-  isSerializedScene,
-  onePage,
-  type PagesDoc,
-  rectPath,
-  type SavedScene,
+  type AddNodeSpec, asNodeId, createScene, decodeSnapshot, isSerializedScene, onePage, type PagesDoc, type SavedScene,
   type SerializedDoc,
 } from '@weasel-js/core';
+import { rectPath } from '@weasel-js/geom';
 import { adoptSnapshotPages, docFromSnapshot, paperSize, readStored, savedAtOf } from '@weasel-js/editor';
 import { BACKGROUND_KEY } from './docBackground';
 import { isDefaultBackground, loadDoc } from './docPersistence';

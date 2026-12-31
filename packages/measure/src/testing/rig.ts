@@ -1,10 +1,9 @@
 /** The measure package's action rig for tests: a scene with a box and an annotation layer, every measure action,
  *  and helpers that drive them the way the dispatcher does. */
-import type { Action, ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
+import type { Action, ImmediateInvoker, InvocationCtx, OngoingInvoker, NodeId, SelectionApi } from '@weasel-js/routing';
 import { checkEnabled } from '@weasel-js/routing';
-import {
-  type AnyScene, createScene, type NodeId, type ParallaxOptions, type RectPose, type SelectionApi, type View,
-} from '@weasel-js/core';
+import { type AnyScene, createScene, type ParallaxOptions, type RectPose } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { MEASURE_ACTION_IDS } from '../actionIds';
 import { measureEndsOf } from '../measurement';
 import { createMeasurements, measureIds } from '../measurements';

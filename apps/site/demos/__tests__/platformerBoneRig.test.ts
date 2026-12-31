@@ -1,10 +1,5 @@
-import {
-  composeRigidPose,
-  createScene,
-  mat3,
-  RIGID_POSE_COMPOSITION,
-  sceneToAdapter,
-} from '@weasel-js/core';
+import { composeRigidPose, createScene, RIGID_POSE_COMPOSITION, sceneToAdapter } from '@weasel-js/core';
+import { mat3 } from '@weasel-js/renderer';
 import { resolveSkeleton } from '@weasel-js/animator';
 import type { RectPose } from '@weasel-js/core';
 import type { Clip, ClipSampledTrack, SkeletonPose } from '@weasel-js/animator';

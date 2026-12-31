@@ -1,4 +1,4 @@
-import { useActionsRegistry } from '@weasel-js/core';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { useCallback, useContext, useSyncExternalStore } from 'react';
 import {

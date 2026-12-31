@@ -3,10 +3,8 @@
  */
 import { getOwn } from '@weasel-js/registry';
 import type { NodeShapes } from './nodeShapeRegistry';
-import type { Path } from '@weasel-js/geom';
+import type { Path, FramedRect as Bounds, View } from '@weasel-js/geom';
 import type { Dims, LayerDims, RenderLayer } from 'core/layers/render';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
-import type { View } from 'core/viewport/view';
 import { cullDrawCommands, viewToMat3, type DrawCommand } from '@weasel-js/renderer';
 import { DRAWS_NOTHING, DRAWS_SELF, drawnParts, type PartsNode } from 'core/scene/drawnParts';
 import { buildSceneTree, viewOfPlane, type HierarchicalAdapter, type SubtreeCullFor } from './buildSceneTree';
@@ -15,7 +13,7 @@ import { proposedBoxes } from './proposedBoxes';
 import type { Rect } from '@weasel-js/geom';
 import { debugRecordsNodes, debugSinkFrom, slotViewFacts, viewKeyAt } from './drawEnvelope';
 import { prefersReducedMotion } from '@weasel-js/react';
-import type { DebugSink } from '../debug/types';
+import type { DebugSink } from '@weasel-js/routing';
 import type { NodePaintCtx } from './NodeShape';
 import { paintMissesView, type PaintBoundsFn } from './paintCull';
 import { sceneLayerKey } from './sceneLayerPaint';

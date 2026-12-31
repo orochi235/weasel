@@ -7,8 +7,9 @@
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
 import { pathToAnchors, type PolygonPath } from '@weasel-js/geom';
-import type { Action, ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
-import { asNodeId, createScene, defaultCommitAdapter, IDENTITY_POSE_COMPOSITION, type NodeId, type Op, type AnyScene } from '@weasel-js/core';
+import type { Action, ImmediateInvoker, InvocationCtx, OngoingInvoker, NodeId } from '@weasel-js/routing';
+import { asNodeId, createScene, defaultCommitAdapter, IDENTITY_POSE_COMPOSITION, type AnyScene } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { reachToMeetAction, kneadAction, snipPathAction } from './index';
 import { checkPath, densePath, penPath, point, runs, snap, tally, timeoutFor } from './pbt.fixture';
 

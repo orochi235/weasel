@@ -2,7 +2,7 @@ import {
   HistoryRestoreError,
   type SerializedHistoryEntry,
   type SerializedOp,
-} from '@weasel-js/core';
+} from '@weasel-js/history';
 import type { MarkPose, MarkScene } from './markScenes';
 import { settledMarkData } from './markShape';
 

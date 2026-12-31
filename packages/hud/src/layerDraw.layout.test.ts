@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { createHud } from './hud';
 import { createLayerDraw } from './layerDraw';
 import { DEFAULT_WINDOW_METRICS as M } from './widgets/window/zones';

@@ -4,9 +4,9 @@
  * back the tree and the selection the action started from.
  */
 import { describe, expect, it } from 'vitest';
-import type { ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
-import { createHistory } from '@weasel-js/history';
-import type { Op, NodeId, RectPose } from '@weasel-js/core';
+import type { ActionDeps, ImmediateInvoker, NodeId } from '@weasel-js/routing';
+import { createHistory, type Op } from '@weasel-js/history';
+import type { RectPose } from '@weasel-js/core';
 import { createScene, defaultCommitAdapter } from '@weasel-js/core/engine';
 import { makeBooleanGroupAction, groupAction, ungroupAction } from '@weasel-js/editing';
 

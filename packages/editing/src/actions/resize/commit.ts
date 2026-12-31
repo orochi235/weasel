@@ -1,6 +1,6 @@
 import { rectToRect, type Affine } from '@weasel-js/geom';
-import type { ResizeAnchor } from '@weasel-js/routing';
-import type { Op, NodeId } from '@weasel-js/core';
+import type { ResizeAnchor, NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import { defaultCommitAdapter, scenePoseFrame, type GeometryProjection } from '@weasel-js/core/engine';
 import { commitRunOps, positiveBox, reduceBehaviorEnd } from '@weasel-js/core';
 import type { PoseDescriptor } from '@weasel-js/core/engine';

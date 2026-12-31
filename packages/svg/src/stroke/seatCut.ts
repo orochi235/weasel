@@ -2,9 +2,10 @@
  * Where a stroke's seated start and end heads cut its shaft: the kit stops the line short of a head
  * with an inset, and SVG, which draws a marker on the path's end, is handed the line cut back.
  */
-import { markerInset, type Path } from '@weasel-js/core';
-import { invert, multiply, rotateAboutPoint, splitByClosure, splitSubpaths, transformPath } from '@weasel-js/geom';
-import { strokeMetricOf, strokeSpacesOf, trimPathEnds, type StrokeToPathOptions } from '@weasel-js/stroke';
+import {
+  invert, multiply, rotateAboutPoint, splitByClosure, splitSubpaths, transformPath, type Path,
+} from '@weasel-js/geom';
+import { strokeMetricOf, strokeSpacesOf, trimPathEnds, type StrokeToPathOptions, markerInset } from '@weasel-js/stroke';
 import { seats } from '../references/markerDefs';
 import { writesOutlineOn } from './outlinedStroke';
 import { isIdentity } from '../geometry/transform';

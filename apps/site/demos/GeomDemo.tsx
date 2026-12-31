@@ -1,16 +1,11 @@
 import { useMemo, useState, useSyncExternalStore } from 'react';
-import { SceneCanvas, useScene, circlePath, polylineFromPoints, rectPath, worldPoses } from '@weasel-js/core';
-import type { NodeId, RenderLayer, Scene } from '@weasel-js/core';
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import { SceneCanvas, useScene, worldPoses } from '@weasel-js/core';
+import type { RenderLayer, Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { DrawCommand } from '@weasel-js/renderer';
 import {
-  boundsOfCoords,
-  cubicBounds,
-  flattenCubicWithArcLen,
-  nearestOnCubic,
-  splitCubicAt,
-  type Box,
-  type CubicCoords,
-  type CurveNearest,
+  boundsOfCoords, cubicBounds, flattenCubicWithArcLen, nearestOnCubic, splitCubicAt, type Box, type CubicCoords,
+  type CurveNearest, circlePath, polylineFromPoints, rectPath,
 } from '@weasel-js/geom';
 import { Field } from '@weasel-js/ui/components/Field';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';

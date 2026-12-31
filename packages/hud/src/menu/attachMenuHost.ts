@@ -1,4 +1,4 @@
-import type { MenuHost, OpenMenu } from '@weasel-js/core';
+import type { MenuHost, OpenMenu } from '@weasel-js/routing';
 import { attachMenuDismiss, type MenuEntry } from '@weasel-js/menu';
 import type { Hud } from '../hud';
 import type { Widget } from '../widget';

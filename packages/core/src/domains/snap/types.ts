@@ -4,11 +4,10 @@
 import type { ProbeRole, SnapTier } from '@weasel-js/geom/nd';
 import type { WorldPoint } from '@weasel-js/routing';
 import type { Scene } from 'core/scene/types';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { PlaneMap } from 'core/viewport/parallax';
 import type { SnapGeometry, SnapMods } from 'interactions/actions/snapDep';
 import type { OriginProjection } from 'interactions/gestures/shared/originProjection';
-import type { Point } from '@weasel-js/geom';
+import type { Point, FramedRect as Bounds } from '@weasel-js/geom';
 import type { SnapReach } from './reach';
 import type { RungId } from 'core/scene/nodeLod';
 

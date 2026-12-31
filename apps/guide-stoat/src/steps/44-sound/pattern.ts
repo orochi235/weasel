@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import {
   createPatternPlayer, type AudioEngine, type PatternNote, type PatternPlayer, type SynthPatch,
 } from '@weasel-js/audio';
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { BOOKING_LEAD_MS } from './click';
 
 // --8<-- [start:steps-per-beat]

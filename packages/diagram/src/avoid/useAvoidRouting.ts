@@ -1,4 +1,6 @@
-import { useLatest, useOptionalDepRegistry, useTransformFollower, type AnyScene, type Scene, type TransformFollower } from '@weasel-js/core';
+import { useTransformFollower, type AnyScene, type Scene, type TransformFollower } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
+import { useOptionalDepRegistry } from '@weasel-js/routing/react';
 import { createPart } from '@weasel-js/registry';
 import { useEffect, useRef } from 'react';
 import { avoidFollower, installAvoidRouting, type AvoidRouting, type AvoidRoutingOptions } from './install';

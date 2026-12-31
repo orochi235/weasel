@@ -1,16 +1,8 @@
 import {
-  addOnPages,
-  booleanGroupFields,
-  localizeWorldPoses,
-  pathEffectNode,
-  registeredPathEffects,
-  type AddNodeSpec,
-  type NodeId,
-  type PathEffectDerivations,
-  type PoseComposition,
-  type Scene,
-  type SceneRegistry,
+  addOnPages, booleanGroupFields, localizeWorldPoses, pathEffectNode, registeredPathEffects, type AddNodeSpec,
+  type PathEffectDerivations, type PoseComposition, type Scene, type SceneRegistry,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { getOwn } from '@weasel-js/registry';
 import type { SvgDraftPose } from './draftPose';
 import type { SvgKitLeafData } from '../export/fromKit';

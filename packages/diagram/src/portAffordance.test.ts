@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { viewToTransform, type ChromeState } from '@weasel-js/core';
 import { portLookIn } from './chromeColors';
-import { rectPath } from '@weasel-js/core';
+import { rectPath } from '@weasel-js/geom';
 import { registerOutline } from './outline';
 import { createPortAffordance, portScratchOf } from './portAffordance';
 import type { DiagramNodeLike } from './trait';

@@ -1,5 +1,7 @@
 import { solid } from '@weasel-js/paint';
-import { asNodeId, createScene, pathFromD, pathNode, type NodeId, type Path, type RectPose } from '@weasel-js/core';
+import { asNodeId, createScene, pathNode, type RectPose } from '@weasel-js/core';
+import { pathFromD, type Path } from '@weasel-js/geom';
+import type { NodeId } from '@weasel-js/routing';
 import { type SceneTrialState, useTrialScene, useTrialSceneReset, type RenderContext } from '@weasel-js/labkit';
 import { createPathEditHost } from '@weasel-js/path-tools';
 import { useState } from 'react';

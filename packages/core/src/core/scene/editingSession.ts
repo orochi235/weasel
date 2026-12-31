@@ -9,7 +9,8 @@ import { isDocument } from './documentOf';
 import { readOnlyGate } from './readOnlyGate';
 import { standingFor } from './sceneJournals';
 import { sessionHostOf, type SessionHost, type SessionState } from './sessionHost';
-import type { NodeId, Scene, SceneHistory } from './types';
+import type { Scene, SceneHistory } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 /**
  * An editing session over a scene. It is a `Scene` in every respect, so

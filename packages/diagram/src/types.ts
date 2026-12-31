@@ -1,4 +1,4 @@
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import type { ClusterInset } from './cluster';
 import type { Outline } from './outline';
 import type { DiagramContainer } from './containers/trait';

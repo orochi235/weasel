@@ -4,8 +4,7 @@
  * a batch does, and what an undo replays.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createHistory } from '@weasel-js/history';
-import type { Op } from 'core/ops/types';
+import { createHistory, type Op } from '@weasel-js/history';
 import { createDeleteOp } from 'core/ops/delete';
 import { createSetSelectionOp } from 'core/ops/select';
 import { createSetDataOp } from 'core/ops/setData';

@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { useKitSettings, useLatest } from '@weasel-js/react';
-import { defineTool } from '@weasel-js/core';
+import { defineTool } from '@weasel-js/routing';
 import type { Tool } from '@weasel-js/core';
 import type { ToolKeybinding } from '@weasel-js/routing';
 import { createSliceAction } from './slice';

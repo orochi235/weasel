@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Fill, Paint } from '@weasel-js/core';
+import type { Fill, Paint } from '@weasel-js/paint';
 import { withFrame } from './framedPath';
 import type { PoseLinear } from '@weasel-js/geom';
 import { parseSvg } from '../read/parse';

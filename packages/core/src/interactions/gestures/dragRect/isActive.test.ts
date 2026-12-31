@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useDragRect, type DragRectController } from './dragRect';
 import { useDragRadial } from '../dragRadial';
-import type { ModifierState } from '../types';
+import type { ModifierState } from '@weasel-js/routing';
 
 const NO_MODS: ModifierState = { shift: false, alt: false, meta: false, ctrl: false };
 

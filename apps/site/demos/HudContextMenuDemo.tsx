@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
 import { useIconRegistry } from '@weasel-js/icons/react';
-import { solid } from '@weasel-js/paint';
-import { ActionsProvider, SceneCanvas, rectPath, useMenuHost, useMenus, useScene } from '@weasel-js/core';
-import type { Fill, MenuDef, NodeId, Path } from '@weasel-js/core';
+import { solid, type Fill } from '@weasel-js/paint';
+import { SceneCanvas, useScene } from '@weasel-js/core';
+import { ActionsProvider, useMenuHost, useMenus } from '@weasel-js/routing/react';
+import { rectPath, type Path } from '@weasel-js/geom';
+import type { MenuDef, NodeId } from '@weasel-js/routing';
 import { attachMenuHost } from '@weasel-js/hud';
 import { pref } from '@weasel-js/prefs';
 import { useHud, useHudContribution } from '@weasel-js/hud/react';

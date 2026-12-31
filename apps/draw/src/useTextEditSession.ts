@@ -1,4 +1,4 @@
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { type UseSceneTextEditReturn, useSceneTextEdit } from '@weasel-js/text-tools';
 import { useCharacterChrome } from '@weasel-js/ui-canvas/components/inspector/CharacterOptions';
 import { useEffect, useRef } from 'react';

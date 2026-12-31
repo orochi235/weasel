@@ -350,9 +350,8 @@ await writeFile(
     `import '@weasel-js/prefs-editor/style.css';\n` +
     `import * as prefsEdit from '@weasel-js/prefs/edit';\n` +
     `import '@weasel-js/theme/tokens.css';\n` +
-    `import { registerFont as coreFont } from '@weasel-js/core/renderer';\n` +
     `import { registerFont as directFont } from '@weasel-js/font';\n` +
-    `void coreFont; void directFont;\n` +
+    `void directFont;\n` +
     `const mods = { weasel, geom, booleans, curves, tessellate, warp, warpPins, history, menu, select, svg, theme, ui, hud,\n` +
     `  guides, devtools, measure, prefsEditor, prefsEdit, rig, editor,\n` +
     `  toolPalette, prefs, callout, icon, appearance, portalHost, paintGradientTrack, kitSettings, floating, roving, scrollSpy, revealInBox,\n` +
@@ -396,8 +395,8 @@ await smokeIcons({ repoRoot, workDir, nodeModules, external: [...thirdPartyDeps,
 // imports don't resolve, nor an empty DepSchema. A real tsc pass — bundler
 // resolution, no weasel tsconfig — does.
 // Every name a package's built JS imports from a sibling must be a real export
-// of that sibling. Phase 3 cannot say so: core's dist re-exports external
-// packages with `export *`, so esbuild cannot rule a name out and bundles a
+// of that sibling. Phase 3 cannot say so where a dist re-exports an external
+// package with `export *`: esbuild cannot rule a name out and bundles a
 // missing one without complaint. Nor can a .d.ts import under skipLibCheck,
 // which resolves a missing name to `any`. Importing each name here, in the
 // consumer's own code, makes a missing one TS2305. A stylesheet or other asset has no names to check.
@@ -432,22 +431,23 @@ const typeConsumer = join(workDir, 'consumer.ts');
 await writeFile(
   typeConsumer,
   // (a) DepSchema must be the populated, merged interface, not the empty base;
-  // (b) types re-exported across the package boundary must resolve to their
-  //     real declarations in the sibling package, not to `any`/`never`.
-  `import type { Action, ActionDeps, DepName, DepSchema, History, GestureSpec, SelectionApi, Op } from '@weasel-js/core';\n` +
+  // (b) a type core's own declarations name from a sibling must be the sibling's own, not `any`/`never`.
+  `import type { Action, ActionDeps, DepName, DepSchema, SelectionApi } from '@weasel-js/routing';\n` +
+    `import type { GestureSpec } from '@weasel-js/gestures';\n` +
     `import type { Affine } from '@weasel-js/geom';\n` +
-    `import type { History as HistoryDirect } from '@weasel-js/history';\n` +
+    `import type { History, Op } from '@weasel-js/history';\n` +
+    `import type { Scene } from '@weasel-js/core';\n` +
     `type _Sel = DepSchema['selection'];\n` +
     `type _View = DepSchema['view'];\n` +
     `type _Scene = DepSchema['scene'];\n` +
     `type _Hist = DepSchema['history'];\n` +
     `type _Tool = DepSchema['activeTool'];\n` +
     `const _k: keyof DepSchema = 'selection';\n` +
-    // The re-export and the direct import must be the SAME type. If core
+    // The history a core declaration hands out must be history's own type. If core
     // inlined a private copy of history's declarations, these two resolve to
     // separate types and the assignment below fails.
-    `declare const _viaCore: History;\n` +
-    `const _viaDirect: HistoryDirect = _viaCore;\n` +
+    `declare const _viaCore: Scene<unknown, string>['history'];\n` +
+    `const _viaDirect: History = _viaCore;\n` +
     `type _M = Affine;\n` +
     `type _G = GestureSpec;\n` +
     `type _S = SelectionApi;\n` +
@@ -467,8 +467,7 @@ await writeFile(
     // mirror the Vite entry keys; if those two ever drift, this is TS7016.
     `type _UiSubpath = typeof import('@weasel-js/ui/components/Toast');\n` +
     // A consumer's own dep must merge into DepSchema. A consumer augments
-    // `@weasel-js/routing`, which declares it, and reads it through core's
-    // re-export, so this says the merge still reaches through that hop in
+    // `@weasel-js/routing`, which declares it, so this says the merge holds in
     // the PUBLISHED .d.ts, where rollup-plugin-dts has flattened the chunks.
     // In-repo typechecks resolve to SOURCE and cannot catch it.
     //

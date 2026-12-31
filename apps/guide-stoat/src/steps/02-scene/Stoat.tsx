@@ -1,4 +1,5 @@
-import { SceneCanvas, useScene, type Fill } from '@weasel-js/core';
+import { SceneCanvas, useScene } from '@weasel-js/core';
+import type { Fill } from '@weasel-js/paint';
 
 /** What a box holds. The default painter reads `fill` and draws `label` over it. */
 interface BoxData {

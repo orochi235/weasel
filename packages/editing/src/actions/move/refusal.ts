@@ -1,7 +1,6 @@
-import type { OngoingOverlay } from '@weasel-js/routing';
+import type { OngoingOverlay, NodeId } from '@weasel-js/routing';
 import { poseDescriptorForNode, composeWorldPose, rectFromPlane, sceneViewPoseAdapter } from '@weasel-js/core/engine';
 import { planeOf } from '@weasel-js/core';
-import type { NodeId } from '@weasel-js/core';
 import type { MoveSession } from './session';
 import type { Rect } from '@weasel-js/geom';
 

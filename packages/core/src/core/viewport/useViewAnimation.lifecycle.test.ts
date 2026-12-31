@@ -2,9 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useViewAnimation, useViewAnimationOn, type ViewChannel } from './useViewAnimation';
 import { useAnimator } from '@weasel-js/animator/react';
-import { linear } from '@weasel-js/geom';
+import { linear, type View } from '@weasel-js/geom';
 import { interpolateView } from './interpolateView';
-import type { View } from './view';
 
 function makeClock() {
   let t = 0;

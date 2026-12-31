@@ -2,8 +2,8 @@
  * Where content goes in a paged scene: the page under a point, and the shift
  * that keeps a box from leaving its page entirely.
  */
-import type { Bounds } from '@weasel-js/routing';
-import type { NodeId, Scene } from '../scene/types';
+import type { Bounds, NodeId } from '@weasel-js/routing';
+import type { Scene } from '../scene/types';
 import { pageAt, pageHolding, pageOfBounds, type PlacedPage } from './pages';
 import { pageNodeOf, pageIdOf, pageRunOf, placedPagesOf, type PageTreeReader } from './pageNodes';
 import type { AnyScene } from 'core/scene/anyScene';

@@ -5,7 +5,7 @@ import type { SceneCanvasApi } from '../../../canvas/canvasExtension';
 import { SceneCanvas } from '../../../canvas/SceneCanvas';
 import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
 import { createScene } from 'core/scene/scene';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { createDragPanContribution } from './createDragPanContribution';
 import type { Contribution } from '../../overlayBinding';
 import { viewPreset } from 'canvas/SceneCanvas/presets';

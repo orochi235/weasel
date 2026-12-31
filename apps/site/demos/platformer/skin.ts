@@ -1,8 +1,9 @@
 // apps/site/demos/platformer/skin.ts
-import { polygonFromPoints, rectPath, textCommandFromRuns } from '@weasel-js/core';
+import { polygonFromPoints, rectPath, type View } from '@weasel-js/geom';
+import { textCommandFromRuns, type DrawCommand } from '@weasel-js/renderer';
 import { createTiledLayer } from '@weasel-js/parallax';
 import { measureTextBounds } from '@weasel-js/text';
-import type { Dims, DrawCommand, RenderLayer, View } from '@weasel-js/core';
+import type { Dims, RenderLayer } from '@weasel-js/core';
 import { calloutAge, calloutScreenPos, type Callout } from './callouts';
 
 const COLORS = {

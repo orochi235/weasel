@@ -1,4 +1,8 @@
-import { targetTransformOf, useLatest, worldPoseOf, worldToLocal, type NodeId, type RectPose, type Scene, type SceneCanvasHit } from '@weasel-js/core';
+import {
+  targetTransformOf, worldPoseOf, worldToLocal, type RectPose, type Scene, type SceneCanvasHit,
+} from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
+import type { NodeId } from '@weasel-js/routing';
 import { rectContainsPoint } from '@weasel-js/geom';
 import { useCallback } from 'react';
 import type { DiagramSceneData } from './dataTypes';

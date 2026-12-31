@@ -1,5 +1,7 @@
-import { ANY_MODS, dynamicActionId, hitPredicate, type CanvasExtensionApi, type GestureBinding, type SurfaceContribution, type UnitScope, type View } from '@weasel-js/core';
-import type { UnitValue } from '@weasel-js/quantity';
+import { type CanvasExtensionApi, type SurfaceContribution } from '@weasel-js/core';
+import { ANY_MODS, hitPredicate } from '@weasel-js/gestures';
+import { dynamicActionId, type GestureBinding } from '@weasel-js/routing';
+import type { UnitValue, UnitScope } from '@weasel-js/quantity';
 import { createEmitter } from '@weasel-js/registry';
 import { createGuidesLayer } from '../guides/layer';
 import type { GuideStore } from '../guides/ops';
@@ -8,7 +10,7 @@ import { createRulersGuideAction, createRulersPointerAction } from './actions';
 import { createRulersHitLayer } from './hit';
 import { rulersLayout, type RulersLayout, type RulersState, type RulersYAxis } from './layout';
 import { documentRulerFrame } from './reading';
-import type { Point } from '@weasel-js/geom';
+import type { Point, View } from '@weasel-js/geom';
 
 /** Options for {@link createRulers}. */
 export interface RulersOptions {

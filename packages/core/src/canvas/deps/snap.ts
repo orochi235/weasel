@@ -10,7 +10,7 @@ import { useKitSettings, useLatest } from '@weasel-js/react';
 import { useOptionalViewRegistry } from 'canvas/viewRegistry';
 import type { DebugSink } from '@weasel-js/routing';
 import type { SnapDep } from 'interactions/actions/snapDep';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { ViewApi } from 'interactions/actions/depSchema';
 import type { LodDrawn } from 'canvas/lod/lodState';
 import type { Scene } from 'core/scene/types';

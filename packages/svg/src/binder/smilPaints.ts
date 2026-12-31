@@ -3,9 +3,10 @@
  * `stroke` as RGBA in 0..1, `stroke-width`, `stroke-dasharray` and `stroke-dashoffset` as the
  * document writes them, scaled into the node by the factor its import scaled them by.
  */
-import { rgbaToHex, tryParseColor } from '@weasel-js/paint';
+import { rgbaToHex, tryParseColor, type Paint, type Stroke } from '@weasel-js/paint';
 import { createTarget, type Target, type TargetAxes } from '@weasel-js/animator';
-import { restDataField, showDataField, type DataLens, type NodeId, type Paint, type Stroke } from '@weasel-js/core';
+import { restDataField, showDataField, type DataLens } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { SvgLatentStroke } from '../types';
 import { letGoAxes } from './letGoAxes';
 import { painted, unpainted } from './ownPaint';

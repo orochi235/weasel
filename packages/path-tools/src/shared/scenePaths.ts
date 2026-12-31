@@ -3,9 +3,9 @@
  * far it reaches, the strokes of the scene they act on, and the outlines that
  * stop or cut them.
  */
-import type { ActionDeps } from '@weasel-js/routing';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
 import type { Path } from '@weasel-js/geom';
-import { type NodeId, nodeOutline, type PathNode, pathNodesOf, shownNodeOf, type AnyNode, type AnyScene } from '@weasel-js/core';
+import { nodeOutline, type PathNode, pathNodesOf, shownNodeOf, type AnyNode, type AnyScene } from '@weasel-js/core';
 import type { ImmediateParams } from '@weasel-js/routing';
 import { pref, PX_UNIT } from '@weasel-js/prefs-schema';
 

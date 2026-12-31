@@ -7,7 +7,7 @@
 import { boxFrameOf, identity, invert, multiply, poseFrameOf, rectToRect, transformPath, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import { composeWorldPose, composesFrames, frameAtOrAbove, type PoseAdapter, type PoseComposition } from './composeFrame';
 import { derivedPartsOf, pathFromParts } from './derivedParts';
-import type { NodeId } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** The parts of a node the rebase reads. */
 interface FramedNode {

@@ -1,5 +1,6 @@
 import { definesFrame, documentPose } from 'core/scene/effectivePose';
-import type { NodeId, Scene } from 'core/scene/types';
+import type { Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { PoseAdapter } from './composePose';
 import { viewPoseAdapter } from './scrollOffsets';
 import { SceneMembershipError } from './staleReplay';

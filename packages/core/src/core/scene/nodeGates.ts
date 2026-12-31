@@ -17,7 +17,8 @@
  *   own answer only, not its subtree's.
  */
 import { DRAWS_NOTHING, drawnParts, type DrawnParts } from './drawnParts';
-import type { NodeId, Scene } from './types';
+import type { Scene } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** The node fields the gates read. A partial scene stand-in may leave `parent` out. */
 export interface GatedNode {

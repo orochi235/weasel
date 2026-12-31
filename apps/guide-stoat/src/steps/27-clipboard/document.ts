@@ -1,7 +1,7 @@
-import {
-  METRIC_MM, asNodeId,
-  type AddNodeSpec, type NodeId, type Page, type Paint, type UseSceneOptions,
-} from '@weasel-js/core';
+import { asNodeId, type AddNodeSpec, type Page, type UseSceneOptions } from '@weasel-js/core';
+import { METRIC_MM } from '@weasel-js/quantity';
+import type { NodeId } from '@weasel-js/routing';
+import type { Paint } from '@weasel-js/paint';
 import { GROUP_BORDER } from './drawBox';
 import type { StoatData, StoatLayer } from './model';
 import { labelData } from '../26-text/label';

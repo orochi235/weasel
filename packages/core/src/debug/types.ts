@@ -6,7 +6,6 @@ import type { DebugSink, HitShape, HandleKind, View, ViewportMoveKind } from '@w
 import type { DEBUG_FEATURES } from './features';
 import type { DebugViewSnapshot } from './debugViews';
 import type { Rect } from '@weasel-js/geom';
-export type { DebugSink, HitShape, HandleKind, ViewportMoveKind };
 
 /** One bit per debug feature; absent keys are off. */
 export interface DebugFlags {
@@ -84,8 +83,6 @@ export interface DebugStrokes {
   viewport: DebugStroke;
   highlight: DebugStroke;
 }
-
-
 
 /** A hit region tested during the current frame. */
 export interface RecordedHitbox {

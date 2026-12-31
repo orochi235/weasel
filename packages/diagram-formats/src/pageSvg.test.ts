@@ -1,4 +1,5 @@
-import { worldPoseOf, type NodeId } from '@weasel-js/core';
+import { worldPoseOf } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { describe, expect, it } from 'vitest';
 import { exportPageSvg } from './pageSvg';
 import { BLUE, GREEN, PAPER, RED, pageScene } from './testing/pageScene';

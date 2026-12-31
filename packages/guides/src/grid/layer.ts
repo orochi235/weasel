@@ -8,18 +8,11 @@
  * this one.
  */
 
-import {
-  type DrawCommand,
-  type RenderLayer,
-  type ChromeColorRole,
-  type CommandStroke,
-  type PlaneUnits,
-  chromeColorFrom,
-  viewportWorldRect,
-  type Dims,
-  type View,
-} from '@weasel-js/core';
-import { transformPoint, invert, mat3, type Point, type Rect } from '@weasel-js/geom';
+import { type RenderLayer, type ChromeColorRole, chromeColorFrom, viewportWorldRect, type Dims } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
+import type { CommandStroke } from '@weasel-js/paint';
+import type { PlaneUnits } from '@weasel-js/quantity';
+import { transformPoint, invert, mat3, type Point, type Rect, type View } from '@weasel-js/geom';
 import { mapLines, type GridLines, type GridSpacing } from './axes';
 import { clipOf, rectOutline, withHoles } from './clip';
 import { GRID_COLORS } from './gridColors';

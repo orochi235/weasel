@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import { bindOpToAdapter } from './boundOps';
 
 describe('bindOpToAdapter', () => {

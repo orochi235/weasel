@@ -1,4 +1,4 @@
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import type { WorldPoint } from '@weasel-js/routing';
 import type { PickingView } from 'core/adapters/types';
 

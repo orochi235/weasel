@@ -3,7 +3,7 @@
  * in asking for root coordinates (`elk.json.shapeCoords` and `edgeCoords`), so
  * every position read here is already in one frame, ELK's.
  */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import type { Bounds } from '@weasel-js/diagram/layout';
 import type { ElkEdgeSection, ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk-api.js';
 import type { ElkIndex } from './toElk';

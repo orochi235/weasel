@@ -4,7 +4,7 @@ import type { Scene } from './types';
 import { POSE, type Data, type Layer } from './testing/makeScene';
 
 const warn = vi.hoisted(() => vi.fn<(channel: string, message: string) => void>());
-vi.mock('debug/flag', async (actual) => ({ ...(await actual<typeof import('debug/flag')>()), dwarn: warn }));
+vi.mock('@weasel-js/routing', async (actual) => ({ ...(await actual<typeof import('@weasel-js/routing')>()), dwarn: warn }));
 
 describe('a function no registry held, read back from a saved history', () => {
   const layout = { snap: { pickTarget: () => null }, childPoses: () => new Map(), getDropTargets: () => [], reflowPoses: () => new Map(), commitDrop: () => [] };

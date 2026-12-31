@@ -1,7 +1,9 @@
 /** Whether a mode's double-click trigger claims the double-click, so a refusal falls through to the next binding. */
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { asNodeId, createScene, pathFromD, type PathEditHost, type SelectionApi } from '@weasel-js/core';
+import { asNodeId, createScene, type PathEditHost } from '@weasel-js/core';
+import { pathFromD } from '@weasel-js/geom';
+import type { SelectionApi } from '@weasel-js/routing';
 import { DEFAULT_MODES } from '@weasel-js/modes';
 import type { DrawScene } from '../drawDocument';
 import { createModeMachine } from '@weasel-js/modes';

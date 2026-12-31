@@ -3,7 +3,7 @@ import {
   type FitViewToBoundsOptions,
   type ViewportDims,
 } from '../viewport/fitViewToBounds';
-import type { View } from '../viewport/view';
+import type { View } from '@weasel-js/geom';
 import { viewportWorldRect } from '../viewport/viewportWorldRect';
 import { pageOfBounds, type PlacedPage } from './pages';
 

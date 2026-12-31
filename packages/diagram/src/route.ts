@@ -7,8 +7,7 @@
  * the same the other way round. An edge that spans ranks runs through the
  * waypoints `layeredPlan` placed for it.
  */
-import type { Vec2 } from '@weasel-js/core/math';
-import { maxOf, minOf } from '@weasel-js/geom';
+import { maxOf, minOf, type Point as Vec2 } from '@weasel-js/geom';
 import type { Graph } from './graph';
 import type { LayoutDirection, LayoutPorts } from './layout';
 import { COMPASS, DEFAULT_PORTS } from './ports';

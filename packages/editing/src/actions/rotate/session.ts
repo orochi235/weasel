@@ -1,10 +1,12 @@
 import type { MutableGestureContext } from '../mutableGestureContext';
-import type { ActionDeps, BindingOptions, InvocationCtx } from '@weasel-js/routing';
+import type { ActionDeps, BindingOptions, InvocationCtx, NodeId } from '@weasel-js/routing';
 import { operandMethods, unionAabb, nodeDescriptors, poseDescriptorForGesture, poseDescriptorOf, scenePoseFrame, type PoseFrame, drawnBoxesIn, type DrawnBoxes, createBareSnapSession, SNAP_ANGLE_STEP } from '@weasel-js/core/engine';
 import type { CommitSelectionMethods, GestureContext, RotateBehavior, PoseDescriptor, SnapBegin, SnapSession } from '@weasel-js/core/engine';
 import { pointerStateOf, transformFinisher, type TransformFinisher, sceneGestureFrames, gestureReaders, type GestureReaders, readRunLifecycle, runBehaviorStart, type RunLifecycle, carryPose, invertPlane, planeOf, shapeSources, withoutPageStructure, isNoInkExtents } from '@weasel-js/core';
 import { resolveParams } from '@weasel-js/routing';
-import type { RotateParams, Op, NodeId, Scene, Bounds } from '@weasel-js/core';
+import type { RotateParams, Scene } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import { moveGestureAdapter } from '../move/gestureAdapter';
 import { derivedBoxOwner } from '../derivedBox';
 

@@ -2,7 +2,7 @@
  * One connector's whole route: a stub off each port, then a leg per pair of
  * stops, each searched in a window that doubles on failure.
  */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { simplifyStops } from '../polyline';
 import { finiteBox, searchWindow, within } from './grid';
 import { entersBox } from './segmentBox';

@@ -1,7 +1,7 @@
-import { solid } from '@weasel-js/paint';
-import { IDENTITY_POSE_COMPOSITION, asNodeId, polygonFromPoints, SceneCanvas, useScene } from '@weasel-js/core';
+import { solid, type Fill, type Stroke } from '@weasel-js/paint';
+import { IDENTITY_POSE_COMPOSITION, asNodeId, SceneCanvas, useScene } from '@weasel-js/core';
+import { polygonFromPoints, type Path } from '@weasel-js/geom';
 import { gridSnapSource } from '@weasel-js/guides';
-import type { Fill, Path, Stroke } from '@weasel-js/core';
 import { DemoStage } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';
 import { move, pick, transform } from '@weasel-js/editing/presets';

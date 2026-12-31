@@ -5,7 +5,9 @@
  * message, or note is claimed by that layer and reaches only bindings that
  * name it.
  */
-import { defineTool, toolSet, useLatest, type GestureBinding, type Tool, type ToolSet } from '@weasel-js/core';
+import { type Tool } from '@weasel-js/core';
+import { defineTool, toolSet, type GestureBinding, type ToolSet } from '@weasel-js/routing';
+import { useLatest } from '@weasel-js/react';
 import { useMemo } from 'react';
 import { icon } from '../icons.gen';
 import {

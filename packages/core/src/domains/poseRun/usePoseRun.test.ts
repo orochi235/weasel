@@ -12,7 +12,8 @@ import { render, renderHook, act } from '@testing-library/react';
 import { createElement, StrictMode, useEffect } from 'react';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 import { createScene } from '../../core/scene/scene';
-import type { NodeId, RectPose } from '../../core/scene/types';
+import type { RectPose } from '../../core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { effectivePose } from '../../core/scene/effectivePose';
 import { usePoseRun, type PoseRun, type PoseRunCtx, type PoseRunStep } from './usePoseRun';
 

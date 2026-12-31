@@ -12,7 +12,8 @@ import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { cpus, hostname, loadavg, release } from 'node:os';
 import { dirname, join } from 'node:path';
-import { createScene, sceneToAdapter, type NodeId } from '@weasel-js/core';
+import { createScene, sceneToAdapter } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import * as coreOps from '@weasel-js/core/ops';
 
 type Pose = { x: number; y: number; width: number; height: number };

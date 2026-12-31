@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { CanvasSize, View } from '@weasel-js/core';
+import type { CanvasSize } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { parseSvg } from '@weasel-js/svg';
 
 let canvas: { view?: View; onResize?: (size: CanvasSize) => void } | null = null;

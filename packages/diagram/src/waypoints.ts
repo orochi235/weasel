@@ -9,8 +9,7 @@
  * Each edit answers the edge's new waypoints, never the whole route.
  */
 import { JOG } from './routeJog';
-import type { Vec2 } from '@weasel-js/core/math';
-import { lerp } from '@weasel-js/geom';
+import { lerp, type Point as Vec2 } from '@weasel-js/geom';
 import { avoid, orthogonal, type Router } from './edge';
 import { simplifyStops } from './polyline';
 

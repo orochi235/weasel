@@ -1,10 +1,14 @@
-import { poseFrameOf, resolveMarkerSize, resolveScreenLength, strokedBounds, type Path, type Stroke } from '@weasel-js/core';
+import { strokedBounds } from '@weasel-js/core';
+import { resolveScreenLength, type Stroke } from '@weasel-js/paint';
 import { pathAsSvgDraws } from '../stroke/openSubpathFill';
 import { drawsAlignedCopy } from '../stroke/alignedPathStroke';
 import { drawsOutline } from './pathForm';
 import { pathBounds } from '../geometry/pathBounds';
 import { clipSilhouette } from '../geometry/clipSilhouette';
-import { alignedRibbonStroke, headParts, headRing, markerHeads, paintedMarkerParts, strokeToPath, withoutHeadsApart } from '@weasel-js/stroke';
+import {
+  alignedRibbonStroke, headParts, headRing, markerHeads, paintedMarkerParts, strokeToPath, withoutHeadsApart,
+  resolveMarkerSize,
+} from '@weasel-js/stroke';
 import { midsNeedOwnPath, midSitesPath } from '../stroke/midMarks';
 import { isNonUniform, uniformScaleOf } from '../geometry/paintThroughMatrix';
 import { kitStroke } from '../stroke/strokeOutlineSvg';
@@ -12,7 +16,7 @@ import { framedContentOf } from '../geometry/framedPath';
 import { type Matrix, type SvgNode, type SvgPathNode, type SvgStroke, IDENTITY_MATRIX } from '../types';
 import { grown, textInkBox, type Box, type TextLayoutOf } from '../text/textBounds';
 import { multiply } from '../geometry/transform';
-import { pathContainsRect, rectPath, transformPath, type Rect } from '@weasel-js/geom';
+import { pathContainsRect, rectPath, transformPath, type Rect, poseFrameOf, type Path } from '@weasel-js/geom';
 import { pathIntersect } from '@weasel-js/geom/booleans';
 
 /**

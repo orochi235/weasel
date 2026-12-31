@@ -1,9 +1,6 @@
 import type { Rule } from '@weasel-js/routing';
 import type { RuleCtx } from '@weasel-js/routing';
 
-export type { Rule };
-export type { RuleCtx } from '@weasel-js/routing';
-
 /**
  * Composable visibility predicate with fluent surface. Carries its underlying
  * `Rule` tree at `.rule`; calling it evaluates the tree against ctx.

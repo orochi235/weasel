@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import { viewportWheelPanAction, createViewportWheelPanAction } from './viewportWheelPan';
 import { viewportZoomAction } from './viewportZoom';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { ViewApi } from '../depSchema';
 
 // ---------------------------------------------------------------------------

@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import {
-  asNodeId, createBareSnapSession, createScene, type InvocationCtx, type NodeId, type RectPose, type SnapBegin, type SnapSession,
+  asNodeId, createBareSnapSession, createScene, type RectPose, type SnapBegin, type SnapSession,
 } from '@weasel-js/core';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { connectAction } from './connect';
 import type { StoatData, StoatLayer } from '../18-picking/model';
 

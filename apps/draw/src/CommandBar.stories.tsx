@@ -1,9 +1,11 @@
 import { createContext, useContext, useEffect, useReducer, useState, type ComponentType, type ReactElement, type ReactNode } from 'react';
 import type { Meta, StoryObj } from '@weasel-js/forge';
+import { asNodeId, createScene, placedPagesOf } from '@weasel-js/core';
 import {
-  ActionsProvider, DepRegistryProvider, asNodeId, createScene, placedPagesOf, rectPath, useActionsRegistry, useCommand,
-  useDepSource, type SelectionApi,
-} from '@weasel-js/core';
+  ActionsProvider, DepRegistryProvider, useActionsRegistry, useCommand, useDepSource,
+} from '@weasel-js/routing/react';
+import { rectPath } from '@weasel-js/geom';
+import type { SelectionApi } from '@weasel-js/routing';
 import { solid } from '@weasel-js/paint';
 import type { CommandBarProps } from './CommandBar';
 import { CommandBar } from './CommandBar';

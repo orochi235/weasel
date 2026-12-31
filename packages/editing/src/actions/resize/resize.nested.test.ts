@@ -4,11 +4,11 @@
  * box puts it, or stays where it drew, in every preview and in the commit.
  */
 import { describe, expect, it } from 'vitest';
-import { snapToPitch } from '@weasel-js/geom';
-import type { InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
+import { snapToPitch, type FramedRect as Bounds } from '@weasel-js/geom';
+import type { InvocationCtx, OngoingHandle, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { createScene, defaultCommitAdapter, OUTPUT_GRID_KEY, quantizeSize, scenePoseFrame, unionOfChildren } from '@weasel-js/core/engine';
 import type { QuantizeRule } from '@weasel-js/core/engine';
-import { asNodeId, type Bounds, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
+import { asNodeId, type RectPose, type Scene } from '@weasel-js/core';
 import { resizeAction } from './action';
 import { resizeSelectionOps } from './replay';
 

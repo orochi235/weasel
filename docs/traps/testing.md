@@ -34,7 +34,7 @@ transform that reads another real file needs the same, through `configureVitest`
 **Every jsdom test file runs in its own realm (`pool: 'vmForks'`).** Its `Object`,
 `Set`, `RegExp` and `Uint8Array` are not Node's, and `structuredClone` hands back Node's,
 so an `instanceof` or `=== Object.prototype` check fails on a clone and `toEqual(new
-Set(…))` reports two identical values as different. Use `isPlainObject` from core, or
+Set(…))` reports two identical values as different. Use `isPlainObject` from `@weasel-js/registry`, or
 check the tag with `Object.prototype.toString`. Node globals no longer leak in either — a
 browser API jsdom lacks goes in `vitest.setup.ts`. A test that starts a real vite server
 belongs in `forge-node`, on the threads pool: rolldown's native binding rejects a foreign

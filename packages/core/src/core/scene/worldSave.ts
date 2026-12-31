@@ -6,7 +6,8 @@
 import { composeWorldPose, type PoseAdapter, type PoseComposition } from './composeFrame';
 import { scenePoseAdapter } from './scenePoseAdapter';
 import { definesFrame, effectivePose, type PosedNode, type PoseSource } from './effectivePose';
-import type { NodeId, Scene } from './types';
+import type { Scene } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** What localizing reads of a node: where it sits, its pose, and whether it is a frame. */
 export interface PlacedSpec<TPose> {

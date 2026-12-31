@@ -16,8 +16,7 @@
  * their roots on the first one's vertical axis. `direction` and clusters are
  * ignored; pins and `tolerance` behave as in every other layout.
  */
-import type { Vec2 } from '@weasel-js/core/math';
-import { maxOf } from '@weasel-js/geom';
+import { maxOf, type Point as Vec2 } from '@weasel-js/geom';
 import type { GraphNode } from './graph';
 import { DEFAULT_NODE_GAP, DEFAULT_RANK_GAP, graphOrder, pinnedSet, movesFrom, untilSettled, type LayoutFn } from './layout';
 import { forestOf, subtreeBlocks } from './tree';

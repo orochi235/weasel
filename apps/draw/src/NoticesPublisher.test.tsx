@@ -1,6 +1,7 @@
 import { act, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DepRegistryProvider, type DepRegistry, useDepRegistry } from '@weasel-js/core';
+import { DepRegistryProvider, useDepRegistry } from '@weasel-js/routing/react';
+import type { DepRegistry } from '@weasel-js/routing';
 import { defaultToastQueue, ToastRegion } from '@weasel-js/ui/components/Toast';
 import { NoticesPublisher } from './NoticesPublisher';
 import { renderWithIcons } from './testIcons';

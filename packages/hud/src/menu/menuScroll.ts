@@ -1,5 +1,5 @@
-import type { DrawCommand } from '@weasel-js/core/renderer';
-import { pathFromD } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
+import { pathFromD } from '@weasel-js/geom';
 import type { MenuEntry, MenuRect } from '@weasel-js/menu';
 import { menuRowAtY, menuRowSpans, type MenuPanelMetrics } from '@weasel-js/ui-logic';
 

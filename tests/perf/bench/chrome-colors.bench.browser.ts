@@ -13,8 +13,9 @@ import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import {
-  SceneCanvas, createScene, type CanvasExtensionApi, type NodeId, type RectPose, type RenderLayer, type SurfaceContribution,
+  SceneCanvas, createScene, type CanvasExtensionApi, type RectPose, type RenderLayer, type SurfaceContribution,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { useSelection } from '@weasel-js/editing';
 import { outlinePreset, resizePreset } from '../../../packages/editing/src/presets/transform';
 import { createGridLayer } from '@weasel-js/guides';

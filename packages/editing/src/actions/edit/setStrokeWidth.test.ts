@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { setStrokeWidthAction } from './setStrokeWidth';
-import type { NodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { Stroke } from '@weasel-js/paint';
 import { solidStroke } from '@weasel-js/paint';
 import { makeScene, makeCtx, ongoingInvoker } from './paintActionTestUtils';

@@ -1,9 +1,8 @@
 import { unionBounds } from 'core/geometry/unionBounds';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { SnapBegin } from 'interactions/actions/snapDep';
 import type { SnapProbeAt } from './types';
 import { resizeProbes, resizeSubject, type ResizeSubject } from './resizeBox';
-import type { Point } from '@weasel-js/geom';
+import type { Point, FramedRect as Bounds } from '@weasel-js/geom';
 
 /** How a 2D session reads its subject at press. */
 export interface ProbeReads {

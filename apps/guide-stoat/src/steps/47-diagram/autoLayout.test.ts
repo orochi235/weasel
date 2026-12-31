@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { placedPagesOf, worldPoseOf, type NodeId, type RectPose } from '@weasel-js/core';
+import { placedPagesOf, worldPoseOf, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { autoLayout } from './autoLayout';
 import { ID, createFirstScene } from './document';
 

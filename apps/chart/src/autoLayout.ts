@@ -1,4 +1,5 @@
-import { useAction, type Action } from '@weasel-js/core';
+import { useAction } from '@weasel-js/routing/react';
+import type { Action } from '@weasel-js/routing';
 import { createLayoutAction, type ParticipantSource } from '@weasel-js/diagram';
 import { useMemo } from 'react';
 import { CHART_ACTIONS } from './chartCommands';

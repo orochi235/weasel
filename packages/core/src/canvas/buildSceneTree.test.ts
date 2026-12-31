@@ -3,7 +3,7 @@ import { createScene } from 'core/scene/scene';
 import { sceneToAdapter } from './sceneAdapter';
 import { buildSceneTree } from './buildSceneTree';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 
 interface Data { label: string }
 interface Pose { x: number; y: number; width: number; height: number }

@@ -1,4 +1,5 @@
-import { createModeMachineShortcuts, type Contribution } from '@weasel-js/core';
+import { type Contribution } from '@weasel-js/core';
+import { createModeMachineShortcuts } from '@weasel-js/routing';
 import type { ModeMachine } from '@weasel-js/modes';
 
 /** What entering a mode from the keyboard needs from the app. */

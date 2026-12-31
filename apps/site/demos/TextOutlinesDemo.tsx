@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { solid } from '@weasel-js/paint';
+import { solid, type Stroke } from '@weasel-js/paint';
 import { SceneCanvas, asNodeId, useScene } from '@weasel-js/core';
 import {
   registerCanvasFont, registerFontOutlines, outlineStatus,
 } from '@weasel-js/font';
-import { OUTLINE_MIN_SCREEN_PX } from '@weasel-js/core/renderer';
-import type { RectPose, SceneCanvasApi, Stroke, View } from '@weasel-js/core';
+import { OUTLINE_MIN_SCREEN_PX } from '@weasel-js/renderer';
+import type { RectPose, SceneCanvasApi } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import type { TextStyle } from '@weasel-js/text';
 import { createTextPreset, type TextNodeData } from '@weasel-js/text-tools';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';

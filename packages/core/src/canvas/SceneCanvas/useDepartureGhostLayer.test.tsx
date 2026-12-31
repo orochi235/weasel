@@ -5,7 +5,7 @@ import { createScene } from 'core/scene/scene';
 import { RECT_POSE_COMPOSITION } from 'core/scene/composePose';
 import type { PoseRemoval } from 'core/scene/poseWrites';
 import { asNodeId, type Node, type RectPose } from 'core/scene/types';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { Departures, ShownDeparture } from '../../animation/departures';
 import { useDepartureGhostLayer } from './useDepartureGhostLayer';
 

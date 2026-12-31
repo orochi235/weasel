@@ -1,5 +1,6 @@
 import { useEffect, type RefObject } from 'react';
-import { asNodeId, type NodeId } from '@weasel-js/core';
+import { asNodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 
 export interface CardEffect { scale: number; alpha: number }
 

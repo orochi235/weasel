@@ -1,5 +1,4 @@
-import type { Path } from '@weasel-js/core/math';
-import { PATH_M, forEachSegment, pathCommandCoordCount, pathFromD, transformPath } from '@weasel-js/geom';
+import { PATH_M, forEachSegment, pathCommandCoordCount, pathFromD, transformPath, type Path } from '@weasel-js/geom';
 import type { Bounds, OutlineDef } from './types';
 
 /** Whether some segment of `path` leaves the point it starts at. */

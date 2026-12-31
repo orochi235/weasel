@@ -1,4 +1,5 @@
-import { type ActionsRegistry, useActionsRegistry } from '@weasel-js/core';
+import type { ActionsRegistry } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { useEffect } from 'react';
 
 /** Hands `onScope` the actions scope it renders in, a canvas's own when it is that canvas's child. */

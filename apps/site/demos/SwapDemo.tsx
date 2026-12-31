@@ -1,5 +1,6 @@
-import { solid } from '@weasel-js/paint';
-import { asNodeId, SceneCanvas, useScene, WeaselProvider, type ActionTunings, type Fill } from '@weasel-js/core';
+import { solid, type Fill } from '@weasel-js/paint';
+import { asNodeId, SceneCanvas, useScene, WeaselProvider } from '@weasel-js/core';
+import type { ActionTunings } from '@weasel-js/routing';
 import { ActionBar } from '@weasel-js/ui/components/ActionBar';
 import { DemoStage } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';

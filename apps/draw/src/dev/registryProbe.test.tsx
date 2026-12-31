@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { act, render, waitFor } from '@testing-library/react';
-import { ActionsProvider, DepRegistryProvider, useActionsRegistry, useDepRegistry, type Action, type ActionsRegistry } from '@weasel-js/core';
+import { ActionsProvider, DepRegistryProvider, useActionsRegistry, useDepRegistry } from '@weasel-js/routing/react';
+import type { Action, ActionsRegistry } from '@weasel-js/routing';
 import { isPrefLeaf, type PrefGroup } from '@weasel-js/prefs';
 import { DRAW_MENU_BAR } from '../menuBar';
 import { EDITOR_CONTEXT_MENUS } from '@weasel-js/editor';

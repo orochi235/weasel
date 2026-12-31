@@ -3,7 +3,7 @@
  * edit's own undo entry, so undo and redo bring back the selection that numbers
  * the anchors of the path they bring back.
  */
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import type { PathEditState } from './pathEditState';
 
 /** The part of a `PathEditState` the op reads and writes. */

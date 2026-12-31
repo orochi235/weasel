@@ -4,18 +4,11 @@
  * removes a container and keeps what it holds. The two lane gestures take a
  * swappable commit; the default writes the scene.
  */
+import { type CanDropIntoDep, type SurfaceContribution, type RectPose } from '@weasel-js/core';
 import {
-  ActionDisabledReason,
-  defineAction,
-  type Action,
-  type CanDropIntoDep,
-  type SurfaceContribution,
-  type InvocationCtx,
-  type NodeId,
-  type OngoingHandle,
-  type RectPose,
-} from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+  ActionDisabledReason, defineAction, type Action, type InvocationCtx, type NodeId, type OngoingHandle,
+} from '@weasel-js/routing';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { createClaimPressAction, claimPressBindings } from '../connect';
 import type { NodeStyle } from '../dataTypes';
 import { DIAGRAM_THEME_KEY } from '../theme/types';

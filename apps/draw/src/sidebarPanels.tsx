@@ -1,4 +1,5 @@
-import { inferredNodeProperties, useOngoingAction } from '@weasel-js/core';
+import { inferredNodeProperties } from '@weasel-js/core';
+import { useOngoingAction } from '@weasel-js/routing/react';
 import { AnchorFields } from '@weasel-js/ui-canvas/components/inspector/AnchorFields';
 import { HistoryList } from '@weasel-js/ui/components/HistoryList';
 import { SelectionPanel } from '@weasel-js/ui-canvas/components/inspector/SelectionPanel';

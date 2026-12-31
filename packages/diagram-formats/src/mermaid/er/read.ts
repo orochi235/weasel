@@ -4,7 +4,7 @@
  * name, keys, and comment as the value), and each relationship an edge with
  * a crow's-foot marker at each end, dashed when it does not identify.
  */
-import type { MarkerRef } from '@weasel-js/core';
+import type { MarkerRef } from '@weasel-js/paint';
 import type { DataEdge, DataNode, Row } from '@weasel-js/diagram';
 import type { ImportResult } from '../../document';
 import { Warnings } from '@weasel-js/registry';

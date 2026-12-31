@@ -1,10 +1,9 @@
 /** Plots and sequences drawn among a graph page's shapes, to and from a scene. */
 import { RIGID_POSE_COMPOSITION, worldPosesOf, type PlacedPage, type RectPose } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
 import { diagramContainerOf, sequenceRootOf, sequenceSpecs, type DiagramSpec, type DiagramTheme, type MeasureRowText } from '@weasel-js/diagram';
 import { plotRootOf, plotSpecs } from '@weasel-js/plot';
 import { freshId } from '@weasel-js/registry';
-import { poseLinearOf, type PoseLinear } from '@weasel-js/geom';
+import { poseLinearOf, type PoseLinear, type Point as Vec2 } from '@weasel-js/geom';
 import type { EmbedBase, GraphPage, PageEmbed } from './document';
 import { plotMeasureOf, plotThemeOf } from './plotPages';
 

@@ -1,6 +1,6 @@
 import { transformPath, type Affine, type Path } from '@weasel-js/geom';
 import { createSetDataOp } from 'core/ops/setData';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import type { PoseDescriptor, TranslateLead } from 'core/geometry/poseDescriptor';
 
 /** The pose a node is stored with before one pose-transform action, and the

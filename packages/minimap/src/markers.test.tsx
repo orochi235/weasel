@@ -5,9 +5,10 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import { act, render } from '@testing-library/react';
 import {
-  AUTO_POSE_DESCRIPTOR, SceneCanvas, createScene, isRectAim, rectAim, viewWorldToScreen,
-  type AimRect, type AimSource, type DrawCommand, type View,
+  AUTO_POSE_DESCRIPTOR, SceneCanvas, createScene, isRectAim, rectAim, type AimRect, type AimSource,
 } from '@weasel-js/core';
+import { viewWorldToScreen, type View } from '@weasel-js/geom';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { createMinimapContribution } from './createMinimapContribution';
 import { MinimapCanvas } from './MinimapCanvas';
 import { computeFitView } from './minimapMath';

@@ -1,5 +1,4 @@
-import { defineAction, type Action, type SelectionApi, type WorldPoint } from '@weasel-js/routing';
-import type { NodeId } from '@weasel-js/core';
+import { defineAction, type Action, type SelectionApi, type WorldPoint, type NodeId } from '@weasel-js/routing';
 import { extendPressLocked } from './extendPressLocked';
 import { pressRecords } from './pressRecords';
 import type {} from '@weasel-js/core';

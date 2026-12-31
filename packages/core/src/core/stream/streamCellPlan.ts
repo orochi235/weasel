@@ -1,4 +1,4 @@
-import type { NodeId } from '../scene/types';
+import type { NodeId } from '@weasel-js/routing';
 
 export interface StreamPlacement {
   readonly id: NodeId;

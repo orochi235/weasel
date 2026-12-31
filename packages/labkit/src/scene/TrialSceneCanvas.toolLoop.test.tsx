@@ -1,6 +1,7 @@
 /** The trial's tool slot and the canvas's active tool settle, whatever each side is handed. */
 import { act, renderHook, screen } from '@testing-library/react';
-import { createScene, type ToolsApi, useLatest } from '@weasel-js/core';
+import { createScene, type ToolsApi } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { useEllipseTool } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';

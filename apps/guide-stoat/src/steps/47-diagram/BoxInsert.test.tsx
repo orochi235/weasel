@@ -1,9 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import {
-  WeaselProvider, useDepRegistry, useDepSource, worldPoseOf, type CanDropIntoDep, type InsertEnds, type InsertExtras,
-  type NodeId, type PresetComponentProps,
+  WeaselProvider, worldPoseOf, type CanDropIntoDep, type InsertEnds, type InsertExtras, type PresetComponentProps,
 } from '@weasel-js/core';
+import { useDepRegistry, useDepSource } from '@weasel-js/routing/react';
+import type { NodeId } from '@weasel-js/routing';
 import type { Rect } from '@weasel-js/geom';
 import { BoxInsert } from './BoxInsert';
 import { ID, createFirstScene } from './document';

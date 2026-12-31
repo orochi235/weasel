@@ -2,8 +2,7 @@
  * Placeholders: a node standing in for an edge in each rank it crosses, so
  * ordering counts its crossings and placement leaves it room.
  */
-import type { Vec2 } from '@weasel-js/core/math';
-import { maxOf, minOf } from '@weasel-js/geom';
+import { maxOf, minOf, type Point as Vec2 } from '@weasel-js/geom';
 import type { EdgeLabelRoom, Graph, GraphEdge, GraphNode } from '../graph';
 import type { Bounds } from '../outline';
 import { portSitesOf } from '../ports';

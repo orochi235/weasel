@@ -8,7 +8,6 @@ import * as fc from 'fast-check';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { rectRegion } from 'core/geometry/regionHit';
-import type { View } from 'core/viewport/view';
 import { buildSceneTree } from './buildSceneTree';
 import { pickWalk, scenePickSource, type PickQuery } from './pickWalk';
 import { pointPick, regionPick } from './pickIndex/pickIndexFixture';
@@ -16,7 +15,7 @@ import { sceneToAdapter } from './sceneAdapter';
 import {
   LAYERS, buildScene, intBox, nodeIdOf, protoNames, runs, sceneSpec, timeoutFor, type BoxScene, type SceneNames,
 } from './pbt.fixture';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, View } from '@weasel-js/geom';
 
 const RUNS = 200;
 const d = AUTO_POSE_DESCRIPTOR;

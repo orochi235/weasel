@@ -1,13 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import {
-  ActionsProvider,
-  asNodeId,
-  polygonFromPoints,
-  useAction,
-  withCorner,
-  type PolygonPath,
-} from '@weasel-js/core';
+import { asNodeId } from '@weasel-js/core';
+import { ActionsProvider, useAction } from '@weasel-js/routing/react';
+import { polygonFromPoints, withCorner, type PolygonPath } from '@weasel-js/geom';
 import { FILLET_CONTROLS_PROMPT, type FilletControlsSelection } from '@weasel-js/path-tools';
 import { Fillet } from './Fillet';
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { solid } from '@weasel-js/paint';
+import { solid, type Fill, type Stroke } from '@weasel-js/paint';
 import { SceneCanvas, asNodeId, createScene, RIGID_POSE_COMPOSITION } from '@weasel-js/core';
-import type { Fill, GroupBoxData, RectPose, Stroke } from '@weasel-js/core';
+import type { GroupBoxData, RectPose } from '@weasel-js/core';
 import { tileGrid } from '@weasel-js/guides';
 import { DemoStage } from './DemoStage';
 import { move, pick, view } from '@weasel-js/editing/presets';

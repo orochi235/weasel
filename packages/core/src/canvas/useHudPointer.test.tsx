@@ -3,7 +3,7 @@ import { act, render } from '@testing-library/react';
 import { CursorCoordsHud } from './CursorCoordsHud';
 import { PickHud } from './PickHud';
 import { useHudPointer } from './useHudPointer';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 
 const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 

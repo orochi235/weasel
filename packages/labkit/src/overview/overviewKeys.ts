@@ -1,5 +1,4 @@
-import type { View } from '@weasel-js/core';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, View } from '@weasel-js/geom';
 import { type RefObject, useEffect } from 'react';
 import type { CameraContextValue } from '../canvas/CameraInput';
 

@@ -1,4 +1,5 @@
-import { ownClipOf, sceneDerivedPathOf, type AddNodeSpec, type AnyScene, type NodeId, type SceneNode } from '@weasel-js/core';
+import { ownClipOf, sceneDerivedPathOf, type AddNodeSpec, type AnyScene, type SceneNode } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { boundsOfPath, transformPath, translatePath, type Affine, type Path, type Point } from '@weasel-js/geom';
 import { deepEqual } from '@weasel-js/registry';
 import { carryPose, isBox } from './carry';

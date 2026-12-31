@@ -1,15 +1,11 @@
 import { integer, present } from '@weasel-js/quantity';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { SceneCanvas, bodyPredicate, defineTool, createDragPanContribution, useScene, ellipsePath, linePath } from '@weasel-js/core';
+import { SceneCanvas, createDragPanContribution, useScene } from '@weasel-js/core';
+import { bodyPredicate } from '@weasel-js/gestures';
+import { defineTool, type Action, type InvocationCtx, type OngoingHandle } from '@weasel-js/routing';
+import { ellipsePath, linePath, type View } from '@weasel-js/geom';
 import * as corePresets from '@weasel-js/core/presets';
-import type {
-  Action,
-  Tool,
-  InvocationCtx,
-  OngoingHandle,
-  RenderLayer,
-  View,
-} from '@weasel-js/core';
+import type { Tool, RenderLayer } from '@weasel-js/core';
 import type { RunningSimulation } from '@weasel-js/simulation';
 import { useSimulation } from '@weasel-js/simulation/react';
 import type { DrawCommand } from '@weasel-js/renderer';

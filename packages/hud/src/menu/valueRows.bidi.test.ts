@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bidi } from '@weasel-js/bidi';
-import { type OpenMenu } from '@weasel-js/core';
+import type { OpenMenu } from '@weasel-js/routing';
 import { registerBidi } from '@weasel-js/text';
 import type { MenuTextEntry } from '@weasel-js/menu';
 import type { HudKeyEvent } from '../widget';

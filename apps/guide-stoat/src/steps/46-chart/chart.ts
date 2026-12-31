@@ -1,6 +1,6 @@
-import {
-  pageNodeOf, type AddNodeSpec, type FeaturePreset, type Fill, type NodeId, type PlacedPage, type Scene, type Stroke,
-} from '@weasel-js/core';
+import { pageNodeOf, type AddNodeSpec, type FeaturePreset, type PlacedPage, type Scene } from '@weasel-js/core';
+import type { Fill, Stroke } from '@weasel-js/paint';
+import type { NodeId } from '@weasel-js/routing';
 import {
   createPlotEditingContribution, plotRootOf, plotSpecs, plotThemeFrom,
   type PlotMarkData, type PlotRootData, type PlotSpec, type XyChartData,

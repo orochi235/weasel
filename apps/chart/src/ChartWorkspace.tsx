@@ -1,4 +1,6 @@
-import { SceneCanvas, asNodeId, createToolOptionValues, isToolSet, useCanvasSize, useLatest, useScene, type Tool, type ToolOptionValues, type ToolsApi } from '@weasel-js/core';
+import { SceneCanvas, asNodeId, useCanvasSize, useScene, type Tool, type ToolsApi } from '@weasel-js/core';
+import { createToolOptionValues, isToolSet, type ToolOptionValues } from '@weasel-js/routing';
+import { useLatest } from '@weasel-js/react';
 import { isTextData } from '@weasel-js/text';
 import { TEXT_TOOLS, useSceneTextEdit } from '@weasel-js/text-tools';
 import {

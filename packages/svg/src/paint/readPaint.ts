@@ -1,7 +1,7 @@
 /** Reading an element's fill and stroke off the cascade. */
 
 import type { SvgPaint, SvgStroke } from '../types';
-import type { Fill, Paint, Stroke } from '@weasel-js/core';
+import type { Fill, Paint, Stroke } from '@weasel-js/paint';
 import type { Coverage } from '@weasel-js/registry';
 import { gradientAt, type GradientTable } from './readGradients';
 import { settledPaint } from '../geometry/paintThroughMatrix';

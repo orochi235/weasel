@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ImmediateInvoker } from '@weasel-js/routing';
-import { ALWAYS, always, never, NEVER, type ChromeRulesDep, type VisibilityRules } from '@weasel-js/core';
+import { always, never, type ChromeRulesDep, type VisibilityRules } from '@weasel-js/core';
+import { ALWAYS, NEVER } from '@weasel-js/routing';
 import { curvatureCombPreset, filletPreset } from '../featurePresets';
 import { showCombAction, showFilletsAction } from './showOverlay';
 

@@ -1,6 +1,6 @@
-import type { InvocationCtx, OngoingOverlay } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingOverlay, NodeId } from '@weasel-js/routing';
 import { pointerStateOf, quantizedPreview } from '@weasel-js/core';
-import type { NodeId, GestureReaders } from '@weasel-js/core';
+import type { GestureReaders } from '@weasel-js/core';
 import { rebaseLocalPose, sceneViewPoseAdapter, type BehaviorResult } from '@weasel-js/core/engine';
 import type { CursorSpec } from '@weasel-js/cursor';
 import { dragPresentation, foldDragPresentation } from '../dragPresentation';

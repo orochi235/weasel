@@ -1,17 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { openPointerSession, startThresholdDrag, type PointerSession, type ThresholdDragHandle } from '@weasel-js/routing';
+import {
+  openPointerSession, startThresholdDrag, type PointerSession, type ThresholdDragHandle, clientToCanvas,
+  type ModifierState,
+} from '@weasel-js/routing';
 import { useHandleDrag } from '@weasel-js/routing/react';
 import {
-  clientToCanvas,
-  dragPointOf,
-  useDragGesture,
-  useDragRect,
-  useDragRadial,
-  useDragHandle,
-  useDropZone,
-  useKeyModifiers,
+  dragPointOf, useDragGesture, useDragRect, useDragRadial, useDragHandle, useDropZone, useKeyModifiers,
 } from '@weasel-js/core';
-import { useLatest, type ModifierState } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import num from '@weasel-js/theme/numeric.module.css';
 import { SegmentedBar, type SegmentedBarItem } from '@weasel-js/ui/components/Segmented';
 import { RAD_TO_DEG } from '@weasel-js/geom';

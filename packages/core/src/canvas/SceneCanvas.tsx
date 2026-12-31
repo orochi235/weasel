@@ -9,7 +9,8 @@
 import { createActiveModeReader } from '@weasel-js/modes';
 import { useLatest } from '@weasel-js/react';
 import { DepRank, InputScope, useActionsRegistry } from '@weasel-js/routing/react';
-import type { NodeId, Scene } from 'core/scene/types';
+import type { Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { useCanvasCamera } from './SceneCanvas/useCanvasCamera';
 import { useHeldModifiers } from './SceneCanvas/useHeldModifiers';
 import { useCanvasIngestion } from 'domains/ingestion/useCanvasIngestion';

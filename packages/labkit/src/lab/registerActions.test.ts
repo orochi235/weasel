@@ -1,4 +1,4 @@
-import type { Action } from '@weasel-js/core';
+import type { Action } from '@weasel-js/routing';
 import { describe, expect, it } from 'vitest';
 import { registerActions } from './registerActions';
 

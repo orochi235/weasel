@@ -1,12 +1,11 @@
-import type { ActionDeps } from '@weasel-js/routing';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
 import {
   leadUnder, translatePoseViaDescriptor, type PoseDescriptor, type TranslateLead,
 } from 'core/geometry/poseDescriptor';
 import { createSetPoseOp } from 'core/ops/setPose';
 import { sameValue } from 'core/scene/sameValue';
 import { finiteThroughout } from './finiteFrame';
-import type { Op } from 'core/ops/types';
-import type { NodeId } from 'core/scene/types';
+import type { Op } from '@weasel-js/history';
 import { createGeometryDataOp, translationTaken, type GeometryProjection } from './geometryProjection';
 import { nodeDescriptors, poseDescriptorOf } from './poseDescriptorDep';
 import { scenePoseFrame, type PoseFrame } from './poseFrame';

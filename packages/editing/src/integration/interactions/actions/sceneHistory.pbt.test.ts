@@ -6,9 +6,10 @@
  */
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
-import type { ImmediateInvoker } from '@weasel-js/routing';
+import type { ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import { createScene, defaultCommitAdapter } from '@weasel-js/core/engine';
-import type { NodeId, Scene, Op } from '@weasel-js/core';
+import type { Scene } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import type { RectPose } from '@weasel-js/core/engine';
 import { type ReorderDirection } from '@weasel-js/core';
 import { groupAction, ungroupAction } from '@weasel-js/editing';

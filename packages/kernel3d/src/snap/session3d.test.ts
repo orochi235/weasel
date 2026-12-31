@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { IDENTITY_POSE_COMPOSITION, createLodState, createScene, createSnapOutcomeStore, type ImmediateInvoker, type InvocationCtx, type NodeId, type OngoingInvoker, type SnapCollect, type SnapSource } from '@weasel-js/core';
+import {
+  IDENTITY_POSE_COMPOSITION, createLodState, createScene, createSnapOutcomeStore, type SnapCollect, type SnapSource,
+} from '@weasel-js/core';
+import type { ImmediateInvoker, InvocationCtx, NodeId, OngoingInvoker } from '@weasel-js/routing';
 import { add, dot, intersectRayPlane, normalize, pointOnRay, scale, sub, type Vec3 } from '@weasel-js/geom/3d';
 import { createKitSettingsStore } from '@weasel-js/react';
 import { MAX_PITCH, cameraBasis, createCamera } from '../camera';

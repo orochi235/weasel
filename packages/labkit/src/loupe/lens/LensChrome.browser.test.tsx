@@ -1,6 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, render, screen } from '@testing-library/react';
-import { type Action, ActionsProvider, useActionsRegistry } from '@weasel-js/core';
+import type { Action } from '@weasel-js/routing';
+import { ActionsProvider, useActionsRegistry } from '@weasel-js/routing/react';
 import { sweepAcross } from '@weasel-js/ui/testing/sweep';
 import { useEffect, useState } from 'react';
 import { afterEach, expect, test } from 'vitest';

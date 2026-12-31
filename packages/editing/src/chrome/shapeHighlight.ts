@@ -9,9 +9,10 @@
  */
 import type { DrawCommand } from '@weasel-js/renderer';
 import { dilate, DILATE_MAX_RADIUS, viewToMat3 } from '@weasel-js/renderer';
-import { invert, mat3, poseFrameOf, transformPath, type Affine, type Path, type Scale2 } from '@weasel-js/geom';
+import {
+  invert, mat3, poseFrameOf, transformPath, type Affine, type Path, type Scale2, type View,
+} from '@weasel-js/geom';
 import type { CommandPaint, CommandStroke } from '@weasel-js/paint';
-import type { View } from '@weasel-js/core';
 import { banded, bandStrokeOf, type InkReach } from './inkReach';
 import { maskedOutlineCommands, type OutlineMask } from './outlineMask';
 import { traceableReach, type ShapeOutlineReads } from './shapeOutline';

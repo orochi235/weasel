@@ -1,9 +1,8 @@
 import { isConfigSegment } from '../configSegment';
 import { type ConfigNode, type ConfigPredicate, type ConfigSchema, type ConfigShape, f, ObjectNode, UnionNode } from '@weasel-js/labkit/config';
-import { isPlainObject } from '@weasel-js/core';
 import { iconFromData } from '@weasel-js/ui/components/Icon';
 import { sameKnob } from '../route/url';
-import { getOwn, setOwn } from '@weasel-js/registry';
+import { getOwn, setOwn, isPlainObject } from '@weasel-js/registry';
 import { sentPart } from './portSafe';
 import { isConfigArg } from './configArg';
 import { isOmissionMark, markOf } from './unsentMark';

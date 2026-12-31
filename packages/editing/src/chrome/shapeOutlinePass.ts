@@ -4,9 +4,8 @@
  * front when asked.
  */
 import type { DrawCommand } from '@weasel-js/renderer';
-import { boundsOfPath, type Rect } from '@weasel-js/geom';
+import { boundsOfPath, type Rect, type View } from '@weasel-js/geom';
 import type { CommandStroke } from '@weasel-js/paint';
-import type { View } from '@weasel-js/core';
 import { inkAreaOf } from './inkReach';
 import { createShapeOutliner, shapeOutlineCommands, type ShapeOutlineReads } from './shapeOutline';
 import { growsInk, inkOutlineCommands, inkTraces } from './shapeHighlight';

@@ -29,10 +29,6 @@ export { locateChild, type ChildPosition, type ParentedReader, type SiblingSlot 
 export { createOpRegistry, defaultOpRegistry, registerOpFactory } from '../core/ops/registry';
 export type { CreateOpRegistryOptions, OpFactory, OpRegistry } from '../core/ops/registry';
 
-// ─── Mixed sentinel: cross-cutting "these values disagree" marker ──────────
-export { MIXED } from '@weasel-js/registry';
-export type { Mixed } from '@weasel-js/registry';
-
 // ─── Group/parent composition: world pose, rebase, ordered groups ───────────
 export {
   childFrameAt,
@@ -73,38 +69,8 @@ export type { RectPose } from '../core/geometry/unionBounds';
 
 // ─── Undo history: createHistory + entry shape ──────────────────────────────
 // Core's `createHistory` stands in for the engine's own: the wrapper restores
-// ops through an op registry (see ./core/ops/createHistory). The engine's
-// types are named rather than `export *`: esbuild cannot enumerate a star
-// re-export across a package boundary and emits no binding for it.
+// ops through an op registry (see ./core/ops/createHistory).
 export { createHistory, type CreateHistoryOptions } from '../core/ops/createHistory';
-export { HistoryRestoreError, withoutSerializedOps } from '@weasel-js/history';
-export type {
-  History,
-  HistoryRecovery,
-  HistoryRestoreReport,
-  RebuildContext,
-  RebuildOp,
-  RestoreOptions,
-  UnresolvableOp,
-  UnresolvedOp,
-  HistoryEntry,
-  EvictedEntry,
-  ReplayMemory,
-  SerializedOp,
-  SerializedHistoryEntry,
-  SerializedHistory,
-  SerializeOptions,
-  HistoryLogger,
-  HistorySelection,
-  HistoryBranch,
-  HistoryStep,
-  RecordEntryOptions,
-  Op,
-  Journal,
-  BeginJournalOptions,
-  SwapArgs,
-  SwapOpOptions,
-} from '@weasel-js/history';
 
 // ─── Adapters: the contracts the interaction layer reads ────────────────────
 export * from '../core/adapters/types';
@@ -137,7 +103,6 @@ export type {
   MarkNode,
   Node as SceneNode,
   NodeClip,
-  NodeId,
   PoseFeed,
   SceneTouches,
   PoseOverride,
@@ -214,8 +179,3 @@ export { nodeGates, hiddenLayerIds, isNodeHidden, isNodeLocked, hidesSubtree, is
 export type { NodeGates, GateSource, GatedNode, GatedLayer } from 'core/scene/nodeGates';
 export { keptWorldPoses } from '../core/scene/keptWorldPoses';
 
-// Types the signatures above name from sibling packages, so a consumer names them from core too.
-export type { OutputGrid } from '@weasel-js/geom';
-export type { HistorySession, SerializedRun } from '@weasel-js/history';
-
-export type { CreateHistoryOptions as HistoryKernelOptions } from '@weasel-js/history';

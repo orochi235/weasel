@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createPoseFeed, type GesturePreviewSource, type InvocationCtx, type NodeId, createScene } from '@weasel-js/core';
+import { createPoseFeed, type GesturePreviewSource, createScene } from '@weasel-js/core';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { quatFromAxisAngle } from '@weasel-js/geom/3d';
 import { POSE3_COMPOSITION, createCamera, createPoseDescriptor } from '@weasel-js/kernel3d';
 import { applyFeedDelta, solidsToDraw, type SolidRecord } from './draws3d';

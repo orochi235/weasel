@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
-import { shareToolOptions, type ToolKeybinding, type ToolOptionShare } from '@weasel-js/routing';
-import { defineTool, type Tool, type ToolOptionsSpec } from '@weasel-js/core';
+import {
+  shareToolOptions, type ToolKeybinding, type ToolOptionShare, defineTool, type ToolOptionsSpec,
+} from '@weasel-js/routing';
+import { type Tool } from '@weasel-js/core';
 import { icon } from '../icons.gen';
 import { KNEAD_PARAMS } from './knead';
 import type {} from '../actionParamSchema';

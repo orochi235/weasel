@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sampleTrack, type ClipSampledTrack } from '@weasel-js/animator';
-import { boundsOfPath } from '@weasel-js/core';
+import { boundsOfPath } from '@weasel-js/geom';
 import { parseSvg } from '../read/parse';
 import type { SvgNode } from '../types';
 import { cssTransformMatrix } from './cssTransformTrack';

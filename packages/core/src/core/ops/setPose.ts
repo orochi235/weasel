@@ -1,5 +1,5 @@
 import type { ResizeAnchor } from '@weasel-js/routing';
-import type { Op } from './types';
+import type { Op } from '@weasel-js/history';
 import { sameValue } from '../scene/sameValue';
 import { priorFor } from './alreadyHolds';
 

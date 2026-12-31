@@ -6,7 +6,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { createScene, type NodeId } from '@weasel-js/core';
+import { createScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { aabbAround, intersectRayAabb, type Aabb } from '@weasel-js/geom/3d';
 import { rectsCross } from '@weasel-js/geom';
 import { POSE3_COMPOSITION } from './composePose3';

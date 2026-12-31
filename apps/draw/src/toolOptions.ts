@@ -1,6 +1,6 @@
 import {
   batchToolOptions, createToolOptionValues, prefsToolOptionValues, type ToolOptionPrefsStore, type ToolOptionValues,
-} from '@weasel-js/core';
+} from '@weasel-js/routing';
 import { createEmitter, getOwn } from '@weasel-js/registry';
 import { DRAW_TOOL_OPTION_KEYS, drawPrefs } from './prefs';
 

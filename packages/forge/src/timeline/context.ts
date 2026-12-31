@@ -1,5 +1,5 @@
 import type { ClockHandle } from '@weasel-js/clock';
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { useHeldClock, useTransportControl, useTrialClockHandle } from '@weasel-js/labkit';
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from 'react';
 import { loopOf, spanOverrideOf } from './clockSpec';

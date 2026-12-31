@@ -54,7 +54,7 @@ export type { LayoutFrame, LayoutMove, PoseHold, PoseOverride, PoseOverrides, Sh
 
 /** Opaque branded id. Treat as opaque outside the kit. */
 import type { NodeId } from '@weasel-js/routing';
-export type { NodeId, NodeUpgrade, SavedNode, SceneRegistry };
+export type {NodeUpgrade, SavedNode, SceneRegistry };
 
 /** Brand a string as a NodeId. */
 export const asNodeId = (s: string): NodeId => s as NodeId;
@@ -309,7 +309,7 @@ export interface Scene<TData, TLayer extends string, TPose = RectPose>
    *
    *  Returns false when the arrival handler refused the batch: it is reverted
    *  and unrecorded. Inside `batch` it is true; that batch may still refuse. */
-  applyBatch(ops: import('core/ops/types').Op[], label: string, adapter: unknown): boolean;
+  applyBatch(ops: import('@weasel-js/history').Op[], label: string, adapter: unknown): boolean;
 
   // Ephemeral presentation state
 

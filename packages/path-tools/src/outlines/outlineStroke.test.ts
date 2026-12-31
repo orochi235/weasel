@@ -5,7 +5,8 @@
 import { describe, it, expect } from 'vitest';
 import { boundsOfPath, pathFromD, pathContainsPoint, type Path, type Rect } from '@weasel-js/geom';
 import type { Paint, Stroke, Fill } from '@weasel-js/paint';
-import { asNodeId, createScene, defaultCommitAdapter, type NodeId, pathPaintOf } from '@weasel-js/core';
+import { asNodeId, createScene, defaultCommitAdapter, pathPaintOf } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { CreateOutlinesAdapter } from './createOutlines';
 import { applyOutlineStroke } from './outlineStroke';
 

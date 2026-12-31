@@ -1,4 +1,4 @@
-import { isPlainObject } from '@weasel-js/core';
+import { isPlainObject } from '@weasel-js/registry';
 import type { OwnedRecordCache, RecordCache, RecordChange } from '@weasel-js/storage';
 import { isColorModePreference } from '@weasel-js/theme';
 import { CURRENT_DOCUMENT_VERSION } from './document';

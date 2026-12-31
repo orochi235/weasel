@@ -1,13 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { lassoSelectAction } from './action';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import type { LassoSelectDep, LassoSelectBehavior, LassoSelectProposed } from '@weasel-js/core/engine';
 import { getScratch, overlaysOf } from '@weasel-js/routing';
 import {
   LASSO_VERTICES,
   selectFromLasso,
 } from './behaviors/selectFromLasso';
-import type { NodeId } from '@weasel-js/core';
 import * as coreOps from '@weasel-js/core/ops';
 
 // ---------------------------------------------------------------------------

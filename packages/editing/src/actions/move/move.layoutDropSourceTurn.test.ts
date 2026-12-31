@@ -2,10 +2,10 @@
  * A source container's departure that turns a sibling in place, with its box unchanged, lands that turn.
  */
 import { describe, expect, it } from 'vitest';
-import type { InvocationCtx, OngoingHandle } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingHandle, NodeId } from '@weasel-js/routing';
 import { moveAction } from './action';
 import { createScene } from '@weasel-js/core/engine';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import type { ContainerBounds, LayoutChild, LayoutStrategy } from '@weasel-js/core/engine';
 import * as ops from '@weasel-js/core/ops';
 

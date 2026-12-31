@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createScene } from './scene';
 import { asNodeId } from './types';
-import type { NodeId } from './types';
+import type { NodeId } from '@weasel-js/routing';
 import { createSetPoseOp } from 'core/ops/setPose';
 
 interface Data { label: string }

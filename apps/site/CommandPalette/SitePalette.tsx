@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { ActionsProvider, ActiveToolContextProvider, DepRegistryProvider, useCommand, type BoundGesture } from '@weasel-js/core';
+import { ActionsProvider, ActiveToolContextProvider, DepRegistryProvider, useCommand } from '@weasel-js/routing/react';
+import type { BoundGesture } from '@weasel-js/routing';
 import { useEditorKeys } from '@weasel-js/editor';
 import { CommandPalette } from '@weasel-js/ui/components/CommandPalette';
 

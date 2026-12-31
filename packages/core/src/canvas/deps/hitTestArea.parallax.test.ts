@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createScene } from 'core/scene/scene';
 import { asNodeId } from 'core/scene/types';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { hitTestRect, hitTestLassoPolygon, regionPickOptions } from './hitTestArea';
 
 type Pose = { x: number; y: number; width: number; height: number };

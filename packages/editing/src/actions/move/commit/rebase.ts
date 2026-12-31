@@ -1,5 +1,5 @@
 import { rebaseLocalPose, type PoseAdapter, type PoseComposition } from '@weasel-js/core/engine';
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import * as ops from '@weasel-js/core/ops';
 
 /** A world-posed transform op as one in its node's stored frame: `to` under `toParent`, and `from` the

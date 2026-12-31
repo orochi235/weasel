@@ -10,10 +10,10 @@ import { describe, it, expect, vi } from 'vitest';
 import { useEffect } from 'react';
 import { render, act } from '@testing-library/react';
 import { createScene } from '@weasel-js/core/engine';
-import type { NodeId, Scene, Op } from '@weasel-js/core';
-import type { ActionsRegistry } from '@weasel-js/routing';
+import type { Scene } from '@weasel-js/core';
+import type { ActionsRegistry, NodeId } from '@weasel-js/routing';
 import { ActionsProvider, useActionsRegistry, DepRegistryProvider } from '@weasel-js/routing/react';
-import type { History } from '@weasel-js/history';
+import type { History, Op } from '@weasel-js/history';
 import { useStandardActions } from '@weasel-js/editing';
 
 type Layer = 'main';

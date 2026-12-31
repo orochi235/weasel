@@ -2,7 +2,7 @@ import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { boundsOfPath, pathFromD, pointAlongPath } from '@weasel-js/core';
+import { boundsOfPath, pathFromD, pointAlongPath } from '@weasel-js/geom';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { INITIAL, LINK_D } from './document';
 import { Modes } from './Modes';

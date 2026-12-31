@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { deriveParallaxView, planeMap, toPlane, fromPlane, rectFromPlane, rectToPlane } from './parallax';
-import type { View } from './view';
+import type { View } from '@weasel-js/geom';
 
 const outer: View = { x: 100, y: 50, scale: { x: 2, y: 2 } };
 

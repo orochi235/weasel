@@ -1,5 +1,4 @@
-import { useLatest } from '@weasel-js/core';
-import { useKitSetting } from '@weasel-js/react';
+import { useKitSetting, useLatest } from '@weasel-js/react';
 import { HISTORY_COALESCE_MS } from '@weasel-js/ui/kit-settings';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useVarsSession, type VarsView } from './varsSession';

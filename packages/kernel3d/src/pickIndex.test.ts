@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { IDENTITY_POSE_COMPOSITION, createScene, type NodeId } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import {
   intersectRayAabb, invert, normalize, quatFromAxisAngle, sub, transformPoint, type Aabb, type Ray,
 } from '@weasel-js/geom/3d';

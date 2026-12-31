@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import type { Action, ActionsRegistry } from '@weasel-js/core';
+import type { Action, ActionsRegistry } from '@weasel-js/routing';
 import { afterEach, describe, expect, it } from 'vitest';
 import { TRIAL_ATTR } from '../lab/owningTrial';
 import type { TransportControl } from './transportControl';

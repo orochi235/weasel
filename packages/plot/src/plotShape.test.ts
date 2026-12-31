@@ -1,8 +1,10 @@
 /** A chart whose values stand too close to tell apart: what its summary shows, what is kept beside it, and what it costs. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  asNodeId, buildSceneViewCommands, createLodState, createScene, defaultDrawOne, findNodeShape, pickWalk, scenePickSource, type DrawCommand, type LodState, type RectPose,
+  asNodeId, buildSceneViewCommands, createLodState, createScene, defaultDrawOne, findNodeShape, pickWalk,
+  scenePickSource, type LodState, type RectPose,
 } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { boundsOfPath, type Path } from '@weasel-js/geom';
 import { plotSpecs, replacePlotData, type PlotSceneData } from './plotScene';
 import { PLOT_AGGREGATE_BELOW_PX, plotSummarizes, registerPlotShape } from './plotShape';

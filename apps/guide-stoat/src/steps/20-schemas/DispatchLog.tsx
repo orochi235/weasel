@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { useDepRegistry, type DispatchRecord, type DispatchTrace, type PlacedBy, type TraceLogEntry, type WalkStep } from '@weasel-js/core';
+import { useDepRegistry } from '@weasel-js/routing/react';
+import type { DispatchRecord, DispatchTrace, PlacedBy, TraceLogEntry, WalkStep } from '@weasel-js/routing';
 import { keyRouteName } from '@weasel-js/gestures';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 

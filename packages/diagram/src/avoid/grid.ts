@@ -4,7 +4,7 @@
  * each channel between two facing obstacles. Lines cast from these points are
  * what `visibility.ts` builds the sparse graph from.
  */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import type { Box } from './types';
 
 const EPS = 1e-7;

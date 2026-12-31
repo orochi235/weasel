@@ -6,10 +6,12 @@
  */
 import { describe, expect, it, beforeEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { transformPoint, poseFrameOf } from '@weasel-js/geom';
+import { transformPoint, poseFrameOf, type View } from '@weasel-js/geom';
 import { openAt } from '../testing/openAt';
 import { useSceneTextEdit, type DefaultTextData } from './useSceneTextEdit';
-import { asNodeId, composeRigidPose, RIGID_POSE_COMPOSITION, useScene, type RectPose, type UseSceneOptions, type View } from '@weasel-js/core';
+import {
+  asNodeId, composeRigidPose, RIGID_POSE_COMPOSITION, useScene, type RectPose, type UseSceneOptions,
+} from '@weasel-js/core';
 
 const POSE: RectPose = { x: 100, y: 50, width: 200, height: 40, rotation: Math.PI / 2, transform: [1, 0, 0.5, 1] };
 const VIEW: View = { x: 20, y: 10, scale: { x: 2, y: 2 } };

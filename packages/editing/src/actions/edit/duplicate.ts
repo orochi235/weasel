@@ -1,6 +1,11 @@
-import { ActionDisabledReason, type Action, type ActionDeps, type ActionUnavailable } from '@weasel-js/routing';
+import {
+  ActionDisabledReason, type Action, type ActionDeps, type ActionUnavailable, type NodeId,
+} from '@weasel-js/routing';
 import { commitOps, leadUnder, nodeDescriptors, poseDescriptorOf, translatePoseViaDescriptor, scenePoseFrame, type TranslateLead } from '@weasel-js/core/engine';
-import { copyOps, leadingTarget, translateLead, translateTargets, requiresContent, storedDelta, recordTransform, DUPLICATE_OFFSET, planeScaleBetween, translationTaken, type NodeId } from '@weasel-js/core';
+import {
+  copyOps, leadingTarget, translateLead, translateTargets, requiresContent, storedDelta, recordTransform,
+  DUPLICATE_OFFSET, planeScaleBetween, translationTaken,
+} from '@weasel-js/core';
 import { icon } from '../../icons.gen';
 import { BETWEEN_GESTURES } from '@weasel-js/routing';
 import { pref } from '@weasel-js/prefs-schema';

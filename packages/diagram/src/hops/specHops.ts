@@ -4,7 +4,7 @@
  * derive from the specs, so they live there and are never reported back.
  */
 import { RIGID_POSE_COMPOSITION, type PoseComposition, type RectPose } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { drawnEdgeRouter } from '../edge';
 import { diagramEdgeOf } from '../edgeTrait';
 import type { DiagramSpec } from '../dataTypes';

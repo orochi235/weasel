@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ImmediateInvoker } from '@weasel-js/routing';
+import type { ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
 import { groupAction } from './group';
 
 type Layer = 'main';

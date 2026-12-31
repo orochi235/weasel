@@ -11,7 +11,7 @@ vi.mock('../DiagramView', () => ({
   },
 }));
 const released: unknown[] = [];
-vi.mock('@weasel-js/core/renderer', () => ({ releaseImageSource: (source: unknown) => released.push(source) }));
+vi.mock('@weasel-js/renderer', () => ({ releaseImageSource: (source: unknown) => released.push(source) }));
 
 import type { DiagramSpec } from '../fromData';
 import { AT_COLOR, DIM } from './run';

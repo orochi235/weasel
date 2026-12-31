@@ -3,8 +3,8 @@
  * export's own vector path: `markSvgNodes`, then `serializeSvg` — synchronous
  * with no `warmSvg`, since marks export nothing that loads on demand.
  */
-import { clientScaleOf, type View } from '@weasel-js/core';
-import type { Rect } from '@weasel-js/geom';
+import { clientScaleOf } from '@weasel-js/routing';
+import type { Rect, View } from '@weasel-js/geom';
 import { serializeSvg } from '@weasel-js/svg';
 import { type CSSProperties, type RefObject, useEffect, useReducer, useRef } from 'react';
 import { useAnnotationsOptional } from '../annotations/AnnotationsContext';

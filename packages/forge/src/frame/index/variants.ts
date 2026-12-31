@@ -1,7 +1,6 @@
 import { type ConfigAsker, type ConfigSchema, type ConfigShape, isConfigBranch, isConfigNodeShown, resolveConfigSchema, schemaNodeAt } from '@weasel-js/labkit/config';
-import { isPlainObject } from '@weasel-js/core';
 import type { PrefEnum } from '@weasel-js/prefs-schema';
-import { getOwn } from '@weasel-js/registry';
+import { getOwn, isPlainObject } from '@weasel-js/registry';
 
 export interface VariantValue {
   value: unknown;

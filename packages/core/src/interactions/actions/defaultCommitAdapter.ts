@@ -8,9 +8,8 @@
  * document's poses and nodes, and the selection. Known exclusions from the op
  * factory roster — surfaces the scene doesn't own: `setPath` and `setText`.
  */
-import type { ActionDeps } from '@weasel-js/routing';
-import type { Op } from 'core/ops/types';
-import type { NodeId } from 'core/scene/types';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import { createSetSelectionOp } from 'core/ops/select';
 import { documentReads, sceneMutators } from 'core/scene/sceneMutators';
 import type { Scene } from 'core/scene/types';

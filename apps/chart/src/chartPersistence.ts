@@ -1,7 +1,8 @@
 import {
-  decodeSnapshot, isSerializedScene, parseSnapshot, replaceDoc, stringifySnapshot, type AddNodeSpec, type HistoryStep,
-  type SavedScene, type SerializedDoc,
+  decodeSnapshot, isSerializedScene, parseSnapshot, replaceDoc, stringifySnapshot, type AddNodeSpec, type SavedScene,
+  type SerializedDoc,
 } from '@weasel-js/core';
+import type { HistoryStep } from '@weasel-js/history';
 import { DIAGRAM_THEME_KEY, DIAGRAM_TYPE_DOC_KEY, FLOWCHART_TYPE, diagramTypeDocValue, themeDocValue } from '@weasel-js/diagram';
 import { addDocumentScene, type DocumentScene } from '@weasel-js/diagram-formats';
 import { docFromSnapshot, nodeSpecsFromSnapshot, readStored } from '@weasel-js/editor';

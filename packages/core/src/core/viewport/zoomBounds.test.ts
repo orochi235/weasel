@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { ZOOM_FLOOR, normalizeZoom } from './zoomBounds';
-import { normalizeView, viewToTransform, type View } from './view';
+import { ZOOM_FLOOR, normalizeZoom, type View } from '@weasel-js/geom';
+import { normalizeView, viewToTransform } from './view';
 import { screenToWorld } from './viewTransform';
 import { zoomAt } from './zoomAt';
 import { wheelZoom } from './wheelHandler';

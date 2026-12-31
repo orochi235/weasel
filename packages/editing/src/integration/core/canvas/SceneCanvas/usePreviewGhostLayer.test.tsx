@@ -7,7 +7,7 @@
 import { describe, it, expect } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { createScene } from '@weasel-js/core/engine';
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
 import type { SceneNode as Node } from '@weasel-js/core/engine';
 import type { Dispatcher } from '@weasel-js/routing';

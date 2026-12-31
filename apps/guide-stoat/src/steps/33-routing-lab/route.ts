@@ -1,6 +1,5 @@
-import {
-  aabbCenter, linePath, PathBuilder, rotatedRectCorners, withCorner, type Path, type PolygonPath, type RectPose,
-} from '@weasel-js/core';
+import { aabbCenter, rotatedRectCorners, type RectPose } from '@weasel-js/core';
+import { linePath, PathBuilder, withCorner, type Path, type PolygonPath } from '@weasel-js/geom';
 
 export type Point = { x: number; y: number };
 /** A box as the route reads it: where it is, how big, and how it is turned. */

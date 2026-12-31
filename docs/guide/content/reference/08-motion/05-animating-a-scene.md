@@ -17,9 +17,9 @@ frame where it does not.
 | `@weasel-js/animator` | `tweenVertexColors`, `springVertexColors`, `staggerVertexColors` and their options types, `VertexColorChannel`, `ColorInterpolate`. | No React. |
 
 None of it is on a core subpath. The hooks need React: `usePoseRun`, `useAnimatedReflow`, `usePoseTransition`,
-`useViewAnimation`, and `useViewAnimationOn`. The rest runs without a component. Core's animation module also
-re-exports geom's easings (`EASINGS`, `easeOutQuad`, and the rest), `resolveEasing`, `SPRING_PRESETS`, paint's color
-conversions (`lerpOklab`, `oklchDegToHex`, and the rest), and the rig functions of
+`useViewAnimation`, and `useViewAnimationOn`. The rest runs without a component. The easings (`EASINGS`,
+`easeOutQuad`, and the rest), `resolveEasing`, and `SPRING_PRESETS` come from `@weasel-js/geom`, and the color
+conversions (`lerpOklab`, `oklchDegToHex`, and the rest) from `@weasel-js/paint`. Core's rig functions are
 [§8.7](07-rigs-and-skins.md).
 
 Neighbors: the clock is [§8.1](01-clocks.md); the animator, its tweens, springs, and handles are
@@ -380,7 +380,7 @@ shown, cleared when the last comes to rest. A clip names a field `data:<node id>
 
 `pathMotion(path, opts?): PathMotion<TPose>` is a `PoseDescriptor` whose `lerp` carries a pose along `path` by
 length, for `tweenPose`'s `geometry`, a sampled track's `interpolate`, or anything that takes a lerp. `TPose`
-defaults to `Bounds`. `path` is a `Path` or a two-component `LengthTable`.
+defaults to geom's `FramedRect`. `path` is a `Path` or a two-component `LengthTable`.
 
 | `PathMotionOptions<TPose>` | Default | Meaning |
 |---|---|---|

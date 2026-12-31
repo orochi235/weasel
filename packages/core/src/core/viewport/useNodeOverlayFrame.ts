@@ -11,13 +11,12 @@
  */
 import { useCallback, useEffect, useInsertionEffect, useReducer, useRef, useSyncExternalStore, type RefObject } from 'react';
 import {
-  transformPoint, invert, poseFrameOf, viewScreenToWorld, viewWorldToScreen, type Affine, type Rect,
+  transformPoint, invert, poseFrameOf, viewScreenToWorld, viewWorldToScreen, type Affine, type Rect, type View,
 } from '@weasel-js/geom';
 import { useVisibleRaf } from '@weasel-js/react';
 import { deriveParallaxView, type ParallaxOptions } from './parallax';
 import { asNodeId, type Node, type RectPose, type Scene } from '../scene/types';
 import { useCanvasSize } from './useCanvasSize';
-import type { View } from './view';
 import { composeRectPose, composeWorldPose } from 'core/scene/composePose';
 import { definesFrame, effectivePose } from 'core/scene/effectivePose';
 

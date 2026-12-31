@@ -1,7 +1,6 @@
-import type { ActionDeps, ProposedNode, ResizeAnchor } from '@weasel-js/routing';
-import type { Op } from 'core/ops/types';
+import type { ActionDeps, ProposedNode, ResizeAnchor, NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import { quantizedHeldPreview, type QuantizePreviewScene } from 'core/scene/outputGrid';
-import type { NodeId } from 'core/scene/types';
 import { commitOps } from './defaultCommitAdapter';
 
 /** Finishes a whole-node transform's batch: the batch with the ops for the

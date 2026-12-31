@@ -7,7 +7,6 @@ import { useLatest } from '@weasel-js/react';
 import type { TimedWorkerRun } from '../../debug/frameStats';
 import type { IdBuffer, WeaselRenderer } from '@weasel-js/renderer';
 import type { RenderLayer } from '../../core/layers/render';
-import type { View } from '../../core/viewport/view';
 import type { FrameLoop } from '../useFrameLoop';
 import type { CanvasIdReadOptions } from '../canvasExtension';
 import { leaseCanvasRenderer, type CanvasRendererLease } from '../canvasRenderer';
@@ -22,7 +21,7 @@ import {
   type CanvasWorkerSurface, type StackFrame, type StackMemory, type StackSurface,
 } from './workerStack';
 import type { WorkerCanvasHandle } from './WorkerSceneView';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, View } from '@weasel-js/geom';
 
 export interface WorkerStack {
   runs: readonly LayerRun[];

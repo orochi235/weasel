@@ -1,4 +1,4 @@
-import { contentBoxOf } from '@weasel-js/core';
+import { contentBoxOf } from '@weasel-js/routing';
 import { createEmitter, createPart } from '@weasel-js/registry';
 import { type CSSProperties, type ReactNode, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';

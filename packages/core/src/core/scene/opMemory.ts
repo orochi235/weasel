@@ -7,7 +7,7 @@ import type { ReplayMemory } from '@weasel-js/history';
 import { getOwn, isPlainObject } from '@weasel-js/registry';
 import { NODE_FN_FIELDS } from './nodeFnFields';
 import type { NodeLineage, Noted, OtherNodes } from './nodeLineage';
-import type { NodeId } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** What a saved op remembers. `others` lists the nodes it adds or removes whose ids another node, or none, held by
  *  then. */

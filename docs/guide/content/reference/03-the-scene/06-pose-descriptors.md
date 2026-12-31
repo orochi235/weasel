@@ -15,7 +15,7 @@ React. `usePoseDescriptorDepSource` is a hook. The 3D descriptor is `createPoseD
 `@weasel-js/kernel3d`.
 
 How a child's pose composes with its parent's is a different object, the scene's `PoseComposition`
-([§3.5](05-poses-and-frames.md)). The box type is `Bounds`, geom's `FramedRect`
+([§3.5](05-poses-and-frames.md)). The box type is geom's `FramedRect`
 ([§2.1](../02-foundations/01-geometry.md)): `{ x, y, width, height }` with an optional `rotation` and
 `transform`. Path poses are taught in [Chapter 24](../../24-paths.md).
 
@@ -23,9 +23,9 @@ How a child's pose composes with its parent's is a different object, the scene's
 
 ```ts
 interface PoseDescriptor<TPose, TNode = unknown> {
-  getBounds(pose: TPose): Bounds;
-  remapBounds(pose: TPose, src: Bounds, dst: Bounds): TPose;
-  fromBounds(bounds: Bounds, template: TPose): TPose;
+  getBounds(pose: TPose): FramedRect;
+  remapBounds(pose: TPose, src: FramedRect, dst: FramedRect): TPose;
+  fromBounds(bounds: FramedRect, template: TPose): TPose;
   translate?(pose: TPose, dx: number, dy: number, lead?: TranslateLead<TPose>, landing?: unknown): TPose;
   lerp?(a: TPose, b: TPose, t: number): TPose;
   axes?(like: TPose): TargetAxes<TPose> | null;
@@ -81,7 +81,7 @@ interface PoseDescriptor<TPose, TNode = unknown> {
 
 | Descriptor | Pose | From |
 |---|---|---|
-| `RECT_POSE_DESCRIPTOR` | `Bounds`: a rect pose, with or without `rotation` and `transform` | `@weasel-js/core` |
+| `RECT_POSE_DESCRIPTOR` | geom's `FramedRect`: a rect pose, with or without `rotation` and `transform` | `@weasel-js/core` |
 | `pathPoseDescriptor` | geom's `Path` | `@weasel-js/core` |
 | `AUTO_POSE_DESCRIPTOR` | Either of the two above, decided per call | `@weasel-js/core` |
 | `createPoseDescriptor(world, viewId?)` | `Pose3` | `@weasel-js/kernel3d` |
@@ -103,8 +103,8 @@ interface PoseDescriptor<TPose, TNode = unknown> {
 - **`isPathLike(p)`** is true for an object whose `kind` is `'polygon'` or `'rect'`. **`isRectPose(p)`** is
   true for an object with numeric `x`, `y`, `width`, and `height`, the only shape the rect descriptor and the
   built-in painters can read.
-- **`RotatedPose`** is `Bounds` with `rotation` required.
-- **The 3D descriptor reads `Bounds` as the screen box the node covers.** Its `forNode` is what lets a sphere
+- **`RotatedPose`** is `FramedRect` with `rotation` required.
+- **The 3D descriptor reads a `FramedRect` as the screen box the node covers.** Its `forNode` is what lets a sphere
   bound itself as a sphere, since the shape is on `node.data`; unspecialized, it answers the looser default
   local box. Its `remapBounds` and `fromBounds` take a screen rectangle and resolve it against the plane
   through the pose they were handed, facing the camera, so nothing they produce changes depth.

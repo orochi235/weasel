@@ -1,4 +1,4 @@
-import type { PerAxis, PlaneValue } from '@weasel-js/core';
+import type { PerAxis, PlaneValue } from '@weasel-js/quantity';
 import { isDev } from '@weasel-js/registry';
 
 /** A length on a grid: a bare number, or a value tagged with a unit. */

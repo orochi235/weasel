@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { pathFromD, type PolygonPath } from '@weasel-js/core';
-import { setDefaultOpenFill } from '@weasel-js/geom';
+import { setDefaultOpenFill, pathFromD, type PolygonPath } from '@weasel-js/geom';
 import { pathAsSvgDraws } from './openSubpathFill';
 import { parseSvg } from '../read/parse';
 import { serializeSvg } from '../write/serialize';

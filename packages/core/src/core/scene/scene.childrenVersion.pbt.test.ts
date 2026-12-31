@@ -8,7 +8,8 @@ import { runs, timeoutFor } from '../pbt.fixture';
 import { definesFrame, effectivePose } from './effectivePose';
 import { unionOfChildren } from './kitRegistry';
 import { createScene } from './scene';
-import type { NodeId, RectPose } from './types';
+import type { RectPose } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 const RUNS = 200;
 const box = (x: number, y: number): RectPose => ({ x, y, width: 10, height: 10 });

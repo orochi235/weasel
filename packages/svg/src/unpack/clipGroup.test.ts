@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import {
-  RIGID_POSE_COMPOSITION, boundsOfPath, clipOutline, findShapeSilhouette, pathFromD, worldPoses,
-  type IngestCtx, type NodeId, type Op, type Path, type PoseLinear,
-} from '@weasel-js/core';
-import { asPolygonPath, worldCoords } from '@weasel-js/geom';
+import { RIGID_POSE_COMPOSITION, clipOutline, findShapeSilhouette, worldPoses, type IngestCtx } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
+import { asPolygonPath, worldCoords, boundsOfPath, pathFromD, type Path, type PoseLinear } from '@weasel-js/geom';
 import { contentOf, docScene, reopened, saved, type DocScene } from '../testing/documentScene';
 import { parseSvg } from '../read/parse';
 import { svgNodesFromKit, type SvgKitTree } from '../export/fromKit';

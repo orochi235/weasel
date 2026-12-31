@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { capabilitiesAllowing } from '@weasel-js/modes';
-import type { RuleCtx, VisibilityRules } from './types';
+import type { VisibilityRules } from './types';
+import type { RuleCtx } from '@weasel-js/routing';
 import { never } from './conditions';
 import { resolveVisibility } from './resolve';
 

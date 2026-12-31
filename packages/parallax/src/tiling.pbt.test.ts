@@ -5,7 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { drawOneLayer, viewportWorldRect, type View } from '@weasel-js/core';
+import { drawOneLayer, viewportWorldRect } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { tileRange } from './tileRange';
 import { createTiledLayer } from './createTiledLayer';
 import { createParallaxLayer } from './createParallaxLayer';

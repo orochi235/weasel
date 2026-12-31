@@ -1,4 +1,4 @@
-import type { Stroke } from '@weasel-js/core';
+import type { Stroke } from '@weasel-js/paint';
 import { createPart, getOwn, isDev } from '@weasel-js/registry';
 import { labelStyleOf } from '../edgeLabel';
 import { edgeStrokeOf } from '../edgeStroke';

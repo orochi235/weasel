@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { solid } from '@weasel-js/paint';
+import { solid, type Fill, type Stroke } from '@weasel-js/paint';
 import { asNodeId, DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM, SceneCanvas, useScene, HOME_VIEW, fitViewToBounds } from '@weasel-js/core';
 import * as corePresets from '@weasel-js/core/presets';
-import type { Fill, Stroke, View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Field } from '@weasel-js/ui/components/Field';
 import { Select } from '@weasel-js/ui/components/Select';

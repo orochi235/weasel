@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react';
-import {
-  WeaselProvider, Yoke, placedPagesOf, useYoke, type SceneCanvasApi, type View,
-} from '@weasel-js/core';
+import { WeaselProvider, placedPagesOf, type SceneCanvasApi } from '@weasel-js/core';
+import { Yoke, useYoke } from '@weasel-js/routing/react';
+import type { View } from '@weasel-js/geom';
 import { useSelection } from '@weasel-js/editing';
 import { usePaperLayer } from '@weasel-js/editor';
 import { ThemeProvider } from '@weasel-js/theme/react';

@@ -1,7 +1,6 @@
-import type { DrawCommand, PathDrawCommand } from '@weasel-js/core/renderer';
-import { pathFromD, parseColor, textCommandFromRuns } from '@weasel-js/core';
-import { ellipsePath } from '@weasel-js/geom';
-import { dashForStrokeStyle, mixOklab, type ColorSource, solidFill } from '@weasel-js/paint';
+import { textCommandFromRuns, type DrawCommand, type PathDrawCommand } from '@weasel-js/renderer';
+import { ellipsePath, pathFromD } from '@weasel-js/geom';
+import { dashForStrokeStyle, mixOklab, type ColorSource, solidFill, parseColor } from '@weasel-js/paint';
 import { TINT_REF, type Emphasis, type Grade, type Stance } from '@weasel-js/theme';
 import type { HudDrawCtx, WidgetBounds } from '../../widget';
 import { windowLook } from './windowLook';

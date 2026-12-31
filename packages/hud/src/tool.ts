@@ -1,11 +1,11 @@
-import type {
-  Action, ActionDeps, CanvasExtensionApi, ClaimableGesture, InvocationCtx, SurfaceContribution,
-} from '@weasel-js/core';
+import type { CanvasExtensionApi, SurfaceContribution } from '@weasel-js/core';
+import { defineAction, type Action, type ActionDeps, type InvocationCtx } from '@weasel-js/routing';
+import { ANY_MODS, hitPredicate, type ClaimableGesture, type TargetPredicate } from '@weasel-js/gestures';
 import { attachStyledHud, hudStyleFor, type AttachHudOptions, type HudStyle } from './attach';
 import { createValueStore, type ValueStore } from '@weasel-js/registry';
 import { loupeAimActions, loupePressEdges, surfaceKey } from './loupe/loupeRoutes';
 import type { Hud } from './hud';
-import { ANY_MODS, defineAction, hitPredicate, viewToTransform, worldToScreen, type TargetPredicate } from '@weasel-js/core';
+import { viewToTransform, worldToScreen } from '@weasel-js/core';
 import { claimsOf, type Widget, type HudPointerEvent } from './widget';
 import { createOpenPresses, onHud, type OpenPresses } from './openPresses';
 import type {} from './actionParamSchema';

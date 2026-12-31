@@ -1,5 +1,5 @@
 /** A sequence page as a scene: one root holding its data, inside the page's margin. */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { sequenceLayout, sequenceSpecs, themeFont, type DiagramSpec, type DiagramTheme, type MeasureRowText } from '@weasel-js/diagram';
 import type { SequencePage } from './document';
 import { PAGE_MARGIN } from './pageLayout';

@@ -9,7 +9,7 @@ import { drawOneLayer, type RenderLayer } from 'core/layers/render';
 import type { TileHost } from 'core/layers/tileHost';
 import type { TileOptions } from 'core/layers/tiles';
 import type { Node, Scene } from 'core/scene/types';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { buildSceneLayers, type SceneSlotConfig } from './buildSceneLayer';
 import { tilePaintBounds } from './defaultDrawOne';
 import type { LodOptions } from './lod/lodWalk';

@@ -6,15 +6,8 @@
  */
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useHandleDrag, type HandleDragEnd, type HandleDragPoint } from '@weasel-js/routing/react';
-import {
-  clientToCanvas,
-  contentBoxOf,
-  rotatedRectContainsPoint,
-  rotatePoint,
-  useScene,
-  asNodeId,
-} from '@weasel-js/core';
-import type { ResizeAnchor } from '@weasel-js/core';
+import { rotatedRectContainsPoint, rotatePoint, useScene, asNodeId } from '@weasel-js/core';
+import { clientToCanvas, contentBoxOf, type ResizeAnchor } from '@weasel-js/routing';
 import {
   fixedCornerWorld, hitCornerAnchor, INITIAL_GREEN, INITIAL_ORANGE, INITIAL_PURPLE, INITIAL_TEAL,
   PANEL_IDS, PROJECTIONS, runResize, type PanelId, type Rect,

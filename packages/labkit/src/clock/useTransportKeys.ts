@@ -1,9 +1,5 @@
-import {
-  type Action,
-  ActionDisabledReason,
-  type ActionsRegistry,
-  useLatest,
-} from '@weasel-js/core';
+import { ActionDisabledReason, type Action, type ActionsRegistry } from '@weasel-js/routing';
+import { useLatest } from '@weasel-js/react';
 import { composedParentOf, focusedElementOf } from '@weasel-js/gestures';
 import { createContext, type RefObject, useContext, useEffect, useState } from 'react';
 import { createKeyClaims, type KeyClaims, useClaimed } from '../lab/keyClaims';

@@ -1,7 +1,8 @@
 import {
-  defaultCommitAdapter, encodeSceneDocument, restorePairedHistory, type HistoryRecovery, type HistoryRestore, type Scene,
-  useLatest,
+  defaultCommitAdapter, encodeSceneDocument, restorePairedHistory, type HistoryRestore, type Scene,
 } from '@weasel-js/core';
+import type { HistoryRecovery } from '@weasel-js/history';
+import { useLatest } from '@weasel-js/react';
 import type { RecordCache } from '@weasel-js/storage';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { readSlot, sessionSlots } from './sessionStore';

@@ -17,7 +17,8 @@ import { nodeAsShown, nodeAsStored, shownLookup } from './nodeAsShown';
 import { dropPoseKeyedMemoSlots, nodeMemo } from './nodeMemo';
 import type { Affine, Path } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
-import type { DerivedDep, DerivePathFn, DerivePoseFn, Node, NodeId, PoseOverrides } from './types';
+import type { DerivedDep, DerivePathFn, DerivePoseFn, Node, PoseOverrides } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 /**
  * Which pose a resolution answers: `effective` honors overrides all the way

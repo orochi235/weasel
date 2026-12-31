@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createScene, type NodeId } from '@weasel-js/core';
+import { createScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { siblingBounds, siblingIds, worldBoundsOf, worldUnionOf } from './sceneBounds';
 
 type Pose = { x: number; y: number; width: number; height: number; rotation?: number };

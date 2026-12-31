@@ -1,4 +1,5 @@
-import { defineTool, type Tool } from '@weasel-js/core';
+import { type Tool } from '@weasel-js/core';
+import { defineTool } from '@weasel-js/routing';
 import { icon } from '../icons.gen';
 
 /** The id of {@link anchorsTool}, which `PATH_EDIT` names as its `defaultTool`. The `pathEdit`

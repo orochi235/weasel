@@ -5,11 +5,11 @@
 import { describe, expect, it } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { rectPath } from '@weasel-js/geom';
-import type { ActionsRegistry, DepName, DepRegistry } from '@weasel-js/routing';
+import type { ActionsRegistry, DepName, DepRegistry, NodeId } from '@weasel-js/routing';
+import { createScene, pathEffectOf, type RectPose, withPathEffectsRegistry } from '@weasel-js/core';
 import {
-  ActionsProvider, createScene, DepRegistryProvider, lastOperationOf, type NodeId, pathEffectOf, type RectPose,
-  useActionsRegistry, useDepRegistry, withPathEffectsRegistry,
-} from '@weasel-js/core';
+  ActionsProvider, DepRegistryProvider, lastOperationOf, useActionsRegistry, useDepRegistry,
+} from '@weasel-js/routing/react';
 import { roughenAction } from './actions';
 import { effectSettingDefaults, PATH_EFFECT_PARAMS } from './effectForms';
 import { EFFECT_DEFAULTS } from './params';

@@ -1,5 +1,5 @@
-import { createHistory, type SerializedHistory, type SwapArgs } from '@weasel-js/core';
-import * as ops from '@weasel-js/core/ops';
+import { createHistory } from '@weasel-js/core';
+import { createSwapOp, type SerializedHistory, type SwapArgs } from '@weasel-js/history';
 import { type KeptValues, type TokenScale, useKeptValues } from '@weasel-js/labkit';
 import { createEmitter, createHolds, createKeyedEmitter, createPart, deepEqual } from '@weasel-js/registry';
 import { useState } from 'react';
@@ -84,7 +84,7 @@ function createVarsHistory(kept: KeptValues, write: (to: VarsState) => void) {
   // The state the step on top of the history began from.
   let began: VarsState | null = null;
   const swap = (before: VarsState, after: VarsState, coalesceKey?: string) =>
-    ops.swap({ name: SWAP, label: 'edit vars', before, after, emit: write, ...(coalesceKey !== undefined ? { coalesceKey } : {}) });
+    createSwapOp({ name: SWAP, label: 'edit vars', before, after, emit: write, ...(coalesceKey !== undefined ? { coalesceKey } : {}) });
   const restored = (from: SerializedHistory | null) => {
     const history = createHistory(null, {
       coalesceWindowMs: () => windowMs,

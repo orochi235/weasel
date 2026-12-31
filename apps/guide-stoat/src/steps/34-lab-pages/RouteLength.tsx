@@ -1,4 +1,4 @@
-import { measurePath } from '@weasel-js/core';
+import { measurePath } from '@weasel-js/geom';
 import { useTrialState } from '@weasel-js/labkit';
 import numeric from '@weasel-js/theme/numeric.module.css';
 import type { RoutingConfig } from './config';

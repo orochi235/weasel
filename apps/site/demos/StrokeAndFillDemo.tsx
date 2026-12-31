@@ -1,12 +1,18 @@
 import { useMemo, useRef, useState } from 'react';
-import { solid, solidStroke } from '@weasel-js/paint';
-import { SceneCanvas, WeaselProvider, asNodeId, boundsOfPath, hexToRgba, pathFromD, pathToAnchors, polylineFromPoints, pressureToWidth, regularPolygonPath, rgbaToHex, useActionsRegistry, vertexHalfWidths, useScene, type InsertNodeFactories, type InvokeParams, type Paint, type GradientPaint, type Path, type Scene, type Stroke, type View, type Fill, pathNode } from '@weasel-js/core';
-import { asPolygonPath } from '@weasel-js/geom';
+import { solid, solidStroke, hexToRgba, rgbaToHex, vertexHalfWidths } from '@weasel-js/paint';
+import {
+  SceneCanvas, WeaselProvider, asNodeId, pressureToWidth, useScene, type InsertNodeFactories, type Scene, pathNode,
+} from '@weasel-js/core';
+import { useActionsRegistry } from '@weasel-js/routing/react';
+import type { InvokeParams } from '@weasel-js/routing';
+import {
+  asPolygonPath, boundsOfPath, pathFromD, pathToAnchors, polylineFromPoints, regularPolygonPath, type Path, type View,
+} from '@weasel-js/geom';
 import { usePencilTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import { ColorField } from '@weasel-js/ui/components/ColorField';
 import { FillStrokeSwatch } from '@weasel-js/ui/components/FillStrokeSwatch';
-import type { PaintSlot } from '@weasel-js/paint';
+import type { PaintSlot, Paint, GradientPaint, Stroke, Fill } from '@weasel-js/paint';
 import { SceneGradientHandles } from '@weasel-js/ui-canvas/components/SceneGradientHandles';
 import { Field } from '@weasel-js/ui/components/Field';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';

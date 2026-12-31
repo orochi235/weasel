@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import { DepRegistryProvider, useDepRegistry, useDepSource, type DepRegistry } from '@weasel-js/routing/react';
-import type { InvocationCtx, OngoingOverlay } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingOverlay, NodeId } from '@weasel-js/routing';
 import { snapToPitch, type OutputGrid } from '@weasel-js/geom';
 import {
   AUTO_POSE_DESCRIPTOR, RIGID_POSE_COMPOSITION, OUTPUT_GRID_KEY, composeWorldPose, createScene, insertPreviewExtent,
@@ -10,7 +10,7 @@ import {
 } from '@weasel-js/core/engine';
 import { sceneMutators } from '@weasel-js/core';
 import type { RectPose, Scene } from '@weasel-js/core/engine';
-import type { NodeId, Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { insertAction } from '../actions/insert/action';
 import { useInsertDepSource } from './insert';
 

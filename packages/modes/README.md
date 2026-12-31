@@ -35,7 +35,7 @@ cancels as one step), the capability tags it `allows`, and whether it dims what 
 
 A mode machine runs a registry with undo: each mode's edits commit, cancel or are discarded as one
 step on the scene's history. In React, `useModeMachine` wires one to a scene; `createModeMachineShortcuts`
-(`@weasel-js/routing`, re-exported by core) binds its keys.
+(`@weasel-js/routing`) binds its keys.
 
 ```tsx
 import { useModeMachine } from '@weasel-js/modes/react';

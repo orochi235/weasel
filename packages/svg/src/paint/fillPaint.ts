@@ -1,4 +1,4 @@
-import type { Fill, Paint } from '@weasel-js/core';
+import type { Fill, Paint } from '@weasel-js/paint';
 
 /** `fill` with its paint put through `f`. The same object when it carries no
  *  paint or `f` hands the paint back unchanged. */

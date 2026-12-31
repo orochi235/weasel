@@ -1,4 +1,5 @@
-import { ANY_MODS, defineAction, type OngoingOverlay } from '@weasel-js/core';
+import { ANY_MODS } from '@weasel-js/gestures';
+import { defineAction, type OngoingOverlay } from '@weasel-js/routing';
 import { STENCIL_TYPE, insertStencil, stencilBoundsAt, stencilInsert, stencilNamed } from '../27-clipboard/stencils';
 import { stencilCarryOverlay } from '../27-clipboard/boxLanding';
 

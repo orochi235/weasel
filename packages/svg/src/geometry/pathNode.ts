@@ -1,5 +1,5 @@
 /** The node a path is read into and written from. */
-import type { Path } from '@weasel-js/core';
+import type { Path } from '@weasel-js/geom';
 import type { Matrix, NamespaceMeta, SvgAnimatedFrom, SvgInherits, SvgPaint, SvgStroke } from '../types';
 
 /**

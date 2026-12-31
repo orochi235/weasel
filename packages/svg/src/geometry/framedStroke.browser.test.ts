@@ -5,8 +5,7 @@
  * filled, so the comparison needs no canvas renderer.
  */
 import { describe, expect, it } from 'vitest';
-import { pathFromD, transformPath, type Path } from '@weasel-js/core';
-import { pathInPoseBox, poseFrameOf, type PoseLinear } from '@weasel-js/geom';
+import { pathInPoseBox, poseFrameOf, type PoseLinear, pathFromD, transformPath, type Path } from '@weasel-js/geom';
 import { strokeToPath } from '@weasel-js/stroke';
 import type { Stroke } from '@weasel-js/paint';
 import { parseSvg, serializeSvg, svgBoundsOf, svgLeafFromKit, svgNodesToKitDrafts, type SvgDraftPose, type SvgNode } from '../index';

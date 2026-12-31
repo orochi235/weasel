@@ -1,8 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
 import { byteHex, solid } from '@weasel-js/paint';
-import { IDENTITY_POSE_COMPOSITION, asNodeId, createLodState, type CanvasSize, type DrawCommand, polygonFromPoints, polylineFromPoints, type RenderLayer, SceneCanvas, useLatest, useScene, WeaselProvider } from '@weasel-js/core';
+import {
+  IDENTITY_POSE_COMPOSITION, asNodeId, createLodState, type CanvasSize, type RenderLayer, SceneCanvas, useScene,
+  WeaselProvider,
+} from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
+import { useLatest } from '@weasel-js/react';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
-import { lerp, RAD_TO_DEG, wrapAngle } from '@weasel-js/geom';
+import { lerp, RAD_TO_DEG, wrapAngle, polygonFromPoints, polylineFromPoints } from '@weasel-js/geom';
 import { dot, multiply, quatFromAxisAngle, sub, transformPoint4, type Mat4, type Vec3 } from '@weasel-js/geom/3d';
 import {
   cameraEye, createCameraRigContribution, cameraViewProjection, createCamera, createCameraDep, createPickNearest, createPoseDescriptor,

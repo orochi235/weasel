@@ -1,6 +1,6 @@
-import type { DrawCommand } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { drawOneLayer, subscribeToSources, viewportWorldRect, type Dims, type RenderLayer } from '@weasel-js/core';
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { tileRange } from './tileRange';
 
 /**

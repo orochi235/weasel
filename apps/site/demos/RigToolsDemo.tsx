@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { autoSkin } from '@weasel-js/animator';
 import type { Skeleton, Skin } from '@weasel-js/animator';
-import { solid } from '@weasel-js/paint';
-import { asNodeId, dataRestPath, polygonFromPoints, SceneCanvas, useRigNode, WeaselProvider, useScene } from '@weasel-js/core';
+import { solid, type Stroke, type Fill } from '@weasel-js/paint';
+import { asNodeId, dataRestPath, SceneCanvas, useRigNode, WeaselProvider, useScene } from '@weasel-js/core';
+import { polygonFromPoints, type Path } from '@weasel-js/geom';
 import * as pathTools from '@weasel-js/path-tools/presets';
-import type { NodeId, Path, RectPose, Stroke, Fill } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { createRigEditState, useRigTools } from '@weasel-js/rig';
 import { ActionBar } from '@weasel-js/ui/components/ActionBar';
 import { Field } from '@weasel-js/ui/components/Field';

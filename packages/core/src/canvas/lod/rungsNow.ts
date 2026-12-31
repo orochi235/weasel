@@ -4,7 +4,7 @@
  */
 import type { DrawCommand } from '@weasel-js/renderer';
 import { deriveParallaxView } from 'core/viewport/parallax';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { DRAWS_SELF } from 'core/scene/drawnParts';
 import { hiddenLayerIds, nodeGates } from 'core/scene/nodeGates';
 import { drawnPoseOf } from 'core/scene/outputGrid';

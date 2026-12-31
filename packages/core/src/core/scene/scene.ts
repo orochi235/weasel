@@ -34,17 +34,10 @@ import { quantizePass, quantizedSpecs } from './outputGrid';
 import type { SceneOptions } from './useSceneOptions';
 import { isTrivialOptions, trivialSceneOptions, type DefaultLayer, type UseSceneTrivialOptions } from './trivialScene';
 import {
-  asNodeId,
-  type PoseOverrides,
-  type AddNodeSpec,
-  type LayerRecord,
-  type NodeId,
-  type Node,
-  type Scene,
-  type SceneRegistry,
-  type SavedScene,
-  type UseSceneOptions,
+  asNodeId, type PoseOverrides, type AddNodeSpec, type LayerRecord, type Node, type Scene, type SceneRegistry,
+  type SavedScene, type UseSceneOptions,
 } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 function removalView<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>, session: SessionState,

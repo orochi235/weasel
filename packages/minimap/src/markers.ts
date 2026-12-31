@@ -3,9 +3,11 @@
  * on another canvas. Each is a core view marker, so a drag on one moves that view.
  */
 import {
-  aimSpace2d, createViewMarkerLayer, grabViewMarker, viewToMat3, viewWorldToScreen,
-  type AimSource, type DrawCommand, type ViewMarkerGrab, type ViewMarkerHost, type ViewMarkerProps, type View,
+  aimSpace2d, createViewMarkerLayer, grabViewMarker, type AimSource, type ViewMarkerGrab, type ViewMarkerHost,
+  type ViewMarkerProps,
 } from '@weasel-js/core';
+import { viewToMat3, type DrawCommand } from '@weasel-js/renderer';
+import { viewWorldToScreen, type View } from '@weasel-js/geom';
 
 /** A view a minimap outlines: a view marker, drawn in the minimap. A press on it drags its view, and leaves the
  *  main one where it is. */

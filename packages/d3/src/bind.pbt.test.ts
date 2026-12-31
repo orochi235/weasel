@@ -7,7 +7,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { asNodeId, type NodeId } from '@weasel-js/core';
+import { asNodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { d3Bind } from './bind';
 import { key, makeScene, pose, runs, tally, timeoutFor, type Pose, type TestScene } from './pbt.fixture';
 

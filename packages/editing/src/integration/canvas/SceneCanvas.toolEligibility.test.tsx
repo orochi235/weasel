@@ -7,7 +7,8 @@ import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { act, cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { createModeRegistry, type ModeDefinition, type ModeRegistry } from '@weasel-js/modes';
-import { SceneCanvas, useScene, defineTool, useTools } from '@weasel-js/core';
+import { SceneCanvas, useScene, useTools } from '@weasel-js/core';
+import { defineTool } from '@weasel-js/routing';
 import { WeaselProvider } from '@weasel-js/core/engine';
 import { drawPreset } from '../../presets/composites';
 

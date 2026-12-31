@@ -1,5 +1,6 @@
 import { solid } from '@weasel-js/paint';
-import { IDENTITY_POSE_COMPOSITION, asNodeId, createScene, ellipsePath, pathFromD, pathSnapSource } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, asNodeId, createScene, pathSnapSource } from '@weasel-js/core';
+import { ellipsePath, pathFromD } from '@weasel-js/geom';
 import { usePenTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {

@@ -4,7 +4,8 @@ import { composeRectPose, RIGID_POSE_COMPOSITION } from 'core/scene/composePose'
 import { PathBuilder } from '@weasel-js/geom';
 import { solid } from '@weasel-js/paint';
 import { createScene } from 'core/scene/scene';
-import { asNodeId, type AddNodeSpec, type NodeId, type RectPose } from 'core/scene/types';
+import { asNodeId, type AddNodeSpec, type RectPose } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { pickWalk, scenePickSource } from 'canvas/pickWalk';
 import { scenePointQuery } from 'canvas/SceneCanvas/scenePointQuery';

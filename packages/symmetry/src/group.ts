@@ -1,7 +1,9 @@
 import { invert, multiply, poseFrameOf, translate, type Affine, type Point, type PoseLinear, type Rect } from '@weasel-js/geom';
 import {
-  clipNothing, nodeAsShown, scenePoseFrame, worldPoses, type AddNodeSpec, type CopiesFromPoseFn, type NodeId, type Scene, type SceneRegistry,
+  clipNothing, nodeAsShown, scenePoseFrame, worldPoses, type AddNodeSpec, type CopiesFromPoseFn, type Scene,
+  type SceneRegistry,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import {
   DEFAULT_SYMMETRY, SYMMETRY_KINDS, symmetryTransforms, type SymmetryExtent, type SymmetrySpec, type WallpaperCell,
 } from './kinds';

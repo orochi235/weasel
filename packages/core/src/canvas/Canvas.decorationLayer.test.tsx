@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { render } from '@testing-library/react';
 import { Canvas } from '@weasel-js/core/testing/BareCanvas';
-import { defineTool, useTools } from '../tools/overlayBinding';
+import { useTools } from '../tools/overlayBinding';
+import { defineTool } from '@weasel-js/routing';
 import { WeaselProvider } from '../WeaselProvider';
 import type { RenderLayer } from 'core/layers/render';
 import type { CanvasDebugSink } from '../debug/types';

@@ -1,7 +1,9 @@
 import {
-  ANY_MODS, ActionDisabledReason, SNAP_ROLES, defineAction, followerHome, gesturing, not, snapMods, worldPoseOf,
-  type FeaturePreset, type InvocationCtx, type NodeId, type RectPose, type Scene, type SurfaceContribution,
+  SNAP_ROLES, followerHome, gesturing, not, snapMods, worldPoseOf, type FeaturePreset, type RectPose, type Scene,
+  type SurfaceContribution,
 } from '@weasel-js/core';
+import { ANY_MODS } from '@weasel-js/gestures';
+import { ActionDisabledReason, defineAction, type InvocationCtx, type NodeId } from '@weasel-js/routing';
 import { boxCenters } from '../21-surfaces/centers';
 import type { StoatData } from './model';
 import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from '../19-snapping/handle';

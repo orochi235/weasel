@@ -3,7 +3,8 @@
  * deleting one takes what it stands for out of the spec, and one that stands
  * for nothing the spec can lose, an axis's line or a tick, stays.
  */
-import type { ActionDeps, AnyScene, NodeId, RectPose, Scene } from '@weasel-js/core';
+import type { AnyScene, RectPose, Scene } from '@weasel-js/core';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
 import { commitDeleteToScene } from '@weasel-js/editing';
 import { withTitle } from '../chartTitle';
 import type { PlotDatum } from '../marks/types';

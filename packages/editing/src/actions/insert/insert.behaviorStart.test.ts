@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import type { InsertBehavior, InsertDep, InsertExtras, InsertLive, InsertPoint, SnapDep } from '@weasel-js/core/engine';
 import { createScene, insertPreviewExtent, OUTPUT_GRID_KEY, type InsertPreviewLike } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
 import type { InsertLiveGesture } from './live';
 import { insertAction } from './action';
 import { insertRepositionAction } from './repositionAction';

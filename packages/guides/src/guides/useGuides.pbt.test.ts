@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { act, renderHook } from '@testing-library/react';
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { eighth, runs, tally, timeoutFor } from '../pbt.fixture';
 import { createAddGuideOp, createRemoveGuideOp, createReplaceGuideOp } from './ops';
 import type { Guide } from './types';

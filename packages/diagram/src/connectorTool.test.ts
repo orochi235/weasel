@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import type { InvocationCtx } from '@weasel-js/core';
+import type { InvocationCtx } from '@weasel-js/routing';
 import type { PendingEdge } from './connect';
 import { DRAW_CONNECTOR_ACTION_ID, CONNECTOR_TOOL_ID, useConnectorTool } from './connectorTool';
 import type { DiagramNodeLike } from './trait';

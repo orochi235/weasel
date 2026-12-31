@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { act } from '@testing-library/react';
 import { asNodeId } from '@weasel-js/core';
-import type { NodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { D3Selection } from './types';
 import { createTransitionRig, settled, type Datum, type Pose } from './transitionRig.fixture';
 

@@ -1,4 +1,5 @@
-import type { Fill, MinSize, Stroke } from '@weasel-js/core';
+import type { MinSize } from '@weasel-js/core';
+import type { Fill, Stroke } from '@weasel-js/paint';
 import type { TextNodeData } from '@weasel-js/text-tools';
 import type { LabelData } from './label';
 

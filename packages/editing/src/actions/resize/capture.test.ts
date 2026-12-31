@@ -4,7 +4,9 @@
  * axis-aligned rect.
  */
 import { describe, expect, it } from 'vitest';
-import { NO_INK_EXTENTS, type Bounds, type NodeId } from '@weasel-js/core';
+import { NO_INK_EXTENTS } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
+import type { NodeId } from '@weasel-js/routing';
 import type { PoseDescriptor } from '@weasel-js/core/engine';
 import { captureBox, captureTargets } from './capture';
 

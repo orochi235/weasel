@@ -1,7 +1,8 @@
-import { solid } from '@weasel-js/paint';
-import { asNodeId, SceneCanvas, useScene, rectPath, WeaselProvider } from '@weasel-js/core';
+import { solid, type Fill } from '@weasel-js/paint';
+import { asNodeId, SceneCanvas, useScene, WeaselProvider } from '@weasel-js/core';
+import { rectPath, type Path } from '@weasel-js/geom';
 import { alignmentSnapSource, spacingSnapSource } from '@weasel-js/guides';
-import type { Fill, Path, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { DemoStage } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';

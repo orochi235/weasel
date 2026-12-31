@@ -1,13 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { solidStroke } from '@weasel-js/paint';
-import {
-  asNodeId,
-  SceneCanvas,
-  useScene,
-  type Path,
-  type Stroke,
-  pathNode,
-} from '@weasel-js/core';
+import { solidStroke, type Stroke } from '@weasel-js/paint';
+import { asNodeId, SceneCanvas, useScene, pathNode } from '@weasel-js/core';
+import type { Path } from '@weasel-js/geom';
 import {
   cycleVertexColors,
   rainbowVertexColors,

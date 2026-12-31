@@ -1,4 +1,4 @@
-import { clientScaleOf } from '@weasel-js/core';
+import { clientScaleOf } from '@weasel-js/routing';
 import type { Point } from '../instrument/types';
 import type { ViewportSize } from './worldSpec';
 

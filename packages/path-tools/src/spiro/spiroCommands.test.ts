@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PathBuilder } from '@weasel-js/geom';
-import { ActionDisabledReason, type ImmediateInvoker, type InvocationCtx } from '@weasel-js/routing';
-import { asNodeId, type NodeId, type Op } from '@weasel-js/core';
+import { ActionDisabledReason, type ImmediateInvoker, type InvocationCtx, type NodeId } from '@weasel-js/routing';
+import { asNodeId } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { releaseSpiroAction, setSpiroKindAction } from './spiroCommands';
 import { spiroNodeData, spiroOf } from './spiroShape';
 

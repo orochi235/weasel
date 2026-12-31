@@ -1,7 +1,8 @@
 /** A page export placed by `pageRegionSource` reads the page's bounds from the revision it draws. */
 import { afterEach, describe, expect, it } from 'vitest';
 import { registerPaintKindLoader } from '@weasel-js/paint-kinds';
-import { addOnPages, movePage, removePage, type Paint } from '@weasel-js/core';
+import { addOnPages, movePage, removePage } from '@weasel-js/core';
+import type { Paint } from '@weasel-js/paint';
 import { pageRegionSource, pageRegionsSource } from '@weasel-js/export';
 import { plainScene } from '@weasel-js/export/testing/plainScene';
 import { DIAGRAM_THEMES } from '@weasel-js/diagram';

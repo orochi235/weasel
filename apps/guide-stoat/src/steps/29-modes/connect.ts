@@ -1,4 +1,5 @@
-import { ActionDisabledReason, defineAction, defineTool, type FeaturePreset } from '@weasel-js/core';
+import { type FeaturePreset } from '@weasel-js/core';
+import { ActionDisabledReason, defineAction, defineTool } from '@weasel-js/routing';
 import { icon } from '../../icons.gen';
 import { connectorNode } from './document';
 import { CONNECTOR_TOOL_ID, CONNECTS_PORTS } from './modeDefs';

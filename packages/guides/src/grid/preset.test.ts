@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createScene, type AnyScene, type GroupDrawCommand, type PathDrawCommand } from '@weasel-js/core';
+import { createScene, type AnyScene } from '@weasel-js/core';
+import type { GroupDrawCommand, PathDrawCommand } from '@weasel-js/renderer';
 import { createGridPreset } from './preset';
 import { expectNear, moveBy } from '../sources/testing/session';
 

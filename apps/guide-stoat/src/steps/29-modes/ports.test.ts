@@ -1,4 +1,5 @@
-import { asNodeId, createScene, ellipsePath, pathNode, type RectPose } from '@weasel-js/core';
+import { asNodeId, createScene, pathNode, type RectPose } from '@weasel-js/core';
+import { ellipsePath } from '@weasel-js/geom';
 import { expect, it } from 'vitest';
 import { INITIAL, isConnector, type PathData, type PathProps } from './document';
 import { portNear, portsOf, shapesOf } from './ports';

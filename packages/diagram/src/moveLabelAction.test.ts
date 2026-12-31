@@ -1,10 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  AUTO_POSE_DESCRIPTOR, createScene, documentDepOf, documentPose, effectivePose, worldPoseOf,
-  type ActionDeps, type InvocationCtx, type OngoingHandle, type Scene,
+  AUTO_POSE_DESCRIPTOR, createScene, documentDepOf, documentPose, effectivePose, worldPoseOf, type Scene,
 } from '@weasel-js/core';
-import type { Path, Vec2 } from '@weasel-js/core/math';
-import { worldCoords } from '@weasel-js/geom';
+import type { ActionDeps, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
+import { worldCoords, type Path, type Point as Vec2 } from '@weasel-js/geom';
 import { EDGE_DERIVE_PATH } from './edge';
 import { edgeLabelSpec, createEditEdgeLabelAction } from './edgeLabel';
 import { LABEL_PLACEMENT, diagramLabelOf, type DiagramLabel } from './labelTrait';

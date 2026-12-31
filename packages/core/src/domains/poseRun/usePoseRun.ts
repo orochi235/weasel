@@ -13,7 +13,8 @@
  */
 import { useEffect, useMemo, useRef } from 'react';
 import { useLatest, useVisibleRaf, type VisibleRaf } from '@weasel-js/react';
-import type { NodeId, PoseHold, Scene } from '../../core/scene/types';
+import type { PoseHold, Scene } from '../../core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** What a producer is told before it is asked for a frame. */
 export interface PoseRunCtx<TPose> {

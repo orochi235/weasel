@@ -1,4 +1,4 @@
-import type { MenuDef } from '@weasel-js/core';
+import type { MenuDef } from '@weasel-js/routing';
 import * as groups from '@weasel-js/editing/groups';
 import {
   EDITOR_ACTIONS, EDITOR_MENU_TITLES, menu, menuRun, pageMenuFor,

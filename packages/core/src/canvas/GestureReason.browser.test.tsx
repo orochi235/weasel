@@ -8,7 +8,7 @@ import { createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import type { Dispatcher, OngoingOverlay } from '@weasel-js/routing';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { GestureReason } from './GestureReason';
 
 let root: Root | null = null;

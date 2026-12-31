@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useReducer, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
-import { historyKey } from '@weasel-js/core';
+import { historyKey } from '@weasel-js/routing';
 import { isPrefLeaf, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs';
 import {
   benchKinds, benchSchemas, choiceOf, differingValue, type CustomKinds, nodeAt, NO_TYPES, type PrefTypes, SAMPLE_KEY,

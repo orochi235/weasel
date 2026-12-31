@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { boundsOfPath, pathFromD, transformPath, type Path, type PolygonPath } from '@weasel-js/core';
-import { pathInPoseBox, poseFrameOf, resolveCorners, withCorner } from '@weasel-js/geom';
+import {
+  pathInPoseBox, poseFrameOf, resolveCorners, withCorner, boundsOfPath, pathFromD, transformPath, type Path,
+  type PolygonPath,
+} from '@weasel-js/geom';
 import { svgLeafFromKit } from '../export/kitLeaf';
 import { parseSvg } from '../read/parse';
 import { serializeSvg } from '../write/serialize';

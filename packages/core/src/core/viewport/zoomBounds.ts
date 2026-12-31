@@ -1,4 +1,4 @@
-import { normalizeZoom, ZOOM_FLOOR } from '@weasel-js/geom';
+import { normalizeZoom } from '@weasel-js/geom';
 import { isDev } from '@weasel-js/registry';
 
 /**
@@ -13,8 +13,6 @@ import { isDev } from '@weasel-js/registry';
 export const DEFAULT_MIN_ZOOM = 0.1;
 /** Upper end of the kit's default zoom clamp — 800%. See {@link DEFAULT_MIN_ZOOM}. */
 export const DEFAULT_MAX_ZOOM = 8;
-
-export { normalizeZoom, ZOOM_FLOOR };
 
 /**
  * `zoom` held to `[min, max]` and then to the zoom invariant. A zoom past the

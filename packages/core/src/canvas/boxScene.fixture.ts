@@ -4,7 +4,8 @@
  */
 import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
 import { createScene } from 'core/scene/scene';
-import { asNodeId, type NodeId, type Scene } from 'core/scene/types';
+import { asNodeId, type Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { Rect } from '@weasel-js/geom';
 
 /** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when it is a whole number above `n`: a deep run on the fleet

@@ -1,6 +1,6 @@
-import type { DrawCommand } from '@weasel-js/core/renderer';
-import type { RenderLayer, View } from '@weasel-js/core';
-import { circlePath, combTeeth, polylineFromPoints, viewWorldToScreen } from '@weasel-js/geom';
+import type { DrawCommand } from '@weasel-js/renderer';
+import type { RenderLayer } from '@weasel-js/core';
+import { circlePath, combTeeth, polylineFromPoints, viewWorldToScreen, type View } from '@weasel-js/geom';
 import { curvatureSourceOf, type CurveRepresentation, type SharedAnchor } from '@weasel-js/geom/curves';
 
 const linePath = (ax: number, ay: number, bx: number, by: number) => polylineFromPoints([{ x: ax, y: ay }, { x: bx, y: by }]);

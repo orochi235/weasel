@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
-import type { PathDrawCommand } from '@weasel-js/core/renderer';
+import type { PathDrawCommand } from '@weasel-js/renderer';
 import { createWindow } from './window';
 import { windowLayoutFor } from './windowLayout';
 import { GRIP_DOTS_HEIGHT } from './windowFrame';

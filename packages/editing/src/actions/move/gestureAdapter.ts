@@ -4,7 +4,7 @@
  * while the gesture runs and after it ends (`previewPoses`, `poseTarget`, and
  * an `applyOps` of its own).
  */
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import type { CommitSelectionMethods, SceneNode as Node, PoseOverride, Scene, MoveAdapter, PoseDescriptor } from '@weasel-js/core/engine';
 import { asNodeId, defaultCommitAdapter } from '@weasel-js/core/engine';
 import { applyOpsTo, scenePoseTarget } from '@weasel-js/core';

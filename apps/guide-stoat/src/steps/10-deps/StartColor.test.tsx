@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { expect, it } from 'vitest';
 import { act, fireEvent, render } from '@testing-library/react';
-import { asNodeId, createScene, type Paint, type RectPose } from '@weasel-js/core';
+import { asNodeId, createScene, type RectPose } from '@weasel-js/core';
+import type { Paint } from '@weasel-js/paint';
 import type { StoatData, StoatLayer } from '../09-actions/model';
 import { BOX_COLORS } from './edits';
 import { StartColor } from './StartColor';

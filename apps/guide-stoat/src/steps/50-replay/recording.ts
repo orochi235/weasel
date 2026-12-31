@@ -1,4 +1,5 @@
-import { defineAction, type View } from '@weasel-js/core';
+import { defineAction } from '@weasel-js/routing';
+import type { View } from '@weasel-js/geom';
 import { createEmitter } from '@weasel-js/registry';
 import { createInputRecorder, type Recording } from '@weasel-js/replay';
 import { baselineOf, playBack, type ReplayMode, type ReplayTarget } from './baseline';

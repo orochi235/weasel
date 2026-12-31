@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
-import { ActionDisabledReason, onePage, placedPagesOf, replacePages, useCommand, type PlacedPage } from '@weasel-js/core';
+import { onePage, placedPagesOf, replacePages, type PlacedPage } from '@weasel-js/core';
+import { ActionDisabledReason } from '@weasel-js/routing';
+import { useCommand } from '@weasel-js/routing/react';
 import { exportFormatRegistry, exportFormats, selectionRegion, type ExportFormat } from '@weasel-js/export';
 import { DEFAULT_PAPER, isPaperKey, paperSize, useNewCommand, useOpenCommand, useSaveCommand } from '@weasel-js/editor';
 import { pref, type PrefGroup } from '@weasel-js/prefs';

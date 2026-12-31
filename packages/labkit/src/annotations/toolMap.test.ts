@@ -1,4 +1,5 @@
-import { KIT_SHAPE_KINDS, toolIdsOf } from '@weasel-js/core';
+import { KIT_SHAPE_KINDS } from '@weasel-js/core';
+import { toolIdsOf } from '@weasel-js/routing';
 import { TEXT_TOOLS } from '@weasel-js/text-tools';
 import { describe, expect, it } from 'vitest';
 import type { InstrumentList } from '../instrument/types';

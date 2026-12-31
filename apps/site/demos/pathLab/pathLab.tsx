@@ -2,7 +2,8 @@
  * What the anchor-command labs share: a bar of controls over the canvas, and
  * opening steps run through the kit's own actions.
  */
-import { dynamicActionId, useActionsRegistry } from '@weasel-js/core';
+import { dynamicActionId } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { useTrialSceneReset } from '@weasel-js/labkit';
 import { type ReactNode, useEffect, useState } from 'react';
 import s from './pathLab.module.css';

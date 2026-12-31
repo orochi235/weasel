@@ -4,7 +4,7 @@
  * joining it leaves the route to the edit pass `useAvoidRouting` installs,
  * which routes the connectors in the same history entry.
  */
-import { ActionDisabledReason, type Action, type ActionDeps, type InvocationCtx } from '@weasel-js/core';
+import { ActionDisabledReason, type Action, type ActionDeps, type InvocationCtx } from '@weasel-js/routing';
 import { edgeRouteOptionsOf, resolveRouter, type Router } from './edge';
 import { diagramEdgeOf, type DiagramEdge } from './edgeTrait';
 import { icon } from './icons.gen';

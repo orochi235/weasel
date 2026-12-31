@@ -1,4 +1,4 @@
-import { useCommand } from '@weasel-js/core';
+import { useCommand } from '@weasel-js/routing/react';
 import {
   RELEASE_MEMBERS_ACTION_ID, RESET_LABEL_ACTION_ID, RESET_ROUTE_ACTION_ID, TOGGLE_HOPS_ACTION_ID, SET_ROUTER_ACTION_IDS,
 } from '@weasel-js/diagram';

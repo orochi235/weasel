@@ -1,6 +1,6 @@
 import { writeWithRollback } from '../writeWithRollback';
 import { sameList } from '@weasel-js/registry';
-import type { Op } from '../types';
+import type { Op } from '@weasel-js/history';
 import {
   bringForward,
   sendBackward,

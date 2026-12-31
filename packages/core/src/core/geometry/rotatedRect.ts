@@ -1,6 +1,5 @@
 import type { RotatedPose } from 'core/geometry/poseDescriptor';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
-import { poseLinearOf } from '@weasel-js/geom';
+import { poseLinearOf, type FramedRect as Bounds } from '@weasel-js/geom';
 import { targetCorners, targetTransformOf, worldToLocal } from './targetFrame';
 
 /** AABB center of an unrotated rect — the canonical rotation pivot. */

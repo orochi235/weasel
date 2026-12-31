@@ -2,8 +2,7 @@
  * How a scene's edits reach its undo stack: the op table, the log that takes
  * back an edit refused partway, the engine, and the recorder between them.
  */
-import type { Journal } from '@weasel-js/history';
-import type { Op } from 'core/ops/types';
+import type { Journal, Op } from '@weasel-js/history';
 import { createHistory } from 'core/ops/createHistory';
 import type { OpRegistry } from 'core/ops/registry';
 import { createAppliedLog } from './appliedLog';
@@ -20,7 +19,8 @@ import { createRecorder, type Recorder, type RecorderEnv } from './recorder';
 import { replayOps } from './sceneReplay';
 import type { SceneSelection } from './sceneSelection';
 import type { StaleReplay } from './staleReplay';
-import type { NodeId, RegisteredOp, Scene } from './types';
+import type { RegisteredOp, Scene } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 export interface SceneRecordingEnv {
   notifier: Notifier;

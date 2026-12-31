@@ -1,6 +1,6 @@
 import { SCORE_BAR_STEPS, toFrequency, type PatternNote } from '@weasel-js/audio';
-import { PATH_L, PATH_M, type DrawCommand } from '@weasel-js/core';
-import { maxOf } from '@weasel-js/geom';
+import type { DrawCommand } from '@weasel-js/renderer';
+import { maxOf, PATH_L, PATH_M } from '@weasel-js/geom';
 
 /** The MIDI range the roll's height spans, each end's bar drawn whole: every note `scoreBar` can write. */
 export const ROLL_PITCHES = { low: 20, high: 112 };

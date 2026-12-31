@@ -3,7 +3,8 @@
  * written as an `.lbx` whose rect stays an object while the ellipse beside it becomes an image.
  */
 import { describe, expect, it } from 'vitest';
-import { createScene, type DrawCommand } from '@weasel-js/core';
+import { createScene } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { ellipsePath } from '@weasel-js/geom';
 import { parseLbx, type ImageObject, type RectObject } from 'bil-lbx';
 import type { RectPose } from 'core/scene/composePose';

@@ -3,7 +3,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { createEditingSession, createScene } from '@weasel-js/core/engine';
-import { sceneToAdapter, type IngestCtx, type NodeId } from '@weasel-js/core';
+import { sceneToAdapter, type IngestCtx } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { useClipboardOps } from './clipboardOps';
 import { buildWeaselClipboardText, embedWeaselMetadataInSvg } from './wireFormat';
 import { kitWeaselJsonHandler } from '../ingest/weaselJsonHandler';

@@ -1,8 +1,12 @@
 import { useState, useSyncExternalStore } from 'react';
-import { SceneCanvas, worldPoseOf, asNodeId, easeOutCubic, loadScene, useAnimatedReflow, useDepSource } from '@weasel-js/core';
+import { SceneCanvas, worldPoseOf, asNodeId, loadScene, useAnimatedReflow } from '@weasel-js/core';
+import { easeOutCubic } from '@weasel-js/geom';
+import { useDepSource } from '@weasel-js/routing/react';
 import { useAnimator } from '@weasel-js/animator/react';
 import { freeform, snapPoint, tileGrid } from '@weasel-js/guides';
-import type { Fill, NodeId, Scene, SerializedScene, Stroke } from '@weasel-js/core';
+import type { Scene, SerializedScene } from '@weasel-js/core';
+import type { Fill, Stroke } from '@weasel-js/paint';
+import type { NodeId } from '@weasel-js/routing';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import sceneJson from './data/layout.scene.json';

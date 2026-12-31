@@ -5,7 +5,7 @@ import { textWidth } from '../menu/textWidth';
 import { layoutRuns, resolveTextStyle, verticalAlignOffset } from '@weasel-js/text';
 import { registerDefaultFont, DEFAULT_FONT_FAMILY } from '../fonts/registerDefaultFont';
 import { resolveFontVariant } from '@weasel-js/font';
-import type { DrawCommand, TextDrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand, TextDrawCommand } from '@weasel-js/renderer';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import { solidFill } from '@weasel-js/paint';
 

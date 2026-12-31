@@ -9,11 +9,10 @@ import type { LassoHitMode } from 'core/adapters/types';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { rectRegion } from 'core/geometry/regionHit';
 import { fromPlane, planeMap } from 'core/viewport/parallax';
-import type { View } from 'core/viewport/view';
 import { pickWalk, scenePickSource, type PickQuery } from './pickWalk';
 import { mixedScene, pointPick, regionPick } from './pickIndex/pickIndexFixture';
 import { LAYERS, buildScene, intBox, runs, sceneSpec, timeoutFor, type BoxScene, type SceneSpec } from './pbt.fixture';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, View } from '@weasel-js/geom';
 
 const RUNS = 200;
 const d = AUTO_POSE_DESCRIPTOR;

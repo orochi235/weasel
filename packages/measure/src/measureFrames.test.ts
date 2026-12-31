@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import type { UnitScope } from '@weasel-js/quantity';
-import { type AddNodeSpec, type AnyScene, asNodeId, createScene, type NodeId, type RectPose } from '@weasel-js/core';
+import { type AddNodeSpec, type AnyScene, asNodeId, createScene, type RectPose } from '@weasel-js/core';
 import { measureEndsOf, measureMagnification, measurementOf } from './measurement';
 import { createMeasurements, measureIds } from './measurements';
 import { measureCreateAction, measureDragAction } from './measureActions';

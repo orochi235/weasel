@@ -8,7 +8,8 @@
  */
 import { createPart } from '@weasel-js/registry';
 import { nodeShapesOf } from './nodeShapeRegistry';
-import type { DerivedDep, Node, NodeId, Scene } from 'core/scene/types';
+import type { DerivedDep, Node, Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { multiply, poseFrameInverseOf, poseFrameOf, type Path } from '@weasel-js/geom';
 import { asNodeId } from 'core/scene/types';
 import { definesFrame, derivedDepOf, effectivePose } from 'core/scene/effectivePose';

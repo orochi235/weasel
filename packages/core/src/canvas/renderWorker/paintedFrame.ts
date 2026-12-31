@@ -5,7 +5,7 @@
  */
 import { viewToMat3, type DrawCommand, type IdBuffer, type WeaselRenderer } from '@weasel-js/renderer';
 import type { AnyNode, AnyScene } from '../../core/scene/anyScene';
-import type { View } from '../../core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { SceneViewDrawOne } from '../nodeShapeTypes';
 import type { PaintBoundsFn } from '../paintCull';
 import type { PaintOverrides } from '../paintOverrides';

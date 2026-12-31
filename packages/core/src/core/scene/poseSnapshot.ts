@@ -1,5 +1,4 @@
-import { getOwn } from '@weasel-js/registry';
-import { isPlainObject, isPlainPrototype } from '../isPlainObject';
+import { getOwn, isPlainObject, isPlainPrototype } from '@weasel-js/registry';
 /**
  * Comparing a pose against what it was, by value.
  *

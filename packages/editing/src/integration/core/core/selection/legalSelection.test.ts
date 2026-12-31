@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { createScene } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId } from '@weasel-js/core';
+import { asNodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { legalSelectionForTests as legalSelection, settleSelectionForTests as settleSelection } from '@weasel-js/core/test-seams';
 import { useSelection } from '@weasel-js/editing';
 import { createSelectionStore } from '@weasel-js/select';

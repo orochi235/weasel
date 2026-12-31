@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { createScene, createToolOptionValues, declaredToolShortcuts, type Tool, type ToolsApi } from '@weasel-js/core';
+import { createScene, type Tool, type ToolsApi } from '@weasel-js/core';
+import { createToolOptionValues, declaredToolShortcuts } from '@weasel-js/routing';
 import { findStep, sequenceRootOf, sequenceSpecs, sequenceTools, type SeqFragment, type SequenceData } from '@weasel-js/diagram';
 import { CHART_LAYERS, CHART_REGISTRY, type ChartData, type ChartLayer, type ChartPose } from './chartDocument';
 import { isSequenceTool, SequencePanel } from './SequencePanel';

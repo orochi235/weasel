@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createSelectionStore } from '@weasel-js/select';
-import { asNodeId, type NodeId } from 'core/scene/types';
+import { asNodeId } from 'core/scene/types';
 import { legalSelection } from './legalSelection';
 import { readOnlySelection } from './readOnlySelection';
-import type { SelectionApi } from '@weasel-js/routing';
+import type { SelectionApi, NodeId } from '@weasel-js/routing';
 
 const A = asNodeId('a');
 const B = asNodeId('b');

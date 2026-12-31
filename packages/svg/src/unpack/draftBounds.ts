@@ -1,9 +1,11 @@
 /** What a tree of drafts draws, measured before it is in a scene. */
 import {
-  contentBoxes, derivedDepOf, IDENTITY_POSE_COMPOSITION, INHERIT, nodeShapesOf, pathEffectNode, sceneContentBounds, unionAabb,
-  type DerivedDep, type NodeId, type NodeShapes, type Path, type PathEffectDerivations, type RectPose, type Scene, type SceneNode,
+  contentBoxes, derivedDepOf, IDENTITY_POSE_COMPOSITION, nodeShapesOf, pathEffectNode, sceneContentBounds, unionAabb,
+  type DerivedDep, type NodeShapes, type PathEffectDerivations, type RectPose, type Scene, type SceneNode,
 } from '@weasel-js/core';
-import { boundsOfPath, type Scale2 } from '@weasel-js/geom';
+import { INHERIT } from '@weasel-js/paint';
+import type { NodeId } from '@weasel-js/routing';
+import { boundsOfPath, type Scale2, type Path } from '@weasel-js/geom';
 import { drawsInk, strokeShows } from './draftInk';
 import type { SettledDrafts } from './draftSettle';
 import type { SvgKitLeafData } from '../export/fromKit';

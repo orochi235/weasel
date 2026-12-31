@@ -4,9 +4,9 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { boundsOfPath, pathFromD, type Affine, type Path } from '@weasel-js/geom';
-import type { ImmediateInvoker } from '@weasel-js/routing';
+import type { ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import type { PathPaint } from '@weasel-js/core';
-import { asNodeId, type NodeId } from '@weasel-js/core';
+import { asNodeId } from '@weasel-js/core';
 import { outlineStrokeAction } from './outlineStrokeAction';
 import { rootsTreeForTests as rootsTree, stubDepsForTests as stubDeps } from '@weasel-js/core/test-seams';
 import type { CreateOutlinesAdapter } from './createOutlines';

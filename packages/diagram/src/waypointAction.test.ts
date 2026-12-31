@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { IDENTITY_POSE_COMPOSITION,
-  asNodeId, createScene, createSnapOutcomeStore, pathFromD, pathSnapSource,
-  type ImmediateInvoker, type InvocationCtx, type SnapDep, type SnapOutcomeStore, type SnapSource,
+import {
+  IDENTITY_POSE_COMPOSITION, asNodeId, createScene, createSnapOutcomeStore, pathSnapSource, type SnapDep,
+  type SnapOutcomeStore, type SnapSource,
 } from '@weasel-js/core';
+import { pathFromD, type Point as Vec2 } from '@weasel-js/geom';
+import type { ImmediateInvoker, InvocationCtx } from '@weasel-js/routing';
 import { createSnapSession2dForTests } from '@weasel-js/core/test-seams';
-import type { Vec2 } from '@weasel-js/core/math';
 import type { GraphNodeLike } from './graph';
 import { WAYPOINT_AFFORDANCE_KIND, routeStateOf } from './waypointLayer';
 import { createEdgeEnds } from './edgeEndLayer';

@@ -1,4 +1,4 @@
-import type { MarkerRef } from '@weasel-js/core';
+import type { MarkerRef } from '@weasel-js/paint';
 import type { IconSpec } from '@weasel-js/icons';
 import type { ContainerStencil } from '../containers/containerStencils';
 import type { SET_ROUTER_ACTION_IDS } from '../routerCommands';

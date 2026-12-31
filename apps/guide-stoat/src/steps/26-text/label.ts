@@ -1,4 +1,4 @@
-import type { Fill } from '@weasel-js/core';
+import type { Fill } from '@weasel-js/paint';
 import type { TextStyle } from '@weasel-js/text';
 import type { TextNodeData } from '@weasel-js/text-tools';
 import { STOAT_FONT } from './fonts';

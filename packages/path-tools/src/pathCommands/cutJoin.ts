@@ -4,10 +4,10 @@
  * spans it some other way.
  */
 import {
-  type AnyScene, commitOps, type NodeId, pathCopy, type PathNode, pathOperationTags, reshapeOps,
-  operandPathNodes, scenePoseFrame, withPath,
+  type AnyScene, commitOps, pathCopy, type PathNode, pathOperationTags, reshapeOps, operandPathNodes, scenePoseFrame,
+  withPath,
 } from '@weasel-js/core';
-import type { Action, ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
+import type { Action, ActionDeps, ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import {
   anchorsToPath, nearestOpenEnds, editAnchorSetTracked, joinSubpathEnds, pathToAnchors, type AnchorSet, type JoinOptions,

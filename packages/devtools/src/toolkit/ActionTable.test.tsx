@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
-import { DepRegistryProvider, useDepRegistry, type Action } from '@weasel-js/core';
-import { ActionsProvider, ActiveToolContextProvider, InputScope } from '@weasel-js/routing/react';
+import type { Action } from '@weasel-js/routing';
+import {
+  ActionsProvider, ActiveToolContextProvider, InputScope, DepRegistryProvider, useDepRegistry,
+} from '@weasel-js/routing/react';
 import { useEffect } from 'react';
 import { describe, expect, it } from 'vitest';
 import { ActionTable } from './ActionTable';

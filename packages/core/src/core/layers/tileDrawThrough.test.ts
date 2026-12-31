@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { pathContainsPoint, type Path } from '@weasel-js/geom';
+import { pathContainsPoint, type Path, type View } from '@weasel-js/geom';
 import type { DrawCommand, TileTexture } from '@weasel-js/renderer';
 import type { TileBox } from '@weasel-js/tiles';
-import type { View } from 'core/viewport/view';
 import { createTileHost, type TileBaker } from './tileHost';
 import type { TileOptions } from './tiles';
 

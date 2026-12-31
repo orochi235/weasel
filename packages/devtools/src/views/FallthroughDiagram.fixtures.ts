@@ -1,7 +1,8 @@
 /** Records of the kit's own bindings, each made by putting its input through a dispatcher, never written by hand. */
-import type { DispatchRecord } from '@weasel-js/core/routing';
 import type { GestureSpec } from '@weasel-js/gestures';
-import { buildToolOffhandBindings, createToolOffhandAction, type Action, type Contribution } from '@weasel-js/routing';
+import {
+  buildToolOffhandBindings, createToolOffhandAction, type Action, type Contribution, type DispatchRecord,
+} from '@weasel-js/routing';
 import { dispatched, dragFrom, hoverAt, predicted, pressKey } from './dispatchScenario.fixtures';
 import {
   PORT_LAYER, areaSelect, areaSelectEntry, connect, deselect, dragPan, dragPanEntry, editAnchors, leavePathEdit, move, moveEntry,

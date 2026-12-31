@@ -1,8 +1,7 @@
 /** A dragged node removed mid-drag is left out of a container snap, a delete, and a clone's copies. */
 import { describe, expect, it } from 'vitest';
-import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { createScene, type RectPose } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
 import { moveAction } from './action';
 import { cloneAction } from '../clone/action';
 import { snapToContainer } from './behaviors/snapToContainer';

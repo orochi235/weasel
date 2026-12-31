@@ -4,8 +4,7 @@
  * leave out every attribute of it, and one that does not has to state every
  * attribute a group above it set, or it picks the group's up.
  */
-import { dashPattern } from '@weasel-js/core';
-import { hasMarker } from '@weasel-js/paint';
+import { hasMarker, dashPattern } from '@weasel-js/paint';
 import { hasOwnKey, lossesOf } from '@weasel-js/registry';
 import { GROUP_STROKE_COVERAGE } from '../write/coverage';
 

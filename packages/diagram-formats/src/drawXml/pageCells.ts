@@ -2,10 +2,9 @@
  * A graph model's cells sorted into what a diagram holds — shapes, containers,
  * pools, lanes, groups, edges, and edge labels — with their boxes on the page.
  */
-import type { Vec2 } from '@weasel-js/core/math';
 import { ROLE_KEY, cellsOf, geometryOf, offsetOf, type RawCell } from './cells';
 import { drawsShape, styleFlag, styleNumber } from './style';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, Point as Vec2 } from '@weasel-js/geom';
 
 /** What a cell is to a diagram. `layer` covers the root and the layers, which hold the rest. */
 export type CellKind = 'layer' | 'shape' | 'container' | 'pool' | 'lane' | 'group' | 'edge' | 'label';

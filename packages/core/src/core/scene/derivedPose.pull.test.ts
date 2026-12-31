@@ -8,7 +8,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { derivedPose, type PosedNode, type PoseSource } from './effectivePose';
-import type { DerivedDep, NodeId, RectPose } from './types';
+import type { DerivedDep, RectPose } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 const box = (x: number, y: number, w = 10, h = 10): RectPose => ({ x, y, width: w, height: h });
 

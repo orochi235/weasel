@@ -1,13 +1,8 @@
 import {
-  createPoseOverrides,
-  type PoseOverrides,
-  type InvocationCtx,
-  type LayoutDep,
-  type NodeId,
-  IDENTITY_POSE_COMPOSITION,
-  RECT_POSE_COMPOSITION,
+  createPoseOverrides, type PoseOverrides, type LayoutDep, IDENTITY_POSE_COMPOSITION, RECT_POSE_COMPOSITION,
   type PoseComposition,
 } from '@weasel-js/core';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { getOwn } from '@weasel-js/registry';
 import { tileGrid } from '../tileGrid';
 import { PATH_M, PATH_L, PATH_Z, type PolygonPath } from '@weasel-js/geom';

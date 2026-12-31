@@ -1,5 +1,6 @@
 import { act, cleanup, screen } from '@testing-library/react';
-import { pathAnchorPoints, pathInWorld, type PolygonPath, type RectPose } from '@weasel-js/core';
+import { type RectPose } from '@weasel-js/core';
+import { pathAnchorPoints, pathInWorld, type PolygonPath } from '@weasel-js/geom';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { StrictMode } from 'react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';

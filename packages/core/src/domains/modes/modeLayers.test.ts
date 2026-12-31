@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createModeDecorations, createModeRegistry, type ModeDefinition } from '@weasel-js/modes';
 import { createModeDecorationLayer, createWorkspaceTintLayer } from './modeLayers';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 
 const MODES: readonly ModeDefinition[] = [
   { id: 'plain', kind: 'soft', allows: [], scoping: false },

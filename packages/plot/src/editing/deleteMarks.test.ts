@@ -1,4 +1,5 @@
-import { createScene, type ActionDeps, type NodeId, type RectPose } from '@weasel-js/core';
+import { createScene, type RectPose } from '@weasel-js/core';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
 import { describe, expect, it } from 'vitest';
 import { pieEditor } from '../pie/editor';
 import type { PieData } from '../pie/types';

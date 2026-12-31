@@ -1,5 +1,5 @@
 import { outermost } from '@weasel-js/select';
-import type { NodeId } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { asNodeId } from 'core/scene/types';
 import { withoutPageStructure } from 'core/scene/nodeGates';
 import { scenePoseFrame, type PoseFrame } from './poseFrame';

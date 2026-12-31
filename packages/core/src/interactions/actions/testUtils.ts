@@ -1,5 +1,5 @@
-import type { NodeId, PoseOverrides } from 'core/scene/types';
-import type { ActionDeps } from '@weasel-js/routing';
+import type { PoseOverrides } from 'core/scene/types';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
 import type { MoveEnd } from '../gestures/types';
 import type { EditAnchorsDep } from './depSchema';
 import { anchorIndexUnder } from 'domains/paths/anchorUnder';

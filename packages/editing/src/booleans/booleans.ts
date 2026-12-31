@@ -4,7 +4,8 @@
  * single batch of `Op`s (delete sources + insert results + set selection).
  */
 import { boundsOfPath, type Affine, type Path } from '@weasel-js/geom';
-import type { NodeId, PathPaint } from '@weasel-js/core';
+import type { PathPaint } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { paintKey, resolveFill } from '@weasel-js/paint';
 import { NodeOutlineError, type NodeOutline } from '@weasel-js/core';
 import { resolveOperand, type BooleanOpOptions, type BooleanOperand } from './operands';

@@ -1,4 +1,4 @@
-import { ZOOM_FLOOR } from '@weasel-js/core';
+import { ZOOM_FLOOR } from '@weasel-js/geom';
 import { createCamera } from '@weasel-js/kernel3d';
 import { createMemoryAdapter } from '@weasel-js/storage';
 import { describe, expect, it } from 'vitest';

@@ -1,10 +1,10 @@
-import { rectToPlane, type Bounds, type SnapCollect, type SnapMark, type SnapProbeAt, type SnapSource } from '@weasel-js/core';
+import { rectToPlane, type SnapCollect, type SnapMark, type SnapProbeAt, type SnapSource } from '@weasel-js/core';
 import { deriveAlignmentGuides } from '../guides/alignment/derive';
 import { stretchSpan } from '../guides/alignment/match';
 import type { Guide } from '../guides/types';
 import { axisLine, landedBox, landedShift } from './lines';
 import { cachedPerScene, type TargetFilter } from './targets';
-import type { Point } from '@weasel-js/geom';
+import type { Point, FramedRect as Bounds } from '@weasel-js/geom';
 
 type Axis = 'x' | 'y';
 

@@ -1,4 +1,4 @@
-import { ANY_MODS, bindAction } from '@weasel-js/routing';
+import { ANY_MODS, bindAction, defineTool } from '@weasel-js/routing';
 import { useMemo } from 'react';
 import type { IconRef } from '@weasel-js/icons';
 import { useLatest } from '@weasel-js/react';
@@ -6,7 +6,7 @@ import { createHolds } from '@weasel-js/registry';
 import type { PlaneMode, ClothMapping } from '@weasel-js/geom/warp';
 import type { Action, GestureBinding, ToolKeybinding } from '@weasel-js/routing';
 import {
-  type CanvasExtensionApi, type ContributionDepReader, defineTool, type SurfaceContribution, type Tool,
+  type CanvasExtensionApi, type ContributionDepReader, type SurfaceContribution, type Tool,
 } from '@weasel-js/core';
 import {
   createWarpDragAction, createWarpGrabAction, createWarpLive,

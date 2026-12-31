@@ -8,7 +8,7 @@ import type { PoseOverrides } from './poseOverrideTypes';
 import { createSceneOverrides } from './poseOverrides';
 import { createScrollOffsets, type ScrollOffsets } from './scrollOffsets';
 import { createSceneSelection, type SceneSelection } from './sceneSelection';
-import type { NodeId } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** What one session holds over the document. */
 export interface SessionState {

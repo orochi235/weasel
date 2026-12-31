@@ -3,10 +3,11 @@ import { renderHook, act } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { PointerContextProvider, createPointerStore } from '@weasel-js/routing/react';
 import { useAlign, alignDeltaFor } from './align';
-import { translatePoseViaDescriptor, type NodeId, pathPoseDescriptor } from '@weasel-js/core';
+import { translatePoseViaDescriptor, pathPoseDescriptor } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 import type { AlignAdapter } from './align';
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { polygonFromPoints, type Path } from '@weasel-js/geom';
 
 interface RectPose { x: number; y: number; width: number; height: number; rotation?: number; tag?: string }

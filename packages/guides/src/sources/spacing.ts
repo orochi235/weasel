@@ -1,4 +1,4 @@
-import { asNodeId, sceneMagnification, type Bounds, type SnapCollect, type SnapMark, type SnapSource } from '@weasel-js/core';
+import { asNodeId, sceneMagnification, type SnapCollect, type SnapMark, type SnapSource } from '@weasel-js/core';
 import {
   equalGaps, measureGapSpans, runsIntoAt, spacingOffers, type MeasuredGap,
 } from '../guides/alignment/spacing';
@@ -7,7 +7,7 @@ import type { SpacingEdge } from '../guides/alignment/types';
 import type { SpacingGap } from '../guides/types';
 import { landedBox, sideLine } from './lines';
 import { cachedPerScene, type TargetFilter } from './targets';
-import type { Point } from '@weasel-js/geom';
+import type { Point, FramedRect as Bounds } from '@weasel-js/geom';
 
 /** A side of the box the gesture moves on `axis`, at `rate` per unit of the move. */
 interface Moving { axis: 'x' | 'y'; edge: SpacingEdge; rate: Point }

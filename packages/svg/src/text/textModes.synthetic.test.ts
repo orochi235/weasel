@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { boundsOfPath } from '@weasel-js/core';
+import { boundsOfPath } from '@weasel-js/geom';
 import { loadFontOutlines, registerFont, registerFontOutlines } from '@weasel-js/font';
 import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { layoutTextPose, resolveTextStyle, textToPathsByPaint } from '@weasel-js/text';

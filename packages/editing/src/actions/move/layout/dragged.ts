@@ -1,4 +1,4 @@
-import type { NodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { poseDescriptorForNode, toPlane, type PlaneMap, composeWorldPose, sceneViewPoseAdapter } from '@weasel-js/core/engine';
 import type { LayoutDragged, LayoutDrop } from '@weasel-js/core/engine';
 import type { StrategyView } from '@weasel-js/core';

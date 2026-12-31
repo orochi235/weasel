@@ -9,8 +9,10 @@
  * coordinates (`withFrame`, `framedContentOf`). A scene node draws in its pose's frame
  * (`poseFrameOf`), which holds the same transform about the box's center (`storedFramedOf`).
  */
-import { asPolygonPath, boundsOfPath, poseFrameOf, poseLinearOf, transformPath, type Path, type PoseLinear } from '@weasel-js/core';
-import { hasCorners, invert, multiply, transformPoint, translate, type Affine, type Rect } from '@weasel-js/geom';
+import {
+  hasCorners, invert, multiply, transformPoint, translate, type Affine, type Rect, asPolygonPath, boundsOfPath,
+  poseFrameOf, poseLinearOf, transformPath, type Path, type PoseLinear,
+} from '@weasel-js/geom';
 import { isNonUniform, heldIn, heldStrokeIn, paintThroughMatrix, stretchesRadial, strokeThroughMatrix, uniformScaleOf } from './paintThroughMatrix';
 import { holdsWorldLength } from './metricScale';
 import { writtenSlack, type AxisSlack } from './writtenSlack';

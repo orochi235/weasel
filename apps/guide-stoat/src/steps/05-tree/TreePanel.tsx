@@ -1,4 +1,5 @@
-import { asNodeId, type NodeId, type Scene } from '@weasel-js/core';
+import { asNodeId, type Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { LayerList, type LayerListItem } from '@weasel-js/ui/components/LayerList';
 
 /** What a row id starts with, by what the row stands for. Both kinds carry one, because a node's id may be any string,

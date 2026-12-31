@@ -5,7 +5,6 @@
  */
 import { expect } from 'vitest';
 import * as fc from 'fast-check';
-import type { Vec2 } from '@weasel-js/core/math';
 import { nonFinite, type tally } from '../pbt.fixture';
 import { edgeBetween, entersBox, isOrthogonal, rectShape } from './avoidFixture';
 import { routeHolds } from './holds';
@@ -18,7 +17,7 @@ import { createAvoidRouterWithSettlement, type AvoidRoutes } from './router';
 import { SegmentIndex } from './segments';
 import { searchedSegments, settleLabels, type LabelRepairSample } from './settleLabels';
 import { AVOID_DEFAULTS, blocks, type AvoidEdge, type AvoidInput, type AvoidObstacle, type AvoidPort } from './types';
-import { maxOf, minOf, growRect } from '@weasel-js/geom';
+import { maxOf, minOf, growRect, type Point as Vec2 } from '@weasel-js/geom';
 
 export const PITCH = 180;
 export const COLS = 3;

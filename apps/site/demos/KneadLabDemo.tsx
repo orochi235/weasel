@@ -1,5 +1,8 @@
 import { solid } from '@weasel-js/paint';
-import { type ActionTunings, asNodeId, createScene, ellipsePath, polygonFromPoints, type PolygonPath, type RectPose, useLatest, pathNode } from '@weasel-js/core';
+import { asNodeId, createScene, type RectPose, pathNode } from '@weasel-js/core';
+import type { ActionTunings } from '@weasel-js/routing';
+import { ellipsePath, polygonFromPoints, type PolygonPath } from '@weasel-js/geom';
+import { useLatest } from '@weasel-js/react';
 import { useKneadTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {

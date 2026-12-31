@@ -4,9 +4,12 @@ import { renderHook, act } from '@testing-library/react';
 import { usePenTool, type UsePenToolOptions } from '../usePenTool';
 import { createPenPreviewLayer } from '../penPreviewLayer';
 import { kitSettingsHost } from '../../shared/testing/kitSettingsHost';
-import type { PolygonPath, Rect } from '@weasel-js/geom';
-import type { Action, ActionDeps, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
-import { asNodeId, hitTestRect, type CommitSelection, type InsertExtras, type ModifierState, type Op, type ParallaxOptions, type SnapSource, type View } from '@weasel-js/core';
+import type { PolygonPath, Rect, View } from '@weasel-js/geom';
+import type { Action, ActionDeps, InvocationCtx, OngoingHandle, ModifierState } from '@weasel-js/routing';
+import {
+  asNodeId, hitTestRect, type CommitSelection, type InsertExtras, type ParallaxOptions, type SnapSource,
+} from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import {
   rootsTreeForTests as rootsTree, sceneOfPathsForTests as sceneOfPaths, snapSessionDepForTests as sessionDep,
 } from '@weasel-js/core/test-seams';

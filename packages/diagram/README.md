@@ -1225,9 +1225,8 @@ with `transferToImageBitmap()` (`OffscreenCanvas`) or `createImageBitmap()`.
 `EffectChart` frees the texture of a bitmap the next run no longer shows, and
 of every one it shows when it unmounts; closing a bitmap is still yours to do.
 Under `paintRun` alone the slot becomes an image node whose `src` is
-`bitmapSrc(bitmap)` from `@weasel-js/core`, and releasing the replaced
-textures is the caller's: `releaseImageSource(old)` from
-`@weasel-js/core/renderer`.
+`bitmapSrc(bitmap)` from `@weasel-js/renderer`, and releasing the replaced
+textures is the caller's: `releaseImageSource(old)` from the same package.
 
 `checkPipeline(pipeline)` returns the problems without drawing anything, each
 `{ kind, message, stage?, stages?, port?, param?, wire?, cluster?, clusters? }`, where `wire` is an index into

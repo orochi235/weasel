@@ -2,7 +2,7 @@
  * An index page's config: `mergeConfig` against a model of deep merging, own keys named like `Object.prototype`
  * members included; and the variant rows of random schemas naming only boolean and enum leaves, in schema order, at most `MAX_ROWS` of them.
  */
-import { isPlainObject } from '@weasel-js/core';
+import { isPlainObject } from '@weasel-js/registry';
 import { f } from '@weasel-js/labkit/config';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';

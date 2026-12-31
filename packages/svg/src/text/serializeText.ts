@@ -2,9 +2,9 @@
 
 import { escapeAttr, lossesOf } from '@weasel-js/registry';
 import { TEXT_STYLE_COVERAGE } from '../write/coverage';
-import type { FontRequest } from '@weasel-js/core';
+import type { FontRequest } from '@weasel-js/font';
 import type { StyledRun, TextPoseLayout } from '@weasel-js/text';
-import { resolveScreenLength } from '@weasel-js/core';
+import { resolveScreenLength } from '@weasel-js/paint';
 import { halfLeadingFor, numericWeight, resolveRunFace, resolveTextStyle, scriptMetricsFor } from '@weasel-js/text';
 import { metaAttrsXml, metaElementsXml } from '../meta/metaXml';
 import type { SvgTextNode } from '../types';

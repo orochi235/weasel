@@ -1,4 +1,4 @@
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { useMemo, useRef } from 'react';
 import type { AnnotationsApi } from '../annotations/types';
 import type { ResolvedConfig } from '../config/types';

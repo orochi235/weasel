@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createScene, RIGID_POSE_COMPOSITION, type ActionDeps, type ImmediateInvoker, type InvocationCtx, type NodeId, type RectPose } from '@weasel-js/core';
+import { createScene, RIGID_POSE_COMPOSITION, type RectPose } from '@weasel-js/core';
+import type { ActionDeps, ImmediateInvoker, InvocationCtx, NodeId } from '@weasel-js/routing';
 import { diagramScene, type DiagramData } from './fromData';
 import { withDiagramRegistry } from './edge';
 import { createClusterReorderContribution, createStepReorderAction } from './clusterReorder';

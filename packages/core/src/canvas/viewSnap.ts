@@ -1,4 +1,5 @@
-import { sameView, type View } from 'core/viewport/view';
+import { sameView } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 
 /** A move within this of a whole device pixel is one: the renderer's own slack. */
 const SLACK = 1e-4;

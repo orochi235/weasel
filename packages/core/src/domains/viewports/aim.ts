@@ -1,9 +1,10 @@
-import { fitViewToBounds, type Bounds } from 'core/viewport/fitViewToBounds';
+import { fitViewToBounds } from 'core/viewport/fitViewToBounds';
 import type { Dims } from 'core/layers/dims';
-import { normalizeView, type View } from 'core/viewport/view';
-import { ZOOM_FLOOR } from 'core/viewport/zoomBounds';
+import { normalizeView } from 'core/viewport/view';
 import { viewportWorldRect } from 'core/viewport/viewportWorldRect';
-import { viewScreenToWorld, viewWorldToScreen, type Rect } from '@weasel-js/geom';
+import {
+  viewScreenToWorld, viewWorldToScreen, type Rect, ZOOM_FLOOR, type FramedRect as Bounds, type View,
+} from '@weasel-js/geom';
 import { axisAlignedBounds } from 'core/geometry/unionBounds';
 
 /** A point in a view's world. A 2D world is the plane z = 0, so `z` is absent there. */

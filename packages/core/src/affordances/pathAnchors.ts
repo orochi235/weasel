@@ -3,12 +3,11 @@
 import type { CursorSpec } from '@weasel-js/cursor';
 import type { Affordance, AffordanceBinding, AffordanceRegion, CommonAffordanceScratch } from './types';
 import { paintsLayer, type ChromeState } from 'core/selection/chromeState';
-import { hasCorners, type PolygonPath } from '@weasel-js/geom';
+import { hasCorners, type PolygonPath, type View } from '@weasel-js/geom';
 import { enumerateAnchors } from 'interactions/actions/edit-anchors/geometry';
 import { representationOf } from 'domains/paths/pathRepresentation';
 import { drawnSegmentAt, drawnSegmentOutline } from 'interactions/actions/defaults/drawnSegments';
 import { fromPlane, viewInPlane, type PlaneMap } from 'core/viewport/parallax';
-import type { View } from 'core/viewport/view';
 import { pathEditTarget, type PathEditExtension } from 'domains/paths/pathEditExtension';
 import { ANCHOR_HIT_BASE_PX } from 'core/device/targets';
 import { SEGMENT_HIT_PX } from 'interactions/actions/defaults/segmentUnder';

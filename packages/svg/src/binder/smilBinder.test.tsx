@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { bindClip } from '@weasel-js/animator';
 import { useAnimator } from '@weasel-js/animator/react';
-import { boundsOfPath, buildSceneViewCommands, createScene, defaultDrawOne, nodeAsShown, type NodeId, type Path, type PoseComposition, type RectPose } from '@weasel-js/core';
+import {
+  buildSceneViewCommands, createScene, defaultDrawOne, nodeAsShown, type PoseComposition, type RectPose,
+} from '@weasel-js/core';
+import { boundsOfPath, type Path } from '@weasel-js/geom';
+import type { NodeId } from '@weasel-js/routing';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { parseSvg, svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type SvgDraftPose } from '../index';
 

@@ -1,13 +1,14 @@
 /** A resize snapping through the `snap` dep's session. */
 import { describe, expect, it } from 'vitest';
-import type { InvocationCtx, OngoingHandle, OngoingInvoker, ResizeAnchor, SelectionApi } from '@weasel-js/routing';
+import type {
+  InvocationCtx, OngoingHandle, OngoingInvoker, ResizeAnchor, SelectionApi, NodeId,
+} from '@weasel-js/routing';
 import { createScene, createSnapOutcomeStore, drawnBoxes } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, createSceneSession2d, rotatePoint } from '@weasel-js/core';
-import type { Bounds } from '@weasel-js/core';
+import { asNodeId, createSceneSession2d, rotatePoint } from '@weasel-js/core';
 import type { SnapSource, SnapDep, AnyScene } from '@weasel-js/core/engine';
 import { heldPoseForTests as heldPose } from '@weasel-js/core/test-seams';
 import { resizeAction } from './action';
-import type { Point } from '@weasel-js/geom';
+import type { Point, FramedRect as Bounds } from '@weasel-js/geom';
 
 type Pose = Bounds & { rotation?: number };
 const KEYS = { alt: false, ctrl: false, meta: false, shift: false };

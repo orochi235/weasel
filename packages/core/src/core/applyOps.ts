@@ -1,4 +1,4 @@
-import type { Op } from './ops/types';
+import type { Op } from '@weasel-js/history';
 
 /** An adapter's batch commit: apply `ops` as one edit under an optional history label. `false` refuses the batch. */
 export type ApplyOps = (ops: Op[], label?: string) => void | boolean;

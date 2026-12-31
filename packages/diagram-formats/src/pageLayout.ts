@@ -4,7 +4,6 @@
  * a layout to run again.
  */
 import { IDENTITY_POSE_COMPOSITION } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
 import {
   LAYOUTS, authoredLabel, diagramScene, edgeIdOf, edgeLabelIdOf, type DataContainer, type DataEdge, type DiagramEdge, type DiagramLabel, type DiagramSpec,
   type DiagramTheme, type MeasureRowText,
@@ -13,7 +12,7 @@ import { getOwn } from '@weasel-js/registry';
 import type { GraphPage } from './document';
 import { labelBoxesFor } from './labelBoxes';
 import { shiftData } from './shiftData';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, Point as Vec2 } from '@weasel-js/geom';
 
 /** Room kept between a laid-out page's edges and what is on it. */
 export const PAGE_MARGIN = 40;

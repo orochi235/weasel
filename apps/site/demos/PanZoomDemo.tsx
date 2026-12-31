@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { solid } from '@weasel-js/paint';
+import { solid, type Fill, type Stroke } from '@weasel-js/paint';
 import { asNodeId, SceneCanvas, useScene } from '@weasel-js/core';
 import * as corePresets from '@weasel-js/core/presets';
-import type { Fill, Stroke, View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import num from '@weasel-js/theme/numeric.module.css';
 import { Button } from '@weasel-js/ui/components/Button';
 import { DemoStage } from './DemoStage';

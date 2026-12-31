@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
-  type CanvasSize, fitViewToBounds, HOME_VIEW, type RectPose, SceneCanvas, WeaselProvider, useScene, ZOOM_FLOOR,
+  type CanvasSize, fitViewToBounds, HOME_VIEW, type RectPose, SceneCanvas, WeaselProvider, useScene,
 } from '@weasel-js/core';
+import { ZOOM_FLOOR } from '@weasel-js/geom';
 import type { Rect } from '@weasel-js/geom';
 import {
   addSvgDrafts,

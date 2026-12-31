@@ -1,5 +1,5 @@
 import { act, cleanup, render } from '@testing-library/react';
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CanvasStackContext, type CanvasStackContextValue } from '../../canvas/CanvasStackContext';
 import { CameraContext, type CameraContextValue } from '../../canvas/cameraScope';

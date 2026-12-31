@@ -1,4 +1,6 @@
-import { ANY_MODS, VIEW_TOOLS, defineTool, toolSet, type Tool } from '@weasel-js/core';
+import { VIEW_TOOLS, type Tool } from '@weasel-js/core';
+import { ANY_MODS } from '@weasel-js/gestures';
+import { defineTool, toolSet } from '@weasel-js/routing';
 import { INSERT_DRAG_MODS } from '@weasel-js/editing';
 import { icon } from '../../icons.gen';
 

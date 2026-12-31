@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { commitOps, createScene, type ActionDeps, type RectPose } from '@weasel-js/core';
+import { commitOps, createScene, type RectPose } from '@weasel-js/core';
+import type { ActionDeps } from '@weasel-js/routing';
 import { withDiagramRegistry } from '../edge';
 import { applyDiagramTheme } from '../theme/applyTheme';
 import { forkTheme, setThemeValue } from '../theme/themeEdit';

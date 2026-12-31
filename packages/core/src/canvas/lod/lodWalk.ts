@@ -1,8 +1,7 @@
 /** The rung choice a scene walk makes for each node it visits. */
-import { boundsOfPath } from '@weasel-js/geom';
+import { boundsOfPath, type View } from '@weasel-js/geom';
 import { createPart, getOwn } from '@weasel-js/registry';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { View } from 'core/viewport/view';
 import { isPathLike, isRectPose } from 'core/geometry/autoPoseDescriptor';
 import { isPageStructure } from 'core/scene/nodeGates';
 import { findNodeShape } from '../NodeShape';

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
-import type { PresetDescription } from '@weasel-js/core';
+import type { PresetDescription } from '@weasel-js/prefs-schema';
 import { assets, attributes, Live, pickRow, row, structure } from './AssetEditor.fixture';
 import { bundlesAsset, type AssetSet } from '@weasel-js/prefs/edit';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';

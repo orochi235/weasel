@@ -2,8 +2,7 @@
  * Where `diagramScene`'s regions and the nodes inside boxed regions land once
  * layout has run, and the specs the regions are drawn with.
  */
-import type { Vec2 } from '@weasel-js/core/math';
-import { maxOf, minOf, rectsOverlap, type Rect } from '@weasel-js/geom';
+import { maxOf, minOf, rectsOverlap, type Rect, type Point as Vec2 } from '@weasel-js/geom';
 import type { ClusterInset } from './cluster';
 import { containerShape } from './containers/layouts';
 import { stackedLanes } from './containers/laneStack';

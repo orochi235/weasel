@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DIAGRAM_THEMES } from '@weasel-js/diagram';
 import { effectivePose } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import type { GraphPage } from './document';
 import { PAGE_MARGIN, laidOutPage } from './pageLayout';
 import { documentSpecs } from './toScene';

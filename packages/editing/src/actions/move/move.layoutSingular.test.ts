@@ -3,10 +3,10 @@
  * in: a drag out of it, or over it, goes on without its layout.
  */
 import { describe, expect, it } from 'vitest';
-import type { InvocationCtx, OngoingHandle } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingHandle, NodeId } from '@weasel-js/routing';
 import { moveAction } from './action';
 import { createScene, RIGID_POSE_COMPOSITION } from '@weasel-js/core/engine';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import type { LayoutStrategy, PoseComposition } from '@weasel-js/core/engine';
 
 /** Rigid, except that a frame with no width does not invert. */

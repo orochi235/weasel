@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createSnapReach2d, IMPERIAL_INCHES, type SnapCollect } from '@weasel-js/core';
+import { createSnapReach2d, type SnapCollect } from '@weasel-js/core';
+import { IMPERIAL_INCHES } from '@weasel-js/quantity';
 import { polygonFromPoints } from '@weasel-js/geom';
 import { gridSnapSource } from './grid';
 import { drive, expectNear, moveBy, sceneOf } from './testing/session';

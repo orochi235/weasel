@@ -1,9 +1,9 @@
 import { IDENTITY_POSE_COMPOSITION, createPoseOverrides } from '@weasel-js/core/engine';
 import { describe, it, expect, vi } from 'vitest';
 import { stubDepsForTests as stubDeps, heldPoseForTests as heldPose } from '@weasel-js/core/test-seams';
-import type { Op, NodeId, ResizeAnchor } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { resizeAction } from './action';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { InvocationCtx, NodeId, ResizeAnchor } from '@weasel-js/routing';
 
 // Anchor lookup mirroring `buildAffordanceAt`'s convention.
 const ANCHOR_FOR_KIND: Record<string, ResizeAnchor> = {

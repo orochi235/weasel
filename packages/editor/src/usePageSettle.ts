@@ -1,6 +1,6 @@
-import {
-  fitViewToPage, pageHolding, pageInView, useLatest, viewportWorldRect, type PlacedPage, type View,
-} from '@weasel-js/core';
+import { fitViewToPage, pageHolding, pageInView, viewportWorldRect, type PlacedPage } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
+import type { View } from '@weasel-js/geom';
 import { heldPointers, type HeldPointers } from '@weasel-js/gestures';
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 

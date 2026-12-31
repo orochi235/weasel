@@ -1,5 +1,5 @@
-import type { Dims, View } from '@weasel-js/core';
-import type { Rect } from '@weasel-js/geom';
+import type { Dims } from '@weasel-js/core';
+import type { Rect, View } from '@weasel-js/geom';
 import { fromCameraView, toCameraView } from '../canvas/cameraView';
 import type { ViewTransform2D } from '../instrument/types';
 

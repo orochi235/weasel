@@ -1,9 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import {
-  WeaselProvider, addPage, createScene, dynamicActionId, pageNodeOf, placedPagesOf, useActionsRegistry,
-  type PlacedPage, type RectPose, type SceneCanvasApi, type View,
+  WeaselProvider, addPage, createScene, pageNodeOf, placedPagesOf, type PlacedPage, type RectPose, type SceneCanvasApi,
 } from '@weasel-js/core';
+import { dynamicActionId } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
+import type { View } from '@weasel-js/geom';
 import { useCommands, type FitView } from './commands';
 import { useShownPages } from './paper';
 import { ID, STOAT_SCENE } from './document';

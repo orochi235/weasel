@@ -1,6 +1,9 @@
 import { useMemo } from 'react';
-import { solid } from '@weasel-js/paint';
-import { asNodeId, RIGID_POSE_COMPOSITION, SceneCanvas, useScene, type Fill, type GroupBoxData, type RectPose, type Stroke, type UnitScope } from '@weasel-js/core';
+import { solid, type Fill, type Stroke } from '@weasel-js/paint';
+import {
+  asNodeId, RIGID_POSE_COMPOSITION, SceneCanvas, useScene, type GroupBoxData, type RectPose,
+} from '@weasel-js/core';
+import type { UnitScope } from '@weasel-js/quantity';
 import { createGridPreset, sceneGridRegions, type GridScopes } from '@weasel-js/guides';
 import { DemoStage } from './DemoStage';
 import { move, select, view } from '@weasel-js/editing/presets';

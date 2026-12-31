@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { paintToLocalUnits, type Paint } from '@weasel-js/core';
+import { paintToLocalUnits } from '@weasel-js/renderer';
+import type { Paint } from '@weasel-js/paint';
 import { identity, multiply, poseFrameOf, transformPoint, type Affine, type PoseLinear } from '@weasel-js/geom';
 import type { SvgDraftPose } from '../unpack/draftPose';
 import { framedContentOf } from './framedPath';

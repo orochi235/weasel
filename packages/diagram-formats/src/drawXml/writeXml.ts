@@ -1,7 +1,6 @@
 /** The XML elements draw-style cells are written as. */
-import type { Vec2 } from '@weasel-js/core/math';
 import { escapeAttr } from '@weasel-js/registry';
-import { trimNumber, type Rect } from '@weasel-js/geom';
+import { trimNumber, type Rect, type Point as Vec2 } from '@weasel-js/geom';
 import { writeStyle } from './style';
 
 /** A coordinate to four places, which is as fine as anything here is drawn. */

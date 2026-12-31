@@ -18,8 +18,10 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { cpus, hostname, loadavg, release } from 'node:os';
 import { dirname, join } from 'node:path';
 import {
-  buildSceneViewCommands, contentBoxes, defaultDrawOne, defaultPaintBounds, drawnAabbOf, drawnBoundsScene, sceneContentBounds, worldPoses, type NodeId,
+  buildSceneViewCommands, contentBoxes, defaultDrawOne, defaultPaintBounds, drawnAabbOf, drawnBoundsScene,
+  sceneContentBounds, worldPoses,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { selectionRegion } from '@weasel-js/export';
 import { regionSvgNodes } from '@weasel-js/svg';
 import { blockGrid, flatGrid, nestedGrid, PITCH, type BenchScene, type Pose } from './visibilityScenes';

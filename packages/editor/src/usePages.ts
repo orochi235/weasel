@@ -1,7 +1,10 @@
 import {
-  ActionDisabledReason, addPage, hiddenSourcesTakenWith, movePage, nextPageId, nodeGates, pageNodeOf, pagesOf, placedPagesOf, reachesLocked, removePage, renamePage, resizePage, useLatest, usePlacedPages, type NodeId, type PlacedPage,
-  type Scene, type View,
+  addPage, hiddenSourcesTakenWith, movePage, nextPageId, nodeGates, pageNodeOf, pagesOf, placedPagesOf, reachesLocked,
+  removePage, renamePage, resizePage, usePlacedPages, type PlacedPage, type Scene,
 } from '@weasel-js/core';
+import { ActionDisabledReason, type NodeId } from '@weasel-js/routing';
+import { useLatest } from '@weasel-js/react';
+import type { View } from '@weasel-js/geom';
 import { useMemo, useSyncExternalStore } from 'react';
 import { DEFAULT_PAPER, paperSize } from './paper';
 import type { PageSize } from './paperLayer';

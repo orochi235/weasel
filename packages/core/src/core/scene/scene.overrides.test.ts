@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createScene } from './scene';
-import type { NodeId } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 type Layer = 'main';
 interface Data { label: string }

@@ -3,7 +3,7 @@
  * as nodes in the flowchart's shapes, nested `block … end` groups as
  * containers, and `columns`, spans, and `space`s as the page layout's grid.
  */
-import type { MarkerRef } from '@weasel-js/core';
+import type { MarkerRef } from '@weasel-js/paint';
 import { Warnings } from '@weasel-js/registry';
 import type { DataContainer, DataEdge, DataNode, EdgeStyle, GridOptions, Outline } from '@weasel-js/diagram';
 import type { ImportResult, PageLayout } from '../../document';

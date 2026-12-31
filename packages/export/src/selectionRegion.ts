@@ -1,7 +1,8 @@
 import {
   annotationLayerIds, documentOf, drawnBoundsScene, contentBoxes, hiddenLayerIds, keptWorldPoses, sceneContentBounds,
-  withoutPageStructure, type DrawnBoundsScene, type NodeId,
+  withoutPageStructure, type DrawnBoundsScene,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { ExportRegion, ExportScene } from './exportTypes';
 
 /** Options for {@link selectionRegion} and its sources. */

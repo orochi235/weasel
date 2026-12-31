@@ -1,9 +1,11 @@
 /** Where the canvas cuts an edited node's glyphs, for the overlay standing in for them to be cut there too. */
-import { boundsOfPath, meanScale, pathToD, rectBetween, transformPath, type Affine, type Path, type Rect } from '@weasel-js/geom';
+import {
+  boundsOfPath, meanScale, pathToD, rectBetween, transformPath, type Affine, type Path, type Rect, type View,
+} from '@weasel-js/geom';
 import { pathIntersect } from '@weasel-js/geom/booleans';
 import {
-  deriveParallaxView, nodeShapesOf, ownClipOf, sceneDerivedPathOf, scenePaintedPoseOf, shownLookup,
-  type RectPose, type Scene, type SceneNode, type View,
+  deriveParallaxView, nodeShapesOf, ownClipOf, sceneDerivedPathOf, scenePaintedPoseOf, shownLookup, type RectPose,
+  type Scene, type SceneNode,
 } from '@weasel-js/core';
 import type { TextEditClipRect } from '@weasel-js/text-dom';
 

@@ -3,9 +3,9 @@
  * drag after it (a later behavior, the preview, the commit) reads one pose per root, where it is shown.
  */
 import { describe, expect, it } from 'vitest';
-import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { createScene, RIGID_POSE_COMPOSITION, scenePoseFrame, unionOfChildren, type MoveBehavior } from '@weasel-js/core/engine';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import { moveAction } from './action';
 import { clampMove } from './behaviors/clampMove';
 import { snapBackOrDelete } from './behaviors/snapBackOrDelete';

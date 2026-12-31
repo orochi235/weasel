@@ -11,7 +11,8 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { PathBuilder, type Paint } from '@weasel-js/core';
+import { PathBuilder } from '@weasel-js/geom';
+import type { Paint } from '@weasel-js/paint';
 import { parseSvg } from '../read/parse';
 import { serializeSvg } from './serialize';
 import type { SvgNode, SvgPaint, SvgStroke } from '../types';

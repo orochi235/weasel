@@ -5,7 +5,7 @@ import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
 import type { BindingOptions, Dispatcher, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
 import { ON_PAGEForTests as ON_PAGE, pagedSceneForTests as pagedScene } from '@weasel-js/core/test-seams';
 import type { SceneNode as Node, RectPose } from '@weasel-js/core/engine';
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { moveAction } from '../../../actions/move/action';
 import { usePreviewGhostLayerForTests as usePreviewGhostLayer } from '@weasel-js/core/test-seams';
 

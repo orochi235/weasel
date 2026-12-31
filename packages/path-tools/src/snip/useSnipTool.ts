@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { defineAction, type ToolKeybinding } from '@weasel-js/routing';
 import type { PolygonPath } from '@weasel-js/geom';
-import { ANY_MODS, type Tool, type AnyScene } from '@weasel-js/core';
+import { type Tool, type AnyScene } from '@weasel-js/core';
+import { ANY_MODS } from '@weasel-js/gestures';
 import { planSnip } from './snip';
 import { useStrokeClickTool, type StrokeClickExtras, type StrokeClickToolOptions } from '../shared/strokeClickTool';
 import { createPiecePreview } from './piecePreview';

@@ -1,10 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { ActionDisabledReason, BETWEEN_GESTURES } from '@weasel-js/routing';
-import {
-  createToolActivateAction,
-  buildToolActivateBindings,
-  TOOL_ACTIVATE_ID,
-} from './toolActivate';
+import { ActionDisabledReason, BETWEEN_GESTURES, TOOL_ACTIVATE_ID } from '@weasel-js/routing';
+import { createToolActivateAction, buildToolActivateBindings } from './toolActivate';
 
 describe('createToolActivateAction', () => {
   it('produces a single action with id `tool.activate`', () => {

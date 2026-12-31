@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { boundsOfPath, type Path } from '@weasel-js/geom';
 import { attachHud } from './attach';
 import { stubCanvas } from './canvasApi.fixture';

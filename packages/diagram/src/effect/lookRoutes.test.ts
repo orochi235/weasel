@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createScene, derivedDepOf, pointAlongPath, type RectPose } from '@weasel-js/core';
+import { createScene, derivedDepOf, type RectPose } from '@weasel-js/core';
+import { pointAlongPath } from '@weasel-js/geom';
 import { edgeLabelIdOf } from '../edgeLabel';
 import { withDiagramRegistry } from '../edge';
 import { diagramScene, edgeIdOf, type DiagramSpec } from '../fromData';

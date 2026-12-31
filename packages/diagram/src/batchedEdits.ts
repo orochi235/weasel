@@ -1,4 +1,4 @@
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { useEffect, useMemo } from 'react';
 import type { ContainerEdit } from './regionSync';
 import type { EdgeRoute, NodeMove } from './sceneSync';

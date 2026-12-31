@@ -12,7 +12,7 @@ import {
   useTrialId,
 } from '@weasel-js/labkit';
 import type { ThemeApi } from '@weasel-js/theme/engine';
-import { historyKey } from '@weasel-js/core';
+import { historyKey } from '@weasel-js/routing';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { Icon } from '@weasel-js/ui/components/Icon';

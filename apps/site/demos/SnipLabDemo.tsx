@@ -1,4 +1,5 @@
-import { IDENTITY_POSE_COMPOSITION, createScene, ellipsePath, pathFromD } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createScene } from '@weasel-js/core';
+import { ellipsePath, pathFromD } from '@weasel-js/geom';
 import { useSnipTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {

@@ -3,15 +3,6 @@ import type { View } from '@weasel-js/geom';
 import { meanScale, normalizeZoom } from '@weasel-js/geom';
 import { warnInvalidView } from './zoomBounds';
 
-/**
- * Every view the kit keeps is total: each `scale` axis is finite with a
- * magnitude of at least `ZOOM_FLOOR` and `x` / `y` are finite. A negative
- * axis is a flipped one (y-up), not a degenerate one, and keeps its sign.
- * Canvases, views, and animations pass what they are given through
- * {@link normalizeView}, so screen/world conversion never divides by zero.
- */
-export type { View };
-
 /** The camera that maps world to screen unchanged: no pan, unit scale. */
 export const IDENTITY_VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 

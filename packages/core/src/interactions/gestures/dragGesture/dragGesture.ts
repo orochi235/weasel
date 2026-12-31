@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useInsertionEffect, useMemo, useRef, useState } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { newDragScratch, type DragHookArgs, type DragScratchInit } from '../shared/dragScratch';
-import type { ModifierState } from '../types';
+import type { ModifierState } from '@weasel-js/routing';
 
 /** Pointer position in both world (gesture-coord) and client (CSS-px) space. */
 export interface DragGesturePoint {

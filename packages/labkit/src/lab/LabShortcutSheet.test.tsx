@@ -1,5 +1,6 @@
 import { act, screen, within } from '@testing-library/react';
-import { type ActionsRegistry, useActionsRegistry } from '@weasel-js/core';
+import type { ActionsRegistry } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { SHORTCUT_SHEET_ID } from '@weasel-js/ui/components/ShortcutSheet';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';

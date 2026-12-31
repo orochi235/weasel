@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import { createRoot, type Root } from 'react-dom/client';
-import { ActionsProvider, DepRegistryProvider, SelectionContextProvider } from '@weasel-js/core';
+import { ActionsProvider, DepRegistryProvider, SelectionContextProvider } from '@weasel-js/routing/react';
 import { App } from '../App';
 import { chartPrefs } from '../prefs';
 import { withIcons as WithIcons } from '../testIcons';

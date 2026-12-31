@@ -4,8 +4,7 @@
  * authored waypoint in order. One that does not was made for ends that have
  * since moved.
  */
-import type { Vec2 } from '@weasel-js/core/math';
-import { nearestOnSegment } from '@weasel-js/geom';
+import { nearestOnSegment, type Point as Vec2 } from '@weasel-js/geom';
 
 /** An end as the check reads it: where it is and which way it faces. */
 export interface HeldEnd {

@@ -1,5 +1,5 @@
 import { SceneCanvas } from '@weasel-js/core';
-import type { ActionParamSchema, ActionTunings, TunedBinding } from '@weasel-js/core';
+import type { ActionParamSchema, ActionTunings, TunedBinding } from '@weasel-js/routing';
 import { DemoStage } from './DemoStage';
 import { arrange, move, pick, transform } from '@weasel-js/editing/presets';
 

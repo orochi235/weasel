@@ -1,12 +1,12 @@
 /** An insert in a paged scene, through the insert dep `<SceneCanvas>` sources. */
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
-import { createActionDeps, type BindingOptions, type InvocationCtx } from '@weasel-js/routing';
+import { createActionDeps, type BindingOptions, type InvocationCtx, type NodeId } from '@weasel-js/routing';
 import { DepRegistryProvider, useDepRegistry, type DepRegistry } from '@weasel-js/routing/react';
 import { useInsertDepSource } from '../../deps/insert';
 import { sceneToAdapter, insertParent } from '@weasel-js/core';
 import { ON_PAGEForTests as ON_PAGE, PAGE_AForTests as PAGE_A, PAGE_BForTests as PAGE_B, pagedSceneForTests as pagedScene } from '@weasel-js/core/test-seams';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import { insertAction } from './action';
 import { insertRepositionAction } from './repositionAction';
 import { snapSessionDepForTests as sessionDep } from '@weasel-js/core/test-seams';

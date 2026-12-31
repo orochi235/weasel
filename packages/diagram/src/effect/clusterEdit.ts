@@ -1,9 +1,8 @@
 /** Edits to a pipeline's clusters: what each holds, its label, and its box under `nodeGraph`. */
-import type { Vec2 } from '@weasel-js/core/math';
 import { freshId, getOwn } from '@weasel-js/registry';
 import type { DiagramLabel } from '../labelTrait';
 import type { EffectDoc, EffectCluster, EffectPipeline } from './types';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, Point as Vec2 } from '@weasel-js/geom';
 import { claimClusters } from '../clusterTree';
 import { sceneIdsOf } from './sceneIds';
 import { uniqueClusters } from './draw';

@@ -1,9 +1,10 @@
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import {
-  SceneCanvas, WeaselProvider, asNodeId, createScene, defaultCommitAdapter, useDepRegistry, useDepSource, worldPoseOf,
-  type InsertDep, type PresetComponentProps, type RectPose,
+  SceneCanvas, WeaselProvider, asNodeId, createScene, defaultCommitAdapter, worldPoseOf, type InsertDep,
+  type PresetComponentProps, type RectPose,
 } from '@weasel-js/core';
+import { useDepRegistry, useDepSource } from '@weasel-js/routing/react';
 import { createEnteredGroup } from '@weasel-js/core/engine';
 import { useInsertDepSource } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';

@@ -3,7 +3,7 @@ import 'windease/styles.css';
 import '../styles.less';
 import './LabShell.browser.test.less';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { ActionsProvider } from '@weasel-js/core';
+import { ActionsProvider } from '@weasel-js/routing/react';
 import { Lab, LabShell } from '@weasel-js/labkit';
 import { pref } from '@weasel-js/prefs';
 import { ActionButton } from '@weasel-js/ui/components/ActionButton';

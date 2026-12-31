@@ -1,7 +1,8 @@
 /** The flat-list call shape `createScene` and `useScene` both take: `{ items }`. */
 import { IDENTITY_POSE_COMPOSITION } from './composeFrame';
 import type { UseSceneOptions } from './useSceneOptions';
-import { asNodeId, type NodeId } from './types';
+import { asNodeId } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** Trivial-form options: a flat list of items, no layers, no parenting. The
  *  full form is reachable any time by adding `systemLayers`.

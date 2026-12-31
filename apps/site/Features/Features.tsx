@@ -1,6 +1,5 @@
-import {
-  actionShortcuts, BASELINE_ACTIONS, describePresets, type FeaturePreset,
-} from '@weasel-js/core';
+import { BASELINE_ACTIONS, describePresets, type FeaturePreset } from '@weasel-js/core';
+import { actionShortcuts } from '@weasel-js/routing';
 import { formatShortcutParts } from '@weasel-js/gestures';
 import type { Action } from '@weasel-js/routing';
 import { FEATURE_PRESETS } from '@weasel-js/editing';

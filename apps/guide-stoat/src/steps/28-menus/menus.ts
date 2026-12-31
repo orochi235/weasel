@@ -1,4 +1,4 @@
-import type { MenuDef } from '@weasel-js/core';
+import type { MenuDef } from '@weasel-js/routing';
 import * as groups from '@weasel-js/editing/groups';
 import { pref, type PrefAlias } from '@weasel-js/prefs';
 import { SHORTCUT_SHEET_ID } from '@weasel-js/ui/components/ShortcutSheet';

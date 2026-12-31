@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { asNodeId, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
+import { asNodeId, type RectPose, type Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { Port } from '@weasel-js/diagram';
 import { canConnectIn } from './diagram';
 import { ID, createFirstScene } from './document';

@@ -6,9 +6,10 @@
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { act, cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
-import { SceneCanvas, useScene, defineTool, type useTools } from '@weasel-js/core';
+import { SceneCanvas, useScene, type useTools } from '@weasel-js/core';
+import { defineTool } from '@weasel-js/routing';
 import type { Action } from '@weasel-js/routing';
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { drawPreset } from '../../presets/composites';
 

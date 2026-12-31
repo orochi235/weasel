@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { SceneCanvas, WeaselProvider, loadScene } from '@weasel-js/core';
-import type { SerializedScene, Fill, RectPose } from '@weasel-js/core';
+import type { SerializedScene, RectPose } from '@weasel-js/core';
+import type { Fill } from '@weasel-js/paint';
 import { ActionBar } from '@weasel-js/ui/components/ActionBar';
 import sceneJson from './data/scene.scene.json';
 import { DemoStage } from './DemoStage';

@@ -1,4 +1,5 @@
-import { chromeColorOf, clientToCanvas } from '@weasel-js/core';
+import { chromeColorOf } from '@weasel-js/core';
+import { clientToCanvas } from '@weasel-js/routing';
 import type { RefObject } from 'react';
 import { type CanvasLayerDescriptor, markLabkitLayer } from '../canvas/useLayerScheduler';
 import type { DragState } from './DragDropRuntime';

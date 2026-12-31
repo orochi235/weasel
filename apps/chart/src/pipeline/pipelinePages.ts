@@ -1,4 +1,5 @@
-import { nextPageId, useCommand } from '@weasel-js/core';
+import { nextPageId } from '@weasel-js/core';
+import { useCommand } from '@weasel-js/routing/react';
 import type { EditorLook } from '@weasel-js/diagram/effect';
 import { CHART_PAGE } from '../chartDocument';
 import { menuRun, type MenuRuns } from '@weasel-js/editor';

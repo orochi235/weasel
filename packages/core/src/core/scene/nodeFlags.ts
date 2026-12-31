@@ -3,7 +3,8 @@
  * the scene methods that record those ops. What the flags mean to every
  * reader is `nodeGates`.
  */
-import type { Node, NodeId, RegisteredOp, Scene } from './types';
+import type { Node, RegisteredOp, Scene } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** The two per-node flags. */
 export type NodeFlag = 'hidden' | 'locked';

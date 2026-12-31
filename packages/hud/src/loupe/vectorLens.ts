@@ -1,8 +1,9 @@
 import {
-  createViewportLayer, planCommandSample, viewScreenToWorld,
-  type CanvasViewHandle, type LayerSamplePlan, type RenderLayer, type SceneCanvasApi, type View, type ViewAt,
+  createViewportLayer, planCommandSample, type CanvasViewHandle, type LayerSamplePlan, type RenderLayer,
+  type SceneCanvasApi, type ViewAt,
 } from '@weasel-js/core';
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import { viewScreenToWorld, type View } from '@weasel-js/geom';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { loupeInnerView, type LoupePoint } from '@weasel-js/loupe';
 import type { WindowWidget } from '../widgets/window/window';
 import type { HudContentCtx, WidgetBounds } from '../widget';

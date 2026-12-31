@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { createRef } from 'react';
 import type { Dispatcher } from '@weasel-js/routing';
 import { PointerContextProvider, createPointerStore } from '@weasel-js/routing/react';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { usePublishPointer } from '../input/usePublishPointer';
 import { GestureReason } from './GestureReason';
 import { useHostAnchor } from './useHostAnchor';

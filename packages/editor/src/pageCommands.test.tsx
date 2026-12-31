@@ -1,8 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
-import {
-  ActionDisabledReason, ActionsProvider, DepRegistryProvider, createPageRun, createScene, dynamicActionId, pagesOf, useActionsRegistry, type ActionsRegistry,
-  type RectPose,
-} from '@weasel-js/core';
+import { createPageRun, createScene, pagesOf, type RectPose } from '@weasel-js/core';
+import { ActionDisabledReason, dynamicActionId, type ActionsRegistry } from '@weasel-js/routing';
+import { ActionsProvider, DepRegistryProvider, useActionsRegistry } from '@weasel-js/routing/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {

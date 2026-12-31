@@ -1,5 +1,4 @@
-import { textCommandFromRuns } from '@weasel-js/core';
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import { textCommandFromRuns, type DrawCommand } from '@weasel-js/renderer';
 import { mat3, type TrackShape } from '@weasel-js/geom';
 import { solidFill } from '@weasel-js/paint';
 import { textWidth } from '../menu/textWidth';

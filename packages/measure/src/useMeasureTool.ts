@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
-import { defineTool, SNAP_ROLE_MODS, type Tool } from '@weasel-js/core';
+import { SNAP_ROLE_MODS, type Tool } from '@weasel-js/core';
+import { defineTool } from '@weasel-js/routing';
 import { icon } from './icons.gen';
 import type { ToolKeybinding } from '@weasel-js/routing';
 import type { Measurements } from './measurements';

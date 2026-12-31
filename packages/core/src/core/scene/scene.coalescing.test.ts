@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createScene, loadScene } from './scene';
 import { POSE, type Data, type Layer } from './testing/makeScene';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 
 describe('coalescing (coalesceWindowMs)', () => {
   beforeEach(() => { vi.useFakeTimers(); });

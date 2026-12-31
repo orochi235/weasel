@@ -1,16 +1,9 @@
-import {
-  type Action,
-  type ActionsRegistry,
-  actionBindings,
-  type GestureBinding,
-  type GestureSpec,
-  keymapLeaderId,
-  type KeymapDef,
-  keySpecShortcut,
-} from '@weasel-js/core';
 import type { useLabEntries } from '@weasel-js/labkit';
-import { formatShortcut, SHORTCUT_LEADER_SEPARATOR } from '@weasel-js/gestures';
-import { describeGesture, keySpecShortcuts, overriddenBindings, perKeycap, runnableBindings } from '@weasel-js/routing';
+import { formatShortcut, SHORTCUT_LEADER_SEPARATOR, type GestureSpec } from '@weasel-js/gestures';
+import {
+  describeGesture, keySpecShortcuts, overriddenBindings, perKeycap, runnableBindings, actionBindings, keymapLeaderId,
+  keySpecShortcut, type Action, type ActionsRegistry, type GestureBinding, type KeymapDef,
+} from '@weasel-js/routing';
 
 /** What a binding's chip says: the keys for a keystroke, words for any other gesture, its modifiers and direction
  *  among them (`Shift-click`, `Scroll up`), and for a key no chip can draw (`Ctrl-1`). */

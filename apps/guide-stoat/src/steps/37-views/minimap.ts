@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import {
-  HOME_VIEW, fitViewToBounds, pagesBounds,
-  type AimSource, type PlacedPage, type SceneCanvasApi, type SurfaceContribution, type View,
+  HOME_VIEW, fitViewToBounds, pagesBounds, type AimSource, type PlacedPage, type SceneCanvasApi,
+  type SurfaceContribution,
 } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { createMinimapContribution } from '@weasel-js/minimap';
 import { useColorHex } from '@weasel-js/theme/react';
 

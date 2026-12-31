@@ -1,8 +1,8 @@
 import {
   asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertPreviewExtent, insertSite, isInsertPreviewDrawn,
-  useDepRegistry, useDepSource,
   type InsertDep, type InsertExtrasCommon, type PresetComponentProps, type RectPose,
 } from '@weasel-js/core';
+import { useDepRegistry, useDepSource } from '@weasel-js/routing/react';
 import * as ops from '@weasel-js/core/ops';
 import type { BoxData, LabelData } from '../09-actions/model';
 

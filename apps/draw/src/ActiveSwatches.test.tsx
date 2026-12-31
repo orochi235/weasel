@@ -4,8 +4,8 @@ import { fireEvent, screen, within } from '@testing-library/react';
 const commits = vi.hoisted(() => [] as { id: string; params: unknown; batch: string | null }[]);
 const batching = vi.hoisted(() => ({ label: null as string | null }));
 const cancels = vi.hoisted(() => [] as string[]);
-vi.mock('@weasel-js/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@weasel-js/core')>()),
+vi.mock('@weasel-js/routing/react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@weasel-js/routing/react')>()),
   useOngoingAction: (id: string) => ({
     input: () => {},
     commit: (params: unknown) => { commits.push({ id, params, batch: batching.label }); },

@@ -1,4 +1,5 @@
-import { createPagesLayer, parseColor, type PlacedPage, type RenderLayer } from '@weasel-js/core';
+import { createPagesLayer, type PlacedPage, type RenderLayer } from '@weasel-js/core';
+import { parseColor } from '@weasel-js/paint';
 import { registerEffect, type Effect } from '@weasel-js/renderer';
 
 /** A shadow under the page, in CSS pixels: how far it falls right and down, and how wide its falloff is. */

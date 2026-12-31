@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pathFromD, type PolygonPath } from '@weasel-js/geom';
-import { asNodeId, type NodeId } from '@weasel-js/core';
+import { asNodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { linkConstraint, linkTargetAt } from './linkAnchor';
 
 describe('linkTargetAt', () => {

@@ -7,7 +7,8 @@ import { useLatest } from '@weasel-js/react';
 import type { CanvasProps } from '../canvasProps';
 import { canvasToClient } from '@weasel-js/routing';
 import { useDepSource, useMenuHost, usePointerContext } from '@weasel-js/routing/react';
-import { viewToTransform, type View } from 'core/viewport/view';
+import { viewToTransform } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { worldToScreen } from 'core/viewport/viewTransform';
 
 type ClientOverride = CanvasProps['worldToClient'];

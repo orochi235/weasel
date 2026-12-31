@@ -3,8 +3,8 @@
  * The scene itself never holds them, so every other reader passes them by.
  */
 import { createPart } from '@weasel-js/registry';
-import type { ProposedNode } from '@weasel-js/routing';
-import type { Node, NodeId, Scene } from './types';
+import type { ProposedNode, NodeId } from '@weasel-js/routing';
+import type { Node, Scene } from './types';
 import { slotIndex } from './treeOrder';
 
 /** Proposed nodes over a scene's tree. */

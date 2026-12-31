@@ -1,5 +1,5 @@
 import { SceneCanvas, useScene } from '@weasel-js/core';
-import type { Fill } from '@weasel-js/core';
+import type { Fill } from '@weasel-js/paint';
 import { DemoStage } from './DemoStage';
 import { useRectTool } from '@weasel-js/editing';
 import { insert } from '@weasel-js/editing/presets';

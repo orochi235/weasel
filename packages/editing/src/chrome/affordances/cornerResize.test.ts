@@ -4,7 +4,7 @@ import { composeAffordanceLayer } from '@weasel-js/core';
 import { hitAffordanceRegions, transformOf } from '@weasel-js/core';
 import { pointRegionScreenAreaForTests as pointRegionScreenArea } from '@weasel-js/core/test-seams';
 import type { ChromeState } from '@weasel-js/core';
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import type { CursorGlyphSpec } from '@weasel-js/cursor';
 import { asNodeId } from '@weasel-js/core/engine';
 import { MULTI_RESIZE_TARGET_ID } from '@weasel-js/core';

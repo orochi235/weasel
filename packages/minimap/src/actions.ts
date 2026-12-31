@@ -5,9 +5,9 @@
  * the touch pinch reads, to find the world point between its fingers.
  */
 import { bindAction, defineAction, resolveParams, type Action, type InvocationCtx, type OngoingHandle, type Tool } from '@weasel-js/routing';
-import {
-  isViewMarkerHit, viewScreenToWorld, viewWorldToScreen, wheelZoomFactor, zoomAt, type TargetPredicate, type View, type ViewApi, type ZoomClampOptions,
-} from '@weasel-js/core';
+import { isViewMarkerHit, wheelZoomFactor, zoomAt, type ViewApi, type ZoomClampOptions } from '@weasel-js/core';
+import { viewScreenToWorld, viewWorldToScreen, type View } from '@weasel-js/geom';
+import type { TargetPredicate } from '@weasel-js/gestures';
 import { createPart } from '@weasel-js/registry';
 import type { MinimapTouchZoomParams } from './actionParamSchema';
 

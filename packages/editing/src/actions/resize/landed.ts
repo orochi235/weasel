@@ -3,7 +3,8 @@
  * read back off those poses so what the gesture reports is what commits.
  */
 import { carryPose, invertPlane, planeOf, unionAabb, visualBoundsViaDescriptor } from '@weasel-js/core';
-import type { NodeId, Bounds, ResizeAnchor } from '@weasel-js/core';
+import type { NodeId, ResizeAnchor } from '@weasel-js/routing';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import { boxFrame } from './boxFrame';
 import type { BoxedPoses } from './frame';
 import type { ResizePlace } from './session';

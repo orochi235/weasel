@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
-import type { NodeId } from 'core/scene/types';
-import type { SelectionApi } from '@weasel-js/routing';
+import type { SelectionApi, NodeId } from '@weasel-js/routing';
 import { sameList } from '@weasel-js/registry';
 
 /** `ids` as the scene's own selection would hold them (`Scene.selectable`). */

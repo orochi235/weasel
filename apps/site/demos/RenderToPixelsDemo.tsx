@@ -1,15 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { solid } from '@weasel-js/paint';
-import {
-  asNodeId,
-  SceneCanvas,
-  useScene,
-  renderSceneToPixels,
-  nodeShapesOf,
-  registerCanvasFont,
-  warmRender,
-} from '@weasel-js/core';
-import type { Fill } from '@weasel-js/core';
+import { solid, type Fill } from '@weasel-js/paint';
+import { asNodeId, SceneCanvas, useScene, renderSceneToPixels, nodeShapesOf, warmRender } from '@weasel-js/core';
+import { registerCanvasFont } from '@weasel-js/font';
 import type { TextStyle, TextVerticalAlign } from '@weasel-js/text';
 import { createTextPreset, TEXT_PAINTER } from '@weasel-js/text-tools';
 

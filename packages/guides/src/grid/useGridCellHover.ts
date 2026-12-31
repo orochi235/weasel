@@ -7,13 +7,10 @@
  */
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import {
-  clientToCanvas,
-  useLatest,
-  screenToWorld,
-  type ViewTransform,
-  type PlaneUnits,
-} from '@weasel-js/core';
+import { screenToWorld, type ViewTransform } from '@weasel-js/core';
+import { clientToCanvas } from '@weasel-js/routing';
+import { useLatest } from '@weasel-js/react';
+import type { PlaneUnits } from '@weasel-js/quantity';
 import type { Point } from '@weasel-js/geom';
 import type { GridSpacing } from './axes';
 import { pointToGridCell, type GridCell } from './pointToGridCell';

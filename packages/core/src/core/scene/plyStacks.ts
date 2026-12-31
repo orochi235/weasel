@@ -4,7 +4,8 @@
  */
 import type { Path, Rect } from '@weasel-js/geom';
 import { carryBoxPath } from './depFrame';
-import type { NodeId, PoseOverride } from './types';
+import type { PoseOverride } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** {@link createPlyStacks}'s handle. */
 export interface PlyStacks<Entry> {

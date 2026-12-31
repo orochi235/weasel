@@ -6,7 +6,7 @@ import { useTools } from '../tools/overlayBinding';
 import { WeaselProvider } from '../WeaselProvider';
 import type { RenderLayer } from 'core/layers/render';
 import type { CanvasExtensionApi } from './canvasExtension';
-import { defineTool } from '../tools/overlayBinding';
+import { defineTool } from '@weasel-js/routing';
 import type { CanvasDebugSink } from '../debug/types';
 import { waitForFrame } from './testing/stubCanvasContext';
 import { stubPaintingContext } from './testing/stubPaintingContext';

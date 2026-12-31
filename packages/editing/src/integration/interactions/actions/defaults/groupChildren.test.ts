@@ -4,9 +4,9 @@
  * selected group has to write the children.
  */
 import { describe, expect, it } from 'vitest';
-import type { Action, InvocationCtx, SelectionApi } from '@weasel-js/routing';
+import type { Action, InvocationCtx, SelectionApi, NodeId } from '@weasel-js/routing';
 import { createScene, unionOfChildren } from '@weasel-js/core/engine';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import { allShapeSources, moveSources, shapeSources } from '@weasel-js/core';
 import { resizeAction } from '../../../../actions/resize/action';
 import { rotateAction } from '../../../../actions/rotate/action';

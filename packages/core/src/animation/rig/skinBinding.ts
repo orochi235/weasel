@@ -4,7 +4,8 @@ import {
   type GlMat3, type Path, type PathInWorldPose, type PointOrigin,
 } from '@weasel-js/geom';
 import type { PoseDescriptor } from '../../core/geometry/poseDescriptor';
-import type { NodeId, PoseOverride, PoseOverrides } from '../../core/scene/types';
+import type { PoseOverride, PoseOverrides } from '../../core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { skinPath, type Skin } from '@weasel-js/animator';
 import type { RigFrames, RigNodeSource } from './rigFrames';
 

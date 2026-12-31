@@ -2,7 +2,7 @@
  * Stands in for an extension package outside the kit, for `actionParams.typetest.ts`: it reaches weasel only
  * through `@weasel-js/core`'s published entry, and merges its action's params into the schema as one would.
  */
-import { defineAction } from '@weasel-js/core';
+import { defineAction } from '@weasel-js/routing';
 
 declare module '@weasel-js/routing' {
   interface ActionParamSchema {

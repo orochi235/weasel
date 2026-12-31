@@ -1,5 +1,6 @@
 /** What the nodes above the start of a walk impose on it: their frame, their paint, their hiding, and their clips. */
-import { definesFrame, type Path } from '@weasel-js/core';
+import { definesFrame } from '@weasel-js/core';
+import type { Path } from '@weasel-js/geom';
 import type { SvgKitTree, SvgKitTreeNode } from './fromKit';
 import { NO_UP_PAINT, paintBelow, type SvgKitInherited } from './kitInherits';
 import type { SvgKitLeafData } from './kitLeaf';

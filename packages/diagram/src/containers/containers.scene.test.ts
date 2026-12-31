@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { commitOps, copyOps, createScene, unionOfChildren, scenePoseFrame, loadScene, type ActionDeps, type InvocationCtx, type NodeId, type OngoingHandle, type OngoingInvoker, type RectPose, IDENTITY_POSE_COMPOSITION, type PoseComposition } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import {
+  commitOps, copyOps, createScene, unionOfChildren, scenePoseFrame, loadScene, type RectPose,
+  IDENTITY_POSE_COMPOSITION, type PoseComposition,
+} from '@weasel-js/core';
+import type { ActionDeps, InvocationCtx, NodeId, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { EDGE_DERIVE_PATH, withDiagramRegistry } from '../edge';
 import type { DiagramEdge } from '../edgeTrait';
 import { waypointFollower } from '../waypointFollower';

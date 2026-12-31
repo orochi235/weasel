@@ -1,7 +1,8 @@
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { Dims } from 'core/layers/render';
-import type { View } from 'core/viewport/view';
-import type { CanvasDebugSink, DebugSink, DebugSnapshot } from './types';
+import type { View } from '@weasel-js/geom';
+import type { CanvasDebugSink, DebugSnapshot } from './types';
+import type { DebugSink } from '@weasel-js/routing';
 
 /** Where an inset view paints, for the overlay to draw its records there. */
 export interface DebugViewPlacement {

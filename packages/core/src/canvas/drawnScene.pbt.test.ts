@@ -21,7 +21,7 @@ import { rectRegion } from 'core/geometry/regionHit';
 import { DRAWS_CHILDREN, DRAWS_NOTHING, DRAWS_SELF } from 'core/scene/drawnParts';
 import { shownGateSource } from 'core/scene/nodeAsShown';
 import { nodeGates } from 'core/scene/nodeGates';
-import type { NodeId } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { AnyScene } from 'core/scene/anyScene';
 import { worldPoses } from 'interactions/actions/poseFrame';
 import { tally } from 'interactions/actions/pbtScene.fixture';

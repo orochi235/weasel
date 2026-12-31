@@ -6,7 +6,6 @@
  */
 import { normalizeBoxMembership } from './boxMembership';
 import { RIGID_POSE_COMPOSITION, localizeWorldPoses, type PoseComposition, type RectPose } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
 import { getOwn } from '@weasel-js/registry';
 import type { MeasureRowText } from '../body';
 import { withColors } from '../dataColors';
@@ -20,7 +19,7 @@ import { seqPartId } from './partId';
 import type { SeqPartKind, SeqPartTrait, SequenceGeometry } from './trait';
 import type { SeqMarkRef, SeqMessage, SeqStep, SeqTextTarget, SequenceData } from './types';
 import { flatSteps } from './columns';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, Point as Vec2 } from '@weasel-js/geom';
 
 /** The theme role each kind of part is drawn in, where its data names none. */
 export const SEQUENCE_ROLES = { note: 'warning', number: 'accent' } as const;

@@ -1,5 +1,5 @@
 /** Reading the gradients a text holds in the document's space (`SvgTextNode.held`). */
-import type { Paint } from '@weasel-js/core';
+import type { Paint } from '@weasel-js/paint';
 import { documentPaintThrough } from '../geometry/paintThroughMatrix';
 import { mapTextPaints } from '../geometry/textPaints';
 import { gradientAt, gradientsHeld, type GradientTable } from '../paint/readGradients';

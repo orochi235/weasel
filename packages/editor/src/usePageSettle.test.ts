@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
-import { fitViewToPage, type PlacedPage, type View } from '@weasel-js/core';
+import { fitViewToPage, type PlacedPage } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { usePageSettle } from './usePageSettle';
 

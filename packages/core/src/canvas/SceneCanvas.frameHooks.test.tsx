@@ -10,7 +10,7 @@ import { act, cleanup, render, renderHook } from '@testing-library/react';
 import { SceneCanvas } from './SceneCanvas';
 import { createScene } from 'core/scene/scene';
 import type { RenderLayer } from 'core/layers/render';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { CanvasExtensionApi } from './canvasExtension';
 import type { SurfaceContribution } from './surfaceContribution';
 import { useContributionFrameHooks } from './SceneCanvas/contributionFrameHooks';

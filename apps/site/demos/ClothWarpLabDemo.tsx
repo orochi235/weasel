@@ -1,4 +1,5 @@
-import { asNodeId, createScene, PathBuilder, type PolygonPath, type RectPose, starPath } from '@weasel-js/core';
+import { asNodeId, createScene, type RectPose } from '@weasel-js/core';
+import { PathBuilder, starPath, type PolygonPath } from '@weasel-js/geom';
 import { useClothWarpTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {

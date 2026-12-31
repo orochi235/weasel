@@ -1,6 +1,7 @@
 /** A `<SceneCanvas>` in jsdom with a small scene, for the panel's tests: a group holding one leaf, and a second leaf. */
 import { vi } from 'vitest';
-import { SceneCanvas, useScene, type NodeId } from '@weasel-js/core';
+import { SceneCanvas, useScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import * as presets from '@weasel-js/editing/presets';
 import { devtools, type DevtoolsRoot } from '../hook';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';

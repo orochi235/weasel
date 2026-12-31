@@ -1,8 +1,7 @@
-import type { Bounds } from '@weasel-js/core';
 import type { SpacingGap } from '../types';
 import { coveredBox, coveredBoxes } from './finite';
 import type { SpacingEdge, SpacingMatchResult } from './types';
-import { maxOf, minOf } from '@weasel-js/geom';
+import { maxOf, minOf, type FramedRect as Bounds } from '@weasel-js/geom';
 
 const EPS = 1e-6;
 type Axis = 'x' | 'y';

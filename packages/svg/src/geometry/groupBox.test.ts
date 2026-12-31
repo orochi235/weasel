@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { solid } from '@weasel-js/paint';
-import { boundsOfPath, transformPath } from '@weasel-js/core';
+import { boundsOfPath, transformPath } from '@weasel-js/geom';
 import { svgNodesFromKit, type SvgKitTree, type SvgKitTreeNode } from '../export/fromKit';
 import { parseSvg } from '../read/parse';
 import { serializeSvg } from '../write/serialize';

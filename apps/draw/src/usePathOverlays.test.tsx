@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
-import { always, never, type ActionDeps, type ChromeRulesDep, type ImmediateInvoker } from '@weasel-js/core';
+import { always, never, type ChromeRulesDep } from '@weasel-js/core';
+import type { ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
 import {
   PATH_POISE_CHROME_ID, PATH_COMB_CHROME_ID, PATH_FILLETS_CHROME_ID, PATH_DIRECTION_CHROME_ID,
   showPoiseAction, showCombAction, showFilletsAction, showDirectionAction,

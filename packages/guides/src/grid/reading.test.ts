@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { IMPERIAL_INCHES, METRIC_MM, type UnitSystem } from '@weasel-js/core';
+import { IMPERIAL_INCHES, METRIC_MM, type UnitSystem } from '@weasel-js/quantity';
 import { containerLines, gridLines } from './reading';
 
 // A unit putting its zero 5 base units out: a length in it is 10 per unit either way.

@@ -2,7 +2,7 @@ import type { Action, InvocationCtx } from '@weasel-js/routing';
 import { ActionDisabledReason, defineAction, resolveParams } from '@weasel-js/routing';
 import type { PointOrigin, PolygonPath } from '@weasel-js/geom';
 import type { PrefGroup, PrefNumber } from '@weasel-js/prefs-schema';
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { commitOps, type PathNode, pathOperationTags, operandPathNodes, withoutAnchorData, withPath } from '@weasel-js/core';
 import { getOwn, isFiniteNumber } from '@weasel-js/registry';
 

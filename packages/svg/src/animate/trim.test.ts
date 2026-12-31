@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveKeyEasing, sampleTrack, type Clip, type ClipKey, type ClipSampledTrack, type SampledTrack } from '@weasel-js/animator';
-import { pathFromD } from '@weasel-js/core';
-import { cubicAxisExtremaTs, cubicEvalAt, pathLengthTable } from '@weasel-js/geom';
+import { cubicAxisExtremaTs, cubicEvalAt, pathLengthTable, pathFromD } from '@weasel-js/geom';
 import { resolveTrim } from '@weasel-js/stroke';
 import type { SvgPathNode, SvgStroke } from '../types';
 import { dashTracksOf, trimEdgesOf, trimsByLength } from './trim';

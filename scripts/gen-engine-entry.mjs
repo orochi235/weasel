@@ -33,7 +33,7 @@ export const HOST = [
   'createPoseFeed', 'FeedDelta', 'createEnteredGroupScope', 'useEnteredGroup',
   'documentOf', 'scenePoseFrame', 'GesturePreviewSource',
   'createEditingSession', 'isEditingSession', 'useEditingSession', 'EditingSession', 'EditingSessionOptions',
-  'WeaselProvider', 'CANVAS_CONTEXT_ATTRIBUTES', 'watchDevicePixelRatio',
+  'WeaselProvider', 'CANVAS_CONTEXT_ATTRIBUTES',
 ];
 
 const HEADER = `// \`@weasel-js/core/engine\` — the half of core a host of any dimension uses: the scene, selection,

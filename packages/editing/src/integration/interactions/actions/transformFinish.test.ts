@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ActionDeps, ImmediateInvoker, InvocationCtx, OngoingHandle, OngoingInvoker, SelectionApi } from '@weasel-js/routing';
 import { createScene, commitTransformOps, type TransformFollower } from '@weasel-js/core/engine';
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import type { RectPose } from '@weasel-js/core/engine';
 import { lastTransform } from '@weasel-js/core';
 import { alignRightAction, distributeHorizontalAction, flipAction, nudgeRightAction, swapAction, transformSelection } from '@weasel-js/editing';

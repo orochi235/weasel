@@ -3,7 +3,11 @@
  * of effect actions over the canvas, and the wiring that carries the control
  * panel's settings to the lab's live effects.
  */
-import { type ActionParamSchema, type ActionTunings, boundsOfPath, derivedDepOf, type NodeId, pathEffectOf, pathEffectParts, type RectPose, type Scene, useActionsRegistry, useLatest } from '@weasel-js/core';
+import { derivedDepOf, pathEffectOf, pathEffectParts, type RectPose, type Scene } from '@weasel-js/core';
+import type { ActionParamSchema, ActionTunings, NodeId } from '@weasel-js/routing';
+import { boundsOfPath } from '@weasel-js/geom';
+import { useActionsRegistry } from '@weasel-js/routing/react';
+import { useLatest } from '@weasel-js/react';
 import { ActionBar } from '@weasel-js/ui/components/ActionBar';
 import { useTrialConfigChange } from '@weasel-js/labkit';
 import { deepEqual } from '@weasel-js/registry';

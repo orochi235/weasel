@@ -1,4 +1,4 @@
-import { openPointerSession, type PointerSession } from '@weasel-js/core';
+import { openPointerSession, type PointerSession } from '@weasel-js/routing';
 import { isPrimaryPress } from '@weasel-js/gestures';
 import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef,

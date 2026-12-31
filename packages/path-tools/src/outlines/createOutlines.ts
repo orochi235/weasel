@@ -6,9 +6,9 @@
  * replacement takes the node's slot, so stacking order is unchanged.
  */
 import type { Affine, Path, Rect } from '@weasel-js/geom';
-import { type AnyScene, NodeOutlineError, type NodeId, type NodeOutline, type PaintedPath, type PathPaint } from '@weasel-js/core';
+import { type AnyScene, NodeOutlineError, type NodeOutline, type PaintedPath, type PathPaint } from '@weasel-js/core';
 import type { NodeReplaceCommit } from '@weasel-js/editing';
-import type { ActionDisabledReason } from '@weasel-js/routing';
+import type { ActionDisabledReason, NodeId } from '@weasel-js/routing';
 import { intoFrameOf, partOnItsBox } from './partPaint';
 import { convertToPaths, planOutlines } from './replaceWithPaths';
 

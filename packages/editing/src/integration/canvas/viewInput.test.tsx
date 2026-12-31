@@ -7,7 +7,9 @@ import { render, act } from '@testing-library/react';
 import { createRef } from 'react';
 import { SceneCanvas, CanvasView, screenTolerance } from '@weasel-js/core';
 import { createScene } from '@weasel-js/core/engine';
-import type { Scene, NodeId, View, RenderLayer, SceneCanvasApi } from '@weasel-js/core';
+import type { Scene, RenderLayer, SceneCanvasApi } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { View } from '@weasel-js/geom';
 import type { MoveBehavior } from '@weasel-js/core/engine';
 import { drawPreset } from '../../presets/composites';
 

@@ -5,13 +5,13 @@
  */
 import { nodeShapesOf } from 'canvas/nodeShapeRegistry';
 import type { PointOrigin, PolygonPath } from '@weasel-js/geom';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import { createSetPoseOp } from 'core/ops/setPose';
 import { createSetDataOp } from 'core/ops/setData';
 import { createDeleteOp } from 'core/ops/delete';
 import { writtenBy } from 'core/ops/writtenBy';
 import type { TransformFollower, TransformPreviewNode, TransformPreviewRemoval } from 'interactions/actions/transformFinish';
-import type { NodeId } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { sceneDependentsOf } from 'core/scene/dependents';
 import { pathEditPathOf, storeEditablePath } from 'domains/paths/editablePath';
 import { documentFramesOf, drawnNodeOf, shownIn, shownNodeOf } from 'domains/paths/nodeFrame';

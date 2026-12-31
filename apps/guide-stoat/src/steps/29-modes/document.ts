@@ -1,4 +1,6 @@
-import { ellipsePath, pathNode, type Fill, type Path, type Stroke } from '@weasel-js/core';
+import { pathNode } from '@weasel-js/core';
+import { ellipsePath, type Path } from '@weasel-js/geom';
+import type { Fill, Stroke } from '@weasel-js/paint';
 
 /** What a node holds beside its path: the paint the kit's path painter reads, where a path with no `fill` has none,
  *  and whether it is a connector, which its paint cannot say: an open pen path has no fill either. */

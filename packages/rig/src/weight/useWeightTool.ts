@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import { useKitSettings, useLatest } from '@weasel-js/react';
-import { shareToolOptions, type ToolKeybinding, type ToolOptionShare } from '@weasel-js/routing';
-import type { NodeId, PoseDescriptor, Scene } from '@weasel-js/core';
-import { defineTool } from '@weasel-js/core';
+import {
+  shareToolOptions, type ToolKeybinding, type ToolOptionShare, defineTool, type NodeId,
+} from '@weasel-js/routing';
+import type { PoseDescriptor, Scene } from '@weasel-js/core';
 import type { Tool } from '@weasel-js/core';
 import { createBoneOverlay } from '../bone/boneOverlay';
 import { listenAll, placedRig } from '../bone/placedRig';

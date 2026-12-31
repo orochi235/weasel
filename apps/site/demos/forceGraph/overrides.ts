@@ -1,4 +1,5 @@
-import type { NodeId, PoseHold, Scene } from '@weasel-js/core';
+import type { PoseHold, Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 
 interface Positioned { id: string; x: number; y: number }
 type Pose = { x: number; y: number; width: number; height: number };

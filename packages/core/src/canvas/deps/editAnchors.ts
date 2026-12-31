@@ -16,9 +16,9 @@ import { useLatest } from '@weasel-js/react';
 import type { EditAnchorsDep } from 'interactions/actions/depSchema';
 import { createCommitSelectionOps } from 'interactions/actions/defaultCommitAdapter';
 import { locksOf, type EditAnchorsParams } from 'interactions/actions/edit-anchors/params';
-import type { Scene, NodeId } from 'core/scene/types';
-import type { SelectionApi } from '@weasel-js/routing';
-import type { PointOrigin, PolygonPath } from '@weasel-js/geom';
+import type { Scene } from 'core/scene/types';
+import type { SelectionApi, NodeId } from '@weasel-js/routing';
+import type { PointOrigin, PolygonPath, View } from '@weasel-js/geom';
 import { anchorDataPatch } from 'domains/paths/anchorData';
 import { anchorIndexUnder } from 'domains/paths/anchorUnder';
 import { classifyPathStorage, pathEditPathOf, resolveEditablePathOf } from 'domains/paths/editablePath';
@@ -33,12 +33,11 @@ import { useTransformFollower } from './transformFollowers';
 import { createPathEditState, isSelectedNode, type PathEditState } from 'domains/paths/pathEditState';
 import { createSetAnchorSelectionOp, type AnchorSelectionHolder } from 'domains/paths/anchorSelectionOp';
 import { resolveParams, type ActionTunings } from '@weasel-js/routing';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import { writtenBy } from 'core/ops/writtenBy';
 import { quantizedShape } from 'core/scene/outputGrid';
 import { deriveParallaxView } from 'core/viewport/parallax';
 import { heldMark, identifiedMark } from 'domains/paths/selectedMark';
-import type { View } from 'core/viewport/view';
 import type {} from '../../interactions/actions/actionParamSchema';
 
 /** What a dep source writes its batch through. An adapter satisfies it. */

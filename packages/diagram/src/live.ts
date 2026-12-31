@@ -17,16 +17,10 @@
  */
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
-  composeWorldPose,
-  scenePoseAdapter,
-  useLatest,
-  usePoseRun,
-  type AnyScene,
-  type NodeId,
-  type PoseRunCtx,
-  type PoseRunStep,
-  type Scene,
+  composeWorldPose, scenePoseAdapter, usePoseRun, type AnyScene, type PoseRunCtx, type PoseRunStep, type Scene,
 } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
+import type { NodeId } from '@weasel-js/routing';
 import type { EasingFn } from '@weasel-js/animator';
 import { isPromise } from './footprint';
 import type { GraphSource } from './graph';

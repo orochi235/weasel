@@ -1,6 +1,7 @@
 /** A landing stays where the gesture's input lets it go, and agrees with the screen point the session reports. */
 import { describe, expect, it } from 'vitest';
-import { IDENTITY_POSE_COMPOSITION, createScene, type NodeId, type SnapSource } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createScene, type SnapSource } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { add, dot, normalize, sub, type Vec3 } from '@weasel-js/geom/3d';
 import { createCamera } from '../camera';
 import { createSnap3dDep } from '../deps';

@@ -12,8 +12,8 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { render, act } from '@testing-library/react';
 import { SceneCanvas } from '@weasel-js/core';
 import { createScene } from '@weasel-js/core/engine';
-import type { Scene, NodeId, Contribution } from '@weasel-js/core';
-import type { ActionDisabledReason } from '@weasel-js/routing';
+import type { Scene, Contribution } from '@weasel-js/core';
+import type { ActionDisabledReason, NodeId } from '@weasel-js/routing';
 import { createAreaSelectContribution } from '@weasel-js/editing';
 import { drawPreset, pickPreset } from '../../presets/composites';
 

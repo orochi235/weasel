@@ -1,12 +1,11 @@
-import type { ResizeAnchor } from '@weasel-js/routing';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import type { ResizeAnchor, NodeId } from '@weasel-js/routing';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import type { ActionDeps } from '@weasel-js/routing';
 import { translatePoseViaDescriptor, type TranslateLead } from 'core/geometry/poseDescriptor';
 import { poseDescriptorOf } from '../poseDescriptorDep';
 import { scenePoseFrame } from '../poseFrame';
 import { sameValue } from 'core/scene/sameValue';
 import type { AnyScene } from 'core/scene/anyScene';
-import type { NodeId } from 'core/scene/types';
 
 /**
  * A transform the selection underwent, kept relative so it can be applied to

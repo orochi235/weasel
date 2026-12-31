@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { clientScaleOf } from '@weasel-js/core';
+import { clientScaleOf } from '@weasel-js/routing';
 import { PrefsForm, type PrefsFormProps } from '@weasel-js/ui';
 import s from './PrefSchemaEditor.module.css';
 import { watchResize } from '@weasel-js/react';

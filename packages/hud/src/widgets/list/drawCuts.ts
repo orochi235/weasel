@@ -1,5 +1,4 @@
-import type { DrawCommand } from '@weasel-js/core/renderer';
-import { textCommandFromRuns } from '@weasel-js/core';
+import { textCommandFromRuns, type DrawCommand } from '@weasel-js/renderer';
 import { ellipsePath, roundRectPath, type Rect } from '@weasel-js/geom';
 import { solidFill } from '@weasel-js/paint';
 import { resolveCurrentColor, type ResolvedTheme } from '@weasel-js/theme';

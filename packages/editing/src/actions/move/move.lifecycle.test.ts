@@ -1,8 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { BindingOptions, InvocationCtx } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, NodeId } from '@weasel-js/routing';
 import { moveAction } from './action';
 import { createScene } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
 import type { MoveBehavior } from '@weasel-js/core/engine';
 import { snapBackOrDelete } from './behaviors/snapBackOrDelete';
 import { momentum } from '@weasel-js/core';

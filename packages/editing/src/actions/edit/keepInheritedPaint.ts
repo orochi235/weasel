@@ -1,4 +1,5 @@
-import type { NodeId, Op } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import type { AnyScene } from '@weasel-js/core/engine';
 import * as coreOps from '@weasel-js/core/ops';
 import { INHERIT } from '@weasel-js/paint';

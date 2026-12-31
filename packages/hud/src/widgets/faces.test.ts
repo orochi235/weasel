@@ -3,7 +3,7 @@
  * so what is drawn is what was fitted.
  */
 import { describe, expect, it } from 'vitest';
-import type { DrawCommand, TextDrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand, TextDrawCommand } from '@weasel-js/renderer';
 import { cachedFontVariant } from '@weasel-js/font';
 import { resolveTheme, weaselTheme, type ResolvedTheme } from '@weasel-js/theme';
 import { createButton } from './button';

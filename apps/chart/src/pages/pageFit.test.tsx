@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
-import { addPage, createScene, resizePage, zoomAt, type View } from '@weasel-js/core';
+import { addPage, createScene, resizePage, zoomAt } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { CHART_LAYERS, CHART_REGISTRY, type ChartData, type ChartLayer, type ChartPose } from '../chartDocument';
 import { emptyChart } from '../chartPersistence';
 import { useChartPages } from './useChartPages';

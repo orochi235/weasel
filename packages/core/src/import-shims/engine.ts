@@ -251,4 +251,3 @@ export type { ActionBehavior, AreaSelectOverlay, BehaviorEnd, BehaviorResult, Bo
 export { sceneKeyOf } from '../layout/sceneKey';
 export type { ContainerBounds, DropRegion, DropTarget, LayoutArrival, LayoutChild, LayoutContainer, LayoutDragged, LayoutDrop, LayoutDropMember, LayoutDropTargetMode, LayoutSnap, LayoutStrategy, ReflowGlideOptions, ReflowTransition } from '../layout/types';
 export { WeaselProvider } from '../WeaselProvider';
-export { watchDevicePixelRatio } from '@weasel-js/react';

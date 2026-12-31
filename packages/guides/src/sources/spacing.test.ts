@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Bounds, SnapMark, SnapSource } from '@weasel-js/core';
+import type { SnapMark, SnapSource } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import { alignmentSnapSource } from './alignment';
 import { spacingSnapSource } from './spacing';
 import { drive, expectNear, moveBy, sceneOf } from './testing/session';

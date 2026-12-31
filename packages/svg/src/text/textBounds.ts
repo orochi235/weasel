@@ -1,12 +1,11 @@
 /** How far live text inks, for the automatic `viewBox`: its box, its laid-out lines and glyphs, and its stroke. */
 import { DEFAULT_MITER_LIMIT, resolveScreenLength, type Stroke } from '@weasel-js/paint';
-import { boundsOfPath } from '@weasel-js/core';
 import {
   layoutTextPose, resolveTextStyle, separatesWords, TextOutlinesError, textToPathsByPaint, type LaidOutCell, type LaidOutLineBox, type StyledRun, type TextPoseLayout,
 } from '@weasel-js/text';
 import { HARD_BREAKS, splitAtBreaks } from './hardBreaks';
 import { usableLayout, wordStarts } from './laidLines';
-import { lerp } from '@weasel-js/geom';
+import { lerp, boundsOfPath } from '@weasel-js/geom';
 import { heldOf } from './textAnchor';
 import type { SvgTextNode } from '../types';
 

@@ -1,4 +1,5 @@
-import { viewWorldToScreen, type LayerHit, type RenderLayer, type View } from '@weasel-js/core';
+import { type LayerHit, type RenderLayer } from '@weasel-js/core';
+import { viewWorldToScreen, type View } from '@weasel-js/geom';
 import type { Guide } from '../guides/types';
 
 /** Which part of the rulers a press landed on. */

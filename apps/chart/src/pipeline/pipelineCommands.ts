@@ -1,5 +1,5 @@
 import { createPart, createLatest } from '@weasel-js/registry';
-import { useCommand } from '@weasel-js/core';
+import { useCommand } from '@weasel-js/routing/react';
 import { BETWEEN_GESTURES } from '@weasel-js/routing';
 import { RESET_ROUTE_ACTION_ID } from '@weasel-js/diagram';
 import { pref } from '@weasel-js/prefs';

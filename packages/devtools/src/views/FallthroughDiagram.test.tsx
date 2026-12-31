@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
-import type { DispatchRecord } from '@weasel-js/core/routing';
+import type { DispatchRecord } from '@weasel-js/routing';
 import { FallthroughDiagram } from './FallthroughDiagram';
 import { gestureRouteSegments } from './GestureRoute';
 import * as fixtures from './FallthroughDiagram.fixtures';

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createScene, RIGID_POSE_COMPOSITION, type Bounds, type InsertDep, type InvocationCtx, type NodeId, type OngoingInvoker, type SnapDep, type UnitScope, type AnyScene } from '@weasel-js/core';
+import { createScene, RIGID_POSE_COMPOSITION, type InsertDep, type SnapDep, type AnyScene } from '@weasel-js/core';
+import type { InvocationCtx, NodeId, OngoingInvoker } from '@weasel-js/routing';
+import type { UnitScope } from '@weasel-js/quantity';
 import { createSnapSession2dForTests } from '@weasel-js/core/test-seams';
-import { transformPoint, invert, rotateAboutPoint, type Affine } from '@weasel-js/geom';
+import { transformPoint, invert, rotateAboutPoint, type Affine, type FramedRect as Bounds } from '@weasel-js/geom';
 import { gridSnapSource } from './grid';
 import { drive, expectNear, moveBy } from './testing/session';
 import { insertAction } from '@weasel-js/editing';

@@ -5,7 +5,8 @@ import { render, act } from '@testing-library/react';
 import { useEffect } from 'react';
 import { SceneCanvas } from '@weasel-js/core';
 import { createScene } from '@weasel-js/core/engine';
-import type { Scene, NodeId } from '@weasel-js/core';
+import type { Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { useActionsRegistry, ActionsProvider } from '@weasel-js/routing/react';
 import { drawPreset } from '../../presets/composites';
 

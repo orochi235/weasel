@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { parseSvg } from '../read/parse';
 import { serializeSvg } from '../write/serialize';
-import { patchPoints, seedMeshPatch } from '@weasel-js/core/mesh';
-import { poseFrameOf, registerNodeShape } from '@weasel-js/core';
-import { boundsOfPath, rotateAboutPoint, type Path } from '@weasel-js/geom';
+import { patchPoints, seedMeshPatch } from '@weasel-js/renderer/mesh';
+import { registerNodeShape } from '@weasel-js/core';
+import { boundsOfPath, rotateAboutPoint, type Path, poseFrameOf } from '@weasel-js/geom';
 import { COLOR_SPACES } from '@weasel-js/paint';
 import { svgNodesFromKit, type SvgKitPose } from '../export/fromKit';
 import { applyMatrix, parseTransform } from '../geometry/transform';

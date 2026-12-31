@@ -1,5 +1,4 @@
-import { isPlainObject } from '@weasel-js/core';
-import { getOwn, setOwn } from '@weasel-js/registry';
+import { getOwn, setOwn, isPlainObject } from '@weasel-js/registry';
 
 const TAGGED = '~';
 export const isArrayIndex = (key: string): boolean => /^(0|[1-9]\d*)$/.test(key) && Number(key) < 0xffffffff;

@@ -5,7 +5,7 @@
 import { canBakeTiles, type DrawCommand, type TileTexture } from '@weasel-js/renderer';
 import { createPlaneScheme, planeFloor, TilePyramid, type PlaneTileKey, type PlaneTileView } from '@weasel-js/tiles';
 import { sameList } from '@weasel-js/registry';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { LayerDims } from './dims';
 import { tileCommandsFor } from './tileQuads';
 import { createTileBakes, GUTTER, type TileBaker, type TileBakes } from './tileSplit';

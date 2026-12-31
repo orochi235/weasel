@@ -5,7 +5,8 @@
  * from their root's data, one edit per root, and the rest of the selection as
  * core's delete would.
  */
-import { commitOps, defineAction, type Action, type ActionDeps, type NodeId, type SelectionApi, type AnyScene } from '@weasel-js/core';
+import { commitOps, type AnyScene } from '@weasel-js/core';
+import { defineAction, type Action, type ActionDeps, type NodeId, type SelectionApi } from '@weasel-js/routing';
 import { removeBox, removeParticipant } from './author';
 import { removeMarks, removeStep } from './authorSteps';
 import { sequenceCommitOf, type SequenceEditOptions } from './commit';

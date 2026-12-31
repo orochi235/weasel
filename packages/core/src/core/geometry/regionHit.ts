@@ -7,19 +7,11 @@
  * bounds cannot decide.
  */
 import {
-  boundsOfPaths,
-  boxContainsBox,
-  polygonContainsPoint,
-  polygonContainsPath,
-  rectBetween,
-  polygonIntersectsPath,
-  rectsCross,
-  type Path,
+  boundsOfPaths, boxContainsBox, polygonContainsPoint, polygonContainsPath, rectBetween, polygonIntersectsPath,
+  rectsCross, type Path, type FramedRect as Bounds, type Point as Vec2,
 } from '@weasel-js/geom';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { LassoHitMode } from 'core/adapters/types';
 import { nodeMemo } from 'core/scene/nodeMemo';
-import type { Vec2 } from './vec2';
 import { pathThroughPoseFrame, poseFrameOf } from '@weasel-js/geom';
 import { isPolygonPathPose } from './autoPoseDescriptor';
 import { visualBoundsViaDescriptor, type PoseDescriptor } from './poseDescriptor';

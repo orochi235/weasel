@@ -15,14 +15,14 @@ lays its own overlay flags over a canvas's.
 | Names | Import from |
 |---|---|
 | `VERSION` | `@weasel-js/core` |
-| `dlog`, `dwarn`, `isDebugEnabled` | `@weasel-js/routing`, or `@weasel-js/core` |
+| `dlog`, `dwarn`, `isDebugEnabled` | `@weasel-js/routing` |
 | `dlog`, `isDebugEnabled` | `@weasel-js/ui` |
 | `isDev` | `@weasel-js/registry`, or `@weasel-js/react` |
 | `CursorCoordsHud`, `CursorCoordsHudProps`, `PickHud`, `PickHudProps` | `@weasel-js/core` |
 | `scripts/is-it-stale.mjs` | the weasel repository; not published |
 
 `@weasel-js/core` needs React and a DOM ([§1.2](../01-orientation/02-packages.md)). The console trace is defined in
-`@weasel-js/routing`, whose root uses no React, and core and `@weasel-js/ui` pass it on so every package reads one
+`@weasel-js/routing`, whose root uses no React, and `@weasel-js/ui` passes it on, so every package reads one
 cache. `isDev` is `@weasel-js/registry`'s and uses no React; `@weasel-js/react` passes it on. The HUDs are React
 components that read the DOM. The staleness probe is a Node script, run from the repository's root.
 
@@ -199,7 +199,7 @@ overlay layer.
 `scripts/is-it-stale.mjs`, `scripts/lib/help.mjs`, `scripts/lib/bundle-regions.mjs`, `scripts/dev-ports.json`,
 `scripts/vite-build-info.ts`, `apps/shared/buildInfo.ts`, `packages/core/src/version.ts`,
 `packages/registry/src/isDev.ts`, `packages/routing/src/dlog.ts`, `packages/ui/src/dlog.ts`,
-`packages/core/src/debug/` (`flag.ts`, `override.ts`, `parseDebugFlags.ts`, `useDebugSink.ts`, `index.ts`),
+`packages/core/src/debug/` (`override.ts`, `parseDebugFlags.ts`, `useDebugSink.ts`, `index.ts`),
 `packages/core/src/canvas/` (`CursorCoordsHud.tsx`, `PickHud.tsx`, `ModalityHud.tsx`, `useHudPointer.ts`,
 `hud.module.css`), `packages/core/src/canvas/SceneCanvas/DevHuds.tsx`,
 `packages/core/src/canvas/SceneCanvas/devProps.ts`, `packages/core/src/canvas/deps/inspection.ts`, and

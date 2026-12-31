@@ -1,5 +1,9 @@
 import { solid } from '@weasel-js/paint';
-import { type ActionTunings, asNodeId, boundsOfPath, createScene, type PathConstraint, type PathConstraintKind, type PolygonPath, polygonFromPoints, type RectPose, worldEditToStorage } from '@weasel-js/core';
+import { asNodeId, createScene, type RectPose } from '@weasel-js/core';
+import type { ActionTunings } from '@weasel-js/routing';
+import {
+  boundsOfPath, polygonFromPoints, worldEditToStorage, type PathConstraint, type PathConstraintKind, type PolygonPath,
+} from '@weasel-js/geom';
 import { CONSTRAINT_KIND_LABELS, constraintConflictsOf, constraintsOf } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {

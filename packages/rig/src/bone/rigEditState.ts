@@ -1,6 +1,6 @@
 import type { Skeleton, Skin } from '@weasel-js/animator';
 import { createEmitter } from '@weasel-js/registry';
-import type { NodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { PaintedSkins } from '@weasel-js/core';
 
 /** What the bone and weight tools share between gestures: the joint they act on, and the

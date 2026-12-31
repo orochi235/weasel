@@ -1,4 +1,4 @@
-import type { History, HistoryRestoreReport, SerializedHistory } from '@weasel-js/core';
+import type { History, HistoryRestoreReport, SerializedHistory } from '@weasel-js/history';
 import { maxOf } from '@weasel-js/geom';
 import { latestStamp } from '../state/savedUndo';
 import { editStamp, seedEditStamp } from './editStamp';

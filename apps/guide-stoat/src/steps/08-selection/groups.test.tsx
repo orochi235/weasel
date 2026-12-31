@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { createScene, type NodeId, type RectPose } from '@weasel-js/core';
+import { createScene, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { createSelection } from '@weasel-js/editing';
 import type { StoatData, StoatLayer } from '../05-tree/model';
 import { groupMembersOf, groupSelection } from './groups';

@@ -1,7 +1,7 @@
-import { solid } from '@weasel-js/paint';
+import { solid, type Fill } from '@weasel-js/paint';
 import { SceneCanvas, useScene } from '@weasel-js/core';
 import { createGridPreset } from '@weasel-js/guides';
-import type { Fill, RotatedPose } from '@weasel-js/core';
+import type { RotatedPose } from '@weasel-js/core';
 import { DemoStage } from './DemoStage';
 import { resize, select } from '@weasel-js/editing/presets';
 

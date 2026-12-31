@@ -4,9 +4,9 @@
  * data-held geometry moves with the pose.
  */
 import { describe, expect, it } from 'vitest';
-import type { ImmediateInvoker } from '@weasel-js/routing';
+import type { ImmediateInvoker, NodeId, SelectionApi } from '@weasel-js/routing';
 import { createScene, effectivePose } from '@weasel-js/core';
-import type { DerivedDep, NodeId, RectPose, SelectionApi, GeometryProjection } from '@weasel-js/core';
+import type { DerivedDep, RectPose, GeometryProjection } from '@weasel-js/core';
 import { stubDepsForTests as stubDeps } from '@weasel-js/core/test-seams';
 import { alignLeftAction } from './action';
 import { distributeHorizontalAction } from '../distribute/action';

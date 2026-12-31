@@ -3,7 +3,7 @@ import * as ops from '@weasel-js/core/ops';
 import type { NodePropertiesEntry } from '@weasel-js/core';
 import { DRAW_NODE_PROPERTIES, DRAW_PRESETS } from './drawPresets';
 import { flattenActionBindings } from './detail/GestureDetail';
-import { parseRoute as kitParseRoute, type ParsedRoute as KitParsedRoute } from '@weasel-js/core/routing';
+import { parseRoute as kitParseRoute, type ParsedRoute as KitParsedRoute } from '@weasel-js/routing';
 import { type PrefObject, prefSectionLeaves } from '@weasel-js/prefs';
 import { iconSpecRefs, toIconRef } from '@weasel-js/icons';
 import { actionIcon } from '@weasel-js/ui/components/Icon';

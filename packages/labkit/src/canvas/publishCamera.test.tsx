@@ -1,10 +1,7 @@
 import { act, render } from '@testing-library/react';
-import {
-  type ActionsRegistry,
-  InputScope,
-  useActionsRegistry,
-  WeaselProvider,
-} from '@weasel-js/core';
+import { WeaselProvider } from '@weasel-js/core';
+import type { ActionsRegistry } from '@weasel-js/routing';
+import { InputScope, useActionsRegistry } from '@weasel-js/routing/react';
 import { describe, expect, it } from 'vitest';
 import type { CameraView } from './CameraInput';
 import { CameraPublishContext, createCameraRegistry, usePublishCamera } from './cameraRegistry';

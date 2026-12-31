@@ -1,5 +1,5 @@
 import { cleanup, render } from '@testing-library/react';
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { useRef, useState } from 'react';
 import { afterEach, expect, it } from 'vitest';
 import { useHoldContentUnderChrome } from './useHoldContentUnderChrome';

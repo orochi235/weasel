@@ -4,9 +4,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  RIGID_POSE_COMPOSITION, booleanGroupFields, boundsOfPath, createScene, pathContainsPoint,
-  type IngestCtx, type Op, type Path, type RectPose,
+  RIGID_POSE_COMPOSITION, booleanGroupFields, createScene, type IngestCtx, type RectPose,
 } from '@weasel-js/core';
+import { boundsOfPath, pathContainsPoint, type Path } from '@weasel-js/geom';
+import type { Op } from '@weasel-js/history';
 import { svgNodesFromKit, type SvgKitTree } from '../export/fromKit';
 import { parseSvg } from '../read/parse';
 import { serializeSvg } from '../write/serialize';

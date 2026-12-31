@@ -1,5 +1,5 @@
 import { messageOf } from '../../messageOf';
-import { watchDevicePixelRatio } from '@weasel-js/core';
+import { watchDevicePixelRatio } from '@weasel-js/react';
 import { LENS_REST_MS, type LensSourceHandle, type LensSourceRequest, lensFactor, lensMirror, mirrorTransform, unavailableText } from '@weasel-js/labkit/loupe';
 import type { CapturePayload } from '../../vite/capture/payload';
 import { orderedKey } from '../readyKey';

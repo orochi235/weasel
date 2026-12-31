@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { SceneCanvas, asNodeId, springPose, tweenPose, useScene, useSceneAdapter } from '@weasel-js/core';
 import { useAnimator } from '@weasel-js/animator/react';
-import type { Fill } from '@weasel-js/core';
+import type { Fill } from '@weasel-js/paint';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { DemoStage } from './DemoStage';

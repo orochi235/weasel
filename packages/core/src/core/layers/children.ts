@@ -5,7 +5,7 @@
 
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { RenderLayer } from 'core/layers/render';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { OrderedAdapter } from 'core/adapters/types';
 
 /** Options for `createChildrenLayer`. */

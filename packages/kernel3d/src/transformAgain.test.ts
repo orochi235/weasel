@@ -1,10 +1,10 @@
 /** Transform Again in a 3D host: what it repeats is a world displacement, not the same offset on screen. */
 import { describe, expect, it } from 'vitest';
-import { lastTransform, type InvocationCtx, type NodeId, type OngoingInvoker, type SnapDep } from '@weasel-js/core';
+import { lastTransform, type SnapDep } from '@weasel-js/core';
 import {
   cloneAction, duplicateAction, moveAction, nudgeRightAction, transformAgainAction,
 } from '@weasel-js/editing';
-import type { Action, ImmediateInvoker } from '@weasel-js/routing';
+import type { Action, ImmediateInvoker, InvocationCtx, NodeId, OngoingInvoker } from '@weasel-js/routing';
 import { sub, type Vec3 } from '@weasel-js/geom/3d';
 import { createCamera } from './camera';
 import { createPoseDescriptor, createSnap3dDep } from './deps';

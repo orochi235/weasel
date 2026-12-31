@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { setStrokeOpacityAction } from './setStrokeOpacity';
-import type { NodeId, Op } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import type { Stroke } from '@weasel-js/paint';
 import { solid, solidStroke } from '@weasel-js/paint';
 import { makeScene, makeCtx, ongoingInvoker } from './paintActionTestUtils';

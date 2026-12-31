@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { interpolateView } from './interpolateView';
 import { zoomAt } from './zoomAt';
-import type { View } from './view';
+import type { View } from '@weasel-js/geom';
 
 const V = (x: number, y: number, s: number): View => ({ x, y, scale: { x: s, y: s } });
 

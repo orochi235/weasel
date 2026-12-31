@@ -1,4 +1,7 @@
-import { addOnPages, createPageRun, createScene, PATH_EFFECT_DERIVATIONS, pageIdOf, rectPath, type RectPose } from '@weasel-js/core';
+import {
+  addOnPages, createPageRun, createScene, PATH_EFFECT_DERIVATIONS, pageIdOf, type RectPose,
+} from '@weasel-js/core';
+import { rectPath } from '@weasel-js/geom';
 import { describe, expect, it } from 'vitest';
 import { svgDraftSpecs } from './draftSpecs';
 import type { SvgKitLeafData } from '../export/fromKit';

@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
-import { type Action, ActionsProvider } from '@weasel-js/core';
+import type { Action } from '@weasel-js/routing';
+import { ActionsProvider } from '@weasel-js/routing/react';
 import { type PrefLeaf, pref } from '@weasel-js/prefs';
 import { RegisterAction } from '@weasel-js/routing/testing/registerAction';
 import { afterEach, describe, expect, it, vi } from 'vitest';

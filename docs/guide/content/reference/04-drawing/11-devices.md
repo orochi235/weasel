@@ -9,8 +9,9 @@ the primary pointer is coarse, whether it can hover, the pixel ratio, and a scal
 to grab. Handles, hit radii, and eligibility rules read it, so the same canvas is usable with a mouse and with
 a finger. A stylus adds pressure and tilt, read per pointer event.
 
-Everything here is exported from the root of `@weasel-js/core`. The profile's type and its resolver are
-declared in `@weasel-js/routing`, and `watchDevicePixelRatio` in `@weasel-js/react`; core passes all three on.
+The hooks, `DeviceProfileProvider`, the base sizes, and the stylus functions are exported from the root of
+`@weasel-js/core`. The profile's types, its resolver, `DEFAULT_DEVICE_PROFILE`, and `COARSE_TARGET_SCALE` come from
+`@weasel-js/routing`, and `watchDevicePixelRatio` from `@weasel-js/react`.
 The resolver, the base sizes, and the stylus functions need no React; `useDeviceProfile`,
 `DeviceProfileProvider`, and `usePointerStylus` do.
 
@@ -194,7 +195,7 @@ The profile's `dpr` is kept live by this watcher.
 
 ## Read from
 
-`packages/core/src/core/device/` (`index.ts`, `types.ts`, `targets.ts`, `useDeviceProfile.ts`,
+`packages/core/src/core/device/` (`index.ts`, `targets.ts`, `useDeviceProfile.ts`,
 `useTargetBasePx.ts`), `packages/core/src/core/stylus/stylus.ts` and `usePointerStylus.ts`,
 `packages/core/src/kitSettingsSchema.ts`, `packages/core/src/canvas/SceneCanvas/props.ts` (the `device`
 prop), `packages/core/src/barrel/viewport.ts` and `barrel/input.ts` (the exports),

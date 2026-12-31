@@ -3,7 +3,7 @@ import { createReorderOp, createMoveToIndexOp, type ReorderDirection } from './i
 import { createSetChildOrderOp, fitOrder } from './setChildOrder';
 import { defaultOpRegistry } from '../registry';
 import { createHistory } from '../createHistory';
-import type { Op } from '../types';
+import type { Op } from '@weasel-js/history';
 import { createScene } from 'core/scene/scene';
 import { sceneMutators } from 'core/scene/sceneMutators';
 import { asNodeId } from 'core/scene/types';

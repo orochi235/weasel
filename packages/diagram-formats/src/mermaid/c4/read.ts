@@ -3,7 +3,7 @@
  * kind's outline and role, boundaries and deployment nodes as containers, and
  * relationships as edges labeled with their technology.
  */
-import type { MarkerRef } from '@weasel-js/core';
+import type { MarkerRef } from '@weasel-js/paint';
 import type { DataPlainContainer, DataEdge, DataNode, EdgeStyle, NodeStyle } from '@weasel-js/diagram';
 import { getOwn, Warnings } from '@weasel-js/registry';
 import type { ImportResult } from '../../document';

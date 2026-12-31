@@ -1,6 +1,5 @@
-import {
-  pagesBounds, sceneWorldUnder, unionAabb, type NodeId, type PlacedPage, type RectPose, type Scene,
-} from '@weasel-js/core';
+import { pagesBounds, sceneWorldUnder, unionAabb, type PlacedPage, type RectPose, type Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { PAN_LIMIT } from '../03-view/page';
 
 /** A world rectangle: what the view may pan across. */

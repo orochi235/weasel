@@ -1,5 +1,6 @@
 import { useLayoutEffect } from 'react';
-import { asNodeId, type NodeId } from 'core/scene/types';
+import { asNodeId } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { SelectionStore } from './selectionContract';
 
 const seeded = new WeakSet<SelectionStore>();

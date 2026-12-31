@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { defineTool } from '@weasel-js/core';
+import { defineTool } from '@weasel-js/routing';
 import type { Tool } from '@weasel-js/core';
 import { insertBindingBehaviors, type InsertToolOptions } from '../shared/insertToolOptions';
 import { icon } from '../../icons.gen';

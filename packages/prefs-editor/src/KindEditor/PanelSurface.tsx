@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useState } from 'react';
 import { deepEqual } from '@weasel-js/registry';
-import { IDENTITY_POSE_COMPOSITION, asNodeId, createScene, useLatest, type NodeRoutingEntry, type Scene } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, asNodeId, createScene, type NodeRoutingEntry, type Scene } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import type { PrefLeaf } from '@weasel-js/prefs';
 import { benchSchemas, differingValue, SAMPLE_KEY } from '@weasel-js/prefs/edit';
 import { SelectionPanel } from '@weasel-js/ui-canvas';

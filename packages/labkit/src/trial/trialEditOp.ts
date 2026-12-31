@@ -1,4 +1,4 @@
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { ownAt } from '../config/path';
 import { hydratedSettings } from '../state/hydrateSettings';
 import { type StateCodec, staleTrialsOf } from '../state/staleTrials';

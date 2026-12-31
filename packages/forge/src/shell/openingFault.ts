@@ -1,5 +1,4 @@
-import { getOwn } from '@weasel-js/registry';
-import { isPlainObject } from '@weasel-js/core';
+import { getOwn, isPlainObject } from '@weasel-js/registry';
 
 const FAULT_KEY = '$forgeOpeningFault';
 

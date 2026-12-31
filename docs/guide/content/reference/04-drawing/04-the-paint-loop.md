@@ -13,8 +13,7 @@ The loop is behind every canvas in core: `<SceneCanvas>`, `<SceneViewCanvas>`, a
 reach a consumer as props on those components (`syncPaint`, `redrawOn`), as members of the ref handle, as
 contribution hooks, and as `RedrawSource`, all from `@weasel-js/core`. The canvases need React; the ref members
 and `RedrawSource` are plain functions and objects. The visibility gate under the loop is `useVisibleRaf`, a
-React hook from `@weasel-js/react` that `@weasel-js/core` re-exports. None of this is in
-`@weasel-js/core/engine`.
+React hook from `@weasel-js/react`. None of this is in `@weasel-js/core/engine`.
 
 The components and the ref handle as a whole are [§4.3](03-canvases.md). What a paint draws, and how, is
 [§4.2](02-the-renderer.md); the layers it draws are [§4.5](05-render-layers-and-slots.md). View

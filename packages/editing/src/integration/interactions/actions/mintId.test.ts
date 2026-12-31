@@ -3,9 +3,9 @@
  * so a scene given `generateId` holds one id scheme.
  */
 import { describe, expect, it, vi } from 'vitest';
-import type { ImmediateInvoker } from '@weasel-js/routing';
+import type { ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, type Scene, sceneToAdapter, copyOps } from '@weasel-js/core';
+import { asNodeId, type Scene, sceneToAdapter, copyOps } from '@weasel-js/core';
 import { groupAction } from '@weasel-js/editing';
 
 interface Pose { x: number; y: number; width: number; height: number }

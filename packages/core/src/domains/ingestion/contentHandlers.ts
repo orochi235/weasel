@@ -13,12 +13,11 @@
  */
 import { mimeMatchesGlob, UNKNOWN_MIME } from '@weasel-js/gestures';
 import { ExtensionConflictError } from '@weasel-js/registry';
-import { dwarn } from '../../debug';
 import type { Scene } from 'core/scene/types';
 import type { OperandsDep } from 'interactions/actions/operands';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import type { ClipboardIngestCtx, InsertDep, SnapDep, SvgIngestOptions } from 'interactions/actions/depSchema';
-import { admitIngestMime, type ActionDeps, type CarriedItem, type IngestItem } from '@weasel-js/routing';
+import { admitIngestMime, type ActionDeps, type CarriedItem, type IngestItem, dwarn } from '@weasel-js/routing';
 import { createReflectable, createValuesReader, type Reflection } from '@weasel-js/registry';
 import type { Rect } from '@weasel-js/geom';
 

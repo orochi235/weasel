@@ -8,7 +8,7 @@
  */
 
 import { act } from '@testing-library/react';
-import type { PointerContextValue } from '@weasel-js/core';
+import type { PointerContextValue } from '@weasel-js/routing/react';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { beforeAll, describe, expect, it, vi } from 'vitest';

@@ -11,7 +11,7 @@ import { useLatest } from '@weasel-js/react';
 import type { ClipboardIngestCtx, IngestionDep, SvgIngestOptions } from 'interactions/actions/depSchema';
 import type { ContentHandlerEntry } from 'domains/ingestion/contentHandlers';
 import { viewportWorldRect, worldPerPxOf } from 'core/viewport/viewportWorldRect';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 
 export function useIngestionDepSource(
   canvasRef: RefObject<HTMLElement | null>,

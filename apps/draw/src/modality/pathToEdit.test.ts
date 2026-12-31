@@ -1,8 +1,9 @@
 /** Which node Enter opens in path-edit, from what is selected. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  asNodeId, createScene, PATH_EFFECT_DERIVATIONS, pathEffectNode, pathFromD, registerNodeShape, withPathEffectsRegistry,
+  asNodeId, createScene, PATH_EFFECT_DERIVATIONS, pathEffectNode, registerNodeShape, withPathEffectsRegistry,
 } from '@weasel-js/core';
+import { pathFromD } from '@weasel-js/geom';
 import { TEXT_PAINTER } from '@weasel-js/text-tools';
 import type { DrawScene } from '../drawDocument';
 import { pathToEdit } from './useCanvasModes';

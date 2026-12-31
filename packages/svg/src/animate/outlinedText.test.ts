@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Clip } from '@weasel-js/animator';
-import { registerFontOutlines } from '@weasel-js/core';
+import { registerFontOutlines } from '@weasel-js/font';
 import { _resetFallbackForTests, _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
 import type { SvgNode, SvgTextMode, SvgTextNode } from '../types';

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import { WeaselProvider, asNodeId, createScene, useDepRegistry, type RectPose } from '@weasel-js/core';
-import { PointerContextProvider, usePointerContext } from '@weasel-js/routing/react';
+import { WeaselProvider, asNodeId, createScene, type RectPose } from '@weasel-js/core';
+import { PointerContextProvider, usePointerContext, useDepRegistry } from '@weasel-js/routing/react';
 import { STOAT_SCENE } from '../27-clipboard/document';
 import type { StoatData, StoatLayer } from '../27-clipboard/model';
 import { useStoatClipboard } from './clipboard';

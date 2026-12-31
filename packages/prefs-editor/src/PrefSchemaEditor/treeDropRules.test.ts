@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PresetDescription } from '@weasel-js/core';
+import type { PresetDescription } from '@weasel-js/prefs-schema';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { aliasNodes, BUNDLE_LINKS, bundleParts, bundleTakes, bundleTree, LAYOUT_LINKS, nodeAt, VALUE_LINKS } from '@weasel-js/prefs/edit';
 import type { PaletteDrag } from './Palette';

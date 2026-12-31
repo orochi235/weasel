@@ -1,4 +1,5 @@
-import { asNodeId, type NodeId, type Scene, type SelectionApi } from '@weasel-js/core';
+import { asNodeId, type Scene } from '@weasel-js/core';
+import type { NodeId, SelectionApi } from '@weasel-js/routing';
 import { ItemList } from '@weasel-js/ui/components/ItemList';
 import type { StoatLayer, StoatData } from '../36-large/model';
 

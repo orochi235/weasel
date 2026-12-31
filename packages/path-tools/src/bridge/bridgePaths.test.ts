@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PathBuilder, pathToAnchors, type PolygonPath } from '@weasel-js/geom';
-import { ActionDisabledReason, type ImmediateInvoker, type InvocationCtx } from '@weasel-js/routing';
-import { asNodeId, type NodeId, type Op } from '@weasel-js/core';
+import { ActionDisabledReason, type ImmediateInvoker, type InvocationCtx, type NodeId } from '@weasel-js/routing';
+import { asNodeId } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { bridgePathsAction, DEFAULT_BRIDGE_TENSION } from './bridge';
 
 interface StubNode { id: NodeId; kind: 'mark'; layer: string; pose: unknown; data: unknown; parent: NodeId | null }

@@ -1,6 +1,8 @@
-import type { ActionDeps, ResizeAnchor } from '@weasel-js/routing';
+import type { ActionDeps, ResizeAnchor, NodeId } from '@weasel-js/routing';
 import { outsetBox } from '@weasel-js/core';
-import type { Op, NodeId, Scene, Bounds } from '@weasel-js/core';
+import type { Scene } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import { resizeOps } from './commit';
 import { posesInBox } from './frame';
 import { captureResize } from './session';

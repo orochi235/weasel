@@ -7,7 +7,7 @@
  * onto the real box first and re-anchored in the footprint, so a router sees
  * every port where it really is.
  */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import type { ClusterInset } from './cluster';
 import type { Graph, GraphNode } from './graph';
 import type { LayoutPlan } from './layout';

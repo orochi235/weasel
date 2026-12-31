@@ -1,15 +1,8 @@
 import { useId, type ReactNode } from 'react';
 import type {
-  DispatchRecord,
-  DispatchRecordInput,
-  DroppedCandidate,
-  PlacedBy,
-  RankedCandidate,
-  RankedPass,
-  RecordCandidate,
-  WalkSkipped,
-  WalkStep,
-} from '@weasel-js/core/routing';
+  DispatchRecord, DispatchRecordInput, DroppedCandidate, PlacedBy, RankedCandidate, RankedPass, RecordCandidate,
+  WalkSkipped, WalkStep,
+} from '@weasel-js/routing';
 import { Badge } from '@weasel-js/ui/components/Badge';
 import { Code } from '@weasel-js/ui/components/Code';
 import { GestureRoute } from './GestureRoute';

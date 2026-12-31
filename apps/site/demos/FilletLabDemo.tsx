@@ -1,5 +1,7 @@
 import { solid } from '@weasel-js/paint';
-import { asNodeId, type ActionTunings, createScene, pathFromD, type PolygonPath, type RectPose, withCorner, pathNode } from '@weasel-js/core';
+import { asNodeId, createScene, type RectPose, pathNode } from '@weasel-js/core';
+import type { ActionTunings } from '@weasel-js/routing';
+import { pathFromD, withCorner, type PolygonPath } from '@weasel-js/geom';
 import {
   type ConfigOf,
   defineInstrument,

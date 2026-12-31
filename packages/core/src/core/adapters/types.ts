@@ -1,10 +1,9 @@
 import type { ApplyOps } from '../applyOps';
 import type { ParallaxOptions } from '../viewport/parallax';
-import type { View } from '../viewport/view';
 import type { PoseDescriptor } from '../geometry/poseDescriptor';
 import type { Target } from '@weasel-js/animator';
 import type { WorldPoint } from '@weasel-js/routing';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, View } from '@weasel-js/geom';
 
 /**
  * Clipboard payload: actions pass it through unread, though the kit's own scene

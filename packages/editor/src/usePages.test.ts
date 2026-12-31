@@ -1,9 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 import {
-  ActionDisabledReason, PATH_EFFECT_DERIVATIONS, addPage, asNodeId, createPageRun, createScene, isPaged, pageInView, pageNodeOf, pagesOf,
-  pathEffectNode, placedPagesOf, withPathEffectsRegistry, type NodeId, type PathEffect, type RectPose, type View,
+  PATH_EFFECT_DERIVATIONS, addPage, asNodeId, createPageRun, createScene, isPaged, pageInView, pageNodeOf, pagesOf,
+  pathEffectNode, placedPagesOf, withPathEffectsRegistry, type PathEffect, type RectPose,
 } from '@weasel-js/core';
-import { pathFromD } from '@weasel-js/geom';
+import { ActionDisabledReason, type NodeId } from '@weasel-js/routing';
+import { pathFromD, type View } from '@weasel-js/geom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { usePages } from './usePages';
 

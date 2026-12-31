@@ -1,4 +1,4 @@
-import type { History } from '@weasel-js/core';
+import type { History } from '@weasel-js/history';
 import type { AnnotationsApi } from '../annotations/types';
 import { entryIdOf } from '../undo/historyStamps';
 import type { UndoBindings } from './TrialChrome';

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import type { Action, ClaimableGesture, InvocationCtx, View } from '@weasel-js/core';
+import { scopeBindings, type Action, type InvocationCtx } from '@weasel-js/routing';
+import type { ClaimableGesture } from '@weasel-js/gestures';
+import type { View } from '@weasel-js/geom';
 import { createHudContribution, HUD_AFFORDANCE_KIND } from './tool';
-import { scopeBindings } from '@weasel-js/core';
 import { claimsOf, type HudPointerEvent, type Widget } from './widget';
 import type { Hud } from './hud';
 

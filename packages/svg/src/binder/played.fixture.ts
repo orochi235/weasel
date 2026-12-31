@@ -1,5 +1,6 @@
 import { bindClip, createHostedAnimator } from '@weasel-js/animator';
-import { createScene, nodeAsShown, type NodeId, type PoseComposition, type RectPose } from '@weasel-js/core';
+import { createScene, nodeAsShown, type PoseComposition, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { parseSvg, svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type SvgDraftPose } from '../index';
 
 export type Shown = { fill?: { paint?: { color?: string; opacity?: number } } | null; stroke?: { paint?: { color?: string }; width?: unknown; dash?: number[]; dashOffset?: unknown } };

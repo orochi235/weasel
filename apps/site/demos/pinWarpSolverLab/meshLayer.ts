@@ -5,11 +5,12 @@
  * drag's preview off their draw envelope.
  */
 import {
-  type CanvasViewHelpers, type EditableShape, flattenPreviews, type NodeId, type RectPose, type RenderLayer, resolvePreviews, type Scene,
-  type View,
+  type CanvasViewHelpers, type EditableShape, flattenPreviews, type RectPose, type RenderLayer, resolvePreviews,
+  type Scene,
 } from '@weasel-js/core';
-import type { DrawCommand } from '@weasel-js/core/renderer';
-import { ellipsePath, PATH_L, PATH_M, PATH_Z, lerp, type PolygonPath } from '@weasel-js/geom';
+import type { NodeId } from '@weasel-js/routing';
+import type { DrawCommand } from '@weasel-js/renderer';
+import { ellipsePath, PATH_L, PATH_M, PATH_Z, lerp, type PolygonPath, type View } from '@weasel-js/geom';
 import { meshModelOf, turnedOver, type MeshModel, type StepPick } from './meshModel';
 
 export type MeshShow = 'area' | 'wire' | 'off';

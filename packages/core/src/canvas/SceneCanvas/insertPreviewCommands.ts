@@ -1,7 +1,6 @@
-import { boundsOfPath, ellipsePath, mat3, transformPath, type Affine } from '@weasel-js/geom';
+import { boundsOfPath, ellipsePath, mat3, transformPath, type Affine, type View } from '@weasel-js/geom';
 import { insertPreviewPath } from '../insertPreviewExtent';
 import { getImageBitmap, type DrawCommand } from '@weasel-js/renderer';
-import type { View } from 'core/viewport/view';
 import type { ResolvedOverlay } from 'interactions/actions/resolveOverlays';
 
 /** Alpha for content previewed inside an in-flight gesture. Matches the

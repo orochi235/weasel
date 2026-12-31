@@ -14,9 +14,8 @@
 
 import type { InsertPreviewGeometry } from '../../canvas/insertPreviewExtent';
 import { insertPreviewExtent, isInsertPreviewDrawn } from '../../canvas/insertPreviewExtent';
-import type { Bounds } from '../../core/viewport/fitViewToBounds';
 import type { OngoingOverlay, OverlayRole } from '@weasel-js/routing';
-import { rectBetween, type Point } from '@weasel-js/geom';
+import { rectBetween, type Point, type FramedRect as Bounds } from '@weasel-js/geom';
 
 /**
  * The chrome-caps id a surface consults before painting each variant. The

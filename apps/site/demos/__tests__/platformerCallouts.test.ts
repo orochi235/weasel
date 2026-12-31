@@ -1,7 +1,7 @@
 // apps/site/demos/__tests__/platformerCallouts.test.ts
 import { describe, it, expect } from 'vitest';
 import { calloutAge, calloutScreenPos, pushCallout, stepCallouts, type Callout } from '../platformer/callouts';
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 
 const VIEW: View = { x: 10, y: 20, scale: { x: 2, y: 2 } };
 const DIMS = { width: 720, height: 405 };

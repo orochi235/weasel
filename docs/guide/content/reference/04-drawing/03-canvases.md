@@ -83,7 +83,7 @@ the content.
 |---|---|---|---|
 | `view`, `onViewChange` | `View`, `(next) => void` | | A controlled view. |
 | `defaultView` | `View` | `HOME_VIEW` | The uncontrolled starting view. Read once. |
-| `viewBounds` | `Bounds | 'content' | { content: ContentViewBounds }` | free | A world rect fixes the bounds. `'content'` bounds the view to every root the scene draws, plus whatever a gesture in flight proposes, grown by `margin` screen pixels (default `DEFAULT_CONTENT_MARGIN`, 200). `include` adds world rects that count as content, such as an empty page. A view never moves outward to obey them. An empty scene is unbounded. |
+| `viewBounds` | `FramedRect | 'content' | { content: ContentViewBounds }` | free | A world rect fixes the bounds. `'content'` bounds the view to every root the scene draws, plus whatever a gesture in flight proposes, grown by `margin` screen pixels (default `DEFAULT_CONTENT_MARGIN`, 200). `include` adds world rects that count as content, such as an empty page. A view never moves outward to obey them. An empty scene is unbounded. |
 | `viewport` | `SceneCanvasViewport` | | Configures the navigation `corePresets.view` turns on, and turns nothing on itself. |
 
 ### The surface

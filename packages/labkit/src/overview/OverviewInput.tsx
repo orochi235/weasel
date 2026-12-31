@@ -1,16 +1,14 @@
+import { type Tool, type ViewApi } from '@weasel-js/core';
 import {
   ActionsProvider,
   ActiveToolContextProvider,
   DepRegistryProvider,
-  type Tool,
   useActionsRegistry,
   useDepSource,
   useGestureDispatcher,
-  useLatest,
-  type View,
-  type ViewApi,
-  viewScreenToWorld,
-} from '@weasel-js/core';
+} from '@weasel-js/routing/react';
+import { useLatest } from '@weasel-js/react';
+import { viewScreenToWorld, type View } from '@weasel-js/geom';
 import {
   createMinimapCenterAction,
   createMinimapPanAction,

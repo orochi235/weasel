@@ -1,7 +1,7 @@
-import type { Action, ActionDeps } from '@weasel-js/routing';
+import type { Action, ActionDeps, NodeId } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import {
-  type AnyScene, commitOps, moveSources, type NodeId, planeScaleBetween, reachesLocked, requiresOperands, shapeSources,
+  type AnyScene, commitOps, moveSources, planeScaleBetween, reachesLocked, requiresOperands, shapeSources,
   withoutPageStructure,
 } from '@weasel-js/core';
 import { measureBetween, type Measurement } from './measurement';

@@ -12,12 +12,11 @@ import type { DispatcherViewTarget } from '@weasel-js/routing/internal';
 import { useGestureDispatcher } from '@weasel-js/routing/react';
 import { createDispatcher, type Dispatcher } from '@weasel-js/routing';
 import { createViewResolver } from 'domains/viewports/viewResolver';
-import type { View } from 'core/viewport/view';
 import type { ViewApi } from '../actions/depSchema';
 import { viewportDragPanAction } from '../actions/defaults/viewportDragPan';
 import { createDragPanContribution, DRAG_PAN_ID } from '../../tools/builtin/hand/createDragPanContribution';
 import type { InputEvent } from '@weasel-js/routing';
-import type { Point } from '@weasel-js/geom';
+import type { Point, View } from '@weasel-js/geom';
 
 /** The panel occupies x ∈ [100, 200) of a canvas whose origin is (0, 0). */
 const PANEL_RECT = { x: 100, y: 0, width: 100, height: 100 };

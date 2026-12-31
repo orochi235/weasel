@@ -3,9 +3,15 @@
  * container under the pointer, the container that would hold it, and its
  * place among that container's members.
  */
-import { nodeOutline, nodeGates, scenePoseFrame, shownClipsAbove, targetTransformOf, worldToLocal, type Bounds, type CanDropIntoDep, type NodeId, type OngoingOverlay, type RectPose, type Scene, type Vec2 } from '@weasel-js/core';
+import {
+  nodeOutline, nodeGates, scenePoseFrame, shownClipsAbove, targetTransformOf, worldToLocal, type CanDropIntoDep,
+  type RectPose, type Scene,
+} from '@weasel-js/core';
+import type { NodeId, OngoingOverlay } from '@weasel-js/routing';
 import { localToWorld, targetCorners } from '@weasel-js/core/engine';
-import { asPolygonPath, flatSubpaths, pathContainsPoint, rectContainsPoint } from '@weasel-js/geom';
+import {
+  asPolygonPath, flatSubpaths, pathContainsPoint, rectContainsPoint, type FramedRect as Bounds, type Point as Vec2,
+} from '@weasel-js/geom';
 import { nearestGap } from '@weasel-js/ui-input';
 import { diagramDropParentAt } from './containers/canDropInto';
 import { diagramContainerOf } from './containers/trait';

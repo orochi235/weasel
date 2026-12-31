@@ -1,12 +1,10 @@
 /** The types a node painter is written against; `nodeShapeRegistry.ts` holds the registries and `NodeShape.ts` the lookups. */
-import type { Path, Scale2 } from '@weasel-js/geom';
+import type { Path, Scale2, FramedRect as Bounds, View } from '@weasel-js/geom';
 import type { VertexColorChannel } from '@weasel-js/animator';
 import type { Stroke, StrokeTrim } from '@weasel-js/paint';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { Node } from 'core/scene/types';
 import type { InheritedPaint } from 'core/scene/inheritedPaint';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
-import type { View } from 'core/viewport/view';
 import type { NodeShapes } from './nodeShapeRegistry';
 import type { NodeOutline, NodeOutlineCtx } from './nodeOutline';
 import type { EffectItem } from 'core/scene/pathEffects/source';

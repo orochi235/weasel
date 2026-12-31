@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { type InvocationCtx, type ReflowTransition, type NodeId } from '@weasel-js/core';
+import { type ReflowTransition } from '@weasel-js/core';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import {
   type P,
   type StubScene,

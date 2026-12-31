@@ -1,5 +1,5 @@
 import './loupe.css';
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { useLabContext } from '@weasel-js/labkit';
 import {
   createLensScene,

@@ -8,10 +8,9 @@
  */
 import type { DrawCommand } from '@weasel-js/renderer';
 import { viewToMat3 } from '@weasel-js/renderer';
-import { transformPath, type Path, type Scale2 } from '@weasel-js/geom';
+import { transformPath, type Path, type Scale2, type View } from '@weasel-js/geom';
 import type { CommandStroke } from '@weasel-js/paint';
-import type { NodeId } from '@weasel-js/core';
-import type { View } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { DrawnBoundsScene } from '@weasel-js/core';
 import { edgeCarryFor, sameOutline } from './edgeCarry';
 import { inkReachOf, inkRegionOf, type InkReach } from './inkReach';

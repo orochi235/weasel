@@ -1,13 +1,16 @@
-import type { CommandStroke, DrawCommand, NodeShapeEntry, Path, View } from '@weasel-js/core';
+import type { NodeShapeEntry } from '@weasel-js/core';
+import type { CommandStroke } from '@weasel-js/paint';
+import { textCommand, type DrawCommand } from '@weasel-js/renderer';
 import {
   ellipsePath,
-  HANDLE_BASE_PX,
   linePath,
   PathBuilder,
   pxExtent,
   rectPath,
-  textCommand,
-} from '@weasel-js/core';
+  type Path,
+  type View,
+} from '@weasel-js/geom';
+import { HANDLE_BASE_PX } from '@weasel-js/core';
 import { drawnVertices, fromShape, type WorldRect } from './frac';
 import { isMarkNode } from './markNode';
 import type { AnnotationData } from './types';

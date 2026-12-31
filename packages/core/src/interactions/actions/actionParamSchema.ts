@@ -104,4 +104,3 @@ declare module '@weasel-js/routing' {
   }
 }
 
-export type { ActionParamSchema, ActionTunings } from '@weasel-js/routing';

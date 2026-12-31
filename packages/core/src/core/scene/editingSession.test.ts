@@ -4,7 +4,8 @@ import { createEditingSession, documentScene, isEditingSession, readingWith } fr
 import { documentOf } from './documentOf';
 import { effectivePose } from './effectivePose';
 import { unionOfChildren } from './kitRegistry';
-import type { NodeId, RectPose } from './types';
+import type { RectPose } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 const box = (x: number, y: number, w = 10, h = 10): RectPose => ({ x, y, width: w, height: h });
 

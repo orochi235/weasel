@@ -1,5 +1,6 @@
 /** Editing a sequence's text in place, through a canvas's own text editor. */
-import { useLatest, type AnyScene } from '@weasel-js/core';
+import { type AnyScene } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { isTextData } from '@weasel-js/text';
 import { type CanvasTextEditorOptions } from '@weasel-js/text-tools';
 import type { DiagramSceneData } from '../dataTypes';

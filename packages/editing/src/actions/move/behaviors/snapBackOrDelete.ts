@@ -1,4 +1,5 @@
-import type { Op, Path } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
+import type { Path } from '@weasel-js/geom';
 import type { MoveBehavior } from '@weasel-js/core/engine';
 import {
   AUTO_ORIGIN_PROJECTION,

@@ -1,6 +1,7 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { WeaselProvider, type NodeId } from '@weasel-js/core';
+import { WeaselProvider } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { ID, createFirstScene } from './document';
 import { StylePanel } from './StylePanel';
 

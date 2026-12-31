@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { boundsOfPath } from '@weasel-js/core';
+import { boundsOfPath } from '@weasel-js/geom';
 import { solid } from '@weasel-js/paint';
 import { svgLeafFromKit, type SvgKitLeafData } from '../export/fromKit';
 import { textShadowFromKit } from '../export/kitLeaf';

@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
-import { solid } from '@weasel-js/paint';
-import { asNodeId, PointerContextProvider, SceneCanvas, createDragPanContribution, useScene } from '@weasel-js/core';
+import { solid, type Fill } from '@weasel-js/paint';
+import { asNodeId, SceneCanvas, createDragPanContribution, useScene } from '@weasel-js/core';
+import { PointerContextProvider } from '@weasel-js/routing/react';
 import * as corePresets from '@weasel-js/core/presets';
 import { MinimapCanvas, createMinimapContribution } from '@weasel-js/minimap';
-import type { CanvasSize, Fill, View } from '@weasel-js/core';
+import type { CanvasSize } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { Button } from '@weasel-js/ui/components/Button';
 import styles from './MinimapDemo.module.css';
 import { DemoStage } from './DemoStage';

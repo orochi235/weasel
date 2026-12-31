@@ -5,7 +5,7 @@
 import { createAncestorClimb } from './ancestorClimb';
 import { sourcesOf, type DependentsIndex } from './dependents';
 import type { JournalSpan, TouchJournal } from './touchJournal';
-import type { NodeId } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 export interface ChildrenVersionsEnv {
   journal: TouchJournal;

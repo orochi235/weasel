@@ -14,7 +14,9 @@ import type { InsertDep, InsertEnds, InsertExtras, InsertLive, PolygonGenerator,
 import { paletteColorAt, solid, solidStroke, strokeWith } from '@weasel-js/paint';
 import { createLayerPlaneLookup, insertSite, minSizeOf, type LayerPlaneOf } from '@weasel-js/core';
 import { poseDescriptorOf, createCommitSelectionOps, insertExtentInPlane, insertPreviewExtent, isInsertPreviewDrawn, fromPlane, planeToPlane, rectToPlane } from '@weasel-js/core/engine';
-import type { Scene, NodeId, OpsApplier, Op, InsertNodeFactories, InsertNodeFactory, InsertedNode, MinSize } from '@weasel-js/core';
+import type { Scene, OpsApplier, InsertNodeFactories, InsertNodeFactory, InsertedNode, MinSize } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import {
   rectPath,
   ellipsePath,

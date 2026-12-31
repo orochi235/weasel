@@ -1,9 +1,10 @@
 import { createRevision } from '../widget';
 import type { Widget, WidgetBounds, HudDrawCtx, HudPointerEvent } from '../widget';
-import type { DrawCommand, TextDrawCommand } from '@weasel-js/core/renderer';
+import {
+  textCommandFromRuns, textCommandFromRunsInto, type DrawCommand, type TextDrawCommand,
+} from '@weasel-js/renderer';
 import { evictRunsForRefill, evictRuns, type StyledRun, type TextStyle } from '@weasel-js/text';
 import type { Fill } from '@weasel-js/paint';
-import { textCommandFromRuns, textCommandFromRunsInto } from '@weasel-js/core';
 import { solidFill } from '@weasel-js/paint';
 
 /** The one run every text widget hands `textCommandFromRuns`, which keeps

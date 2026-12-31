@@ -1,6 +1,5 @@
-import type { DrawCommand } from '@weasel-js/core/renderer';
-import { pathFromD, textCommandFromRuns } from '@weasel-js/core';
-import { roundRectPath } from '@weasel-js/geom';
+import { textCommandFromRuns, type DrawCommand } from '@weasel-js/renderer';
+import { roundRectPath, pathFromD } from '@weasel-js/geom';
 import {
   MENU_CARET_SIZE, UNBOUNDED, collapseLabelWhitespace, exactly, measureMenuPanel, menuPanelMetrics, menuRowAtY, menuRowSpans,
   type Constraints, type MeasureEnv, type Measured, type MenuPanelFace, type MenuPanelLayout, type MenuPanelMetrics,

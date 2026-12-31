@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import {
-  addOnPages, boundsOfPath, createPageRun, createScene, pathFromD, placedPagesOf, type RectPose,
-} from '@weasel-js/core';
+import { addOnPages, createPageRun, createScene, placedPagesOf, type RectPose } from '@weasel-js/core';
+import { boundsOfPath, pathFromD } from '@weasel-js/geom';
 import { registerFontOutlines, type OutlineFace } from '@weasel-js/font';
 import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';

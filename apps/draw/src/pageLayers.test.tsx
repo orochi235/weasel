@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { asNodeId, rectPath, type DrawCommand } from '@weasel-js/core';
+import { asNodeId } from '@weasel-js/core';
+import { rectPath } from '@weasel-js/geom';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { OUT_OF_SCOPE_ALPHA, type NodeScope } from '@weasel-js/modes';
 import { solid } from '@weasel-js/paint';
 import { useDrawEnteredGroup } from './modality/enteredGroup';

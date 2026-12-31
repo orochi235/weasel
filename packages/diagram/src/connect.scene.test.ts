@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createScene, pageRunOf, type InvocationCtx, type Scene } from '@weasel-js/core';
+import { createScene, pageRunOf, type Scene } from '@weasel-js/core';
+import type { InvocationCtx } from '@weasel-js/routing';
 import { commitEdgeToScene, DEFAULT_EDGE_STROKE } from './connect';
 import { createConnectorTool } from './connectorTool';
 import { DIAGRAM_EDGE, EDGE_DERIVE_PATH, ROUTERS, edgeDerivePath, withDiagramRegistry, type Router } from './edge';

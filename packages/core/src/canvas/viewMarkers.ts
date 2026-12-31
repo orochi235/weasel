@@ -6,7 +6,7 @@ import type { Dims, RenderLayer } from 'core/layers/render';
 import type { AffordanceHit } from '@weasel-js/routing';
 import { aimSpace2d, type AimOutline, type AimSpace } from 'domains/viewports/aim';
 import type { ResolvableView, ViewRect } from 'domains/viewports/viewResolver';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import {
   clipAimOutline, createViewMarkerLayer, frameOutline, grabViewMarker, type ViewMarkerHost, type ViewMarkerLayer, type ViewMarkerProps,
 } from 'domains/viewports/viewMarker';

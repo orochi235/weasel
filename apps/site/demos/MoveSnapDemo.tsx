@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { solid } from '@weasel-js/paint';
-import { asNodeId, SceneCanvas, useDepSource, useScene, type Fill } from '@weasel-js/core';
+import { solid, type Fill } from '@weasel-js/paint';
+import { asNodeId, SceneCanvas, useScene } from '@weasel-js/core';
+import { useDepSource } from '@weasel-js/routing/react';
 import { DemoStage } from './DemoStage';
 import { useSelection, snapToContainer, snapBackOrDelete } from '@weasel-js/editing';
 import { move, pick } from '@weasel-js/editing/presets';

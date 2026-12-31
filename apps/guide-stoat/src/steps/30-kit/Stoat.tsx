@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BETWEEN_GESTURES, SceneCanvas, WeaselProvider, createPagesLayer, createToolOptionValues,
-  defaultCommitAdapter, defineAction, isPageStructure, key,
-  pagesBounds, useAction, useDepSource, useYoke, usePlacedPages, useScene,
-  type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion, type SceneCanvasSelectTool,
-  type SceneNode,
+  SceneCanvas, WeaselProvider, createPagesLayer, defaultCommitAdapter, isPageStructure, pagesBounds, usePlacedPages,
+  useScene, type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion,
+  type SceneCanvasSelectTool, type SceneNode,
 } from '@weasel-js/core';
+import { BETWEEN_GESTURES, createToolOptionValues, defineAction } from '@weasel-js/routing';
+import { key } from '@weasel-js/gestures';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import { createGridPreset, createSpacingHintsPreset } from '@weasel-js/guides';
 import { usePref, usePrefGroup } from '@weasel-js/prefs/react';
-import { useElementSize } from '@weasel-js/routing/react';
+import { useElementSize, useAction, useDepSource, useYoke } from '@weasel-js/routing/react';
 import { KeymapHint } from '@weasel-js/ui/components/KeymapHint';
 import { ContextMenuHost } from '@weasel-js/ui/components/Menu';
 import { ToastRegion } from '@weasel-js/ui/components/Toast';

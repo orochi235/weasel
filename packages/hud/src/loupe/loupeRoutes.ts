@@ -1,6 +1,6 @@
 import type { CanvasExtensionApi } from '@weasel-js/core';
 import { createLoupeAimActions } from '@weasel-js/loupe';
-import type { Action } from '@weasel-js/core';
+import type { Action } from '@weasel-js/routing';
 import type { Hud } from '../hud';
 import type { PressEdges } from '../openPresses';
 import type { LensInput } from './aimInput';

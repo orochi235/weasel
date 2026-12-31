@@ -6,8 +6,8 @@ import { stubDepsForTests as stubDeps, circleForTests as circle, CIRCLE_POSE_DES
 import { groupAction, ungroupAction } from './group';
 import { IDENTITY_POSE_COMPOSITION, createScene, UNION_OF_CHILDREN } from '@weasel-js/core/engine';
 import { unionOfChildrenVia } from '@weasel-js/core';
-import type { NodeId, Op } from '@weasel-js/core';
-import type { ImmediateInvoker } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
+import type { ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import { BETWEEN_GESTURES } from '@weasel-js/routing';
 
 describe('groupAction (descriptor)', () => {

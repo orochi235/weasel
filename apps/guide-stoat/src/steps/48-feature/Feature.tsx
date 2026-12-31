@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import {
-  HOME_VIEW, SceneCanvas, VIEW_TOOLS, WeaselProvider, toolSet, useEditingSession, type FeaturePreset,
+  HOME_VIEW, SceneCanvas, VIEW_TOOLS, WeaselProvider, useEditingSession, type FeaturePreset,
 } from '@weasel-js/core';
+import { toolSet } from '@weasel-js/routing';
 import { SELECT_TOOLS, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import { useScopedTools } from '@weasel-js/routing/react';

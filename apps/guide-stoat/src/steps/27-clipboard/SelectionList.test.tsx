@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import { asNodeId, createScene, type NodeId, type Scene } from '@weasel-js/core';
+import { asNodeId, createScene, type Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { useSelection } from '@weasel-js/editing';
 import type { StoatData, StoatLayer } from './model';
 import { SelectionList, listedOf } from './SelectionList';

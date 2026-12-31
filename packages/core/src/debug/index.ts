@@ -1,4 +1,3 @@
-export { isDebugEnabled, dlog, dwarn } from './flag';
 export { parseDebugFlags } from './parseDebugFlags';
 export { DEBUG_FEATURES } from './features';
 export { createDebugSink } from './createDebugSink';
@@ -11,10 +10,7 @@ export type {
   DebugTheme,
   DebugStroke,
   DebugStrokes,
-  DebugSink,
   DebugSnapshot,
-  HandleKind,
-  HitShape,
   RecordedHitbox,
   RecordedHandle,
   RecordedBounds,
@@ -22,7 +18,6 @@ export type {
   RecordedSnap,
   RecordedLayer,
   RecordedViewport,
-  ViewportMoveKind,
   FrameStats,
   LayerFrameStats,
   CanvasDebugSink,

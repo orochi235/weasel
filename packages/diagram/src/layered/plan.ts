@@ -2,7 +2,7 @@
  * The layered layout's whole answer: where each node goes, and where each long
  * edge runs, read off where its placeholders were placed.
  */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { packClusters } from '../cluster';
 import { rankedGaps } from '../chainClusters';
 import type { Graph, GraphEdge } from '../graph';

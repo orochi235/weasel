@@ -5,10 +5,9 @@ import { describe, it, expect, vi } from 'vitest';
 import { buildDeleteOps, createDeleteAction, deleteAction } from './delete';
 import { createScene } from '@weasel-js/core/engine';
 import type { GroupNode, RectPose } from '@weasel-js/core/engine';
-import type { ImmediateInvoker } from '@weasel-js/routing';
-import type { NodeId } from '@weasel-js/core';
+import type { ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import { asNodeId } from '@weasel-js/core/engine';
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { PATH_M, type PolygonPath } from '@weasel-js/geom';
 
 // ---------------------------------------------------------------------------

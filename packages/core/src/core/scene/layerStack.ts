@@ -6,7 +6,8 @@
 import { own } from './owned';
 import { sameValue } from './sameValue';
 import { heldIndex } from './stackIndex';
-import type { LayerRecord, Node, NodeId, Scene, UseSceneOptions, UserLayerRecord } from './types';
+import type { LayerRecord, Node, Scene, UseSceneOptions, UserLayerRecord } from './types';
+import type { NodeId } from '@weasel-js/routing';
 import type { MutableLayerRecord } from './layerTypes';
 import type { ParallaxOptions, ScalarOrXY } from '../viewport/parallax';
 

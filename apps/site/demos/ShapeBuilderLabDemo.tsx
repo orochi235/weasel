@@ -1,5 +1,6 @@
 import { solid } from '@weasel-js/paint';
-import { asNodeId, createScene, ellipsePath, type Path, type RectPose } from '@weasel-js/core';
+import { asNodeId, createScene, type RectPose } from '@weasel-js/core';
+import { ellipsePath, type Path } from '@weasel-js/geom';
 import { useShapeBuilderTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {

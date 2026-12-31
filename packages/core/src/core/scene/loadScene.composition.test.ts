@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { IDENTITY_POSE_COMPOSITION } from './composeFrame';
 import { UNION_OF_CHILDREN } from './kitRegistry';
 import { createScene, loadScene, type LoadSceneOptions } from './scene';
-import type { NodeId, RectPose } from './types';
+import type { RectPose } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** A pose the rigid default cannot fold: a 3D one, as kernel3d's `Pose3` is. */
 type Solid = { position: { x: number; y: number; z: number }; rotation: number[]; scale: { x: number; y: number; z: number } };

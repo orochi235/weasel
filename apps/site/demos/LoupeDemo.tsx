@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { solid } from '@weasel-js/paint';
-import { SceneCanvas, useLatest, useScene } from '@weasel-js/core';
-import type { Fill, RenderLayer, SceneCanvasApi } from '@weasel-js/core';
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import { solid, type Fill } from '@weasel-js/paint';
+import { SceneCanvas, useScene } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
+import type { RenderLayer, SceneCanvasApi } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { useHud, useHudContribution } from '@weasel-js/hud/react';
 import { createLoupe, type LoupeHandle, type LoupeMode } from '@weasel-js/hud';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';

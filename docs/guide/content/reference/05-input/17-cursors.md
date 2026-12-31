@@ -11,9 +11,8 @@ either baked into a CSS `url()` image or, when it is too big or measured in worl
 
 The glyphs, the baker, the sink, and the painted cursor's state come from `@weasel-js/cursor`, which needs
 neither React nor the rest of weasel. The hover pump that picks a cursor lives in `@weasel-js/routing`'s
-dispatcher. `@weasel-js/core` re-exports the common names from its root (`cursorFor`, `cursorCss`,
-`resolveCursor`, `bakeCursor`, `createCursorSink`, `createPaintedCursorState`, and their types) and adds the
-painted-cursor layer; `<Canvas>` wires the sink and the layer itself, through React.
+dispatcher. `@weasel-js/core` adds the painted-cursor layer; `<Canvas>` wires the sink and the layer itself,
+through React.
 
 Affordances, whose hits carry a cursor, are [§5.15](15-affordances-and-chrome.md); what is
 under the pointer is [§5.16](16-picking.md); actions and tools are

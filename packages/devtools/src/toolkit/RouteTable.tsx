@@ -3,9 +3,7 @@
  * The slot is static; the scope the matcher sorts by (hotkey, active, ambient) depends on which tool is
  * active at dispatch time, so {@link ResolutionView} shows it.
  */
-import { specificity } from '@weasel-js/core';
-import { canonicalModifiers, formatPhaseAtom, type RegistryEntry } from '@weasel-js/core/routing';
-import { phaseAtomsOf } from '@weasel-js/routing';
+import { phaseAtomsOf, specificity, canonicalModifiers, formatPhaseAtom, type RegistryEntry } from '@weasel-js/routing';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 import { PropertyPanel } from '@weasel-js/ui/components/Properties';
 import type { ReactElement } from 'react';
@@ -15,7 +13,7 @@ import s from './tables.module.css';
 
 /** Props for {@link RouteTable}. */
 export interface RouteTableProps {
-  /** The routes, as `buildRouteRegistry` (`@weasel-js/core/routing`) lists them. */
+  /** The routes, as `buildRouteRegistry` (`@weasel-js/routing`) lists them. */
   routes: readonly RegistryEntry[];
   slots: ToolSlots;
   className?: string;

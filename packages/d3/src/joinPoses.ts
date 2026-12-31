@@ -1,4 +1,5 @@
-import type { NodeId, Scene } from '@weasel-js/core';
+import type { Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { createPart } from '@weasel-js/registry';
 
 export interface JoinPose<TPose> {

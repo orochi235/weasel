@@ -1,17 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { byteHex, solid } from '@weasel-js/paint';
-import {
-  asNodeId,
-  lerpOklab,
-  oklabToSrgbU8,
-  SceneCanvas,
-  sceneClipTargets,
-  srgbU8ToOklab,
-  useScene,
-} from '@weasel-js/core';
+import { byteHex, solid, lerpOklab, oklabToSrgbU8, srgbU8ToOklab, type Paint, type Fill } from '@weasel-js/paint';
+import { asNodeId, SceneCanvas, sceneClipTargets, useScene } from '@weasel-js/core';
 import { bindClip, createTarget } from '@weasel-js/animator';
 import { useAnimator } from '@weasel-js/animator/react';
-import type { Paint, RectPose, Fill } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import type { Clip, SampledTrack, TimelineHandle } from '@weasel-js/animator';
 import { Button } from '@weasel-js/ui/components/Button';
 import { AnimatedTransport } from '@weasel-js/ui/components/Transport';

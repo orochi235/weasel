@@ -1,5 +1,5 @@
 import { sameValue } from '@weasel-js/core';
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import type { SnapTarget, BehaviorResult, CloneBehavior, MoveBehavior, MoveEnd, GestureContext } from '@weasel-js/core/engine';
 import { scratchKey, getScratch, setScratch, type ScratchKey } from '@weasel-js/routing';
 import { holderOf } from '@weasel-js/select';

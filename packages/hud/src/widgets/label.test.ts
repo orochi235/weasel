@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createLabel } from './label';
-import type { TextDrawCommand } from '@weasel-js/core/renderer';
+import type { TextDrawCommand } from '@weasel-js/renderer';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 
 const DEFAULT_RESOLVED_TOKENS = resolveTheme(weaselTheme, { mode: 'dark' });

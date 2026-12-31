@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createScene, type ActionDeps, type ImmediateInvoker, type RectPose } from '@weasel-js/core';
+import { createScene, type RectPose } from '@weasel-js/core';
+import type { ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
 import { withDiagramRegistry } from '../edge';
 import { createToggleHopsAction, TOGGLE_HOPS_ACTION_ID } from './hopsAction';
 import { HOPS_DOC_KEY } from './types';

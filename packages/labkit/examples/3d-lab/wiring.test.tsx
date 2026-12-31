@@ -9,6 +9,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, act } from '@testing-library/react';
 import { useRef, useMemo, useCallback } from 'react';
+import { type Tool } from '@weasel-js/core';
 import {
   ActionsProvider,
   ActiveToolContextProvider,
@@ -18,9 +19,8 @@ import {
   useActiveToolContext,
   useDepSource,
   useGestureDispatcher,
-  type NodeId,
-  type Tool,
-} from '@weasel-js/core';
+} from '@weasel-js/routing/react';
+import type { NodeId } from '@weasel-js/routing';
 import {
   createCamera, createNodeAtPoint3dDep, cameraOrbitAction, useOrbitTool, type Viewport3d,
 } from '@weasel-js/kernel3d';

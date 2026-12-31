@@ -1,4 +1,4 @@
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { planRelease } from '../layout/release';
 import type { MoveDelta, MoveSession } from '../session';
 import { withDeparture } from './departure';

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import type { Action, ReflectedEntry } from '@weasel-js/core';
+import type { Action } from '@weasel-js/routing';
+import type { ReflectedEntry } from '@weasel-js/registry';
 import { actionRow } from './reflect';
 
 const action = (id: string, label: string) => ({ id, label }) as unknown as Action;

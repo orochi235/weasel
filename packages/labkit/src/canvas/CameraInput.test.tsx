@@ -5,7 +5,7 @@
  */
 
 import { act, render } from '@testing-library/react';
-import { createPointerStore, PointerContextProvider } from '@weasel-js/core';
+import { createPointerStore, PointerContextProvider } from '@weasel-js/routing/react';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 import { useState } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';

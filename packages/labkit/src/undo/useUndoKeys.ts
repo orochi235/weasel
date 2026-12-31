@@ -1,10 +1,6 @@
-import {
-  type Action,
-  ActionDisabledReason,
-  type BoundGesture,
-  useLatest,
-  usePageActions,
-} from '@weasel-js/core';
+import { ActionDisabledReason, type Action, type BoundGesture } from '@weasel-js/routing';
+import { useLatest } from '@weasel-js/react';
+import { usePageActions } from '@weasel-js/routing/react';
 import { useMemo } from 'react';
 import type { TrialHistorySource } from '../trial/trialHistory';
 

@@ -20,8 +20,8 @@ npm install @weasel-js/menu
 | Package | Role |
 |---|---|
 | `@weasel-js/menu` | The model: entries, `createMenuController`, `placeMenu` / `placeSubmenu`. |
-| `@weasel-js/routing` | Declared menus (`MenuDef`: a prefs schema drawn as a menu, by `resolveSchemaMenu`) and `MenuHost`, which holds the open menu. |
-| `@weasel-js/core` | The public `menu.context` action (`contextMenuAction`, `openContextMenu`), which opens a menu from a right-click or the ContextMenu key, with or without a scene; re-exports `useMenus`. |
+| `@weasel-js/routing` | Declared menus (`MenuDef`: a prefs schema drawn as a menu, by `resolveSchemaMenu`) and `MenuHost`, which holds the open menu; `useMenus` is in `@weasel-js/routing/react`. |
+| `@weasel-js/core` | The public `menu.context` action (`contextMenuAction`, `openContextMenu`), which opens a menu from a right-click or the ContextMenu key, with or without a scene. |
 | `@weasel-js/ui` | `<ContextMenuHost>`, the DOM renderer, and `useContextMenu` for opening a menu from chrome; `<MenuBar>`, a bar of menu groups across the top of an app; `<MenuButton>`. |
 | `@weasel-js/hud` | `attachMenuHost`, the WebGL renderer. |
 
@@ -61,7 +61,8 @@ These are not visible in the code; each was a choice between alternatives.
 Declare menus as data, mount one host, and open one from chrome:
 
 ```tsx
-import { ActionsProvider, useMenus, type MenuDef } from '@weasel-js/core';
+import { ActionsProvider, useMenus } from '@weasel-js/routing/react';
+import type { MenuDef } from '@weasel-js/routing';
 import { pref } from '@weasel-js/prefs';
 import { ContextMenuHost, useContextMenu } from '@weasel-js/ui';
 

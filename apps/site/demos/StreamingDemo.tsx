@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { after } from '@weasel-js/registry';
-import { solid } from '@weasel-js/paint';
+import { solid, type Fill } from '@weasel-js/paint';
 import {
-  SceneCanvas, asNodeId, useScene, useSceneStream, type Fill, type RectPose, type SceneCell, type SceneSource, type View,
+  SceneCanvas, asNodeId, useScene, useSceneStream, type RectPose, type SceneCell, type SceneSource,
 } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import * as presets from '@weasel-js/editing/presets';
 import { DemoStage } from './DemoStage';
 import s from './StreamingDemo.module.css';

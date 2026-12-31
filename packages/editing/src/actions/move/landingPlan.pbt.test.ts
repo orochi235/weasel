@@ -1,8 +1,9 @@
 /** Property test for a mixed drag's release: no node is written two poses, and every node following others ends on the page they do. */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import type { BindingOptions, InvocationCtx } from '@weasel-js/routing';
-import { asNodeId, defaultCommitAdapter, followerHome, type NodeId, type Op, type RectPose } from '@weasel-js/core';
+import type { BindingOptions, InvocationCtx, NodeId } from '@weasel-js/routing';
+import { asNodeId, defaultCommitAdapter, followerHome, type RectPose } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { pageIdOf, scenePoseFrame, type LayoutStrategy } from '@weasel-js/core/engine';
 import {
   PAGE_AForTests as PAGE_A, PAGE_BForTests as PAGE_B, pagedSceneForTests as pagedScene,

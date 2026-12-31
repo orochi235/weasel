@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { insertAction } from './action';
 import { insertRotateAction } from './rotateAction';
 import type { InsertDep, InsertExtras, InsertLive } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
 
 /** One canvas's input scope: its own insert dep and its own live-gesture holder. */
 function scope() {

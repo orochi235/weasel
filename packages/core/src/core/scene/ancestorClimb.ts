@@ -3,7 +3,7 @@
  * dependency's children, at any depth, so a node deriving from a container can change when any node under it does; and
  * a container hugging its children moves when one does. One climb answers both for every ancestor, once per walk.
  */
-import type { NodeId } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 export interface AncestorClimbEnv {
   parentOf(id: NodeId): NodeId | null;

@@ -2,9 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { pathAnchorPoints, polygonFromPoints, type PathConstraint, type PolygonPath } from '@weasel-js/geom';
-import type { ActionDeps, ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
+import type {
+  ActionDeps, ImmediateInvoker, InvocationCtx, OngoingInvoker, NodeId, SelectionApi,
+} from '@weasel-js/routing';
 import { DepRegistryProvider, useDepRegistry } from '@weasel-js/routing/react';
-import { IDENTITY_POSE_COMPOSITION, createScene, defaultCommitAdapter, effectivePose, findNodeShape, type EditAnchorsDep, type NodeId, type Op, type PathEditMark, type SelectionApi, type TransformFollower, type AnyScene } from '@weasel-js/core';
+import {
+  IDENTITY_POSE_COMPOSITION, createScene, defaultCommitAdapter, effectivePose, findNodeShape, type EditAnchorsDep,
+  type PathEditMark, type TransformFollower, type AnyScene,
+} from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { pathEditPreset } from '../pathsPreset';
 import { deleteAnchorsAction } from '../pathEdit/anchorEditing';
 import { insertPathAnchorAction } from '../pathEdit/insertPathAnchor';

@@ -1,4 +1,4 @@
-import type { MenuHost } from '@weasel-js/core';
+import type { MenuHost } from '@weasel-js/routing';
 import { createContext } from 'react';
 
 /** The lab's menu host while the lab declares at least one context menu, else null.

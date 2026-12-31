@@ -3,7 +3,7 @@
  * whose outline is their icon's, junctions as dots, groups as containers, and
  * edges joined at the compass port each side names.
  */
-import type { MarkerRef } from '@weasel-js/core';
+import type { MarkerRef } from '@weasel-js/paint';
 import type { DataContainer, DataEdge, DataNode, Outline } from '@weasel-js/diagram';
 import type { ImportResult } from '../../document';
 import { graphPage } from '../../graphRead';

@@ -1,8 +1,8 @@
 /** `cloneAction` runs its binding's behaviors: they shape the drag and decide the commit. */
 import { describe, it, expect, vi } from 'vitest';
-import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import type { CloneBehavior } from '@weasel-js/core/engine';
 import { cloneAction } from './action';
 

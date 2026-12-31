@@ -14,12 +14,14 @@ import { IDENTITY_POSE_COMPOSITION, createPoseOverrides, PATH_GEOMETRY_PROJECTIO
 import { describe, it, expect } from 'vitest';
 import { stubDepsForTests as stubDeps } from '@weasel-js/core/test-seams';
 import type { PoseOverrides } from '@weasel-js/core/engine';
-import type { NodeId, Op, ResizeAnchor } from '@weasel-js/core';
-import type { InvocationCtx, OngoingInvoker, ImmediateInvoker, Action } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
+import type { InvocationCtx, OngoingInvoker, ImmediateInvoker, Action, NodeId, ResizeAnchor } from '@weasel-js/routing';
 
-import { rectPath, ellipsePath, starPath, regularPolygonPath, PathBuilder, boundsOfPath, pathInWorld, pathUnion, pathIntersect, pathSubtract } from '@weasel-js/core';
+import {
+  rectPath, ellipsePath, starPath, regularPolygonPath, PathBuilder, boundsOfPath, pathInWorld,
+} from '@weasel-js/geom';
 import type { Path } from '@weasel-js/geom';
-import { splitPathBySegment } from '@weasel-js/geom/booleans';
+import { splitPathBySegment, pathUnion, pathIntersect, pathSubtract } from '@weasel-js/geom/booleans';
 
 import { flipAction, nudgeRightAction } from '@weasel-js/editing';
 import { moveAction } from '../../../../actions/move/action';

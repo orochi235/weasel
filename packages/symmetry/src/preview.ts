@@ -1,7 +1,8 @@
 import {
   composesFrames, frameInverts, heldInFrame, rebaseLocalPose, scenePoseAdapter, scenePoseFrame, worldPoseOf,
-  type NodeId, type ShownOverride,
+  type ShownOverride,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { deepEqual, getOwn } from '@weasel-js/registry';
 import type { Point } from '@weasel-js/geom';
 import type { SymmetryChange, SymmetryController } from './controller';

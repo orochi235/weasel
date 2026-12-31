@@ -1,4 +1,4 @@
-import type { History } from '@weasel-js/core';
+import type { History } from '@weasel-js/history';
 import type { ColorModePreference } from '@weasel-js/theme';
 import type { ClockPosition } from '../clock/trialClock';
 import { applyConfigWrite } from '../config/configWrite';

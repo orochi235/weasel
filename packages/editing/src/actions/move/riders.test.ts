@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { createScene, RIGID_POSE_COMPOSITION, RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '@weasel-js/core/engine';
 import { unionOfChildren, sceneViewPoseAdapter, rebaseLocalPose, composeChildFrame } from '@weasel-js/core/engine';
 import { poseLinearOf } from '@weasel-js/geom';
-import type { NodeId, Op, RectPose, Scene } from '@weasel-js/core';
+import type { RectPose, Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import * as ops from '@weasel-js/core/ops';
 import { riderOps } from './riders';
 

@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Action } from '@weasel-js/routing';
-import { actionsTagged, PATH_GESTURE_TAGS, type FeaturePreset } from '@weasel-js/core';
+import { PATH_GESTURE_TAGS, type FeaturePreset } from '@weasel-js/core';
+import { actionsTagged } from '@weasel-js/routing';
 import { sliceAction } from './slice/slice';
 import { pathToolsPreset } from './featurePresets';
 import {

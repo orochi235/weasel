@@ -1,7 +1,7 @@
 import { act, cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
-import { pathInWorld, pathToAnchors, type PolygonPath } from '@weasel-js/core';
+import { pathInWorld, pathToAnchors, type PolygonPath } from '@weasel-js/geom';
 import { StrictMode } from 'react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { TugLabDemo, SEEDED_PATH_ID } from '../TugLabDemo';

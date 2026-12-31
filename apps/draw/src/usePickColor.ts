@@ -1,4 +1,4 @@
-import { useActionsRegistry } from '@weasel-js/core';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { paintSelectionThrough, useActivePaints } from '@weasel-js/editing';
 
 /**

@@ -10,7 +10,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { actionBindings, reportRouteConflicts, type Action, type Contribution } from '@weasel-js/routing';
-import { buildToolActivateBindings, createToolActivateAction, TOOL_ACTIVATE_ID, type ToolActivateBindingSpec } from 'interactions/actions/defaults/toolActivate';
+import { TOOL_ACTIVATE_ID } from '@weasel-js/routing';
+import { buildToolActivateBindings, createToolActivateAction, type ToolActivateBindingSpec } from 'interactions/actions/defaults/toolActivate';
 import { SELECTION_TRANSFORM_ID } from '@weasel-js/editing';
 import { sweepKit, type Sweep } from './kitSweep.fixture';
 

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { paintToLocalUnits, registerFontOutlines, type Paint } from '@weasel-js/core';
+import { paintToLocalUnits } from '@weasel-js/renderer';
+import { registerFontOutlines } from '@weasel-js/font';
+import type { Paint } from '@weasel-js/paint';
 import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import type { OutlineFace } from '@weasel-js/font';
 import { multiply, poseFrameOf, transformPoint, type Affine, type PoseLinear } from '@weasel-js/geom';

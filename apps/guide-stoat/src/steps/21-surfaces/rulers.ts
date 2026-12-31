@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { PIXELS, type FeaturePreset, type UnitScope } from '@weasel-js/core';
+import { type FeaturePreset } from '@weasel-js/core';
+import { PIXELS, type UnitScope } from '@weasel-js/quantity';
 import { createGuidesLayer, createRulers, guideSnapSource, useGuides, type Rulers } from '@weasel-js/guides';
 
 /** The document's unit scope. A world unit is a pixel at 100%, so the rulers count in pixels. */

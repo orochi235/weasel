@@ -4,7 +4,8 @@ import { snapToPitch } from '@weasel-js/geom';
 import { createSetPoseOp } from 'core/ops/setPose';
 import { OUTPUT_GRID_KEY, quantizedPreview, quantizeSize } from 'core/scene/outputGrid';
 import { createScene } from 'core/scene/scene';
-import { asNodeId, type NodeId, type RectPose } from 'core/scene/types';
+import { asNodeId, type RectPose } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { createTransformPreview, type TransformFollower } from './transformFinish';
 
 const scene = (poses: Record<string, unknown>) => ({ get: (id: NodeId) => (id in poses ? { pose: poses[id] } : undefined) });

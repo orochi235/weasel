@@ -5,7 +5,7 @@ import { useAnimator } from '@weasel-js/animator/react';
 import { animateOnSetPose, type AnimateOnSetPoseOptions } from './animateOnSetPose';
 import { createWrittenPoseTarget } from '../writtenPoseTarget';
 import { RECT_POSE_DESCRIPTOR } from 'core/geometry/poseDescriptor';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 
 interface RectPose { x: number; y: number; width: number; height: number }
 function makeAdapter(initial: Map<string, RectPose>) {

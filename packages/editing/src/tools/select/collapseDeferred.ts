@@ -1,6 +1,5 @@
-import type { Action, SelectionApi } from '@weasel-js/routing';
+import type { Action, SelectionApi, NodeId } from '@weasel-js/routing';
 import { ActionDisabledReason, defineAction } from '@weasel-js/routing';
-import type { NodeId } from '@weasel-js/core';
 import type { SelectModifiers } from '@weasel-js/select';
 import type {} from '@weasel-js/core';
 

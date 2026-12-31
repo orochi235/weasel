@@ -2,7 +2,7 @@
 import { createPart } from '@weasel-js/registry';
 import { useMemo } from 'react';
 import { passesPickGates, pickWalk, scenePickSource, type PickCandidate, type ViewPickGates } from 'canvas/pickWalk';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { Scene } from 'core/scene/types';
 import { asNodeId } from 'core/scene/types';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';

@@ -8,8 +8,8 @@ import { reconcileSpecs } from '../../core/scene/reconcileSpecs';
 import { serializeNode, specsFromSerialized } from '../../core/scene/serialization';
 import { createNodeFnFields } from '../../core/scene/nodeFnFields';
 import { adoptScenePickIds } from '../scenePickIds';
-import type { AddNodeSpec, NodeId, SerializedLayer, SerializedScene } from '../../core/scene/types';
-import type { ProposedNode } from '@weasel-js/routing';
+import type { AddNodeSpec, SerializedLayer, SerializedScene } from '../../core/scene/types';
+import type { ProposedNode, NodeId } from '@weasel-js/routing';
 import type { SceneDelta, WireNode, WireOverride, WireProposed, WireScroll } from './protocol';
 import type { AnyScene } from 'core/scene/anyScene';
 

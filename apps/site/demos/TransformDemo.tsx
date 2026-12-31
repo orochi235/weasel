@@ -1,6 +1,6 @@
 import { SceneCanvas } from '@weasel-js/core';
 import { createGridPreset } from '@weasel-js/guides';
-import type { UnitSystem } from '@weasel-js/core';
+import type { UnitSystem } from '@weasel-js/quantity';
 import sceneJson from './data/transform.scene.json';
 import { DemoStage } from './DemoStage';
 import { move, pick, transform } from '@weasel-js/editing/presets';

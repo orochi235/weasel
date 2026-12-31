@@ -1,8 +1,8 @@
-import {
-  isPaintKindKnown, isSolidPaint, markerOf, warmFonts, warmPaintKinds,
-  type FontRequest, type RenderDiagnostic, type RenderDiagnosticSink, type RenderNeeds, type Stroke,
-} from '@weasel-js/core';
-import { isGenericFamily, outlineStatus } from '@weasel-js/font';
+import { type RenderDiagnostic, type RenderDiagnosticSink, type RenderNeeds } from '@weasel-js/core';
+import { isPaintKindKnown, warmPaintKinds } from '@weasel-js/renderer';
+import { isSolidPaint, type Stroke } from '@weasel-js/paint';
+import { markerOf } from '@weasel-js/stroke';
+import { isGenericFamily, outlineStatus, warmFonts, type FontRequest } from '@weasel-js/font';
 import { loadTextOutlines, numericWeight, resolveTextStyle } from '@weasel-js/text';
 import type { SerializeOptions } from './serializeOptions';
 import type { SvgNode, SvgTextNode } from '../types';

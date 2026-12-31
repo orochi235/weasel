@@ -3,7 +3,7 @@ import 'windease/styles.css';
 import '../styles.less';
 import '../lab/presentation.browser.test.less';
 import { cleanup, waitFor } from '@testing-library/react';
-import { luminanceContrast, relativeLuminance } from '@weasel-js/core';
+import { luminanceContrast, relativeLuminance } from '@weasel-js/paint';
 import { Lab } from '@weasel-js/labkit';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { useEffect, useRef } from 'react';

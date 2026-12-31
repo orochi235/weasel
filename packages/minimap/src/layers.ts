@@ -3,8 +3,8 @@
  * and the linked crosshair, drawn in every view the pointer is not over.
  */
 import type { RenderLayer } from '@weasel-js/core';
-import type { View } from '@weasel-js/core';
-import type { DrawCommand } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { ViewApi } from '@weasel-js/core';
 import type { PointerWorldPos } from '@weasel-js/routing/react';
 import { computeIndicatorCommand, type IndicatorStyle } from './minimapMath';

@@ -4,7 +4,9 @@
  * a layer sequence.
  */
 
-import { type DrawCommand, type RenderLayer, type CommandFill, chromeColorFrom, viewportWorldRect } from '@weasel-js/core';
+import { type RenderLayer, chromeColorFrom, viewportWorldRect } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
+import type { CommandFill } from '@weasel-js/paint';
 import { mat3 } from '@weasel-js/geom';
 import { rectOutline, withHoles } from './clip';
 import { GRID_COLORS } from './gridColors';

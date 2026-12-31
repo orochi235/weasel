@@ -1,6 +1,9 @@
-import { invert, transformPoint, boundsOfPath, meanScale, pathContainsPoint, poseFrameOf, poseFrameInverseOf, type Affine, type Scale2 } from '@weasel-js/geom';
+import {
+  invert, transformPoint, boundsOfPath, meanScale, pathContainsPoint, poseFrameOf, poseFrameInverseOf, type Affine,
+  type Scale2, type FramedRect as Bounds,
+} from '@weasel-js/geom';
 import { shapeCoversPoint, ownClipOf, findShapeInk, findShapeOverflow, findShapeSilhouette } from '@weasel-js/core';
-import type { Bounds, PickQuery } from '@weasel-js/core';
+import type { PickQuery } from '@weasel-js/core';
 import { framedBounds, poseDescriptorForNode, positiveBox, type PoseDescriptor, toPlane } from '@weasel-js/core/engine';
 import type { SceneNode as Node } from '@weasel-js/core/engine';
 

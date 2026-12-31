@@ -3,7 +3,9 @@
  * it to the text it now holds, so what it covers and what covers it are
  * measured from the words drawn, not the empty box it was added with.
  */
-import { type NodeId, type Op, type SceneEditSummary, type AnyScene } from '@weasel-js/core';
+import { type SceneEditSummary, type AnyScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import { appearanceLocked } from '../appearanceOwner';
 import type { MeasureRowText, RowTextStyle } from '../body';
 import { DEFAULT_FONT, labelSize, labelStyleOf } from '../edgeLabel';

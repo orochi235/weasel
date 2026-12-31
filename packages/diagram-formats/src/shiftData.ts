@@ -1,5 +1,5 @@
 /** A page's `DiagramData` moved as a whole: what puts page coordinates into the world. */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import type { DataContainer, DataEdge, DiagramData, DiagramLabel } from '@weasel-js/diagram';
 
 const shift = (p: Vec2, by: Vec2): Vec2 => ({ x: p.x + by.x, y: p.y + by.y });

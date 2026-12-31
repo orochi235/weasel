@@ -1,7 +1,6 @@
 /** One page of a document as a draw-style `<diagram>`: its shapes, regions, and groups as nested cells, then its edges. */
 import { IDENTITY_POSE_COMPOSITION, pageName } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
-import { unionRects, type Rect } from '@weasel-js/geom';
+import { unionRects, type Rect, type Point as Vec2 } from '@weasel-js/geom';
 import { freshId } from '@weasel-js/registry';
 import {
   diagramScene, type ContainerHeader, type DataContainer, type DataNode, type DiagramData, type DiagramTheme,

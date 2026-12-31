@@ -2,9 +2,10 @@
  * A marker's own gradient or pattern, between the coordinates the canvas reads it in and a `<marker>`'s. The canvas
  * resolves one against the head at the size it is drawn: `'bounds'` units against its box, any others in place.
  */
-import {
-  boundsOfPath, isPatternPaint, paintToLocalUnits, placedPaintThrough, type MarkerPaint, type Paint, type Path,
-} from '@weasel-js/core';
+import { boundsOfPath, type Path } from '@weasel-js/geom';
+import { isPatternPaint, type Paint } from '@weasel-js/paint';
+import { paintToLocalUnits, placedPaintThrough } from '@weasel-js/renderer';
+import type { MarkerPaint } from '@weasel-js/stroke';
 import type { Matrix } from '../types';
 import { fillThroughMatrix, isPlacedInCoordinates, type BoxOf } from '../geometry/paintThroughMatrix';
 

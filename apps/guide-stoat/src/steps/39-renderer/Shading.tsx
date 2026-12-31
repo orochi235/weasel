@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { SceneCanvas, WeaselProvider, placedPagesOf, type View } from '@weasel-js/core';
+import { SceneCanvas, WeaselProvider, placedPagesOf } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import * as presets from '@weasel-js/editing/presets';
 import { ThemeProvider, useColorHex } from '@weasel-js/theme/react';
 import { Bar } from '@weasel-js/ui/components/Bar';

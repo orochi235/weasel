@@ -1,4 +1,4 @@
-import type { Action } from '@weasel-js/core';
+import type { Action } from '@weasel-js/routing';
 import { createLoupePickAction } from '@weasel-js/loupe';
 import { useLatest } from '@weasel-js/react';
 import { useContext, useMemo } from 'react';

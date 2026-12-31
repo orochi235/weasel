@@ -1,7 +1,7 @@
 import type { MutableGestureContext } from '../mutableGestureContext';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { pointerStateOf, carryPose, planeOf, quantizedPreview } from '@weasel-js/core';
-import type { NodeId, GestureReaders } from '@weasel-js/core';
+import type { GestureReaders } from '@weasel-js/core';
 import { wrapAngle } from '@weasel-js/geom';
 import { snapMods, translatePoseViaDescriptor, type PoseDescriptor } from '@weasel-js/core/engine';
 import type { GestureContext, RotateBehavior, RotateProposed } from '@weasel-js/core/engine';

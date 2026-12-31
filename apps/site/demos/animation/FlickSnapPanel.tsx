@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { solid } from '@weasel-js/paint';
+import { solid, type Fill } from '@weasel-js/paint';
 import { asNodeId, SceneCanvas, WeaselProvider, useScene, useVelocityTracker } from '@weasel-js/core';
 import { createGridLayer } from '@weasel-js/guides';
-import type { Dims, Fill, RectPose as Pose } from '@weasel-js/core';
+import type { Dims, RectPose as Pose } from '@weasel-js/core';
 import type { Animator } from '@weasel-js/animator';
 import { DemoStage } from '../DemoStage';
 import { useSelection } from '@weasel-js/editing';

@@ -9,7 +9,8 @@ import type { PathEditHost } from 'canvas/SceneCanvas/pathEditHost';
 import type { HandleLocks } from 'interactions/actions/edit-anchors/params';
 import { deepEqual } from '@weasel-js/registry';
 import type { PathEditExtension, PathEditMark } from './pathEditExtension';
-import type { NodeId, Scene } from 'core/scene/types';
+import type { Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { effectSourceFor } from 'domains/pathEffects/effectSources';
 import type { Rect } from '@weasel-js/geom';
 

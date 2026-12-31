@@ -4,7 +4,8 @@
  * `noteArranged` without the scene growing methods consumers would call.
  */
 import { documentScene } from './editingSession';
-import { asNodeId, type NodeId } from './types';
+import { asNodeId } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 interface LayoutWrites {
   /** Run `fn` with the pose writes it makes reported as a layout's. */

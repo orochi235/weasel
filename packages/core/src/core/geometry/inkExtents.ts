@@ -1,4 +1,4 @@
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import { localToWorld, targetTransformOf } from './targetFrame';
 import { positiveBox } from './unionBounds';
 

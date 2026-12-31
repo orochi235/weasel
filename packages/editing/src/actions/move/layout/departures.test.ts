@@ -1,7 +1,7 @@
 /** A drag lays a departure out again only when something it was worked out from changes. */
 import { describe, expect, it, vi } from 'vitest';
-import type { InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { InvocationCtx, OngoingInvoker, NodeId } from '@weasel-js/routing';
+import type { RectPose } from '@weasel-js/core';
 import { createScene, scenePoseFrame, type LayoutStrategy } from '@weasel-js/core/engine';
 import { moveAction } from '../action';
 

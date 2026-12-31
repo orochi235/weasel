@@ -10,7 +10,7 @@
  * dependency's bounds the same way, so it travels with the box it labels.
  */
 import type { DerivedDep } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { boxAround, type ClusterInset } from './cluster';
 
 export { boxAround };

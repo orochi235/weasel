@@ -1,4 +1,5 @@
-import { screenToWorld, type View, viewToTransform, worldToScreen } from '@weasel-js/core';
+import { screenToWorld, viewToTransform, worldToScreen } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import type { CanvasSource } from '@weasel-js/loupe';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';

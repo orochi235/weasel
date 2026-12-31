@@ -3,7 +3,7 @@
  * screen point so the world under it stays put, centering on a point, labkit's camera restated as a weasel `View`
  * and back, a zoom held to its range about its anchor, and a client point restated in a scaled host's layout pixels.
  */
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { Point, ViewTransform2D } from '../instrument/types';

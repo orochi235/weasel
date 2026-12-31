@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PathBuilder, type PolygonPath } from '@weasel-js/geom';
-import { createScene, type NodeId, type RectPose, type AnyScene } from '@weasel-js/core';
+import { createScene, type RectPose, type AnyScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { brokenConstraintLink, constraintLinkNode } from './constraintLinks';
 
 const line = (x0: number, y0: number, x1: number, y1: number): PolygonPath =>

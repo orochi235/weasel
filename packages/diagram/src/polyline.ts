@@ -1,5 +1,5 @@
 /** Polyline arithmetic shared by the routers and route editing. */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 
 const EPS = 1e-6;
 

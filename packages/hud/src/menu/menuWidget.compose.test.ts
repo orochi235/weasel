@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { OpenMenu } from '@weasel-js/core';
+import type { OpenMenu } from '@weasel-js/routing';
 import type { MenuEntry } from '@weasel-js/menu';
 import type { HudDrawCtx, HudKeyEvent } from '../widget';
 import { THEME, measureBy } from './menu.fixture';

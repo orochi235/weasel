@@ -12,7 +12,7 @@ import {
 } from './prefs';
 import { drawToolOptionValues } from './toolOptions';
 import { INITIAL_FILL } from './newShapePaint';
-import { setToolOption, toolOptionParams } from '@weasel-js/core';
+import { setToolOption, toolOptionParams } from '@weasel-js/routing';
 import { PEN_TOOL_OPTIONS } from '@weasel-js/path-tools';
 import { RECT_TOOL_OPTIONS, toolOptionPaint } from '@weasel-js/editing';
 

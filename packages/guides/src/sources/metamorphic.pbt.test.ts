@@ -5,7 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import type { Bounds, SnapSource } from '@weasel-js/core';
+import type { SnapSource } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import type { Guide } from '../guides/types';
 import { eighth, posEighth, runs, tally, timeoutFor } from '../pbt.fixture';
 import { alignmentSnapSource } from './alignment';

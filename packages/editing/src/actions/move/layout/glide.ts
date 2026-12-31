@@ -1,4 +1,5 @@
-import type { NodeId, Scene } from '@weasel-js/core';
+import type { Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { PoseDescriptor, ReflowTransition } from '@weasel-js/core/engine';
 import { documentPose, planeToPlane, poseDescriptorForNode, scenePoseFrame } from '@weasel-js/core/engine';
 import { carryPose, planeOf, runEvery } from '@weasel-js/core';

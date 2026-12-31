@@ -5,7 +5,9 @@
 import type { SvgGroupNode, SvgNode, SvgPathNode, SvgTextNode } from '../types';
 import type { SvgKitLeafData } from '../export/fromKit';
 import { fadeDataBy } from '../paint/fadePaint';
-import { boundsOfPath, INHERIT, poseFrameOf, type ImageNodeData, type Paint, type Path } from '@weasel-js/core';
+import { boundsOfPath, poseFrameOf, type Path } from '@weasel-js/geom';
+import { INHERIT, type Paint } from '@weasel-js/paint';
+import type { ImageNodeData } from '@weasel-js/renderer';
 import { INITIAL_TEXT_FILL } from '../paint/readPaint';
 import { fillDataFromSvg, fillInBoxFrame, strokeDataFromSvg } from './draftPaint';
 import type { SvgDraftBounds, SvgDraftPose } from './draftPose';

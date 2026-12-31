@@ -1,6 +1,6 @@
-import type { Action, ActionDeps, InvocationCtx } from '@weasel-js/routing';
+import type { Action, ActionDeps, InvocationCtx, NodeId } from '@weasel-js/routing';
 import { ActionDisabledReason, defineAction, resolveParams } from '@weasel-js/routing';
-import type { Scene, NodeId } from '@weasel-js/core';
+import type { Scene } from '@weasel-js/core';
 import { commitOps } from '@weasel-js/core/engine';
 import { asNodeId, operandContent, requiresContent, withoutPageStructure } from '@weasel-js/core';
 import { anyLocked } from '../lockedWrites';

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import type { ActionDeps, Paint } from '@weasel-js/core';
+import type { ActionDeps } from '@weasel-js/routing';
+import type { Paint } from '@weasel-js/paint';
 import { ID, createFirstScene } from './document';
 import { boxColorOf } from './BoxColorSlider';
 import { boxWithColor } from './edits';

@@ -4,7 +4,8 @@
  * like, so its fixture does not say.
  */
 
-import { IDENTITY_POSE_COMPOSITION, createScene, type NodeId } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { aabbAround, quatFromAxisAngle, type Aabb } from '@weasel-js/geom/3d';
 import { POSE3_COMPOSITION } from './composePose3';
 import { pose3, aabbOfPose, type Pose3 } from './pose3';

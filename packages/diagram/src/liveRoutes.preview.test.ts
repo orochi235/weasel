@@ -6,9 +6,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  createScene, effectivePose, nodeAsShown, pathFromD, publishPreviews,
-  type DerivedDep, type NodeId, type OngoingHandle, type RectPose, type Vec2,
+  createScene, effectivePose, nodeAsShown, publishPreviews, type DerivedDep, type RectPose,
 } from '@weasel-js/core';
+import { pathFromD, type Point as Vec2 } from '@weasel-js/geom';
+import type { NodeId, OngoingHandle } from '@weasel-js/routing';
 import { EDGE_DERIVE_PATH } from './edge';
 import { pathHold } from './liveRoutes';
 

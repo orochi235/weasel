@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useScene, linear, RECT_POSE_DESCRIPTOR } from '@weasel-js/core';
+import { useScene, RECT_POSE_DESCRIPTOR } from '@weasel-js/core';
+import { linear } from '@weasel-js/geom';
 import type { PoseDescriptor } from '@weasel-js/core';
 import { useAnimator } from '@weasel-js/animator/react';
 import type { Animator } from '@weasel-js/animator';

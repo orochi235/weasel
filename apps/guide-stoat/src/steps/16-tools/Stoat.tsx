@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { useElementSize } from '@weasel-js/routing/react';
+import { useElementSize, useAction, useDepSource, useYoke } from '@weasel-js/routing/react';
 import {
-  BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, defineAction,
-  fitViewToPage, key, nodeShapesOf, useAction, useDepSource, useScene, useYoke, type ActionsProp, type AddNodeSpec, type NodeId,
-  type Paint, type RectPose, type SceneCanvasApi, type SceneCanvasSelectTool,
+  HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, fitViewToPage,
+  nodeShapesOf, useScene, type AddNodeSpec, type RectPose, type SceneCanvasApi, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
+import { BETWEEN_GESTURES, defineAction, type ActionsProp, type NodeId } from '@weasel-js/routing';
+import { key } from '@weasel-js/gestures';
+import type { Paint } from '@weasel-js/paint';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
 import { align, delete as del, duplicate, group, insert, move, nudge, outline, resize } from '@weasel-js/editing/presets';
 import { createGridLayer } from '@weasel-js/guides';

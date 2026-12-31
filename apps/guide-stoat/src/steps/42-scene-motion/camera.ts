@@ -1,4 +1,5 @@
-import { worldPoseOf, type NodeId, type Scene, type SceneCanvasApi } from '@weasel-js/core';
+import { worldPoseOf, type Scene, type SceneCanvasApi } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { StoatLayer, StoatData } from '../36-large/model';
 
 /**

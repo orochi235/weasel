@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import type { DrawCommand } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { invert, PATH_Z, polygonContainsPoint, rotateAboutPoint, transformPoint, type Affine, type Point } from '@weasel-js/geom';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { createCellHighlightLayer } from './cellHighlight';

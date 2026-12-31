@@ -1,8 +1,8 @@
 /** Move, rotate, and clone end a run whole, whatever the snap session throws, the release holds, or a frame answers. */
 import { describe, it, expect } from 'vitest';
-import type { InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingHandle, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { createScene, createBareSnapSession, type SnapBegin, type SnapSession } from '@weasel-js/core/engine';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import { cloneAction } from './clone/action';
 import { moveAction } from './move/action';
 import { rotateAction } from './rotate/action';

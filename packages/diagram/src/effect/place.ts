@@ -1,5 +1,4 @@
-import type { Vec2 } from '@weasel-js/core/math';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, Point as Vec2 } from '@weasel-js/geom';
 
 /** Space kept between a placed box and its neighbors, and inside the view's edge. */
 export const PLACE_GAP = 24;

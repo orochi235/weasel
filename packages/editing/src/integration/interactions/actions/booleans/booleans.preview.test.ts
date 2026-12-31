@@ -1,7 +1,8 @@
 /** `previewBooleanOp`: what an operation would make, with nothing minted or committed. */
 import { describe, it, expect, vi } from 'vitest';
 import { boundsOfPath, pathFromD, type Path } from '@weasel-js/geom';
-import type { PathPaint, NodeId, TransientPath } from '@weasel-js/core';
+import type { PathPaint, TransientPath } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { rootsTreeForTests as rootsTree } from '@weasel-js/core/test-seams';
 import { pathfinderCropAction, pathfinderDivideAction, pathfinderUnionAction, applyBooleanOp, previewBooleanOp, type BooleansAdapter } from '@weasel-js/editing';
 

@@ -32,7 +32,6 @@ export type {
   MarkNode,
   Node,
   NodeClip,
-  NodeId,
   PoseOverride,
   PoseHold,
   PoseOverrides,

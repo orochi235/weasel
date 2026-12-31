@@ -1,6 +1,6 @@
 import { createReparentOp } from 'core/ops/reparent';
 import { createSetPoseOp } from 'core/ops/setPose';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import { landedRootOf, rehomedFollowers } from 'core/pages/pagePlacement';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { poseDescriptorForNode, translatePoseViaDescriptor } from 'core/geometry/poseDescriptor';
@@ -9,7 +9,8 @@ import { documentPose } from 'core/scene/effectivePose';
 import { sameValue } from 'core/scene/sameValue';
 import { composeWorldPose, rebaseLocalPose } from 'core/scene/composePose';
 import { sceneViewPoseAdapter } from 'core/scene/scenePoseAdapter';
-import type { Node, NodeId } from 'core/scene/types';
+import type { Node } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { AnyScene } from 'core/scene/anyScene';
 
 /** A node following others moved into `into`, from `parent`, its stored pose `from` becoming `to` so it keeps

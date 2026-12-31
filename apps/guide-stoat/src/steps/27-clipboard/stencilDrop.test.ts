@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { createScene, type InsertDep, type InvocationCtx } from '@weasel-js/core';
+import { createScene, type InsertDep } from '@weasel-js/core';
+import type { InvocationCtx } from '@weasel-js/routing';
 import type { BoxLanding } from './boxLanding';
 import { STOAT_SCENE } from './document';
 import type { StoatData, StoatLayer } from './model';

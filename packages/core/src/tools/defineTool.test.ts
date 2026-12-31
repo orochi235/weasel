@@ -1,6 +1,6 @@
 // src/tools/defineTool.test.ts
 import { describe, it, expect, vi } from 'vitest';
-import { defineTool } from './overlayBinding';
+import { defineTool } from '@weasel-js/routing';
 import type { RenderLayer } from '../core/layers/render';
 import type { Tool } from './overlayBinding';
 
@@ -70,18 +70,9 @@ describe('defineTool', () => {
   });
 });
 
-// One definition: core's `defineTool` is routing's, and routing's builds a tool
-// the canvas takes. It used to return a tool with `unknown` overlays, which a
-// `tools` prop typed for `RenderLayer` overlays rejected (TS2322) — the root
-// typecheck is what fails on the assignments below.
-describe('defineTool — one definition across routing and core', () => {
-  it('is routing’s own function', async () => {
-    const routing = await import('@weasel-js/routing');
-    const core = await import('../index');
-    expect(core.defineTool).toBe(routing.defineTool);
-    // Importing core's whole barrel can pass 5s on a loaded machine.
-  }, 30_000);
-
+// Checked by the root typecheck: routing's `defineTool` types a tool's overlay, so
+// what it returns fits a `tools` prop that takes `RenderLayer` overlays.
+describe('defineTool: a tool the canvas takes', () => {
   it('builds tools the canvas accepts, with or without an overlay', async () => {
     const { defineTool: routingDefineTool } = await import('@weasel-js/routing');
     const layer = {} as RenderLayer<unknown>;

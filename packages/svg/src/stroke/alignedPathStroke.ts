@@ -5,8 +5,8 @@
  * for an inner stroke and masked to outside it for an outer one, as `alignedTextStroke` writes text. The copy and
  * its clip or mask are marked so the parser drops them.
  */
-import { boundsOfPath, dashPattern, type Path } from '@weasel-js/core';
-import { fillsOpenSubpaths, pathToD, splitByClosure } from '@weasel-js/geom';
+import { dashPattern } from '@weasel-js/paint';
+import { fillsOpenSubpaths, pathToD, splitByClosure, boundsOfPath, type Path } from '@weasel-js/geom';
 import { WEASEL_NS_PREFIX } from '../read/svgTag';
 import { trimNumber } from '../geometry/transform';
 import { alignedMaskBox } from './alignedMaskBox';

@@ -1,4 +1,5 @@
-import { createEditingSession, type Scene, type View } from '@weasel-js/core';
+import { createEditingSession, type Scene } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import type { StoatLayer, StoatData } from '../36-large/model';
 import { createFirstScene } from '../36-large/document';
 

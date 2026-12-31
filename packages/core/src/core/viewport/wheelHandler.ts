@@ -14,7 +14,7 @@
  * `clientToCanvas(canvas, clientX, clientY)` answers.
  */
 
-import type { View } from './view';
+import type { View } from '@weasel-js/geom';
 import { zoomAt, type ZoomClampOptions } from './zoomAt';
 
 /** Multiplicative zoom applied per 100 px of wheel `deltaY`. */

@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
-import { ActionsProvider, type Action } from '@weasel-js/core';
+import { ActionsProvider } from '@weasel-js/routing/react';
+import type { Action } from '@weasel-js/routing';
 import { RegisterActions } from '@weasel-js/routing/testing/registerAction';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { ActionButton } from './ActionButton';

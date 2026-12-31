@@ -6,13 +6,12 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { boundsOfPath, type Path } from '@weasel-js/geom';
+import { boundsOfPath, type Path, type FramedRect as Bounds } from '@weasel-js/geom';
 import type { Stroke } from '@weasel-js/paint';
 import { DEFAULT_FLATTEN_TOLERANCE_PX } from '@weasel-js/renderer';
 import { findShapeBounds } from 'canvas/NodeShape';
 import { findShapeDrawnBounds } from 'canvas/drawnBounds';
 import { defaultDrawOne } from 'canvas/defaultDrawOne';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { runs, timeoutFor } from 'canvas/pbt.fixture';
 import { pathForShape } from './shapePainter';
 import { strokedBounds } from './strokedBounds';

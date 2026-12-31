@@ -2,7 +2,7 @@ import { useCallback, useRef } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { ProposedNode } from '@weasel-js/routing';
 import type { GestureSource } from './gestureBounds';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import { unionAabb } from 'core/geometry/unionBounds';
 
 /**

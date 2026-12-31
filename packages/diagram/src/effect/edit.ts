@@ -1,4 +1,4 @@
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { freshId, getOwn, setOwn } from '@weasel-js/registry';
 import type { DiagramLabel } from '../labelTrait';
 import { kindOf } from './draw';

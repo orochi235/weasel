@@ -1,6 +1,6 @@
 /** One root's trace as the Dispatch tab holds it: the records read so far, kept current by polling, and cut by Clear. */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { DispatchRecord, TraceLogEntry } from '@weasel-js/core/routing';
+import type { DispatchRecord, TraceLogEntry } from '@weasel-js/routing';
 import { usePoll } from '../hooks';
 import type { DevtoolsViewProps } from '../tabs';
 import { followTrace, type TraceFollower } from '../trace';

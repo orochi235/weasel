@@ -6,7 +6,9 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { bindClip, createHostedAnimator, createTarget, type ClipBinder, type Target } from '@weasel-js/animator';
-import { boundsOfPath, createScene, worldPoseOf, type NodeId, type PoseComposition, type RectPose } from '@weasel-js/core';
+import { createScene, worldPoseOf, type PoseComposition, type RectPose } from '@weasel-js/core';
+import { boundsOfPath } from '@weasel-js/geom';
+import type { NodeId } from '@weasel-js/routing';
 import { parseSvg, svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type SvgDraftPose } from '../index';
 
 const doc = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200">${body}</svg>`;

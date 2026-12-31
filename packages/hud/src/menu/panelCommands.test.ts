@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatShortcut } from '@weasel-js/gestures';
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { MenuEntry } from '@weasel-js/menu';
 import type { HudDrawCtx } from '../widget';
 import { menuFace, panelCommands, measurePanel, OPENED_VALUES } from './panelCommands';

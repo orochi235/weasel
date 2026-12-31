@@ -2,9 +2,8 @@
  * A group color matrix that gives everything it draws one color, which SVG can hold as the children's own paint and an
  * opacity: a blurred drop shadow is drawn as coverage under one (`dropShadowCommand`).
  */
-import type { DrawCommand, GroupDrawCommand } from '@weasel-js/core';
 import { isSolidPaint, parseColor, rgbaToHex, solid } from '@weasel-js/paint';
-import { IDENTITY_COLOR_MATRIX } from '@weasel-js/renderer';
+import { IDENTITY_COLOR_MATRIX, type DrawCommand, type GroupDrawCommand } from '@weasel-js/renderer';
 
 const inUnit = (v: number): boolean => v >= 0 && v <= 1;
 

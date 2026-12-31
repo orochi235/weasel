@@ -1,4 +1,9 @@
-import { SceneCanvas, type SceneCanvasApi, type SelectionApi, type PlacedPage, type ToolsApi, PATH_GEOMETRY_PROJECTION, type RenderLayer, type View, createWorkspaceTintLayer } from '@weasel-js/core';
+import {
+  SceneCanvas, type SceneCanvasApi, type PlacedPage, type ToolsApi, PATH_GEOMETRY_PROJECTION, type RenderLayer,
+  createWorkspaceTintLayer,
+} from '@weasel-js/core';
+import type { SelectionApi } from '@weasel-js/routing';
+import type { View } from '@weasel-js/geom';
 import {
   type Measurements, createMeasurementsContribution, measureEndSource, MeasureReadout, useMeasureTool,
 } from '@weasel-js/measure';

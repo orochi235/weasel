@@ -1,7 +1,9 @@
 /** `createSceneBooleansAdapter`: Pathfinder results over a scene's leaves — where they go, what they keep, and in
  *  which frame they are stored. */
 import { describe, it, expect } from 'vitest';
-import { asNodeId, createScene, defaultCommitAdapter, nodeShapesOf, pathFromD, rectPath, type NodeId, type Path, type Scene } from '@weasel-js/core';
+import { asNodeId, createScene, defaultCommitAdapter, nodeShapesOf, type Scene } from '@weasel-js/core';
+import { pathFromD, rectPath, type Path } from '@weasel-js/geom';
+import type { NodeId } from '@weasel-js/routing';
 import { applyBooleanOp } from '../booleans';
 import { createSceneBooleansAdapter, createScenePiece, type SceneLeafReads } from './sceneLeaves';
 

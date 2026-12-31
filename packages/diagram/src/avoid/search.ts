@@ -5,7 +5,7 @@
  * step's crossings of other routes are asked of their spatial hash when the
  * search first takes it.
  */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { interestingPoints } from './grid';
 import { MinHeap } from './heap';
 import type { EdgeObstacles } from './obstacles';

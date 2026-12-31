@@ -3,9 +3,9 @@ import { useLatest } from '@weasel-js/react';
 import { createSelectionStore, intentOf, select, type SelectContext } from '@weasel-js/select';
 import { useSeedSelection, type SelectionFactory, type SelectionOptions, type SelectionStore } from '@weasel-js/core/engine';
 import { modKey } from '@weasel-js/gestures';
-import { asNodeId, type NodeId } from '@weasel-js/core';
-import { dlog } from '@weasel-js/core';
-import type { SelectionApi } from '@weasel-js/routing';
+import { asNodeId } from '@weasel-js/core';
+import { dlog } from '@weasel-js/routing';
+import type { SelectionApi, NodeId } from '@weasel-js/routing';
 
 /** Options for {@link useSelection}: a {@link SelectionOptions}, and the store to keep it on. */
 export interface UseSelectionOptions extends SelectionOptions {

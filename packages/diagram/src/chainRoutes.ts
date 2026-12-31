@@ -3,8 +3,7 @@
  * hung one step out from it runs through a track of its own in the gap
  * between them, so a fan of them into one node's ports never crosses itself.
  */
-import type { Vec2 } from '@weasel-js/core/math';
-import { maxOf, minOf, type Rect } from '@weasel-js/geom';
+import { maxOf, minOf, type Rect, type Point as Vec2 } from '@weasel-js/geom';
 import { boxAround } from './cluster';
 import type { Graph, GraphEdge, GraphNode } from './graph';
 import { tracksOf } from './chainTracks';

@@ -9,10 +9,10 @@ it never appears in `toJSON`, it has no id, and a saved selection is an app's ow
 `set`. A scene keeps one for each editing session, and a `SelectionApi` over that store is what a canvas, a
 tool, and a panel read and write.
 
-The store and its rules are core's, on every `Scene`, with no React. The `SelectionApi` type is defined in
-`@weasel-js/routing` and re-exported by core. `createSelection` and the `useSelection` hook come from
-`@weasel-js/editing`; `viewerSelection` and `createOperandList` are on the root of `@weasel-js/core` and on
-`@weasel-js/core/engine`. The selection context is React.
+The store and its rules are core's, on every `Scene`, with no React. The `SelectionApi` type is
+`@weasel-js/routing`'s. `createSelection` and the `useSelection` hook come from `@weasel-js/editing`;
+`viewerSelection` and `createOperandList` are on the root of `@weasel-js/core` and on `@weasel-js/core/engine`.
+The selection context is React, from `@weasel-js/routing/react`.
 
 Selection as a pure value (`select`, `intentOf`, policies, ranges, and selection over a tree) is
 [§2.8](../02-foundations/08-selection-as-a-value.md); this page uses its terms. A group is a node, not a

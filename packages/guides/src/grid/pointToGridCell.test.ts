@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { IMPERIAL_INCHES } from '@weasel-js/core';
+import { IMPERIAL_INCHES } from '@weasel-js/quantity';
 import { pointToGridCell } from './pointToGridCell';
 
 const cell = (col: number, row: number, x: number, y: number, width: number, height: number) =>

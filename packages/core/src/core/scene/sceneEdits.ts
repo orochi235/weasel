@@ -17,7 +17,7 @@ import type { createNodeStore } from './nodeStore';
 import type { OpTable } from './opTable';
 import type { Recorder } from './recorder';
 import { createTreeEdits, type TreeEdits } from './treeEdits';
-import type { NodeId } from './types';
+import type { NodeId } from '@weasel-js/routing';
 import type { MutableNode } from './nodeTypes';
 import type { MutableLayerRecord } from './layerTypes';
 

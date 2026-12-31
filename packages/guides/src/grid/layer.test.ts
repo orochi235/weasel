@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { type DrawCommand, type GroupDrawCommand, type PathDrawCommand, IMPERIAL_INCHES } from '@weasel-js/core';
+import type { DrawCommand, GroupDrawCommand, PathDrawCommand } from '@weasel-js/renderer';
+import { IMPERIAL_INCHES } from '@weasel-js/quantity';
 import { createGridLayer } from './layer';
 
 /** A path's coordinates in world units: `coords` measured from its `origin`. */

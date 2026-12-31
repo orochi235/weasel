@@ -1,4 +1,4 @@
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { LIST_ROLES, listMode, type RowListLayout } from '@weasel-js/ui-logic';
 import { createEmitter } from '@weasel-js/registry';
 import { createRevision, DEFAULT_WIDGET_CLAIMS } from '../../widget';
@@ -11,7 +11,7 @@ import { createListCuts, type ListCutOptions, type ListCuts } from './listCuts';
 import { createListView, type ListView } from './listView';
 import { createListReveal, type ListReveal } from './listReveal';
 import { rectContainsPointHalfOpen } from '@weasel-js/geom';
-import type { ClaimableGesture } from '@weasel-js/core';
+import type { ClaimableGesture } from '@weasel-js/gestures';
 
 /** Options for a list widget. */
 export interface ListOptions extends ListCutOptions {

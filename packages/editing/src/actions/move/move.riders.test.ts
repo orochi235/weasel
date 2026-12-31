@@ -1,13 +1,13 @@
 /** What a dropped root carries lands where the drag showed it, whatever frame, layer and plane each part is stored on. */
 import { describe, expect, it } from 'vitest';
-import { carryPose, invertPlane, type NodeId, type RectPose } from '@weasel-js/core';
+import { carryPose, invertPlane, type RectPose } from '@weasel-js/core';
 import {
   createScene, RECT_POSE_DESCRIPTOR, RIGID_POSE_COMPOSITION, scenePoseFrame, unionOfChildren,
   type ContainerBounds, type LayoutStrategy, type MoveBehavior, type ReflowTransition,
 } from '@weasel-js/core/engine';
 import { expectSamePoseForTests as expectSamePose } from '@weasel-js/core/test-seams';
 import * as ops from '@weasel-js/core/ops';
-import type { BindingOptions, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { moveAction } from './action';
 import { snapToContainer } from './behaviors/snapToContainer';
 

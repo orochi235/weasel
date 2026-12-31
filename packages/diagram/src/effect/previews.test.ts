@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { bitmapSrc, createScene, reconcileSpecs, type RectPose } from '@weasel-js/core';
+import { createScene, reconcileSpecs, type RectPose } from '@weasel-js/core';
+import { bitmapSrc } from '@weasel-js/renderer';
 import { bodyFollower } from '../bodyFollower';
 import { diagramScene, SLOT_FRAME, type DiagramSceneData, type DiagramSpec } from '../fromData';
 import { PREVIEW_SIZE, previewRowId, type EffectLook, type RunRowOptions } from './draw';

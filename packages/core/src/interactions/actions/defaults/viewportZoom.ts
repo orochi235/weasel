@@ -1,10 +1,10 @@
-import { SINGULAR_RATIO } from '@weasel-js/geom';
+import { SINGULAR_RATIO, type View } from '@weasel-js/geom';
 import { ActionDisabledReason, defineAction, type Action, type ActionParamsOf, type BoundGesture } from '@weasel-js/routing';
 import type { ViewApi } from '../depSchema';
 import { axisZoomFactor, holdViewToAxis, widenZoomClamp, zoomAt, type ZoomAxis } from 'core/viewport/zoomAt';
 import { wheelZoomFactor } from 'core/viewport/wheelHandler';
 import { DEFAULT_MIN_ZOOM, DEFAULT_MAX_ZOOM } from 'core/viewport/zoomBounds';
-import { viewToTransform, type View } from 'core/viewport/view';
+import { viewToTransform } from 'core/viewport/view';
 import { screenToWorld } from 'core/viewport/viewTransform';
 import type { ViewAnimationOptions } from 'core/viewport/useViewAnimation';
 import { fitViewToBounds } from 'core/viewport/fitViewToBounds';

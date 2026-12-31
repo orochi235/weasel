@@ -1,7 +1,8 @@
 /** A `<marker>`'s viewport: where `markerWidth` and `markerHeight` place its content, and what `overflow` clips of it. */
 import { boundsOfPath, pathContainsRect, type PolygonPath, type Rect } from '@weasel-js/geom';
 import { pathIntersect } from '@weasel-js/geom/booleans';
-import { strokedBounds, type MarkerDrawing, type Stroke } from '@weasel-js/core';
+import { strokedBounds } from '@weasel-js/core';
+import type { MarkerDrawing, Stroke } from '@weasel-js/paint';
 import { declaredOf, styleValue, type StyleContext } from '../cascade/cascade';
 import { markerPaint } from './markerAttrs';
 import { ownOf } from '../cascade/own';

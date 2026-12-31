@@ -2,8 +2,10 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { useState } from 'react';
-import { createScene, DEFAULT_MAX_ZOOM, RECT_POSE_DESCRIPTOR, viewScreenToWorld, viewWorldToScreen } from '@weasel-js/core';
-import type { DrawCommand, PoseDescriptor, Scene, View, ZoomClampOptions } from '@weasel-js/core';
+import { createScene, DEFAULT_MAX_ZOOM, RECT_POSE_DESCRIPTOR } from '@weasel-js/core';
+import { viewScreenToWorld, viewWorldToScreen, type View } from '@weasel-js/geom';
+import type { PoseDescriptor, Scene, ZoomClampOptions } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { MinimapCanvas } from './MinimapCanvas';
 import { computeFitView } from './minimapMath';
 

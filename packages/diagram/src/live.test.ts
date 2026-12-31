@@ -1,10 +1,11 @@
 import { createPageRun, createScene, scenePoseFrame } from '@weasel-js/core';
-import { easeInOutQuad, lerp } from '@weasel-js/geom';
+import { easeInOutQuad, lerp, type Point as Vec2 } from '@weasel-js/geom';
 import { describe, expect, it, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { createElement, useLayoutEffect } from 'react';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
-import type { NodeId, RectPose, Vec2 } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { EDGE_DERIVE_PATH } from './edge';
 import { force } from './force';
 import { easedProducer, forceProducer, useLiveLayout, type LiveLayout } from './live';

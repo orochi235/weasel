@@ -6,8 +6,9 @@
  * leaf, their changes compose, the outer applied last, as the document nests them.
  */
 import { createTarget, type Target } from '@weasel-js/animator';
-import { boundsOfPath, transformPath, type NodeId, type Path, type PoseOverride } from '@weasel-js/core';
-import { invert, multiply, type Affine } from '@weasel-js/geom';
+import { type PoseOverride } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import { invert, multiply, type Affine, boundsOfPath, transformPath, type Path } from '@weasel-js/geom';
 import { poseMovedBy } from '../geometry/placeBox';
 import { parseTransform } from '../geometry/transform';
 import { cssTransformMatrix, cssTransformRest, isCssTransformType } from '../cssAnimation/cssTransformTrack';

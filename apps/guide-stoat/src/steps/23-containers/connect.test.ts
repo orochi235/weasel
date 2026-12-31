@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import {
-  asNodeId, createBareSnapSession, createScene,
-  type InvocationCtx, type NodeId, type RectPose, type SnapBegin, type SnapCollect, type SnapSession,
+  asNodeId, createBareSnapSession, createScene, type RectPose, type SnapBegin, type SnapCollect, type SnapSession,
 } from '@weasel-js/core';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { boxCenters } from '../21-surfaces/centers';
 import { connectAction } from './connect';
 import { ID, STOAT_SCENE } from './document';

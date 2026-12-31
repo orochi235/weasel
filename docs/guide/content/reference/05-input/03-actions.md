@@ -12,9 +12,8 @@ id through the registry; either way it runs through its `invoker`, with the deps
 The descriptor, its types, the invoker, and the functions that read an action (gates, entries, shortcuts,
 settings, tunings) come from `@weasel-js/routing`, which needs no React. The registry's provider and hooks
 (`ActionsProvider`, `useActionsRegistry`, `useAction`, `useCommand`, `useLastOperation`, `actionScopeOf`) come
-from `@weasel-js/routing/react`; React is routing's optional peer (`>=18`). `@weasel-js/core` re-exports most of
-both halves from its root, though not `actionScopeOf`, and adds the kit's view and history actions,
-`useActionSet`, and `useNotices`.
+from `@weasel-js/routing/react`; React is routing's optional peer (`>=18`). `@weasel-js/core` adds the kit's view
+and history actions, `useActionSet`, and `useNotices`.
 `@weasel-js/editing` adds the editing actions and `useStandardActions`, and `@weasel-js/editing/engine` the
 subset a host of any dimension registers. React is a required peer of core and editing.
 
@@ -170,7 +169,7 @@ const stamp = defineAction({
 ```
 
 Declare an entry as a type literal, not an interface, which has no index signature. Augment
-`'@weasel-js/routing'` even when importing from core. An id chosen at runtime states its params instead:
+`'@weasel-js/routing'`, which declares the interface. An id chosen at runtime states its params instead:
 `defineAction<string, RulerParams>({ id, … })`.
 
 | Type or function | Meaning |
@@ -187,9 +186,9 @@ Declare an entry as a type literal, not an interface, which has no index signatu
 has no owning tool for it to resolve to.
 
 **Groups.** `group` is free-form. The kit's are named under short names in `@weasel-js/core/groups` (`anchors`,
-`history`, `path`, `presentation`, `tool`, `viewport`) and in `@weasel-js/editing/groups`, which adds
+`history`, `path`, `presentation`, `viewport`) and in `@weasel-js/editing/groups`, which adds
 `align`, `clipboard`, `distribute`, `edit`, `flip`, `insert`, `nudge`, `pathfinder`, `reorder`, `structure`,
-and `swap`; `@weasel-js/path-tools/groups` names path-tools' own.
+`swap`, and `tool` (routing's `TOOL_GROUP`); `@weasel-js/path-tools/groups` names path-tools' own.
 
 ### `useCommand` { .react }
 

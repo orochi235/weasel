@@ -5,7 +5,6 @@ import { createElement, type ReactNode } from 'react';
 import { useTools } from './overlayBinding';
 import { useKeybindings } from './useKeybindings';
 import { createMiddleDragPanContribution, MIDDLE_DRAG_PAN_ID } from './builtin/hand/createDragPanContribution';
-import { defineTool } from './overlayBinding';
 import { ActiveToolContextProvider, useActiveToolContext } from '@weasel-js/routing/react';
 import { ActionsProvider } from '@weasel-js/routing/react';
 import { useActionsRegistry } from '@weasel-js/routing/react';
@@ -13,7 +12,7 @@ import { DepRegistryProvider, useDepSource } from '@weasel-js/routing/react';
 import { useGestureDispatcher } from '@weasel-js/routing/react';
 import { useEffect, useRef } from 'react';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
-import { declaredToolShortcuts } from '@weasel-js/routing';
+import { declaredToolShortcuts, defineTool } from '@weasel-js/routing';
 import { createModeRegistry, type CapabilityPattern, type ModeDefinition, type ModeRegistry } from '@weasel-js/modes';
 
 const mode = (id: string, allows: CapabilityPattern[]): ModeDefinition => ({ id, kind: 'soft', allows, scoping: false });

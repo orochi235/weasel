@@ -18,7 +18,8 @@ import { scenePoseAdapter, sceneViewPoseAdapter } from './scenePoseAdapter';
 import type { PoseAdapter } from './composeFrame';
 import { createScrollOffsets, scrolledFrames, viewPoseAdapter } from './scrollOffsets';
 import { documentOf } from './documentOf';
-import type { NodeId, RectPose } from './types';
+import type { RectPose } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** The scene's view-side and document folds, at its pose type. */
 const viewOf = (scene: unknown) => sceneViewPoseAdapter(scene as never) as PoseAdapter<RectPose>;

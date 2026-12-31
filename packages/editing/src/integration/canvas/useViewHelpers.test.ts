@@ -4,7 +4,7 @@ import { useViewHelpersForTests as useViewHelpers } from '@weasel-js/core/test-s
 import { RECT_POSE_DESCRIPTOR } from '@weasel-js/core/engine';
 import { asNodeId } from '@weasel-js/core/engine';
 import { createCornerResizeAffordance } from '../../chrome/affordances/cornerResize';
-import type { Bounds } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 
 /** A view at scale 1, for an affordance asked directly. */
 const AT_ONE = { x: 0, y: 0, scale: { x: 1, y: 1 } };

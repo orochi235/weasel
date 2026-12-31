@@ -1,5 +1,5 @@
 import type { Instrument } from '@weasel-js/labkit';
-import { isPlainObject } from '@weasel-js/core';
+import { isPlainObject } from '@weasel-js/registry';
 import {
   type ConfigNode,
   type ConfigShape,

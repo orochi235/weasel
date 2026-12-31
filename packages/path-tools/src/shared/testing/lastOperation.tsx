@@ -5,7 +5,9 @@
  */
 import { act, render } from '@testing-library/react';
 import type { Action, ActionsRegistry, DepName, DepRegistry, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
-import { ActionsProvider, DepRegistryProvider, lastOperationOf, useActionsRegistry, useDepRegistry } from '@weasel-js/core';
+import {
+  ActionsProvider, DepRegistryProvider, lastOperationOf, useActionsRegistry, useDepRegistry,
+} from '@weasel-js/routing/react';
 
 interface Selection { get(): readonly string[]; set(ids: readonly string[]): void }
 

@@ -1,7 +1,7 @@
 import { createKeyedEmitter } from '@weasel-js/registry';
 import { createRevision } from '../widget';
 import type { Widget, WidgetBounds, HudDrawCtx, HudKeyEvent, HudPointerEvent } from '../widget';
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import { textCommandFromRuns, type DrawCommand } from '@weasel-js/renderer';
 import { roundRectPath, rectContainsPointHalfOpen } from '@weasel-js/geom';
 import { IDLE_PRESS, isPressKey, pressStep, type PressInput, type PressState } from '@weasel-js/ui-input';
 import {
@@ -9,7 +9,6 @@ import {
 } from '@weasel-js/ui-logic';
 import { hudFace, hudMeasureEnv, lineExtent, startX } from '../measureEnv';
 import { ellipsize } from '../menu/textWidth';
-import { textCommandFromRuns } from '@weasel-js/core';
 import { solidFill } from '@weasel-js/paint';
 import { toIconSpec } from '@weasel-js/icons';
 import { iconCommands, type GlyphSource } from '../glyph';

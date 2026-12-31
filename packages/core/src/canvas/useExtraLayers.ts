@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { paintedLayers, type Dims, type RenderLayer } from 'core/layers/render';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { LayerHit } from 'affordances/types';
 import { isVisibleFrom } from './drawEnvelope';
 import { layerAffordance } from './affordanceAt';

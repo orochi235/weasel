@@ -2,7 +2,8 @@
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { act, cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
-import { SceneCanvas, type NodeId, type SceneCanvasProps } from '@weasel-js/core';
+import { SceneCanvas, type SceneCanvasProps } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import { createCamera } from '../camera';

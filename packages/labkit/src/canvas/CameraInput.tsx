@@ -4,20 +4,22 @@
  * published into the store in scope. What `usePanZoom` used to hand-roll.
  */
 import {
-  type ActionsRegistry,
-  type PointerWorldPos,
   type SurfaceContribution,
   screenToWorld,
-  useActionsRegistry,
-  useDepSource,
-  useGestureDispatcher,
-  useLatest,
   usePublishPointer as usePublishPointerOf,
-  type View,
   type ViewApi,
   viewToTransform,
   worldToScreen,
 } from '@weasel-js/core';
+import type { ActionsRegistry } from '@weasel-js/routing';
+import {
+  useActionsRegistry,
+  useDepSource,
+  useGestureDispatcher,
+  type PointerWorldPos,
+} from '@weasel-js/routing/react';
+import { useLatest } from '@weasel-js/react';
+import type { View } from '@weasel-js/geom';
 import { createEmitter } from '@weasel-js/registry';
 import {
   type RefObject,

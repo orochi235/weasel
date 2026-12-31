@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createScene, RIGID_POSE_COMPOSITION, type Bounds, type NodeId, type AnyScene } from '@weasel-js/core';
+import { createScene, RIGID_POSE_COMPOSITION, type AnyScene } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
+import type { NodeId } from '@weasel-js/routing';
 import { gridSnapSource } from './grid';
 import { expectNear, moveBy } from './testing/session';
 

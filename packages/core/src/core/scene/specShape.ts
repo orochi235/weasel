@@ -1,6 +1,7 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
 import type { KitOpsEnv } from './kitOps';
-import type { AddNodeSpec, Node, NodeId, Scene } from './types';
+import type { AddNodeSpec, Node, Scene } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 const fields = [
   'kind', 'pickable', 'consumesChildren', 'derivePath', 'derivePose', 'clipFromPose', 'copiesFromPose',

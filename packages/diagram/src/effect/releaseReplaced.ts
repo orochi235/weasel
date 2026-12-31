@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { bitmapSrc } from '@weasel-js/core';
-import { releaseImageSource } from '@weasel-js/core/renderer';
+import { bitmapSrc, releaseImageSource } from '@weasel-js/renderer';
 import type { DiagramSpec } from '../dataTypes';
 import { useReleaseOnUnmount } from '../releaseOnUnmount';
 import type { EffectRun } from './types';

@@ -1,4 +1,4 @@
-import type { Vec2 } from '@weasel-js/core';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import type { Port } from './types';
 
 /** How a self-edge naming at most one port leaves its node and comes back. */

@@ -1,5 +1,4 @@
-import { meanScale } from '@weasel-js/geom';
-import type { View } from 'core/viewport/view';
+import { meanScale, type View } from '@weasel-js/geom';
 import type { NodePaintCtx } from './nodeShapeTypes';
 
 /** Device pixels per world unit where `view` paints at `dpr` device pixels per CSS pixel. */

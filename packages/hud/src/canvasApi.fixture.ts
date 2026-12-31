@@ -1,6 +1,7 @@
 /** A canvas handle for hud's tests, with no canvas behind it. Test-only: nothing in the package imports it. */
 import { vi } from 'vitest';
-import { createPaintedCursorState, type CanvasExtensionApi, type RenderLayer } from '@weasel-js/core';
+import { type CanvasExtensionApi, type RenderLayer } from '@weasel-js/core';
+import { createPaintedCursorState } from '@weasel-js/cursor';
 
 export interface StubCanvas extends CanvasExtensionApi {
   /** The layer registered last, while it is. */

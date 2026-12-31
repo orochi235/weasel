@@ -5,7 +5,8 @@
 import type { Affine, Path, Scale2 } from '@weasel-js/geom';
 import { pathUnion } from '@weasel-js/geom/booleans';
 import { resolveFill, resolveStroke } from '@weasel-js/paint';
-import type { PathPaint, NodeId, PaintedPath } from '@weasel-js/core';
+import type { PathPaint, PaintedPath } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { strokeRegion, strokeRegionOfLocal } from '@weasel-js/core';
 import type { BooleansReads } from './booleans';
 

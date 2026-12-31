@@ -6,7 +6,8 @@ import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, u
 import { relayRef, useLatest } from '@weasel-js/react';
 import { opaqueHexOfBytes } from '@weasel-js/paint';
 import type { DrawCommand } from '@weasel-js/renderer';
-import { normalizeView, type View } from '../../core/viewport/view';
+import { normalizeView } from '../../core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { Scene } from '../../core/scene/types';
 import { SurfaceCanvas } from '../SurfaceCanvas';
 import { useFrameLoop } from '../useFrameLoop';

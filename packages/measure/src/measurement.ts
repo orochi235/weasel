@@ -1,6 +1,5 @@
-import {
-  type MarkNode, type NodeId, type SceneNode, type RectPose, sceneMagnification, type ScopedScene,
-} from '@weasel-js/core';
+import { type MarkNode, type SceneNode, type RectPose, sceneMagnification, type ScopedScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { rectBetween, type Point } from '@weasel-js/geom';
 
 /** A world-space point. */

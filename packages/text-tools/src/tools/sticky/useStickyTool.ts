@@ -2,9 +2,9 @@ import { useMemo } from 'react';
 import { cursorFor } from '@weasel-js/cursor';
 import { icon } from '../../icons.gen';
 import { STICKY_DEFAULTS, type StickyStyle } from './stickyNode';
-import { shareToolOptions, withToolOptionDefault, type ToolOptionsSpec } from '@weasel-js/routing';
+import { shareToolOptions, withToolOptionDefault, type ToolOptionsSpec, defineTool } from '@weasel-js/routing';
 import type { Fill } from '@weasel-js/paint';
-import { defineTool, type Tool } from '@weasel-js/core';
+import { type Tool } from '@weasel-js/core';
 import { insertBindingBehaviors, styleOptionLeaves, toolOptionPaint, type InsertToolOptions, INSERT_DRAG_MODS, INSERT_REPOSITION_BINDING } from '@weasel-js/editing';
 
 /** Options for `useStickyTool`: the look of the notes it makes, and the

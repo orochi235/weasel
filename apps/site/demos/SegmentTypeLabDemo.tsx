@@ -1,5 +1,6 @@
 import { solid } from '@weasel-js/paint';
-import { type ActionTunings, asNodeId, createScene, type RectPose, pathNode } from '@weasel-js/core';
+import { asNodeId, createScene, type RectPose, pathNode } from '@weasel-js/core';
+import type { ActionTunings } from '@weasel-js/routing';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {
   type ConfigOf,

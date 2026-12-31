@@ -1,7 +1,7 @@
 /** A registry entry's bindings, each drawn as its routes. */
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
-import type { DispatchRecord } from '@weasel-js/core/routing';
+import type { DispatchRecord } from '@weasel-js/routing';
 import { Bindings } from './Bindings';
 import { FallthroughDiagram } from './FallthroughDiagram';
 import { escapeInPathEdit } from './FallthroughDiagram.fixtures';

@@ -1,7 +1,8 @@
 import { createPart, deepEqual, getOwn } from '@weasel-js/registry';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '../core/geometry/poseDescriptor';
 import { documentPose, effectivePose, type PosedNode, type PoseSource } from '../core/scene/effectivePose';
-import type { NodeId, PoseOverride, PoseOverrides } from '../core/scene/types';
+import type { PoseOverride, PoseOverrides } from '../core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { axesOf, createTarget, offsetValue, type Target, type TargetAxes } from '@weasel-js/animator';
 import { SWEEP_FLOOR, sweepAtRest, type SweptTable } from './targetSweep';
 

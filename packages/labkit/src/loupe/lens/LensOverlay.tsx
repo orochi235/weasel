@@ -1,15 +1,13 @@
 import {
-  type ActionsRegistry,
-  clientScaleOf,
   effectivePose,
-  type NodeId,
   type RectPose,
   SceneCanvas,
   type SceneCanvasApi,
   useTransformFollower,
-  type View,
   WeaselProvider,
 } from '@weasel-js/core';
+import { clientScaleOf, type ActionsRegistry, type NodeId } from '@weasel-js/routing';
+import type { View } from '@weasel-js/geom';
 import { commitDeleteToScene, createDeleteAction } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import { useLatest } from '@weasel-js/react';

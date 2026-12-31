@@ -7,7 +7,8 @@
 import type { Path, Rect } from '@weasel-js/geom';
 import type { PathPaint } from 'canvas/nodeShapes/nodePaint';
 import { inheritedPaintIn, type InheritedPaint } from 'core/scene/inheritedPaint';
-import type { Node, NodeId, Scene } from 'core/scene/types';
+import type { Node, Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { scenePoseFrame } from 'interactions/actions/poseFrame';
 import { findNodeShape } from './NodeShape';
 import { evaluationOrder, nodeShapesOf, type NodeShapes } from './nodeShapeRegistry';

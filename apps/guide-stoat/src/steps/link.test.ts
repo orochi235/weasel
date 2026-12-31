@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { roundRectPath, type DerivedDep, type Path, type RectPose } from '@weasel-js/core';
+import { type DerivedDep, type RectPose } from '@weasel-js/core';
+import { roundRectPath, type Path } from '@weasel-js/geom';
 
 /** The two functions every step's `link.ts` derives a link with, from the two boxes it joins. */
 interface StepLink {

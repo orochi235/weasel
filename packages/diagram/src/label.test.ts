@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import {
-  asNodeId, createScene, effectivePose, PathBuilder, polylineFromPoints, type DerivedDep, type Path, type RectPose, type Vec2,
-} from '@weasel-js/core';
+import { asNodeId, createScene, effectivePose, type DerivedDep, type RectPose } from '@weasel-js/core';
+import { PathBuilder, polylineFromPoints, type Path, type Point as Vec2 } from '@weasel-js/geom';
 import { withDiagramRegistry } from './edge';
 import { diagramScene, edgeIdOf, type DiagramData } from './fromData';
 import { DIAGRAM_LABEL, LABEL_DERIVE_POSE, labelDerivePose } from './label';

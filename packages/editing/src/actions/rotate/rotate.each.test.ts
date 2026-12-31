@@ -2,7 +2,8 @@
  *  children included, as flip 'each' mirrors one about its own box. */
 import { describe, expect, it } from 'vitest';
 import { createScene, defaultCommitAdapter, unionOfChildren } from '@weasel-js/core/engine';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { rotateSelectionOps } from './replay';
 
 type Pose = RectPose & { rotation?: number };

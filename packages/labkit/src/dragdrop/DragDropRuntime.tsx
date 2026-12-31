@@ -1,15 +1,8 @@
-import {
-  type Action,
-  ANY_MODS,
-  type Carry,
-  type InvocationCtx,
-  screenToWorld,
-  startCarry,
-  useAction,
-  useLatest,
-  useVisibleRaf,
-  viewToTransform,
-} from '@weasel-js/core';
+import { screenToWorld, viewToTransform } from '@weasel-js/core';
+import { startCarry, type Action, type Carry, type InvocationCtx } from '@weasel-js/routing';
+import { ANY_MODS } from '@weasel-js/gestures';
+import { useAction } from '@weasel-js/routing/react';
+import { useLatest, useVisibleRaf } from '@weasel-js/react';
 import {
   type ReactNode,
   type PointerEvent as ReactPointerEvent,

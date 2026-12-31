@@ -13,7 +13,7 @@ import { resolveScreenLength } from '@weasel-js/paint';
 import type {
   SelectionHandlesLayerOptions, SelectionOutlineLayerOptions, SelectionOverlayLayerOptions,
 } from '@weasel-js/core';
-import type { NodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { RenderLayer } from '@weasel-js/core';
 import type { PoseDescriptor } from '@weasel-js/core/engine';
 import { containerAwareBoundsResolver } from './selectionPose';
@@ -21,13 +21,11 @@ import { targetCorners, targetTransformOf, type TargetTransform } from '@weasel-
 import { AUTO_POSE_DESCRIPTOR } from '@weasel-js/core/engine';
 import type { CommandStroke } from '@weasel-js/paint';
 import { DEFAULT_ROTATION_HANDLE_DISTANCE, targetCanRotate } from './rotationHandleGeometry';
-import type { Bounds } from '@weasel-js/core';
 import type { ChromeState } from '@weasel-js/core';
 import { MULTI_RESIZE_TARGET_ID } from '@weasel-js/core';
-import type { View } from '@weasel-js/core';
 import { viewToTransform } from '@weasel-js/core/engine';
 import { worldToScreen } from '@weasel-js/core/engine';
-import { PATH_L, PATH_M, PATH_Z } from '@weasel-js/geom';
+import { PATH_L, PATH_M, PATH_Z, type FramedRect as Bounds, type View } from '@weasel-js/geom';
 import { effectivePoseFrom, previewPoseIn, previewSourcesFrom } from '@weasel-js/core';
 import { rotationBadgeReach, rotationHandleCommands } from './rotationBadge';
 import { createShapeOutlinePass } from './shapeOutlinePass';

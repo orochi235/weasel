@@ -18,7 +18,7 @@
  *  - A `keyHeld` spec matches only the `phase: 'down'` event.
  *  - Every targeted spec runs its `kindOf` predicate against `event.affordance`.
  */
-import { buildRouteRegistry } from '@weasel-js/core/routing';
+import { buildRouteRegistry } from '@weasel-js/routing';
 import {
   eventKeyName,
   foldKey,

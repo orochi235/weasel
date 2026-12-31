@@ -15,7 +15,8 @@ import { slotIndex } from './treeOrder';
 import { parentMisfit } from './treeRules';
 import { isPageStructure } from './nodeGates';
 import { refuseNestedPageRun, refusePageRunOrigin, refuseTiltedPage } from './uprightPages';
-import type { AddNodeSpec, Node, NodeId, RemoveOptions, Scene } from './types';
+import type { AddNodeSpec, Node, RemoveOptions, Scene } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 export interface TreeEditsEnv<TData, TLayer extends string, TPose> {
   nodes: ReadonlyMap<NodeId, Node<TData, TLayer, TPose>>;

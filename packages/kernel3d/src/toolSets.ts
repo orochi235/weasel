@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { toolSet, type Tool, type ToolSet } from '@weasel-js/core';
+import { type Tool } from '@weasel-js/core';
+import { toolSet, type ToolSet } from '@weasel-js/routing';
 import { useOrbitTool } from './tools';
 
 /** The ids `useKernel3dTools` keys its tools by. */

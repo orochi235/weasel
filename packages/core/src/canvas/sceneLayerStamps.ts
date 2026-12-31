@@ -4,7 +4,8 @@
  * feed so an edit to one layer leaves the others' stamps where they were.
  */
 import { markerGeneration } from '@weasel-js/stroke';
-import type { NodeId, Scene } from 'core/scene/types';
+import type { Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { LayerDims, RenderLayer } from 'core/layers/render';
 import { chromeStateFrom, debugRecordsNodes, lodStateOf } from './drawEnvelope';
 import type { LodState } from './lod/lodState';

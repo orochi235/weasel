@@ -3,7 +3,8 @@
  * group, and the sequence tools, with the hook that builds them all.
  */
 import { useMemo } from 'react';
-import { toolSet, type Tool, type ToolSet } from '@weasel-js/core';
+import { type Tool } from '@weasel-js/core';
+import { toolSet, type ToolSet } from '@weasel-js/routing';
 import type { ConnectActionOptions } from './connect';
 import { CONNECTOR_TOOL_ID, useConnectorTool } from './connectorTool';
 import { STENCIL_GROUPS } from './diagramTypes/catalog';

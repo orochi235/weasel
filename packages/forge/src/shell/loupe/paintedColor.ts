@@ -1,4 +1,4 @@
-import { tryParseColor } from '@weasel-js/core';
+import { tryParseColor } from '@weasel-js/paint';
 import { composedParentOf } from '@weasel-js/gestures';
 import { type LoupePoint, probeUnderLens } from '@weasel-js/labkit/loupe';
 import { createPart } from '@weasel-js/registry';

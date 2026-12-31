@@ -4,10 +4,11 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  booleanGroupFields, boundsOfPath, createPageRun, createScene, pageNodeOf, pageRunOf, pathFromD, UNION_OF_CHILDREN, unionOfChildren, withPathEffectsRegistry,
-  type AddNodeSpec, type LayoutStrategy, type NodeId, type RectPose, type Scene, type SceneNode,
+  booleanGroupFields, createPageRun, createScene, pageNodeOf, pageRunOf, UNION_OF_CHILDREN, unionOfChildren,
+  withPathEffectsRegistry, type AddNodeSpec, type LayoutStrategy, type RectPose, type Scene, type SceneNode,
 } from '@weasel-js/core';
-import { poseFrameOf, rectPath, transformPath } from '@weasel-js/geom';
+import type { NodeId } from '@weasel-js/routing';
+import { poseFrameOf, rectPath, transformPath, boundsOfPath, pathFromD } from '@weasel-js/geom';
 import type { Coverage } from '@weasel-js/registry';
 import { sweepCoverage, type Samples, type Swept } from '../../../registry/src/testing/sweepCoverage';
 import { PAGE_COVERAGE, SCENE_NODE_COVERAGE } from '../write/coverage';

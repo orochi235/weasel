@@ -7,8 +7,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
-import type { Action, ImmediateInvoker } from '@weasel-js/routing';
-import type { NodeId, Bounds } from '@weasel-js/core';
+import type { Action, ImmediateInvoker, NodeId } from '@weasel-js/routing';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import type { RectPose } from '@weasel-js/core/engine';
 import { defaultCommitAdapter, scenePoseFrame, drawnBoxes, withoutPageStructure } from '@weasel-js/core/engine';
 import { uncarried } from '@weasel-js/core';

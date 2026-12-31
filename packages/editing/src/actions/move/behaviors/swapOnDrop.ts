@@ -1,8 +1,8 @@
 import type { ViewApi } from '@weasel-js/core';
 import type { BehaviorResult, GestureContext, MoveBehavior } from '@weasel-js/core/engine';
-import { documentOf, moveEachOps, nodeDescriptors, planeOf, type NodeId } from '@weasel-js/core';
+import { documentOf, moveEachOps, nodeDescriptors, planeOf } from '@weasel-js/core';
 import { composeWorldPose, planeToPlane, rectFromPlane, rectToPlane, sceneViewPoseAdapter } from '@weasel-js/core/engine';
-import type { OngoingOverlay } from '@weasel-js/routing';
+import type { OngoingOverlay, NodeId } from '@weasel-js/routing';
 import { scratchKey, getScratch, setScratch, type ScratchKey } from '@weasel-js/routing';
 import type { CursorSpec } from '@weasel-js/cursor';
 import { after } from '@weasel-js/registry';

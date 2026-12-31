@@ -3,9 +3,8 @@
  * or the cancel has run, from every action that runs behaviors.
  */
 import { describe, it, expect, vi } from 'vitest';
-import type { BindingOptions, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, OngoingHandle, NodeId } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
 import { moveAction } from '../../../actions/move/action';
 import { resizeAction } from '../../../actions/resize/action';
 import { rotateAction } from '../../../actions/rotate/action';

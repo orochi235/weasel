@@ -4,7 +4,8 @@
  * picked part is deleted with the Delete key. Each reports one edit.
  */
 import { act, cleanup } from '@testing-library/react';
-import { createToolOptionValues, setToolOption, type ToolsApi } from '@weasel-js/core';
+import { type ToolsApi } from '@weasel-js/core';
+import { createToolOptionValues, setToolOption } from '@weasel-js/routing';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DiagramView, type DiagramViewProps } from './DiagramView';

@@ -4,7 +4,9 @@
  * by hand from the container's frame.
  */
 import { describe, expect, it } from 'vitest';
-import { boundsOfPath, identity, multiply, rectPath, transformPath, type Affine, type Path } from '@weasel-js/geom';
+import {
+  boundsOfPath, identity, multiply, rectPath, transformPath, type Affine, type Path, type View,
+} from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { defaultDrawOne } from 'canvas/defaultDrawOne';
 import { scenePickSource } from 'canvas/pickWalk';
@@ -14,7 +16,6 @@ import { effectivePose } from 'core/scene/effectivePose';
 import { pathEffectNode } from 'core/scene/pathEffects/derive';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type AddNodeSpec, type RectPose } from 'core/scene/types';
-import type { View } from 'core/viewport/view';
 import { PATH_EFFECT_DERIVATIONS, withPathEffectsRegistry } from './index';
 
 const VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };

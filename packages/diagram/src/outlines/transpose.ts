@@ -1,5 +1,4 @@
-import type { Path } from '@weasel-js/core/math';
-import { transformPath, type Affine } from '@weasel-js/geom';
+import { transformPath, type Affine, type Path } from '@weasel-js/geom';
 import type { Bounds, OutlineDef } from './types';
 
 const DIAGONAL: Affine = [0, 1, 1, 0, 0, 0];

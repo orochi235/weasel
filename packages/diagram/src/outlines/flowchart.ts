@@ -5,8 +5,7 @@
  * preparation step a hexagon, a connector an ellipse, and `rect` for
  * everything else.
  */
-import { PathBuilder, polygonFromPoints, rectPath, type Path } from '@weasel-js/core/math';
-import { ellipsePath } from '@weasel-js/geom';
+import { ellipsePath, PathBuilder, polygonFromPoints, rectPath, type Path } from '@weasel-js/geom';
 import type { OutlineDef } from './types';
 
 /** How far a parallelogram's top edge leans past its bottom one, as a

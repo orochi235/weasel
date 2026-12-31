@@ -15,10 +15,8 @@ Specs, the route grammar, and the platform helpers come from `@weasel-js/gesture
 and no scene, and depends only on `@weasel-js/registry`. `@weasel-js/routing` re-exports the route grammar and
 `ANY_MODS` from its root, and adds `BETWEEN_GESTURES`, the browser-reserved chords, and the route registry; its
 root is the pure half, with no React, and its React half is `@weasel-js/routing/react` (React is an optional peer,
-`>=18`). Its `/internal` and `/testing/registerAction` subpaths hold nothing on this page. `@weasel-js/core`
-re-exports most spec types, `ANY_MODS`, `hitPredicate`, `bodyPredicate`, `BETWEEN_GESTURES`, and the key sugar
-from its root, and the route grammar and route registry from `@weasel-js/core/routing`. The spatial drag hooks
-(`useDragRect`, `useDragRadial`, `useDragGesture`) are core's and need React.
+`>=18`). Its `/internal` and `/testing/registerAction` subpaths hold nothing on this page. The spatial drag hooks
+(`useDragRect`, `useDragRadial`, `useDragGesture`) are `@weasel-js/core`'s and need React.
 
 How a gesture is recognized from pointer events (thresholds, the recognizer, long-press, multi-touch), how a spec
 is matched against an event, and how several matches are ranked by `specificity` are
@@ -292,8 +290,8 @@ an inspector. `VALID_MOD_NAMES` and `MOD_NAME_SET` list the modifier names.
 
 ### Routes from bindings
 
-`@weasel-js/routing` (and `@weasel-js/core/routing`) reads declared bindings back into routes, for inspectors and the
-conflict check ([§5.5](05-bindings.md)):
+`@weasel-js/routing` reads declared bindings back into routes, for inspectors and the conflict check
+([§5.5](05-bindings.md)):
 
 | Function | Answers |
 |---|---|
@@ -304,7 +302,7 @@ A `{ kindOf }` target has no route notation and reads as `PREDICATE_TARGET` (`'p
 
 ## Writing a key spec by hand
 
-Sugar for a key binding without the route grammar, from `@weasel-js/gestures` and core's root:
+Sugar for a key binding without the route grammar, from `@weasel-js/gestures`:
 
 | Function | Returns |
 |---|---|
@@ -350,7 +348,7 @@ it names (`KeyR` is `r`).
 `packages/gestures/src/recognizer/thresholds.ts`; `packages/routing/src/index.ts`, `react.ts`, `package.json`,
 `tools/routing/gestures.ts`, `routeGrammar.ts`, `index.ts`, and `reflection/registry.ts`,
 `interactions/browserReservedKeys.ts`, and `interactions/actions/betweenGestures.ts`;
-`packages/core/src/barrel/interactions.ts`, `barrel/routing.ts`, `import-shims/routing.ts`,
+`packages/core/src/barrel/interactions.ts`, `barrel/routing.ts`,
 `interactions/gestures/dragGesture/`, `dragRect/`, and `dragRadial/` (2026-12-12).
 
 Not yet covered here, and still to be read from the source: `ClaimableGesture` and the claim tokens it names

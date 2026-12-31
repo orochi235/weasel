@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dataKeyReader } from '../trait';
-import { createScene, unionOfChildren, type NodeId, type RectPose } from '@weasel-js/core';
+import { createScene, unionOfChildren, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { withDiagramRegistry } from '../edge';
 import { diagramScene } from '../fromData';
 import { diagramCanDropInto, diagramDropParentAt } from './canDropInto';

@@ -1,13 +1,7 @@
 import { useCallback, useSyncExternalStore, type ReactElement } from 'react';
-import {
-  actionItems,
-  useActionsRegistry,
-  type Action,
-  type ActionItem,
-  type Scene,
-} from '@weasel-js/core';
-import { createActionDeps, dynamicActionId } from '@weasel-js/routing';
-import { actionScopeOf, useOptionalDepRegistry } from '@weasel-js/routing/react';
+import { type Scene } from '@weasel-js/core';
+import { createActionDeps, dynamicActionId, actionItems, type Action, type ActionItem } from '@weasel-js/routing';
+import { actionScopeOf, useOptionalDepRegistry, useActionsRegistry } from '@weasel-js/routing/react';
 import { RAD_TO_DEG } from '@weasel-js/geom';
 import { decimal, qty } from '@weasel-js/quantity';
 import { reasonLabel, useActionStates } from '@weasel-js/ui/components/ActionBar';

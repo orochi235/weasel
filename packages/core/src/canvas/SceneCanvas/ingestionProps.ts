@@ -1,5 +1,5 @@
 import type { PasteOmission } from 'core/adapters/types';
-import type { NodeId } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { ContentHandlerEntry, KitHandlersOption } from 'domains/ingestion';
 import type { SvgIngestOptions } from 'interactions/actions/depSchema';
 

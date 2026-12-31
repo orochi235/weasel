@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { findShapeSilhouette, RECT_POSE_DESCRIPTOR, rectPath } from '@weasel-js/core';
+import { findShapeSilhouette, RECT_POSE_DESCRIPTOR } from '@weasel-js/core';
+import { rectPath } from '@weasel-js/geom';
 import { registerOutline } from './outline';
 import { diagramScene, DEFAULT_NODE_STYLE, type DiagramData } from './fromData';
 import { diagramShape, registerDiagramShape } from './shape';

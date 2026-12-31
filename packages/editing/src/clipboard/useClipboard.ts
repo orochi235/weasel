@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { WorldPoint } from '@weasel-js/routing';
 import { usePointerContext } from '@weasel-js/routing/react';
-import { dwarn } from '@weasel-js/core';
+import { dwarn } from '@weasel-js/routing';
 import type { ClipboardDep } from '@weasel-js/core/engine';
 import { defaultFlavors, writeOsClipboard, type ClipboardFlavors } from './osClipboard';
 

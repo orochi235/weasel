@@ -5,15 +5,9 @@ import { changedDiagramIds } from '../editSummary';
  * again, and keeps each split connector's two tags, all in the entry of the
  * edit that caused it.
  */
-import {
-  pageIdOf,
-  placedPagesOf,
-  type NodeId,
-  type Op,
-  type Scene,
-  type SceneEditSummary,
-  type AnyScene,
-} from '@weasel-js/core';
+import { pageIdOf, placedPagesOf, type Scene, type SceneEditSummary, type AnyScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import type { MeasureRowText } from '../body';
 import { diagramEdgeOf, type DiagramEdge } from '../edgeTrait';
 import { DIAGRAM_PASS_ORDER } from '../passOrder';

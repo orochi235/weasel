@@ -9,11 +9,11 @@
  * topmost id that isn't in `exclude`, which lets callers ignore the
  * node(s) they're currently manipulating without separate plumbing.
  */
-import type { WorldPoint } from '@weasel-js/routing';
+import type { WorldPoint, NodeId } from '@weasel-js/routing';
 import { useDepSource } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
 import type { NodeAtPointDep } from 'interactions/actions/depSchema';
-import { asNodeId, type NodeId } from 'core/scene/types';
+import { asNodeId } from 'core/scene/types';
 
 /** The topmost of `ids`, picked back to front as `pickEvery` answers, that `exclude` does not name, or null. */
 export function topmostPick(ids: readonly string[], exclude?: Iterable<NodeId> | null): NodeId | null {

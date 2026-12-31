@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createScene, overlaysOf, type InvocationCtx, type OngoingHandle } from '@weasel-js/core';
+import { createScene } from '@weasel-js/core';
+import { overlaysOf, type InvocationCtx, type OngoingHandle } from '@weasel-js/routing';
 import { createReconnectAction, createDiagramEdgeEndsContribution, type EndChange, type ReconnectOptions } from './reconnect';
 import { EDGE_END_AFFORDANCE_KIND, createEdgeEndAffordance, createEdgeEnds } from './edgeEndLayer';
 import { EDGE_DERIVE_PATH, edgeDerivePath, edgeRouter, orthogonal } from './edge';

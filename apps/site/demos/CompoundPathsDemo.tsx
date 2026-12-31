@@ -1,9 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { solid } from '@weasel-js/paint';
-import { IDENTITY_POSE_COMPOSITION, SceneCanvas, asPolygonPath, effectivePose, composePath, pathPoseDescriptor, PathBuilder, polygonFromPoints, useScene, asNodeId, translatePath, textCommandFromRuns } from '@weasel-js/core';
-import { joinPaths } from '@weasel-js/geom';
+import { solid, type Fill, type Stroke } from '@weasel-js/paint';
+import {
+  IDENTITY_POSE_COMPOSITION, SceneCanvas, effectivePose, pathPoseDescriptor, useScene, asNodeId,
+} from '@weasel-js/core';
+import { textCommandFromRuns } from '@weasel-js/renderer';
+import {
+  joinPaths, asPolygonPath, composePath, PathBuilder, polygonFromPoints, translatePath, type Path,
+} from '@weasel-js/geom';
 import styles from './CompoundPathsDemo.module.css';
-import type { Fill, Path, SceneCanvasApi, Stroke } from '@weasel-js/core';
+import type { SceneCanvasApi } from '@weasel-js/core';
 import { DemoStage } from './DemoStage';
 import { move, pick, transform } from '@weasel-js/editing/presets';
 

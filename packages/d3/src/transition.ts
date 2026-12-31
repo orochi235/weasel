@@ -1,4 +1,5 @@
-import type { NodeId, PoseDescriptor, Scene } from '@weasel-js/core';
+import type { PoseDescriptor, Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { Animator, EasingFn } from '@weasel-js/animator';
 import { ownsJoinPose, takeJoinPose, type JoinPose } from './joinPoses';
 import { transitionCancelKey } from './cancelKey';

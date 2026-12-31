@@ -1,5 +1,7 @@
 /** The double-click that opens a cluster's name field from its title grip, under a look that places stages itself. */
-import { ActionDisabledReason, defineAction, type Contribution, type Vec2 } from '@weasel-js/core';
+import { type Contribution } from '@weasel-js/core';
+import { ActionDisabledReason, defineAction } from '@weasel-js/routing';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { ANYWHERE } from '../reorder';
 import type { ReorderSource } from './editorReorder';
 import { clusterAt } from './clusterOrder';

@@ -1,6 +1,7 @@
-import { asNodeId, type NodeId, keepOnPage, pasteboardOn, placedPage } from '@weasel-js/core';
+import { asNodeId, keepOnPage, pasteboardOn, placedPage } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { composeWorldPose, type PoseAdapter, sceneViewPoseAdapter, visualBoundsViaDescriptor, poseDescriptorForNode, pageIdOf, sceneKeyOf } from '@weasel-js/core/engine';
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import type { LayoutChild, LayoutContainer } from '@weasel-js/core/engine';
 import { draggedWorldPose, grabbedPoseAdapter } from '../delta';
 import { planLandings, type LandingPlan, type RootLanding } from '../commit/landingPlan';

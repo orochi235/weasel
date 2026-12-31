@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createScene, loadScene } from './scene';
-import { asNodeId, type NodeId, type RectPose, type Scene } from './types';
+import { asNodeId, type RectPose, type Scene } from './types';
+import type { NodeId } from '@weasel-js/routing';
 import { derivedDepOf, effectivePose } from './effectivePose';
 import { nodeMemo } from './nodeMemo';
 import { nodeAsShown } from './nodeAsShown';

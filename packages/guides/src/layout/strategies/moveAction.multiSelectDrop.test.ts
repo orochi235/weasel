@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { type InvocationCtx } from '@weasel-js/core';
+import type { InvocationCtx } from '@weasel-js/routing';
 import { tileGrid } from './tileGrid';
 import {
   type P,

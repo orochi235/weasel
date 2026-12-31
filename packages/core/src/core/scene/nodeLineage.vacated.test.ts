@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
-import { createHistory } from '@weasel-js/history';
-import type { Op } from 'core/ops/types';
+import { createHistory, type Op } from '@weasel-js/history';
 import { heldNodeIds } from './historyFacade';
 import { createNodeLineage } from './nodeLineage';
-import { asNodeId, type NodeId } from './types';
+import { asNodeId } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 it('releases vacated IDs evicted from a capped history but detects reuse of a held ID', () => {
   const nodes = new Map<NodeId, object>();

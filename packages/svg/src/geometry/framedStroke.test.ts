@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { boundsOfPath, pathFromD, transformPath, type Path } from '@weasel-js/core';
-import { pathInPoseBox, poseFrameOf, type Affine } from '@weasel-js/geom';
+import {
+  pathInPoseBox, poseFrameOf, type Affine, boundsOfPath, pathFromD, transformPath, type Path,
+} from '@weasel-js/geom';
 import { strokeToPath } from '@weasel-js/stroke';
 import type { Stroke } from '@weasel-js/paint';
 import type { SvgDraftPose } from '../unpack/draftPose';

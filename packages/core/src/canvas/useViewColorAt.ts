@@ -1,6 +1,6 @@
 import type { RenderLayer } from 'core/layers/render';
 import { createBackgroundFillLayer } from 'core/layers/backgroundFill';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { ViewRect } from './canvasViewProps';
 import { resolveDpr } from './canvasRenderer';
 import { useColorAt } from './deps/colorAt';

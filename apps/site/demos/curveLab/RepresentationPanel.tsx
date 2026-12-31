@@ -4,14 +4,8 @@ import {
   composeAffordanceLayer,
   SceneCanvas,
 } from '@weasel-js/core';
-import type {
-  Action,
-  ActionsProp,
-  Affordance,
-  AffordanceRegion,
-  InvocationCtx,
-  OngoingHandle,
-} from '@weasel-js/core';
+import type { Affordance, AffordanceRegion } from '@weasel-js/core';
+import type { Action, ActionsProp, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
 import type { CurveRepresentation, SharedAnchor } from '@weasel-js/geom/curves';
 import { anchorsOf, closesOnSeam, renderLayerOf, REPS, setAnchors, withAnchorAt, type CurveScene } from './curveScene';
 import {

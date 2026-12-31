@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  asNodeId, createScene, deriveParallaxView, fromPlane, planeMap, viewToTransform, worldToScreen, RECT_POSE_COMPOSITION, worldPoseOf, scenePoseFrame, type InvocationCtx, type OngoingInvoker, type RectPose, type RenderLayer,
+  asNodeId, createScene, deriveParallaxView, fromPlane, planeMap, viewToTransform, worldToScreen,
+  RECT_POSE_COMPOSITION, worldPoseOf, scenePoseFrame, type RectPose, type RenderLayer,
 } from '@weasel-js/core';
+import type { InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
 import { boundsOfPath, rectPath } from '@weasel-js/geom';
 import { createSymmetry } from './controller';
 import { symmetryRegistry } from './group';

@@ -1,13 +1,13 @@
 /** Routes a person drew under `rack` and `lanes`, which place every stage
  *  themselves: each holds only while its wire's ends are where they were
  *  drawn from. */
-import { pointAlongPath, RIGID_POSE_COMPOSITION, worldPosesOf } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import { RIGID_POSE_COMPOSITION, worldPosesOf } from '@weasel-js/core';
+import { pointAlongPath } from '@weasel-js/geom';
 import { getOwn } from '@weasel-js/registry';
 import { diagramScene, edgeIdOf } from '../fromData';
 import { type DiagramSpec } from '../dataTypes';
 import { diagramEdgeOf } from '../edgeTrait';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, Point as Vec2 } from '@weasel-js/geom';
 import { placeLaneLabels } from './lanesRoutes';
 import { specPath } from './specPath';
 import type { EditorLook, EditorScene } from './editorMapping';

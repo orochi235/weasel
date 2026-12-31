@@ -1,6 +1,8 @@
 import {
-  pageIdOf, useDepSource, useTransformFollower, type NodeId, type Contribution, type SelectionApi, type SurfaceContribution, type Tool,
+  pageIdOf, useTransformFollower, type Contribution, type SurfaceContribution, type Tool,
 } from '@weasel-js/core';
+import { useDepSource } from '@weasel-js/routing/react';
+import type { NodeId, SelectionApi } from '@weasel-js/routing';
 import {
   STENCIL_GROUPS, bodyFollower, createDiagramSequenceContribution, diagramCanDropInto, diagramTypeEdgeAppearance, isContainerStencil, createDiagramContainersContribution, createDiagramEdgeEndsContribution,
   createDiagramLabelsContribution, createDiagramOffPageContribution, createDiagramPortsContribution, createDiagramWaypointsContribution, createEditEdgeLabelAction, editEdgeLabelBinding,

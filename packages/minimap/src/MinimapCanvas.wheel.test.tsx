@@ -3,7 +3,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { useState } from 'react';
 import { createScene, RECT_POSE_DESCRIPTOR, wheelZoomFactor, DEFAULT_MAX_ZOOM } from '@weasel-js/core';
-import type { DrawCommand, PoseDescriptor, Scene, View, ZoomClampOptions } from '@weasel-js/core';
+import type { PoseDescriptor, Scene, ZoomClampOptions } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
+import type { View } from '@weasel-js/geom';
 import { MinimapCanvas } from './MinimapCanvas';
 import { computeFitView } from './minimapMath';
 

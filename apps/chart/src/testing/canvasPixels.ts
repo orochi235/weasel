@@ -1,4 +1,6 @@
-import { HOME_VIEW, contentBoxOf, fitViewToBounds, viewWorldToScreen } from '@weasel-js/core';
+import { HOME_VIEW, fitViewToBounds } from '@weasel-js/core';
+import { contentBoxOf } from '@weasel-js/routing';
+import { viewWorldToScreen } from '@weasel-js/geom';
 import { CHART_PAGE } from '../chartDocument';
 import { PAGE_FIT } from '../pages/useChartPages';
 import { canvasGl } from '@weasel-js/core/testing/canvasPixels';

@@ -1,5 +1,6 @@
 /** Which page a node exports to. */
-import { isPageStructure, pageHolding, pageIdOf, type NodeId, type PlacedPage, type Scene } from '@weasel-js/core';
+import { isPageStructure, pageHolding, pageIdOf, type PlacedPage, type Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { documentBoundsOf } from '@weasel-js/diagram';
 
 /**

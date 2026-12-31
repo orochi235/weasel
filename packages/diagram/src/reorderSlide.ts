@@ -4,9 +4,10 @@
  * everything that derives its pose from them follows.
  */
 import {
-  composesFrames, composeWorldPose, effectivePose, rebaseLocalPose, sceneViewPoseAdapter,
-  type AnyScene, type NodeId, type PoseAdapter, type TargetTransform,
+  composesFrames, composeWorldPose, effectivePose, rebaseLocalPose, sceneViewPoseAdapter, type AnyScene,
+  type PoseAdapter, type TargetTransform,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { ReorderItem, ReorderSlots } from './reorder';
 import { REORDER_FRAME, type FramedReorderSlots } from './reorderFrame';
 import type { Rect } from '@weasel-js/geom';

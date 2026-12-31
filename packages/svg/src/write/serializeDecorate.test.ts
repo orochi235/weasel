@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { pathFromD } from '@weasel-js/core';
+import { pathFromD } from '@weasel-js/geom';
 import { serializeSvg } from './serialize';
 import type { SvgNode } from '../types';
 

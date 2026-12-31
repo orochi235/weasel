@@ -1,8 +1,9 @@
-import { ActionDisabledReason, useCommand, type MenuDef } from '@weasel-js/core';
+import { ActionDisabledReason } from '@weasel-js/routing';
+import { useCommand } from '@weasel-js/routing/react';
 import { pref } from '@weasel-js/prefs';
 import { menuRun, type MenuRuns } from './menuBar';
 import type { DocPages } from './usePages';
-import type {} from '@weasel-js/routing';
+import type { MenuDef } from '@weasel-js/routing';
 
 /**
  * The params the page commands read under their default ids (`PAGE_COMMANDS`), merged into routing's

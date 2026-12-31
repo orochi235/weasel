@@ -1,6 +1,5 @@
 import { createPart } from '@weasel-js/registry';
-import type { SelectionApi } from '@weasel-js/routing';
-import type { NodeId } from 'core/scene/types';
+import type { SelectionApi, NodeId } from '@weasel-js/routing';
 import type { SelectionStore } from './selectionContract';
 
 const ignore = (): void => {};

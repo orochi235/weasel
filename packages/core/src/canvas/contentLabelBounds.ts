@@ -1,7 +1,8 @@
 import { nodeAsShown } from 'core/scene/nodeAsShown';
 import { hiddenLayerIds } from 'core/scene/nodeGates';
-import type { Node, NodeId, Scene } from 'core/scene/types';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import type { Node, Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import { rectFromPlane } from 'core/viewport/parallax';
 import { sceneContentBounds, type ContentBoundsOptions } from './contentBounds';
 import { defaultLabelBounds } from './defaultDrawOne';

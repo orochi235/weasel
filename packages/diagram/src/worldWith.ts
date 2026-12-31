@@ -5,7 +5,10 @@
  * and a node that derives its pose from others (a cluster's box from its
  * members) is derived from them where `frame` and `parents` put them.
  */
-import { composeWorldPose, definesFrame, documentPose, type AnyScene, type NodeId, type PoseSource, type PosedNode } from '@weasel-js/core';
+import {
+  composeWorldPose, definesFrame, documentPose, type AnyScene, type PoseSource, type PosedNode,
+} from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 
 const NO_OVERRIDES = { read: () => undefined };
 

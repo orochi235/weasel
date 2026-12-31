@@ -3,11 +3,11 @@
  * upright frame and a turned one.
  */
 import { describe, expect, it } from 'vitest';
-import type { ActionDeps, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
+import type { ActionDeps, InvocationCtx, OngoingHandle, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
 import { makeFrameFixtureForTests as makeFrameFixture, FRAME_FIXTURE_IDSForTests as FRAME_FIXTURE_IDS } from '@weasel-js/core/test-seams';
-import type { Op } from '@weasel-js/core';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
+import type { RectPose } from '@weasel-js/core';
 import type { SelectionApi } from '@weasel-js/routing';
 import { moveAction } from '../../../actions/move/action';
 import { moveNodes, moveNodesOps, MOVE_NODES_REQUIRES } from '@weasel-js/core';

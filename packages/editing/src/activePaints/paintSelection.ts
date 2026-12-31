@@ -1,5 +1,7 @@
 import { useCallback } from 'react';
-import { useActionsRegistry, type ActionsRegistry, type Scene } from '@weasel-js/core';
+import { type Scene } from '@weasel-js/core';
+import { useActionsRegistry } from '@weasel-js/routing/react';
+import type { ActionsRegistry } from '@weasel-js/routing';
 import type { ActivePaint } from './activePaints';
 
 /** A fill, a stroke, or both, for the selection to take. */

@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
-import { defineTool } from '@weasel-js/core';
 import type { Tool } from '@weasel-js/core';
-import { withToolOptionDefault, type ToolKeybinding, type ToolOptionsSpec } from '@weasel-js/routing';
+import { withToolOptionDefault, type ToolKeybinding, type ToolOptionsSpec, defineTool } from '@weasel-js/routing';
 import { icon } from '../../icons.gen';
 import type { UseLassoSelectOptions } from '../../actions/lassoSelect/options';
 

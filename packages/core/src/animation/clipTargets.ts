@@ -3,7 +3,7 @@ import type { ClipBinder, SkeletonPose, Target } from '@weasel-js/animator';
 import type { PoseDescriptor } from '../core/geometry/poseDescriptor';
 import { scenePoseTarget, type PoseTargetScene } from './poseTarget';
 import { sceneDataTarget, type DataLens, type DataTargetScene } from './dataTarget';
-import type { NodeId } from '../core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** Options for `sceneClipTargets`. */
 export interface SceneClipTargetsOptions<TPose> {

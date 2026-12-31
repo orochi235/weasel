@@ -1,7 +1,8 @@
 import { minSizeOf, type MinSize } from '@weasel-js/core';
-import type { NodeId, Scene, Bounds } from '@weasel-js/core';
+import type { Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { PoseDescriptor } from '@weasel-js/core/engine';
-import { poseFrameOf } from '@weasel-js/geom';
+import { poseFrameOf, type FramedRect as Bounds } from '@weasel-js/geom';
 
 /** One of a written node's own extents: the least it may be, and how much each
  *  axis of the box grows with it, 0 for an axis that does not change it. */

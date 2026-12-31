@@ -3,7 +3,7 @@
  * each. Plain reads of the scene; `clusterReorder.ts` builds a reorder's slots
  * from them.
  */
-import type { Bounds } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import { diagramContainerOf, findRegionTitle } from './containers/trait';
 import { diagramEdgeOf } from './edgeTrait';
 import { diagramAnchorOf, diagramClusterOf } from './clusterBox';

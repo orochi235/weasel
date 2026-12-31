@@ -1,6 +1,6 @@
-import type { Action, ActionDeps, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
+import type { Action, ActionDeps, InvocationCtx, OngoingHandle, NodeId } from '@weasel-js/routing';
 import { ActionDisabledReason, defineAction } from '@weasel-js/routing';
-import { NodeOutlineError, withoutPageStructure, type NodeId, type PathOverlay, type TransientPath } from '@weasel-js/core';
+import { NodeOutlineError, withoutPageStructure, type PathOverlay, type TransientPath } from '@weasel-js/core';
 import { facesAlong, planShapeBuilder, type ShapeBuilderMode, type ShapeBuilderPlan } from './shapeBuilder';
 import type { Point } from '@weasel-js/geom';
 import type {} from '../actionParamSchema';

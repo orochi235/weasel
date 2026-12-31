@@ -1,4 +1,5 @@
-import { createScene, type NodeId, type RectPose } from '@weasel-js/core';
+import { createScene, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { describe, expect, it } from 'vitest';
 import { plotRootOf, plotSpecs, replacePlotData, type PlotSceneData, type PlotSpec } from '../plotScene';
 import type { XyChartData } from '../xychart/types';

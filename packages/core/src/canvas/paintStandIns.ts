@@ -8,7 +8,7 @@ import { useLayoutEffect, useMemo, useReducer, useSyncExternalStore, type Mutabl
 import { createEmitter } from '@weasel-js/registry';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { Node } from 'core/scene/types';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { NodePaintCtx } from './nodeShapeTypes';
 import { defaultDrawOne, defaultPaintBounds, paintBoundsFor } from './defaultDrawOne';
 import { isCustomEntry } from './layerSlots';

@@ -1,8 +1,7 @@
 import { useSyncExternalStore } from 'react';
-import { solid } from '@weasel-js/paint';
+import { solid, type Fill } from '@weasel-js/paint';
 import { SceneCanvas, asNodeId, useScene } from '@weasel-js/core';
 import * as textTools from '@weasel-js/text-tools/presets';
-import type { Fill } from '@weasel-js/core';
 import { cachedFontVariant, faceMetricsOf, glyphGeneration, subscribeGlyphReady } from '@weasel-js/font';
 import { DEFAULT_TEXT_STYLE, smallCapsScale } from '@weasel-js/text';
 import type { StyledRun, TextStyle } from '@weasel-js/text';

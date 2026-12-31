@@ -1,4 +1,5 @@
-import { getMarker, pathFromD, registerMarker } from '@weasel-js/core';
+import { getMarker, registerMarker } from '@weasel-js/stroke';
+import { pathFromD } from '@weasel-js/geom';
 import { expect, it } from 'vitest';
 import { parseSvg } from '../read/parse';
 import { serializeSvg } from '../write/serialize';

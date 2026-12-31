@@ -8,12 +8,11 @@
  * none re-triggers itself or another. Undo, redo, and history replays never
  * run passes: they restore an edit whose passes already ran.
  */
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import { DECLARED_FIELD_KINDS } from './declaredFieldSetters';
 import { NODE_FLAG_KINDS } from './nodeFlags';
 import { getOwn } from '@weasel-js/registry';
-import type { ResizeAnchor } from '@weasel-js/routing';
-import type { NodeId } from './types';
+import type { ResizeAnchor, NodeId } from '@weasel-js/routing';
 
 /** What one live edit did to the scene's nodes, by id. */
 export interface SceneEditSummary {

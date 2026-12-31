@@ -1,19 +1,10 @@
 import { useMemo, useState } from 'react';
-import { solid } from '@weasel-js/paint';
+import { solid, type Fill, type Stroke } from '@weasel-js/paint';
 import {
-  SceneCanvas,
-  asNodeId,
-  easeInOutCubic,
-  pathFromD,
-  pathMotion,
-  tweenPose,
-  useScene,
-  useSceneAdapter,
-  type RectPose,
-  pathNode,
+  SceneCanvas, asNodeId, pathMotion, tweenPose, useScene, useSceneAdapter, type RectPose, pathNode,
 } from '@weasel-js/core';
+import { easeInOutCubic, pathFromD, type Path } from '@weasel-js/geom';
 import { useAnimator } from '@weasel-js/animator/react';
-import type { Fill, Path, Stroke } from '@weasel-js/core';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { DemoStage } from './DemoStage';

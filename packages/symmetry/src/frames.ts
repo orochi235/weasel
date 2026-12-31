@@ -1,7 +1,8 @@
 import {
-  AUTO_POSE_DESCRIPTOR, composesFrames, nodeAsShown, DRAWS_CHILDREN, DRAWS_SELF, framedBounds, heldInFrame, nodeGates, ownCopiesOf, poseDescriptorForNode,
-  rebaseLocalPose, scenePoseAdapter, worldPoseOf, type AnyScene, type NodeGates, type NodeId,
+  AUTO_POSE_DESCRIPTOR, composesFrames, nodeAsShown, DRAWS_CHILDREN, DRAWS_SELF, framedBounds, heldInFrame, nodeGates,
+  ownCopiesOf, poseDescriptorForNode, rebaseLocalPose, scenePoseAdapter, worldPoseOf, type AnyScene, type NodeGates,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { multiply, poseFrameOf, transformPoint, type Affine, type Point } from '@weasel-js/geom';
 import { MAX_WALLPAPER_COPIES } from './wallpaper';
 

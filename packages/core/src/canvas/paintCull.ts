@@ -1,6 +1,4 @@
-import type { View } from 'core/viewport/view';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
-import { poseFrameOf, type Rect } from '@weasel-js/geom';
+import { poseFrameOf, type Rect, type View, type FramedRect as Bounds } from '@weasel-js/geom';
 import { boundsMissRect } from '@weasel-js/renderer';
 import { mat3, viewToMat3 } from '@weasel-js/geom';
 import type { NodePaintCtx } from './nodeShapeTypes';

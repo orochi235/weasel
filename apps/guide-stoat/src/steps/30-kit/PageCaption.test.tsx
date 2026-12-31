@@ -1,6 +1,7 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
-import type { PlacedPage, SceneCanvasApi, View } from '@weasel-js/core';
+import type { PlacedPage, SceneCanvasApi } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { PageCaption } from './PageCaption';
 
 afterEach(cleanup);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Paint } from '@weasel-js/core';
+import type { Paint } from '@weasel-js/paint';
 import { parseSvg } from '../read/parse';
 import { serializeSvg } from '../write/serialize';
 import type { SvgNode, SvgPaint, SvgPathNode } from '../types';

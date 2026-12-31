@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { AUTO_POSE_DESCRIPTOR, createScene, RIGID_POSE_COMPOSITION, scrollRange, type LayoutChild, type NodeId, type RectPose } from '@weasel-js/core';
+import {
+  AUTO_POSE_DESCRIPTOR, createScene, RIGID_POSE_COMPOSITION, scrollRange, type LayoutChild, type RectPose,
+} from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { pack } from './pack';
 import { dropOf } from './testing/drops';
 

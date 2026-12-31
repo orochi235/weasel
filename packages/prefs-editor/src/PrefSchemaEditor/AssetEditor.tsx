@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { historyKey, useLatest } from '@weasel-js/core';
+import { historyKey } from '@weasel-js/routing';
+import { useLatest } from '@weasel-js/react';
 import type { PrefGroup } from '@weasel-js/prefs';
 import { ResizeHandle } from '@weasel-js/ui';
 import { useKindsAnnex } from '../KindEditor/useKindsAnnex';

@@ -4,7 +4,7 @@
  * — a text-edit container — finds the camera beneath it here instead of making
  * the consumer thread the view through by hand.
  */
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { useLayoutEffect, useState } from 'react';
 import { createReflectable, type Reflection } from '@weasel-js/registry';
 

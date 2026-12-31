@@ -4,7 +4,7 @@
  * there.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { WeaselRenderer, type DrawCommand } from '@weasel-js/core/renderer';
+import { WeaselRenderer, type DrawCommand } from '@weasel-js/renderer';
 import { glyphCommands, iconCommands } from '@weasel-js/hud';
 import type { IconSpec } from '@weasel-js/icons';
 

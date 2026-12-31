@@ -5,8 +5,9 @@
  * as gesture chrome and, on release, hands one edit of the root's data to the
  * commit, by default one undo entry in the scene.
  */
-import { defineAction, resolveParams, type Action, type InvocationCtx, type OngoingOverlay, type Vec2, type AnyScene } from '@weasel-js/core';
-import type { Rect } from '@weasel-js/geom';
+import { type AnyScene } from '@weasel-js/core';
+import { defineAction, resolveParams, type Action, type InvocationCtx, type OngoingOverlay } from '@weasel-js/routing';
+import type { Rect, Point as Vec2 } from '@weasel-js/geom';
 import { SEQ_ARROWS, insertMessage, seqArrowNamed, insertNote, wrapSteps, type SeqArrow } from './authorSteps';
 import { columnNear, sequenceAt, sequenceHitOf, slotNear, type SequenceHit } from './authorPlace';
 import { sameList, samePlace } from './edit';

@@ -8,7 +8,6 @@ import { viewToMat3, type DrawCommand, type IdBuffer, type WeaselRenderer } from
 import { drawLayers, isLayerVisible, type LayerCommandCache, type LayerDrawSpan, type LayerRetainPolicy, type RenderLayer } from '../../core/layers/render';
 import { storeWorkerTiming, type TimedWorkerRun } from '../../debug/frameStats';
 import type { LayerGroup } from '../../core/layers/layerGroup';
-import type { View } from '../../core/viewport/view';
 import type { TileBudgetOptions } from '../../core/layers/tiles';
 import type { CanvasIdReadOptions } from '../canvasExtension';
 import { idFramesReadable } from '../useIdReaders';
@@ -20,7 +19,7 @@ import type { SceneRenderInputs } from './startSceneRenderWorker';
 import { composeSamples } from './sampleScene';
 import { opaqueHexOfBytes } from '@weasel-js/paint';
 import { setOwn } from '@weasel-js/registry';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, View } from '@weasel-js/geom';
 import type { TimedRun } from '../../debug/frameStats';
 
 /** What a canvas painted partly by a worker is told by its owner: which layers the worker paints,

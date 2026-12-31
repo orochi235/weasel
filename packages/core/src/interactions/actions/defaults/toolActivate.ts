@@ -4,8 +4,6 @@ import type {} from '../actionParamSchema';
 
 type ToolActivateParams = ActionParamsOf<typeof TOOL_ACTIVATE_ID>;
 
-export { TOOL_ACTIVATE_ID };
-
 /** The keys that activate a tool, as its `keybinding` declares them. */
 export type ToolActivateKeyOptions = ToolKeybinding;
 

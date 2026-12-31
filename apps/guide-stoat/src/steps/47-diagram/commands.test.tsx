@@ -1,9 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 import { useState } from 'react';
 import { expect, it } from 'vitest';
-import {
-  HOME_VIEW, WeaselProvider, dynamicActionId, fitViewToPage, pageRunOf, placedPagesOf, useActionsRegistry, type View,
-} from '@weasel-js/core';
+import { HOME_VIEW, WeaselProvider, fitViewToPage, pageRunOf, placedPagesOf } from '@weasel-js/core';
+import { dynamicActionId } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
+import type { View } from '@weasel-js/geom';
 import { usePages } from '@weasel-js/editor';
 import { plotRootOf } from '@weasel-js/plot';
 import { FIT, useCommands } from './commands';

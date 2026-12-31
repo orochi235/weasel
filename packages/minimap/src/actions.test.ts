@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { View, ViewApi } from '@weasel-js/core';
+import type { ViewApi } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import type { ActionDeps, InvocationCtx } from '@weasel-js/routing';
 import { createMinimapCenterAction, createMinimapPanAction, createMinimapTouchZoomAction, createMinimapZoomAction } from './actions';
 

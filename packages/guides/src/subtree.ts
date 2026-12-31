@@ -1,4 +1,5 @@
-import type { AnyScene, NodeId } from '@weasel-js/core';
+import type { AnyScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 
 /** `ids` and every node under them. An id the scene no longer holds is kept but not descended into. Children are
  *  pushed one at a time: a container can hold more children than a call can take as arguments. */

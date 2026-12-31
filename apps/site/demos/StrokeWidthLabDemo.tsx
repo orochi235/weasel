@@ -1,5 +1,6 @@
-import { solid } from '@weasel-js/paint';
-import { boundsOfPath, createScene, nodeAsShown, shownNodeOf, useLatest, type Path, PathBuilder, pathInWorld, type RectPose, type RenderLayer, type Scene, type Stroke } from '@weasel-js/core';
+import { solid, type Stroke } from '@weasel-js/paint';
+import { createScene, nodeAsShown, shownNodeOf, type RectPose, type RenderLayer, type Scene } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { useGirthTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import { strokeToPath } from '@weasel-js/stroke';
@@ -11,7 +12,7 @@ import { useLayoutEffect, useMemo } from 'react';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import { DEG_TO_RAD } from '@weasel-js/geom';
+import { DEG_TO_RAD, boundsOfPath, PathBuilder, pathInWorld, type Path } from '@weasel-js/geom';
 import { draw } from '@weasel-js/editing/presets';
 
 const config = f.schema({

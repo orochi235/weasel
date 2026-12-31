@@ -6,7 +6,7 @@ packages: [core]
 
 The **viewport** is the part of the world a canvas shows. Its state is a **view**: a plain value that says
 which world point sits at the canvas's top-left corner and how many pixels a world unit covers. Everything
-here comes from `@weasel-js/core`; the `View` type itself is `@weasel-js/geom`'s.
+here comes from `@weasel-js/core`; the `View` type itself and `ZOOM_FLOOR` are `@weasel-js/geom`'s.
 
 Views inside a canvas, the minimap, and parallax are [§4.8](08-views-within-a-canvas-and-parallax.md).
 Animating the camera is [§8.5](../08-motion/05-animating-a-scene.md). The guide teaches this in

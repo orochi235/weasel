@@ -1,5 +1,4 @@
-import { useLatest } from '@weasel-js/core';
-import { useCommittedElement } from '@weasel-js/react';
+import { useCommittedElement, useLatest } from '@weasel-js/react';
 import { type RefObject, useEffect } from 'react';
 
 /** What {@link useTouchClaims} keeps from the browser. */

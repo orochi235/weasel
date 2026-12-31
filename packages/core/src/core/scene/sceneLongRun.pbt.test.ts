@@ -11,7 +11,8 @@ import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { createScene, loadScene } from './scene';
-import { asNodeId, type NodeId, type Scene } from './types';
+import { asNodeId, type Scene } from './types';
+import type { NodeId } from '@weasel-js/routing';
 import { addPage, movePage, nextPageId, pagesOf, removePage } from '../pages/pageEdits';
 
 type Pose = { x: number; y: number; width: number; height: number };

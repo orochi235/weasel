@@ -1,4 +1,8 @@
-import { UNION_OF_CHILDREN, heldInFrame, nodeAsShown, ownCopiesOf, statedFields, unionOfChildren, worldPoseOf, type NodeId, type Scene, type SceneNode } from '@weasel-js/core';
+import {
+  UNION_OF_CHILDREN, heldInFrame, nodeAsShown, ownCopiesOf, statedFields, unionOfChildren, worldPoseOf, type Scene,
+  type SceneNode,
+} from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { addInstance, copiedInstance, hasClip, originalInstance } from './bakeClips';
 import { copyAll, keepShown, shownShift } from './bakeCopies';
 import { isSymmetryGroup } from './group';

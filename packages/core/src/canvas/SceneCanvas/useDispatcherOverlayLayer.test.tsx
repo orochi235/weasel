@@ -6,13 +6,12 @@
  */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import type { View } from 'core/viewport/view';
 import type {
   DrawCommand,
   ImageDrawCommand,
   PathDrawCommand,
 } from '@weasel-js/renderer';
-import { polylineFromPoints, PATH_L, PATH_M, PATH_Z } from '@weasel-js/geom';
+import { polylineFromPoints, PATH_L, PATH_M, PATH_Z, type View } from '@weasel-js/geom';
 import { getImageBitmap } from '@weasel-js/renderer';
 import { __setImageLoaderForTests, _resetImageCacheForTests } from '@weasel-js/renderer/test-seams';
 import type { Dispatcher } from '@weasel-js/routing';

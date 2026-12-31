@@ -1,4 +1,5 @@
-import type { SceneNode, View } from '@weasel-js/core';
+import type { SceneNode } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { describe, expect, it } from 'vitest';
 import { createMarkDrawOne } from './drawOne';
 import type { WorldRect } from './frac';

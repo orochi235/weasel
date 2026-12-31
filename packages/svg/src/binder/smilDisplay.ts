@@ -6,7 +6,8 @@
  * the element's nodes themselves.
  */
 import { createTarget, type Target } from '@weasel-js/animator';
-import type { NodeId, PoseOverride } from '@weasel-js/core';
+import type { PoseOverride } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { SvgClipScene } from './smilGeometry';
 
 type Ply = PoseOverride<unknown, Record<string, unknown>>;

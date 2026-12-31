@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { solid } from '@weasel-js/paint';
-import { asNodeId, CanvasView, PointerContextProvider, SceneCanvas, usePointerPosition, useScene } from '@weasel-js/core';
-import type { Fill, RectPose, View } from '@weasel-js/core';
+import { solid, type Fill } from '@weasel-js/paint';
+import { asNodeId, CanvasView, SceneCanvas, useScene } from '@weasel-js/core';
+import { PointerContextProvider, usePointerPosition } from '@weasel-js/routing/react';
+import type { RectPose } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { Button } from '@weasel-js/ui/components/Button';
 import styles from './CanvasViewDemo.module.css';
 import { DemoStage } from './DemoStage';

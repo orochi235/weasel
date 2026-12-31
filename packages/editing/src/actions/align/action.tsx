@@ -1,5 +1,6 @@
 import type { IconRef } from '@weasel-js/icons';
-import type { OperandsDep, Scene, Op } from '@weasel-js/core';
+import type { OperandsDep, Scene } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import {
   alignDeltaFor,
   alignTargetBounds,

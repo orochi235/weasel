@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
-import { chromaAt, oklchDegToHex, type ChromaCurve } from '@weasel-js/paint';
+import { chromaAt, oklchDegToHex, type ChromaCurve, hexToRgba } from '@weasel-js/paint';
 import { Slider, type Thumb } from '@weasel-js/ui/components/Slider';
 import { SegmentedBar, type SegmentedBarItem } from '@weasel-js/ui/components/Segmented';
 import { Field } from '@weasel-js/ui/components/Field';
 import { paintGradientTrack } from '@weasel-js/ui/paint-gradient-track';
-import { SceneCanvas, hexToRgba, polygonFromPoints, useScene } from '@weasel-js/core';
+import { SceneCanvas, useScene } from '@weasel-js/core';
+import { polygonFromPoints } from '@weasel-js/geom';
 import type { Dims, RenderLayer } from '@weasel-js/core';
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { linearScale } from '@weasel-js/scale';
 import s from './PerceptualColorSlidersDemo.module.css';
 import { DemoStage } from './DemoStage';

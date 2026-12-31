@@ -4,7 +4,7 @@ import { createRef } from 'react';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { RenderLayer } from 'core/layers/render';
 import { createScene } from 'core/scene/scene';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { SceneCanvas } from './SceneCanvas';
 import type { CanvasViewHandle, SceneCanvasApi } from './canvasExtension';
 import type { CanvasViewProps } from './canvasViewProps';

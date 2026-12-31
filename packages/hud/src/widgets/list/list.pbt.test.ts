@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
-import type { TextDrawCommand } from '@weasel-js/core/renderer';
+import type { TextDrawCommand } from '@weasel-js/renderer';
 import { runs, tally, timeoutFor } from '../../pbt.fixture';
 import type { HudDrawCtx, HudKeyEvent } from '../../widget';
 import type { HudListRow } from './drawList';

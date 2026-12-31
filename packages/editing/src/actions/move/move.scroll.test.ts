@@ -5,11 +5,11 @@
  */
 import { describe, expect, it } from 'vitest';
 import { moveAction } from './action';
-import type { InvocationCtx, OngoingHandle, OngoingInvoker, SelectionApi } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingHandle, OngoingInvoker, SelectionApi, NodeId } from '@weasel-js/routing';
 import { createScene, RIGID_POSE_COMPOSITION, scenePoseFrame } from '@weasel-js/core/engine';
 import { expectSamePoseForTests as expectSamePose } from '@weasel-js/core/test-seams';
 import { sceneGestureFrames } from '@weasel-js/core';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 
 type S = ReturnType<typeof createScene<object, 'main', RectPose>>;
 

@@ -1,4 +1,4 @@
-import type { PointerContextValue } from '@weasel-js/core';
+import type { PointerContextValue } from '@weasel-js/routing/react';
 import type { Vec3 } from '@weasel-js/geom/3d';
 import type { ShortcutInput } from '@weasel-js/gestures';
 import type { Camera3d, OrbitLimits } from '@weasel-js/kernel3d';

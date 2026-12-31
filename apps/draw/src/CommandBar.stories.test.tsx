@@ -1,9 +1,9 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { ComponentType, ReactElement } from 'react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import {
-  checkEnabled, createActionDeps, placedPagesOf, useActionsRegistry, useDepRegistry, type ActionsRegistry, type DepRegistry, type Scene,
-} from '@weasel-js/core';
+import { placedPagesOf, type Scene } from '@weasel-js/core';
+import { checkEnabled, createActionDeps, type ActionsRegistry, type DepRegistry } from '@weasel-js/routing';
+import { useActionsRegistry, useDepRegistry } from '@weasel-js/routing/react';
 import { exportFormats } from '@weasel-js/export';
 import { FILLET_CONTROLS_PROMPT } from '@weasel-js/path-tools';
 import { storiesOf } from '@weasel-js/ui/testing/composeStory';

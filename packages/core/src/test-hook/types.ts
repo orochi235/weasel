@@ -1,5 +1,5 @@
 import type { Scene, SerializedScene } from 'core/scene/types';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 
 /** Refs the hook reads from. All are "current value" getters so the
  *  hook always sees the latest state, never a stale closure. */

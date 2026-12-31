@@ -1,4 +1,4 @@
-import { boundsOfPath, isPathMove, pathMapFor, type Path } from '@weasel-js/geom';
+import { boundsOfPath, isPathMove, pathMapFor, type Path, type FramedRect as Bounds } from '@weasel-js/geom';
 import { resolveScreenLength, type Stroke } from '@weasel-js/paint';
 import {
   alignedRibbonStroke, markerGeneration, markerHeads, markerOf, markerReach, paintedMarkerParts, strokeMetricOf, ribbonAligns, strokeInsets,
@@ -6,7 +6,6 @@ import {
   type InsetLength, type ScreenSpace, type StrokeSpaces,
 } from '@weasel-js/stroke';
 import { worldFlattenTolerance, resolveStrokeLengths, type GlMat3, type StrokedPathCommand } from '@weasel-js/renderer';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { nodeMemo } from 'core/scene/nodeMemo';
 import type { NodeInkCtx } from 'canvas/NodeShape';
 import { strokeOutsetPerAxis } from './nodePaint';

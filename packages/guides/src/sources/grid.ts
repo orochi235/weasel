@@ -1,7 +1,8 @@
 import {
-  asNodeId, sceneUnitScopes,
-  type NodeId, type PlaneUnits, type SnapCollect, type SnapFrame, type SnapSource, type SourceCandidate,
+  asNodeId, sceneUnitScopes, type SnapCollect, type SnapFrame, type SnapSource, type SourceCandidate,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { PlaneUnits } from '@weasel-js/quantity';
 import { linesNear, mapLines, type AxisLines, type GridLines, type GridSpacing } from '../grid/axes';
 import { containerLines, gridLines, type GridScopes } from '../grid/reading';
 import { gridOwner, type GridOwners } from '../grid/regions';

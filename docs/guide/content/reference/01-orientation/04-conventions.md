@@ -152,7 +152,7 @@ number stays proportional, and code or hex stays in the mono face.
 
 ## Frame loops and timers
 
-**Every frame loop runs behind `useVisibleRaf`** (`@weasel-js/react`, re-exported by core), never a bare
+**Every frame loop runs behind `useVisibleRaf`** (`@weasel-js/react`), never a bare
 `requestAnimationFrame` or `setInterval`. Nothing runs while the document is hidden, and a loop that names a
 `target` element also stops while that element is outside the viewport. A request made while suspended is
 held and re-armed on resume, so a loop never polls visibility itself.

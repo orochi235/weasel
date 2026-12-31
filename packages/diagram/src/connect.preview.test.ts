@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { overlaysOf, type DerivedDep, type InvocationCtx, type OngoingHandle, type Vec2 } from '@weasel-js/core';
+import { type DerivedDep } from '@weasel-js/core';
+import { overlaysOf, type InvocationCtx, type OngoingHandle } from '@weasel-js/routing';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { createConnectAction, edgeEndOf, type ConnectActionOptions, type PendingEdge } from './connect';
 import { createReconnectAction, type EndChange } from './reconnect';
 import { EDGE_END_AFFORDANCE_KIND } from './edgeEndLayer';

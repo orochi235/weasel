@@ -1,4 +1,5 @@
-import type { Op, NodeId } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
+import type { NodeId } from '@weasel-js/routing';
 import { defaultCommitAdapter } from '@weasel-js/core/engine';
 import { commitRunOps, reduceBehaviorEnd } from '@weasel-js/core';
 import { syncGestureCurrent } from './frame';

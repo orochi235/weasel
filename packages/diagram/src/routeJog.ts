@@ -1,5 +1,4 @@
-import type { Vec2 } from '@weasel-js/core/math';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, Point as Vec2 } from '@weasel-js/geom';
 
 /** World units a jog stands off from the port it keeps square. */
 export const JOG = 16;

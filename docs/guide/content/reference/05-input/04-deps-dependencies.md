@@ -14,10 +14,7 @@ The registry, its types, and `createActionDeps` come from `@weasel-js/routing`, 
 `createDepRegistry`, `rankedDepRegistry`, `DepSchema`, `DepName`, `DepRegistry`, `DepSource`,
 `DepRegisterOptions`, and `DepListing`. The provider and hooks come from `@weasel-js/routing/react`:
 `DepRegistryProvider`, `DepRank`, `useDepRegistry`, `useOptionalDepRegistry`, `useDepSource`, and the type
-`DepNode`. React is routing's optional peer (`>=18`). `@weasel-js/core` re-exports from its root
-`DepRegistryProvider`, `useDepRegistry`, `useOptionalDepRegistry`, `useDepSource`, `createDepRegistry`,
-`createActionDeps`, and the types `DepSchema`, `DepName`, `DepRegistry`, `DepListing`, `DepSource`, and
-`ActionDeps`, but not `DepRank` or `rankedDepRegistry`. Core's root also adds `useStandardDeps`,
+`DepNode`. React is routing's optional peer (`>=18`). `@weasel-js/core`'s root adds `useStandardDeps`,
 `useLiveOperands`, `createOperandList`, `usePoseDescriptorDepSource`, and `useTransformFollower`, all React
 but `createOperandList`; the value types of the deps any host sources (`ViewApi`, `InsertDep`, `LayoutDep`,
 and the rest) are also on `@weasel-js/core/engine`. React is a required peer of core.
@@ -46,16 +43,15 @@ declare module '@weasel-js/routing' {
 
 That is replay's entry (`packages/replay/src/depSchemaAugmentation.ts`). Rules that bite:
 
-- **Augment `'@weasel-js/routing'`, never `'@weasel-js/core'`**, even where `DepSchema` is imported from core's
-  re-export. An augmentation aimed at a module that re-exports the interface merges into a copy of it, and
-  which copy a reference sees depends on the order files enter the program, so entries go missing in one
-  program and not another.
+- **Augment `'@weasel-js/routing'`, never `'@weasel-js/core'`.** An augmentation merges only into the module that
+  declares the interface. Core does not export `DepSchema`, so one aimed at it declares an unrelated interface of
+  that name, and nothing keyed on `DepSchema` sees the entry.
 - **An entry is optional (`?`) unless every host sources it.** `ActionDeps` is `Partial<DepSchema>` either way,
   so an action guards every read.
 - **An entry erases what it cannot name.** `scene` is `Scene<unknown, string, unknown>`; an action needing its
   own types casts (`deps.scene as Scene<MyData, MyLayer, MyPose>`). `resizePolicy` names no pose at all: its
-  constraints are typed on `Bounds`, the box a resize shapes whatever the pose, so they need no cast.
-- An augmentation that stops merging still compiles. Replay's file pins it with a typed constant,
+  constraints are typed on geom's `FramedRect`, the box a resize shapes whatever the pose, so they need no cast.
+- An augmentation that does not merge still compiles. Replay's file pins it with a typed constant,
   `const _merged: import('@weasel-js/routing').DepName = 'recording'`, which fails when the key is missing.
 
 ## The registry

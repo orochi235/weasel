@@ -11,7 +11,7 @@ import {
   type TransformPreviewNode,
   type AnyScene,
 } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { diagramEdgeOf, samePoints, type DiagramEdge } from './edgeTrait';
 import { AUTO_LAYOUT_FRAME, type LayoutFrame } from './layoutFrame';
 import { worldWith } from './worldWith';

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { defineTool, type Tool, type ToolOptionsSpec } from '@weasel-js/core';
-import { shareToolOptions, type ToolOptionShare } from '@weasel-js/routing';
+import { type Tool } from '@weasel-js/core';
+import { shareToolOptions, type ToolOptionShare, defineTool, type ToolOptionsSpec } from '@weasel-js/routing';
 import { icon } from '../icons.gen';
 import { SAND_PARAMS } from './sand';
 import type {} from '../actionParamSchema';

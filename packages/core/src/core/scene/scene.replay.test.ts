@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { HistoryStep, SerializedOp } from '@weasel-js/history';
-import type { Op } from 'core/ops/types';
+import type { HistoryStep, SerializedOp, Op } from '@weasel-js/history';
 import { createOpRegistry } from 'core/ops/registry';
 import { createScene } from './scene';
 import { asNodeId } from './types';

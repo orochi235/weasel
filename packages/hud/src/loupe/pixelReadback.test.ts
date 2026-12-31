@@ -1,4 +1,4 @@
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { HudContentCtx } from '../widget';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 

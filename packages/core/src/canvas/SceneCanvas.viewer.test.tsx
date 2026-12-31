@@ -7,12 +7,11 @@ import { act, cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { useState } from 'react';
 import { useActionsRegistry } from '@weasel-js/routing/react';
-import type { ActionsRegistry } from '@weasel-js/routing';
+import type { ActionsRegistry, NodeId } from '@weasel-js/routing';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { SceneCanvas } from './SceneCanvas';
 import { createScene } from 'core/scene/scene';
-import type { NodeId } from 'core/scene/types';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { viewPreset } from 'canvas/SceneCanvas/presets';
 
 const recorder = createGLRecorder();

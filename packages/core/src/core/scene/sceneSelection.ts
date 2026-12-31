@@ -7,7 +7,7 @@
 import type { HistorySelection } from '@weasel-js/history';
 import { createEmitter, sameList } from '@weasel-js/registry';
 import { outermost } from '@weasel-js/select';
-import type { NodeId } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** A scene's selection members. */
 export interface SceneSelectionMembers {

@@ -1,10 +1,10 @@
-import { meanScale, poseFrameOf } from '@weasel-js/geom';
+import { meanScale, poseFrameOf, type View } from '@weasel-js/geom';
 import { resolveScreenLength } from '@weasel-js/paint';
 import { DEFAULT_TEXT_STYLE, textFitScale, type StyledRun } from '@weasel-js/text';
 import type { TextEditClipRect, TextEditScreenPose } from '@weasel-js/text-dom';
 import { textBoxOf, textLayoutScale, type TextOverflow } from '../node/textPainter';
 import type { TextReads } from './textHitAt';
-import { type RectPose, type View } from '@weasel-js/core';
+import { type RectPose } from '@weasel-js/core';
 
 /** What the overlay's pose reads of a node's `data`. */
 export type ScreenPoseReads<TData> = TextReads<TData> & { overflow(data: TData): TextOverflow | undefined };

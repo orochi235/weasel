@@ -1,6 +1,7 @@
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { axisAlignedBounds } from 'core/geometry/unionBounds';
-import { extentScale, lerp, multiply, poseLinearOf, rotate, wrapAngle, type PoseLinear } from '@weasel-js/geom';
+import {
+  extentScale, lerp, multiply, poseLinearOf, rotate, wrapAngle, type PoseLinear, type FramedRect as Bounds,
+} from '@weasel-js/geom';
 import type { TargetAxes } from '@weasel-js/animator';
 import type { PoseComposition } from 'core/scene/composeFrame';
 

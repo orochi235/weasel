@@ -1,4 +1,4 @@
-import type { DispatchRecordInput } from '@weasel-js/core/routing';
+import type { DispatchRecordInput } from '@weasel-js/routing';
 import { keyName } from './keyName';
 import { heldMods, modLegends } from './modLegends';
 

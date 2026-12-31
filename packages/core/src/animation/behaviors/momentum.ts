@@ -1,4 +1,4 @@
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import type { MoveBehavior, MoveEnd, MovedNode, GestureContext } from 'interactions/gestures/types';
 import { scratchKey, getScratch, setScratch } from '@weasel-js/routing';
 import { translatePoseViaDescriptor, type PoseDescriptor } from 'core/geometry/poseDescriptor';

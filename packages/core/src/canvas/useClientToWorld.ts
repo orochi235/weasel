@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useLatest } from '@weasel-js/react';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { contentBoxOf, drawnRectOf } from '@weasel-js/routing';
 import { clientToWorld as clientToWorldHelper } from 'core/viewport/clientToWorld';
 import type { CanvasProps } from './canvasProps';

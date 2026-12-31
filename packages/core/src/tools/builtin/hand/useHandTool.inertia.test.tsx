@@ -15,7 +15,7 @@ import { useGestureDispatcher } from '@weasel-js/routing/react';
 import { viewportDragPanAction } from 'interactions/actions/defaults/viewportDragPan';
 import { useTools } from '../../overlayBinding';
 import { useHandTool } from './useHandTool';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { ViewApi } from 'interactions/actions/depSchema';
 import type { DecayLoopOptions } from 'core/viewport/useDecayLoop';
 import type { UseHandToolOptions } from './useHandTool';

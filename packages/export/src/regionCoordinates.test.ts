@@ -5,7 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { parallaxScene, type ParallaxScene } from './testing/parallaxScene';
-import { buildSceneViewCommands, defaultDrawOne, planPixelRender, type ParallaxOptions, type View } from '@weasel-js/core';
+import { buildSceneViewCommands, defaultDrawOne, planPixelRender, type ParallaxOptions } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { regionRenderArgs } from './regionRenderArgs';
 import { selectionRegion } from './selectionRegion';
 import { placedRects, type PlacedBox } from './placedRects.fixture';

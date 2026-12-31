@@ -1,5 +1,4 @@
-import type { View } from './view';
-import { lerp } from '@weasel-js/geom';
+import { lerp, type View } from '@weasel-js/geom';
 
 /**
  * Per-axis camera curve. Two views that differ in scale agree at exactly one

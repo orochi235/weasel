@@ -3,8 +3,8 @@
  * following others — puts each where it would go alone, and writes each once.
  */
 import { describe, expect, it } from 'vitest';
-import type { BindingOptions, InvocationCtx } from '@weasel-js/routing';
-import { asNodeId, type AddNodeSpec, type NodeId, type RectPose } from '@weasel-js/core';
+import type { BindingOptions, InvocationCtx, NodeId } from '@weasel-js/routing';
+import { asNodeId, type AddNodeSpec, type RectPose } from '@weasel-js/core';
 import { PATH_GEOMETRY_PROJECTION, type DropVerdict, type LayoutStrategy } from '@weasel-js/core/engine';
 import { PAGE_AForTests as PAGE_A, PAGE_BForTests as PAGE_B, ON_PAGEForTests as ON_PAGE, pagedSceneForTests as pagedScene } from '@weasel-js/core/test-seams';
 import { boundsOfPath, rectPath, type Path } from '@weasel-js/geom';

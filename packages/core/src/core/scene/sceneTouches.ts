@@ -8,7 +8,7 @@ import type { DependentsIndex } from './dependents';
 import { nodeMemoGeneration } from './nodeMemo';
 import { outsideGeneration } from './outsideReads';
 import { TOUCH_CHILDREN, TOUCH_CONTENT, TOUCH_MEMBERSHIP, TOUCH_ORDER, type TouchJournal } from './touchJournal';
-import type { NodeId } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** What changed in a scene since a token: see {@link SceneTouchesMembers.changesSince}. */
 export interface SceneTouches {

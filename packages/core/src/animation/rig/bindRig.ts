@@ -1,5 +1,6 @@
 import { framedBounds, type PoseDescriptor } from '../../core/geometry/poseDescriptor';
-import type { NodeId, PoseOverride } from '../../core/scene/types';
+import type { PoseOverride } from '../../core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { mat3, type GlMat3, type PoseLinear } from '@weasel-js/geom';
 import type { Target } from '@weasel-js/animator';

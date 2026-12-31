@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { MenuHost, OpenMenu } from '@weasel-js/core';
+import type { MenuHost, OpenMenu } from '@weasel-js/routing';
 import type { MenuEntry } from '@weasel-js/menu';
 import { createHud } from '../hud';
 import type { HudKeyEvent, Widget } from '../widget';

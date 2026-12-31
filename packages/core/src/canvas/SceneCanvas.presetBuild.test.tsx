@@ -5,14 +5,13 @@
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { act, cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
-import { defineTool, type SelectionApi } from '@weasel-js/routing';
+import { defineTool, type SelectionApi, type NodeId } from '@weasel-js/routing';
 import { SceneCanvas } from './SceneCanvas';
 import type { FeaturePreset } from './SceneCanvas/features';
 import type { PresetBuildContext } from './SceneCanvas/presetBuild';
 import type { SelectionFactory } from 'core/selection/selectionContract';
 import type { ToolsApi } from '../tools/overlayBinding';
 import { createScene } from 'core/scene/scene';
-import type { NodeId } from 'core/scene/types';
 
 beforeAll(() => {
   const proto = HTMLCanvasElement.prototype as unknown as Record<string, unknown>;

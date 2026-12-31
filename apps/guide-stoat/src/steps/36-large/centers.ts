@@ -1,4 +1,5 @@
-import { nodeGates, type NodeId, type SnapSource } from '@weasel-js/core';
+import { nodeGates, type SnapSource } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 
 /** How far a box's center pulls, in screen pixels: past the canvas's reach, as a center sits deep in its box. */
 const CENTER_REACH_PX = 24;

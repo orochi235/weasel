@@ -1,7 +1,7 @@
 import { createRevision } from '../widget';
-import type { ClaimableGesture } from '@weasel-js/core';
+import type { ClaimableGesture } from '@weasel-js/gestures';
 import type { Widget, WidgetBounds, HudDrawCtx, HudPointerEvent } from '../widget';
-import type { DrawCommand, ImageDrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand, ImageDrawCommand } from '@weasel-js/renderer';
 import type { Rect } from '@weasel-js/geom';
 import { rectContainsPointHalfOpen } from '@weasel-js/geom';
 

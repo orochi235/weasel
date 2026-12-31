@@ -4,9 +4,8 @@
  */
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { SerializedNode, SerializedScene } from '../../core/scene/types';
-import type { View } from '../../core/viewport/view';
 import type { IdBuffer, ImageRasterSize } from '@weasel-js/renderer';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, View } from '@weasel-js/geom';
 import type { LodOptions } from '../lod/lodWalk';
 import type { TileBudgetOptions, WorkerTileOptions } from '../../core/layers/tiles';
 

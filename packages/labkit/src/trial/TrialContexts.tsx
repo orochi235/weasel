@@ -1,4 +1,4 @@
-import type { createPointerStore } from '@weasel-js/core';
+import type { createPointerStore } from '@weasel-js/routing/react';
 import {
   type ContextType,
   type MutableRefObject,

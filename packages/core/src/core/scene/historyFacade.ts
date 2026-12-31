@@ -8,9 +8,10 @@
  * version, so every member that mutates routes through the scene's own
  * wrappers and one `notify()`; reads forward to the engine.
  */
-import { _heldOpsInternal, HistoryRestoreError, type History, type Journal, type RecordEntryOptions } from '@weasel-js/history';
-import type { Op } from 'core/ops/types';
-import { dwarn } from 'debug/flag';
+import {
+  _heldOpsInternal, HistoryRestoreError, type History, type Journal, type RecordEntryOptions, type Op,
+} from '@weasel-js/history';
+import { dwarn } from '@weasel-js/routing';
 import { rebuildingAdapterOps } from './boundOps';
 import { SCENE_HISTORY_FORM, type SerializedSceneHistory } from './historyForm';
 import { idsNamedBy } from './historyIds';

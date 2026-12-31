@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { bitmapSrc, getImageBitmap, imageStatus } from '@weasel-js/core';
+import { bitmapSrc, getImageBitmap, imageStatus } from '@weasel-js/renderer';
 import { __setImageLoaderForTests, _resetImageCacheForTests } from '@weasel-js/renderer/test-seams';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SLOT_FRAME, diagramScene, type DataNode } from './fromData';
@@ -8,15 +8,15 @@ import { imagesNeeded, useHeldImages, useReleasedImages, withPreviousImages } fr
 const released = vi.hoisted(() => [] as string[]);
 const texturesFreed = vi.hoisted(() => [] as object[]);
 const realRelease = vi.hoisted(() => ({ current: (_src: string) => {} }));
-vi.mock('@weasel-js/core', async (original) => {
-  const core = await original<typeof import('@weasel-js/core')>();
-  realRelease.current = core.releaseImage;
-  return { ...core, releaseImage: (src: string) => { released.push(src); } };
+vi.mock('@weasel-js/renderer', async (original) => {
+  const renderer = await original<typeof import('@weasel-js/renderer')>();
+  realRelease.current = renderer.releaseImage;
+  return {
+    ...renderer,
+    releaseImage: (src: string) => { released.push(src); },
+    releaseImageSource: (key: object) => { texturesFreed.push(key); },
+  };
 });
-vi.mock('@weasel-js/core/renderer', async (original) => ({
-  ...(await original<typeof import('@weasel-js/core/renderer')>()),
-  releaseImageSource: (key: object) => { texturesFreed.push(key); },
-}));
 afterEach(() => { released.length = 0; texturesFreed.length = 0; });
 
 const SRC = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="48" height="48"/%3E';

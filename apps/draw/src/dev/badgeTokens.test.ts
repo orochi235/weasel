@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseRoute } from '@weasel-js/core/routing';
+import { parseRoute } from '@weasel-js/routing';
 import { TOKEN_SETS } from './badgeTokens';
 import { GESTURE_CATALOG_KEYS } from './registryEntries';
 

@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { encodeSceneDocument, followerHome, type NodeId } from '@weasel-js/core';
+import { encodeSceneDocument, followerHome } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { diagramEdgeOf } from '@weasel-js/diagram';
 import { ID as EARLIER_ID, createFirstScene as createChapter46Scene } from '../46-chart/document';
 import { LINK_STROKE, linkPath, linkPose } from '../36-large/link';

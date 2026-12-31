@@ -1,7 +1,9 @@
-import type { Bounds, SceneNode as Node, NodeId, Op } from '@weasel-js/core';
+import type { SceneNode as Node } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
+import type { Op } from '@weasel-js/history';
 import { groupingSite, pageIdOf, translatePoseViaDescriptor, unionBounds, poseDescriptorOf, nodeDescriptors, visualBoundsViaDescriptor, scenePoseFrame, commitOps } from '@weasel-js/core/engine';
 import { rootsAmong, followerOpsFor, finiteThroughout, requiresContent, operandContent, inPaintOrder, slotAbove, writesLocked } from '@weasel-js/core';
-import { ActionDisabledReason, type Action, type ActionDeps, BETWEEN_GESTURES } from '@weasel-js/routing';
+import { ActionDisabledReason, type Action, type ActionDeps, BETWEEN_GESTURES, type NodeId } from '@weasel-js/routing';
 import { icon } from '../../icons.gen';
 import type { AnyScene } from '@weasel-js/core/engine';
 import { STRUCTURE_GROUP } from '../../actionGroups';

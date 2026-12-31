@@ -2,9 +2,9 @@
  * The line a connector's labels stand on: its route as routed. A line jump is only how a route is drawn over another,
  * so a label stands where it would without one, and routing, which runs before jumps are worked out, agrees.
  */
-import { polylineFromPoints, type Path, type Vec2 } from '@weasel-js/core/math';
 import {
-  DEFAULT_FLATTEN_TOLERANCE, PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z, flattenCubic, flattenQuadratic, forEachSegment, originOf, worldCoords,
+  DEFAULT_FLATTEN_TOLERANCE, PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z, flattenCubic, flattenQuadratic, forEachSegment,
+  originOf, worldCoords, polylineFromPoints, type Path, type Point as Vec2,
 } from '@weasel-js/geom';
 import { diagramEdgeOf } from '../edgeTrait';
 

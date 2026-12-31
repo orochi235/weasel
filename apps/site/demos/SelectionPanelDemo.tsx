@@ -1,6 +1,6 @@
-import { solid, solidStroke } from '@weasel-js/paint';
+import { solid, solidStroke, type Stroke, type Fill } from '@weasel-js/paint';
 import { SceneCanvas, useScene, defaultNodeRouting, defaultNodeProperties, asNodeId } from '@weasel-js/core';
-import type { Stroke, Fill, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import { InlineMarkdown } from '@weasel-js/ui/components/InlineMarkdown';
 import { SelectionPanel } from '@weasel-js/ui-canvas/components/inspector/SelectionPanel';
 import { DemoStage } from './DemoStage';

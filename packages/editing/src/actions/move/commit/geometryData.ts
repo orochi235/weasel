@@ -1,8 +1,10 @@
-import type { ArrangeArgs, NodeId, Op } from '@weasel-js/core';
+import type { ArrangeArgs } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import type { GeometryProjection, PoseDescriptor } from '@weasel-js/core/engine';
 import { invert, multiply, rotate, scale, type Affine, type PoseLinear } from '@weasel-js/geom';
-import { framedBounds, isPlainObject, sameValue } from '@weasel-js/core';
-import { getOwn } from '@weasel-js/registry';
+import { framedBounds, sameValue } from '@weasel-js/core';
+import { getOwn, isPlainObject } from '@weasel-js/registry';
 import * as coreOps from '@weasel-js/core/ops';
 import type { MoveSession } from '../session';
 

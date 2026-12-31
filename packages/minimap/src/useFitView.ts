@@ -1,5 +1,6 @@
 import { useMemo, useSyncExternalStore } from 'react';
-import { normalizeView, type PoseDescriptor, type Scene, type View } from '@weasel-js/core';
+import { normalizeView, type PoseDescriptor, type Scene } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { computeFitView, fitReadsShown, type ComputeFitViewOptions, type MinimapFit } from './minimapMath';
 
 const NEVER = (): (() => void) => () => {};

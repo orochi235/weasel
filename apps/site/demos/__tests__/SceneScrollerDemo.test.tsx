@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach, beforeAll, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { Profiler } from 'react';
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { DemoFrame } from '../../DemoFrame';
 import { SceneScrollerDemo } from '../SceneScrollerDemo';

@@ -1,12 +1,11 @@
+import type { RenderLayer, SurfaceContribution } from '@weasel-js/core';
 import type {
   Action,
   ContributionDeps,
   InvocationCtx,
   OngoingHandle,
   OngoingInvoker,
-  RenderLayer,
-  SurfaceContribution,
-} from '@weasel-js/core';
+} from '@weasel-js/routing';
 import type { RulerHit, Rulers } from '@weasel-js/guides';
 import type { TrialGuidesShown } from './types';
 

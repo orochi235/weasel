@@ -9,7 +9,11 @@
  */
 import type { DrawCommand } from '@weasel-js/renderer';
 import { nearestOnCubic, PathBuilder, viewWorldToScreen, type ConstraintPoint, type View, type Point } from '@weasel-js/geom';
-import { canvasKeyFrom, chromeColorFrom, fromPlane, planeMap, sceneLayerPaintedFrom, type CanvasExtensionApi, type ContributionDepReader, type RenderLayer, type SurfaceContribution, type AnyScene, type NodeId } from '@weasel-js/core';
+import {
+  canvasKeyFrom, chromeColorFrom, fromPlane, planeMap, sceneLayerPaintedFrom, type CanvasExtensionApi,
+  type ContributionDepReader, type RenderLayer, type SurfaceContribution, type AnyScene,
+} from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { laidOver, PATH_TOOL_COLORS } from '../chromeColors';
 import { constraintGlyphs, type ConstraintGlyphStyle } from './constraintGlyphs';
 import { createMarkOccupancy, pointsOnScreen, type MarkOccupancy } from './constraintMarkPlaces';

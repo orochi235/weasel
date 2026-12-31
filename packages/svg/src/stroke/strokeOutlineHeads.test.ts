@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { pathFromD, registerMarker, type MarkerEntry, type Paint, type PolygonPath } from '@weasel-js/core';
-import { boundsOfPath, PathBuilder } from '@weasel-js/geom';
+import { registerMarker, type MarkerEntry } from '@weasel-js/stroke';
+import type { Paint } from '@weasel-js/paint';
+import { boundsOfPath, PathBuilder, pathFromD, type PolygonPath } from '@weasel-js/geom';
 import { parseSvg, serializeSvg } from '../index';
 import type { SvgNode, SvgPathNode, SvgStroke } from '../types';
 

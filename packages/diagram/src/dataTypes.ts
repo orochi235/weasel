@@ -1,8 +1,8 @@
 /**
  * The plain data `diagramScene` reads, and the options and styles it takes.
  */
-import type { AddNodeSpec, MarkerRef, Page, PageLayoutOptions, PoseComposition, RectPose, Stroke, StrokeTrim } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import type { AddNodeSpec, Page, PageLayoutOptions, PoseComposition, RectPose } from '@weasel-js/core';
+import type { MarkerRef, Stroke, StrokeTrim } from '@weasel-js/paint';
 import type { BodySpec, MeasureRowText, Row } from './body';
 import type { edgeDerivePath } from './edge';
 import type { DiagramEdge } from './edgeTrait';
@@ -15,7 +15,7 @@ import type { Outline } from './outline';
 import type { DiagramTextStyle } from './rowStyle';
 import type { DiagramTheme } from './theme/types';
 import type { DiagramNode, PortSpec } from './types';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, Point as Vec2 } from '@weasel-js/geom';
 
 /** One node of a {@link DiagramData}: its rows of text, and optionally its outline, ports, size, and starting place. */
 export interface DataNode {

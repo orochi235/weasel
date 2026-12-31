@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { asNodeId, type DrawCommand, type Scene } from '@weasel-js/core';
+import { asNodeId, type Scene } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { ModeDecorations } from '@weasel-js/modes';
 import { ModesDemo } from '../ModesDemo';
 

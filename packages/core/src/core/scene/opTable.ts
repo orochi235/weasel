@@ -3,8 +3,7 @@
  * pair of functions over a serializable payload, and the engine `Op` built
  * from one.
  */
-import type { Op } from 'core/ops/types';
-import type { UnresolvableOp } from '@weasel-js/history';
+import type { UnresolvableOp, Op } from '@weasel-js/history';
 import { createReflectable, ExtensionConflictError, type Reflection } from '@weasel-js/registry';
 import { ADAPTER_OP_PREFIX } from './boundOps';
 import { validNodeOpPayload, OpMemory, type OpMemoryEnv } from './opMemory';

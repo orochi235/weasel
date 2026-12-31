@@ -1,10 +1,13 @@
 /** Every command that replaces a node, on a node with a child, an unselected reader, a locked one, and nested. */
 import { describe, expect, it } from 'vitest';
-import { type ActionDeps, ActionDisabledReason, type Action, type ImmediateInvoker } from '@weasel-js/routing';
 import {
-  type AnyNode, asNodeId, createScene, defaultCommitAdapter, type NodeId, PATH_EFFECT_DERIVATIONS,
-  pathEffectNode, pathEffectOf, type PathEffect, pathFromD, type RectPose, scenePoseFrame, withPathEffectsRegistry,
+  type ActionDeps, ActionDisabledReason, type Action, type ImmediateInvoker, type NodeId,
+} from '@weasel-js/routing';
+import {
+  type AnyNode, asNodeId, createScene, defaultCommitAdapter, PATH_EFFECT_DERIVATIONS, pathEffectNode, pathEffectOf,
+  type PathEffect, type RectPose, scenePoseFrame, withPathEffectsRegistry,
 } from '@weasel-js/core';
+import { pathFromD } from '@weasel-js/geom';
 import { solid, solidStroke } from '@weasel-js/paint';
 import { joinPathsAction, snipAtCrossingsAction } from '../pathCommands/cutJoin';
 import { releaseCompoundAction } from '../pathCommands/releaseCompound';

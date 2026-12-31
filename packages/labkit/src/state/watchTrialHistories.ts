@@ -1,4 +1,4 @@
-import type { History } from '@weasel-js/core';
+import type { History } from '@weasel-js/history';
 import { onOwnUndoStep } from './ownUndo';
 import type { LabStore } from './store';
 import type { TrialRecord } from './types';

@@ -1,7 +1,8 @@
-import { ActionDisabledReason, defineAction, type Action, type ActionDeps, BETWEEN_GESTURES } from '@weasel-js/routing';
+import {
+  ActionDisabledReason, defineAction, type Action, type ActionDeps, BETWEEN_GESTURES, type NodeId,
+} from '@weasel-js/routing';
 import { requiresOperands, withoutPageStructure } from '@weasel-js/core';
 import { kitWeaselJsonHandler } from '../../ingest/weaselJsonHandler';
-import type { NodeId } from '@weasel-js/core';
 import { claimable, INGEST_REQUIRES, ingestFromEvent } from '../edit/ingest';
 import { ANY_MODS } from '@weasel-js/gestures';
 import { icon } from '../../icons.gen';

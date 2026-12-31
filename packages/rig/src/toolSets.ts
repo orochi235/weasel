@@ -1,4 +1,4 @@
-import { toolSet, type ToolSet } from '@weasel-js/core';
+import { toolSet, type ToolSet } from '@weasel-js/routing';
 
 /** The ids `useRigTools` keys its tools by. */
 export type RigToolId = 'bone' | 'weight';

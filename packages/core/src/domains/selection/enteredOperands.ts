@@ -4,7 +4,8 @@
  * selection chrome says where they are.
  */
 import type { Path } from '@weasel-js/geom';
-import type { NodeId, Scene } from 'core/scene/types';
+import type { Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { operandParts } from 'core/scene/booleanOfChildren';
 import { sceneDepLookup } from 'canvas/derivedPath';
 

@@ -1,4 +1,4 @@
-import { useCommand } from '@weasel-js/core';
+import { useCommand } from '@weasel-js/routing/react';
 import type { EditorLook } from '@weasel-js/diagram/effect';
 import { pref } from '@weasel-js/prefs';
 import { type MenuRuns } from '@weasel-js/editor';

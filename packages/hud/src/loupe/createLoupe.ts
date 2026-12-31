@@ -1,5 +1,6 @@
-import { viewScreenToWorld, viewWorldToScreen, type FlattenTolerance, type ImageMinification, type ShaderProgramHandle, type RenderLayer, type SceneCanvasApi, type View } from '@weasel-js/core';
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import { type RenderLayer, type SceneCanvasApi } from '@weasel-js/core';
+import { viewScreenToWorld, viewWorldToScreen } from '@weasel-js/geom';
+import type { FlattenTolerance, ImageMinification, ShaderProgramHandle, DrawCommand } from '@weasel-js/renderer';
 import { createLoupeModel, type LoupeAimMode, type LoupeMode, type LoupeModel, type LoupeSurface } from '@weasel-js/loupe';
 import type { Hud } from '../hud';
 import type { WindowShapeKind, WindowWidget } from '../widgets/window/window';
@@ -14,7 +15,7 @@ import { registerLoupe } from './loupeRoutes';
 import { addLoupeControls } from './lensControls';
 import type { GlyphSource } from '../glyph';
 import type { IconSpec } from '@weasel-js/icons';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, View } from '@weasel-js/geom';
 import { solidFill } from '@weasel-js/paint';
 
 export type { LoupeAimMode, LoupeMode };

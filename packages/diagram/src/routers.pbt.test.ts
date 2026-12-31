@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { anyCoord, coord, gridCoord, nonFinite, point, port, runs, samePointsWithin, tally, timeoutFor, translate } from './pbt.fixture';
 import { avoid, bezier, orthogonal, straight, type RouteRequest, type Router } from './routers';
 import type { Port } from './types';

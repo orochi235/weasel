@@ -1,4 +1,5 @@
-import { decodeSnapshot, snapshotReplacer, dwarn } from '@weasel-js/core';
+import { decodeSnapshot, snapshotReplacer } from '@weasel-js/core';
+import { dwarn } from '@weasel-js/routing';
 
 /** MIME type the kit writes its full-fidelity clipboard payload under, so a
  *  copy/paste between two weasel canvases round-trips scene nodes rather than

@@ -1,12 +1,11 @@
 import type { RenderLayer } from 'core/layers/render';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { ChromeState } from 'core/selection/chromeState';
-import type { View } from 'core/viewport/view';
 import { viewToTransform } from 'core/viewport/view';
 import { worldToScreen } from 'core/viewport/viewTransform';
 import { isRigid, pxExtentIn, targetCorners } from 'core/geometry/targetFrame';
-import type { DebugSink } from '../debug/types';
-import { boundsOfPath, polygonFromPoints, transformPath, type Path, type Rect } from '@weasel-js/geom';
+import type { DebugSink } from '@weasel-js/routing';
+import { boundsOfPath, polygonFromPoints, transformPath, type Path, type Rect, type View } from '@weasel-js/geom';
 import { affordanceClaim } from './claim';
 import { annulusCommands } from './annulusPaint';
 import {

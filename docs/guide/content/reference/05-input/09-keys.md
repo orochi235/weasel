@@ -10,8 +10,8 @@ through two actions with an entry per tool, `tool.activate` for a key pressed an
 Which dispatcher hears a key is settled per page: the canvas last pressed or scrolled in holds the keys.
 
 The specs come from `@weasel-js/gestures`; the actions, tools, key routing, and the shortcut readers from
-`@weasel-js/routing`, whose dispatcher is React (`useGestureDispatcher`). `@weasel-js/core` re-exports what a
-canvas needs and adds `useKeybindings`; `@weasel-js/editor` adds `useEditorKeys` for keys with no canvas; and
+`@weasel-js/routing`, whose dispatcher is React (`useGestureDispatcher`). `@weasel-js/core` adds
+`useKeybindings`; `@weasel-js/editor` adds `useEditorKeys` for keys with no canvas; and
 `@weasel-js/ui` has the shortcut sheet.
 
 How a binding is declared and overridden is [§5.5](05-bindings.md); the dispatcher that matches it,

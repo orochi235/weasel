@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { createScene, type RectPose, type Vec2 } from '@weasel-js/core';
+import { createScene, type RectPose } from '@weasel-js/core';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import type { Graph } from './graph';
 import { layered } from './layered';
 import type { LayoutPlan, LayoutPlanner } from './layout';

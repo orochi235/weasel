@@ -1,9 +1,9 @@
 /** A mark written as a group of its own, with children, through `exportDocumentSvg` and back. */
 import { describe, expect, it } from 'vitest';
 import {
-  PATH_EFFECT_DERIVATIONS, pathEffectNode, rectPath, registerNodeShape, type NodeShapeEntry, type RectPose,
+  PATH_EFFECT_DERIVATIONS, pathEffectNode, registerNodeShape, type NodeShapeEntry, type RectPose,
 } from '@weasel-js/core';
-import { translate } from '@weasel-js/geom';
+import { translate, rectPath } from '@weasel-js/geom';
 import { solidFill } from '@weasel-js/paint';
 import { contentOf, id, pagedScene, reopened, saved, type DocScene, type DocSpec } from '../testing/documentScene';
 

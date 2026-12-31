@@ -1,10 +1,10 @@
 /** A selected envelope whose source is locked: every command that would rewrite that source is disabled as
  *  locked, and its run leaves the scene as it was rather than throwing from the lock guard. */
 import { describe, expect, it } from 'vitest';
-import type { Action, ImmediateInvoker, InvocationCtx } from '@weasel-js/routing';
+import type { Action, ImmediateInvoker, InvocationCtx, NodeId } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import '@weasel-js/core';
 import { makeBooleanGroup } from './pathfinder/booleanGroupAction';
 import { flipAction } from './flip/action';

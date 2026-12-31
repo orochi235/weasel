@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DrawCommand } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { PATH_L, PATH_M } from '@weasel-js/geom';
 import { PLOT_THEME } from '../theme';
 import { compileTimeline } from '../timeline/compile';

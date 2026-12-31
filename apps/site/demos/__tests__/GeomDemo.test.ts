@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { circlePath } from '@weasel-js/core';
+import { circlePath } from '@weasel-js/geom';
 import { drawDot, splitShare } from '../GeomDemo';
 
 describe('GeomDemo dots', () => {

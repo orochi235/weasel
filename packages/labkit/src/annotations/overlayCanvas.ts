@@ -1,4 +1,5 @@
-import { type SceneCanvasApi, useLatest } from '@weasel-js/core';
+import { type SceneCanvasApi } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { useCallback, useEffect, useInsertionEffect, useRef } from 'react';
 import type { Rect } from '../surface/rect';
 import type { useSurfaceOptional } from '../surface/useSurfaceTile';

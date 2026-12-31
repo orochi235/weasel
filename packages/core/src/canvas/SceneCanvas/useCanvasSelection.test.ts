@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { createScene } from 'core/scene/scene';
-import type { NodeId, RectPose } from 'core/scene/types';
+import type { RectPose } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { isSelectionApi } from 'core/selection/selectionContract';
 import { viewerSelection } from 'core/selection/viewerSelection';
 import { useCanvasSelection } from './useCanvasSelection';

@@ -1,6 +1,6 @@
 /** The deps a `<CanvasView>` answers itself rather than passing the surface's through. */
 import { useMemo } from 'react';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { useViewAnimation } from 'core/viewport/useViewAnimation';
 import { useLatest } from '@weasel-js/react';
 import { useDecayLoop } from 'core/viewport/useDecayLoop';

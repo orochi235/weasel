@@ -1,17 +1,7 @@
-import {
-  asNodeId,
-  createScene,
-  pathFromD,
-  pathNode,
-  rectPath,
-  type Path,
-  type RectPose,
-  type Stroke,
-  type StrokeAlign,
-} from '@weasel-js/core';
+import { asNodeId, createScene, pathNode, type RectPose } from '@weasel-js/core';
 import { pick, view } from '@weasel-js/editing/presets';
 import type { ExportScene } from '@weasel-js/export';
-import { asPolygonPath } from '@weasel-js/geom';
+import { asPolygonPath, pathFromD, rectPath, type Path } from '@weasel-js/geom';
 import {
   type ConfigOf,
   defineInstrument,
@@ -23,7 +13,7 @@ import {
   useTrialConfigChange,
   useTrialScene,
 } from '@weasel-js/labkit';
-import { dashForStrokeStyle, solid } from '@weasel-js/paint';
+import { dashForStrokeStyle, solid, type Stroke, type StrokeAlign } from '@weasel-js/paint';
 import { exportRegionsPdf } from '@weasel-js/pdf/export';
 import { exportRegionSvg } from '@weasel-js/svg';
 import { useLatestOnly } from '@weasel-js/react';

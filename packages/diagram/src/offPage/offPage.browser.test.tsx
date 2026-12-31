@@ -7,7 +7,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createElement, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import { SceneCanvas, createPageRun, createScene, fitViewToPage, placeOnPages, placedPagesOf, type NodeId, type RectPose, type Scene, type SelectionApi, type View } from '@weasel-js/core';
+import {
+  SceneCanvas, createPageRun, createScene, fitViewToPage, placeOnPages, placedPagesOf, type RectPose, type Scene,
+} from '@weasel-js/core';
+import type { NodeId, SelectionApi } from '@weasel-js/routing';
+import type { View } from '@weasel-js/geom';
 import { registerCanvasFont } from '@weasel-js/font';
 import * as textTools from '@weasel-js/text-tools/presets';
 import { EDGE_DERIVE_PATH, withDiagramRegistry, registerDiagramShape, createDiagramOffPageContribution, installOffPageMarkers } from '@weasel-js/diagram';

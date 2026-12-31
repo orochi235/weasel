@@ -4,8 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { createScene } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId } from '@weasel-js/core';
-import { ActionDisabledReason, type Action } from '@weasel-js/routing';
+import { asNodeId } from '@weasel-js/core';
+import { ActionDisabledReason, type Action, type NodeId } from '@weasel-js/routing';
 import { reorderForwardAction, nudgeRightAction, groupAction, ungroupAction, deleteAction } from '@weasel-js/editing';
 
 type Layer = 'base' | 'art';

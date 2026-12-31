@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { solid } from '@weasel-js/paint';
-import { SceneCanvas, asNodeId, useScene, type Fill, type NodeId } from '@weasel-js/core';
+import { solid, type Fill } from '@weasel-js/paint';
+import { SceneCanvas, asNodeId, useScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { select, view } from '@weasel-js/editing/presets';
 import * as textTools from '@weasel-js/text-tools/presets';
 import type { TextStyle } from '@weasel-js/text';

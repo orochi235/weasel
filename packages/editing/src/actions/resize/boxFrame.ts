@@ -1,6 +1,5 @@
-import { poseFrameOf, type PoseLinear } from '@weasel-js/geom';
+import { poseFrameOf, type PoseLinear, type FramedRect as Bounds } from '@weasel-js/geom';
 import { targetTransformOf, type PoseDescriptor, type TargetTransform } from '@weasel-js/core/engine';
-import type { Bounds } from '@weasel-js/core';
 
 /** The frame `bounds` is drawn in while a box with this rotation and
  *  `transform` is resized: both about `bounds`' own center, which moves as

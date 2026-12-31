@@ -159,7 +159,7 @@ a CSS animation. Each stage of a refresh does as little as it can:
 | Parsing and React | Rendering every row again for an answer that changed one | `useSaturation` drops an answer the same to the byte as the last; `keepUnchanged` gives each ledger that reads the same its previous object; `useRowCache` returns a row's element while its inputs are the same |
 | Scene writes | A refresh that rewrites every node | `syncMapScene` writes only what differs, in one `untracked` call, which subscribers hear once ([Chapter 6](06-ops.md)) |
 | Painting the map | Walking every node each frame | `layers={{ scene: { cache: true } }}`: a scene layer whose nodes did not change is not walked again ([Command caching](reference/04-drawing/05-render-layers-and-slots.md#command-caching)), which holds because the painter reads nothing but its node |
-| The first frame | Compiling shaders when the first map arrives | `main.tsx` calls core's `warmPrograms` before React renders ([The renderer](reference/04-drawing/02-the-renderer.md#warmprograms)) |
+| The first frame | Compiling shaders when the first map arrives | `main.tsx` calls the renderer's `warmPrograms` before React renders ([The renderer](reference/04-drawing/02-the-renderer.md#warmprograms)) |
 
 The React row was learned the hard way. By the comments in `useSaturation.ts` and `rowCache.ts`, a refresh every 5 seconds
 rendered every row again while runs were live, and kept a tab's core busy without a break.

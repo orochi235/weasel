@@ -1,5 +1,6 @@
 import { useCallback, useRef } from 'react';
-import { fitViewToBounds, type Bounds, type View, type ViewportDims } from '@weasel-js/core';
+import { fitViewToBounds, type ViewportDims } from '@weasel-js/core';
+import type { FramedRect as Bounds, View } from '@weasel-js/geom';
 
 /** How a canvas opens on its first page: the view it has before it is measured, whose scale is also the most the
  *  opening fit zooms in, and how far the fit keeps the page in from the canvas's edges, in CSS pixels. */

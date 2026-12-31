@@ -6,9 +6,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createSetDataOp } from 'core/ops/setData';
 import { createSetPoseOp } from 'core/ops/setPose';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import { createScene } from './scene';
-import { asNodeId, type NodeId } from './types';
+import { asNodeId } from './types';
+import type { NodeId } from '@weasel-js/routing';
 import type { SceneEditPass, SceneEditSummary } from './editPass';
 
 type Pose = { x: number; y: number; width: number; height: number };

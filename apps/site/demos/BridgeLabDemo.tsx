@@ -1,5 +1,7 @@
 import { solid } from '@weasel-js/paint';
-import { type ActionTunings, asNodeId, createScene, PathBuilder, type PolygonPath, type RectPose, pathNode } from '@weasel-js/core';
+import { asNodeId, createScene, type RectPose, pathNode } from '@weasel-js/core';
+import type { ActionTunings } from '@weasel-js/routing';
+import { PathBuilder, type PolygonPath } from '@weasel-js/geom';
 import { DEFAULT_BRIDGE_TENSION, usePenTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {

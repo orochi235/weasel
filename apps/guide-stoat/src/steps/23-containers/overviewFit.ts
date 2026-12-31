@@ -1,8 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import {
-  DEFAULT_MIN_ZOOM, HOME_VIEW, ZOOM_FLOOR, fitViewToBounds,
-  type RectPose, type SceneCanvasApi, type SceneCanvasViewport,
+  DEFAULT_MIN_ZOOM, HOME_VIEW, fitViewToBounds, type RectPose, type SceneCanvasApi, type SceneCanvasViewport,
 } from '@weasel-js/core';
+import { ZOOM_FLOOR } from '@weasel-js/geom';
 
 /** Fits an overview canvas of `size` CSS pixels to the box around the pages, and again whenever that box or the size
  *  changes. A long page run fits far below the 10% a canvas's zoom stops at, so the fit has no such floor, and the

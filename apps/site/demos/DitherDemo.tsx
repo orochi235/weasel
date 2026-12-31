@@ -1,16 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { solid } from '@weasel-js/paint';
 import {
-  OUTPUT_GRID_KEY,
-  SceneCanvas,
-  useDeviceProfile,
-  useScene,
-  type DrawCommand,
-  type LayerGroup,
-  type RectPose,
-  type RenderLayer,
-  type View,
+  OUTPUT_GRID_KEY, SceneCanvas, useDeviceProfile, useScene, type LayerGroup, type RectPose, type RenderLayer,
 } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
+import type { View } from '@weasel-js/geom';
 import * as corePresets from '@weasel-js/core/presets';
 import {
   dither, deviceGrid, createProtectTexture,

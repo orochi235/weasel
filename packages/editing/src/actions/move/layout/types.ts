@@ -1,4 +1,5 @@
-import type { NodeId, StrategyView } from '@weasel-js/core';
+import type { StrategyView } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { MoveRefusal } from '../refusal';
 import type { LayoutStrategy, LayoutContainer, LayoutChild, LayoutDrop, DropTarget as LayoutDropTarget } from '@weasel-js/core/engine';
 

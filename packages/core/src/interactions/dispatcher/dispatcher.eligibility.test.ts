@@ -8,12 +8,11 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import { createDispatcher } from '@weasel-js/routing';
-import type { DispatcherContext } from '@weasel-js/routing';
+import type { DispatcherContext, RuleCtx } from '@weasel-js/routing';
 import type { ActionsRegistry } from '@weasel-js/routing';
 import type { Action } from '@weasel-js/routing';
 import type { DepRegistry } from '@weasel-js/routing/react';
 import type { InputEvent } from '@weasel-js/routing';
-import type { RuleCtx } from '../../domains/chrome-caps';
 import type { ActionParamsOf } from '@weasel-js/routing';
 
 function makeRegistry(actions: Action[]): ActionsRegistry {

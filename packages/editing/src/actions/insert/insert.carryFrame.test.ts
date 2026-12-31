@@ -1,9 +1,8 @@
 /** An insert's moves as transactions, and Space carrying the last accepted frame. */
 import { describe, expect, it } from 'vitest';
-import type { InvocationCtx, OngoingHandle } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingHandle, NodeId } from '@weasel-js/routing';
 import type { InsertBehavior, InsertDep, InsertEnds, InsertExtras, InsertLive, SnapDep } from '@weasel-js/core/engine';
 import { createScene } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
 import { gridSnapSourceForTests as gridSource, snapSessionDepForTests as sessionDep } from '@weasel-js/core/test-seams';
 import { insertAction } from './action';
 import { insertRepositionAction } from './repositionAction';

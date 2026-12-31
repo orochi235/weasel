@@ -1,4 +1,4 @@
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { holdMachineFontOutlines } from '@weasel-js/font';
 import { useEffect } from 'react';
 

@@ -1,10 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
-import {
-  HOME_VIEW, WeaselProvider, dynamicActionId, encodeSceneDocument, pageRunOf, useActionsRegistry, useEnteredGroup,
-  type View,
-} from '@weasel-js/core';
+import { HOME_VIEW, WeaselProvider, encodeSceneDocument, pageRunOf, useEnteredGroup } from '@weasel-js/core';
+import { dynamicActionId } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
+import type { View } from '@weasel-js/geom';
 import { usePages, type DocPages } from '@weasel-js/editor';
 import { useCommands } from './commands';
 import { ID, createBlankScene, createFirstScene } from './document';

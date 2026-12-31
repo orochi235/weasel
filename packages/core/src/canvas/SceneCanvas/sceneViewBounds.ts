@@ -1,7 +1,6 @@
 import type { Dims } from 'core/layers/render';
 import { unionAabb } from 'core/geometry/unionBounds';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
-import type { View } from 'core/viewport/view';
+import type { FramedRect as Bounds, View } from '@weasel-js/geom';
 import { viewportWorldRect } from 'core/viewport/viewportWorldRect';
 import type { CameraProps, ViewBoundsOf } from '../useCanvasView';
 

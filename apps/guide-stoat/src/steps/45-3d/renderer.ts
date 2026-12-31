@@ -1,5 +1,6 @@
-import { polygonFromPoints, polylineFromPoints, type DrawCommand, type RenderLayer } from '@weasel-js/core';
-import { lerp } from '@weasel-js/geom';
+import { type RenderLayer } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
+import { lerp, polygonFromPoints, polylineFromPoints } from '@weasel-js/geom';
 import {
   dot, lerpPoint, normalize, scale, sub, transformPoint, transformPoint4, type Mat4, type Vec3,
 } from '@weasel-js/geom/3d';

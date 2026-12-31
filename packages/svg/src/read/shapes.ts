@@ -8,12 +8,7 @@
  * approximation with control offset `k = 4*(sqrt(2)-1)/3 ≈ 0.5523`.
  */
 
-import {
-  PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z,
-  PathBuilder,
-  transformPath,
-  type Path,
-} from '@weasel-js/core';
+import { PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z, PathBuilder, transformPath, type Path } from '@weasel-js/geom';
 import type { Matrix } from '../types';
 import { IDENTITY_MATRIX } from '../types';
 

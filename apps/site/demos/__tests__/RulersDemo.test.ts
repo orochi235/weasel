@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  asNodeId, createScene,
-  type ActionDeps, type CanvasExtensionApi, type ContributionFrameCtx, type ImmediateInvoker, type RectPose,
+  asNodeId, createScene, type CanvasExtensionApi, type ContributionFrameCtx, type RectPose,
 } from '@weasel-js/core';
+import type { ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
 import { createRulers } from '@weasel-js/guides';
 import { PART, ROOT } from '../RulersDemo';
 

@@ -9,9 +9,9 @@
  * cannot cut, and for a mid marker, it references the unseated def.
  */
 
-import { isSolidPaint, markerKeyOf, markerOf, resolveMarkerSize, transformPath } from '@weasel-js/core';
-import type { MarkerEntry, MarkerPaint, MarkerRef, Paint, Path, ScreenLength, Stroke } from '@weasel-js/core';
-import { RAD_TO_DEG, fillsOpenSubpaths, pathToD, splitByClosure } from '@weasel-js/geom';
+import { isSolidPaint, type MarkerRef, type Paint, type ScreenLength, type Stroke } from '@weasel-js/paint';
+import { markerKeyOf, markerOf, resolveMarkerSize, type MarkerEntry, type MarkerPaint } from '@weasel-js/stroke';
+import { RAD_TO_DEG, fillsOpenSubpaths, pathToD, splitByClosure, transformPath, type Path } from '@weasel-js/geom';
 import { trimNumber } from '../geometry/transform';
 import { paintSeeThrough } from '../stroke/outlinedStroke';
 import { isPlacedPaint, paintInDef } from './markerPaints';

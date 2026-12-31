@@ -26,7 +26,7 @@ const MESH_SVG = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:wzl="urn:weasel-
 
 describe('SvgDemo', () => {
   it('writes the def of a paint kind that had not loaded when the source arrived', async () => {
-    // Nothing in this file imports `@weasel-js/core/mesh`, so the kind is
+    // Nothing in this file imports `@weasel-js/paint-kinds/mesh`, so the kind is
     // still behind its loader here.
     expect(getPaintKind('mesh-gradient')).toBeUndefined();
     render(<SvgDemo />);

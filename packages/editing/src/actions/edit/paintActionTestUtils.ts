@@ -2,8 +2,8 @@ import { vi, type Mock } from 'vitest';
 import { getOwn } from '@weasel-js/registry';
 import { stubDepsForTests as stubDeps } from '@weasel-js/core/test-seams';
 import { asNodeId } from '@weasel-js/core/engine';
-import type { NodeId, Op } from '@weasel-js/core';
-import type { Action, InvocationCtx, OngoingHandle, BindingOptions } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
+import type { Action, InvocationCtx, OngoingHandle, BindingOptions, NodeId } from '@weasel-js/routing';
 
 /**
  * The fake scene / selection / ctx trio the four paint-action suites run

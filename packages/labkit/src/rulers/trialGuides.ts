@@ -1,4 +1,5 @@
-import { type Op, useLatest } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
+import { useLatest } from '@weasel-js/react';
 import {
   type Guide,
   type GuideStore,

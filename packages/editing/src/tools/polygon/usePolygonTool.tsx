@@ -1,8 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
-import { defineTool } from '@weasel-js/core';
 import type { Tool } from '@weasel-js/core';
 import { insertBindingBehaviors, type InsertToolOptions } from '../shared/insertToolOptions';
-import { defineAction, shareToolOptions, withToolOptionDefault, type WorldPoint } from '@weasel-js/routing';
+import { defineAction, shareToolOptions, withToolOptionDefault, type WorldPoint, defineTool } from '@weasel-js/routing';
 import { DEFAULT_SHAPE_PAINT, shapeToolOptions } from '../shared/styleOptions';
 import { countStepBindings, createCountStepper } from '../shared/countOption';
 import { cursorFor } from '@weasel-js/cursor';

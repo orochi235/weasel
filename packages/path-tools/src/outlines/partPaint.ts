@@ -2,7 +2,9 @@
  *  goes to has another. */
 import { boundsOfPath, invert, transformPath, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import type { Paint } from '@weasel-js/paint';
-import { type NodeId, type PaintedPath, paintToBoundsUnits, paintToLocalUnits, placedPaintThrough } from '@weasel-js/core';
+import { type PaintedPath } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import { paintToBoundsUnits, paintToLocalUnits, placedPaintThrough } from '@weasel-js/renderer';
 import type { CreateOutlinesAdapter } from './createOutlines';
 
 /** A world-space path taken into the frame node `id` draws in, which a path made from the node is stored in. */

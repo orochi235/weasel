@@ -1,8 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import {
-  createScene, HOME_VIEW, type ActionDeps, type CanvasExtensionApi, type ContributionFrameCtx,
-  type InvocationCtx, type OngoingInvoker, type SnapCollect, type UnitScope,
+  createScene, HOME_VIEW, type CanvasExtensionApi, type ContributionFrameCtx, type SnapCollect,
 } from '@weasel-js/core';
+import type { ActionDeps, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
+import type { UnitScope } from '@weasel-js/quantity';
 import type { RulersSettings } from '@weasel-js/guides';
 import { describe, expect, it } from 'vitest';
 import { useEditorRulers } from './useEditorRulers';

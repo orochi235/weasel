@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { createScene, declaredToolShortcuts, type Tool, type ToolsApi } from '@weasel-js/core';
+import { createScene, type Tool, type ToolsApi } from '@weasel-js/core';
+import { declaredToolShortcuts } from '@weasel-js/routing';
 import { CONTAINER_STENCILS, DIAGRAM_TYPE_DOC_KEY, FLOWCHART_STENCILS, STENCIL_GROUPS, addStencilGroup, createStencilTool, removeStencilGroup } from '@weasel-js/diagram';
 import { toIconRef, type IconSpec } from '@weasel-js/icons';
 import { Icon } from '@weasel-js/ui/components/Icon';

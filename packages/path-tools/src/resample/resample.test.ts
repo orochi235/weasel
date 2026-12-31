@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PathBuilder, pathToAnchors, type PolygonPath } from '@weasel-js/geom';
 import { ActionDisabledReason, type ActionDeps, type ImmediateInvoker } from '@weasel-js/routing';
-import { asNodeId, type Op } from '@weasel-js/core';
+import { asNodeId } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { RESAMPLE_PARAMS, resamplePathAction } from './resample';
 
 /** One selected node storing a 100-unit square as its pose. */

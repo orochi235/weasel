@@ -13,7 +13,7 @@ import { CanvasView } from './CanvasView';
 import type { AimHeldViewProps, CameraHeldViewProps, CanvasViewCommonProps } from './canvasViewProps';
 import type { CanvasViewCamera } from './canvasExtension';
 import { ViewRegistryProvider, useOptionalViewRegistry, type ViewRegistry } from './viewRegistry';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { ViewApi } from 'interactions/actions/depSchema';
 
 /** What a test sets on the camera-held view the harness mounts. */

@@ -6,29 +6,15 @@
  */
 import { handleLookIn } from '../chromeColors';
 import {
-  composeAffordanceLayer,
-  ellipsePath,
-  paintsLayer,
-  shownClipsAbove,
-  PathBuilder,
-  polylineFromPoints,
-  rotatedRectCorners,
-  targetTransformOf,
-  viewToTransform,
-  worldPoses,
-  worldToLocal,
-  type Affordance,
-  type AffordanceRegion,
-  type CustomRegionPaint,
-  type ChromeState,
-  type CommandFill,
-  type CommandStroke,
-  type NodeId,
-  type RectPose,
-  type RenderLayer,
-  type AnyScene,
+  composeAffordanceLayer, paintsLayer, shownClipsAbove, rotatedRectCorners, targetTransformOf, viewToTransform,
+  worldPoses, worldToLocal, type Affordance, type AffordanceRegion, type CustomRegionPaint, type ChromeState,
+  type RectPose, type RenderLayer, type AnyScene,
 } from '@weasel-js/core';
-import { lerp, meanScale, pathContainsPoint, pathCrossings, type Path } from '@weasel-js/geom';
+import type { CommandFill, CommandStroke } from '@weasel-js/paint';
+import type { NodeId } from '@weasel-js/routing';
+import {
+  lerp, meanScale, pathContainsPoint, pathCrossings, type Path, ellipsePath, PathBuilder, polylineFromPoints,
+} from '@weasel-js/geom';
 import { resizeCursorAlong } from '@weasel-js/editing';
 import { canAddLane, lanesOf, poolAxisOf } from './containerStencils';
 import { diagramContainerOf } from './trait';

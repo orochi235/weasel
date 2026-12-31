@@ -1,9 +1,11 @@
 /** What `unpackSvgFiles` fits and centers: everything a file draws, and nothing it hides or clips away. */
 import { describe, expect, it, vi } from 'vitest';
 import {
-  applyOpsTo, contentBoxes, derivedDepOf, nodeShapesOf, pathEffectParts, sceneContentBounds, sceneToAdapter, unionAabb, worldPoses,
-  type IngestCtx, type NodeId, type Op, type RectPose,
+  applyOpsTo, contentBoxes, derivedDepOf, nodeShapesOf, pathEffectParts, sceneContentBounds, sceneToAdapter, unionAabb,
+  worldPoses, type IngestCtx, type RectPose,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import { boundsOfPath } from '@weasel-js/geom';
 import { unpackSvgFiles } from './unpackFiles';
 import { docScene, type DocScene } from '../testing/documentScene';

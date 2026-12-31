@@ -3,14 +3,13 @@
  * draws a node in, from the pose shape by default. Caller-supplied `pickEvery` / `boundsOf` overrides via the
  * `geometry` arg take precedence. A select tool reads them through a preset's `build` context.
  */
-import { meanScale } from '@weasel-js/geom';
+import { meanScale, type FramedRect as Bounds } from '@weasel-js/geom';
 import { useCallback, useMemo } from 'react';
 import { useKitSetting, useLatest } from '@weasel-js/react';
 import type { SceneCanvasAdapter } from '../sceneAdapter';
 import { scenePickSource, type ViewPickGates } from 'canvas/pickWalk';
 import type { ScenePickSourceOptions } from 'canvas/scenePickSource';
 import type { PlaneMap } from 'core/viewport/parallax';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { centersAmong } from 'canvas/centersBetween';
 import { rangeAmong, type SelectRangeDep } from 'canvas/selectRange';
 import { topmostOf, type TopmostTree } from 'canvas/topmostOf';
@@ -128,10 +127,10 @@ export interface ScenePickers<TPose> {
    *  box is drawn under — a plane node sits somewhere else in each — and
    *  defaults to the surface's. */
   boundsOf: (id: string, view?: Pick<PickView, 'scale' | 'x' | 'y'> | null) =>
-    import('core/viewport/fitViewToBounds').Bounds | null;
+    import('@weasel-js/geom').FramedRect | null;
   /** `boundsOf` under the camera of the view `viewId` names, as input routed there sees it: `null` or absent for
    *  the surface's. Resolves the view as `pickBestIn` does. */
-  boundsIn: (id: string, viewId?: string | null) => import('core/viewport/fitViewToBounds').Bounds | null;
+  boundsIn: (id: string, viewId?: string | null) => import('@weasel-js/geom').FramedRect | null;
   /** How `view`'s world (the surface's camera by default) maps into the plane
    *  `id` is drawn through, or null when its layer moves with the camera. */
   planeOfNode: (id: string, view?: Pick<PickView, 'scale' | 'x' | 'y'> | null) => PlaneMap | null;
@@ -139,7 +138,7 @@ export interface ScenePickers<TPose> {
    *  boxes an in-flight preview. Ignores a `geometry.boundsOf` override, which
    *  answers only for a node's own pose. */
   boundsOfPose: (id: string, pose: TPose, view?: Pick<PickView, 'scale' | 'x' | 'y'> | null) =>
-    import('core/viewport/fitViewToBounds').Bounds | null;
+    import('@weasel-js/geom').FramedRect | null;
   /** `boundsOf` apart from what `id` holds, as `ContentBoundsOptions.ownBoxOf` asks it; `paints` says whether the canvas
    *  paints anything of a node itself. Absent where a `geometry.boundsOf` answers node and contents as one box. */
   ownBoundsOf: ((id: string, clips: boolean, paints: PaintsOwn | undefined) => Bounds | null) | undefined;

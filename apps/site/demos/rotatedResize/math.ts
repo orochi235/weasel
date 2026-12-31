@@ -7,7 +7,9 @@ import {
   cornerResizeHandles,
   hitCornerHandle,
 } from '@weasel-js/core';
-import type { PoseDescriptor, RotatedPose, ResizeAnchor, Bounds } from '@weasel-js/core';
+import type { PoseDescriptor, RotatedPose } from '@weasel-js/core';
+import type { ResizeAnchor } from '@weasel-js/routing';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 
 export type PanelId = 'green' | 'orange' | 'purple' | 'teal';
 

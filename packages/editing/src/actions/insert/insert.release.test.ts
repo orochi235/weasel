@@ -1,7 +1,6 @@
 /** How an insert's release ends the gesture, whatever throws on the way. */
 import { describe, expect, it } from 'vitest';
-import type { InvocationCtx, ModifierState } from '@weasel-js/routing';
-import type { NodeId } from '@weasel-js/core';
+import type { InvocationCtx, ModifierState, NodeId } from '@weasel-js/routing';
 import type { InsertBehavior, InsertDep, InsertExtras, InsertLive, SnapDep } from '@weasel-js/core/engine';
 import { insertAction } from './action';
 import { insertRepositionAction } from './repositionAction';

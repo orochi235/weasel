@@ -10,16 +10,11 @@
  *    rows carry a `?` too.
  *  - In the standalone catalog, `ineligible` never appears: no `getRuleCtx` is supplied, so the eligibility gate is skipped.
  */
+import { type Tool } from '@weasel-js/core';
 import {
-  type Action,
-  actionBindings,
-  createDispatcher,
-  type DepRegistry,
-  type ResolvedBindingOverrides,
+  overriddenBindings, actionBindings, createDispatcher, type Action, type DepRegistry, type ResolvedBindingOverrides,
   type ResolvedCandidate,
-  type Tool,
-} from '@weasel-js/core';
-import { overriddenBindings } from '@weasel-js/routing';
+} from '@weasel-js/routing';
 import { Badge } from '@weasel-js/ui/components/Badge';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 import { PropertyPanel } from '@weasel-js/ui/components/Properties';

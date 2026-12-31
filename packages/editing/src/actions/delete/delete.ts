@@ -1,7 +1,7 @@
-import type { SceneNode as Node, NodeId, Scene } from '@weasel-js/core';
-import type { Op } from '@weasel-js/core';
+import type { SceneNode as Node, Scene } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { commitOps } from '@weasel-js/core/engine';
-import { ActionDisabledReason, type Action, type ActionDeps } from '@weasel-js/routing';
+import { ActionDisabledReason, type Action, type ActionDeps, type NodeId } from '@weasel-js/routing';
 import { requiresContent } from '@weasel-js/core';
 import { reachesLocked } from '@weasel-js/core';
 import { icon } from '../../icons.gen';

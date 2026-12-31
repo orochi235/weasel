@@ -1,4 +1,5 @@
-import { widenZoomClamp, zoomAt, type Tool, type ToolsApi, type View } from '@weasel-js/core';
+import { widenZoomClamp, zoomAt, type Tool, type ToolsApi } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { PrefsBar } from '@weasel-js/ui/components/PrefsBar';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';

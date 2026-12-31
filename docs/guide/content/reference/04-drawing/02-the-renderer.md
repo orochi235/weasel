@@ -351,7 +351,7 @@ these are the renderer's own functions.
 
 The `mesh-gradient` kind is curved quadrilateral patches with a color at each corner, Coons or tensor-product
 (PDF's shading types 6 and 7). It uses only the public slots above. `meshDrawKind` is its draw half;
-`@weasel-js/paint-kinds/mesh` registers it, and importing `@weasel-js/core/mesh` does so too.
+importing `@weasel-js/paint-kinds/mesh` registers it.
 
 - **`MeshGradientPaint`** is `{ kind: 'mesh-gradient', patches, units?, interpolate?, opacity? }`. A `MeshPatch`
   is `{ points, colors }`: twelve boundary points walking corner 0, its edge's two controls, corner 1, and so on,

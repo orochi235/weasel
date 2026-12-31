@@ -8,9 +8,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createScene } from 'core/scene/scene';
 import type { Scene, Node } from 'core/scene/types';
-import type { View } from 'core/viewport/view';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
-import { viewToMat3 } from '@weasel-js/geom';
+import { viewToMat3, type View } from '@weasel-js/geom';
 import {
   buildSceneViewCommands,
   renderSceneToCanvas,

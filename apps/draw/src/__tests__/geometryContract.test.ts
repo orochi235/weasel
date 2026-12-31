@@ -7,11 +7,14 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { // public geometry surface apps/draw uses
-  rectPath, ellipsePath, starPath, regularPolygonPath, PathBuilder, boundsOfPath, pathInWorld, pathUnion, pathIntersect, pathSubtract, splitPathBySegment, createPoseOverrides, IDENTITY_POSE_COMPOSITION } from '@weasel-js/core';
-import type {
-  Path, ResizeAnchor, InvocationCtx, OngoingInvoker, Action, Op, PoseOverrides,
-} from '@weasel-js/core';
+import { createPoseOverrides, IDENTITY_POSE_COMPOSITION } from '@weasel-js/core';
+import {
+  rectPath, ellipsePath, starPath, regularPolygonPath, PathBuilder, boundsOfPath, pathInWorld, type Path,
+} from '@weasel-js/geom';
+import { pathUnion, pathIntersect, pathSubtract, splitPathBySegment } from '@weasel-js/geom/booleans';
+import type { PoseOverrides } from '@weasel-js/core';
+import type { ResizeAnchor, InvocationCtx, OngoingInvoker, Action } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import { moveAction, resizeAction, rotateAction } from '@weasel-js/editing';
 
 interface WeaselDrawPose {

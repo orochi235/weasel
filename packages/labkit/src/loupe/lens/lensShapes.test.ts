@@ -1,4 +1,5 @@
-import { type Op, sceneToAdapter } from '@weasel-js/core';
+import { sceneToAdapter } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { addLensOps, createLensScene, lensesOf, setAimOps } from './lensScene';
 import { lensShapes } from './lensShapes';

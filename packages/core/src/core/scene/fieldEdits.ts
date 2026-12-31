@@ -15,7 +15,8 @@ import type { NodeFnField } from './nodeFnFields';
 import type { createNodeStore } from './nodeStore';
 import type { Recorder } from './recorder';
 import { relayerMisfit } from './treeRules';
-import type { NodeId, Scene } from './types';
+import type { Scene } from './types';
+import type { NodeId } from '@weasel-js/routing';
 import { refuseTiltedPage } from './uprightPages';
 
 export interface FieldEditsEnv<TData, TLayer extends string, TPose> {

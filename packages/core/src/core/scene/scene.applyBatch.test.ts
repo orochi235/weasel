@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createScene } from './scene';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import { POSE, makeScene, type Data, type Layer } from './testing/makeScene';
 import { createEditingSession } from './editingSession';
-import type { NodeId } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 describe('untracked', () => {
   it('refuses applyBatch, which exists to record', () => {

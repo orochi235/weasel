@@ -1,4 +1,4 @@
-import { useVisibleRaf } from '@weasel-js/core';
+import { useVisibleRaf } from '@weasel-js/react';
 import {
   editableTheme, rendererMeasure, setThemeValue, themeValue, type DiagramTheme, type ThemePath,
 } from '@weasel-js/diagram';

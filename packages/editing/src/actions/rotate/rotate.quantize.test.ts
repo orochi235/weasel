@@ -4,9 +4,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { OutputGrid } from '@weasel-js/geom';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { createScene, OUTPUT_GRID_KEY } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
+import { asNodeId, type RectPose, type Scene } from '@weasel-js/core';
 import type { QuantizeRule } from '@weasel-js/core/engine';
 import { rotateAction } from './action';
 

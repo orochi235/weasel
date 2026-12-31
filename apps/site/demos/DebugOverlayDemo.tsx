@@ -1,14 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { solid } from '@weasel-js/paint';
-import { rasterToPng, debugSnapshotArgs, renderDebugSnapshot, SceneCanvas, useLatest, useScene, warmRender } from '@weasel-js/core';
-import { gridSnapSource } from '@weasel-js/guides';
-import type {
-  DebugFlags,
-  DebugFeature,
-  Dims,
-  Fill,
-  SceneCanvasApi,
+import { solid, type Fill } from '@weasel-js/paint';
+import {
+  rasterToPng, debugSnapshotArgs, renderDebugSnapshot, SceneCanvas, useScene, warmRender,
 } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
+import { gridSnapSource } from '@weasel-js/guides';
+import type { DebugFlags, DebugFeature, Dims, SceneCanvasApi } from '@weasel-js/core';
 import { Button } from '@weasel-js/ui/components/Button';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { DemoStage } from './DemoStage';

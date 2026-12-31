@@ -6,7 +6,8 @@
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { act, cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
-import { SceneCanvas, createEnteredGroup, type CanvasViewProps, type NodeId, type SelectionApi } from '@weasel-js/core';
+import { SceneCanvas, createEnteredGroup, type CanvasViewProps } from '@weasel-js/core';
+import type { NodeId, SelectionApi } from '@weasel-js/routing';
 import { createCamera, type Camera3d } from './camera';
 import { createNodeAtPoint3dDep, createPickNearest, createPoseDescriptor, worldPoseOf } from './deps';
 import { projectPoint, type Viewport3d } from './project';

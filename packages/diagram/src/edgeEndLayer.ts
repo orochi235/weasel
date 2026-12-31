@@ -7,18 +7,12 @@
  * press reports. See `portAffordance` for why both matter.
  */
 import {
-  composeAffordanceLayer,
-  type Affordance,
-  type ActionDeps,
-  type AffordanceRegion,
-  type ChromeState,
-  type CommandFill,
-  type CommandStroke,
-  type CursorSpec,
-  type DerivedDep,
-  type RenderLayer,
+  composeAffordanceLayer, type Affordance, type AffordanceRegion, type ChromeState, type DerivedDep, type RenderLayer,
 } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import type { ActionDeps } from '@weasel-js/routing';
+import type { CommandFill, CommandStroke } from '@weasel-js/paint';
+import type { CursorSpec } from '@weasel-js/cursor';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { edgeRouteOptionsOf, edgeRouter, type EdgeRouteOptions, type ResolvedRoute, type RoutedEdge, type Router } from './edge';
 import { diagramEdgeOf, type DiagramEdge } from './edgeTrait';
 import type { GraphNodeLike } from './graph';

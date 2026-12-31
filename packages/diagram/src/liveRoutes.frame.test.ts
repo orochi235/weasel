@@ -3,7 +3,9 @@
  * on the way, an edge missing an end left out, and each end read in the edge's own frame.
  */
 import { describe, expect, it } from 'vitest';
-import { createScene, derivedDepOf, type NodeId, type Path, type RectPose, type Vec2 } from '@weasel-js/core';
+import { createScene, derivedDepOf, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { Path, Point as Vec2 } from '@weasel-js/geom';
 import { EDGE_DERIVE_PATH } from './edge';
 import { easedPaths, pairRoutes, type RouteEasing } from './liveRoutes';
 

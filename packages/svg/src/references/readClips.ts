@@ -1,6 +1,6 @@
 /** `<clipPath>` definitions, and the clip an element's `clip-path` names. */
 
-import { type Path, transformPath } from '@weasel-js/core';
+import { transformPath, type Path } from '@weasel-js/geom';
 import { pathIntersect } from '@weasel-js/geom/booleans';
 import { atFragment } from './fragment';
 import { IDENTITY_MATRIX, type Matrix, type SvgNode } from '../types';

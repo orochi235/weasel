@@ -1,6 +1,5 @@
-import type { View } from 'core/viewport/view';
 import type { PlaneMap } from 'core/viewport/parallax';
-import { pxExtent } from '@weasel-js/geom';
+import { pxExtent, type View } from '@weasel-js/geom';
 import type { GestureContextBase } from '../types';
 import type { ActionDeps } from '@weasel-js/routing';
 import type { KitSettingsStore } from '@weasel-js/react';

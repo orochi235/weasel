@@ -18,8 +18,8 @@ dep.
 behavior, and the helpers an action runs its behaviors with (`runBehaviorStart`, `reduceBehaviorEnd`, and the
 rest) come from `@weasel-js/core`'s root. The behavior and context types, `RunLifecycleOptions`, and those helpers
 are on its `@weasel-js/core/engine` subpath too; the three options types and `momentum` are not.
-The scratch helpers (`scratchKey`, `getScratch`, `setScratch`, `deleteScratch`) are `@weasel-js/routing`'s,
-re-exported by core's root. The built-in behaviors (`clampMove`, `snapBackOrDelete`, `snapToContainer`,
+The scratch helpers (`scratchKey`, `getScratch`, `setScratch`, `deleteScratch`) are `@weasel-js/routing`'s.
+The built-in behaviors (`clampMove`, `snapBackOrDelete`, `snapToContainer`,
 `swapOnDrop`, `clampMinSize`, `selectFromLasso`) and the actions that run them come from `@weasel-js/editing`'s
 root. A behavior is plain data and functions and needs no React; core and editing both take React (`>=18`) as a
 required peer, and the places that wire behaviors into a canvas (`useResizePolicyDepSource`, `useLassoTool`,

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
-  HOME_VIEW, SceneCanvas, createPagesLayer, fitViewToPage, nodeShapesOf, useScene, zoomAt,
-  type Paint, type SceneCanvasApi,
+  HOME_VIEW, SceneCanvas, createPagesLayer, fitViewToPage, nodeShapesOf, useScene, zoomAt, type SceneCanvasApi,
 } from '@weasel-js/core';
+import type { Paint } from '@weasel-js/paint';
 import { createGridLayer } from '@weasel-js/guides';
 import { BOX_PAINTER, type BoxData } from './drawBox';
 import { Bar } from '@weasel-js/ui/components/Bar';

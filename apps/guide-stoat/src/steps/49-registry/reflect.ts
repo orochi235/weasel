@@ -1,10 +1,11 @@
 import { useMemo, useSyncExternalStore } from 'react';
+import { type Contribution } from '@weasel-js/core';
+import { actionBindings, liveScope, routesForSpec, type Action, type EligibilityState } from '@weasel-js/routing';
+import type { GestureSpec } from '@weasel-js/gestures';
+import type { ReflectedEntry, Reflection } from '@weasel-js/registry';
 import {
-  actionBindings, liveScope, useActionsRegistry, useDepRegistry,
-  type Action, type Contribution, type EligibilityState, type GestureSpec, type ReflectedEntry, type Reflection,
-} from '@weasel-js/core';
-import { routesForSpec } from '@weasel-js/core/routing';
-import { useOpenKeymap, useOptionalActiveToolContext, useScopedTools } from '@weasel-js/routing/react';
+  useOpenKeymap, useOptionalActiveToolContext, useScopedTools, useActionsRegistry, useDepRegistry,
+} from '@weasel-js/routing/react';
 
 /** One row of the inspector: a name set as code, what it reads as, and a note on where it came from. */
 export interface Row {

@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { pathFromD, type PolygonPath } from '@weasel-js/geom';
 import type { ActionsRegistry, DepName, DepRegistry } from '@weasel-js/routing';
+import { asNodeId, createHistory } from '@weasel-js/core';
 import {
-  ActionsProvider, asNodeId, createHistory, DepRegistryProvider, lastOperationOf, useActionsRegistry, useDepRegistry,
-  type Op,
-} from '@weasel-js/core';
+  ActionsProvider, DepRegistryProvider, lastOperationOf, useActionsRegistry, useDepRegistry,
+} from '@weasel-js/routing/react';
+import type { Op } from '@weasel-js/history';
 import { reachToMeetAction } from './reachToMeet';
 
 /** A curved stroke still turning at its end, and a wall it reaches either way. */

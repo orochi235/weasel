@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { parseSvg } from '../read/parse';
 import type { SvgGroupNode, SvgPathNode, SvgTextNode } from '../types';
 import { serializeSvg } from '../write/serialize';
-import { boundsOfPath, markerKeyOf, pathFromD, type MarkerEntry, type MarkerRef, type PolygonPath, type Stroke } from '@weasel-js/core';
-import { markerHeads } from '@weasel-js/stroke';
-import { pathContainsPoint } from '@weasel-js/geom';
+import type { MarkerRef, Stroke } from '@weasel-js/paint';
+import { markerHeads, markerKeyOf, type MarkerEntry } from '@weasel-js/stroke';
+import { pathContainsPoint, boundsOfPath, pathFromD, type PolygonPath } from '@weasel-js/geom';
 
 const wrap = (body: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">${body}</svg>`;

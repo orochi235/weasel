@@ -11,7 +11,8 @@ import { pathAsPainted } from 'core/scene/depFrame';
 import { derivedFramePose } from './derivedPath';
 import { resolveDerivedPath, type PathDerivingNode } from 'core/scene/derivedPath';
 import { createNodeMemoScope, type NodeMemoScope } from 'core/scene/nodeMemo';
-import type { DerivedDep, Node, NodeId } from 'core/scene/types';
+import type { DerivedDep, Node } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** What deriving reads of an adapter. */
 export interface DerivingAdapter<TPose> {

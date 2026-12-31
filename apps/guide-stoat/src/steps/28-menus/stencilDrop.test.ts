@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import type { InsertDep, InsertPeek, OngoingHandle } from '@weasel-js/core';
+import type { InsertDep, InsertPeek } from '@weasel-js/core';
+import type { OngoingHandle } from '@weasel-js/routing';
 import { dropStencilAction } from './stencilDrop';
 
 /** A started drop of the Note stencil at (300, 200), over an `insert` dep whose `peek` answers what `refuses` says. */

@@ -1,12 +1,11 @@
+import { contextMenuAction } from '@weasel-js/core';
+import type { ActionsRegistry } from '@weasel-js/routing';
 import {
-  type ActionsRegistry,
-  contextMenuAction,
   useActionsRegistry,
   useDepSource,
   useGestureDispatcher,
-  useLatest,
   type Yoke,
-} from '@weasel-js/core';
+} from '@weasel-js/routing/react';
 import type { Vec3 } from '@weasel-js/geom/3d';
 import {
   type Camera3d,
@@ -15,7 +14,7 @@ import {
   createCameraRigActions,
   type OrbitLimits,
 } from '@weasel-js/kernel3d';
-import { claimAttribute, useKitSettings, watchResize } from '@weasel-js/react';
+import { claimAttribute, useKitSettings, watchResize, useLatest } from '@weasel-js/react';
 import {
   type ReactNode,
   type RefObject,

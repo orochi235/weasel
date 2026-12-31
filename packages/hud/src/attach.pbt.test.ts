@@ -6,7 +6,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import type { ClaimableGesture, LayerHit } from '@weasel-js/core';
+import type { LayerHit } from '@weasel-js/core';
+import type { ClaimableGesture } from '@weasel-js/gestures';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import { attachHud } from './attach';
 import { stubCanvas } from './canvasApi.fixture';

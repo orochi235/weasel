@@ -7,7 +7,6 @@
 import { createEmitter } from '@weasel-js/registry';
 import type { DrawCommand, IdBuffer } from '@weasel-js/renderer';
 import type { Scene } from '../../core/scene/types';
-import type { View } from '../../core/viewport/view';
 import type { CanvasIdReadOptions } from '../canvasExtension';
 import { resolveDpr } from '../canvasRenderer';
 import type { SceneViewLayers } from '../sceneViewRender';
@@ -22,7 +21,7 @@ import {
 } from './workerHealth';
 import { workerAnimator, type WorkerAnimator } from './workerAnimator';
 import { answerImage } from './workerImages';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, View } from '@weasel-js/geom';
 import type { LodOptions } from '../lod/lodWalk';
 import { createLodSkips, type LodSkips } from '../lod/lodSkips';
 import type { TileBudgetOptions, WorkerTileOptions } from '../../core/layers/tiles';

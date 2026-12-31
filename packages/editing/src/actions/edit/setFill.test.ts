@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { stubDepsForTests as stubDeps } from '@weasel-js/core/test-seams';
 import { setFillAction } from './setFill';
-import type { InvocationCtx } from '@weasel-js/routing';
-import type { NodeId, Op } from '@weasel-js/core';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import type { Fill } from '@weasel-js/paint';
 import { DEFAULT_FILL_COLOR, solid } from '@weasel-js/paint';
 import { makeScene, makeSelection, makeCtx, ongoingInvoker } from './paintActionTestUtils';

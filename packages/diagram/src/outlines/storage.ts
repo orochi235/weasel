@@ -3,8 +3,7 @@
  * and a cube. Each keeps its content box clear of the parts that read as
  * depth or decoration — a cylinder's top cap, a document's wave, a note's fold.
  */
-import { PathBuilder, polygonFromPoints } from '@weasel-js/core/math';
-import { polylineFromPoints } from '@weasel-js/geom';
+import { polylineFromPoints, PathBuilder, polygonFromPoints } from '@weasel-js/geom';
 import { KAPPA } from './flowchart';
 import type { Bounds, OutlineDef } from './types';
 

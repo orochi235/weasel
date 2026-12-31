@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { ActionsProvider, useCommand } from '@weasel-js/core';
+import { ActionsProvider, useCommand } from '@weasel-js/routing/react';
 import { EditorShell } from '@weasel-js/editor';
 import { createMemoryAdapter } from '@weasel-js/storage';
 import { DRAW_PREFERENCES_COMMAND } from './appCommands/actions';

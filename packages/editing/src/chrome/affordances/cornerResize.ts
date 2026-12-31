@@ -1,13 +1,13 @@
 import { CHROME_COLORS, chromeColorFrom } from '@weasel-js/core';
 import type { Affordance, AffordanceBinding, AffordanceRegion, CommonAffordanceScratch } from '@weasel-js/core';
-import type { ChromeState, Bounds } from '@weasel-js/core';
-import type { ResizeAnchor } from '@weasel-js/core';
+import type { ChromeState } from '@weasel-js/core';
+import type { FramedRect as Bounds, View } from '@weasel-js/geom';
+import type { ResizeAnchor } from '@weasel-js/routing';
 import {
   RESIZE_HANDLE_ANCHORS, fixedCornerOf, handlePoint, isCornerHandle, type ResizeHandleAnchor,
 } from '@weasel-js/core/engine';
 import { MULTI_RESIZE_TARGET_ID } from '@weasel-js/core';
 import { localToWorld, transformOf, type TargetTransform } from '@weasel-js/core';
-import type { View } from '@weasel-js/core';
 import { HANDLE_BASE_PX } from '@weasel-js/core';
 import type { CursorSpec } from '@weasel-js/cursor';
 import { resizeCursorAlong } from './resizeCursor';

@@ -1,7 +1,7 @@
 import { cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { viewRectToScreen } from '@weasel-js/core';
-import { OUTLINE_MIN_SCREEN_PX } from '@weasel-js/core/renderer';
+import { viewRectToScreen } from '@weasel-js/geom';
+import { OUTLINE_MIN_SCREEN_PX } from '@weasel-js/renderer';
 
 const holds = new Set<object>();
 vi.mock('@weasel-js/font', async (importOriginal) => ({

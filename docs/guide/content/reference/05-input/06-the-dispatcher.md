@@ -13,13 +13,8 @@ It comes in two halves. `createDispatcher` (`@weasel-js/routing`, no React) buil
 no listeners, handed a `DispatcherContext` with every input. `useGestureDispatcher` (`@weasel-js/routing/react`;
 React is routing's optional peer, `>=18`) attaches DOM listeners to an element, turns its events into
 `InputEvent`s, and routes each to the dispatcher for the view it landed in. The dispatch record types, the trace,
-and the matcher functions are in routing's root. `@weasel-js/core` re-exports from its root `createDispatcher`,
-`specificity`, `useGestureDispatcher`, `usePageActions`, `UseGestureDispatcherOptions`, `DispatcherChannels`, and
-the types `Dispatcher`, `DispatcherContext`, `KeyReach`, `InputEvent`, `BindingScope`, `ScopedBinding`,
-`MatchResult`, `ResolveOnlyResult`, `ResolvedCandidate`, `ResolveAllOptions`, `CancelAllOptions`, and the
-record types; its `/routing` subpath adds `createDispatchTrace`, `createTraceRing`, `DispatchTrace`,
-`TraceRing`, `TraceLogEntry`, and `ModeSwitchLogEntry`. `<SceneCanvas>` mounts a dispatcher for you
-("Where core mounts it", below).
+and the matcher functions are in routing's root. `<SceneCanvas>`, from `@weasel-js/core`, mounts a dispatcher for
+you ("Where core mounts it", below).
 
 This page starts from recognized input: the `InputEvent` kinds and the pointer recognizer that makes them are
 [§5.2](02-recognizing-and-matching.md), as are `matchSpec` and `specificity`. Gesture specs and phases are
@@ -447,7 +442,7 @@ From `@weasel-js/routing`'s root; none needs React.
 headers of the rest); `packages/routing/src/interactions/actions/invoker.ts` (`AffordanceHit`);
 `packages/routing/src/contributions/types.ts` and `eligibility.ts` (`claimed`, `liveScope`);
 `packages/gestures/src/grammar/gestures.ts` (`ClaimableGesture`); `packages/core/src/barrel/routing.ts`,
-`src/import-shims/routing.ts`, `src/canvas/SceneCanvas/useSceneGestureDispatcher.ts`, `useCanvasDispatcher.ts`,
+`src/canvas/SceneCanvas/useSceneGestureDispatcher.ts`, `useCanvasDispatcher.ts`,
 `useSurfaceRouting.ts`, and `props.ts`; `packages/routing/src/interactions/controlDrag/` and
 `packages/ui/src/components/Segmented/segmentSweep.tsx` (2026-12-16).
 

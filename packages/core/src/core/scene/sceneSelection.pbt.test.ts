@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { createScene } from './scene';
-import type { NodeId } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 type Pose = { x: number; y: number; width: number; height: number };
 const make = () => createScene<Record<string, never>, 'a' | 'b', Pose>({ systemLayers: [{ id: 'a' }, { id: 'b' }] });

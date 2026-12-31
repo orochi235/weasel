@@ -10,7 +10,8 @@ import { noteFontRead } from './fontReads';
 import { addOutsideSource, outsideGeneration, withOutsideReads } from './outsideReads';
 import { createPathEffectDerivations } from './pathEffects/derive';
 import type { EffectSource } from './pathEffects/source';
-import { asNodeId, type DerivedDep, type NodeId } from './types';
+import { asNodeId, type DerivedDep } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 const FACE: OutlineFace = {
   unitsPerEm: 1000, ascender: 0.8, advanceOf: () => 0.5, kernOf: () => 0, glyphD: () => '',

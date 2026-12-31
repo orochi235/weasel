@@ -8,7 +8,8 @@ import { useDepSource } from '@weasel-js/routing/react';
 import { useLatest, isDev } from '@weasel-js/react';
 import type { TextEditDep } from './textEditDep';
 import { isTextData } from '@weasel-js/text';
-import { type NodeId, type Scene } from '@weasel-js/core';
+import { type Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 
 export function useTextEditDepSource(
   scene: Scene<unknown, string, unknown>,

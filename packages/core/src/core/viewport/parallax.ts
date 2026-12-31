@@ -1,5 +1,4 @@
-import { normalizeZoom, rectBetween, type Rect } from '@weasel-js/geom';
-import type { View } from './view';
+import { normalizeZoom, rectBetween, type Rect, type View } from '@weasel-js/geom';
 
 /** One value for both axes, or a separate value per axis. */
 export type ScalarOrXY = number | Readonly<{ x: number; y: number }>;

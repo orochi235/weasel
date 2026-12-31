@@ -17,11 +17,11 @@ import { useCanvasSurface } from './useCanvasSurface';
 import { SurfaceCanvas } from './SurfaceCanvas';
 import { useSurfaceSize, type SurfaceSizeProps } from './useSurfaceSize';
 import type { CanvasBackend, CanvasRendererLease } from './canvasRenderer';
-import { viewToMat3 } from '@weasel-js/geom';
+import { viewToMat3, type View } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { RedrawSource } from '../core/layers/render';
 import { backgroundFillCommands } from '../core/layers/backgroundFill';
-import { IDENTITY_VIEW, normalizeView, type View } from '../core/viewport/view';
+import { IDENTITY_VIEW, normalizeView } from '../core/viewport/view';
 
 /** What a `<DrawCanvas>` paints: a command list, or a function returning one
  *  that is called on every paint with the surface's CSS-pixel size. */

@@ -7,8 +7,9 @@ import { SceneArrivalRefused } from './arrivals';
 import { createScene } from './scene';
 import { commitAdapter } from './testing/commitAdapter';
 import { createReparentOp } from 'core/ops/reparent';
-import type { Op } from 'core/ops/types';
-import { asNodeId, type NodeId, type SceneArrivalHandler } from './types';
+import type { Op } from '@weasel-js/history';
+import { asNodeId, type SceneArrivalHandler } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 type Pose = { x: number; y: number; width: number; height: number };
 const POSE: Pose = { x: 0, y: 0, width: 10, height: 10 };

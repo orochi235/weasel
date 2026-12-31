@@ -1,5 +1,6 @@
 import type { ClockRegistry } from '@weasel-js/clock';
-import { ActionDisabledReason, useCommand } from '@weasel-js/core';
+import { ActionDisabledReason } from '@weasel-js/routing';
+import { useCommand } from '@weasel-js/routing/react';
 import {
   createContext,
   useCallback,

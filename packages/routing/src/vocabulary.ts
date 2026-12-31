@@ -3,9 +3,9 @@
  *
  * Routing has to name a viewport, a rect, a node id, and a selection, but it
  * never constructs, projects, or renders any of them. So they are declared
- * here as structural interfaces with no dependencies, and `@weasel-js/core`
- * re-exports each. The behavior behind them stays in core: changing one of
- * these shapes is a change to core's contract that happens to be spelled here.
+ * here as structural interfaces with no dependencies. The behavior behind them
+ * stays in core: changing one of these shapes is a change to core's contract
+ * that happens to be spelled here.
  */
 
 import type { FramedRect, Path, View, Rect } from '@weasel-js/geom';

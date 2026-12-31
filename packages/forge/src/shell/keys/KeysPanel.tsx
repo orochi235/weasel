@@ -1,6 +1,7 @@
 import './keys.css';
 import { useLabEntries, type LabContribution } from '@weasel-js/labkit';
-import { type ActionsRegistry, useActionsRegistry } from '@weasel-js/core';
+import type { ActionsRegistry } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { useRegisteredActions } from '@weasel-js/ui/components/Prefs';
 import { useMemo, useSyncExternalStore } from 'react';
 import { ambientBindings, type KeyRow, keymapDefs, keyRows } from './keyRows';

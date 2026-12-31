@@ -1,8 +1,7 @@
 /** An insert snapping through the `snap` dep's `point` sessions. */
 import { describe, expect, it } from 'vitest';
-import type { InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { IDENTITY_POSE_COMPOSITION, createScene } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
 import { gridSnapSourceForTests as gridSource, lineSourceForTests as lineSource, snapSessionDepForTests as sessionDep } from '@weasel-js/core/test-seams';
 import type { SnapSource, InsertDep, InsertExtras, SnapDep, InsertBehavior, AnyScene } from '@weasel-js/core/engine';
 import { insertAction } from './action';

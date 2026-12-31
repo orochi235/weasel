@@ -4,12 +4,8 @@
  * chords step; a chord goes to the trial focus is in, and from outside every
  * trial to the lab's focused one.
  */
-import {
-  type Action,
-  ActionDisabledReason,
-  type ActionsRegistry,
-  useLatest,
-} from '@weasel-js/core';
+import { ActionDisabledReason, type Action, type ActionsRegistry } from '@weasel-js/routing';
+import { useLatest } from '@weasel-js/react';
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import { SNAPSHOT_SHORTCUT } from '../chrome/trialActions';
 import { REDO_BINDINGS, UNDO_BINDINGS } from '../undo/useUndoKeys';

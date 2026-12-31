@@ -12,12 +12,9 @@ cursor, and a kind that chrome reads.
 
 The handle and invoker types, `overlaysOf`, `holdPreview`, `holdPreviewId`, and `startThresholdDrag` come from
 `@weasel-js/routing`, which needs no React. `useOngoingAction` and `useHandleDrag` come from
-`@weasel-js/routing/react`; React is routing's optional peer (`>=18`). `@weasel-js/core` re-exports from its
-root the handle types (`OngoingHandle`, `OngoingInvoker`, `InvocationCtx`, `DragSample`, `OngoingOverlay`,
-`OverlayRole`, `UiOngoingControl`), `overlaysOf`, `holdPreview`, `holdPreviewId`, `useOngoingAction`, and
-`OngoingAction`, and adds what draws and publishes a handle's proposals: `publishPreviews`, `resolvePreviews`,
-`flattenPreviews`, `resolveOverlays`, `GestureSource`, `GesturePreviewSource`, and `cancelAllAction`. React is a
-required peer of core. `useHandleDrag` and `startThresholdDrag` are not re-exported by core.
+`@weasel-js/routing/react`; React is routing's optional peer (`>=18`). `@weasel-js/core` adds what draws and
+publishes a handle's proposals: `publishPreviews`, `resolvePreviews`, `flattenPreviews`, `resolveOverlays`,
+`GestureSource`, `GesturePreviewSource`, and `cancelAllAction`. React is a required peer of core.
 
 The `Action` descriptor, timing, and every field of `InvocationCtx` are [§5.3](03-actions.md). Gesture ids, the
 pipeline that pumps a handle, and `Dispatcher` with `cancelAll`, `inFlight`, and `beginUiOngoing` are

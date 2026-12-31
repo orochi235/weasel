@@ -1,4 +1,5 @@
-import { ActionDisabledReason, useCommand } from '@weasel-js/core';
+import { ActionDisabledReason } from '@weasel-js/routing';
+import { useCommand } from '@weasel-js/routing/react';
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { Lab } from '@weasel-js/labkit';
 import { f } from '../config/builder';

@@ -14,7 +14,7 @@ import '@weasel-js/core';
 import { useTools, useHandTool } from '@weasel-js/core';
 import type { InsertDep, InsertLive } from '@weasel-js/core/engine';
 import { useRectTool } from './rect';
-import type { NodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { insertAction } from '../actions/insert/action';
 import { insertRepositionAction } from '../actions/insert/repositionAction';
 

@@ -1,10 +1,10 @@
 /** What one cell's style and value say in diagram terms: an outline, colors, text, a router, markers, ports. */
-import type { MarkerRef } from '@weasel-js/core';
+import type { MarkerRef } from '@weasel-js/paint';
 import {
   DEFAULT_PORTS, LANE_STROKE_WIDTH, containerShape, type ContainerRole, type DataNode, type DiagramLabel, type DiagramRouter, type EdgeStyle,
   type NodeStyle, type Outline, type Row, type RowTextStyle,
 } from '@weasel-js/diagram';
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { hasText, offsetOf, type CellGeometry, type RawCell } from './cells';
 import { BOX_NAMES, ORTHOGONAL_EDGE_STYLES, STADIUM_ARC, flippedAway, markerOf, shapeEntry, turnedAway } from './mapping';
 import { checkedColor } from '../colorCheck';

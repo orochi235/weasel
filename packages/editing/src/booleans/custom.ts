@@ -4,7 +4,8 @@
  * caller cut from those operands, as one undo step.
  */
 import type { Path } from '@weasel-js/geom';
-import { NodeOutlineError, type PathPaint, type NodeId } from '@weasel-js/core';
+import { NodeOutlineError, type PathPaint } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { deepEqual } from '@weasel-js/registry';
 import { resolveEntries, type BooleanEntry, type BooleanOpResult, type BooleansAdapter, type BooleansReads } from './booleans';
 import { commitPieces, type BooleanCommitPiece } from './commit';

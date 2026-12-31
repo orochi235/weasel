@@ -7,8 +7,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { createScene, pathFromD, pixelRenderSize, planPixelRender, loadScene, type RectPose, type SavedScene } from '@weasel-js/core';
-import { tagTypedArrays } from '@weasel-js/geom';
+import {
+  createScene, pixelRenderSize, planPixelRender, loadScene, type RectPose, type SavedScene,
+} from '@weasel-js/core';
+import { tagTypedArrays, pathFromD } from '@weasel-js/geom';
 import { MAX_RESULT_BYTES, readPageRequest, sceneFromWire, sceneToWire } from './protocol';
 
 function runs(n: number): { numRuns: number; seed?: number } {

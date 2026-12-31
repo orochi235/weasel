@@ -4,11 +4,10 @@
  * under the pointer.
  */
 import { describe, it, expect } from 'vitest';
-import { poseFrameOf, transformPoint } from '@weasel-js/geom';
-import type { InvocationCtx } from '@weasel-js/routing';
+import { poseFrameOf, transformPoint, type FramedRect as Bounds } from '@weasel-js/geom';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, type RectPose, type Scene, inkBoxes } from '@weasel-js/core';
-import type { Bounds } from '@weasel-js/core';
+import { asNodeId, type RectPose, type Scene, inkBoxes } from '@weasel-js/core';
 import type { BoundsConstraint } from '@weasel-js/core/engine';
 import { resizeAction } from './action';
 

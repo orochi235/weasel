@@ -1,11 +1,12 @@
 import { useRef } from 'react';
 import { rotatedRectCorners, SceneCanvas, useScene } from '@weasel-js/core';
 import { createGridLayer } from '@weasel-js/guides';
-import type { Bounds, CanvasHelpers, Dims, Fill, RenderLayer } from '@weasel-js/core';
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import type { CanvasHelpers, Dims, RenderLayer } from '@weasel-js/core';
+import type { Fill } from '@weasel-js/paint';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { DemoStage } from './DemoStage';
 import { move, pick, transform } from '@weasel-js/editing/presets';
-import { rectsOverlap } from '@weasel-js/geom';
+import { rectsOverlap, type FramedRect as Bounds } from '@weasel-js/geom';
 
 interface Rect { id: string; x: number; y: number; width: number; height: number; fill: Fill }
 

@@ -1,4 +1,4 @@
-import { tryParseColor } from '@weasel-js/core';
+import { tryParseColor } from '@weasel-js/paint';
 import { CSS_LENGTH_UNITS } from '@weasel-js/quantity';
 import { getOwn } from '@weasel-js/registry';
 import { DIAGRAM_THEMES } from './themes';

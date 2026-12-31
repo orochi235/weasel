@@ -2,9 +2,8 @@
  * Counterexamples `editActions.pbt.test.ts` and `dragActions.pbt.test.ts` shrank to, kept as plain examples.
  */
 import { describe, it, expect } from 'vitest';
-import type { Action, ImmediateInvoker } from '@weasel-js/routing';
+import type { Action, ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
-import type { NodeId } from '@weasel-js/core';
 import type { RectPose } from '@weasel-js/core/engine';
 import { defaultCommitAdapter } from '@weasel-js/core/engine';
 import { depsOfForTests as depsOf, makeSceneForTests as makeScene, type TestSceneForTests as TestScene } from '@weasel-js/core/test-seams';

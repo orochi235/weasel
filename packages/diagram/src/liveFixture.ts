@@ -1,5 +1,6 @@
 /** Test fixture for live layout runs: a scattered scene and a manual clock. */
-import { createScene, type NodeId, type RectPose } from '@weasel-js/core';
+import { createScene, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { buildGraph, type Graph } from './graph';
 import { sceneParticipants } from './portLayer';
 

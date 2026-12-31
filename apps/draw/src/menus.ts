@@ -1,4 +1,4 @@
-import type { MenuDef } from '@weasel-js/core';
+import type { MenuDef } from '@weasel-js/routing';
 import { EDITOR_CONTEXT_MENUS } from '@weasel-js/editor';
 import { MEASURE_ACTION_IDS } from '@weasel-js/measure';
 import { pref } from '@weasel-js/prefs';

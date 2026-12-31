@@ -2,7 +2,8 @@ import { expect, it } from 'vitest';
 import type { LayoutStrategy } from '../../layout/types';
 import { IDENTITY_POSE_COMPOSITION } from './composePose';
 import { createScene } from './scene';
-import type { NodeId, RectPose } from './types';
+import type { RectPose } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 const box = (x: number): RectPose => ({ x, y: 0, width: 10, height: 10 });
 

@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { openingView, useOpeningView, type Opening } from './opening';
 
 const PAGE = { x: 0, y: 0, width: 400, height: 300 };

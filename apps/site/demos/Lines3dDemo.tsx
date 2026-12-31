@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { type CanvasSize, SceneCanvas, useLatest, useScene } from '@weasel-js/core';
-import { useElapsedRaf } from '@weasel-js/react';
+import { type CanvasSize, SceneCanvas, useScene } from '@weasel-js/core';
+import { useElapsedRaf, useLatest } from '@weasel-js/react';
 import { quatFromAxisAngle, type Vec3 } from '@weasel-js/geom/3d';
 import {
   POSE3_COMPOSITION, createCameraRigContribution, cameraFrame, createCamera, createLinePass, packLines,

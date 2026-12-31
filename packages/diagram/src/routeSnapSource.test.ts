@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createSnapReach2d, type SnapCollect, type SnapMark, type SourceCandidate } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { routeSnapSource } from './routeSnapSource';
 import type { Port } from './types';
 

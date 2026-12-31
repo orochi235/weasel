@@ -1,10 +1,15 @@
 /** Whether what a draft is painted in shows: what a fit leaves out, since a paint that is there and transparent draws nothing. */
 import {
-  derivedPartsOf, findNodeShape, inheritedPaintIn, markerOf, paintsGroupBox, resolveFill, resolvePartPaint, resolveStroke,
-  type Fill, type InheritedPaint, type MarkerPaint, type MarkerRef, type NodeId, type NodeShapes, type Paint, type Path, type SceneNode, type Stroke,
+  derivedPartsOf, findNodeShape, inheritedPaintIn, paintsGroupBox, resolvePartPaint, type InheritedPaint,
+  type NodeShapes, type SceneNode,
 } from '@weasel-js/core';
-import { isGradientPaint, isSolidPaint, strokeHasInk, tryParseColor } from '@weasel-js/paint';
-import { widthHasInk } from '@weasel-js/stroke';
+import type { NodeId } from '@weasel-js/routing';
+import type { Path } from '@weasel-js/geom';
+import {
+  isGradientPaint, isSolidPaint, strokeHasInk, tryParseColor, resolveFill, resolveStroke, type Fill, type MarkerRef,
+  type Paint, type Stroke,
+} from '@weasel-js/paint';
+import { widthHasInk, markerOf, type MarkerPaint } from '@weasel-js/stroke';
 import type { SvgKitLeafData } from '../export/fromKit';
 
 /** The node an ink test reads, and what it is read from. */

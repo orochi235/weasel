@@ -19,7 +19,7 @@ import { useGestureDispatcher, type DispatcherChannels } from '@weasel-js/routin
 import type { Action } from '@weasel-js/routing';
 import { viewportWheelPanAction } from '../actions/defaults/viewportWheelPan';
 import { viewportZoomAction } from '../actions/defaults/viewportZoom';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { ViewApi } from '../actions/depSchema';
 
 beforeAll(() => {

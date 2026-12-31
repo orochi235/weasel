@@ -6,7 +6,11 @@ import {
   type AnchorSet, type ReachToMeetOptions, type OpenPathEnd, type PenAnchor, type PointOrigin, type PolygonPath,
 } from '@weasel-js/geom';
 import { pref } from '@weasel-js/prefs-schema';
-import { anchorDataPatch, commitOps, type Op, type PathNode, reshapeOps, operandPathNodes, pathNodesOf, type AnyScene, pathOperationTags } from '@weasel-js/core';
+import {
+  anchorDataPatch, commitOps, type PathNode, reshapeOps, operandPathNodes, pathNodesOf, type AnyScene,
+  pathOperationTags,
+} from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import {
   outlinesBesides, pressOf, scenePathNodes, strokeOutlines, strokeReachPref, type StrokePress, type StrokePressParams,
 } from '../shared/scenePaths';

@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { boundsOfPath, rectPath } from '@weasel-js/geom';
-import type { ImmediateInvoker, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
-import { asNodeId, createScene, derivedDepOf, derivedPartsOf, effectivePose, RIGID_POSE_COMPOSITION, type NodeId, PATH_EFFECT_DERIVATIONS, pathEffectNode, pathEffectOf, pathEffectParts, type RectPose, resolveFill, type Scene, loadScene, withPathEffectsRegistry } from '@weasel-js/core';
+import type { ImmediateInvoker, InvocationCtx, OngoingHandle, OngoingInvoker, NodeId } from '@weasel-js/routing';
+import {
+  asNodeId, createScene, derivedDepOf, derivedPartsOf, effectivePose, RIGID_POSE_COMPOSITION, PATH_EFFECT_DERIVATIONS,
+  pathEffectNode, pathEffectOf, pathEffectParts, type RectPose, type Scene, loadScene, withPathEffectsRegistry,
+} from '@weasel-js/core';
+import { resolveFill } from '@weasel-js/paint';
 import { tweenAction, bendAlongAction, editPathEffectAction, expandPathEffectAction, repeatAlongAction, roughenAction } from './actions';
 import { pathEffectSettingsParams, readPathEffectSettings } from './settingsForm';
 import { effectSettings } from './params';

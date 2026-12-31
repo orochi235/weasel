@@ -4,11 +4,12 @@
  * for geometry and paint.
  */
 
-import { identity, type Affine, type Rect } from '@weasel-js/geom';
+import { identity, type Affine, type Rect, type PoseLinear } from '@weasel-js/geom';
 import type { SvgMediaEnvironment } from './stylesheets/media';
 import type {
-  Paint, MarkerEntry, MarkerRef, PoseLinear, ScreenLength, Stroke, StrokeAlign, Fill, StrokeNib, VertexWidth,
-} from '@weasel-js/core';
+  Paint, MarkerRef, ScreenLength, Stroke, StrokeAlign, Fill, StrokeNib, VertexWidth,
+} from '@weasel-js/paint';
+import type { MarkerEntry } from '@weasel-js/stroke';
 import type { StyledRun, TextStyle, TextVerticalAlign, TextFit } from '@weasel-js/text';
 import type { Clip } from '@weasel-js/animator';
 import type { AnimatedShape, AnimatedTransform, SvgAnimatedFrom } from './binder/animationTypes';

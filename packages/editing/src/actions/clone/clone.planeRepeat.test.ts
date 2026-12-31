@@ -1,8 +1,8 @@
 /** A clone is repeatable by Transform Again only when every copy moved by one world offset. */
 import { describe, it, expect } from 'vitest';
-import type { InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingHandle, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
-import { lastTransform, type NodeId, type RectPose } from '@weasel-js/core';
+import { lastTransform, type RectPose } from '@weasel-js/core';
 import { cloneAction } from './action';
 
 const MODS = { alt: true, ctrl: false, meta: false, shift: false };

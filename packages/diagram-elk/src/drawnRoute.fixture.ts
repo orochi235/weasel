@@ -1,4 +1,4 @@
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { edgeRouter } from '@weasel-js/diagram';
 import type { Bounds, Graph, PortSpec } from '@weasel-js/diagram/layout';
 import type { ElkPlan } from './elkPlan';

@@ -1,10 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { matchSpec, type GestureSpec } from '@weasel-js/gestures';
+import { matchSpec, type GestureSpec, hitPredicate } from '@weasel-js/gestures';
 import {
   fingerCountsOf, gestureCarriesTarget, ingestTypesOf, isPredicateTarget, keyOptionsOf, synthesizeInput,
   RESOLUTION_BODY_TARGETS, RESOLUTION_GESTURES, type ResolutionGesture, type ResolutionInput,
 } from './resolutionInput';
-import { hitPredicate } from '@weasel-js/core';
 
 describe('synthesizeInput', () => {
   it('builds a drag-matching event with no modifiers held', () => {

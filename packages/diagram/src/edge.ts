@@ -15,14 +15,8 @@
  * `markerStart` / `markerEnd` any other stroke carries.
  */
 import { upgradeRegionTitle } from './containers/regionTitleUpgrade';
-import {
-  PathBuilder,
-  polylineFromPoints,
-  type DerivedDep,
-  type Path,
-  type SceneRegistry,
-  type Vec2,
-} from '@weasel-js/core';
+import { type DerivedDep, type SceneRegistry } from '@weasel-js/core';
+import { PathBuilder, polylineFromPoints, type Path, type Point as Vec2 } from '@weasel-js/geom';
 import { getOwn } from '@weasel-js/registry';
 import { ANCHOR_DERIVE_POSE, DIAGRAM_ANCHOR, DIAGRAM_CLUSTER, CLUSTER_DERIVE_POSE } from './clusterBox';
 import { DIAGRAM_CLUSTER_UPGRADE, upgradeClusterNames } from './clusterUpgrade';

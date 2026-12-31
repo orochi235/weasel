@@ -1,4 +1,4 @@
-import { registerCanvasFont } from '@weasel-js/core/renderer';
+import { registerCanvasFont } from '@weasel-js/renderer';
 
 /** The family Stoat sets its labels and its lanes' titles in. */
 export const STOAT_FONT = 'Arial';

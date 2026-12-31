@@ -1,9 +1,11 @@
 import { render } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import {
-  WeaselProvider, createScene, defaultCommitAdapter, useDepRegistry, useDepSource, worldPoseOf,
-  type InsertDep, type InsertEnds, type NodeId, type PresetComponentProps,
+  WeaselProvider, createScene, defaultCommitAdapter, worldPoseOf, type InsertDep, type InsertEnds,
+  type PresetComponentProps,
 } from '@weasel-js/core';
+import { useDepRegistry, useDepSource } from '@weasel-js/routing/react';
+import type { NodeId } from '@weasel-js/routing';
 import { useInsertDepSource } from '@weasel-js/editing';
 import { BoxInsert } from './BoxInsert';
 import { ID, STOAT_SCENE } from './document';

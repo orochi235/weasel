@@ -5,8 +5,9 @@ import { clientToCanvasRect, contentBoxOf } from '@weasel-js/routing';
 import { useLatest } from '@weasel-js/react';
 import type { Tool } from '@weasel-js/routing';
 import {
-  createViewMarkerContribution, viewMarkerAffordance, viewScreenToWorld, type View, type ViewApi, type ZoomClampOptions,
+  createViewMarkerContribution, viewMarkerAffordance, type ViewApi, type ZoomClampOptions,
 } from '@weasel-js/core';
+import { viewScreenToWorld, type View } from '@weasel-js/geom';
 import { detachedMarkerAt, type DetachedMinimapMarker } from './markers';
 import { minimapBindings, createMinimapCenterAction, createMinimapPanAction, createMinimapTouchZoomAction, createMinimapZoomAction } from './actions';
 

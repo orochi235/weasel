@@ -5,17 +5,11 @@ import { changedDiagramIds } from '../editSummary';
  * entry. It runs after routing, so labels dodge the routes the edit made.
  */
 import {
-  AUTO_POSE_DESCRIPTOR,
-  definesFrame,
-  documentDepOf,
-  type NodeId,
-  type Op,
-  type PoseDescriptor,
-  type Scene,
-  type SceneEditSummary,
+  AUTO_POSE_DESCRIPTOR, definesFrame, documentDepOf, type PoseDescriptor, type Scene, type SceneEditSummary,
   type AnyScene,
 } from '@weasel-js/core';
-import type { Path, Vec2 } from '@weasel-js/core/math';
+import type { NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import type { MeasureRowText } from '../body';
 import { diagramContainerOf } from '../containers/trait';
 import { diagramEdgeOf, samePoints } from '../edgeTrait';
@@ -30,7 +24,9 @@ import { labelFitOps } from './fit';
 import { labelBoxAround, placeLabels, type PlaceLabel, type PlaceLabelsOptions, type PlaceRoute } from './place';
 import { labelRoute, runsOf } from './route';
 import { labelCenter } from './station';
-import { growRect, rectsEqual, rectsIntersect, transformPath, type Affine } from '@weasel-js/geom';
+import {
+  growRect, rectsEqual, rectsIntersect, transformPath, type Affine, type Path, type Point as Vec2,
+} from '@weasel-js/geom';
 import { worldWith } from '../worldWith';
 import * as coreOps from '@weasel-js/core/ops';
 

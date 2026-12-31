@@ -1,8 +1,9 @@
 import {
-  commandFill, commandStroke, roundRectPath, textCommand, tryParseColor,
-  type Bounds, type DrawCommand, type InsertNodeFactories, type NodeInkCtx, type NodePaintCtx, type NodeShapeEntry,
-  type Paint, type RectPose, type Stroke,
+  type InsertNodeFactories, type NodeInkCtx, type NodePaintCtx, type NodeShapeEntry, type RectPose,
 } from '@weasel-js/core';
+import { commandFill, commandStroke, textCommand, type DrawCommand } from '@weasel-js/renderer';
+import { roundRectPath, type FramedRect as Bounds } from '@weasel-js/geom';
+import { tryParseColor, type Paint, type Stroke } from '@weasel-js/paint';
 import { textLineBounds } from '@weasel-js/text';
 import { STOAT_FONT } from '../26-text/fonts';
 import type { GroupData, StoatData } from './model';

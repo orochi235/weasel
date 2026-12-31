@@ -3,7 +3,7 @@ import { stubDeps } from '../testUtils';
 import { touchZoomAction } from './touchZoom';
 import type { InvocationCtx } from '@weasel-js/routing';
 import type { ViewApi } from '../depSchema';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 
 // ---------------------------------------------------------------------------
 // Helpers

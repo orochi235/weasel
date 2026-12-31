@@ -1,13 +1,12 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import {
   ActionDisabledReason,
-  type ActionsRegistry,
   checkActive,
   checkEnabled,
-  key,
-  useActionsRegistry,
-} from '@weasel-js/core';
-import { formatShortcut, isApplePlatform } from '@weasel-js/gestures';
+  type ActionsRegistry,
+} from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
+import { formatShortcut, isApplePlatform, key } from '@weasel-js/gestures';
 import type { MenuEntry, MenuItemEntry } from '@weasel-js/menu';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';

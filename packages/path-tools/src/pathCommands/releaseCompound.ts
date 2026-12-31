@@ -2,9 +2,9 @@
  * Release Compound Path: each selected path with more than one subpath becomes one path per subpath.
  */
 import {
-  type AnyScene, commitOps, type NodeId, operandPathNodes, pathCopy, type PathNode, pathOperationTags,
+  type AnyScene, commitOps, operandPathNodes, pathCopy, type PathNode, pathOperationTags,
 } from '@weasel-js/core';
-import type { Action, ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
+import type { Action, ActionDeps, ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import { ActionDisabledReason, BETWEEN_GESTURES } from '@weasel-js/routing';
 import { forEachSegment, PATH_M, splitSubpathsTracked, type PolygonPath } from '@weasel-js/geom';
 import * as groups from '@weasel-js/core/groups';

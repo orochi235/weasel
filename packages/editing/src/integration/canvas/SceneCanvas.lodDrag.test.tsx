@@ -1,7 +1,8 @@
 /** A move of a node whose container folds away mid-drag, as a zoom during the drag does: the gesture goes on, and lands. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
-import { asNodeId, createScene, SceneCanvas, WeaselProvider, type RectPose, type View } from '@weasel-js/core';
+import { asNodeId, createScene, SceneCanvas, WeaselProvider, type RectPose } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { drawPreset } from '../../presets/composites';
 
 const last = vi.hoisted(() => ({ commands: [] as unknown[] }));

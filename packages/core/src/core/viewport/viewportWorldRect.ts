@@ -1,5 +1,4 @@
-import type { View } from './view';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, View } from '@weasel-js/geom';
 
 /**
  * The world-space rectangle a camera shows in a host `size` CSS pixels across,

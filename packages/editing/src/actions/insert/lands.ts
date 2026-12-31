@@ -1,7 +1,9 @@
 import { AUTO_POSE_DESCRIPTOR, insertPreviewExtent, sceneWorldUnder } from '@weasel-js/core/engine';
 import { isPaged, rectFromPlane, outputGridOf, pasteboardOn, poseDescriptorForNode, quantizedShape } from '@weasel-js/core';
 import type { Scene, InsertDep, InsertEnds, InsertExtras, PoseDescriptor } from '@weasel-js/core/engine';
-import type { Bounds, NodeId, LayerPlaneOf } from '@weasel-js/core';
+import type { LayerPlaneOf } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
+import type { NodeId } from '@weasel-js/routing';
 import type { InsertSession } from './session';
 
 /** Whether the node an insert stores can land off the extent it made: the scene quantizes what it stores, or a page

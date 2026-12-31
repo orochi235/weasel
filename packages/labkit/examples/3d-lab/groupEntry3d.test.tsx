@@ -8,7 +8,17 @@
 import { describe, it, expect } from 'vitest';
 import { render, act } from '@testing-library/react';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ActionsProvider, ActiveToolContextProvider, DepRegistryProvider, useActionsRegistry, useActiveToolContext, useDepSource, useGestureDispatcher, type InsertDep, type NodeId, type Tool } from '@weasel-js/core';
+import { type InsertDep, type Tool } from '@weasel-js/core';
+import {
+  ActionsProvider,
+  ActiveToolContextProvider,
+  DepRegistryProvider,
+  useActionsRegistry,
+  useActiveToolContext,
+  useDepSource,
+  useGestureDispatcher,
+} from '@weasel-js/routing/react';
+import type { NodeId } from '@weasel-js/routing';
 import { createCamera, createNodeAtPoint3dDep, screenBoxOf, type Viewport3d } from '@weasel-js/kernel3d';
 import { STACK, aabbOfSolid, createSolidScene, type SolidNode } from './scene3d';
 import { useGroupEntry3d, type GroupEntry3d } from './groupEntry3d';

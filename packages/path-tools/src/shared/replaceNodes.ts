@@ -4,11 +4,12 @@
  * and leave the node whole where neither can be done.
  */
 import {
-  type AnyNode, type AnyScene, type NodeId, type Op, pathEffectOf, scenePoseFrame, slotOf, hiddenSourcesTakenWith, sourcesOf,
+  type AnyNode, type AnyScene, pathEffectOf, scenePoseFrame, slotOf, hiddenSourcesTakenWith, sourcesOf,
 } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import * as coreOps from '@weasel-js/core/ops';
 import { dataMovedUnder } from '@weasel-js/editing';
-import { ActionDisabledReason } from '@weasel-js/routing';
+import { ActionDisabledReason, type NodeId } from '@weasel-js/routing';
 import { constraintLinkOf } from '../constraints/constraintLinks';
 import { hiddenOnItsOwn, hiddenOps } from '../pathEffects/hiding';
 

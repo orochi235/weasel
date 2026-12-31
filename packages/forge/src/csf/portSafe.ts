@@ -1,5 +1,4 @@
-import { isPlainObject } from '@weasel-js/core';
-import { getOwn, isPlainPrototype, setOwn } from '@weasel-js/registry';
+import { getOwn, isPlainPrototype, setOwn, isPlainObject } from '@weasel-js/registry';
 import { isCloneBuiltin, isDataView, isMap, isRegExp, isSet } from '../protocol/messages';
 import { omittedResolver } from './redirectOmitted';
 import { copyWalkable, escaped, escapeKey, holdsReservedKey, isBranch, isOmissionMark, isReplacement, isWalkable, markOf, markReplacement, omissionMark, unescapeKey, UNSENT } from './unsentMark';

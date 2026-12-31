@@ -1,6 +1,5 @@
-import {
-  CHROME_COLORS, chromeColorFrom, type ChromeColorRole, type ChromeState, type CommandFill, type CommandStroke,
-} from '@weasel-js/core';
+import { CHROME_COLORS, chromeColorFrom, type ChromeColorRole, type ChromeState } from '@weasel-js/core';
+import type { CommandFill, CommandStroke } from '@weasel-js/paint';
 
 /** The theme roles a diagram's handles are drawn in, past the kit's own (`CHROME_COLORS`). */
 export const DIAGRAM_COLORS = {

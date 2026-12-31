@@ -1,14 +1,8 @@
-import { maxOf, minOf } from '@weasel-js/geom';
+import { maxOf, minOf, type FramedRect as Bounds } from '@weasel-js/geom';
 import type { Guide } from '../types';
 import { coveredBox, isFiniteBox } from './finite';
 import type { DeriveAlignmentGuidesOptions } from './types';
-import {
-  type Bounds,
-  type PoseDescriptor,
-  rectFromPlane,
-  visualBoundsViaDescriptor,
-  AUTO_POSE_DESCRIPTOR,
-} from '@weasel-js/core';
+import { type PoseDescriptor, rectFromPlane, visualBoundsViaDescriptor, AUTO_POSE_DESCRIPTOR } from '@weasel-js/core';
 
 /** How far apart, relative to the coordinates that made them, two candidates can be and still be one line: float
  *  noise, and no more, so a scene in small units keeps lines a zoom can tell apart. */

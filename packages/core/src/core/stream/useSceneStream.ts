@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createEmitter, type Emitter } from '@weasel-js/registry';
 import type { Scene } from 'core/scene/types';
 import type { Dims } from 'core/layers/dims';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { streamScene, type SceneSource, type SceneStream, type StreamSceneOptions } from './streamScene';
 
 /** {@link streamScene} for a component: one stream while `scene` and `source` hold, disposed on

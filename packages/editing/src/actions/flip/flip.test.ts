@@ -1,8 +1,7 @@
 import { IDENTITY_POSE_COMPOSITION, asNodeId, createPoseOverrides, rotatedRectCorners } from '@weasel-js/core';
 import { describe, it, expect, vi } from 'vitest';
 import { flipAction } from './action';
-import type { NodeId } from '@weasel-js/core';
-import type { BoundGesture } from '@weasel-js/routing';
+import type { BoundGesture, NodeId } from '@weasel-js/routing';
 import { ActionDisabledReason, taggedActionItems } from '@weasel-js/routing';
 
 interface Pose { x: number; y: number; width: number; height: number; rotation?: number }

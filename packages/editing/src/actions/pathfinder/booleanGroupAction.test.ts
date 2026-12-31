@@ -1,10 +1,10 @@
 /** Making a boolean group of the selection, switching its operation, and releasing it. */
 import { describe, expect, it } from 'vitest';
 import { pathContainsPoint, type Path } from '@weasel-js/geom';
-import type { ImmediateInvoker } from '@weasel-js/routing';
+import type { ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
 import { pagedSceneForTests as pagedScene } from '@weasel-js/core/test-seams';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import { createNodeRouting, sceneDerivedPathOf, inferredNodeRouting, inferredNodeProperties } from '@weasel-js/core';
 // Installs the outline reader a boolean group's derivation reads its children through.
 import '@weasel-js/core';

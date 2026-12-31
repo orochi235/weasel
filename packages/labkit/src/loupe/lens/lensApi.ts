@@ -1,17 +1,7 @@
-import {
-  canvasToClient,
-  clientToCanvas,
-  effectivePose,
-  type LayoutBox,
-  layoutBoxOf,
-  type Op,
-  type RectPose,
-  sceneToAdapter,
-  type View,
-  viewScreenToWorld,
-  viewWorldToScreen,
-} from '@weasel-js/core';
-import { clamp } from '@weasel-js/geom';
+import { effectivePose, type RectPose, sceneToAdapter } from '@weasel-js/core';
+import { canvasToClient, clientToCanvas, layoutBoxOf, type LayoutBox } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
+import { clamp, viewScreenToWorld, viewWorldToScreen, type View } from '@weasel-js/geom';
 import { getOwn } from '@weasel-js/registry';
 import { type RefObject, useCallback, useRef } from 'react';
 import {

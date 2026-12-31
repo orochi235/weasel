@@ -4,9 +4,9 @@ import {
   type SceneViewCanvasProps,
   type SceneViewDrawOne,
   screenToWorld,
-  type View,
   viewToTransform,
 } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { loupeInnerView } from '@weasel-js/loupe';
 import { lensAimIn, mirrorTransform } from './lensAim';
 import type { LensSourceRequest } from './lensSource';

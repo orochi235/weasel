@@ -1,5 +1,6 @@
 import { forwardRef, useCallback, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useLatest, type Paint } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
+import type { Paint } from '@weasel-js/paint';
 import { DiagramView, type DiagramViewApi } from '../DiagramView';
 import { diagramPages } from '../dataPages';
 import { diagramScene } from '../fromData';

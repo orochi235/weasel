@@ -1,4 +1,4 @@
-import { normalizeZoom } from '@weasel-js/core';
+import { normalizeZoom } from '@weasel-js/geom';
 import { type Camera3d, clampCamera, createCamera, type OrbitLimits } from '@weasel-js/kernel3d';
 import { isFiniteNumber } from '@weasel-js/registry';
 import type { ViewTransform2D } from '../instrument/types';

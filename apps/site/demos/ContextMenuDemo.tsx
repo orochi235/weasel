@@ -1,8 +1,11 @@
 import { useCallback } from 'react';
 import type { MouseEvent } from 'react';
-import { solid } from '@weasel-js/paint';
-import { ActionsProvider, SceneCanvas, asNodeId, rectPath, useMenus, useScene } from '@weasel-js/core';
-import type { Fill, MenuDef, NodeId, Path, RectPose } from '@weasel-js/core';
+import { solid, type Fill } from '@weasel-js/paint';
+import { SceneCanvas, asNodeId, useScene } from '@weasel-js/core';
+import { ActionsProvider, useMenus } from '@weasel-js/routing/react';
+import { rectPath, type Path } from '@weasel-js/geom';
+import type { RectPose } from '@weasel-js/core';
+import type { MenuDef, NodeId } from '@weasel-js/routing';
 import { pref } from '@weasel-js/prefs';
 import { ContextMenuHost, useContextMenu } from '@weasel-js/ui/components/Menu';
 import { DemoStage } from './DemoStage';

@@ -5,7 +5,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
-import { INHERIT, type Fill, type Inherit, type Paint, type Stroke } from '@weasel-js/core';
+import { INHERIT, type Fill, type Inherit, type Paint, type Stroke } from '@weasel-js/paint';
 import { parseSvg } from '../read/parse';
 import { serializeSvg } from '../write/serialize';
 import { svgNodesFromKit, type SvgKitTree, type SvgKitTreeNode } from './fromKit';

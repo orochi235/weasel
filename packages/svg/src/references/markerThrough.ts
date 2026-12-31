@@ -2,10 +2,11 @@
  * A marker taken through a transform baked into the line it is on. SVG draws a head in its element's user space, so
  * the transform moves the head too; the canvas draws it on the baked line, turned to the line or to a fixed angle.
  */
+import { resolveMarkerSize, type MarkerPaint } from '@weasel-js/stroke';
+import type { MarkerDrawing, MarkerRef } from '@weasel-js/paint';
 import {
-  boundsOfPath, pathFromD, resolveMarkerSize, transformPath, type MarkerDrawing, type MarkerPaint, type MarkerRef,
-} from '@weasel-js/core';
-import { isNonUniform, multiply, pathToD, uniformScaleOf, type Affine } from '@weasel-js/geom';
+  isNonUniform, multiply, pathToD, uniformScaleOf, type Affine, boundsOfPath, pathFromD, transformPath,
+} from '@weasel-js/geom';
 import type { Matrix, SvgStroke } from '../types';
 import { paintOfPart } from './markerPaints';
 

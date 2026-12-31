@@ -6,7 +6,8 @@ import { describe, it, expect } from 'vitest';
 import { linePath, type Path } from '@weasel-js/geom';
 import { hitTestRect, hitTestLassoPolygon } from './hitTestArea';
 import { createScene } from 'core/scene/scene';
-import type { Scene, NodeId } from 'core/scene/types';
+import type { Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 
 type P = { x: number; y: number; width: number; height: number };
 const box = (x: number, y: number): P => ({ x, y, width: 10, height: 10 });

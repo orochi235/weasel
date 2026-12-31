@@ -1,5 +1,6 @@
-import type { ActionDeps } from '@weasel-js/routing';
-import type { NodeId, Op, Scene } from '@weasel-js/core';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
+import type { Scene } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import {
   carryPose, documentOf, followerOpsFor, invertPlane, moveEachOps, nodeDescriptors, planeOf, poseDescriptorOf, sameValue,
   scenePoseFrame, translatePoseViaDescriptor,

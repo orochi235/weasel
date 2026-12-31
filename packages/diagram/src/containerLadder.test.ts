@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   asNodeId, buildSceneViewCommands, createLodState, createScene, defaultDrawOne, pickWalk, scenePickIds, scenePickSource, type AnyScene, type RectPose,
 } from '@weasel-js/core';
-import type { DrawCommand } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { CONTAINER_LADDER_PX } from './containerLadder';
 import { withDiagramRegistry } from './edge';
 import { diagramScene, type DiagramData } from './fromData';

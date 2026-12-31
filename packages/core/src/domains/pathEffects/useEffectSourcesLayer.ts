@@ -10,7 +10,8 @@ import { sceneDepLookup } from 'canvas/derivedPath';
 import { chromeStateFrom } from 'canvas/drawEnvelope';
 import type { RenderLayer } from 'core/layers/render';
 import { sourcesHiddenBy } from './hiddenSources';
-import type { NodeId, Scene } from 'core/scene/types';
+import type { Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { readEffectSource } from './readSource';
 
 const FAINT = 0.4;

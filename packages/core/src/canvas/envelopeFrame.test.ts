@@ -15,7 +15,7 @@ import { sceneToAdapter } from 'canvas/sceneAdapter';
 import { buildSceneTree } from 'canvas/buildSceneTree';
 import { pickWalk, scenePickSource } from 'canvas/pickWalk';
 import { scenePoseFrame } from 'interactions/actions/poseFrame';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { IDENTITY_POSE_COMPOSITION, RIGID_POSE_COMPOSITION, type PoseComposition } from 'core/scene/composePose';
 import { expectSamePose } from 'core/scene/frameFixture';

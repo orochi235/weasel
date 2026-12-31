@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import {
-  HOME_VIEW, SceneCanvas, createPagesLayer, fitViewToPage, useScene, zoomAt,
-  type Fill, type SceneCanvasApi,
+  HOME_VIEW, SceneCanvas, createPagesLayer, fitViewToPage, useScene, zoomAt, type SceneCanvasApi,
 } from '@weasel-js/core';
+import type { Fill } from '@weasel-js/paint';
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { Button } from '@weasel-js/ui/components/Button';
 import { PageCaption } from './PageCaption';

@@ -1,6 +1,7 @@
 import { act, fireEvent, render } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { asNodeId, effectivePose, pathPoseDescriptor, translatePath, type Path, type Scene } from '@weasel-js/core';
+import { asNodeId, effectivePose, pathPoseDescriptor, type Scene } from '@weasel-js/core';
+import { translatePath, type Path } from '@weasel-js/geom';
 
 const scenes = vi.hoisted(() => [] as Scene<unknown, string, Path>[]);
 vi.mock('@weasel-js/core', async (importOriginal) => {

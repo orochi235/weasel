@@ -6,8 +6,12 @@ import { parseSvg } from '../read/parse';
 import { scalePathEffect, scaleRuns, scaleStroke, scaleTextStyle } from '../geometry/metricScale';
 import { svgNodesToKitDrafts } from './unpack';
 import {
-  arrivalBounds, arrivalFileIndex, dwarn, insertLayerOf, registeredPathEffects, type IngestCtx, type MinSize, type Op, type PoseComposition, type RectPose, type Stroke,
+  arrivalBounds, arrivalFileIndex, insertLayerOf, registeredPathEffects, type IngestCtx, type MinSize,
+  type PoseComposition, type RectPose,
 } from '@weasel-js/core';
+import { dwarn } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
+import type { Stroke } from '@weasel-js/paint';
 import { type StyledRun, type TextStyle } from '@weasel-js/text';
 import type { Scale2 } from '@weasel-js/geom';
 import { draftBounds } from './draftBounds';

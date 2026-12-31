@@ -1,12 +1,14 @@
 /** A rig in the scene poses its nodes where they are drawn, whatever containers hold it. */
 import { describe, expect, it } from 'vitest';
 import { act, render } from '@testing-library/react';
-import { boundsOfPath, pathInWorld, poseFrameOf, transformPoint, type Path } from '@weasel-js/geom';
+import {
+  boundsOfPath, pathInWorld, poseFrameOf, transformPoint, type Path, type FramedRect as Bounds,
+} from '@weasel-js/geom';
 import type { Skeleton, Skin } from '@weasel-js/animator';
 import { createScene } from '../../core/scene/scene';
 import { IDENTITY_POSE_COMPOSITION, type PoseComposition } from '../../core/scene/composePose';
-import type { NodeId, RectPose } from '../../core/scene/types';
-import type { Bounds } from '../../core/viewport/fitViewToBounds';
+import type { RectPose } from '../../core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { sceneDerivedPathOf } from '../../canvas/derivedPath';
 import { worldPoseOf } from '../../interactions/actions/poseFrame';
 import type { Rig } from './bindRig';

@@ -3,9 +3,9 @@ import {
   DEFAULT_MIN_ZOOM,
   type SceneCanvasApi,
   type SceneCanvasViewport,
-  useLatest,
-  type View,
 } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
+import type { View } from '@weasel-js/geom';
 import { type RefObject, useMemo } from 'react';
 import type { CameraView, ZoomRange } from '../canvas/CameraInput';
 import { useRangeChanges } from '../canvas/cameraRange';

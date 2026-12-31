@@ -7,7 +7,7 @@
  * hot path.
  */
 import { labelExtents } from './labels/extent';
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import type { Aabb } from '@weasel-js/geom/3d';
 import { DEFAULT_CLUSTER_INSET, insetOf, type ClusterInset } from './cluster';
 import { expandClusterEdges } from './clusterEdges';

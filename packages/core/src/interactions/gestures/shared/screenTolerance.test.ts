@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { screenTolerance } from './screenTolerance';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { deriveParallaxView, planeMap } from 'core/viewport/parallax';
 
 const view = { x: 0, y: 0, scale: { x: 2, y: 4 } } as unknown as View;

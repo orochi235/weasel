@@ -7,7 +7,7 @@ route grammar's reflection surface, and the eligibility rule algebra.
 Routing is the part of the kit that decides *which action a gesture runs*. It
 knows nothing about what an action does to a scene — actions themselves, the
 scene graph, the renderer and the concrete dependency interfaces all live in
-`@weasel-js/core`, which consumes this package and re-exports its surface.
+`@weasel-js/core`, which consumes this package.
 
 ## Entry points
 
@@ -38,8 +38,7 @@ declare module '@weasel-js/routing' {
 }
 ```
 
-Augment `'@weasel-js/routing'`, where the interface is declared, even where you
-import `DepSchema` from `@weasel-js/core`, and list this package among your
-dependencies so the module resolves. An augmentation of `'@weasel-js/core'`
-merges into a copy of the interface apart from the kit's own entries, and which
-copy a reference sees depends on the order files enter the program.
+Augment `'@weasel-js/routing'`, where the interface is declared, and list this
+package among your dependencies so the module resolves. An augmentation of
+`'@weasel-js/core'`, which does not export `DepSchema`, declares an unrelated
+interface of the same name, and nothing keyed on `DepSchema` sees the entry.

@@ -1,8 +1,10 @@
 /** A live path effect through `exportDocumentSvg` and back, and where an export draws its parts. */
 import { describe, expect, it } from 'vitest';
 import {
-  boundsOfPath, derivedDepOf, PATH_EFFECT_DERIVATIONS, pathEffectNode, pathEffectParts, rectPath, type NodeId, type Path, type PathEffect,
+  derivedDepOf, PATH_EFFECT_DERIVATIONS, pathEffectNode, pathEffectParts, type PathEffect,
 } from '@weasel-js/core';
+import { boundsOfPath, rectPath, type Path } from '@weasel-js/geom';
+import type { NodeId } from '@weasel-js/routing';
 import { solidFill } from '@weasel-js/paint';
 import { parseSvg } from '../read/parse';
 import { exportRegionSvg } from './regionSvg';

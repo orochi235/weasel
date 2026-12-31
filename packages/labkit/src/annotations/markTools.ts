@@ -2,8 +2,8 @@ import {
   type FeaturePreset,
   type InsertNodeFactories,
   type InsertNodeFactory,
-  useLatest,
 } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { KIT_TOOL_IDS, type KitToolId } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import { usePencilTool } from '@weasel-js/path-tools';

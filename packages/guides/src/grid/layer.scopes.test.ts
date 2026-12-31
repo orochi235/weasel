@@ -1,14 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { createScene, RIGID_POSE_COMPOSITION } from '@weasel-js/core';
+import type { DrawCommand, GroupDrawCommand, PathDrawCommand } from '@weasel-js/renderer';
+import type { UnitScope } from '@weasel-js/quantity';
 import {
-  createScene,
-  RIGID_POSE_COMPOSITION,
-  type Bounds,
-  type DrawCommand,
-  type GroupDrawCommand,
-  type PathDrawCommand,
-  type UnitScope,
-} from '@weasel-js/core';
-import { transformPoint, mat3, multiply, PATH_Z, rotateAboutPoint, scale, translate, type Affine } from '@weasel-js/geom';
+  transformPoint, mat3, multiply, PATH_Z, rotateAboutPoint, scale, translate, type Affine, type FramedRect as Bounds,
+} from '@weasel-js/geom';
 import { createCellHighlightLayer } from './cellHighlight';
 import { createGridLayer } from './layer';
 import { pointToGridCell } from './pointToGridCell';

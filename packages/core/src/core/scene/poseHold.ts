@@ -1,5 +1,5 @@
-import type { ProposedNode } from '@weasel-js/routing';
-import type { NodeId, PoseHold, PoseOverride, PoseOverrides, ShownOverride } from './types';
+import type { ProposedNode, NodeId } from '@weasel-js/routing';
+import type { PoseHold, PoseOverride, PoseOverrides, ShownOverride } from './types';
 
 /** The table methods a hold writes through. `set` and `clear` need not
  *  notify: the hold's `commit` closes each frame. */

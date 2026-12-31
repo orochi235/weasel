@@ -18,21 +18,12 @@
  * With `bodies`, a release over a participant's body away from any port lands
  * on the body (`connectTargets`); with `startFrom: 'body'`, so can the press.
  */
-import {
-  followerHome,
-  type Action,
-  type DropVerdict,
-  insertLayerOf,
-  pathNode,
-  polylineFromPoints,
-  type ProposedNode,
-  type GestureBinding,
-  type InvocationCtx,
-  type OngoingHandle,
-  type OngoingOverlay,
-  type Stroke,
-  type Vec2,
-} from '@weasel-js/core';
+import { followerHome, type DropVerdict, insertLayerOf, pathNode } from '@weasel-js/core';
+import type {
+  Action, ProposedNode, GestureBinding, InvocationCtx, OngoingHandle, OngoingOverlay,
+} from '@weasel-js/routing';
+import { polylineFromPoints, type Point as Vec2 } from '@weasel-js/geom';
+import type { Stroke } from '@weasel-js/paint';
 import { isDev } from '@weasel-js/registry';
 import { createTargets, DEFAULT_SNAP_RADIUS, edgeEndOf, isBodyEnd, type ConnectEnd } from './connectTargets';
 import { DEFAULT_EDGE_STYLE } from './dataStyles';

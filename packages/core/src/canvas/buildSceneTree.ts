@@ -1,8 +1,7 @@
 import type { NodeShapes } from './nodeShapeRegistry';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
-import type { View } from 'core/viewport/view';
 import { ownClipOf, type ClipBearing } from './ownClip';
-import { mat3, meanScale, type Affine, type Path } from '@weasel-js/geom';
+import { mat3, meanScale, type Affine, type Path, type View } from '@weasel-js/geom';
 import { definesFrame } from 'core/scene/effectivePose';
 import { deriveParallaxView, planeMap, type ParallaxOptions, type PlaneMap } from 'core/viewport/parallax';
 import { createLayerPlaneLookup } from './pickWalk';

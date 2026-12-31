@@ -3,7 +3,7 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, expect, test } from 'vitest';
-import { ActionsProvider, useCommand } from '@weasel-js/core';
+import { ActionsProvider, useCommand } from '@weasel-js/routing/react';
 import type { PrefGroup } from '@weasel-js/prefs';
 import { PreviewPane } from '@weasel-js/prefs-editor/testing/prefSchemaEditor';
 

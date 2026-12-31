@@ -1,10 +1,11 @@
 import { useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { useAnimator } from '@weasel-js/animator/react';
 import {
-  BETWEEN_GESTURES, SceneCanvas, WeaselProvider, defineAction, key, placedPagesOf, useAnimatedReflow,
-  type FeaturePreset, type NodeId, type PoseTransitionSeat, type RectPose, type ReflowTransitionOptions,
-  type Scene, type SceneCanvasApi,
+  SceneCanvas, WeaselProvider, placedPagesOf, useAnimatedReflow, type FeaturePreset, type PoseTransitionSeat,
+  type RectPose, type ReflowTransitionOptions, type Scene, type SceneCanvasApi,
 } from '@weasel-js/core';
+import { BETWEEN_GESTURES, defineAction, type NodeId } from '@weasel-js/routing';
+import { key } from '@weasel-js/gestures';
 import { useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import { usePaperLayer } from '@weasel-js/editor';

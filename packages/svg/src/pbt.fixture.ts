@@ -3,7 +3,7 @@
  */
 import * as fc from 'fast-check';
 import { PATH_Z, PathBuilder, multiply, rotate, scale, translate, type Affine, type Path } from '@weasel-js/geom';
-import type { Paint } from '@weasel-js/core';
+import type { Paint } from '@weasel-js/paint';
 import type { SvgGroupNode, SvgNode, SvgPaint, SvgPathNode, SvgStroke } from './types';
 
 /** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when it is a whole number above `n`: a deep run on the fleet

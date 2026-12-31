@@ -1,4 +1,4 @@
-import type { NodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { isFollower, rehomedFollowers } from '@weasel-js/core';
 import { isPaged, pageAt, pageIdOf, placedPagesOf } from '@weasel-js/core/engine';
 import type { MoveDelta, MoveSession } from '../session';

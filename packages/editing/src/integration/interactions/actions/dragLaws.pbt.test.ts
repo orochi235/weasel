@@ -6,8 +6,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
-import type { Action, ActionDeps, BindingOptions } from '@weasel-js/routing';
-import type { NodeId } from '@weasel-js/core';
+import type { Action, ActionDeps, BindingOptions, NodeId } from '@weasel-js/routing';
 import type { RectPose } from '@weasel-js/core/engine';
 import { hitTestRect } from '@weasel-js/core';
 import { moveAction } from '../../../actions/move/action';

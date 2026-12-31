@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { solid } from '@weasel-js/paint';
-import { asNodeId, easeInOutSine, effectivePose, mat3, RECT_POSE_DESCRIPTOR, rigidRigApply, SceneCanvas, useRig, useScene } from '@weasel-js/core';
+import { solid, type Fill } from '@weasel-js/paint';
+import {
+  asNodeId, effectivePose, RECT_POSE_DESCRIPTOR, rigidRigApply, SceneCanvas, useRig, useScene,
+} from '@weasel-js/core';
+import { easeInOutSine } from '@weasel-js/geom';
+import { mat3 } from '@weasel-js/renderer';
 import {
   jointAxes,
   resolveSkeleton,
@@ -8,7 +12,8 @@ import {
   solveIk,
 } from '@weasel-js/animator';
 import { useAnimator } from '@weasel-js/animator/react';
-import type { NodeId, RectPose, RigApply, Fill } from '@weasel-js/core';
+import type { RectPose, RigApply } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { TextStyle } from '@weasel-js/text';
 import { createTextPreset } from '@weasel-js/text-tools';
 import type {

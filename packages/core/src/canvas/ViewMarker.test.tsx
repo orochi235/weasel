@@ -14,7 +14,7 @@ import { createScene } from 'core/scene/scene';
 import { mergeContributions, type SurfaceContribution } from './surfaceContribution';
 import type { CanvasViewHandle, SceneCanvasApi } from './canvasExtension';
 import type { CanvasViewProps } from './canvasViewProps';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { ViewMarkerProps } from 'domains/viewports/viewMarker';
 import { rectAim } from 'domains/viewports/aim';
 

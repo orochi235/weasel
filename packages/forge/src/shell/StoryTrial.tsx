@@ -1,5 +1,5 @@
 import { type RenderContext, TrialIdContext, useTrialClockHandle } from '@weasel-js/labkit';
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { type RefObject, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { StoryRoleContext } from '../csf/argsContext';
 import type { FrameSetup } from '../frame/FrameController';

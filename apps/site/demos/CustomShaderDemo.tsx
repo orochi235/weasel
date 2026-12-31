@@ -3,8 +3,10 @@ import { createEmitter } from '@weasel-js/registry';
 import { type ClockHandle, createClock, createClockRegistry } from '@weasel-js/clock';
 import { useClockLoop } from '@weasel-js/clock/react';
 import { solid } from '@weasel-js/paint';
-import { SceneCanvas, asNodeId, defineAction, effectivePose, useLatest, useScene } from '@weasel-js/core';
-import type { Action, Dims, FeaturePreset, ImmediateParams, RectPose, RenderLayer, Scene } from '@weasel-js/core';
+import { SceneCanvas, asNodeId, effectivePose, useScene } from '@weasel-js/core';
+import { defineAction, type Action, type ImmediateParams } from '@weasel-js/routing';
+import { useLatest } from '@weasel-js/react';
+import type { Dims, FeaturePreset, RectPose, RenderLayer, Scene } from '@weasel-js/core';
 import {
   registerTexture,
   type DrawCommand, type ShaderProgramHandle, type ShaderUniform, type TextureHandle,

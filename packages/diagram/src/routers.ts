@@ -8,9 +8,8 @@
  * dimension given the point's components. `orthogonal` and `avoid` are
  * axis-aligned in a plane, so they are `Vec2` only.
  */
-import type { Vec2 } from '@weasel-js/core/math';
 import { PORT_REACH, distance, dot, portCurvePoints } from '@weasel-js/geom/nd';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, Point as Vec2 } from '@weasel-js/geom';
 import { facingAxis, followsFacing, jogBetween, samePoint } from './routeJog';
 import { routeHolds } from './avoid/holds';
 import type { Port } from './types';

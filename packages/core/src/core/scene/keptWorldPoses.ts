@@ -1,6 +1,7 @@
 import { composesFrames } from './composeFrame';
 import { definesFrame, documentPose } from './effectivePose';
-import type { NodeId, Scene } from './types';
+import type { Scene } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 /**
  * The world pose of each node as the document stores it, for one read of many: the frame each container gives its

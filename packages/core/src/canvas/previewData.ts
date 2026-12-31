@@ -1,6 +1,7 @@
 import { createPart, isPlainObject, getOwn, setOwn } from '@weasel-js/registry';
 import { nodeAsShown } from 'core/scene/nodeAsShown';
-import type { NodeId, Scene } from 'core/scene/types';
+import type { Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { GesturePreviewSource } from './gestureBounds';
 
 type Fields = Record<string, unknown>;

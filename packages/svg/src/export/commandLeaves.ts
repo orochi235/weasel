@@ -4,15 +4,14 @@
  * or sprite command as image nodes, which it writes as `<image>`.
  */
 import {
-  bitmapSrc, laidOutText, SPRITE_STRIDE,
-  type ImageDrawCommand, type LaidOutText, type SpritesDrawCommand, type TextDrawCommand,
-} from '@weasel-js/core';
-import {
   inkedUnits, resolveTextStyle,
   type ResolvedRun, type StyledRun, type TextStyle,
 } from '@weasel-js/text';
 import type { Rect } from '@weasel-js/geom';
-import { clampedPieces, type SampledQuad } from '@weasel-js/renderer';
+import {
+  clampedPieces, type SampledQuad, bitmapSrc, laidOutText, SPRITE_STRIDE, type ImageDrawCommand, type LaidOutText,
+  type SpritesDrawCommand, type TextDrawCommand,
+} from '@weasel-js/renderer';
 import { fadeRun } from '../paint/fadePaint';
 import { measuredLate } from '../text/lateBox';
 import type { SvgImageNode, SvgTextNode } from '../types';

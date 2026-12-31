@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { reachableInGroup, useEnteredGroup, type NodeId, type Scene } from '@weasel-js/core';
+import { reachableInGroup, useEnteredGroup, type Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 
 /** What the list asks of a scene: which ids it would select, and the tree that says what an entered group reaches. */
 type ListScene = Pick<Scene<unknown, string>, 'selectable' | 'ancestorsOf' | 'get' | 'subscribe'>;

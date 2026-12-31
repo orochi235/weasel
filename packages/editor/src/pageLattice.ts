@@ -1,4 +1,8 @@
-import { pageAt, pageHolding, pageIdOf, pageOfBounds, pasteboardOn, type Bounds, type NodeId, type PlacedPage, type SnapCollect } from '@weasel-js/core';
+import {
+  pageAt, pageHolding, pageIdOf, pageOfBounds, pasteboardOn, type PlacedPage, type SnapCollect,
+} from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
+import type { NodeId } from '@weasel-js/routing';
 
 type Point = { x: number; y: number };
 

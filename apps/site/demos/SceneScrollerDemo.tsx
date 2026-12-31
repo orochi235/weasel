@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { RIGID_POSE_COMPOSITION, SceneCanvas, WeaselProvider, blur, defaultDrawOne, rectPath, useScene, textCommandFromRuns } from '@weasel-js/core';
+import { RIGID_POSE_COMPOSITION, SceneCanvas, WeaselProvider, defaultDrawOne, useScene } from '@weasel-js/core';
+import { blur, textCommandFromRuns, type DrawCommand, type Effect } from '@weasel-js/renderer';
+import { rectPath } from '@weasel-js/geom';
 import { createSlew } from '@weasel-js/animator';
 import { useAnimator } from '@weasel-js/animator/react';
 import { createParallaxLayer } from '@weasel-js/parallax';
 import { createTextPreset } from '@weasel-js/text-tools';
-import type { Dims, DrawCommand, Effect, LayerGroup, RectPose, RenderLayer, SceneCanvasApi } from '@weasel-js/core';
+import type { Dims, LayerGroup, RectPose, RenderLayer, SceneCanvasApi } from '@weasel-js/core';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { useVisibleRaf } from '@weasel-js/react';

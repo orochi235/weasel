@@ -8,23 +8,18 @@
  * names the label, so the frame the canvas draws the label in turns it too.
  */
 import {
-  axisAlignedBounds,
-  composeAffordanceLayer,
-  type Affordance,
-  type AffordanceRegion,
-  type CursorSpec,
-  type NodeId,
-  type RenderLayer,
-  type AnyScene,
-  type Bounds,
+  axisAlignedBounds, composeAffordanceLayer, type Affordance, type AffordanceRegion, type RenderLayer, type AnyScene,
 } from '@weasel-js/core';
-import type { Path, Vec2 } from '@weasel-js/core/math';
+import type { CursorSpec } from '@weasel-js/cursor';
+import type { NodeId } from '@weasel-js/routing';
 import { createPart } from '@weasel-js/registry';
 import { boxIndex, boxesMeeting, keyedIndex, type BoxIndex } from './keyedIndex';
 import { diagramLabelOf, type DiagramLabel } from './labelTrait';
 import { carried, labelPlaceOf } from './labelPlace';
 import { payloadOf } from './payload';
-import { poseFrameInverseOf, rectContainsPoint } from '@weasel-js/geom';
+import {
+  poseFrameInverseOf, rectContainsPoint, type FramedRect as Bounds, type Path, type Point as Vec2,
+} from '@weasel-js/geom';
 
 /** The layer id the label regions are composed into. */
 export const LABEL_DRAG_LAYER_ID = 'diagram-edge-labels';

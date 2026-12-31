@@ -1,4 +1,4 @@
-import type { createPointerStore } from '@weasel-js/core';
+import type { createPointerStore } from '@weasel-js/routing/react';
 import type { TrialClock } from '../clock/trialClock';
 import type { OverAccess } from '../config/over';
 import type { RenderContext } from '../instrument/types';

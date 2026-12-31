@@ -4,7 +4,8 @@ import { useLayoutEffect } from 'react';
 import { createScene } from './scene';
 import { createEditingSession, type EditingSession } from './editingSession';
 import { useEditingSession } from './useEditingSession';
-import type { NodeId, RectPose } from './types';
+import type { RectPose } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 const box = (x: number): RectPose => ({ x, y: 0, width: 10, height: 10 });
 

@@ -6,11 +6,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { boundsOfPath, pathFromD, registerFontOutlines } from '@weasel-js/core';
+import { boundsOfPath, pathFromD } from '@weasel-js/geom';
 import { textFitScale, textToPathsByPaint } from '@weasel-js/text';
 import { _resetFallbackForTests, _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
-import { setDefaultFontFamily, type OutlineFace } from '@weasel-js/font';
+import { setDefaultFontFamily, type OutlineFace, registerFontOutlines } from '@weasel-js/font';
 import { serializeSvg } from '../write/serialize';
 import { svgLeafFromKit } from '../export/fromKit';
 import { warmSvg } from '../write/warm';

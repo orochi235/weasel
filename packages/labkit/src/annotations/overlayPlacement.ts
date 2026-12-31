@@ -1,4 +1,4 @@
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import type { Rect } from '../surface/rect';
 import type { useSurfaceOptional } from '../surface/useSurfaceTile';

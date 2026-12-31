@@ -1,15 +1,15 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { type Tool } from '@weasel-js/core';
 import {
   ActionsProvider,
-  type ActionsRegistry,
   ActiveToolContextProvider,
   DepRegistryProvider,
   InputScope,
-  type Tool,
   useActionsRegistry,
   useCommand,
   useGestureDispatcher,
-} from '@weasel-js/core';
+} from '@weasel-js/routing/react';
+import type { ActionsRegistry } from '@weasel-js/routing';
 import { isApplePlatform } from '@weasel-js/gestures';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';

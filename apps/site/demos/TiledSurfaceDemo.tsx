@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { solid } from '@weasel-js/paint';
-import { PathBuilder, SceneCanvas, WeaselProvider, asNodeId, createScene, watchDevicePixelRatio } from '@weasel-js/core';
-import type { Path, RectPose, SceneCanvasApi, View, Fill } from '@weasel-js/core';
+import { solid, type Fill } from '@weasel-js/paint';
+import { SceneCanvas, WeaselProvider, asNodeId, createScene } from '@weasel-js/core';
+import { PathBuilder, type Path, type View } from '@weasel-js/geom';
+import { watchDevicePixelRatio } from '@weasel-js/react';
+import type { RectPose, SceneCanvasApi } from '@weasel-js/core';
 import { createLoupe } from '@weasel-js/hud';
 import { useHud, useHudContribution } from '@weasel-js/hud/react';
 import { useSelection } from '@weasel-js/editing';

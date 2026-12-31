@@ -2,8 +2,7 @@
  * A connector's route drawn with its hops: each one a half circle in place of
  * the stretch of route it spans.
  */
-import { PathBuilder, polylineFromPoints, type Path } from '@weasel-js/geom';
-import type { Vec2 } from '@weasel-js/core/math';
+import { PathBuilder, polylineFromPoints, type Path, type Point as Vec2 } from '@weasel-js/geom';
 import type { EdgeHop } from './types';
 
 /** How far off its route a hop may lie and still draw. */

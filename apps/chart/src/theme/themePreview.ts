@@ -3,7 +3,8 @@
  * document and shown through the scene's overrides, and the theme itself for what draws from the theme directly.
  * Nothing here touches the document or its history.
  */
-import { loadScene, type NodeId, type PoseHold, type PoseOverride, type ProposedNode, type ShownOverride } from '@weasel-js/core';
+import { loadScene, type PoseHold, type PoseOverride, type ShownOverride } from '@weasel-js/core';
+import type { NodeId, ProposedNode } from '@weasel-js/routing';
 import type { DiagramTheme, MeasureRowText } from '@weasel-js/diagram';
 import { createPart, isPlainObject } from '@weasel-js/registry';
 import { useCallback, useSyncExternalStore } from 'react';

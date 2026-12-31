@@ -3,10 +3,9 @@
  * kept free of the scene so the router and the placer can station a label
  * without one.
  */
-import { pointAlongPath, type Path, type Vec2 } from '@weasel-js/core/math';
 import {
-  PATH_C, PATH_L, PATH_Q, forEachSegment, measurePath, nearestOnCubic, nearestOnSegment, nearestOnQuadratic, originOf, worldCoords,
-  type CurveNearest,
+  PATH_C, PATH_L, PATH_Q, forEachSegment, measurePath, nearestOnCubic, nearestOnSegment, nearestOnQuadratic, originOf,
+  worldCoords, type CurveNearest, pointAlongPath, type Path, type Point as Vec2,
 } from '@weasel-js/geom';
 import type { DiagramLabel, LabelDragSpot, LabelSpot } from '../labelTrait';
 import { getOwn } from '@weasel-js/registry';

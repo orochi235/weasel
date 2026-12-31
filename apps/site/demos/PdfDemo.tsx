@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { type Fill, pathNode, type RenderLayer, SceneCanvas, type Stroke, useScene } from '@weasel-js/core';
+import { pathNode, type RenderLayer, SceneCanvas, useScene } from '@weasel-js/core';
 import type { ExportRegion, ExportScene } from '@weasel-js/export';
-import { solid } from '@weasel-js/paint';
+import { solid, type Fill, type Stroke } from '@weasel-js/paint';
 import { exportRegionsPdf } from '@weasel-js/pdf/export';
 import { useSelection } from '@weasel-js/editing';
 import { move, pick } from '@weasel-js/editing/presets';

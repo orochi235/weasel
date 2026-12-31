@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { sceneNodeClientRect } from './sceneNodeClientRect';
-import type { Bounds } from './fitViewToBounds';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 
 const fakeCanvas = (left: number, top: number): Element =>
   ({ getBoundingClientRect: () => ({ left, top }) }) as unknown as Element;

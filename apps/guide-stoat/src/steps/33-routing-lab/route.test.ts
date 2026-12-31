@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { measurePath, pathToD, pointAlongPath, rotatedRectContainsPoint } from '@weasel-js/core';
-import { lerp } from '@weasel-js/geom';
+import { rotatedRectContainsPoint } from '@weasel-js/core';
+import { lerp, measurePath, pathToD, pointAlongPath } from '@weasel-js/geom';
 import { ROUTE_LAYERS as layers34 } from '../34-lab-pages/layers';
 import { route as route34 } from '../34-lab-pages/route';
 import type { RoutingConfig } from './config';

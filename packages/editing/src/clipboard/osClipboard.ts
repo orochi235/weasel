@@ -1,4 +1,4 @@
-import { dwarn } from '@weasel-js/core';
+import { dwarn } from '@weasel-js/routing';
 import { WEASEL_CLIPBOARD_MIME, buildWeaselClipboardText } from './wireFormat';
 
 /** MIME type to payload, as `produceFlavors` returns it. */

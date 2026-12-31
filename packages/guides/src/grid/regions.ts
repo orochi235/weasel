@@ -1,12 +1,6 @@
-import {
-  sceneBoxFrames,
-  scenePoseFrame,
-  sceneUnitScopes,
-  type NodeId,
-  type ScopedScene,
-  type UnitScope,
-  type AnyScene,
-} from '@weasel-js/core';
+import { sceneBoxFrames, scenePoseFrame, sceneUnitScopes, type ScopedScene, type AnyScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { UnitScope } from '@weasel-js/quantity';
 import { transformPoint, pathContainsPolygon, polygonContainsPoint, type Affine, type Point, type Rect } from '@weasel-js/geom';
 import type { GridSpacing } from './axes';
 import { clipOf } from './clip';

@@ -1,7 +1,7 @@
 /** The actions the pen tool owns: place an anchor, drag out a handle, finish, and discard. */
-import { snapMods, type ModifierState, type PointSnap } from '@weasel-js/core';
+import { snapMods, type PointSnap } from '@weasel-js/core';
 import { ActionDisabledReason, defineAction } from '@weasel-js/routing';
-import type { Action, ActionDeps, InvocationCtx } from '@weasel-js/routing';
+import type { Action, ActionDeps, InvocationCtx, ModifierState } from '@weasel-js/routing';
 import type { PathAnchorHit, PolygonPath } from '@weasel-js/geom';
 import { commitPen, type PenCommitSettings } from './penCommit';
 import { pickUpEndpoint } from './penContinuation';

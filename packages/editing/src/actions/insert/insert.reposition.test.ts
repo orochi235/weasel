@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { InvocationCtx, OngoingHandle } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingHandle, NodeId } from '@weasel-js/routing';
 import { insertAction } from './action';
 import { insertRepositionAction } from './repositionAction';
 import type { InsertBehavior, InsertDep, InsertExtras, InsertLive } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
 import { createScene } from '@weasel-js/core/engine';
 import { gridSnapSourceForTests as gridSource, snapSessionDepForTests as sessionDep } from '@weasel-js/core/test-seams';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pathFromD } from '@weasel-js/core';
+import { pathFromD } from '@weasel-js/geom';
 import { runsOf } from './route';
 
 describe('runsOf', () => {

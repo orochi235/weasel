@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
-import {
-  SceneCanvas, WeaselProvider, toolSet, useDepSource, useLatest,
-  type CanvasSize, type FeaturePreset, type SelectionApi,
-} from '@weasel-js/core';
+import { SceneCanvas, WeaselProvider, type CanvasSize, type FeaturePreset } from '@weasel-js/core';
+import { toolSet, type SelectionApi } from '@weasel-js/routing';
+import { useDepSource } from '@weasel-js/routing/react';
+import { useLatest } from '@weasel-js/react';
 import { SELECT_TOOLS, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import {

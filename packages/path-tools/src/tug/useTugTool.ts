@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { isAnchor } from '@weasel-js/routing';
-import { defineTool, type Tool } from '@weasel-js/core';
+import { isAnchor, defineTool } from '@weasel-js/routing';
+import { type Tool } from '@weasel-js/core';
 import { icon } from '../icons.gen';
 import type {} from '../actionParamSchema';
 

@@ -5,25 +5,13 @@
  * the carry, draws where it would land, and reports the drop. Nothing is
  * written: the host adds what the item stands for to its data.
  */
+import { refusalOf, type Contribution, type DropVerdict, type RectPose, type Scene } from '@weasel-js/core';
 import {
-  refusalOf,
-  startCarry,
-  useLatest,
-  type Action,
-  type ActionDeps,
-  type Carry,
-  type CarryCallbacks,
-  type Contribution,
-  type DepName,
-  type DropVerdict,
-  type InvocationCtx,
-  type OngoingHandle,
-  type OngoingOverlay,
-  type RectPose,
-  type Scene,
-  type Vec2,
-  isPrimaryPress,
-} from '@weasel-js/core';
+  startCarry, isPrimaryPress, type Action, type ActionDeps, type Carry, type CarryCallbacks, type DepName,
+  type InvocationCtx, type OngoingHandle, type OngoingOverlay,
+} from '@weasel-js/routing';
+import { useLatest } from '@weasel-js/react';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { SNAP_ROLES, snapMods } from '@weasel-js/core/engine';
 import type { SnapMods } from '@weasel-js/core';
 import { useMemo, type PointerEvent as ReactPointerEvent } from 'react';

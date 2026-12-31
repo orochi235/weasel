@@ -4,7 +4,8 @@
  * They carry no `pickId`, so an id frame passes them by.
  */
 import { proposedTree, type ProposedTree } from 'core/scene/proposedNodes';
-import type { Node, NodeId, Scene } from 'core/scene/types';
+import type { Node, Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { HierarchicalAdapter, SubtreeCullFor } from './buildSceneTree';
 import { drawnScenePoseOf } from './drawnScenePose';
 import { crossesPlanes, layerPlanes } from './reach/planeCrossings';

@@ -1,9 +1,11 @@
 /** Where copies land and what stops them: the copy leading the rest, the geometry its data holds, and locks. */
 import { describe, expect, it } from 'vitest';
 import { createScene, PATH_GEOMETRY_PROJECTION, RECT_POSE_DESCRIPTOR } from '@weasel-js/core/engine';
-import { asNodeId, defaultCommitAdapter, moveNodesOps, type NodeId, type RectPose } from '@weasel-js/core';
+import { asNodeId, defaultCommitAdapter, moveNodesOps, type RectPose } from '@weasel-js/core';
 import type { Path } from '@weasel-js/geom';
-import { ActionDisabledReason, type ImmediateInvoker, type InvocationCtx, type OngoingInvoker } from '@weasel-js/routing';
+import {
+  ActionDisabledReason, type ImmediateInvoker, type InvocationCtx, type OngoingInvoker, type NodeId,
+} from '@weasel-js/routing';
 import { cloneAction } from '../clone/action';
 import { makeBooleanGroup } from '../pathfinder/booleanGroupAction';
 import { transformAgainAction } from '../transformAgain/action';

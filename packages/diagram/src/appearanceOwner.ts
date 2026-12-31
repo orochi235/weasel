@@ -1,4 +1,5 @@
-import type { AnyScene, NodeId } from '@weasel-js/core';
+import type { AnyScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 
 interface OwnedNode {
   parent: string | null;

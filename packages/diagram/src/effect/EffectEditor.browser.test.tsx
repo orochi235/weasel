@@ -1,7 +1,8 @@
 import { act } from '@testing-library/react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { pointAlongPath, viewToTransform, type RectPose } from '@weasel-js/core';
+import { viewToTransform, type RectPose } from '@weasel-js/core';
+import { pointAlongPath } from '@weasel-js/geom';
 import { registerCanvasFont } from '@weasel-js/font';
 import { fitDiagram } from '@weasel-js/diagram';
 import { diagramScene } from '@weasel-js/diagram';

@@ -8,10 +8,9 @@
  * when a node or a cluster neither is in sits between them, out past both on
  * the side toward the next rank and back.
  */
-import type { Vec2 } from '@weasel-js/core/math';
 import type { Graph, GraphCluster } from '../graph';
 import type { Bounds } from '../outline';
-import { unionRects } from '@weasel-js/geom';
+import { unionRects, type Point as Vec2 } from '@weasel-js/geom';
 import { boxAround } from '../cluster';
 import { entersBox } from '../avoid/segmentBox';
 import { grownBy } from '../footprint';

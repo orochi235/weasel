@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { createScene, type Bounds, type DrawCommand, type GroupDrawCommand, type NodeId, type PathDrawCommand } from '@weasel-js/core';
+import { createScene } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
+import type { DrawCommand, GroupDrawCommand, PathDrawCommand } from '@weasel-js/renderer';
+import type { NodeId } from '@weasel-js/routing';
 import type { GridAxis } from './axes';
 import { createGridLayer } from './layer';
 import { sceneGridRegions } from './regions';

@@ -1,10 +1,13 @@
-import { boundsOfPath, pathContainsPoint, type Path, rectContainsPoint, transformPoint } from '@weasel-js/geom';
+import {
+  boundsOfPath, pathContainsPoint, type Path, rectContainsPoint, transformPoint, type View,
+} from '@weasel-js/geom';
 import { caretIndexAt, type StyledRun, type TextFit, type TextStyle, type TextVerticalAlign } from '@weasel-js/text';
 import { textBoxOf, textLayoutScale } from '../node/textPainter';
 import {
   AUTO_POSE_DESCRIPTOR, derivedPartsOf, effectSourceFor, pickWalk, scenePickSource, scenePointQuery, shownLookup,
-  targetTransformOf, toPlane, worldToLocal, type NodeId, type PickQuery, type RectPose, type Scene, type View,
+  targetTransformOf, toPlane, worldToLocal, type PickQuery, type RectPose, type Scene,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 
 /** How a node's text fields are read from its `data`. */
 export interface TextReads<TData> {

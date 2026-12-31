@@ -2,15 +2,11 @@
  * A double-click on a region's header: the action that reports which region's
  * title to edit, and its binding.
  */
+import { type RectPose } from '@weasel-js/core';
 import {
-  ActionDisabledReason,
-  bodyPredicate,
-  defineAction,
-  type Action,
-  type ActionDeps,
-  type GestureBinding,
-  type RectPose,
-} from '@weasel-js/core';
+  ActionDisabledReason, defineAction, type Action, type ActionDeps, type GestureBinding,
+} from '@weasel-js/routing';
+import { bodyPredicate } from '@weasel-js/gestures';
 import { diagramContainerOf, headerBox, regionHeaderOf, regionTitleId } from './trait';
 import type {} from '../actionParamSchema';
 import { rectContainsPointHalfOpen } from '@weasel-js/geom';

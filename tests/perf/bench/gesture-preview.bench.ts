@@ -9,7 +9,7 @@ import { group } from './group';
 import { scatterScene, type BenchScene } from './fixtures';
 import type { OngoingHandle } from '@weasel-js/routing';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { NodeId } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { buildSceneLayers } from 'canvas/buildSceneLayer';
 import { publishPreviews } from 'canvas/publishPreviews';
 import { sceneToAdapter } from 'canvas/sceneAdapter';

@@ -6,7 +6,8 @@
 import { useActionsRegistry } from '@weasel-js/routing/react';
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import type { PolygonPath } from '@weasel-js/geom';
-import { resolveEditablePathOf, type EditableShape, type NodeId } from '@weasel-js/core';
+import { resolveEditablePathOf, type EditableShape } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { FILLET_CONTROLS, FILLET_CONTROLS_PROMPT, filletControlsParams, filletControlsState } from './filletControls';
 import type {} from '../actionParamSchema';
 

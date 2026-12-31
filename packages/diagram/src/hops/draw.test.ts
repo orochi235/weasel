@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { polylineFromPoints, type Path } from '@weasel-js/geom';
-import type { Vec2 } from '@weasel-js/core/math';
+import { polylineFromPoints, type Path, type Point as Vec2 } from '@weasel-js/geom';
 import { asNodeId, type DerivedDep, type RectPose } from '@weasel-js/core';
 import { edgeDerivePath } from '../edge';
 import { edgeHops } from './crossings';

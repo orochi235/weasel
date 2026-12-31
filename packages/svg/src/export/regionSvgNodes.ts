@@ -3,16 +3,10 @@
  * each written the way the canvas paints it.
  */
 import {
-  contentRoots,
-  documentOf,
-  drawnBoundsScene,
-  contentBoxes,
-  sceneContentBounds,
-  type ContentBoxes,
-  type NodeShapeEntry,
-  type NodeId,
+  contentRoots, documentOf, drawnBoundsScene, contentBoxes, sceneContentBounds, type ContentBoxes, type NodeShapeEntry,
   type RectPose,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { ExportRegion, ExportScene } from '@weasel-js/export';
 import type { Rect } from '@weasel-js/geom';
 import { sceneSvgNodes, type SceneNode, type SceneSvgReads } from './sceneSvgWalk';

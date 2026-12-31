@@ -5,16 +5,11 @@
 import { act, render } from '@testing-library/react';
 import { useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import type { Action, ActionsRegistry } from '@weasel-js/routing';
 import {
-  type Action,
-  ActionsProvider,
-  type ActionsRegistry,
-  ActiveToolContextProvider,
-  DepRegistryProvider,
-  type Tool,
-  useActionsRegistry,
-  useGestureDispatcher,
-} from '../../index';
+  ActionsProvider, ActiveToolContextProvider, DepRegistryProvider, useActionsRegistry, useGestureDispatcher,
+} from '@weasel-js/routing/react';
+import type { Tool } from '../../index';
 
 const NO_TOOLS: ReadonlyMap<string, Tool> = new Map();
 const NO_ELEMENT = { current: null };

@@ -2,8 +2,14 @@
  *  of it, and where it is stored. */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type Paint, solid, solidStroke } from '@weasel-js/paint';
-import { asNodeId, createScene, defaultCommitAdapter, paintToLocalUnits, pathFromD, rectPath, registerMarker, type MarkerEntry, type NodeId, type Path, type Scene } from '@weasel-js/core';
-import { boundsOfPath, pathContainsPoint, pathInWorld, type PolygonPath, rotateAboutPoint, transformPoint } from '@weasel-js/geom';
+import { asNodeId, createScene, defaultCommitAdapter, type Scene } from '@weasel-js/core';
+import { paintToLocalUnits } from '@weasel-js/renderer';
+import { registerMarker, type MarkerEntry } from '@weasel-js/stroke';
+import type { NodeId } from '@weasel-js/routing';
+import {
+  boundsOfPath, pathContainsPoint, pathInWorld, type PolygonPath, rotateAboutPoint, transformPoint, pathFromD,
+  rectPath, type Path,
+} from '@weasel-js/geom';
 import { applyBooleanOp, createSceneBooleansAdapter, type SceneLeafReads } from '@weasel-js/editing';
 import { withTextPainter } from '@weasel-js/text-tools/testing/textPainter';
 import { applyOutlineStroke } from './outlineStroke';

@@ -3,7 +3,9 @@
  * mark whose datum names an `edit` is the spec's text, and closing the editor
  * folds what was typed into one edit of the spec.
  */
-import { useLatest, type NodeId, type AnyScene } from '@weasel-js/core';
+import { type AnyScene } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
+import type { NodeId } from '@weasel-js/routing';
 import { isTextData } from '@weasel-js/text';
 import { type CanvasTextEditorOptions } from '@weasel-js/text-tools';
 import { useMemo } from 'react';

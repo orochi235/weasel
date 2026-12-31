@@ -1,4 +1,4 @@
-import { useActionsRegistry } from '@weasel-js/core';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { resamplePathAction } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import { actionItems } from '@weasel-js/routing';

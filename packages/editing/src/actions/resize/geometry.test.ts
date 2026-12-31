@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '@weasel-js/core/engine';
 import type { RotatedPose } from '@weasel-js/core/engine';
-import type { Bounds } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 
 describe('RECT_POSE_DESCRIPTOR.getBounds', () => {
   it('returns the pose itself (identity projection)', () => {

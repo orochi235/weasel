@@ -7,8 +7,7 @@
  * the bounds, as a mark is. Paths are built in world coordinates from the
  * bounds, the same way the kit's own `clipFromPose` factories are.
  */
-import { rectPath, type Path } from '@weasel-js/core/math';
-import { transformPath } from '@weasel-js/geom';
+import { transformPath, rectPath, type Path } from '@weasel-js/geom';
 import { resolveOutline, type BuiltinOutline } from './outlines/table';
 import type { Bounds } from './outlines/types';
 

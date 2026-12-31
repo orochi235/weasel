@@ -1,7 +1,9 @@
 import type { Hud } from './hud';
 import type { HudHost } from './host';
 import { recordHudOn } from './loupe/loupeRoutes';
-import type { CanvasExtensionApi, ClaimableGesture, RenderLayer, LayerHit, View } from '@weasel-js/core';
+import type { CanvasExtensionApi, RenderLayer, LayerHit } from '@weasel-js/core';
+import type { ClaimableGesture } from '@weasel-js/gestures';
+import type { View } from '@weasel-js/geom';
 import { viewToTransform } from '@weasel-js/core';
 import { worldToScreen } from '@weasel-js/core';
 import { DEFAULT_FONT_FAMILY, type FontAtlasUrls } from './fonts/registerDefaultFont';

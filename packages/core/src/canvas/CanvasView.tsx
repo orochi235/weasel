@@ -9,7 +9,8 @@ import {
   useCallback, useContext, useEffect, useImperativeHandle, useInsertionEffect, useLayoutEffect, useMemo, useRef,
 } from 'react';
 import type { Dims, RenderLayer } from 'core/layers/render';
-import { IDENTITY_VIEW, type View } from 'core/viewport/view';
+import { IDENTITY_VIEW } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { createViewportLayer, placeViewport } from 'domains/viewports/viewportLayer';
 import type { ResolvableView } from 'domains/viewports/viewResolver';
 import { NO_SELECTION } from 'core/selection/viewerSelection';
@@ -18,14 +19,13 @@ import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { useViewHelpers, type CanvasViewHelpers } from './useViewHelpers';
 import { debugSinkFrom, viewEnvelope } from './drawEnvelope';
 import { debugInView, releaseDebugView, type DebugViewPlacement } from '../debug/debugViews';
-import type { DebugSink } from '../debug/types';
 import { chromeColorFrom, type ChromeColorReader } from 'core/selection/chromeColors';
 import { useViewAim } from './useViewAim';
 import { useViewColorAt } from './useViewColorAt';
 import { useViewPicking } from './useViewPicking';
 import { useViewDispatchDeps, useViewOwnDeps } from './useViewOwnDeps';
 import { useViewDispatcher } from './useViewDispatcher';
-import type { DepRegistry } from '@weasel-js/routing';
+import type { DepRegistry, DebugSink } from '@weasel-js/routing';
 import { useOptionalDepRegistry } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
 import { useOptionalViewInputs, type SurfaceViewInputs } from './viewInputs';

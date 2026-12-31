@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { asNodeId, composeWorldPose, createScene, RIGID_POSE_COMPOSITION, scenePoseAdapter, type LayoutChild, type NodeId, type RectPose } from '@weasel-js/core';
+import {
+  asNodeId, composeWorldPose, createScene, RIGID_POSE_COMPOSITION, scenePoseAdapter, type LayoutChild, type RectPose,
+} from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { gridSlots, ringSlots, rowSlots } from './arrangements';
 import { slots } from './slots';
 import { dropOf } from './testing/drops';

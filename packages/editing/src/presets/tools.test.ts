@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { asNodeId, createScene, createEnteredGroup, toolGaps, type RectPose } from '@weasel-js/core';
+import { asNodeId, createScene, createEnteredGroup, type RectPose } from '@weasel-js/core';
+import { toolGaps } from '@weasel-js/routing';
 import type { ActionDeps } from '@weasel-js/routing';
 import { selectToolsOfferedPreset } from './tools';
 

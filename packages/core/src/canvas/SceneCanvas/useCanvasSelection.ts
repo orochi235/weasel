@@ -1,7 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { useLatest } from '@weasel-js/react';
-import type { SelectionApi } from '@weasel-js/routing';
-import type { Node, NodeId, Scene } from 'core/scene/types';
+import type { SelectionApi, NodeId } from '@weasel-js/routing';
+import type { Node, Scene } from 'core/scene/types';
 import { useLegalSelection } from 'core/selection/legalSelection';
 import { readOnlySelection } from 'core/selection/readOnlySelection';
 import { isSelectionApi, type SelectionFactory } from 'core/selection/selectionContract';

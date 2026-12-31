@@ -1,6 +1,7 @@
 import { carryPose, planeOf } from '@weasel-js/core';
 import { isPageStructure, planeToPlane, rebaseLocalPose, sceneViewPoseAdapter, refusalOf } from '@weasel-js/core/engine';
-import type { Op, NodeId } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
+import type { NodeId } from '@weasel-js/routing';
 import { draggedWorldPose, grabbedPoseAdapter } from '../delta';
 import type { MoveDelta, MoveSession } from '../session';
 import { worldBoundsOf, type MoveRefusal } from '../refusal';

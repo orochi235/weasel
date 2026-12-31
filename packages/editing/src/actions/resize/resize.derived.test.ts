@@ -4,10 +4,10 @@
  * bounds of its steps, which is not the union of its sources.
  */
 import { describe, expect, it } from 'vitest';
-import type { InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingHandle, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import {
   asNodeId, createScene, effectivePose, PATH_EFFECT_DERIVATIONS, pathEffectNode, pathNode, withPathEffectsRegistry,
-  type NodeId, type RectPose, type Scene,
+  type RectPose, type Scene,
 } from '@weasel-js/core';
 import { resizeAction } from './action';
 import { rotateAction } from '../rotate/action';

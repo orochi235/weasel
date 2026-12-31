@@ -5,7 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { IDENTITY_POSE_COMPOSITION, createScene, type NodeId } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { add, intersectRayPlane, pointOnRay, sub, type Vec3 } from '@weasel-js/geom/3d';
 import { createSnap3dDep } from '../deps';
 import { coord, paneAt, paneFractions, pose, runs, tally, timeoutFor, v3, viewport } from '../pbt.fixture';

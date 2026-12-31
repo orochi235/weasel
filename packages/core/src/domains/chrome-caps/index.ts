@@ -14,9 +14,6 @@ export type {
   VisibilityRules,
 } from './types';
 
-export type { Rule, Selector } from '@weasel-js/routing';
-export type { RuleCtx, BuildRuleCtxArgs } from '@weasel-js/routing';
-
 export {
   cond,
   when,
@@ -49,8 +46,6 @@ export {
   capabilityNot,
 } from './conditions';
 
-export { evaluate, describeRule, ALWAYS, NEVER } from '@weasel-js/routing';
-export { buildRuleCtx, DEFAULT_ALLOWED_CAPABILITIES } from '@weasel-js/routing';
 export { defaultVisibilityRules } from './defaults';
 export { mergeVisibilityRules, resolveVisibility } from './resolve';
 export { useHoverTracking, type UseHoverTrackingArgs, type HoverTracking } from './useHoverTracking';

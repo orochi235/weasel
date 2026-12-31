@@ -8,7 +8,7 @@ import type { ScenePickSourceOptions } from 'canvas/scenePickSource';
 import type { PickingView } from 'core/adapters/types';
 import type { EnteredGroupApi } from '../deps/enteredGroup';
 import type { InsertNodeFactories } from '../deps/insertFactories';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { Tool } from 'tools/overlayBinding';
 import type { SceneCanvasAdapter } from '../sceneAdapter';

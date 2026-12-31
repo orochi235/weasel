@@ -1,5 +1,10 @@
 import { solid } from '@weasel-js/paint';
-import { asNodeId, createScene, hasEditablePath, nodeShapesOf, type NodeId, type PathEditHost, rectPath, type RectPose, type Scene, useActionsRegistry } from '@weasel-js/core';
+import {
+  asNodeId, createScene, hasEditablePath, nodeShapesOf, type PathEditHost, type RectPose, type Scene,
+} from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import { rectPath } from '@weasel-js/geom';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import {
   defineInstrument,
   f,

@@ -4,7 +4,8 @@
  * one rather than refuse it.
  */
 import { describe, it, expect, beforeEach } from 'vitest';
-import type { PolygonPath, Stroke, Paint } from '@weasel-js/core';
+import type { PolygonPath } from '@weasel-js/geom';
+import type { Stroke, Paint } from '@weasel-js/paint';
 import { parseSvg, svgNodesToKitDrafts } from '@weasel-js/svg';
 import type { Node } from 'core/scene/types';
 import { findNodeShape } from './NodeShape';

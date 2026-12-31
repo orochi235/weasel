@@ -4,15 +4,9 @@
  * effects hide stays hidden until neither does. One hidden before any effect
  * hid it stays hidden.
  */
-import {
-  type NodeId,
-  type Op,
-  pathEffectOf,
-  type PathEffect,
-  type AnyNode,
-  sourcesHiddenBy,
-  type AnyScene,
-} from '@weasel-js/core';
+import { pathEffectOf, type PathEffect, type AnyNode, sourcesHiddenBy, type AnyScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import * as ops from '@weasel-js/core/ops';
 
 /** Whether an effect other than those `leaving` holds `source` hidden. */

@@ -1,5 +1,5 @@
-import type { History } from '@weasel-js/core';
-import { useLatest } from '@weasel-js/core';
+import type { History } from '@weasel-js/history';
+import { useLatest } from '@weasel-js/react';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { AnnotationsApi } from '../annotations/types';
 import { restoredEditStamp } from '../undo/editStamp';

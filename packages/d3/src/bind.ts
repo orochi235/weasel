@@ -1,5 +1,6 @@
 import { asNodeId, insertLayerOf } from '@weasel-js/core';
-import type { NodeId, Scene } from '@weasel-js/core';
+import type { Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { captureJoinPoses } from './joinPoses';
 import { snapshotPendingRemovals } from './pendingRemovals';
 import { createSelection } from './selection';

@@ -4,9 +4,8 @@
  * is driving it.
  */
 import { appendAll } from '@weasel-js/registry';
-import type { History, Journal, RecordEntryOptions } from '@weasel-js/history';
+import type { History, Journal, RecordEntryOptions, Op } from '@weasel-js/history';
 import type { ArrangedPose } from 'core/ops/arrange';
-import type { Op } from 'core/ops/types';
 import type { AppliedLog } from './appliedLog';
 import type { ArrivalWindow } from './arrivalWindow';
 import { bindOpToAdapter, recordedAdapterOp } from './boundOps';
@@ -14,7 +13,7 @@ import type { EditMode } from './editMode';
 import type { EditPasses } from './editPass';
 import type { OpMemory } from './opMemory';
 import type { Notifier } from './notifier';
-import type { NodeId } from './types';
+import type { NodeId } from '@weasel-js/routing';
 import { commitAwareUntracked } from './untrackedCommit';
 
 /** What the recorder needs from the scene it records for. */

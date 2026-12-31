@@ -2,7 +2,7 @@
  * The params the HUD's actions read, merged into routing's `ActionParamSchema`
  * so their bindings and triggers are typed.
  */
-import type { ImmediateParams } from '@weasel-js/core';
+import type { ImmediateParams } from '@weasel-js/routing';
 
 /** A HUD point gesture's params: where it landed and the widget hit it pressed. */
 export type HudPointParams = Pick<ImmediateParams, 'world' | 'affordance'>;

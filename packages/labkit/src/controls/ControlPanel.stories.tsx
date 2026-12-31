@@ -1,10 +1,9 @@
-import { ANGLE_RADIANS } from '@weasel-js/core';
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { DEG_TO_RAD } from '@weasel-js/geom';
 import { f, resolveConfigSchema, withConfigValueAt } from '@weasel-js/labkit/config';
 import { ControlPanel, type ControlPanelProps } from '@weasel-js/labkit/controls';
 import { type PrefGroup, type PrefNumberUnit, prefUnit } from '@weasel-js/prefs';
-import { compact } from '@weasel-js/quantity';
+import { compact, ANGLE_RADIANS } from '@weasel-js/quantity';
 import { UnitField } from '@weasel-js/ui/components/NumberField';
 import type { LeafContext } from '@weasel-js/ui/components/PrefsSource';
 import { PropertyRow } from '@weasel-js/ui/components/Properties';

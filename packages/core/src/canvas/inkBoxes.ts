@@ -2,8 +2,8 @@ import { drawnBoundsOf, inkExtentsOf, type DrawnBoundsOptions, type DrawnBoundsS
 import { drawnBoundsScene } from 'canvas/derivedPath';
 import { axisAlignedBounds } from 'core/geometry/unionBounds';
 import { documentOf } from 'core/scene/documentOf';
-import type { NodeId } from 'core/scene/types';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import type { NodeId } from '@weasel-js/routing';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import type { DrawnBoxesSource } from 'interactions/actions/drawnBoxes';
 import { poseDescriptorOf } from 'interactions/actions/poseDescriptorDep';
 import { scenePoseFrame } from 'interactions/actions/poseFrame';

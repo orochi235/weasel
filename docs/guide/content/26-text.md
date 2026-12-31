@@ -86,7 +86,8 @@ builds, and the renderer lays out and paints it when it draws the frame.
 
 Layout needs a glyph's advance and painting needs its shape, and both come from a face. A **face** is one family at
 one weight and style. The **font registry** holds the faces a page can draw. It is module state shared by every
-canvas, and `@weasel-js/core/renderer` re-exports the calls that fill it. What serves a face is a **glyph tier**:
+canvas, and the calls that fill it are `@weasel-js/font`'s, which `@weasel-js/renderer` re-exports. What serves a face
+is a **glyph tier**:
 
 | Tier | Registered with | Draws a glyph from | Gives |
 |---|---|---|---|

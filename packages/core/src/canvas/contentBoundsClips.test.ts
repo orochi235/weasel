@@ -4,7 +4,7 @@ import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import type { RectPose } from 'core/scene/composePose';
 import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
 import { createScene } from 'core/scene/scene';
-import type { NodeId } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { planeMap } from 'core/viewport/parallax';
 import { worldPoses } from 'interactions/actions/poseFrame';
 import { sceneContentBounds, type ContentBoundsOptions } from './contentBounds';

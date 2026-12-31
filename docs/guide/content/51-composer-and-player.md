@@ -127,7 +127,7 @@ What the viewer ships is what its imports reach. Reading its modules and their p
 |---|---|---|---|
 | `SceneCanvas`, `WeaselProvider`, `HOME_VIEW`, `useEditingSession`, `decodeSceneDocument`, `loadScene`, `asNodeId` | `@weasel-js/core` | `core` | No |
 | `presets.view` | `@weasel-js/core/presets` | `core` | No |
-| Stoat's painters and font, through `stoatRuntime` | `@weasel-js/core`, `@weasel-js/core/renderer` | `core` | No |
+| Stoat's painters and font, through `stoatRuntime` | `@weasel-js/renderer`, `geom`, `paint`, and `text` | `base` | No |
 | `TEXT_PAINTER`, through `stoatRuntime` | `@weasel-js/text-tools` | `plugin` | Yes: it depends on `@weasel-js/editing` |
 | `keyLegendsFromMods`, for the note's Cmd or Ctrl | `@weasel-js/gestures` | `base` | No |
 | `ThemeProvider`, `defineTheme` | `@weasel-js/theme` | `other` | No |

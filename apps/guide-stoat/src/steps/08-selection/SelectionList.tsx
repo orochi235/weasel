@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
-import { asNodeId, type NodeId, type Scene, type SceneNode, type SelectionApi } from '@weasel-js/core';
+import { asNodeId, type Scene, type SceneNode } from '@weasel-js/core';
+import type { NodeId, SelectionApi } from '@weasel-js/routing';
 import { ItemList } from '@weasel-js/ui/components/ItemList';
 import type { StoatData, StoatLayer } from '../05-tree/model';
 

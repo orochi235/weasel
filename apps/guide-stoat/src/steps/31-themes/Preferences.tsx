@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useCommand } from '@weasel-js/core';
+import { useCommand } from '@weasel-js/routing/react';
 import { usePrefsState } from '@weasel-js/prefs/react';
 import { Button } from '@weasel-js/ui/components/Button';
 import { PrefsDialog } from '@weasel-js/ui/components/Prefs';

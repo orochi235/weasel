@@ -4,8 +4,9 @@
  * a scene registers it under. A group's box goes here too (`box`), where what it draws does not give it.
  */
 import {
-  specsFromSerialized, stringifySnapshot, parseSnapshot, unionAabb, type NodeLod, type RectPose, type SceneRegistry, type UnitScope,
+  specsFromSerialized, stringifySnapshot, parseSnapshot, unionAabb, type NodeLod, type RectPose, type SceneRegistry,
 } from '@weasel-js/core';
+import type { UnitScope } from '@weasel-js/quantity';
 import type { PoseLinear } from '@weasel-js/geom';
 import { getOwn } from '@weasel-js/registry';
 import { poseMovedBy } from '../geometry/placeBox';

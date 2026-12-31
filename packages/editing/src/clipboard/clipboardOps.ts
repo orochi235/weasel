@@ -1,9 +1,9 @@
 import { useCallback, useRef } from 'react';
 import { useLatest } from '@weasel-js/react';
-import type { NodeId } from '@weasel-js/core';
-import { dispatchApplyBatch, dwarn } from '@weasel-js/core';
+import { dwarn } from '@weasel-js/routing';
+import { dispatchApplyBatch } from '@weasel-js/core';
 import type { ClipboardSnapshot, InsertAdapter, PasteOmission } from '@weasel-js/core/engine';
-import type { WorldPoint } from '@weasel-js/routing';
+import type { WorldPoint, NodeId } from '@weasel-js/routing';
 import { materializePaste } from './materializePaste';
 import { pasteKeyOfWireText, pasteRunCell } from './pasteRun';
 import { buildWeaselClipboardText, WEASEL_CLIPBOARD_MIME } from './wireFormat';

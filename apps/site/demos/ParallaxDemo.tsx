@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
-import { solid } from '@weasel-js/paint';
-import { SceneCanvas, WeaselProvider, asNodeId, useScene, ellipsePath, polygonFromPoints, rectPath, zoomAt } from '@weasel-js/core';
+import { solid, type Fill } from '@weasel-js/paint';
+import { SceneCanvas, WeaselProvider, asNodeId, useScene, zoomAt } from '@weasel-js/core';
+import { ellipsePath, polygonFromPoints, rectPath, type Path, type View } from '@weasel-js/geom';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import { useAnimator } from '@weasel-js/animator/react';
 import { createParallaxLayer, createParallaxPlane, createTiledLayer } from '@weasel-js/parallax';
-import type { DrawCommand } from '@weasel-js/core/renderer';
-import type { CanvasSize, ParallaxOptions, Path, View, RenderLayer, Fill } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
+import type { CanvasSize, ParallaxOptions, RenderLayer } from '@weasel-js/core';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { ZoomControl } from '@weasel-js/ui/components/ZoomControl';

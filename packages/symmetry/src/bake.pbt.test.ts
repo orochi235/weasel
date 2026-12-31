@@ -6,7 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { boxFrameOf, multiply, rotate, translate, type Affine } from '@weasel-js/geom';
-import { asNodeId, createScene, worldPoseOf, type NodeId, type RectPose } from '@weasel-js/core';
+import { asNodeId, createScene, worldPoseOf, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { carryPose, bakeSymmetry, type BoxPose } from './bake';
 import { createSymmetry } from './controller';
 import { isSymmetryGroup, symmetryOf, symmetryRegistry } from './group';

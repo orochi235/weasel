@@ -1,7 +1,8 @@
 /** Join's per-anchor widths and colors where a path takes its paint from its group. */
 import { describe, expect, it } from 'vitest';
-import type { ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
-import { asNodeId, createScene, defaultCommitAdapter, type NodeId, pathFromD, type RectPose } from '@weasel-js/core';
+import type { ActionDeps, ImmediateInvoker, NodeId } from '@weasel-js/routing';
+import { asNodeId, createScene, defaultCommitAdapter, type RectPose } from '@weasel-js/core';
+import { pathFromD } from '@weasel-js/geom';
 import { joinPathsAction } from './cutJoin';
 
 const RED = { color: '#ff0000' };

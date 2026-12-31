@@ -7,7 +7,8 @@ import { simplifyPathTracked, type PointOrigin, type PolygonPath } from '@weasel
 import { offsetPath, type OffsetPathOptions } from '@weasel-js/stroke';
 import { DEFAULT_MITER_LIMIT } from '@weasel-js/paint';
 import { pref, type PrefNumber } from '@weasel-js/prefs-schema';
-import type { Op, PathNode } from '@weasel-js/core';
+import type { PathNode } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import type { OffsetPathParams } from '../actionParamSchema';
 import type { ActionParamsOf } from '@weasel-js/routing';
 import { createLivePathEditAction } from './livePathEdit';

@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
-import { defineTool } from '@weasel-js/core';
 import type { Tool } from '@weasel-js/core';
-import { shareToolOptions } from '@weasel-js/routing';
+import { shareToolOptions, defineTool } from '@weasel-js/routing';
 import { cursorFor } from '@weasel-js/cursor';
 import { icon } from '../icons.gen';
 import type {} from '../actionParamSchema';

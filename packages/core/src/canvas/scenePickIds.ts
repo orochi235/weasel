@@ -4,7 +4,8 @@
  */
 import { createPart } from '@weasel-js/registry';
 import { MAX_PICK_ID } from '@weasel-js/renderer';
-import { asNodeId, type NodeId } from 'core/scene/types';
+import { asNodeId } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { documentScene } from 'core/scene/editingSession';
 
 /** One scene's node ids and the numbers its paint carries for them. */

@@ -1,5 +1,6 @@
 import { useToolOptionParams } from '@weasel-js/routing/react';
-import { setToolOption, toolSetHas, type Tool, type ToolOptionsSpec, type ToolOptionValues, type ToolsApi } from '@weasel-js/core';
+import { type Tool, type ToolsApi } from '@weasel-js/core';
+import { setToolOption, toolSetHas, type ToolOptionsSpec, type ToolOptionValues } from '@weasel-js/routing';
 import {
   SEQUENCE_FRAGMENT_OPTIONS, SEQUENCE_MARK_OPTIONS, SEQUENCE_MESSAGE_OPTIONS, SEQUENCE_PARTICIPANT_OPTIONS, SEQUENCE_TOOLS,
   findStep, fragmentTakesType, sequenceRootOf, sequenceSelectionsOf, setFragmentType, setMessageArrow, setParticipantOutline,

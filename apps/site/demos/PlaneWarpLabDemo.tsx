@@ -1,4 +1,5 @@
-import { asNodeId, createScene, ellipsePath, PathBuilder, type PolygonPath, type RectPose } from '@weasel-js/core';
+import { asNodeId, createScene, type RectPose } from '@weasel-js/core';
+import { ellipsePath, PathBuilder, type PolygonPath } from '@weasel-js/geom';
 import { usePlaneWarpTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {

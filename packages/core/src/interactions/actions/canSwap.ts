@@ -1,5 +1,5 @@
-import type { ActionDeps } from '@weasel-js/routing';
-import { asNodeId, type NodeId, type Scene } from 'core/scene/types';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
+import { asNodeId, type Scene } from 'core/scene/types';
 import { documentOf } from 'core/scene/documentOf';
 import { isPageStructure } from 'core/scene/nodeGates';
 import { admitsChild } from './admitsChild';

@@ -13,7 +13,6 @@ selection it ran on, and runs the action again with the new values, so the histo
 |---|---|---|
 | `@weasel-js/routing` | The types `LastOperation`, `LastOperationStore`, `SelectionSnapshotDep`, and `GestureWhere`. | None. |
 | `@weasel-js/routing/react` | `lastOperationOf`, `useLastOperationStore`, and `useLastOperation`; the types `LastOperationKeeper` and `LastOperationHost`. | React is routing's optional peer (`>=18`), needed by this subpath. |
-| `@weasel-js/core` | Re-exports `LastOperation`, `LastOperationStore`, `SelectionSnapshotDep`, and the three functions from its root. | A required peer. |
 | `@weasel-js/ui-canvas` | `LastOperationPanel` and `LastOperationPanelProps`, from the root and from `@weasel-js/ui-canvas/components/LastOperationPanel`. Its stylesheet is `@weasel-js/ui-canvas/style.css`. | A required peer (`>=18`), with `@weasel-js/core`, `@weasel-js/editing`, and `@weasel-js/guides`. |
 
 The keeper is built into every actions tree: an `<ActionsProvider>` with no parent makes one, and every action

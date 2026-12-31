@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  asNodeId, createScene, createSnapOutcomeStore, pathSnapSource, rotationSnapSource,
-  type InvocationCtx, type OngoingInvoker, type RectPose, type SnapDep,
+  asNodeId, createScene, createSnapOutcomeStore, pathSnapSource, rotationSnapSource, type RectPose, type SnapDep,
 } from '@weasel-js/core';
+import type { InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
 import { createSnapSession2dForTests } from '@weasel-js/core/test-seams';
 import { rectPath, DEG_TO_RAD } from '@weasel-js/geom';
 import { createSymmetry } from './controller';

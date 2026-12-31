@@ -8,7 +8,7 @@
 import { getOwn } from '@weasel-js/registry';
 import { isDocument } from './documentOf';
 import type { GatedNode, GateSource } from './nodeGates';
-import type { NodeId } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** What `nodeAsShown` reads of the overrides: a `Scene`'s satisfy it. */
 export interface ShownDataSource {

@@ -4,11 +4,11 @@
  * would hide a missing conversion from every delta-only action.
  */
 import { describe, it, expect } from 'vitest';
-import type { Action, BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
-import { PATH_L, PATH_M, PATH_Z, type PolygonPath } from '@weasel-js/geom';
-import {
-  asNodeId, createScene, type RectPose, type Scene, type SelectionApi, type View, type ViewApi,
-} from '@weasel-js/core';
+import type {
+  Action, BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker, SelectionApi,
+} from '@weasel-js/routing';
+import { PATH_L, PATH_M, PATH_Z, type PolygonPath, type View } from '@weasel-js/geom';
+import { asNodeId, createScene, type RectPose, type Scene, type ViewApi } from '@weasel-js/core';
 import { createEditAnchorsDepForTests as makeEditAnchorsDep } from '@weasel-js/core/test-seams';
 import { editAnchorsAction } from './editAnchors/editAnchors';
 import { areaSelectAnchorsAction, selectAnchorAction } from './anchorEditing';

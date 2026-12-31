@@ -1,10 +1,6 @@
-import {
-  asNodeId,
-  pathFromD,
-  SceneCanvas,
-  useScene,
-} from '@weasel-js/core';
-import type { MarkerKey, Path, Stroke } from '@weasel-js/core';
+import { asNodeId, SceneCanvas, useScene } from '@weasel-js/core';
+import { pathFromD, type Path } from '@weasel-js/geom';
+import type { MarkerKey, Stroke } from '@weasel-js/paint';
 import { createTextPreset } from '@weasel-js/text-tools';
 import { DemoStage } from './DemoStage';
 

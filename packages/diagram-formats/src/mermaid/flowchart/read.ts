@@ -3,7 +3,7 @@
  * `classDef`, `class`, `style`, and `linkStyle` as the items' own colors.
  * Mermaid holds no geometry, so the page is laid out on import.
  */
-import type { MarkerRef } from '@weasel-js/core';
+import type { MarkerRef } from '@weasel-js/paint';
 import type { DataContainer, DataEdge, DataNode, EdgeStyle, LayoutDirection, Outline } from '@weasel-js/diagram';
 import type { ImportResult } from '../../document';
 import { Membership, graphPage } from '../../graphRead';

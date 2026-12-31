@@ -1,10 +1,11 @@
 /** A painter's text and image commands, written as SVG text and images. */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { solid } from '@weasel-js/paint';
+import { registerNodeShape } from '@weasel-js/core';
 import {
-  bitmapSrc, mat3, registerNodeShape, releaseImage, textCommand, textCommandFromRuns, type DrawCommand, type TextDrawCommand,
-} from '@weasel-js/core';
-import { dropShadowCommand, IDENTITY_COLOR_MATRIX } from '@weasel-js/renderer';
+  dropShadowCommand, IDENTITY_COLOR_MATRIX, bitmapSrc, mat3, releaseImage, textCommand, textCommandFromRuns,
+  type DrawCommand, type TextDrawCommand,
+} from '@weasel-js/renderer';
 import { loadFontOutlines, registerFontOutlines, type OutlineFace } from '@weasel-js/font';
 import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { resolveRuns, resolveTextStyle, toRuns } from '@weasel-js/text';

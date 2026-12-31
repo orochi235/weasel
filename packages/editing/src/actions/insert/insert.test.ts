@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { insertAction } from './action';
 
-import { overlaysOf, type InvocationCtx, type BindingOptions } from '@weasel-js/routing';
-import type { NodeId } from '@weasel-js/core';
+import { overlaysOf, type InvocationCtx, type BindingOptions, type NodeId } from '@weasel-js/routing';
 import type { InsertDep, SnapDep } from '@weasel-js/core/engine';
 import { SHAPE_KINDS, shapeKindsWhere } from '@weasel-js/core';
 import { createScene } from '@weasel-js/core/engine';

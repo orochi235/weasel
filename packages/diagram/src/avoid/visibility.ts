@@ -8,7 +8,7 @@
  * Only the lines are built up front. A vertex gets an id, and its neighbors
  * are found, when the search first reaches it.
  */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import type { Box } from './types';
 
 /** The graph as a search walks it. Headings are east, south, west, north. */

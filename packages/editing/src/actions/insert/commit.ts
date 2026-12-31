@@ -1,7 +1,8 @@
-import type { DragSample } from '@weasel-js/routing';
+import type { DragSample, NodeId } from '@weasel-js/routing';
 import { resolveParams } from '@weasel-js/routing';
 import { defaultCommitAdapter, operandMethods, type CommitSelection, type InsertEnds } from '@weasel-js/core/engine';
-import { commitRunOps, type NodeId, type Op, readRunLifecycle, reduceBehaviorEnd, runBehaviorSettled } from '@weasel-js/core';
+import { commitRunOps, readRunLifecycle, reduceBehaviorEnd, runBehaviorSettled } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { clearedSelection, restoreSelection, type InsertFrame, type InsertSession } from './session';
 import { insertShape } from './shape';
 import * as ops from '@weasel-js/core/ops';

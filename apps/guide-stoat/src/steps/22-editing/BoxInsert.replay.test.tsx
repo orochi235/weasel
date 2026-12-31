@@ -1,9 +1,9 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { useMemo } from 'react';
-import {
-  SceneCanvas, createScene, useLastOperationStore, type LastOperationStore, type RectPose,
-} from '@weasel-js/core';
+import { SceneCanvas, createScene, type RectPose } from '@weasel-js/core';
+import { useLastOperationStore } from '@weasel-js/routing/react';
+import type { LastOperationStore } from '@weasel-js/routing';
 import * as presets from '@weasel-js/editing/presets';
 import type { BoxData, StoatData, StoatLayer } from '../18-picking/model';
 import { useStoatPrefs as usePrefs21, type StoatPrefs as Prefs21 } from '../21-surfaces/prefs';

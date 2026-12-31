@@ -1,6 +1,7 @@
 /** A target far along the view but near on screen snaps: reach is measured on screen, however far apart the two lie. */
 import { describe, expect, it } from 'vitest';
-import { IDENTITY_POSE_COMPOSITION, createScene, type NodeId } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { Vec3 } from '@weasel-js/geom/3d';
 import { createCamera } from '../camera';
 import { createSnap3dDep, screenBoxOf } from '../deps';

@@ -1,8 +1,11 @@
 import { CHROME_COLORS, chromeColorFrom, type ChromeColorRole } from '@weasel-js/core';
-import { transformPoint, ellipsePath, linePath, polygonFromPoints, type Path, type Point, type PoseLinear } from '@weasel-js/geom';
 import {
-  deriveParallaxView, viewToTransform, worldToScreen, type ParallaxOptions, type DrawCommand, type LayerHit, type RenderLayer, type View,
+  transformPoint, ellipsePath, linePath, polygonFromPoints, type Path, type Point, type PoseLinear, type View,
+} from '@weasel-js/geom';
+import {
+  deriveParallaxView, viewToTransform, worldToScreen, type ParallaxOptions, type LayerHit, type RenderLayer,
 } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { inverseLinearFrame } from './group';
 import { SYMMETRY_KINDS, wallpaperLattice, wedges, type SymmetrySpec } from './kinds';
 

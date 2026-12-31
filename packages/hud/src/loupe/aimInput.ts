@@ -1,4 +1,4 @@
-import { clientToCanvas } from '@weasel-js/core';
+import { clientToCanvas } from '@weasel-js/routing';
 import type { LoupeAimInput } from '@weasel-js/loupe';
 
 interface Point { x: number; y: number }

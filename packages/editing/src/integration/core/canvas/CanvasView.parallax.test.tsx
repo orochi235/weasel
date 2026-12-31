@@ -10,8 +10,8 @@ import { CanvasView } from '@weasel-js/core';
 import { createScene } from '@weasel-js/core/engine';
 import type { RenderLayer } from '@weasel-js/core';
 import { useOptionalViewRegistryForTests as useOptionalViewRegistry, type ViewRegistryForTests as ViewRegistry } from '@weasel-js/core/test-seams';
-import type { NodeId } from '@weasel-js/core';
-import type { Bounds } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import { drawPreset } from '../../../presets/composites';
 
 type P = { x: number; y: number; width: number; height: number };

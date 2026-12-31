@@ -1,5 +1,5 @@
 import { canvasPaintsWith, createCanvasReader, devicePointOnCanvas, regionOnCanvas } from '@weasel-js/core';
-import { releaseImageSource, type DrawCommand } from '@weasel-js/core/renderer';
+import { releaseImageSource, type DrawCommand } from '@weasel-js/renderer';
 import { createSampler } from '@weasel-js/loupe';
 import type { HudContentCtx } from '../widget';
 

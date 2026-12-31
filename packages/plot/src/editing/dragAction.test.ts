@@ -1,4 +1,5 @@
-import { createScene, type InvocationCtx, type NodeId, type OngoingHandle, type RectPose } from '@weasel-js/core';
+import { createScene, type RectPose } from '@weasel-js/core';
+import type { InvocationCtx, NodeId, OngoingHandle } from '@weasel-js/routing';
 import { describe, expect, it } from 'vitest';
 import { plotHoldOf, plotMeasureOf, plotRootOf, plotSpecs, replacePlotData, type PlotRootTrait, type PlotSceneData, type PlotSpec } from '../plotScene';
 import { plotShape } from '../plotShape';

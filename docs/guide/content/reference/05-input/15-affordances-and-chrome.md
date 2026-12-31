@@ -119,13 +119,13 @@ must not cache what it reads from it.
 |---|---|---|
 | `selection` | `readonly NodeId[]` | The selected ids, less any on a scene layer this view does not paint. |
 | `multiActive` | `boolean` | The canvas is in multi-mode and at least two ids are selected, still two after that filter. |
-| `boundsOf(id)` | `Bounds | null` | A member's bounds, as a live move, resize, or rotate preview shows them, else as committed. Null for an unknown id. |
-| `unionBounds` | `Bounds | null` | The union box while `multiActive`, recomputed from `boundsOf` on each read, with turned members expanded to their ink; null otherwise. |
+| `boundsOf(id)` | `FramedRect | null` | A member's bounds, as a live move, resize, or rotate preview shows them, else as committed. Null for an unknown id. |
+| `unionBounds` | `FramedRect | null` | The union box while `multiActive`, recomputed from `boundsOf` on each read, with turned members expanded to their ink; null otherwise. |
 | `modifiers` | `ModifierState` | `alt`, `shift`, `meta`, `ctrl` as of the call. |
 | `canRotate?(id)` | `boolean` | Whether the node's pose can carry a rotation. Absent, treat as `true`. |
 | `layerIsPainted?(layerId)` | `boolean` | Whether a scene layer reaches the screen in this view. |
 
-`Bounds` is a framed rect: `x`, `y`, `width`, `height`, and optional `rotation` and `transform`. `paintsLayer(gate,
+`FramedRect` is geom's: `x`, `y`, `width`, `height`, and optional `rotation` and `transform`. `paintsLayer(gate,
 layer)` answers whether chrome goes on something painted on `layer`: true with no layer or no gate.
 
 ## Chrome colors
@@ -431,7 +431,7 @@ left to right, with no precedence:** `a.or(b).and(c)` is `(a || b) && c`. Group 
 | `coarsePointer`, `canHover` | constants | From the device profile; absent profile, false and true. |
 
 `evaluate`, `describeRule`, `ALWAYS`, `NEVER`, `buildRuleCtx`, and `DEFAULT_ALLOWED_CAPABILITIES` come from
-`@weasel-js/routing`, re-exported; the rule grammar and `RuleCtx` are documented with eligibility in
+`@weasel-js/routing`; the rule grammar and `RuleCtx` are documented with eligibility in
 [§5.13](13-contributions.md). A canvas with no mode registry reports mode `'normal'` and
 `DEFAULT_ALLOWED_CAPABILITIES`, never an empty set, which would hide every capability-gated piece.
 

@@ -1,4 +1,7 @@
-import { asNodeId, type Contribution, type NodeId, type SurfaceContribution, type ToolsApi, useLatest, type View } from '@weasel-js/core';
+import { asNodeId, type Contribution, type SurfaceContribution, type ToolsApi } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import { useLatest } from '@weasel-js/react';
+import type { View } from '@weasel-js/geom';
 import { useHudContribution } from '@weasel-js/hud/react';
 import { createEmitter } from '@weasel-js/registry';
 import type { ModeMachine } from '@weasel-js/modes';

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { scenePoseFrame, worldPoseOf } from './poseFrame';
-import type { NodeId } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { IDENTITY_POSE_COMPOSITION, type PoseComposition } from 'core/scene/composePose';
 import {
   makeFrameFixture,

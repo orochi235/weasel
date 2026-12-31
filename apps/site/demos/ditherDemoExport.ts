@@ -1,7 +1,8 @@
 import {
-  createRasterSession, idMask, renderSceneToPixels, scenePickIds, warmRender,
-  type RectPose, type RenderSceneToPixelsArgs, type Scene,
+  createRasterSession, renderSceneToPixels, scenePickIds, warmRender, type RectPose, type RenderSceneToPixelsArgs,
+  type Scene,
 } from '@weasel-js/core';
+import { idMask } from '@weasel-js/renderer';
 import { ditherPixels, maskToRgba, protectMask, protectRects, type DitherMethod } from '@weasel-js/dither';
 import type { OutputGrid } from '@weasel-js/geom';
 import { PAGE, protectedRect, type DitherLayer, type DitherNode, type DitherNodeData } from './ditherDemoScene';

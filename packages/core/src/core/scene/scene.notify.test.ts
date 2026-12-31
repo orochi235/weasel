@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createScene } from './scene';
 import { asNodeId } from './types';
-import type { NodeId, RectPose } from './types';
-import type { Op } from 'core/ops/types';
+import type { RectPose } from './types';
+import type { NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import type { LayoutStrategy } from '../../layout/types';
 
 const POSE: RectPose = { x: 0, y: 0, width: 10, height: 10 };

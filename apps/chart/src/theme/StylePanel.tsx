@@ -5,7 +5,7 @@ import { PropertyField, PropertyList, PropertyNote, PropertyPanel, type Property
 import type { CSSProperties, ReactElement } from 'react';
 import type { ChartScene } from '../chartDocument';
 import './stylePanel.css';
-import { tryParseColor } from '@weasel-js/core';
+import { tryParseColor } from '@weasel-js/paint';
 import { getOwn } from '@weasel-js/registry';
 
 interface Styled { id: string; state: DiagramStyleState }

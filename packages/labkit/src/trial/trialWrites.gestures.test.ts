@@ -1,6 +1,6 @@
 /** How a trial's config drafts and settling writes group into undo steps. */
 import { act, renderHook } from '@testing-library/react';
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { f } from '../config/builder';
 import { defineInstrument } from '../instrument/defineInstrument';

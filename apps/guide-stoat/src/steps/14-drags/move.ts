@@ -1,4 +1,5 @@
-import { defineAction, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
+import { type RectPose, type Scene } from '@weasel-js/core';
+import { defineAction, type NodeId } from '@weasel-js/routing';
 
 /** The `scene` dep erases the scene's types; Stoat's poses are rects, so the action casts it back. */
 type MovedScene = Scene<unknown, string, RectPose>;

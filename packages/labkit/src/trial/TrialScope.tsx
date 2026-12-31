@@ -1,9 +1,6 @@
-import {
-  type ActionsRegistry,
-  PointerContextProvider,
-  useActionsRegistry,
-  WeaselProvider,
-} from '@weasel-js/core';
+import { WeaselProvider } from '@weasel-js/core';
+import type { ActionsRegistry } from '@weasel-js/routing';
+import { PointerContextProvider, useActionsRegistry } from '@weasel-js/routing/react';
 import { type ComponentProps, type ReactNode, useEffect } from 'react';
 
 /** The trial's root action registry, held for its chrome, which sits above the registry's provider. */

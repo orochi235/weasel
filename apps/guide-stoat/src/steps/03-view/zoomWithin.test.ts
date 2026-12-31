@@ -1,4 +1,5 @@
-import { HOME_VIEW, type View } from '@weasel-js/core';
+import { HOME_VIEW } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { expect, it } from 'vitest';
 import { zoomWithin } from './zoomWithin';
 

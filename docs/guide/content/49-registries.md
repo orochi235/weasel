@@ -154,7 +154,7 @@ A dep registry lists too: `list()` answers every name a read from there would fi
 live source sits (`depth`) and how many sources that scope stacks under the name (`stacked`).
 
 Describing turns an entry into words. A tool and an action carry their own (`presentation.label`, `label`). A
-binding is a spec, and `routesForSpec(spec)`, from `@weasel-js/core/routing`, writes it as the routes of Chapter
+binding is a spec, and `routesForSpec(spec)`, from `@weasel-js/routing`, writes it as the routes of Chapter
 12, one for each alternative it answers to, such as Delete and Backspace. For a spec the grammar cannot write it
 answers an empty list, and the inspector shows the spec's kind.
 

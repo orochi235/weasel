@@ -1,5 +1,6 @@
 import { pathContainsPoint, type Rect } from '@weasel-js/geom';
-import type { NodeId, Scene, StrategyView } from '@weasel-js/core';
+import type { Scene, StrategyView } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { poseDescriptorForNode, toPlane, rectFromPlane, type PlaneMap, type PoseDescriptor, composeWorldPose, sceneViewPoseAdapter, refusalOf, isPageStructure, sceneKeyOf } from '@weasel-js/core/engine';
 import type { DropRegion, LayoutContainer, LayoutDropTargetMode, LayoutStrategy } from '@weasel-js/core/engine';
 import { paintsLayer, planeOf, renderOrderCompare } from '@weasel-js/core';

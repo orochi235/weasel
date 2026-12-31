@@ -1,6 +1,6 @@
 import type { Stroke } from '@weasel-js/paint';
 import type { NodeInkCtx } from 'canvas/NodeShape';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import { isRectPose } from 'core/geometry/autoPoseDescriptor';
 import { strokeReachAt } from '@weasel-js/renderer';
 

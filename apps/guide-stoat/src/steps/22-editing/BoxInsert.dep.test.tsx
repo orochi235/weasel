@@ -1,9 +1,10 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-  WeaselProvider, asNodeId, createScene, useDepRegistry, useDepSource, type InsertEnds, type InsertExtras, type NodeId,
-  type PresetComponentProps, type RectPose,
+  WeaselProvider, asNodeId, createScene, type InsertEnds, type InsertExtras, type PresetComponentProps, type RectPose,
 } from '@weasel-js/core';
+import { useDepRegistry, useDepSource } from '@weasel-js/routing/react';
+import type { NodeId } from '@weasel-js/routing';
 import type { StoatData, StoatLayer } from '../18-picking/model';
 import { BoxInsert as BoxInsert21 } from '../21-surfaces/BoxInsert';
 import { BoxInsert as BoxInsert22 } from './BoxInsert';

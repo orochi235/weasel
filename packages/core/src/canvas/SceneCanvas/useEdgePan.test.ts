@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { Dispatcher } from '@weasel-js/routing';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { useEdgePan } from './useEdgePan';
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] }); });

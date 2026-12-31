@@ -1,9 +1,8 @@
 /** A server-side consumer: geometry, the snapshot codec, and an undo history, in Node with no DOM. */
-import { boundsOfPath, pathFromD } from '@weasel-js/geom';
+import { boundsOfPath, pathFromD, polygonFromPoints } from '@weasel-js/geom';
 import { pathUnion } from '@weasel-js/geom/booleans';
 import { createHistory, createSwapOp } from '@weasel-js/history';
 import { stableStringify } from '@weasel-js/core/json';
-import { polygonFromPoints } from '@weasel-js/core/math';
 
 const checks: [string, () => boolean][] = [
   ['unions two overlapping squares', () => {

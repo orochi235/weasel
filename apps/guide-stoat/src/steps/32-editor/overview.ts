@@ -1,8 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import {
-  DEFAULT_MIN_ZOOM, HOME_VIEW, ZOOM_FLOOR, fitViewToBounds,
-  type RectPose, type SceneCanvasApi, type SceneCanvasViewport,
+  DEFAULT_MIN_ZOOM, HOME_VIEW, fitViewToBounds, type RectPose, type SceneCanvasApi, type SceneCanvasViewport,
 } from '@weasel-js/core';
+import { ZOOM_FLOOR } from '@weasel-js/geom';
 
 /** The overview's size in CSS pixels: a second canvas on the same scene, showing every page. */
 export const OVERVIEW = { width: 240, height: 130 };

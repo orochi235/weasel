@@ -1,4 +1,6 @@
-import { ellipsePath, pathNode, type Fill, type Path, type Stroke } from '@weasel-js/core';
+import { pathNode } from '@weasel-js/core';
+import { ellipsePath, type Path } from '@weasel-js/geom';
+import type { Fill, Stroke } from '@weasel-js/paint';
 
 /** What a node holds beside its path: the paint the kit's path painter reads. A path with no `fill` has none. */
 export interface PathPaint {

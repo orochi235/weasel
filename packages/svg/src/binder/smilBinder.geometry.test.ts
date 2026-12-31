@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { bindClip, createHostedAnimator } from '@weasel-js/animator';
-import { boundsOfPath, createScene, type NodeId, type Path, type PoseComposition, type RectPose } from '@weasel-js/core';
+import { createScene, type PoseComposition, type RectPose } from '@weasel-js/core';
+import { boundsOfPath, type Path } from '@weasel-js/geom';
+import type { NodeId } from '@weasel-js/routing';
 import { parseSvg, svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type SvgDraftPose } from '../index';
 
 /** `body` parsed, drafted into a scene scaled by `scale` and bound, with element `source`'s node and a seek that ticks

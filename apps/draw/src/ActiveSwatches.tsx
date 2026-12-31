@@ -11,7 +11,8 @@
  *   /        set the last-focused swatch to none
  */
 import type { ReactElement } from 'react';
-import { useOngoingAction, type Paint } from '@weasel-js/core';
+import { useOngoingAction } from '@weasel-js/routing/react';
+import type { Paint } from '@weasel-js/paint';
 import type { DrawScene } from './drawDocument';
 import { FillStrokeSwatch } from '@weasel-js/ui/components/FillStrokeSwatch';
 import { useActivePaints, usePaintSelection } from '@weasel-js/editing';

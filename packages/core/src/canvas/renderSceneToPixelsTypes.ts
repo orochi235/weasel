@@ -1,8 +1,7 @@
 /** The types `renderSceneToPixels` and its siblings take and answer. */
-import type { GlMat3, Rect } from '@weasel-js/geom';
+import type { GlMat3, Rect, View } from '@weasel-js/geom';
 import type { DrawCommand, FlattenTolerance, ImageMinification, ShaderProgramHandle } from '@weasel-js/renderer';
 import type { PaintOverrides } from './paintOverrides';
-import type { View } from '../core/viewport/view';
 import type { Node, Scene } from 'core/scene/types';
 import type { SceneViewDrawOne } from './sceneViewRender';
 import type { PaintBoundsFn } from './paintCull';

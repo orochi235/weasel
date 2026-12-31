@@ -7,8 +7,7 @@ import { act } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { SceneCanvas } from '@weasel-js/core';
 import { createScene } from '@weasel-js/core/engine';
-import type { SelectionApi } from '@weasel-js/routing';
-import type { NodeId } from '@weasel-js/core';
+import type { SelectionApi, NodeId } from '@weasel-js/routing';
 import { useSelection } from '@weasel-js/editing';
 import { drawPreset } from '../../presets/composites';
 

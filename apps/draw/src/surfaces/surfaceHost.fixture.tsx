@@ -1,7 +1,7 @@
 /** The editor's surface host outside the editor, for the command bar's stories and the surface tests: what each
  *  asset reads, over a scene and selection the caller owns, with the menu host the strips open their menus in. */
 import { useState, type ReactElement, type ReactNode } from 'react';
-import type { SelectionApi } from '@weasel-js/core';
+import type { SelectionApi } from '@weasel-js/routing';
 import { createMeasurements } from '@weasel-js/measure';
 import type { FilletControlsSelection } from '@weasel-js/path-tools';
 import { ContextMenuHost } from '@weasel-js/ui/components/Menu';

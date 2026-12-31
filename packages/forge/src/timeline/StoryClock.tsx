@@ -1,6 +1,6 @@
 import { type ClockHandle, createClock, createClockRegistry } from '@weasel-js/clock';
 import { useClockLoop } from '@weasel-js/clock/react';
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { StoryRoleContext } from '../csf/argsContext';
 import type { LoadedStory } from '../story/types';

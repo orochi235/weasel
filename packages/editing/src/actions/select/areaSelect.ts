@@ -1,6 +1,5 @@
 import { rectBetween } from '@weasel-js/geom';
-import type { Action, InvocationCtx, OngoingHandle, OngoingOverlay } from '@weasel-js/routing';
-import type { NodeId } from '@weasel-js/core';
+import type { Action, InvocationCtx, OngoingHandle, OngoingOverlay, NodeId } from '@weasel-js/routing';
 import type { AreaSelectDep, ViewApi } from '@weasel-js/core/engine';
 import { targetsOf, selectionFromHits, finiteThroughout } from '@weasel-js/core';
 

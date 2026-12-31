@@ -1,8 +1,9 @@
 // apps/site/demos/platformer/sceneWorld.ts
 import { polygonFromPoints, type Path } from '@weasel-js/geom';
-import { solid } from '@weasel-js/paint';
+import { solid, type Fill } from '@weasel-js/paint';
 import { asNodeId } from '@weasel-js/core';
-import type { NodeId, RectPose, Scene, Fill } from '@weasel-js/core';
+import type { RectPose, Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { TextStyle, TextVerticalAlign } from '@weasel-js/text';
 import type { SkeletonPose } from '@weasel-js/animator';
 import { boneLocalPoses } from './boneRig';

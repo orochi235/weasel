@@ -2,7 +2,8 @@
  * The tags of an off-page pass as one set: which node is which connector's tag at which end, and the ops that bring
  * each in line with its connector.
  */
-import { followerHome, pageIdOf, type AnyScene, type Op, type PlacedPage } from '@weasel-js/core';
+import { followerHome, pageIdOf, type AnyScene, type PlacedPage } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import * as coreOps from '@weasel-js/core/ops';
 import { diagramEdgeOf } from '../edgeTrait';
 import { offPageFarText, offPageTagSize, offPageTagSpec, type OffPageTagLook } from './tag';

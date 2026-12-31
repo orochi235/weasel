@@ -1,4 +1,5 @@
-import { coreKitSettingsSchema, SceneCanvas, useScene, type Fill } from '@weasel-js/core';
+import { coreKitSettingsSchema, SceneCanvas, useScene } from '@weasel-js/core';
+import type { Fill } from '@weasel-js/paint';
 import { alignmentSnapSource } from '@weasel-js/guides';
 import { kitSettingsCssOptions, mergePrefGroups, prefsCss } from '@weasel-js/prefs';
 import { KitSettingsFromPrefs, usePrefsStore, usePrefsState } from '@weasel-js/prefs/react';

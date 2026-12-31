@@ -1,12 +1,13 @@
-import { pathToD } from '@weasel-js/geom';
+import { pathToD, type Path } from '@weasel-js/geom';
 import { clipSilhouette } from '../geometry/clipSilhouette';
 import { getPaintKind, nativeSvgKind } from '@weasel-js/paint-kinds';
-import { getMarker, isPatternPaint, isSolidPaint, markerKeyOf, markerOf } from '@weasel-js/core';
-import type { MarkerEntry, Paint, MarkerRef, Path, Stroke } from '@weasel-js/core';
+import { getMarker, markerKeyOf, markerOf, type MarkerEntry } from '@weasel-js/stroke';
 import type { Matrix } from '../types';
 import { trimNumber } from '../geometry/transform';
 import { deepEqual, escapeAttr } from '@weasel-js/registry';
-import { opaqueHexOfBytes, tryParseColor } from '@weasel-js/paint';
+import {
+  opaqueHexOfBytes, tryParseColor, isPatternPaint, isSolidPaint, type Paint, type MarkerRef, type Stroke,
+} from '@weasel-js/paint';
 import { gradientXml, heldXml, usesRampAttrs } from './gradients';
 import { exportedHref } from './bitmapHref';
 import { patternXml } from '../references/patterns';

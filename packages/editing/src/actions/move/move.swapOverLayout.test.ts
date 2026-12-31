@@ -1,9 +1,8 @@
 /** A swap armed over a sibling in a layout container previews the swap, as its release commits it. */
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import type { InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingHandle, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { createScene, asNodeId, type RectPose } from '@weasel-js/core/engine';
 import type { LayoutStrategy } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import { moveAction } from './action';
 

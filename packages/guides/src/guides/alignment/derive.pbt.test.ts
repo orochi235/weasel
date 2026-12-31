@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import type { Bounds } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import { box, runs, tally, timeoutFor } from '../../pbt.fixture';
 import { deriveAlignmentGuides } from './derive';
 

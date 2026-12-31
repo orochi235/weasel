@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ImmediateInvoker } from '@weasel-js/core';
+import type { ImmediateInvoker } from '@weasel-js/routing';
 import { createRenameClusterContribution } from './renameClusterAction';
 import type { ReorderSource } from './editorReorder';
 

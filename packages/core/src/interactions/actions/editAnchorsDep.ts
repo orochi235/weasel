@@ -1,5 +1,5 @@
 import type { PointOrigin, Rect } from '@weasel-js/geom';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import type { CommitSelection } from './defaultCommitAdapter';
 import type { PathEditExtension, PathEditMark, PathEditOther, PathEditStore } from 'domains/paths/pathEditExtension';
 import type { HandleLocks } from './edit-anchors/params';

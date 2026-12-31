@@ -1,5 +1,5 @@
 import type { CursorSpec } from '@weasel-js/cursor';
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 
 /** The resize cursor for a drag along `axis`, a direction in world, for an
  *  affordance region's `cursor`: turned to how the view's scale draws that

@@ -17,10 +17,10 @@
  * claimed either way, and declined inert when the canvas cannot paste or no
  * flavor parses, so they never land as text.
  */
-import type { NodeId, ContentHandlerEntry, IngestCtx } from '@weasel-js/core';
-import type { IngestItem } from '@weasel-js/routing';
+import type { ContentHandlerEntry, IngestCtx } from '@weasel-js/core';
+import { dwarn } from '@weasel-js/routing';
+import type { IngestItem, NodeId } from '@weasel-js/routing';
 import type { InsertAdapter } from '@weasel-js/core/engine';
-import { dwarn } from '@weasel-js/core';
 // Direct module import (not the ./index barrel) to avoid a cycle — the
 // barrel re-exports this handler.
 import { sniffSvgText, SVG_MIME, SVG_MIME_WEB } from './svgHandler';

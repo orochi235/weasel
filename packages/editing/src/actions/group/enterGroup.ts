@@ -1,7 +1,7 @@
 import { rectContainsPoint, type Rect } from '@weasel-js/geom';
-import type { Action, ActionDeps, WorldPoint } from '@weasel-js/routing';
+import type { Action, ActionDeps, WorldPoint, NodeId } from '@weasel-js/routing';
 import { ActionDisabledReason, defineAction } from '@weasel-js/routing';
-import { isEnterable, type NodeId } from '@weasel-js/core';
+import { isEnterable } from '@weasel-js/core';
 import { pressTarget, type EnteredGroupApi, type PressTargetTree } from '@weasel-js/core/engine';
 import type {} from '@weasel-js/core';
 import { pressRecords } from '../../tools/select/pressRecords';

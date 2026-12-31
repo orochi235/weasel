@@ -2,9 +2,10 @@
  * Edge labels: the one place a label node's spec is made, and the action that
  * adds or edits an edge's label on a double-click.
  */
+import { followerHome, type AddNodeSpec, type AnyScene, type RectPose } from '@weasel-js/core';
 import {
-  ActionDisabledReason, defineAction, followerHome, type Action, type ActionDeps, type AddNodeSpec, type AnyScene, type GestureBinding, type InvocationCtx, type RectPose,
-} from '@weasel-js/core';
+  ActionDisabledReason, defineAction, type Action, type ActionDeps, type GestureBinding, type InvocationCtx,
+} from '@weasel-js/routing';
 import { textEditJoin } from '@weasel-js/text-tools';
 import type { MeasureRowText, RowTextStyle } from './body';
 import { diagramEdgeOf } from './edgeTrait';

@@ -1,6 +1,7 @@
-import { contentBoxOf, type View, type ViewAt } from '@weasel-js/core';
+import { type ViewAt } from '@weasel-js/core';
+import { contentBoxOf } from '@weasel-js/routing';
 import type { LoupeModel } from '@weasel-js/loupe';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, View } from '@weasel-js/geom';
 
 /** The cameras a frame was drawn through: the canvas's, and the view under the lens's aim, where the host can say. */
 export interface DrawnThrough {

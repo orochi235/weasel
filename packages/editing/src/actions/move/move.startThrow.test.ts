@@ -1,8 +1,7 @@
 /** A move whose start throws partway leaves nothing it began open. */
 import { describe, expect, it, vi } from 'vitest';
-import type { BindingOptions, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { createScene, type RectPose, type ReflowTransition } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
 import { moveAction } from './action';
 
 const MODS = { alt: false, ctrl: false, meta: false, shift: false };

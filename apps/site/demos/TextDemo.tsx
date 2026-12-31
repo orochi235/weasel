@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { solid } from '@weasel-js/paint';
+import { solid, type Fill } from '@weasel-js/paint';
 import { SceneCanvas, asNodeId, useScene } from '@weasel-js/core';
 import { useSceneTextEdit } from '@weasel-js/text-tools';
 import * as textTools from '@weasel-js/text-tools/presets';
-import type { Fill, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import { gridSnapSource } from '@weasel-js/guides';
 import type { StyledRun, TextStyle, TextVerticalAlign } from '@weasel-js/text';
 import { CharacterOptions, useCharacterChrome } from '@weasel-js/ui-canvas/components/inspector/CharacterOptions';

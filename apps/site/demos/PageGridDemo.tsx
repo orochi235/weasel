@@ -1,4 +1,5 @@
-import { SceneCanvas, useScene, type Fill, type PlacedPage } from '@weasel-js/core';
+import { SceneCanvas, useScene, type PlacedPage } from '@weasel-js/core';
+import type { Fill } from '@weasel-js/paint';
 import { move, select, view } from '@weasel-js/editing/presets';
 import { pageGridSchema, usePageGrid, usePaperLayer } from '@weasel-js/editor';
 import { pref } from '@weasel-js/prefs';

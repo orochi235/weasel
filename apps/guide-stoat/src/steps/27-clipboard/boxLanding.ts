@@ -1,5 +1,6 @@
 import '@weasel-js/routing';
-import type { DepName, OngoingOverlay, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
+import type { DepName, OngoingOverlay } from '@weasel-js/routing';
 
 /** Whether a new box can land with its middle at a world point: `true`, or the reason it cannot. Stoat's box insert
  *  publishes it from the same test its commit makes, so whatever shows a box landing asks the commit's own question. */

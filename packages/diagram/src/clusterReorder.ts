@@ -4,18 +4,10 @@
  * one stepped with Alt and an arrow key. A container's member dragged out of its box goes to the move instead. Nothing is written: the host hears
  * the new order, writes it to its data, and layout keeps it.
  */
-import {
-  ActionDisabledReason,
-  BETWEEN_GESTURES,
-  bodyPredicate,
-  type Action,
-  type ActionDeps,
-  type Contribution,
-  type FeaturePreset,
-  type RectPose,
-  type Scene,
-  type Vec2,
-} from '@weasel-js/core';
+import { type Contribution, type FeaturePreset, type RectPose, type Scene } from '@weasel-js/core';
+import { ActionDisabledReason, BETWEEN_GESTURES, type Action, type ActionDeps } from '@weasel-js/routing';
+import { bodyPredicate } from '@weasel-js/gestures';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { moveItems, nudgeGap } from '@weasel-js/ui-input';
 import { diagramContainerOf } from './containers/trait';
 import { REORDER_FRAME, reorderFrame, type FramedReorderSlots } from './reorderFrame';

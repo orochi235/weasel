@@ -3,7 +3,8 @@
  * strokes, and its paints. `coverage.test.ts` holds it to this.
  */
 import type { Coverage, CoverageByKind } from '@weasel-js/registry';
-import type { GradientPaint, GradStop, GroupNode, ImagePatternPaint, RectPose, SceneNode, Stroke } from '@weasel-js/core';
+import type { GroupNode, RectPose, SceneNode } from '@weasel-js/core';
+import type { GradientPaint, GradStop, ImagePatternPaint, Stroke } from '@weasel-js/paint';
 import type { StyledRun, TextStyle } from '@weasel-js/text';
 import type { SvgKitLeafData } from '../export/kitLeaf';
 import { NODE_LOSSES } from '../meta/sceneMetaFields';

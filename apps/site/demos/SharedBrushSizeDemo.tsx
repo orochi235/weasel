@@ -1,7 +1,11 @@
 import { useMemo, useState } from 'react';
 import { solid } from '@weasel-js/paint';
-import { type Action, commitOps, createToolOptionValues, defineAction, defineTool, ellipsePath, type InvocationCtx, type RectPose, resolveParams, SceneCanvas, shareToolOptions, type Tool, type ToolOptionsSpec, type ToolOptionShare, useScene, WeaselProvider } from '@weasel-js/core';
-import { lerp, pointSegmentDistance, pxReach } from '@weasel-js/geom';
+import { commitOps, type RectPose, SceneCanvas, type Tool, useScene, WeaselProvider } from '@weasel-js/core';
+import {
+  createToolOptionValues, defineAction, defineTool, resolveParams, shareToolOptions, type Action, type InvocationCtx,
+  type ToolOptionsSpec, type ToolOptionShare,
+} from '@weasel-js/routing';
+import { lerp, pointSegmentDistance, pxReach, ellipsePath } from '@weasel-js/geom';
 import { pref, PX_UNIT } from '@weasel-js/prefs';
 import { brushRing } from '@weasel-js/cursor';
 import { shareBrushSize } from '@weasel-js/brush';

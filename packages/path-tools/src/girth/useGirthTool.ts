@@ -2,7 +2,9 @@ import { useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { createEmitter, isFiniteNumber } from '@weasel-js/registry';
 import type { ToolKeybinding } from '@weasel-js/routing';
-import { ANY_MODS, defineTool, type Tool } from '@weasel-js/core';
+import { type Tool } from '@weasel-js/core';
+import { ANY_MODS } from '@weasel-js/gestures';
+import { defineTool } from '@weasel-js/routing';
 import {
   createGirthActions, DEFAULT_GIRTH_REACH_PX, GIRTH_CLEAR_ID, GIRTH_DRAG_ID, GIRTH_HOVER_ID, GIRTH_UNHOVER_ID,
   type GirthEnv, type GirthFocus,

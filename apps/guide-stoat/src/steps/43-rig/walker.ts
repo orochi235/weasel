@@ -1,8 +1,8 @@
 import { autoSkin, type Joint, type Skeleton, type Skin } from '@weasel-js/animator';
-import {
-  asNodeId, createScene, ellipsePath, pathNode, polygonFromPoints, rectPath, roundRectPath,
-  type Fill, type NodeId, type Path, type RectPose, type Scene, type Stroke,
-} from '@weasel-js/core';
+import { asNodeId, createScene, pathNode, type RectPose, type Scene } from '@weasel-js/core';
+import { ellipsePath, polygonFromPoints, rectPath, roundRectPath, type Path } from '@weasel-js/geom';
+import type { Fill, Stroke } from '@weasel-js/paint';
+import type { NodeId } from '@weasel-js/routing';
 
 /** What every node holds: its outline, which the default painter fits to its pose, and its paint. */
 export interface WalkerData {

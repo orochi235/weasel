@@ -1,6 +1,7 @@
 /** The scene's reads of one node and its place in the tree. */
 import { childListOf } from './childList';
-import type { Node, NodeId, Scene } from './types';
+import type { Node, Scene } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 export function createTreeReads<TData, TLayer extends string, TPose>(
   nodes: ReadonlyMap<NodeId, Node<TData, TLayer, TPose>>,

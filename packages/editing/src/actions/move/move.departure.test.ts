@@ -1,13 +1,14 @@
 /** A drop shows what the container left behind does about it, and the commit lands the same. */
 import { describe, expect, it } from 'vitest';
-import type { NodeId, Op, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import {
   createScene, IDENTITY_POSE_COMPOSITION, RIGID_POSE_COMPOSITION, sceneMutators, scenePoseFrame, unionOfChildren,
   type ContainerBounds, type LayoutArrival, type LayoutChild, type LayoutStrategy, type PoseComposition, type ReflowTransition,
 } from '@weasel-js/core/engine';
 import { expectSamePoseForTests as expectSamePose } from '@weasel-js/core/test-seams';
 import * as ops from '@weasel-js/core/ops';
-import type { InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { moveAction } from './action';
 
 type Depart = (c: { bounds: ContainerBounds }, children: readonly LayoutChild<RectPose>[]) => LayoutArrival<RectPose>;

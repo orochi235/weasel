@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
 import { drawLayers, type LayerCommandCache, type LayerRetainPolicy, type RenderLayer } from './render';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 
 const DIMS = { width: 100, height: 100, dpr: 1 };
 const VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };

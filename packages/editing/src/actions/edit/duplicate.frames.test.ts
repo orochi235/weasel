@@ -1,6 +1,7 @@
 /** Duplicating a group whose children are not stored in its frame moves the children, as dragging it does. */
 import { describe, expect, it } from 'vitest';
-import { createScene, type NodeId, type RectPose } from '@weasel-js/core';
+import { createScene, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { makeBooleanGroup } from '../pathfinder/booleanGroupAction';
 import { duplicateSelection } from './duplicate';
 

@@ -1,16 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { solid } from '@weasel-js/paint';
-import {
-  boundsOfPath,
-  createPageRun,
-  createScene,
-  type NodeId,
-  pageNodeOf,
-  pageIdOf,
-  pageRunOf,
-  pagesOf,
-  placedPagesOf,
-} from '@weasel-js/core';
+import { createPageRun, createScene, pageNodeOf, pageIdOf, pageRunOf, pagesOf, placedPagesOf } from '@weasel-js/core';
+import { boundsOfPath } from '@weasel-js/geom';
+import type { NodeId } from '@weasel-js/routing';
 import { exportRegionSvg, parseSvg, type SvgGroupNode, type SvgNode } from '@weasel-js/svg';
 import type { DrawScene, WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from './drawDocument';
 import { backgroundOf } from './docBackground';

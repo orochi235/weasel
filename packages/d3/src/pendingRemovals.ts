@@ -1,4 +1,4 @@
-import type { NodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 
 const PENDING_REMOVALS = new WeakMap<object, Map<NodeId, Set<() => void>>>();
 

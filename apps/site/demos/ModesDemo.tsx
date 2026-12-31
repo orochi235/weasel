@@ -1,6 +1,10 @@
 import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
-import { solid } from '@weasel-js/paint';
-import { asNodeId, effectivePose, SceneCanvas, useScene, createModeDecorationLayer, createWorkspaceTintLayer, type DrawCommand, WeaselProvider, textCommandFromRuns, type PosedNode } from '@weasel-js/core';
+import { solid, type Fill } from '@weasel-js/paint';
+import {
+  asNodeId, effectivePose, SceneCanvas, useScene, createModeDecorationLayer, createWorkspaceTintLayer, WeaselProvider,
+  type PosedNode,
+} from '@weasel-js/core';
+import { textCommandFromRuns, type DrawCommand } from '@weasel-js/renderer';
 import {
   SHIPPED_TAGS,
   capabilitiesAllowing,
@@ -13,7 +17,6 @@ import {
   type ModeDefinition,
 } from '@weasel-js/modes';
 import { isApplePlatform } from '@weasel-js/gestures';
-import type { Fill } from '@weasel-js/core';
 import { createModeShortcutsContribution } from '@weasel-js/routing';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';

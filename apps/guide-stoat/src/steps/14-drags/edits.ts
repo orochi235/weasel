@@ -1,4 +1,6 @@
-import { asNodeId, defaultCommitAdapter, isSolidPaint, type NodeId, type Scene } from '@weasel-js/core';
+import { asNodeId, defaultCommitAdapter, type Scene } from '@weasel-js/core';
+import { isSolidPaint } from '@weasel-js/paint';
+import type { NodeId } from '@weasel-js/routing';
 import * as ops from '@weasel-js/core/ops';
 import type { StoatData, StoatLayer } from '../09-actions/model';
 

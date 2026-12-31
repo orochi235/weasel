@@ -4,7 +4,8 @@
  * from.
  */
 import type { ClusterInset } from '../cluster';
-import type { AddNodeSpec, NodeId, PoseComposition, RectPose } from '@weasel-js/core';
+import type { AddNodeSpec, PoseComposition, RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { DEFAULT_NODE_STYLE, outlineOf, type DiagramSceneData, type NodeStyle } from '../dataTypes';
 import { DEFAULT_FONT } from '../edgeLabel';
 import { CONTAINER_LAYOUTS, containerShape } from './layouts';

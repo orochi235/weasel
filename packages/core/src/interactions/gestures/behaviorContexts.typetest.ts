@@ -1,8 +1,10 @@
 // Checked by the typecheck, never run: each action's behaviors are handed the context that action fills in,
 // and a field another action has is not on it.
-import type { Bounds, BoundsConstraint, CloneBehavior, InsertBehavior, LassoSelectBehavior, MoveBehavior } from '@weasel-js/core';
+import type {
+  BoundsConstraint, CloneBehavior, InsertBehavior, LassoSelectBehavior, MoveBehavior,
+} from '@weasel-js/core';
 
-import type { Path } from '@weasel-js/geom';
+import type { Path, FramedRect as Bounds } from '@weasel-js/geom';
 import type { SceneCanvasSnap } from 'domains/snap/types';
 import { pathOriginProjection } from 'domains/paths/originProjection';
 import { RECT_ORIGIN_PROJECTION, type OriginProjection } from './shared/originProjection';

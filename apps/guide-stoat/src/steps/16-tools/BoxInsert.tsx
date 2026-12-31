@@ -1,7 +1,8 @@
 import {
-  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertPreviewExtent, isInsertPreviewDrawn, useDepSource,
-  type InsertDep, type InsertExtrasCommon, type Scene,
+  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertPreviewExtent, isInsertPreviewDrawn, type InsertDep,
+  type InsertExtrasCommon, type Scene,
 } from '@weasel-js/core';
+import { useDepSource } from '@weasel-js/routing/react';
 import * as ops from '@weasel-js/core/ops';
 import type { BoxData, StoatData, LabelData, StoatLayer } from '../09-actions/model';
 

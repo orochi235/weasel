@@ -475,7 +475,7 @@ Written up: [Changing a scene](reference/03-the-scene/12-changing-a-scene.md).
   `setHidden`, `setLocked`, `setDependsOn`, `setLayout`, `mintId`; each is recorded as a kit op (`kit:add`,
   `kit:setPose`, and the rest, each with its `revert:` inverse). `SceneMembershipError`.
 - **Ops.** The invertible mutation actions produce (`@weasel-js/core/ops`): `ops.insert`, `ops.delete`,
-  `ops.setPose`, `ops.setSelection`, `ops.reorder`, `ops.arrange`, `ops.setPath`, `ops.setText`, `ops.swap`,
+  `ops.setPose`, `ops.setSelection`, `ops.reorder`, `ops.arrange`, `ops.setPath`, `ops.setText`,
   and the rest; `writtenBy`, `writesLocked`.
     - Applying: `applyBatch(ops, label, adapter)`, `commitOps`, `dispatchApplyBatch`, `applyOpsTo`. Without a
       label an adapter's `applyOps` records each op as a bare call; `untracked` is what records nothing.
@@ -1204,8 +1204,8 @@ Written up: [Presets](reference/05-input/14-presets.md).
   `nodeTraitsOf`).
 - **Roles built from the canvas.** `build(ctx)` (`PresetBuild`, `PresetBuildContext`, `CanvasPickers`; tools and
   contributions) and `selection(store, options)` (`SelectionFactory`).
-- **Presets as data.** `describePresets` and `PresetDescription` (core); `namedFeatures`, `FEATURE_PRESETS`,
-  `FeatureName`, `FEATURE_NAMES`, `FEATURE_ACTION_IDS`, `KIT_STANDARD_ACTIONS` (editing).
+- **Presets as data.** `describePresets` (core) and `PresetDescription` (prefs-schema); `namedFeatures`,
+  `FEATURE_PRESETS`, `FeatureName`, `FEATURE_NAMES`, `FEATURE_ACTION_IDS`, `KIT_STANDARD_ACTIONS` (editing).
 - **Only what is imported ships.** Presets and bundle size.
 
 ### 5.15 Affordances and chrome
@@ -2524,8 +2524,8 @@ Every seam named above, gathered by what an app or package wants to add.
 
 Written up: [Extension units](reference/15-extending/01-extension-units.md).
 
-- **Packages.** core (with routing's action, tool, and dep seams re-exported), renderer, paint-kinds, stroke,
-  export, quantity, prefs-schema, icons, cursor, modes, path-tools, hud, labkit, ui-canvas.
+- **Packages.** core, routing (the action, tool, and dep seams), renderer, paint-kinds, stroke, export,
+  quantity, prefs-schema, icons, cursor, modes, path-tools, hud, labkit, ui-canvas.
 - **A node kind.** A painter in the node-shape registry (`registerNodeShape`), routing traits, properties (through
   `FeaturePreset.properties` or `SelectionPanel`'s `properties`), and inserts; `createNodeKindPreset` bundles them.
   Node upgrades (`SceneRegistry.upgrades`).

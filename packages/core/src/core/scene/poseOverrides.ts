@@ -4,8 +4,8 @@ import { dropDerivedOf } from './nodeStore';
 import { createPoseHold, NONE_PROPOSED } from './poseHold';
 import { foldPlies } from './posePlies';
 import { createPlyStacks, plyPath, type CarriedPath } from './plyStacks';
-import type { ProposedNode } from '@weasel-js/routing';
-import type { NodeId, PoseOverride, PoseOverrides } from './types';
+import type { ProposedNode, NodeId } from '@weasel-js/routing';
+import type { PoseOverride, PoseOverrides } from './types';
 
 /**
  * Build a {@link PoseOverrides} map.

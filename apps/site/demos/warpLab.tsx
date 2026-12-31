@@ -4,7 +4,9 @@
  * held, and the shapes they open on.
  */
 import { solid } from '@weasel-js/paint';
-import { type PolygonPath, useActionsRegistry, pathNode } from '@weasel-js/core';
+import { pathNode } from '@weasel-js/core';
+import type { PolygonPath } from '@weasel-js/geom';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { type WarpKind, type WarpSettings } from '@weasel-js/path-tools';
 import { type TrialContribution, useTrialConfigChange } from '@weasel-js/labkit';
 import { icon } from '../icons.gen';

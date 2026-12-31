@@ -1,7 +1,8 @@
 /** Two minimaps on one surface share the zoom actions, and each keeps its own zoom limits, in either order. */
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import { render, act, cleanup } from '@testing-library/react';
-import { SceneCanvas, createScene, type View } from '@weasel-js/core';
+import { SceneCanvas, createScene } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { createMinimapContribution } from './createMinimapContribution';
 
 type P = { x: number; y: number; width: number; height: number };

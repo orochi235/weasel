@@ -9,9 +9,9 @@ handles and bounds of each node, snap candidates, the layer stack, and what a pa
 **sink** collects records as hit-testers, painters, and snap strategies run; a screen-space render layer
 paints the sink's snapshot at the top of the canvas's stack.
 
-Everything here is exported from the root of `@weasel-js/core`. The sink, the layer, and the flag parser need
-no React; a canvas turns them on through its `debug` prop. `DebugSink`, `HitShape`, `HandleKind`, and
-`ViewportMoveKind` are declared in `@weasel-js/routing` and passed on by core.
+The overlay is exported from the root of `@weasel-js/core`. The sink, the layer, and the flag parser need
+no React; a canvas turns them on through its `debug` prop. The types `DebugSink`, `HitShape`, `HandleKind`, and
+`ViewportMoveKind`, and the [console tracing](#console-tracing) functions, come from `@weasel-js/routing`.
 
 Render layers are [§4.5](05-render-layers-and-slots.md), and the view the overlay projects
 through is [§4.7](07-the-view.md). Rasterizing a canvas with no canvas element is
@@ -233,7 +233,7 @@ what tells one from the solid bounds box at the same rect.
 
 ## Console tracing
 
-Separate from the overlay, and exported beside it: namespaced console output that is off until a
+Separate from the overlay, and exported from `@weasel-js/routing`: namespaced console output that is off until a
 `localStorage` key turns it on.
 
 | Function | Meaning |
@@ -244,12 +244,12 @@ Separate from the overlay, and exported beside it: namespaced console output tha
 
 The key is `weasel.debug`: `*`, `1`, or `true` for every namespace, a list separated by commas or spaces for
 some, and `0`, `false`, `off`, or `no` for none. It is read once and cached for the page, so a change takes a
-reload. The one definition is `@weasel-js/routing`'s; core passes it on, so every package reads one cache.
+reload. The one definition is `@weasel-js/routing`'s, so every package reads one cache.
 
 ## Read from
 
 `packages/core/src/debug/` (`index.ts`, `types.ts`, `features.ts`, `parseDebugFlags.ts`, `createDebugSink.ts`,
-`createDebugOverlayLayer.ts`, `defaultTheme.ts`, `useDebugSink.ts`, `flag.ts`),
+`createDebugOverlayLayer.ts`, `defaultTheme.ts`, `useDebugSink.ts`),
 `packages/core/src/canvas/renderDebugSnapshot.ts`, `packages/core/src/canvas/canvasProps.ts` and
 `packages/core/src/canvas/SceneCanvas/devProps.ts` (the `debug` props),
 `packages/core/src/canvas/deps/debug.ts`, `packages/routing/src/vocabulary.ts` (`DebugSink`, `HitShape`), and

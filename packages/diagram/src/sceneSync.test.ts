@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { IDENTITY_POSE_COMPOSITION, createScene, scenePoseFrame, type NodeId, type RectPose } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createScene, scenePoseFrame, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { withDiagramRegistry } from './edge';
 import type { DataPlainContainer } from './dataTypes';
 import { diagramScene, edgeIdOf, type DataNode, type DiagramData, type DiagramSceneData, type DiagramSpec } from './fromData';

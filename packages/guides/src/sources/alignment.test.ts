@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Bounds, SnapMark } from '@weasel-js/core';
+import type { SnapMark } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import type { Guide } from '../guides/types';
 import { alignmentSnapSource } from './alignment';
 import { gridSnapSource } from './grid';

@@ -1,4 +1,5 @@
-import { axisAlignedBounds, type Bounds } from '@weasel-js/core';
+import { axisAlignedBounds } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 
 /** Whether every coordinate of `b` is finite: a box that is not offers no line and no gap, since its edges compare
  *  with nothing and would scramble every sort it joins. */

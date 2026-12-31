@@ -1,8 +1,7 @@
 /** Of several behaviors that would take one drop, the first in order has the preview as it has the release. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { createScene, effectivePose, scenePoseFrame, type DropVerdict, type LayoutStrategy, type RectPose, type ReflowTransition } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
 import { PAGE_BForTests as PAGE_B, ON_PAGEForTests as ON_PAGE, pagedSceneForTests as pagedScene } from '@weasel-js/core/test-seams';
 import { moveAction } from './action';
 import { snapToContainer } from './behaviors/snapToContainer';

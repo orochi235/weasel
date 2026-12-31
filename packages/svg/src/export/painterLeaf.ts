@@ -5,22 +5,11 @@
  * in a `<g>` carrying that frame.
  */
 import {
-  findNodeShape,
-  INHERIT,
-  inheritsPaint,
-  poseFrameOf,
-  type DrawCommand,
-  type GroupDrawCommand,
-  type InheritedPaint,
-  type NodeShapeEntry,
-  type NodeShapes,
-  type Paint,
-  type Path,
-  type PathDrawCommand,
-  type Stroke,
+  findNodeShape, inheritsPaint, type InheritedPaint, type NodeShapeEntry, type NodeShapes,
 } from '@weasel-js/core';
-import { mat3 } from '@weasel-js/geom';
-import { isOwnComposite } from '@weasel-js/renderer';
+import { INHERIT, type Paint, type Stroke } from '@weasel-js/paint';
+import { mat3, poseFrameOf, type Path } from '@weasel-js/geom';
+import { isOwnComposite, type DrawCommand, type GroupDrawCommand, type PathDrawCommand } from '@weasel-js/renderer';
 import type { SvgKitInherited } from './kitInherits';
 import { svgPaintFromKit, svgStrokeFromKit, type SvgKitPose } from './kitPaint';
 import { groupUnder } from '../geometry/heldStill';

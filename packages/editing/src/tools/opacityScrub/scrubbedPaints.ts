@@ -1,6 +1,6 @@
-import { paintAlpha, paintWithAlpha } from '@weasel-js/paint';
-import { resolveFill, resolveStroke } from '@weasel-js/core';
-import type { Stroke, Fill, Paint } from '@weasel-js/core';
+import {
+  paintAlpha, paintWithAlpha, resolveFill, resolveStroke, type Stroke, type Fill, type Paint,
+} from '@weasel-js/paint';
 
 /** A node's paints as stored. */
 export interface PaintSnapshot {

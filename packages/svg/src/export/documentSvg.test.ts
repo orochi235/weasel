@@ -1,6 +1,7 @@
 /** A whole document through `exportDocumentSvg` and back through `svgNodesToKitDrafts` and `addSvgDrafts`. */
 import { describe, expect, it } from 'vitest';
-import { createPageRun, pageIdOf, rectPath, type Path } from '@weasel-js/core';
+import { createPageRun, pageIdOf } from '@weasel-js/core';
+import { rectPath, type Path } from '@weasel-js/geom';
 import { solidFill, withAlpha01 } from '@weasel-js/paint';
 import { parseSvg } from '../read/parse';
 import { svgDocumentBackground, svgDocumentPages } from '../meta/sceneMetaPages';

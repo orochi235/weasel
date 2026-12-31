@@ -12,7 +12,7 @@ import { CanvasView } from './CanvasView';
 import { ViewInputsProvider } from './viewInputs';
 import { ViewRegistryProvider, useOptionalViewRegistry, type ViewRegistry } from './viewRegistry';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { useEffect } from 'react';
 
 type D = { kind: 'rect' };

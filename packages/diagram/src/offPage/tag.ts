@@ -2,14 +2,7 @@
  * An off-page tag: a text leaf with a background that names the far page and
  * the reference, and stations itself past the tip of its connector's stub.
  */
-import {
-  type AddNodeSpec,
-  pageName,
-  type DerivedDep,
-  type PlacedPage,
-  type RectPose,
-  type Vec2,
-} from '@weasel-js/core';
+import { type AddNodeSpec, pageName, type DerivedDep, type PlacedPage, type RectPose } from '@weasel-js/core';
 import type { MeasureRowText, RowTextStyle } from '../body';
 import { diagramEdgeOf } from '../edgeTrait';
 import { labelSize } from '../edgeLabel';
@@ -18,7 +11,7 @@ import { subpathOf } from '../subpaths';
 import { themeLabelStyle } from '../theme/resolve';
 import type { DiagramTheme } from '../theme/types';
 import { offPageTagId, offPageTagOf, type OffPageSplit } from './trait';
-import { worldCoords } from '@weasel-js/geom';
+import { worldCoords, type Point as Vec2 } from '@weasel-js/geom';
 
 /** How a tag is drawn: its face, its text color, and the box behind the text. */
 export interface OffPageTagLook {

@@ -1,5 +1,5 @@
-import type { DrawCommand } from '@weasel-js/core/renderer';
-import { pathFromD, textCommandFromRuns } from '@weasel-js/core';
+import { textCommandFromRuns, type DrawCommand } from '@weasel-js/renderer';
+import { pathFromD } from '@weasel-js/geom';
 import { menuNumberCanStep, menuNumberText, type MenuColorEntry, type MenuEntry, type MenuNumberEntry } from '@weasel-js/menu';
 import type { WidgetBounds } from '../widget';
 import { collapseLabelWhitespace, type MenuPanelMetrics } from '@weasel-js/ui-logic';

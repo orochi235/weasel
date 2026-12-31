@@ -5,9 +5,15 @@
  */
 import {
   type Action, type ActionDeps, ActionDisabledReason, BETWEEN_GESTURES, defineAction, type ImmediateInvoker,
+  type NodeId,
 } from '@weasel-js/routing';
 import { maxOf, worldEditToStorage } from '@weasel-js/geom';
-import { commitOps, derivedDepOf, documentOf, type NodeId, type Op, type PathEffect, pathEffectNode, pathEffectOf, pathEffectParts, resolvePartPaint, registeredPathEffects, sceneInheritedPaintOf, type AnyNode, slotOf, sourcesOf, pathOperationTags, type AnyScene } from '@weasel-js/core';
+import {
+  commitOps, derivedDepOf, documentOf, type PathEffect, pathEffectNode, pathEffectOf, pathEffectParts,
+  resolvePartPaint, registeredPathEffects, sceneInheritedPaintOf, type AnyNode, slotOf, sourcesOf, pathOperationTags,
+  type AnyScene,
+} from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { isTextData } from '@weasel-js/text';
 import { newEffect, withEffectSettings } from './params';
 import { hiddenOnItsOwn, hiddenOps } from './hiding';

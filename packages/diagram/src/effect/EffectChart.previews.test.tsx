@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../DiagramView', () => ({ DiagramView: () => null }));
 const released = vi.hoisted(() => [] as object[]);
-vi.mock('@weasel-js/core/renderer', async (original) => ({
+vi.mock('@weasel-js/renderer', async (original) => ({
   ...(await original<object>()),
   releaseImageSource: (key: object) => { released.push(key); },
 }));

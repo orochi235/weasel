@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createScene, derivedDepOf, documentPose, type InvocationCtx, type RectPose, type Scene } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import { createScene, derivedDepOf, documentPose, type RectPose, type Scene } from '@weasel-js/core';
+import type { InvocationCtx } from '@weasel-js/routing';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { EDGE_DERIVE_PATH, withDiagramRegistry } from '../edge';
 import { edgeLabelSpec } from '../edgeLabel';
 import type { DiagramEdge } from '../edgeTrait';

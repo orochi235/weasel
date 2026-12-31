@@ -14,7 +14,7 @@ import { Canvas } from '@weasel-js/core/testing/BareCanvas';
 import type { CanvasExtensionApi } from './canvasExtension';
 import type { CanvasRetainOptions } from './canvasProps';
 import type { RenderLayer } from '../core/layers/render';
-import type { View } from '../core/viewport/view';
+import type { View } from '@weasel-js/geom';
 
 beforeAll(() => {
   const recorder = createGLRecorder();

@@ -3,7 +3,7 @@
  * point and each end's port axis, which exist only for that drag.
  */
 import type { SnapSource, SourceCandidate } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import type { Port } from './types';
 
 /** Options for {@link routeSnapSource}. */

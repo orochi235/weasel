@@ -1,5 +1,6 @@
 import { INHERIT } from '@weasel-js/paint';
-import type { Node, NodeId } from 'core/scene/types';
+import type { Node } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { inheritedPaintIn, inheritedPaintOf, sceneAncestors, type InheritedPaint } from 'core/scene/inheritedPaint';
 import type { SceneViewDrawOne } from './nodeShapeTypes';
 import type { PaintBoundsFn } from './paintCull';

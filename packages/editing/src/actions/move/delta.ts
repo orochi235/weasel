@@ -1,4 +1,4 @@
-import type { NodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { carryPose, invertPlane, leadUnder, translatePoseViaDescriptor, type TranslateLead, planeOf } from '@weasel-js/core';
 import { definesFrame, toPlane, composeWorldPose, type PoseAdapter } from '@weasel-js/core/engine';
 import { movedAlong, reshapes } from './along';

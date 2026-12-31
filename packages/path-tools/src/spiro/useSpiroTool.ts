@@ -1,10 +1,10 @@
 import { useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { Action, ActionDeps, ModifierState } from '@weasel-js/routing';
-import { ActionDisabledReason, defineAction } from '@weasel-js/routing';
+import { ActionDisabledReason, defineAction, defineTool } from '@weasel-js/routing';
 import { cursorFor } from '@weasel-js/cursor';
 import { boundsOfPath, isSpiroKind, withinPxRadius, type SpiroKind, type SpiroPoint } from '@weasel-js/geom';
-import { defineTool, pointSnap, commitSelectionFrom, snapMods, type Tool } from '@weasel-js/core';
+import { pointSnap, commitSelectionFrom, snapMods, type Tool } from '@weasel-js/core';
 import { useCloseReachPx } from '../pen/closeReach';
 import { PEN_CLOSE_HIT_PX } from '../pen/penPreviewLayer';
 import { icon } from '../icons.gen';

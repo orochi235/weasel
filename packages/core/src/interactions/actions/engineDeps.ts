@@ -7,15 +7,13 @@
  */
 
 import type { SelectionApi } from '@weasel-js/routing';
-import type { View } from 'core/viewport/view';
-import type { FramedRect } from '@weasel-js/geom';
+import type { FramedRect, View } from '@weasel-js/geom';
 import type { PlaneMap } from 'core/viewport/parallax';
 import type { DecayLoopOptions } from 'core/viewport/useDecayLoop';
 import type { ViewAnimationOptions } from 'core/viewport/useViewAnimation';
 import type { Scene } from 'core/scene/types';
-import type { Op } from 'core/ops/types';
 import type { RunLifecycleOptions } from './runLifecycle';
-import type { History } from '@weasel-js/history';
+import type { History, Op } from '@weasel-js/history';
 import type { ActionsRegistry } from '@weasel-js/routing';
 import type { BoundsConstraint } from '../gestures/types';
 import type { PoseDescriptor } from '../../core/geometry/poseDescriptor';
@@ -279,8 +277,3 @@ declare module '@weasel-js/routing' {
   }
 }
 
-/**
- * Re-exported so core's own call sites and every consumer name the merged
- * interface, not routing's own declaration alone.
- */
-export type { DepSchema, DepName } from '@weasel-js/routing';

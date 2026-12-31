@@ -7,8 +7,9 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import type { DetectedDeviceFacts, DeviceProfile } from './types';
-import { DEFAULT_DEVICE_PROFILE, resolveDeviceProfile } from '@weasel-js/routing';
+import {
+  DEFAULT_DEVICE_PROFILE, resolveDeviceProfile, type DetectedDeviceFacts, type DeviceProfile,
+} from '@weasel-js/routing';
 import { useMediaQuery, watchDevicePixelRatio } from '@weasel-js/react';
 
 const COARSE_QUERY = '(pointer: coarse)';

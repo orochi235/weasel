@@ -1,5 +1,5 @@
-import { SceneCanvas, asNodeId, pathFromD, useScene } from '@weasel-js/core';
-import type { Path } from '@weasel-js/core';
+import { SceneCanvas, asNodeId, useScene } from '@weasel-js/core';
+import { pathFromD, type Path } from '@weasel-js/geom';
 import {
   contrastLineColor,
   dashForStrokeStyle,

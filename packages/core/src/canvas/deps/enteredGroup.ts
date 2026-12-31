@@ -9,7 +9,7 @@
 import { useEffect } from 'react';
 import { createEmitter, createPart } from '@weasel-js/registry';
 import { useDepRegistry, useDepSource } from '@weasel-js/routing/react';
-import type { NodeId } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { AnyScene } from 'core/scene/anyScene';
 
 /** The group a press resolves inside of, held beside the selection; `<SceneCanvas enteredGroup>` takes one. */

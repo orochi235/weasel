@@ -1,8 +1,7 @@
 /** A resize closes what it opened when a host callback throws: its snap session, its preview, and its constraints. */
 import { describe, it, expect } from 'vitest';
-import type { InvocationCtx, OngoingHandle } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingHandle, NodeId } from '@weasel-js/routing';
 import { createScene, createBareSnapSession, type SnapBegin, type SnapSession } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
 import type { ResizePolicy } from '@weasel-js/core/engine';
 import { resizeAction } from './action';
 

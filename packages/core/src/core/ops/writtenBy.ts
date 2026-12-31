@@ -1,5 +1,5 @@
 import { getOwn } from '@weasel-js/registry';
-import type { ResizeAnchor } from '@weasel-js/routing';
+import type { ResizeAnchor, NodeId } from '@weasel-js/routing';
 import { isNodeLocked, isPageStructure, reachableIds, type GateSource } from '../scene/nodeGates';
 import { quantizedWritableShape } from '../scene/outputGrid';
 import type { EditingSession } from '../scene/editingSession';
@@ -8,9 +8,9 @@ import { stayingChildren, type SceneMutators } from '../scene/sceneMutators';
 import { legalSelection } from '../scene/sceneSelection';
 import { slotIndex } from '../scene/treeOrder';
 import { parentMisfit, relayerMisfit, relayeredSubtree } from '../scene/treeRules';
-import { asNodeId, type Node, type NodeId, type Scene } from '../scene/types';
+import { asNodeId, type Node, type Scene } from '../scene/types';
 import type { ArrangeArgs } from './arrange';
-import type { Op } from './types';
+import type { Op } from '@weasel-js/history';
 
 /** A node's pose, data, and parent, as a batch of ops leaves them. `pose` is stored in `parent`'s frame. */
 export interface WrittenNode {

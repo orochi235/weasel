@@ -1,24 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
 import { solid } from '@weasel-js/paint';
 import {
-  SceneCanvas,
-  asNodeId,
-  createCanvasCamera,
-  createPageRun,
-  createPresentationContribution,
-  createScene,
-  fitViewToPage,
-  createPagesLayer,
-  pageShown,
-  placedPagesOf,
-  stepPresentation,
-  type CanvasSize,
-  type Path,
-  type PlacedPage,
-  type RectPose,
+  SceneCanvas, asNodeId, createCanvasCamera, createPageRun, createPresentationContribution, createScene, fitViewToPage,
+  createPagesLayer, pageShown, placedPagesOf, stepPresentation, type CanvasSize, type PlacedPage, type RectPose,
   type SceneCanvasApi,
-  type View,
 } from '@weasel-js/core';
+import type { Path, View } from '@weasel-js/geom';
 import * as corePresets from '@weasel-js/core/presets';
 import { createTextPreset } from '@weasel-js/text-tools';
 import { DemoStage } from './DemoStage';

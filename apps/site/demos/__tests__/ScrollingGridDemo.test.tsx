@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { ScrollingGridDemo } from '../ScrollingGridDemo';
 
 const held = vi.hoisted(() => ({ views: [] as View[] }));

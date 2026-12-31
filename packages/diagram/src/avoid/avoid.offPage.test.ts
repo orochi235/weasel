@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { derivedDepOf } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { EDGE_DERIVE_PATH } from '../edge';
 import { edgeLabelSpec } from '../edgeLabel';
 import type { DiagramEdge } from '../edgeTrait';

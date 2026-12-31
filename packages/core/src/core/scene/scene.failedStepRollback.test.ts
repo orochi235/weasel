@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import { createScene } from './scene';
 import { asNodeId, type RectPose } from './types';
 

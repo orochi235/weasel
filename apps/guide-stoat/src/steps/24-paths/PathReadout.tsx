@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
-import {
-  countPathAnchors, measurePath, nodeShapesOf, pathToD, resolveEditablePathOf, shownNodeOf, type Scene, type SelectionApi,
-} from '@weasel-js/core';
+import { nodeShapesOf, resolveEditablePathOf, shownNodeOf, type Scene } from '@weasel-js/core';
+import { countPathAnchors, measurePath, pathToD } from '@weasel-js/geom';
+import type { SelectionApi } from '@weasel-js/routing';
 import type { PathEditStore } from '@weasel-js/path-tools';
 import { DetailList, DetailRow } from '@weasel-js/ui/components/DetailList';
 import numeric from '@weasel-js/theme/numeric.module.css';

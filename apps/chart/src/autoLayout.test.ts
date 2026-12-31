@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { commitOps, createScene, type ActionDeps } from '@weasel-js/core';
+import { commitOps, createScene } from '@weasel-js/core';
+import type { ActionDeps } from '@weasel-js/routing';
 import {
   EDGE_DERIVE_PATH, FLOWCHART_STENCILS, FLOWCHART_TYPE, MIND_MAP_STENCILS, MIND_MAP_TYPE, ORG_CHART_TYPE, ORG_STENCILS,
   diagramTypeOf, sceneParticipants, setDiagramType, stencilInsertOps, type ContainerStencil, type DiagramStencil, type DiagramType,

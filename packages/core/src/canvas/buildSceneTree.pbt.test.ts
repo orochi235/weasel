@@ -8,13 +8,12 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { View } from 'core/viewport/view';
 import { buildSceneTree } from './buildSceneTree';
 import { sceneToAdapter } from './sceneAdapter';
 import {
   LAYERS, ancestorsOf, buildScene, clipBox, layerOf, modelHidden, nodeIdOf, runs, sceneSpec, timeoutFor, type SceneSpec,
 } from './pbt.fixture';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, View } from '@weasel-js/geom';
 
 const RUNS = 200;
 const VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };

@@ -13,7 +13,10 @@ import {
 } from '@weasel-js/paint';
 import { worldFlattenTolerance } from '@weasel-js/renderer';
 import { nearestStrokeEdge, strokeEdgesAtAnchors, type AnchorNormal, type StrokeEdgeHit, type StrokeEdgeSegment, type StrokeSide } from '@weasel-js/stroke';
-import { anchorDataPatch, documentOf, pathNodesOf, withPath, type NodeId, type PathNode, type SceneNode, type AnyScene } from '@weasel-js/core';
+import {
+  anchorDataPatch, documentOf, pathNodesOf, withPath, type PathNode, type SceneNode, type AnyScene,
+} from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { anchorNormals, anchorPoints, lengthsToEnds, placeOn, type PathPlace } from './girthPath';
 
 /** A stroked path node and its centerline in world space. */

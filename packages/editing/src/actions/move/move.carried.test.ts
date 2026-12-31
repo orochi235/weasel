@@ -4,9 +4,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { createScene, unionOfChildren, AUTO_POSE_DESCRIPTOR, IDENTITY_POSE_COMPOSITION, RIGID_POSE_COMPOSITION, type PoseComposition, scenePoseFrame } from '@weasel-js/core/engine';
-import type { NodeId, RectPose, Scene } from '@weasel-js/core';
+import type { RectPose, Scene } from '@weasel-js/core';
 import { translateTargets } from '@weasel-js/core';
-import type { InvocationCtx, OngoingHandle, OngoingInvoker, SelectionApi } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingHandle, OngoingInvoker, SelectionApi, NodeId } from '@weasel-js/routing';
 import { captureFrames, captureStartPoses } from './capture';
 import { moveAction } from './action';
 

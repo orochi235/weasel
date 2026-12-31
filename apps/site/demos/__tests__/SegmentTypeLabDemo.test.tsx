@@ -1,7 +1,7 @@
 import { act, cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
-import { PATH_C, PATH_L, type Path } from '@weasel-js/core';
+import { PATH_C, PATH_L, type Path } from '@weasel-js/geom';
 import { StrictMode } from 'react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { SegmentTypeLabDemo } from '../SegmentTypeLabDemo';

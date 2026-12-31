@@ -6,7 +6,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { BindingOptions, InvocationCtx } from '@weasel-js/routing';
 import { createScene, asNodeId, type RectPose } from '@weasel-js/core/engine';
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import type { LayoutStrategy, ReflowTransition, MoveBehavior } from '@weasel-js/core/engine';
 import { moveAction } from './action';
 import * as coreOps from '@weasel-js/core/ops';

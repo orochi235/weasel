@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
-import { pathInWorld, pathToAnchors, type Path, type PolygonPath } from '@weasel-js/core';
+import { pathInWorld, pathToAnchors, type Path, type PolygonPath } from '@weasel-js/geom';
 import { act, StrictMode } from 'react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { AnchorFieldsLabDemo } from '../AnchorFieldsLabDemo';

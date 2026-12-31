@@ -6,8 +6,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { canvasToClient, overlaysOf, type Dispatcher } from '@weasel-js/routing';
-import { type View } from 'core/viewport/view';
-import { viewScreenToWorld } from '@weasel-js/geom';
+import { viewScreenToWorld, type View } from '@weasel-js/geom';
 import type { CanvasProps } from './canvasProps';
 import { surfaceWorldToClient } from './deps/surface';
 import { resolveOverlays } from 'interactions/actions/resolveOverlays';

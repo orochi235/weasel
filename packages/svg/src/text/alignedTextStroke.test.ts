@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Stroke } from '@weasel-js/core';
+import type { Stroke } from '@weasel-js/paint';
 import { serializeSvg } from '../write/serialize';
 import { parseSvg } from '../read/parse';
 import type { SvgNode, SvgTextNode } from '../types';

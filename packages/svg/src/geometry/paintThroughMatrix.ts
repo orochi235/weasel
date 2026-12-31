@@ -2,7 +2,8 @@
  * Take a paint or stroke that SVG states in user space through the matrix its
  * element's geometry was baked with, so the two stay registered.
  */
-import { isPatternPaint, paintToLocalUnits, placedPaintThrough, type Paint, type StrokeNib, type VertexWidth } from '@weasel-js/core';
+import { isPatternPaint, type Paint, type StrokeNib, type VertexWidth } from '@weasel-js/paint';
+import { paintToLocalUnits, placedPaintThrough } from '@weasel-js/renderer';
 import { isNonUniform, multiply, uniformScaleOf, type Rect } from '@weasel-js/geom';
 import { IDENTITY_MATRIX, type Matrix, type SvgPaint, type SvgStroke } from '../types';
 import { deepEqual } from '@weasel-js/registry';

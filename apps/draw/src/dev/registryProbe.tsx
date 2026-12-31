@@ -1,8 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EDITOR_ACTIONS, EDITOR_PREFS_KEY } from '@weasel-js/editor';
-import { type Action, actionItems, actionShortcuts, checkEnabled, type Contribution, createActionDeps, type DepRegistry, eligibleNow, useActionsRegistry, useOptionalDepRegistry, SceneCanvas, defaultNodeRouting, useCommand, useScene, type NodePropertiesEntry, type ToolDef, type ToolsApi } from '@weasel-js/core';
-import { routesForSpec } from '@weasel-js/core/routing';
-import { overriddenBindings } from '@weasel-js/routing';
+import {
+  type Contribution, SceneCanvas, defaultNodeRouting, useScene, type NodePropertiesEntry, type ToolsApi,
+} from '@weasel-js/core';
+import { useActionsRegistry, useOptionalDepRegistry, useCommand } from '@weasel-js/routing/react';
+import {
+  overriddenBindings, actionItems, actionShortcuts, checkEnabled, createActionDeps, eligibleNow, routesForSpec,
+  type Action, type DepRegistry, type ToolDef,
+} from '@weasel-js/routing';
 import { actionIcon } from '@weasel-js/ui/components/Icon';
 import { appCommandsContribution, type AppCommands } from '../appCommands';
 import { DRAW_PREFERENCES_COMMAND } from '../appCommands/actions';

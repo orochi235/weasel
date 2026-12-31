@@ -3,10 +3,10 @@
  * for every path inside it, and its text, which converts to outlines when a
  * warp begins on it. A fresh warp is laid over the box around both.
  */
-import type { ActionDeps } from '@weasel-js/routing';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
 import { unionRects } from '@weasel-js/geom';
 import type { WarpRect } from '@weasel-js/geom/warp';
-import { drawnAabbOf, type NodeId, type PathNode, pathNodesOf, shownNodeOf, type AnyScene } from '@weasel-js/core';
+import { drawnAabbOf, type PathNode, pathNodesOf, shownNodeOf, type AnyScene } from '@weasel-js/core';
 import { type CreateOutlinesAdapter } from '../outlines/createOutlines';
 import { leavesOf } from '../shared/scenePaths';
 

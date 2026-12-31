@@ -5,7 +5,8 @@
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { createEvent, fireEvent, render } from '@testing-library/react';
-import { createScene, RECT_POSE_DESCRIPTOR, type PoseDescriptor, type View } from '@weasel-js/core';
+import { createScene, RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { MinimapCanvas } from './MinimapCanvas';
 import { computeFitView } from './minimapMath';
 

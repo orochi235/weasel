@@ -8,7 +8,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { asNodeId, createScene, type NodeId, type RectPose } from '@weasel-js/core';
+import { asNodeId, createScene, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { createSymmetry } from './controller';
 import { editSymmetries, isSymmetryGroup, symmetryOf, symmetryGroupOf, symmetryRegistry } from './group';
 import { symmetryTransforms, type SymmetrySpec } from './kinds';

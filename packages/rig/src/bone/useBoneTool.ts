@@ -1,9 +1,9 @@
 import { useMemo, useRef } from 'react';
 import { useKitSettings, useLatest } from '@weasel-js/react';
-import type { ToolKeybinding } from '@weasel-js/routing';
-import type { NodeId, PoseDescriptor, Scene } from '@weasel-js/core';
+import type { ToolKeybinding, NodeId } from '@weasel-js/routing';
+import type { PoseDescriptor, Scene } from '@weasel-js/core';
+import { defineTool } from '@weasel-js/routing';
 import type { Skeleton } from '@weasel-js/animator';
-import { defineTool } from '@weasel-js/core';
 import type { Tool } from '@weasel-js/core';
 import { createBoneActions, type BoneEnv } from './boneActions';
 import { createBoneOverlay } from './boneOverlay';

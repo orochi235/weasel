@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createScene, derivedDepOf, effectivePose, pointAlongPath, type OngoingHandle, type OngoingInvoker, type RectPose } from '@weasel-js/core';
+import { createScene, derivedDepOf, effectivePose, type RectPose } from '@weasel-js/core';
+import { pointAlongPath } from '@weasel-js/geom';
+import type { OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
 import { withDiagramRegistry } from './edge';
 import { diagramScene, edgeIdOf, type DiagramData } from './fromData';
 import { fitDiagram } from './DiagramView';

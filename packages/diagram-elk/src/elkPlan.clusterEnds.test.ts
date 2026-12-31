@@ -1,4 +1,4 @@
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { describe, expect, it } from 'vitest';
 import type { Graph, LayoutFn, LayoutPlan } from '@weasel-js/diagram/layout';
 import type { DiagramData } from '../../diagram/src/dataTypes';

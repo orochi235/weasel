@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { act, cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
-import { pathInWorld, type Path } from '@weasel-js/core';
+import { pathInWorld, type Path } from '@weasel-js/geom';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { SnipLabDemo } from '../SnipLabDemo';
 import { withIcons } from '../../testIcons';

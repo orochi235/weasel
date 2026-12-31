@@ -3,7 +3,7 @@
  * participants are. `forceProducer` relaxes; `easedProducer` walks to a
  * destination it knows. `useLiveLayout` (`live.ts`) runs them.
  */
-import type { NodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { EasingFn } from '@weasel-js/animator';
 import { easeInOutQuad, lerp } from '@weasel-js/geom';
 import { createForceRelaxation, type ForceOptions } from './force';

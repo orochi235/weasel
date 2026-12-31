@@ -1,5 +1,5 @@
-import { solid } from '@weasel-js/paint';
-import { SceneCanvas, useScene, type SolidPaint } from '@weasel-js/core';
+import { solid, type SolidPaint } from '@weasel-js/paint';
+import { SceneCanvas, useScene } from '@weasel-js/core';
 import { useSceneLayerList } from '@weasel-js/ui-canvas/components/SceneLayerList';
 import { LayerList } from '@weasel-js/ui/components/LayerList';
 import type { CSSProperties } from 'react';

@@ -1,6 +1,8 @@
 /** What `exportDocumentSvg` waits for before it writes: a paint kind that loads on demand, and a face text is laid out in. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { rectPath, textCommand, type NodeShapeEntry, type RectPose, type RenderDiagnostic } from '@weasel-js/core';
+import { type NodeShapeEntry, type RectPose, type RenderDiagnostic } from '@weasel-js/core';
+import { rectPath } from '@weasel-js/geom';
+import { textCommand } from '@weasel-js/renderer';
 import { FIXTURE_FONT, registerFont } from '@weasel-js/font';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { solidFill } from '@weasel-js/paint';

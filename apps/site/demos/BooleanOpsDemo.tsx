@@ -1,7 +1,9 @@
 import { useCallback } from 'react';
-import { solid } from '@weasel-js/paint';
-import { circlePath, pathDivide, pathExclude, pathIntersect, pathSubtract, pathUnion, polygonFromPoints, SceneCanvas, useScene, WeaselProvider, pathNode } from '@weasel-js/core';
-import type { Fill, PolygonPath, RectPose } from '@weasel-js/core';
+import { solid, type Fill } from '@weasel-js/paint';
+import { SceneCanvas, useScene, WeaselProvider, pathNode } from '@weasel-js/core';
+import { circlePath, polygonFromPoints, type PolygonPath } from '@weasel-js/geom';
+import { pathDivide, pathExclude, pathIntersect, pathSubtract, pathUnion } from '@weasel-js/geom/booleans';
+import type { RectPose } from '@weasel-js/core';
 import { ActionBar } from '@weasel-js/ui/components/ActionBar';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Sequence, valuesSweep } from '@weasel-js/ui/components/Sequence';

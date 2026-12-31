@@ -1,5 +1,6 @@
 import { solid } from '@weasel-js/paint';
-import { asNodeId, boundsOfPath, createScene, ellipsePath, pathFromD, type NodeId, type RectPose, pathNode } from '@weasel-js/core';
+import { asNodeId, createScene, type RectPose, pathNode } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { usePenTool, usePencilTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {
@@ -10,7 +11,7 @@ import {
   createSymmetry, symmetryGroupSpec, symmetryRegistry, WALLPAPER_GROUPS, wallpaperGroupOf, wallpaperSpec, type SymmetryChange, type SymmetryKind,
   type SymmetryReading, type SymmetrySpec, type WallpaperCell, type WallpaperGroup,
 } from '@weasel-js/symmetry';
-import { DEG_TO_RAD } from '@weasel-js/geom';
+import { DEG_TO_RAD, boundsOfPath, ellipsePath, pathFromD } from '@weasel-js/geom';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';

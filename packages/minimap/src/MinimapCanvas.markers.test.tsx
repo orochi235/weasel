@@ -2,10 +2,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { useLayoutEffect } from 'react';
-import {
-  AUTO_POSE_DESCRIPTOR, createScene, isRectAim, rectAim,
-  type AimRect, type AimSource, type DrawCommand, type GroupDrawCommand, type View,
-} from '@weasel-js/core';
+import { AUTO_POSE_DESCRIPTOR, createScene, isRectAim, rectAim, type AimRect, type AimSource } from '@weasel-js/core';
+import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
+import type { View } from '@weasel-js/geom';
 import { MinimapCanvas } from './MinimapCanvas';
 import { computeFitView } from './minimapMath';
 import { detachedMarkerCommands } from './markers';

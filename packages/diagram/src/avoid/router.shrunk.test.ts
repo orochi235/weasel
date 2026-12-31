@@ -1,6 +1,5 @@
 /** Counterexamples from the routing properties, kept as plain examples. */
 import { describe, expect, it } from 'vitest';
-import type { Vec2 } from '@weasel-js/core/math';
 import { edgeBetween, entersBox, rectShape } from './avoidFixture';
 import { tally } from '../pbt.fixture';
 import { fullRoute } from './dirty';
@@ -8,7 +7,7 @@ import { labelObstacles } from './labels';
 import { build, checkSettledLabels, observedRouter, type SceneSpec } from './scenes.fixture';
 import { createAvoidRouter, type AvoidRoutes } from './router';
 import { type AvoidEdge, type AvoidInput, type AvoidObstacle } from './types';
-import { growRect } from '@weasel-js/geom';
+import { growRect, type Point as Vec2 } from '@weasel-js/geom';
 
 function stored(input: AvoidInput, routes: AvoidRoutes): AvoidInput {
   return {

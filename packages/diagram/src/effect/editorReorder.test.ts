@@ -1,4 +1,4 @@
-import type { Action, InvocationCtx } from '@weasel-js/core';
+import type { Action, InvocationCtx } from '@weasel-js/routing';
 import { describe, expect, it, vi } from 'vitest';
 import { createEditorReorderContributions, laneMove, type ReorderSource } from './editorReorder';
 import { mainChain } from './mainChain';

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { boundsOfPath, rectPath } from '@weasel-js/geom';
-import { ActionDisabledReason, type ImmediateInvoker, type InvocationCtx } from '@weasel-js/routing';
+import { ActionDisabledReason, type ImmediateInvoker, type InvocationCtx, type NodeId } from '@weasel-js/routing';
 import {
-  createScene, derivedDepOf, type NodeId, type PathEffect, pathEffectNode, pathEffectOf, pathEffectParts, PATH_EFFECT_DERIVATIONS,
+  createScene, derivedDepOf, type PathEffect, pathEffectNode, pathEffectOf, pathEffectParts, PATH_EFFECT_DERIVATIONS,
   type RectPose, type Scene, sourcesHiddenBy, withPathEffectsRegistry,
 } from '@weasel-js/core';
 import { releaseTweenSpineAction, setTweenSpineAction } from './spine';

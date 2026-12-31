@@ -1,7 +1,7 @@
 import type { IconRef } from '@weasel-js/icons';
 import { reachesLocked, warnOutlines } from '@weasel-js/core';
-import type { NodeId, Scene } from '@weasel-js/core';
-import type { Action, ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
+import type { Scene } from '@weasel-js/core';
+import type { Action, ActionDeps, ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import { icon } from '../../icons.gen';
 import { applyBooleanOp, previewBooleanOp, type BooleanOp, type BooleanOpOptions, type BooleanStrokes, type BooleansAdapter } from '../../booleans';

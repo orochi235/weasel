@@ -1,8 +1,7 @@
 // A finger or pen held on a HUD widget reaches it as `longpress`, through the canvas's dispatcher.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act } from '@testing-library/react';
-import { LONG_PRESS_MS } from '@weasel-js/core';
-import type { ClaimableGesture } from '@weasel-js/core';
+import { LONG_PRESS_MS, type ClaimableGesture } from '@weasel-js/gestures';
 import type { HudPointerEvent, Widget } from './widget';
 import type { Hud } from './hud';
 import { mountHud, pointer, send, stubHudFonts, types } from './hudCanvas.fixture';

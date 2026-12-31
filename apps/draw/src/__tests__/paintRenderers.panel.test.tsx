@@ -1,14 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { INHERIT, solid } from '@weasel-js/paint';
-import {
-  ActionsProvider,
-  asNodeId,
-  createScene,
-  inferredNodeProperties,
-  inferredNodeRouting,
-  rectPath,
-} from '@weasel-js/core';
+import { asNodeId, createScene, inferredNodeProperties, inferredNodeRouting } from '@weasel-js/core';
+import { ActionsProvider } from '@weasel-js/routing/react';
+import { rectPath } from '@weasel-js/geom';
 import { SelectionPanel } from '@weasel-js/ui-canvas/components/inspector/SelectionPanel';
 import { WD_RENDERERS } from '../paintRenderers';
 import { renderWithIcons } from '../testIcons';

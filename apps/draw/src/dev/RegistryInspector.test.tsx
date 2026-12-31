@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
-import { ActionsProvider, SelectionContextProvider } from '@weasel-js/core';
+import { ActionsProvider, SelectionContextProvider } from '@weasel-js/routing/react';
 import { RegistryInspector } from './RegistryInspector';
 import { renderWithIcons } from '../testIcons';
 

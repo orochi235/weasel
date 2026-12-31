@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { EASINGS, lerp, type EasingName } from '@weasel-js/geom';
-import { solid } from '@weasel-js/paint';
-import { SceneCanvas, linePath, polylineFromPoints, useScene, scenePoseTarget, textCommandFromRuns } from '@weasel-js/core';
+import { EASINGS, lerp, type EasingName, linePath, polylineFromPoints } from '@weasel-js/geom';
+import { solid, type Fill } from '@weasel-js/paint';
+import { SceneCanvas, useScene, scenePoseTarget } from '@weasel-js/core';
+import { textCommandFromRuns, type DrawCommand } from '@weasel-js/renderer';
 import { useAnimator } from '@weasel-js/animator/react';
-import type { Fill, RenderLayer } from '@weasel-js/core';
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import type { RenderLayer } from '@weasel-js/core';
 import { Slider } from '@weasel-js/ui/components/Slider';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Field } from '@weasel-js/ui/components/Field';

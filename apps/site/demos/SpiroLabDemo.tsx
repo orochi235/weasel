@@ -1,5 +1,6 @@
 import { solid } from '@weasel-js/paint';
-import { type ActionTunings, asNodeId, createScene, type RectPose, pathNode } from '@weasel-js/core';
+import { asNodeId, createScene, type RectPose, pathNode } from '@weasel-js/core';
+import type { ActionTunings } from '@weasel-js/routing';
 import { SPIRO_KINDS, type SpiroContour, type SpiroKind } from '@weasel-js/geom';
 import { spiroNodeData, useSpiroTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';

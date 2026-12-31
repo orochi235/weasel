@@ -1,4 +1,4 @@
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { NodePaintCtx } from './nodeShapeTypes';
 import { hasOwnShapes, nodeShapesOf } from './nodeShapeRegistry';
 

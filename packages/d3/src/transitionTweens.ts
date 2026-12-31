@@ -1,4 +1,4 @@
-import type { NodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { Animator, AnimationHandle, EasingFn } from '@weasel-js/animator';
 
 /** A `.tween()` registered on a transition. */

@@ -10,7 +10,8 @@ import {
 } from '@weasel-js/geom';
 import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composeFrame';
 import { createScene } from 'core/scene/scene';
-import { asNodeId, type NodeId, type Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
+import { asNodeId, type Scene } from 'core/scene/types';
 import type { ResolvedRun } from '@weasel-js/text';
 
 /** Small fast PRNG. Same seed, same stream, on every engine. */

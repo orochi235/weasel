@@ -3,7 +3,7 @@ import { useLatest } from '@weasel-js/react';
 import type { SceneCanvasHit } from './SceneCanvas';
 import type { WorldPoint } from '@weasel-js/routing';
 
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { useOptionalViewRegistry } from './viewRegistry';
 import { pickViewFor } from './SceneCanvas/useScenePickers';
 import type { BestHitPicker } from './SceneCanvas/useBestHit';

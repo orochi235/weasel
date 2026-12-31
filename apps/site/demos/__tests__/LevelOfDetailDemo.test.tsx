@@ -1,7 +1,8 @@
 import { createElement } from 'react';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { worldPoseOf, type Scene, type View } from '@weasel-js/core';
+import { worldPoseOf, type Scene } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { LevelOfDetailDemo } from '../LevelOfDetailDemo';
 
 const held = vi.hoisted(() => ({ scene: null as Scene<unknown, string, unknown> | null, views: [] as View[] }));

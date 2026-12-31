@@ -3,8 +3,8 @@ import { renderHook } from '@testing-library/react';
 
 const calls = vi.hoisted(() => [] as { id: string; params: unknown; batch: string | null }[]);
 const batching = vi.hoisted(() => ({ label: null as string | null }));
-vi.mock('@weasel-js/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@weasel-js/core')>()),
+vi.mock('@weasel-js/routing/react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@weasel-js/routing/react')>()),
   useActionsRegistry: () => ({
     begin: (id: string, params: unknown) => ({ end: () => { calls.push({ id, params, batch: batching.label }); } }),
   }),

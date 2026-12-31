@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { solid } from '@weasel-js/paint';
-import { asNodeId, createToolOptionValues, rectPath, SceneCanvas, useScene, type ToolsApi } from '@weasel-js/core';
+import { asNodeId, SceneCanvas, useScene, type ToolsApi } from '@weasel-js/core';
+import { createToolOptionValues } from '@weasel-js/routing';
+import { rectPath } from '@weasel-js/geom';
 import { ActiveToolOptionsBar } from '@weasel-js/ui/components/ToolOptionsBar';
 import { DemoStage } from './DemoStage';
 import s from './LassoDemo.module.css';

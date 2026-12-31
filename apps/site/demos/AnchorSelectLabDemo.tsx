@@ -1,4 +1,5 @@
-import { type ActionTunings, PathBuilder } from '@weasel-js/core';
+import type { ActionTunings } from '@weasel-js/routing';
+import { PathBuilder } from '@weasel-js/geom';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {
   type ConfigOf,

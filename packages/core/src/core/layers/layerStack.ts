@@ -1,5 +1,5 @@
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { backgroundFillCommands } from './backgroundFill';
 import { drawOneLayer, paintedLayers, type Dims, type RenderLayer } from './render';
 

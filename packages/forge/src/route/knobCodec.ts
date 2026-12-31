@@ -1,5 +1,4 @@
-import { isPlainObject } from '@weasel-js/core';
-import { setOwn } from '@weasel-js/registry';
+import { setOwn, isPlainObject } from '@weasel-js/registry';
 import {
   type PrefLeaf, type PrefList, type PrefMap, type PrefNumber, type PrefObject, type PrefUnion, prefChildrenOf, prefClampNumber,
   prefIsClearable, prefIsEncoded, prefLeafLacks, prefListHeld, prefObjectField, prefObjectOf, prefObjectWithField, prefSectionLeaves, prefVariantOf,

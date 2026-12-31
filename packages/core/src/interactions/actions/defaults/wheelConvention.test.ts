@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { viewAfterWheel, type WheelInput } from 'core/viewport/wheelHandler';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { viewportZoomAction } from './viewportZoom';
 import { viewportWheelPanAction } from './viewportWheelPan';
 import type { ViewApi } from '../depSchema';

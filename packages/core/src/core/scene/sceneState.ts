@@ -13,7 +13,8 @@ import { registerSharedJSON } from './owned';
 import { serializeNode, serializeScene } from './serialization';
 import { createStaleReplay } from './staleReplay';
 import { createTreeReads } from './treeReads';
-import type { LayerRecord, NodeId, Scene, SceneRegistry } from './types';
+import type { LayerRecord, Scene, SceneRegistry } from './types';
+import type { NodeId } from '@weasel-js/routing';
 import type { MutableNode } from './nodeTypes';
 import type { MutableLayerRecord } from './layerTypes';
 

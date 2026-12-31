@@ -1,7 +1,8 @@
 /** A parallax layer's tiled sources, drawn from tiles kept in the plane's world. */
 import { describe, expect, it } from 'vitest';
-import { createTileHost, deriveParallaxView, drawLayers, type DrawCommand, type RenderLayer, type TileBaker, type TileTexture, type View } from '@weasel-js/core';
-import { viewToMat3 } from '@weasel-js/geom';
+import { createTileHost, deriveParallaxView, drawLayers, type RenderLayer, type TileBaker } from '@weasel-js/core';
+import type { DrawCommand, TileTexture } from '@weasel-js/renderer';
+import { viewToMat3, type View } from '@weasel-js/geom';
 import { createParallaxLayer } from './createParallaxLayer';
 
 const DIMS = { width: 400, height: 300, dpr: 1 };

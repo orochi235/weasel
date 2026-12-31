@@ -1,12 +1,11 @@
 /** Test helper: what a built diagram's routed wires run through and across. */
-import { pointAlongPath, type Path, type Vec2 } from '@weasel-js/core';
 import { drawnEdgeRouter, edgeRouteOptionsOf } from '../edge';
 import { diagramEdgeOf } from '../edgeTrait';
 import { LABEL_DERIVE_POSE } from '../label';
 import { nestClusters } from '../clusterTree';
 import type { DiagramData, DiagramSpec } from '../dataTypes';
-import type { Rect } from '@weasel-js/geom';
-import { lerp } from '@weasel-js/geom';
+import type { Rect, Path, Point as Vec2 } from '@weasel-js/geom';
+import { lerp, pointAlongPath } from '@weasel-js/geom';
 
 /** Where a wire ends: the node and the port on it. */
 interface WireEnd {

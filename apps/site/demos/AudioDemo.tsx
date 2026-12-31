@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { solid } from '@weasel-js/paint';
-import { asNodeId, effectivePose, PATH_L, PATH_M, SceneCanvas, useScene, textCommandFromRuns } from '@weasel-js/core';
+import { solid, type Fill } from '@weasel-js/paint';
+import { asNodeId, effectivePose, SceneCanvas, useScene } from '@weasel-js/core';
+import { PATH_L, PATH_M } from '@weasel-js/geom';
+import { textCommandFromRuns, type DrawCommand } from '@weasel-js/renderer';
 import { useAnimator } from '@weasel-js/animator/react';
-import type { DrawCommand, Fill, RenderLayer } from '@weasel-js/core';
+import type { RenderLayer } from '@weasel-js/core';
 import {
   createAudioEngine, createDelayEffect, createFilterEffect, createPatternPlayer,
   createReverbEffect, spatialize,

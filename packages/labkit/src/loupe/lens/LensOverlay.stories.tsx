@@ -1,4 +1,5 @@
-import { ActionsProvider, sceneToAdapter, useActionsRegistry } from '@weasel-js/core';
+import { sceneToAdapter } from '@weasel-js/core';
+import { ActionsProvider, useActionsRegistry } from '@weasel-js/routing/react';
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { defineInstrument, f, Lab } from '@weasel-js/labkit';
 import {

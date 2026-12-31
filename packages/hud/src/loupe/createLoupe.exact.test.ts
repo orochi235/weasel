@@ -2,8 +2,9 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 import { rememberBackend } from '@weasel-js/core/testing/canvas';
 import { layerStackCommands } from '@weasel-js/core';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
-import type { LayerSamplePlan, LayerStack, RenderLayer, View } from '@weasel-js/core';
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import type { LayerSamplePlan, LayerStack, RenderLayer } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { createHud } from '../hud';
 import { createLoupe, type LoupeOptions } from './createLoupe';
 

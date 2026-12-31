@@ -9,7 +9,7 @@ import type { ChromeState } from 'core/selection/chromeState';
 import type { EditAnchorsDep } from 'interactions/actions/depSchema';
 import type { PlaneMap } from 'core/viewport/parallax';
 import { pathFromPlane } from './planeClips';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { AffordanceHit, WorldPoint } from '@weasel-js/routing';
 import { affordanceClaim } from 'affordances/claim';
 import type { Affordance, CommonAffordanceScratch, LayerHit } from 'affordances/types';

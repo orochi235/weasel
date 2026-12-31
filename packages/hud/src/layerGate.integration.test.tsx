@@ -2,7 +2,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import React from 'react';
-import { ActionsProvider, SceneCanvas, useScene, type SceneCanvasApi } from '@weasel-js/core';
+import { SceneCanvas, useScene, type SceneCanvasApi } from '@weasel-js/core';
+import { ActionsProvider } from '@weasel-js/routing/react';
 import { useSelection } from '@weasel-js/editing';
 import type { Hud } from './hud';
 import { pointer, send, stubHudFonts } from './hudCanvas.fixture';

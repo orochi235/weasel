@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import {
-  DRAG_THRESHOLD_PX, isPrimaryPress, pastDragThreshold, startCarry, type Carry, type SceneCanvasApi,
-} from '@weasel-js/core';
+import { type SceneCanvasApi } from '@weasel-js/core';
+import { DRAG_THRESHOLD_PX, isPrimaryPress, pastDragThreshold, startCarry, type Carry } from '@weasel-js/routing';
 import { isApplePlatform } from '@weasel-js/gestures';
 import {
   EMPTY_TYPEAHEAD, rowKey, typeaheadSearching, typeaheadStep, type RowKeysShape,

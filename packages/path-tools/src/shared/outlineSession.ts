@@ -5,10 +5,9 @@
  * history, opened at the first one: its commit lands the conversions and the
  * gesture's own edit as one undo entry, and its cancel puts the text back.
  */
-import type { ActionDeps } from '@weasel-js/routing';
-import {
-  type Journal, type NodeId, type NodeOutlineError, type PathNode, pathNodesOf, warnOutlines, type AnyScene,
-} from '@weasel-js/core';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
+import { type NodeOutlineError, type PathNode, pathNodesOf, warnOutlines, type AnyScene } from '@weasel-js/core';
+import type { Journal } from '@weasel-js/history';
 import { applyCreateOutlines } from '../outlines/createOutlines';
 import { leavesOf } from './scenePaths';
 import { handBackOperands } from './handBackOperands';

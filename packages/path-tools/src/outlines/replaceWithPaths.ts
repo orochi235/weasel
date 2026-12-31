@@ -1,10 +1,11 @@
 import { boundsOfPath } from '@weasel-js/geom';
 import {
-  type AnyNode, dispatchApplyBatch, locateChild, type NodeId, NodeOutlineError, type Op, type PaintedPath, unionBounds,
+  type AnyNode, dispatchApplyBatch, locateChild, NodeOutlineError, type PaintedPath, unionBounds,
 } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import type { CreateOutlinesAdapter, OutlinePathSpec } from './createOutlines';
 import * as coreOps from '@weasel-js/core/ops';
-import { ActionDisabledReason } from '@weasel-js/routing';
+import { ActionDisabledReason, type NodeId } from '@weasel-js/routing';
 import { type MadeNodes, planReplace, replaceOps, type ReplacePlan, type StandIn } from '../shared/replaceNodes';
 
 /** A path a conversion makes, with the per-anchor fill colors it keeps where it is the source's own. */

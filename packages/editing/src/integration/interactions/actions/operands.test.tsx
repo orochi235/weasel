@@ -6,9 +6,9 @@ import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { act, cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { useActionsRegistry, useDepSource } from '@weasel-js/routing/react';
-import type { ActionsRegistry, ImmediateInvoker } from '@weasel-js/routing';
+import type { ActionsRegistry, ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import { createScene, createOperandList, type OperandsDep } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, SceneCanvas } from '@weasel-js/core';
+import { asNodeId, SceneCanvas } from '@weasel-js/core';
 import { nudgeRightAction, deleteAction } from '@weasel-js/editing';
 import { drawPreset } from '../../../presets/composites';
 

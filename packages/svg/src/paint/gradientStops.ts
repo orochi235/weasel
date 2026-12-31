@@ -1,5 +1,4 @@
 /** A gradient element's own `<stop>`s, read as SVG resolves them, and written so they read back. */
-import type { GradStop } from '@weasel-js/core';
 import { resolveCurrentColor } from '../cascade/cascade';
 import { ownOf, ownRaw } from '../cascade/own';
 import { styleAt } from '../cascade/styleAt';
@@ -7,7 +6,7 @@ import { readProperty } from '../properties/properties';
 import { readRatio } from '../properties/propertyLengths';
 import { trimNumber } from '../geometry/transform';
 import { escapeAttr } from '@weasel-js/registry';
-import { byteHex, isEase, tryParseColor } from '@weasel-js/paint';
+import { byteHex, isEase, tryParseColor, type GradStop } from '@weasel-js/paint';
 import type { WrittenStop } from './straightStops';
 import { tagOf, WEASEL_NS_PREFIX, weaselAttr } from '../read/svgTag';
 

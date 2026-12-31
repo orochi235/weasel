@@ -1,5 +1,5 @@
 import { createSetPoseOp } from 'core/ops/setPose';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import type { MovedNode } from 'interactions/gestures/types';
 import type { Target, TargetAxes } from '@weasel-js/animator';
 import type { AnimationHandle } from '@weasel-js/animator';

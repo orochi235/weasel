@@ -1,5 +1,6 @@
 /** A chart authored as a user draws one: a diagram type, one page, and stencils placed from its groups. */
-import { createPageRun, createScene, defaultCommitAdapter, type Op, type RectPose } from '@weasel-js/core';
+import { createPageRun, createScene, defaultCommitAdapter, type RectPose } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import {
   DIAGRAM_THEME_KEY, DIAGRAM_TYPES, DIAGRAM_TYPE_DOC_KEY, STENCIL_GROUPS, commitEdgeToScene, containerBuild, diagramTypeDocValue,
   diagramTypeEdgeAppearance, diagramTypeOf, isContainerStencil, lanesOf, roleStyle, stencilInsertOps, themeFont, withDiagramRegistry, type ContainerStencil, type DiagramStencil,

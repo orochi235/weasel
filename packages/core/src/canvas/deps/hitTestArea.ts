@@ -7,7 +7,8 @@
  * a polygon itself, or its rect, rotated if the pose is. An `'intersect'`
  * region also takes a node by the stroke painted along that outline.
  */
-import type { Node, Scene, NodeId } from 'core/scene/types';
+import type { Node, Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { transformPoint, boundsOfPaths, growRect, meanScale, pathIntersectsRect, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import type { LassoHitMode } from 'core/adapters/types';
 import {

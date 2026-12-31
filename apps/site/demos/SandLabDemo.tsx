@@ -1,5 +1,7 @@
 import { solid } from '@weasel-js/paint';
-import { asNodeId, type ActionTunings, createScene, type RectPose, useLatest, pathNode } from '@weasel-js/core';
+import { asNodeId, createScene, type RectPose, pathNode } from '@weasel-js/core';
+import type { ActionTunings } from '@weasel-js/routing';
+import { useLatest } from '@weasel-js/react';
 import { usePathEditMode, useSandTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {

@@ -1,7 +1,7 @@
 /** The refusal a drag out of a layout container would meet at its release is drawn while it is held there, and no other. */
 import { describe, expect, it } from 'vitest';
-import type { BindingOptions, InvocationCtx } from '@weasel-js/routing';
-import { asNodeId, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
+import type { BindingOptions, InvocationCtx, NodeId } from '@weasel-js/routing';
+import { asNodeId, type RectPose, type Scene } from '@weasel-js/core';
 import { createScene, scenePoseFrame, type DropVerdict, type LayoutStrategy } from '@weasel-js/core/engine';
 import { PAGE_AForTests as PAGE_A, PAGE_BForTests as PAGE_B, pagedSceneForTests as pagedScene } from '@weasel-js/core/test-seams';
 import { moveAction } from './action';

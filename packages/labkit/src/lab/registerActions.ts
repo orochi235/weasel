@@ -1,4 +1,4 @@
-import type { Action, ActionsRegistry } from '@weasel-js/core';
+import type { Action, ActionsRegistry } from '@weasel-js/routing';
 
 /** Registers every one of `actions` on `registry`, or none: when one fails to register, the ones before it come off
  *  again and the error goes on. Returns the function that takes them all off. */

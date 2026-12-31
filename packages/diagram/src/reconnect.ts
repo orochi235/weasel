@@ -7,20 +7,10 @@
  * order kept, so a reconnect can never make an edge a connect could not.
  */
 import {
-  composeWorldPose,
-  followerHome,
-  rebaseLocalPose,
-  sceneViewPoseAdapter,
-  type Action,
-  type SurfaceContribution,
-  type GestureBinding,
-  type InvocationCtx,
-  type NodeId,
-  type OngoingHandle,
-  type OngoingOverlay,
-  type Vec2,
-  type AnyScene,
+  composeWorldPose, followerHome, rebaseLocalPose, sceneViewPoseAdapter, type SurfaceContribution, type AnyScene,
 } from '@weasel-js/core';
+import type { Action, GestureBinding, InvocationCtx, NodeId, OngoingHandle, OngoingOverlay } from '@weasel-js/routing';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import {
   defaultCanConnect,
   edgeEndOf,

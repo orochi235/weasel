@@ -5,7 +5,8 @@
  */
 import { pathEffectOf } from 'core/scene/pathEffects/derive';
 import { sourcesOf } from 'core/scene/dependents';
-import type { NodeId, Scene } from 'core/scene/types';
+import type { Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 
 /**
  * The sources path-effect node `id` holds hidden: with `hideSources`, each of

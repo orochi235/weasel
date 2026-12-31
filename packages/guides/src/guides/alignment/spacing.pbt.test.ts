@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import type { Bounds } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import { eighth, runs, tally, timeoutFor } from '../../pbt.fixture';
 import type { SpacingGap } from '../types';
 import { applyEdges, matchSpacing, measureGapSpans, measureGaps, spacingOffers } from './spacing';

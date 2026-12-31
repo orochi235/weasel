@@ -4,8 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { polygonContainsPoint } from '@weasel-js/geom';
-import { rotatePoint, type Vec2 } from '@weasel-js/core/math';
+import { polygonContainsPoint, type Point as Vec2 } from '@weasel-js/geom';
+import { rotatePoint } from '@weasel-js/core/math';
 import { outlineRings, paintedBoundsOf, portsOnOutline } from './onOutline';
 import { BPMN_OUTLINES } from './outlines/bpmn';
 import { FIGURE_OUTLINES } from './outlines/figures';

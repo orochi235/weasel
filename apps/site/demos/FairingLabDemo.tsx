@@ -1,4 +1,5 @@
-import { type ActionTunings, editingAnchors, never } from '@weasel-js/core';
+import { editingAnchors, never } from '@weasel-js/core';
+import type { ActionTunings } from '@weasel-js/routing';
 import { createCurvatureCombPreset } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {

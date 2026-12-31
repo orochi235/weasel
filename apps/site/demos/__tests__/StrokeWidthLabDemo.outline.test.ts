@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { asNodeId, boundsOfPath, createScene, PathBuilder, type Path, type RectPose, type Stroke } from '@weasel-js/core';
-import { solid } from '@weasel-js/paint';
+import { asNodeId, createScene, type RectPose } from '@weasel-js/core';
+import { boundsOfPath, PathBuilder, type Path } from '@weasel-js/geom';
+import { solid, type Stroke } from '@weasel-js/paint';
 import { outlineLayer } from '../StrokeWidthLabDemo';
 
 type Data = { path?: Path; stroke?: Stroke; fill?: null };

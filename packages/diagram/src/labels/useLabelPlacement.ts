@@ -1,4 +1,5 @@
-import { useLatest, type Scene } from '@weasel-js/core';
+import { type Scene } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { useEffect } from 'react';
 import { installLabelPlacement, type LabelPlacementOptions } from './install';
 

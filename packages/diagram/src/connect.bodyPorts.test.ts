@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { InvocationCtx } from '@weasel-js/core';
+import type { InvocationCtx } from '@weasel-js/routing';
 import { createConnectAction } from './connect';
 import type { DiagramNodeLike } from './trait';
 

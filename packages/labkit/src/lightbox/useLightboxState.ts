@@ -1,4 +1,4 @@
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import type { LightboxContextValue } from './LightboxContext';
 

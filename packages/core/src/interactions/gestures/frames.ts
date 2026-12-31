@@ -1,5 +1,5 @@
 import type { PlaneMap } from 'core/viewport/parallax';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 
 /**
  * What a behavior needs to take a pose between the frame a node stores it in

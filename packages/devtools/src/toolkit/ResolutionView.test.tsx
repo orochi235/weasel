@@ -1,5 +1,7 @@
 import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
-import { createDispatcher, hitPredicate, type Action, type ResolvedBindingOverrides, type Tool } from '@weasel-js/core';
+import { type Tool } from '@weasel-js/core';
+import { createDispatcher, type Action, type ResolvedBindingOverrides } from '@weasel-js/routing';
+import { hitPredicate } from '@weasel-js/gestures';
 import type { InputEvent } from '@weasel-js/gestures';
 import { ResolutionView } from './ResolutionView';
 

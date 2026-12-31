@@ -1,4 +1,4 @@
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { type Dispatch, type RefObject, type SetStateAction, useLayoutEffect, useRef } from 'react';
 
 function heightAtWidth(element: HTMLElement, width: number): number {

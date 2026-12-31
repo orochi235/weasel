@@ -6,8 +6,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { polygonFromPoints, type PathConstraint, type PolygonPath } from '@weasel-js/geom';
-import type { ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
-import { IDENTITY_POSE_COMPOSITION, asNodeId, createScene, type NodeId, type RectPose, type AnyScene } from '@weasel-js/core';
+import type { ImmediateInvoker, InvocationCtx, OngoingInvoker, NodeId } from '@weasel-js/routing';
+import { IDENTITY_POSE_COMPOSITION, asNodeId, createScene, type RectPose, type AnyScene } from '@weasel-js/core';
 import { constraintConflictsOf } from './pathConstraints';
 import { flipAction, resizeAction, rotateAction } from '@weasel-js/editing';
 

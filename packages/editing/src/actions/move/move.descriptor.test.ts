@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { moveAction } from './action';
-import type { InvocationCtx, BindingOptions } from '@weasel-js/routing';
+import type { InvocationCtx, BindingOptions, NodeId } from '@weasel-js/routing';
 import { IDENTITY_POSE_COMPOSITION, createScene, RECT_POSE_DESCRIPTOR } from '@weasel-js/core/engine';
-import type { NodeId, Scene } from '@weasel-js/core';
+import type { Scene } from '@weasel-js/core';
 import type { LayoutStrategy, MoveBehavior } from '@weasel-js/core/engine';
 import * as ops from '@weasel-js/core/ops';
 import { circleForTests as circle, CIRCLE_POSE_DESCRIPTORForTests as CIRCLE_POSE_DESCRIPTOR, type CirclePoseForTests as CirclePose } from '@weasel-js/core/test-seams';

@@ -3,7 +3,7 @@ import { render, renderHook, act } from '@testing-library/react';
 import { useDragGesture, type DragGestureCtx, type DragGestureEndCtx } from './dragGesture';
 import { createElement, StrictMode, useCallback, useLayoutEffect } from 'react';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
-import type { ModifierState } from '../types';
+import type { ModifierState } from '@weasel-js/routing';
 
 const NO_MODS: ModifierState = { shift: false, alt: false, meta: false, ctrl: false };
 const SHIFT: ModifierState = { shift: true, alt: false, meta: false, ctrl: false };

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import type { FeaturePreset, Scene, SelectionApi } from '@weasel-js/core';
+import type { FeaturePreset, Scene } from '@weasel-js/core';
+import type { SelectionApi } from '@weasel-js/routing';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { SelectionPanel } from '@weasel-js/ui-canvas/components/inspector/SelectionPanel';
 import type { StoatData, StoatLayer } from '../27-clipboard/model';

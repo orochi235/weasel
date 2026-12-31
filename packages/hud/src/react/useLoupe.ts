@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { drawOneLayer, useLatest } from '@weasel-js/core';
+import { drawOneLayer } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import type { RenderLayer, SceneCanvasApi } from '@weasel-js/core';
 import type { Hud } from '../hud';
 import { createLoupe, type LoupeAimMode, type LoupeHandle, type LoupeMode } from '../loupe/createLoupe';

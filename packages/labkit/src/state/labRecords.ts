@@ -1,5 +1,4 @@
-import { isPlainObject } from '@weasel-js/core';
-import { isFiniteNumber } from '@weasel-js/registry';
+import { isFiniteNumber, isPlainObject } from '@weasel-js/registry';
 import type { LabDocument, SavedSnapshot, SerializedTrial } from './types';
 
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;

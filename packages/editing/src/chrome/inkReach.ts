@@ -9,7 +9,8 @@ import {
 import { pathUnion } from '@weasel-js/geom/booleans';
 import { offsetPath, strokeToPath } from '@weasel-js/stroke';
 import { DEFAULT_MITER_LIMIT, type Stroke } from '@weasel-js/paint';
-import { findShapeInk, findShapeSilhouette, nodeOutline, strokeRegion, type NodeId } from '@weasel-js/core';
+import { findShapeInk, findShapeSilhouette, nodeOutline, strokeRegion } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { inheritedPaintIn, type SceneNode } from '@weasel-js/core/engine';
 import type { ShapeOutlineReads } from './shapeOutline';
 

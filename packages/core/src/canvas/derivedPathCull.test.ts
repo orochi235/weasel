@@ -3,11 +3,10 @@
  * pose override's path is measured, by the headless scene view and the `<SceneCanvas>` scene slot alike.
  */
 import { describe, expect, it } from 'vitest';
-import { linePath, polygonFromPoints, type Path } from '@weasel-js/geom';
+import { linePath, polygonFromPoints, type Path, type View } from '@weasel-js/geom';
 import { solidStroke, type Stroke } from '@weasel-js/paint';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/types';
-import type { View } from 'core/viewport/view';
 import { defaultDrawOne, defaultPaintBounds } from './defaultDrawOne';
 import { buildSceneViewCommands } from './sceneViewRender';
 import { wireSceneSlotToScene } from './sceneSlotWiring';

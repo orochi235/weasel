@@ -1,4 +1,6 @@
-import { HOME_VIEW, fitViewToPage, normalizeView, pageInView, sameView, useLatest, type PlacedPage, type View } from '@weasel-js/core';
+import { HOME_VIEW, fitViewToPage, normalizeView, pageInView, sameView, type PlacedPage } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
+import type { View } from '@weasel-js/geom';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { sendView, type ViewSink } from './usePageSettle';
 

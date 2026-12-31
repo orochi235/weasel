@@ -1,5 +1,4 @@
-import type { PoseLinear } from '@weasel-js/core';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, PoseLinear } from '@weasel-js/geom';
 
 /** Axis-aligned box, in the coordinate space of the SVG being unpacked. Used
  *  for the bounds a draft occupies before it becomes a scene node. */

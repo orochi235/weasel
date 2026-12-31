@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { DrawCanvas, type Path } from '@weasel-js/core';
-import { starPath, type Rect } from '@weasel-js/geom';
+import { DrawCanvas } from '@weasel-js/core';
+import { starPath, type Rect, type Path } from '@weasel-js/geom';
 import { commandFill, type DrawCommand } from '@weasel-js/renderer';
 import type { Paint } from '@weasel-js/paint';
 import { usePaintKind, usePaintKinds } from '@weasel-js/paint-kinds/react';

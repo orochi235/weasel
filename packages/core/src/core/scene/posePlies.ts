@@ -6,7 +6,8 @@
 import { createPart } from '@weasel-js/registry';
 import type { Path } from '@weasel-js/geom';
 import { kit, last, mix, mul, patch, type Channel, type Handle } from '@msb235/blits';
-import type { NodeId, PoseOverride } from './types';
+import type { PoseOverride } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** What a ply says about a node with fewer plies than its depth. */
 const NOTHING: PoseOverride<never> = Object.freeze({});

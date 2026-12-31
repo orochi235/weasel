@@ -1,7 +1,7 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
-import { countPathAnchors, pathDistanceToPoint, pathFromD, pathToAnchors, pointAlongPath } from '@weasel-js/core';
+import { countPathAnchors, pathDistanceToPoint, pathFromD, pathToAnchors, pointAlongPath } from '@weasel-js/geom';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { LINK_D } from './document';
 import { Paths } from './Paths';

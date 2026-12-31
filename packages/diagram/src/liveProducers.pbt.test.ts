@@ -5,7 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { graphOf, type Graph, type GraphEdge, type GraphNode } from './graph';
 import type { LayoutFn } from './layout';
 import { easedProducer, forceProducer } from './liveProducers';

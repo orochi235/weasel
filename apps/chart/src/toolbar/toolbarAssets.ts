@@ -1,7 +1,8 @@
 // Chart mode's toolbar assets: each a prefs schema the kit's `Bar` draws, of registered actions and the few
 // value leaves `useToolbarBinding` binds.
 
-import { DEFAULT_MAX_ZOOM, ZOOM_FLOOR } from '@weasel-js/core';
+import { DEFAULT_MAX_ZOOM } from '@weasel-js/core';
+import { ZOOM_FLOOR } from '@weasel-js/geom';
 import { TOGGLE_HOPS_ACTION_ID, SET_ROUTER_ACTION_IDS } from '@weasel-js/diagram';
 import { pref, type PrefGroup } from '@weasel-js/prefs';
 import { CHART_ACTIONS } from '../chartCommands';

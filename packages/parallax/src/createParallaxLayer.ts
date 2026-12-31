@@ -1,5 +1,5 @@
 import { drawOneLayer, paintedLayers, subscribeToSources, type RenderLayer } from '@weasel-js/core';
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { deriveParallaxView, type ParallaxOptions } from '@weasel-js/core';
 import { frozenOpts, isParallaxSource, type ParallaxSource } from './createParallaxPlane';
 

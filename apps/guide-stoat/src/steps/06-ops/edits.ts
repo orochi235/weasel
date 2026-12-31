@@ -1,4 +1,5 @@
-import { defaultCommitAdapter, type NodeId, type Scene } from '@weasel-js/core';
+import { defaultCommitAdapter, type Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 // --8<-- [start:ops-import]
 import * as ops from '@weasel-js/core/ops';
 // --8<-- [end:ops-import]

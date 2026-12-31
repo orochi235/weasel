@@ -1,7 +1,8 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { type RenderLayer, type SceneCanvasApi, useAction, useLatest } from '@weasel-js/core';
+import { type RenderLayer, type SceneCanvasApi } from '@weasel-js/core';
+import { useAction } from '@weasel-js/routing/react';
 import { createLoupeCopyAction, createLoupeToggleAction, type LoupeMode } from '@weasel-js/loupe';
-import { copyText } from '@weasel-js/react';
+import { copyText, useLatest } from '@weasel-js/react';
 import { toast } from '@weasel-js/ui/components/Toast';
 import { loupeControlsSchema, loupePrefsSchema, type LoupeSettings, useHud, useLoupe, useThemeUiFont } from '@weasel-js/hud/react';
 import { useIconRegistry } from '@weasel-js/icons/react';

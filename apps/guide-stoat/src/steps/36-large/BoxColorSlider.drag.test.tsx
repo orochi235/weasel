@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { act, fireEvent, render } from '@testing-library/react';
-import { asNodeId, createScene, type NodeId, type Paint, type RectPose, type Scene } from '@weasel-js/core';
+import { asNodeId, createScene, type RectPose, type Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { Paint } from '@weasel-js/paint';
 import { describe, expect, it } from 'vitest';
 import * as large from './BoxColorSlider';
 import * as chart from '../46-chart/BoxColorSlider';

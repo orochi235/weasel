@@ -1,7 +1,6 @@
-import { pathFromD } from '@weasel-js/geom';
+import { pathFromD, type View } from '@weasel-js/geom';
 import { describe, expect, it, vi } from 'vitest';
 import type { DrawCommand, TileTexture } from '@weasel-js/renderer';
-import type { View } from 'core/viewport/view';
 import { drawLayers, type RenderLayer } from './render';
 import { createTileHost, type TileBaker } from './tileHost';
 import { GUTTER } from './tileSplit';

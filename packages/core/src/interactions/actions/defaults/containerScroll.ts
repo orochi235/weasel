@@ -6,7 +6,7 @@
  */
 import { invert, transformPoint, pathContainsPoint, type Rect, rectContainsPoint } from '@weasel-js/geom';
 import { ownClipOf } from 'canvas/ownClip';
-import { defineAction, type ActionDeps } from '@weasel-js/routing';
+import { defineAction, type ActionDeps, type NodeId } from '@weasel-js/routing';
 import { poseDescriptorForNode, translatePoseViaDescriptor, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { targetTransformOf, worldToLocal } from 'core/geometry/targetFrame';
 import { composeWorldPose } from 'core/scene/composePose';
@@ -14,7 +14,6 @@ import { sceneLayoutSource } from 'core/scene/layoutPass';
 import { nodeGates } from 'core/scene/nodeGates';
 import { scenePoseAdapter } from 'core/scene/scenePoseAdapter';
 import { strategyView, viewedContainer } from 'core/scene/strategyView';
-import type { NodeId } from 'core/scene/types';
 import { wheelPan } from 'core/viewport/wheelHandler';
 import { scenePoseFrame } from '../poseFrame';
 import { poseDescriptorOf } from '../poseDescriptorDep';

@@ -22,7 +22,7 @@ import {
   type PoseComposition,
 } from 'core/scene/composePose';
 import type { RectPose, Node } from 'core/scene/types';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 
 const VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };

@@ -1,4 +1,5 @@
-import { createScene, type Op, type RectPose } from '@weasel-js/core';
+import { createScene, type RectPose } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import {
   createAddGuideOp,
   createRemoveGuideOp,

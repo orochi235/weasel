@@ -1,4 +1,3 @@
-export type { Op } from './types';
 export { applyOpsTo, dispatchApplyBatch } from '../applyOps';
 export { createSetPoseOp, type SetPoseArgs } from './setPose';
 export { createArrangeOp, type ArrangeArgs, type ArrangedPose } from './arrange';

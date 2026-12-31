@@ -1,7 +1,6 @@
 import {
-  pathLengthTable, pointAtLength, poseFrameOf, transformPoint, type LengthTable, type Path,
+  pathLengthTable, pointAtLength, poseFrameOf, transformPoint, type LengthTable, type Path, type FramedRect as Bounds,
 } from '@weasel-js/geom';
-import type { Bounds } from '../core/viewport/fitViewToBounds';
 import {
   RECT_POSE_DESCRIPTOR, framedBounds, translatePoseViaDescriptor, type PoseDescriptor,
 } from '../core/geometry/poseDescriptor';

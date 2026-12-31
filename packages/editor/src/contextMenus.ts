@@ -1,4 +1,5 @@
-import type { MenuDef, SurfaceContribution } from '@weasel-js/core';
+import type { SurfaceContribution } from '@weasel-js/core';
+import type { MenuDef } from '@weasel-js/routing';
 import { pref } from '@weasel-js/prefs';
 
 const SELECTION = pref.group('', {

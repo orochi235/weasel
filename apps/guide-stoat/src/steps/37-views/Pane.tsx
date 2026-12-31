@@ -1,6 +1,9 @@
 import {
-  SceneCanvas, type RenderLayer, type Scene, type SceneCanvasApi, type SelectionApi, type SurfaceContribution, type View, type Yoke,
+  SceneCanvas, type RenderLayer, type Scene, type SceneCanvasApi, type SurfaceContribution,
 } from '@weasel-js/core';
+import type { SelectionApi } from '@weasel-js/routing';
+import type { View } from '@weasel-js/geom';
+import type { Yoke } from '@weasel-js/routing/react';
 import * as presets from '@weasel-js/editing/presets';
 import type { StoatLayer, StoatData } from '../36-large/model';
 import { stoatPreset } from '../36-large/preset';

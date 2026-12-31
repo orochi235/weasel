@@ -5,7 +5,7 @@ import { IDENTITY_POSE_COMPOSITION, type PoseComposition } from '../scene/compos
 import { scenePoseAdapter } from '../scene/scenePoseAdapter';
 import { unionOfChildrenVia } from '../scene/unionOfChildren';
 import { RECT_POSE_DESCRIPTOR } from '../geometry/poseDescriptor';
-import type { NodeId } from '../scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import {
   addPage, movePage, nextPageId, pageMembers, pagesOf, placedPagesOf, removePage, renamePage,
   resizePage, setPages, type PagesDoc,

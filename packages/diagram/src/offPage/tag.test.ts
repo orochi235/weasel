@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { asNodeId, createScene, layoutPages, PathBuilder, type DerivedDep, type Path, type RectPose } from '@weasel-js/core';
+import { asNodeId, createScene, layoutPages, type DerivedDep, type RectPose } from '@weasel-js/core';
+import { PathBuilder, type Path } from '@weasel-js/geom';
 import { withDiagramRegistry } from '../edge';
 import { DIAGRAM_OFF_PAGE_TAG, OFF_PAGE_TAG_DERIVE_POSE, offPageFarText, offPageTagSize, offPageTagSpec, offPageTagSpecs, offPageTagText } from './tag';
 import { offPageTagOf } from './trait';

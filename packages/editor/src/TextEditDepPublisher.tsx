@@ -1,4 +1,5 @@
-import { useDepSource, useLatest } from '@weasel-js/core';
+import { useDepSource } from '@weasel-js/routing/react';
+import { useLatest } from '@weasel-js/react';
 import { type UseSceneTextEditReturn } from '@weasel-js/text-tools';
 
 /**

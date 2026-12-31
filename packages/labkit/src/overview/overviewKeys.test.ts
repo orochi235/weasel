@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react';
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { describe, expect, it, vi } from 'vitest';
 import type { CameraContextValue } from '../canvas/CameraInput';
 import { overviewKeysFor, useOverviewKeys, viewForKey } from './overviewKeys';

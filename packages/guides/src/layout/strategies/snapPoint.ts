@@ -1,15 +1,9 @@
 import {
-  dropOpsFor,
-  type Vec2,
-  type LayoutContainer,
-  type LayoutDrop,
-  type LayoutDropMember,
-  type DropTarget,
-  type LayoutSnap,
+  dropOpsFor, type LayoutContainer, type LayoutDrop, type LayoutDropMember, type DropTarget, type LayoutSnap,
   type LayoutStrategy,
 } from '@weasel-js/core';
 import { nearestWithin } from '../snaps';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, Point as Vec2 } from '@weasel-js/geom';
 import { pickFollowers, wholeDropLandings, type Offer } from './followers';
 
 /** Which points within a container a child can snap to. */

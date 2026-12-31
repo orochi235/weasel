@@ -1,4 +1,5 @@
-import type { NodeId, Op } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import { followerMove, followerMoveOps, landedRootOf, rehomedFollowers, subtreeIds } from '@weasel-js/core';
 import * as coreOps from '@weasel-js/core/ops';
 import type { MoveDelta, MoveSession } from '../session';

@@ -8,10 +8,9 @@
  * space. So the point is cast back onto the outline along the ray from the
  * center of where the outline is painted, which is the direction an edge leaves anyway.
  */
-import type { Path } from '@weasel-js/core/math';
 import { outlinePath, type Bounds, type Outline } from './outline';
 import type { Port } from './types';
-import { fillsOpenSubpaths, flatSubpaths } from '@weasel-js/geom';
+import { fillsOpenSubpaths, flatSubpaths, type Path } from '@weasel-js/geom';
 
 /** Curve flattening tolerance, in world units. Finer than a port is wide. */
 const TOLERANCE = 0.25;

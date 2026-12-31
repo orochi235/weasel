@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { defaultDrawOne } from '@weasel-js/core';
-import type { AddNodeSpec, PathDrawCommand, RectPose, SceneNode } from '@weasel-js/core';
+import type { AddNodeSpec, RectPose, SceneNode } from '@weasel-js/core';
+import type { PathDrawCommand } from '@weasel-js/renderer';
 import { INITIAL_NODES as WEASEL_LAB } from './weasel-lab/SceneInstrument';
 import { INITIAL_NODES as MINIMAL } from './minimal/StubInstrument';
 import { INITIAL_NODES as DRAG_LAB } from './drag-lab/GardenInstrument';

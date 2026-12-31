@@ -8,7 +8,8 @@ import { appendAll } from '@weasel-js/registry';
 import { composesFrames, composeWorldPose, frameAtOrAbove, rebaseLocalPose, type PoseAdapter, type PoseComposition } from './composeFrame';
 import { scenePoseAdapter } from './scenePoseAdapter';
 import { definesFrame } from './effectivePose';
-import type { NodeId, Scene } from './types';
+import type { Scene } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** What carrying reads: the tree, every stored pose, and how poses compose. */
 export interface CarrySource<TPose> {

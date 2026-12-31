@@ -1,5 +1,6 @@
-import { solid } from '@weasel-js/paint';
-import { asNodeId, IDENTITY_POSE_COMPOSITION, type NodeId, type Scene, type Stroke, type UseSceneOptions } from '@weasel-js/core';
+import { solid, type Stroke } from '@weasel-js/paint';
+import { asNodeId, IDENTITY_POSE_COMPOSITION, type Scene, type UseSceneOptions } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import {
   bezierCubic,
   bezierQuadratic,

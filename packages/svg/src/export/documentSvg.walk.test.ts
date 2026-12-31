@@ -1,9 +1,11 @@
 /** What `exportDocumentSvg` walks, and where it writes each node: layers, a selection's roots, and poses. */
 import { describe, expect, it } from 'vitest';
 import {
-  addOnPages, boundsOfPath, pathFromD, createPageRun, createScene, IDENTITY_POSE_COMPOSITION, rectPath,
-  type AddNodeSpec, type DerivePathFn, type DerivePoseFn, type NodeId, type PoseComposition, type RectPose,
+  addOnPages, createPageRun, createScene, IDENTITY_POSE_COMPOSITION, type AddNodeSpec, type DerivePathFn,
+  type DerivePoseFn, type PoseComposition, type RectPose,
 } from '@weasel-js/core';
+import { boundsOfPath, pathFromD, rectPath } from '@weasel-js/geom';
+import type { NodeId } from '@weasel-js/routing';
 import { solidFill } from '@weasel-js/paint';
 import { parseSvg } from '../read/parse';
 import type { SvgNode } from '../types';

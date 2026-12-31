@@ -1,9 +1,8 @@
 /** A gradient's ramp as SVG can state it: every stop inside 0..1. */
-import type { GradStop } from '@weasel-js/core';
 import type { WrittenStop } from './straightStops';
 import {
-  hexBlend, isPolar, placedStops, plainSamples, rampBlend, rgbaToHex, tryParseColor,
-  type ColorRamp, type ColorSpace, type HueInterpolation,
+  hexBlend, isPolar, placedStops, plainSamples, rampBlend, rgbaToHex, tryParseColor, type ColorRamp, type ColorSpace,
+  type HueInterpolation, type GradStop,
 } from '@weasel-js/paint';
 
 /** A gradient's ramp as a file states it: its stops in order and inside 0..1, and its blend by name. */

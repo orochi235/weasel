@@ -1,4 +1,5 @@
-import { pageName, placedPagesOf, useCommand, type PlacedPage } from '@weasel-js/core';
+import { pageName, placedPagesOf, type PlacedPage } from '@weasel-js/core';
+import { useCommand } from '@weasel-js/routing/react';
 import { pageRegion, pageRegionSource } from '@weasel-js/export';
 import { exportPagePng, exportPageSvg, exportPagesPdf } from '@weasel-js/diagram-formats';
 import { pref, type PrefGroup } from '@weasel-js/prefs';

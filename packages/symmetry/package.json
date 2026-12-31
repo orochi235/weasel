@@ -45,9 +45,12 @@
     "test": "node ../../scripts/package-test.mjs"
   },
   "dependencies": {
+    "@weasel-js/gestures": "2.1.0",
     "@weasel-js/prefs-kernel": "2.1.0",
     "@weasel-js/prefs-schema": "2.1.0",
-    "@weasel-js/registry": "2.1.0"
+    "@weasel-js/registry": "2.1.0",
+    "@weasel-js/renderer": "2.1.0",
+    "@weasel-js/routing": "2.1.0"
   },
   "peerDependencies": {
     "@weasel-js/core": "2.1.0",

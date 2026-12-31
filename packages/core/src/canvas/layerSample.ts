@@ -4,11 +4,10 @@
  * pixel ratio the canvas paints them at. Nothing the canvas draws over those
  * layers — selection handles, guides, a loupe's own window — is in it.
  */
-import { mat3, viewToMat3, type GlMat3 } from '@weasel-js/geom';
+import { mat3, viewToMat3, type GlMat3, type View } from '@weasel-js/geom';
 import { opaqueHexOfBytes } from '@weasel-js/paint';
 import { cullDrawCommands, type DrawCommand } from '@weasel-js/renderer';
 import { drawOneLayer, type LayerDims, type RenderLayer } from 'core/layers/render';
-import type { View } from 'core/viewport/view';
 import type { RasterWindow } from './renderSceneToPixelsTypes';
 import { createRasterSession, type RasterSession, type RasterSessionOptions } from './renderSceneToPixels';
 

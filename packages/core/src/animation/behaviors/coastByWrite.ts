@@ -1,5 +1,5 @@
 import { createSetPoseOp } from 'core/ops/setPose';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import { samePoseValue, snapshotPose } from 'core/scene/poseSnapshot';
 import type { AnimationHandle } from '@weasel-js/animator';
 import { startWatched } from '../watchedStart';

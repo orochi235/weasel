@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boundsOfPath } from '@weasel-js/core';
+import { boundsOfPath } from '@weasel-js/geom';
 import { contentBox, outlineDetail, outlinePath, outlineSolid } from '../outline';
 import { BPMN_GROUP, BPMN_STENCILS } from './bpmn';
 import { builtNodes, expectLabelUnder, expectStencilsBuild } from './stencils.fixture';

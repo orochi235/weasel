@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { OpenMenu } from '@weasel-js/core';
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import type { OpenMenu } from '@weasel-js/routing';
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { MenuNumberEntry } from '@weasel-js/menu';
 import type { HudDrawCtx } from '../widget';
 import { menuTokens, THEME_METRICS as m, measureBy } from './menu.fixture';

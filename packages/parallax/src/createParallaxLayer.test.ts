@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { createParallaxLayer } from './createParallaxLayer';
 import { createParallaxPlane } from './createParallaxPlane';
 import type { RenderLayer } from '@weasel-js/core';
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 
 const outer: View = { x: 100, y: 50, scale: { x: 2, y: 2 } };
 const dims = { width: 400, height: 300, dpr: 1 };

@@ -1,6 +1,5 @@
 /** The path a scene draws for an edge spec, read from the specs themselves. */
-import type { Path } from '@weasel-js/core';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, Path } from '@weasel-js/geom';
 import { EDGE_DERIVE_PATH } from '../edge';
 import type { DiagramSpec } from '../dataTypes';
 

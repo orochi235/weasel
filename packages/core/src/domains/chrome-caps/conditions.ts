@@ -1,8 +1,7 @@
 import type { Condition } from './types';
-import type { Rule } from '@weasel-js/routing';
+import type { Rule, ModifierState } from '@weasel-js/routing';
 import type { RuleCtx } from '@weasel-js/routing';
 import { evaluate, ALWAYS, NEVER } from '@weasel-js/routing';
-import type { ModifierState } from '../../interactions/gestures/types';
 import type { CapabilityTag } from '@weasel-js/modes';
 
 /**

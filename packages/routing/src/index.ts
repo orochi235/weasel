@@ -10,7 +10,7 @@
 
 // ─── vocabulary ───────────────────────────────────────────────────────────
 // The primitives the routing surface is typed in. Declared here so the
-// package stands alone; @weasel-js/core re-exports each from its own path.
+// package stands alone.
 export type {
   NodeId, View, Bounds, SelectionApi, SelectionMode, SelectionExtendKey,
   DeviceProfile, DebugSink, SnapDebugCandidate, SnapDebugWriter, HandleKind, HitShape, ViewportMoveKind, ModifierState, ResizeAnchor,
@@ -36,8 +36,7 @@ import type { ActionTuning } from './interactions/actions/tuning';
  * ```
  *
  * `@weasel-js/core` merges the kit's own deps this way, and a consumer adds
- * its own the same way, against `'@weasel-js/routing'` even where it imports
- * `DepSchema` from core's re-export.
+ * its own the same way.
  */
 export interface DepSchema {
   /** The element whose input channel dispatched this action, when invoked by a surface. */

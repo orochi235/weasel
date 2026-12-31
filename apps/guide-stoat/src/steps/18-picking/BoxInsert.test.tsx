@@ -1,8 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
-import {
-  SceneCanvas, asNodeId, createScene, worldPoseOf, type FeaturePreset, type RectPose, type SelectionApi,
-} from '@weasel-js/core';
+import { SceneCanvas, asNodeId, createScene, worldPoseOf, type FeaturePreset, type RectPose } from '@weasel-js/core';
+import type { SelectionApi } from '@weasel-js/routing';
 import { createEnteredGroup } from '@weasel-js/core/engine';
 import { useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';

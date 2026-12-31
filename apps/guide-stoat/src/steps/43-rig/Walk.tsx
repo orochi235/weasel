@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useAnimator } from '@weasel-js/animator/react';
-import { HOME_VIEW, SceneCanvas, WeaselProvider, fitViewToBounds, useRig, type View } from '@weasel-js/core';
+import { HOME_VIEW, SceneCanvas, WeaselProvider, fitViewToBounds, useRig } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { useElementSize } from '@weasel-js/routing/react';
 import { ThemeProvider } from '@weasel-js/theme/react';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';

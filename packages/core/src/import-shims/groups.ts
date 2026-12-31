@@ -15,4 +15,3 @@ export {
   ANCHORS_GROUP as anchors, HISTORY_GROUP as history, PATH_GROUP as path, PRESENTATION_GROUP as presentation,
   VIEWPORT_GROUP as viewport,
 } from '../interactions/actions/actionGroups';
-export { TOOL_GROUP as tool } from '@weasel-js/routing';

@@ -1,8 +1,8 @@
 import type { DrawCommand } from '@weasel-js/renderer';
 import { liveSources, type Dims, type RenderLayer } from 'core/layers/render';
 import { layerStackCommands, type LayerStack } from 'core/layers/layerStack';
-import { normalizeView, type View } from 'core/viewport/view';
-import { ellipsePath, mat3, type GlMat3 } from '@weasel-js/geom';
+import { normalizeView } from 'core/viewport/view';
+import { ellipsePath, mat3, type GlMat3, type View } from '@weasel-js/geom';
 import { viewContains, type ResolvableView, type ViewRect, type ViewShape } from './viewResolver';
 
 /**

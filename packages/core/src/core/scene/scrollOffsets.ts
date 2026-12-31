@@ -11,7 +11,7 @@
 import { createEmitter, createPart } from '@weasel-js/registry';
 import { poseEditsOf, type PoseAdapter, type PoseComposition, type ScrollOffset } from './composeFrame';
 import { isDocument } from './documentOf';
-import type { NodeId } from './types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** The scene's scroll offsets, one per scrolled container. */
 export interface ScrollOffsets {

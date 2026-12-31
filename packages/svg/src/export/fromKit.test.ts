@@ -1,18 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { parseColor, solid } from '@weasel-js/paint';
+import { parseColor, solid, type Paint, type Stroke } from '@weasel-js/paint';
+import { createScene, shapePathOf } from '@weasel-js/core';
 import {
-  boundsOfPath as boundsOf,
-  createScene,
-  getMarker,
-  pathFromD,
-  pathThroughPoseFrame,
-  registerMarker,
-  shapePathOf,
-  type Paint,
-  type Path,
-  type PolygonPath,
-  type Stroke,
-} from '@weasel-js/core';
+  boundsOfPath as boundsOf, pathFromD, pathThroughPoseFrame, type Path, type PolygonPath,
+} from '@weasel-js/geom';
+import { getMarker, registerMarker } from '@weasel-js/stroke';
 import {
   svgImageFromKit, svgLeafFromKit, svgNodesFromKit, svgPaintFromKit, svgStrokeFromKit, type SvgKitTree, type SvgKitTreeNode,
 } from './fromKit';

@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import type { ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
+import type { ImmediateInvoker, InvocationCtx, OngoingInvoker, SelectionApi } from '@weasel-js/routing';
 import { FRAME_FIXTURE_IDSForTests as FRAME_FIXTURE_IDS, FRAME_FIXTURE_WORLDForTests as FRAME_FIXTURE_WORLD, makeFrameFixtureForTests as makeFrameFixture } from '@weasel-js/core/test-seams';
 import type { RectPose, AnyScene } from '@weasel-js/core/engine';
-import type { SelectionApi } from '@weasel-js/core';
 import { scenePoseFrame } from '@weasel-js/core/engine';
 import { duplicateAction } from '../edit/duplicate';
 import { nudgeRightAction } from '../edit/nudge';

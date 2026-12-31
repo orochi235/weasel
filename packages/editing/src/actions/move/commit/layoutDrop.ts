@@ -1,6 +1,7 @@
 import { followerOpsFor } from '@weasel-js/core';
 import { asNodeId, composeWorldPose, sceneViewPoseAdapter, pageIdOf, translatePoseViaDescriptor } from '@weasel-js/core/engine';
-import type { NodeId, Op } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import { grabbedPoseAdapter } from '../delta';
 import type { LayoutPass } from '../layout/types';
 import type { MoveDelta, MoveSession } from '../session';

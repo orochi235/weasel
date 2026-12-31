@@ -4,8 +4,9 @@
  * resulting live registry, route table, conflicts, and dispatch trace through devtools' views. Mounted
  * under `#/dev/toolkits` (sibling to `RegistryInspector` at `#/dev/registry`).
  */
-import { solid } from '@weasel-js/paint';
-import { asNodeId, type FeaturePreset, type Fill, type SceneCanvasApi, SceneCanvas, useActionsRegistry, useScene } from '@weasel-js/core';
+import { solid, type Fill } from '@weasel-js/paint';
+import { asNodeId, type FeaturePreset, type SceneCanvasApi, SceneCanvas, useScene } from '@weasel-js/core';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { FEATURE_NAMES, type FeatureName, namedFeatures } from '@weasel-js/editing';
 import { usePathToolsTools } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';

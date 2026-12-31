@@ -3,7 +3,7 @@
  * coincidences happen, with a share of arbitrary doubles. Test-only: nothing in the package imports it.
  */
 import * as fc from 'fast-check';
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import type { Port } from './types';
 
 /** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when it is a whole number above `n`: a deep run on the fleet

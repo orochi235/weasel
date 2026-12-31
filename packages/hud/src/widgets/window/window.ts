@@ -2,7 +2,7 @@ import { createRevision } from '../../widget';
 import type {
   Widget, WidgetBounds, HudDrawCtx, HudContentCtx, HudPointerEvent,
 } from '../../widget';
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { ColorSource } from '@weasel-js/paint';
 import type { Emphasis, Grade, Stance } from '@weasel-js/theme';
 import { createHostHold, createWindowDrag, dragZoneFor } from './windowDrag';

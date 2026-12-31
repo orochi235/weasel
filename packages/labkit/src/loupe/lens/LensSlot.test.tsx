@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { type Action, ActionsProvider, useActionsRegistry } from '@weasel-js/core';
+import type { Action } from '@weasel-js/routing';
+import { ActionsProvider, useActionsRegistry } from '@weasel-js/routing/react';
 import { makeMatchMedia } from '@weasel-js/core/testing/matchMedia';
 import { StrictMode, useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';

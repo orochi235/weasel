@@ -4,7 +4,8 @@
  * all-on-screen grids. Poses are local, as the default composition reads them.
  */
 import { translate } from '@weasel-js/geom';
-import { createScene, type NodeId, type Scene } from '@weasel-js/core';
+import { createScene, type Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 
 export type Pose = { x: number; y: number; width: number; height: number };
 export type Data = { shape?: 'rect' };

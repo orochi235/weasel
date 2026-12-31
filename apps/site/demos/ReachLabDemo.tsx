@@ -1,4 +1,6 @@
-import { IDENTITY_POSE_COMPOSITION, type ActionTunings, createScene, ellipsePath, pathFromD } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createScene } from '@weasel-js/core';
+import type { ActionTunings } from '@weasel-js/routing';
+import { ellipsePath, pathFromD } from '@weasel-js/geom';
 import { useReachTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import {
