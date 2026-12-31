@@ -11,7 +11,7 @@ import type { Node, Scene, NodeId } from 'core/scene/types';
 import { transformPoint, boundsOfPaths, growRect, meanScale, linePath, pathContainsPoint, pathCrossings, PATH_M, PATH_L, PATH_Z, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import { pathIntersect } from '@weasel-js/geom/booleans';
 import { derivedPartsOf } from 'core/scene/derivedParts';
-import { somePartFill } from '../nodeShapes/derivedPainter';
+import { regionTakesParts, somePartFill } from '../nodeShapes/derivedPainter';
 import type { LassoHitMode } from 'core/adapters/types';
 import {
   framedBounds,
@@ -32,8 +32,6 @@ import { rectToPlane, toPlane, type PlaneMap } from 'core/viewport/parallax';
 import type { PickingView } from 'interactions/actions/depSchema';
 import { derivedWorldBounds, findShapeInk, findShapeSilhouette, findShapeOverflow, inkReachInWorld, shapeStrokeRegions, type NodeInk, type NodeShapes } from 'canvas/NodeShape';
 import { unionBounds } from 'core/geometry/unionBounds';
-import { derivedPartsOf } from 'core/scene/derivedParts';
-import { regionTakesParts } from 'canvas/nodeShapes/derivedPainter';
 import { gateSnapshot } from '../sceneLayerPaint';
 import {
   polygonRegion,
