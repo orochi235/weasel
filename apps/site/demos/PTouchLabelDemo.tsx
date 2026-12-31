@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { solid } from '@weasel-js/paint';
-import { asNodeId, nodeShapesOf, SceneCanvas, useScene } from '@weasel-js/core';
+import { useEffect, useRef, useState } from 'react';
+import { asNodeId, nodeShapesOf, SceneCanvas, useScene, type RectPose } from '@weasel-js/core';
+import { move, pick, transform } from '@weasel-js/editing/presets';
 import { ellipsePath, rectPath } from '@weasel-js/geom';
-import { createTextPreset, TEXT_PAINTER } from '@weasel-js/text-tools';
+import { solid } from '@weasel-js/paint';
 import {
   createBrotherPrinter,
   Printers,
@@ -13,25 +13,22 @@ import {
   type BrotherPrinter,
 } from '@weasel-js/p-touch';
 import { downloadBlob } from '@weasel-js/storage';
+import { TEXT_PAINTER } from '@weasel-js/text-tools';
+import { text } from '@weasel-js/text-tools/presets';
 import { Button } from '@weasel-js/ui/components/Button';
 import { DemoStage } from './DemoStage';
 import s from './PTouchLabelDemo.module.css';
-import { useSelection } from '@weasel-js/editing';
-import { move, pick, transform } from '@weasel-js/editing/presets';
 
 const TAPE = tapeForWidthMm(24)!;
 const LENGTH = 288;
-const TEXT = createTextPreset({ editor: false });
 const MEDIA = Printers.ptP710bt.media(TAPE.widthMm);
 
-type Pose = { x: number; y: number; width: number; height: number };
-
 const INK = { paint: solid('#000000') };
-const FRAME: Pose = { x: 4, y: 6, width: 280, height: 56 };
-const DOT: Pose = { x: 16, y: 18, width: 32, height: 32 };
+const FRAME: RectPose = { x: 4, y: 6, width: 280, height: 56 };
+const DOT: RectPose = { x: 16, y: 18, width: 32, height: 32 };
 
 export function PTouchLabelDemo() {
-  const scene = useScene<unknown, 'label', Pose>({
+  const scene = useScene<unknown, 'label'>({
     systemLayers: [{ id: 'label' }],
     initial: [
       { id: asNodeId('frame'), kind: 'mark', layer: 'label', pose: FRAME, data: { path: rectPath(FRAME.x, FRAME.y, FRAME.width, FRAME.height), stroke: { ...INK, width: 2 } } },
@@ -42,8 +39,7 @@ export function PTouchLabelDemo() {
       },
     ],
   });
-  const selection = useSelection({ scene, mode: 'multiple' });
-  const version = useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
+  const version = scene.getVersion();
   const preview = useRef<HTMLCanvasElement>(null);
   const [status, setStatus] = useState('');
   // Apart from `status`, so the next good render clears a failed one without wiping a download's or a print's report.
@@ -101,7 +97,13 @@ export function PTouchLabelDemo() {
   return (
     <div className="ckd-demo">
       <DemoStage width={LENGTH} height={TAPE.widthPt}>
-        <SceneCanvas features={[pick, move, transform, TEXT]} className="ckd-canvas" backgroundFill={{ color: '#ffffff' }} scene={scene} selection={selection} />
+        <SceneCanvas
+          className="ckd-canvas"
+          backgroundFill={{ color: '#ffffff' }}
+          features={[pick, move, transform, text]}
+          scene={scene}
+          selection={{ mode: 'multiple' }}
+        />
       </DemoStage>
       <canvas ref={preview} className={s.preview} aria-label="Print preview at the printer's dot pitch" />
       <div className="ckd-row">

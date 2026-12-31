@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { type CanvasSize, DrawCanvas, textCommandFromRuns } from '@weasel-js/core';
 import { solid } from '@weasel-js/paint';
 import { runsToPlainText, type StyledRun, type TextStyle } from '@weasel-js/text';
-import { useTextEdit, type TextEditClipRect, type TextEditScreenPose } from '@weasel-js/text-dom';
+import { useTextEdit } from '@weasel-js/text-dom';
 import { Button } from '@weasel-js/ui/components/Button';
 import { DemoStage } from './DemoStage';
 import s from './TextDomDemo.module.css';
@@ -13,11 +13,6 @@ const STYLE: TextStyle = { fontSize: 28, wrap: true };
 const INK = { fill: { paint: solid('#1a1a1a') } };
 const MARGIN = 24, TOP = 48;
 
-/** The text's box on a surface `size` big, which both the editor and the canvas lay the text out in. */
-function boxOn(size: CanvasSize): TextEditScreenPose {
-  return { x: MARGIN, y: TOP, width: Math.max(0, size.width - 2 * MARGIN), height: Math.max(0, size.height - TOP - MARGIN), fontSize: 28 };
-}
-
 const flagsOf = (run: StyledRun) =>
   (['bold', 'italic', 'underline'] as const).filter((f) => run[f]).join(' ');
 
@@ -27,8 +22,10 @@ export function TextDomDemo() {
   ]);
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const [size, setSize] = useState<CanvasSize>({ width: W, height: H });
-  const box = boxOn(size);
-  const clip: TextEditClipRect = { x: 0, y: 0, width: size.width, height: size.height };
+  // Both the editor and the canvas lay the text out in this box.
+  const box = {
+    x: MARGIN, y: TOP, width: Math.max(0, size.width - 2 * MARGIN), height: Math.max(0, size.height - TOP - MARGIN), fontSize: 28,
+  };
   const edit = useTextEdit({
     container: surface,
     getText: () => runsToPlainText(runs),
@@ -36,7 +33,7 @@ export function TextDomDemo() {
     getStyle: () => STYLE,
     getPaint: () => INK,
     getScreenPose: () => box,
-    getClipRect: () => clip,
+    getClipRect: () => ({ x: 0, y: 0, ...size }),
     onChange: (_id, commit) => setRuns(commit.runs ?? [{ text: commit.text }]),
   });
   const editing = edit.isEditing(ID);
@@ -50,7 +47,7 @@ export function TextDomDemo() {
         <div ref={setSurface} className={s.surface} onDoubleClick={() => edit.startEdit(ID)}>
           <DrawCanvas
             className="ckd-canvas"
-            background={{ kind: 'solid', color: '#ffffff' }}
+            background={solid('#ffffff')}
             onResize={setSize}
             draw={editing ? [] : [textCommandFromRuns(box.x, box.y, runs, STYLE, box.width, undefined, undefined, INK, box.width)]}
           />
