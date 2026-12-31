@@ -81,7 +81,7 @@ export const Nested: Story = {
 };
 
 /** The transport bound to a running timeline: play/pause, loop, rate and a
- *  live playhead. The other stories render `<Transport>` with inert defaults. */
+ *  live playhead. */
 function LiveHarness(): ReactElement {
   const animator = useAnimator();
   const [handle, setHandle] = useState<TimelineHandle | null>(null);
