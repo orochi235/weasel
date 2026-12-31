@@ -115,17 +115,23 @@ test("a graph lane's value labels sit inside the track's clip, in the label colu
 
 test('a deeply nested row keeps its track lined up with the ruler', async () => {
   let deep = { kind: 'sampled', label: 'leaf', keys: [{ t: 0, value: 0 }], onTick: () => {} } as unknown as Track;
-  for (let i = 0; i < 8; i++) deep = { kind: 'timeline', label: `n${i}`, at: 0, timeline: { duration: 1000, tracks: [deep] } } as unknown as Track;
+  for (let i = 0; i < 11; i++) deep = { kind: 'timeline', label: `n${i}`, at: 0, timeline: { duration: 1000, tracks: [deep] } } as unknown as Track;
   const { getAllByTestId, getByTestId } = render(
     <div style={{ width: 600 }}>
       <Timeline tracks={[deep]} duration={1000} playhead={0} onChange={() => {}} onSeek={() => {}} />
     </div>,
   );
-  for (let open = 0; open < 8; open++) {
+  for (let open = 0; open < 11; open++) {
     await vi.waitFor(() => expect(getAllByTestId('timeline-disclosure')).toHaveLength(open + 1));
     getAllByTestId('timeline-disclosure')[open]!.click();
   }
-  await vi.waitFor(() => expect(getAllByTestId('timeline-lane-track')).toHaveLength(9));
+  await vi.waitFor(() => expect(getAllByTestId('timeline-lane-track')).toHaveLength(12));
+  for (const disclosure of getAllByTestId('timeline-disclosure')) {
+    const box = disclosure.getBoundingClientRect();
+    const label = disclosure.parentElement!.getBoundingClientRect();
+    expect(box.left).toBeGreaterThanOrEqual(label.left);
+    expect(box.right).toBeLessThanOrEqual(label.right);
+  }
   const ruler = getByTestId('timeline-ruler').getBoundingClientRect();
   for (const track of getAllByTestId('timeline-lane-track')) {
     expect(track.getBoundingClientRect().left).toBeCloseTo(ruler.left, 0);

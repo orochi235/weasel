@@ -27,10 +27,10 @@
   gap: var(--wzl-space-2);
   --timeline-label-end: var(--wzl-space-3);
   padding-inline-end: var(--timeline-label-end);
-  /* Capped so padding never outgrows the column, which would widen it past `.gutter` at depth. */
+  --timeline-label-content: calc(13px + var(--wzl-space-2) + 3ch);
   padding-inline-start: min(
     calc(var(--wzl-space-3) + var(--depth, 0) * var(--wzl-space-6)),
-    calc(var(--wzl-timeline-label-w, 120px) - var(--timeline-label-end))
+    max(0px, calc(var(--wzl-timeline-label-w, 120px) - var(--timeline-label-end) - var(--timeline-label-content)))
   );
   font-size: var(--wzl-font-size);
   color: var(--wzl-fg);
