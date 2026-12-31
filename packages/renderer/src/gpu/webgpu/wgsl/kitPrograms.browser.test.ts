@@ -218,7 +218,7 @@ describe('the kit WGSL programs drawn', () => {
     const p = pipeline(COMPOSITE_WGSL, COMPOSITE_LOCATIONS, 2);
     const swapRedGreen = [0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
     const ubo = uniformBuffer(device, COMPOSITE_WGSL, 'Uniforms', {
-      u_colorMatrix: swapRedGreen, u_colorBias: [0, 0, 0.25, 0], u_alpha: 0.5, u_weaselId: ID,
+      u_sourceUv: [1, 1, 0, 0], u_colorMatrix: swapRedGreen, u_colorBias: [0, 0, 0.25, 0], u_alpha: 0.5, u_weaselId: ID,
     });
     const [c, id] = await drawAndRead(device, [target(device, 4, 4), target(device, 4, 4)], {
       pipeline: p, count: 6, vbo: vertexBuffer(device, QUAD),

@@ -10,10 +10,11 @@
 import type { ImagePatternPaint } from '@weasel-js/paint';
 import { createPart } from '@weasel-js/registry';
 import {
-  getImageBitmap, heldImageBitmapFor, imageNaturalSize, subscribeImageReady, type ImageRasterSize,
+  getImageBitmap, heldImageBitmapFor, imageNaturalSize, type ImageRasterSize,
 } from '../images/imageCache';
+import { subscribeBeforeImageReady } from '../images/imageReady';
 import {
-  ownTextureIds, registerTextureAs, textureRegistry, unregisterTexture,
+  batchTextureChanges, ownTextureIds, registerTextureAs, textureRegistry, unregisterTexture,
   type TextureEntry, type TextureHandle,
 } from '../textures/registerTexture';
 import { closed } from '../draw/closedBitmap';
@@ -26,20 +27,12 @@ export function resolveImagePattern(paint: Pick<ImagePatternPaint, 'src'>): Text
   return { id: imagePatternTextureId(paint.src) };
 }
 
-/** Ends the one subscription held on the image cache. */
-let stopListening: (() => void) | undefined;
-
 /** Keep the registry entry for `id` the bitmap and natural size the image cache holds now. The
  *  cache owns that bitmap and closes it when it drops it, so an entry left
  *  pointing at the old one would upload a closed bitmap. */
 function sync(id: string): void {
   const src = id.slice(ID_PREFIX.length);
   if (mintedHere(src)) return;
-  if (trackedImagePatterns.size === 0) {
-    // Whatever replaces the cache's emitter empties the tracked set, so the listener follows it.
-    stopListening?.();
-    stopListening = subscribeImageReady(onImageReady);
-  }
   trackedImagePatterns.add(id);
   place(id, src, getImageBitmap(src));
 }
@@ -56,12 +49,16 @@ function place(id: string, src: string, bitmap: ImageBitmap | undefined): void {
   else unregisterTexture({ id });
 }
 
-function onImageReady(): void {
+function syncImageTextures(): void {
   for (const id of trackedImagePatterns) {
     const src = id.slice(ID_PREFIX.length);
     place(id, src, heldImageBitmapFor(src));
   }
 }
+
+subscribeBeforeImageReady(() => {
+  if (trackedImagePatterns.size > 0) batchTextureChanges(syncImageTextures);
+});
 
 /** Read the picture at the size one tile is drawn, so the cache keeps a raster sharp enough for the tile though
  *  a smaller image node reads the same picture. */

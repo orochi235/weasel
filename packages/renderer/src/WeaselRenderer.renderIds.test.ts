@@ -71,6 +71,8 @@ describe('idMask', () => {
     const buffer = { x: 0, y: 0, width: 4, height: 1, data: new Uint32Array([0, 3, 5, 3]) };
     expect([...idMask(buffer, new Set([3]))]).toEqual([0, 1, 0, 1]);
     expect([...idMask(buffer, (id) => id > 4)]).toEqual([0, 0, 1, 0]);
+    expect([...idMask(buffer, (id) => id === 0)]).toEqual([1, 0, 0, 0]);
+    expect([...idMask(buffer, new Set([0]))]).toEqual([1, 0, 0, 0]);
   });
 });
 

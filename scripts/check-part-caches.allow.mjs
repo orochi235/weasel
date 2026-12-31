@@ -80,6 +80,7 @@ export const PART_CACHE_ALLOWED = new Map([
   ['packages/renderer/src/batchHull.ts', 'keeps the last result per matrix and map, replaced when they change'],
   ['packages/renderer/src/cache/GLMeshCache.ts', 'deleted when its mesh\'s geometry is released, and read there without being made'],
   ['packages/renderer/src/draw/alignedRibbon.ts', 'turns on the fill and inner arguments, replaced when they change'],
+  ['packages/renderer/src/draw/customShader.ts', 'the role a program last drew in, overwritten when it changes, and read without being made'],
   ['packages/renderer/src/draw/triangleCut.ts', 'turns on the origin, replaced when it changes'],
   ['packages/renderer/src/retain/tileCull.ts', 'holds a copy per kept set of children, the oldest dropped past a cap'],
   ['packages/renderer/src/meshPaint/meshPaint.ts', ['set for a different key than it is read for; or deleted', 2]],

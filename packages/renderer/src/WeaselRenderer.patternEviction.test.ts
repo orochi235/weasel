@@ -5,7 +5,7 @@ import { WeaselRenderer } from './WeaselRenderer';
 import type { DrawCommand } from './DrawCommand';
 import { _resetTextureRegistryForTests, textureRegistry } from './textures/registerTexture';
 import {
-  resolvePatternSpec, _resetPatternSpecCacheForTests, PATTERN_TILE_CACHE_LIMIT,
+  resolvePatternSpec, _resetPatternSpecCacheForTests, PATTERN_TILE_CACHE_LIMIT, subscribeTileReady,
 } from './patterns/resolveSpec';
 import {
   installFakeOffscreenCanvas, uninstallFakeOffscreenCanvas,
@@ -47,6 +47,53 @@ describe('a pattern tile evicted while a draw command still holds its handle', (
   const evict = () => {
     for (let i = 0; i < PATTERN_TILE_CACHE_LIMIT; i++) resolvePatternSpec(shade(i));
   };
+
+  it.each([PATTERN_TILE_CACHE_LIMIT - 1, PATTERN_TILE_CACHE_LIMIT + 1])(
+    'rebuilds only overflow with %i tiles in stable draw order', (count) => {
+      const rec = createGLRecorder();
+      const r = new WeaselRenderer({ gl: rec.gl, width: 100, height: 100, dpr: 1 });
+      const build = vi.spyOn(OffscreenCanvas.prototype, 'transferToImageBitmap');
+      const commands: DrawCommand[] = Array.from({ length: count }, (_, i) => ({
+        kind: 'path',
+        path: { kind: 'rect', x: i % 90, y: 0, width: 10, height: 10 },
+        fill: { paint: { kind: 'texture', texture: resolvePatternSpec(shade(i))! } },
+      }));
+      try {
+        r.render(commands);
+        r.render(commands);
+        build.mockClear();
+        for (let frame = 0; frame < 5; frame++) {
+          rec.reset();
+          r.render(commands);
+        }
+        expect(build.mock.calls.length).toBe(5 * Math.max(0, count - PATTERN_TILE_CACHE_LIMIT));
+        expect(textureRegistry.entries().length).toBe(Math.min(count, PATTERN_TILE_CACHE_LIMIT));
+      } finally {
+        r.dispose();
+      }
+    },
+  );
+
+  it('finishes span statistics before asking a tile-ready subscriber to redraw', async () => {
+    const { r, commands } = setup();
+    const refused = vi.spyOn(OffscreenCanvas.prototype, 'getContext').mockReturnValue(null);
+    resolvePatternSpec(shade(1));
+    refused.mockRestore();
+    installFakeOffscreenCanvas();
+    const redraw = vi.fn(() => r.render(commands));
+    const stop = subscribeTileReady(redraw);
+    try {
+      r.render(commands, undefined, { spans: [{ id: 'tile', start: 0, end: 1 }] });
+      expect(redraw).not.toHaveBeenCalled();
+      expect(r.lastFrameStats().spans).toEqual([expect.objectContaining({ id: 'tile', drawCalls: 1 })]);
+      await Promise.resolve();
+      expect(redraw).toHaveBeenCalledOnce();
+    } finally {
+      stop();
+      uninstallFakeOffscreenCanvas();
+      r.dispose();
+    }
+  });
 
   it('uploads once and draws from that texture while the tile stays registered', () => {
     const { rec, r, commands, made, firstUpload } = setup();

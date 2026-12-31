@@ -64,9 +64,10 @@ function sibling(calls: Calls, location: unknown, name: string): unknown {
 
 /** Every value uploaded at `location`, in order. */
 function uploadsAt(calls: Calls, location: unknown): number[][] {
-  return calls.filter((c) => c.name.startsWith('uniform') && c.args[0] === location).map((c) => (
-    c.name.startsWith('uniformMatrix') ? Array.from(c.args[2] as Float32Array) : (c.args.slice(1) as number[])
-  ));
+  return calls.filter((c) => c.name.startsWith('uniform') && c.args[0] === location).map((c) => {
+    if (c.name.startsWith('uniformMatrix')) return Array.from(c.args[2] as Float32Array);
+    return c.name.endsWith('v') ? Array.from(c.args[1] as ArrayLike<number>) : (c.args.slice(1) as number[]);
+  });
 }
 
 /** Where the shader command sent `SHADER_MODEL`: the program's `u_model`. */
@@ -98,4 +99,18 @@ describe('a paint kind drawing after a shader command on its program', () => {
     expect(proj.length).toBeGreaterThan(2);
     expect(proj.at(-1)).toEqual(proj[0]);
   });
+});
+
+it('zeros a paint color bias when the same shader program leaves it out', () => {
+  const calls = render([
+    { kind: 'group', colorMatrix: [
+      1, 0, 0, 0, 0.5,
+      0, 1, 0, 0, 0,
+      0, 0, 1, 0, 0,
+      0, 0, 0, 1, 0,
+    ], children: [path] } as DrawCommand,
+    shader({ u_model: SHADER_MODEL }),
+  ]);
+  const bias = uploadsAt(calls, sibling(calls, shaderModelLocation(calls), 'u_colorBias'));
+  expect(bias).toEqual([[0.5, 0, 0, 0], [0, 0, 0, 0]]);
 });

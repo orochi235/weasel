@@ -36,6 +36,21 @@ describe('createTilePattern', () => {
     expect(typeof oc.beginPath).toBe('function');
   });
 
+  it('restores the dash pattern a tile callback saved', () => {
+    const handle = createTilePattern({
+      size: 8,
+      draw: (ctx) => {
+        ctx.setLineDash([2, 3, 4]);
+        ctx.save();
+        ctx.setLineDash([]);
+        expect(ctx.getLineDash()).toEqual([]);
+        ctx.restore();
+        expect(ctx.getLineDash()).toEqual([2, 3, 4, 2, 3, 4]);
+      },
+    });
+    expect(handle).not.toBeNull();
+  });
+
   it('types the context it hands draw as the OffscreenCanvas one it is', () => {
     expectTypeOf<Parameters<TilePatternOptions['draw']>[0]>().toEqualTypeOf<OffscreenCanvasRenderingContext2D>();
   });
@@ -43,6 +58,18 @@ describe('createTilePattern', () => {
   it('creates the OffscreenCanvas at the requested size', () => {
     createTilePattern({ size: 8, draw: () => {} });
     expect(fake.last).toMatchObject({ width: 8, height: 8 });
+  });
+
+  it('refuses a tile whose callback tainted the canvas', () => {
+    const handle = createTilePattern({
+      size: 4,
+      draw: (ctx) => {
+        vi.spyOn(ctx, 'getImageData').mockImplementation(() => {
+          throw new DOMException('tainted canvas', 'SecurityError');
+        });
+      },
+    });
+    expect(handle).toBeNull();
   });
 
   it('returns a TextureHandle ({ id: string }) on success', () => {

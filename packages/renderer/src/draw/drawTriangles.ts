@@ -35,13 +35,18 @@ const STATE: { -readonly [K in keyof GpuDrawState]: GpuDrawState[K] } = {
 export function drawTriangles(
   ctx: DrawContext, program: ShaderProgram, geometry: GpuGeometry, count: number,
   options: DrawOptions = NO_OPTIONS,
-): void {
+): boolean {
   const colorWrite = options.colorWrite ?? true;
   STATE.program = program;
   STATE.blend = options.blend === undefined ? PREMULTIPLIED : options.blend;
   STATE.colorWrite = colorWrite;
   STATE.stencil = options.stencil ?? null;
   STATE.ids = options.ids ?? (ctx.ids !== undefined && colorWrite && idDrawn(ctx, ctx.ids, program));
-  const issued = ctx.gpu.draw(STATE, geometry, count, options.firstIndex, options.instances);
-  if (issued && ctx.stats) ctx.stats.drawCalls++;
+  try {
+    const issued = ctx.gpu.draw(STATE, geometry, count, options.firstIndex, options.instances);
+    if (issued && ctx.stats) ctx.stats.drawCalls++;
+    return issued;
+  } finally {
+    STATE.program = null as unknown as ShaderProgram;
+  }
 }

@@ -31,7 +31,7 @@ class FakePath2D {
 }
 
 function makeOffCtx(calls: OffCall[], paints: OffPaint[]): CanvasRenderingContext2D {
-  const style = { strokeStyle: '#000000', fillStyle: '#000000', lineWidth: 1, lineCap: 'butt' };
+  const style = { strokeStyle: '#000000', fillStyle: '#000000', lineWidth: 1, lineCap: 'butt', dash: [] as number[] };
   const saved: (typeof style)[] = [];
   const rec = (fn: string, then?: () => void) =>
     vi.fn((...args: unknown[]) => {
@@ -42,7 +42,16 @@ function makeOffCtx(calls: OffCall[], paints: OffPaint[]): CanvasRenderingContex
   const paint = (fn: string, color: 'fillStyle' | 'strokeStyle') =>
     rec(fn, () => { paints.push({ fn, color: style[color], lineWidth: style.lineWidth }); });
   const ctx = {
-    setLineDash: rec('setLineDash'),
+    setLineDash: vi.fn((dash: number[]) => {
+      calls.push({ fn: 'setLineDash', args: [dash] });
+      if (dash.some((value) => value < 0 || !Number.isFinite(value))) return;
+      style.dash = dash.length % 2 === 0 ? [...dash] : [...dash, ...dash];
+    }),
+    getLineDash: () => [...style.dash],
+    getImageData: vi.fn((x: number, y: number, width: number, height: number) => {
+      calls.push({ fn: 'getImageData', args: [x, y, width, height] });
+      return { width, height, data: new Uint8ClampedArray(width * height * 4), colorSpace: 'srgb' };
+    }),
     beginPath: rec('beginPath'),
     moveTo: rec('moveTo'),
     lineTo: rec('lineTo'),

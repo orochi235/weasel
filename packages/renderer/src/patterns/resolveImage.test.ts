@@ -12,7 +12,7 @@ import type { DrawCommand } from '../DrawCommand';
 import { _resetTextureRegistryForTests, getTexture, textureRegistry } from '../textures/registerTexture';
 import {
   __setImageLoaderForTests, _resetImageCacheForTests, adoptBitmapSrc, bitmapSrc, getImageBitmap, imageStatus, releaseImage,
-  setImageCacheBudget,
+  setImageCacheBudget, subscribeImageReady,
 } from '../images/imageCache';
 import { trackedImagePatterns } from './imagePatternId';
 import { resolvePaintPattern } from './resolveSpec';
@@ -65,6 +65,19 @@ describe('an image pattern paint', () => {
     expect(getTexture(id)).toBeNull();
     await settle();
     expect(getTexture(id)?.source).toBe(bitmaps[0]);
+  });
+
+  it('publishes the pattern texture before an earlier image-ready subscriber redraws', async () => {
+    const id = `image:${SRC}`;
+    const seen = vi.fn(() => textureRegistry.get(id)?.source);
+    const stop = subscribeImageReady(seen);
+    try {
+      expect(getTexture(id)).toBeNull();
+      await settle();
+      expect(seen.mock.results.map((result) => result.value)).toEqual([bitmaps[0]]);
+    } finally {
+      stop();
+    }
   });
 
   it('registers the decoded bitmap once it lands, with no lookup since, moving the registry version', async () => {

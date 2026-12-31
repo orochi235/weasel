@@ -190,6 +190,8 @@ export type GpuUniformData = Float32Array | Int32Array | Uint32Array | readonly 
  * program does not declare is ignored.
  */
 export interface GpuProgram {
+  /** The backend has rejected the program and will decline its draws. */
+  readonly refused?: boolean;
   readonly kind: 'program';
   /** True in GLSL when the pick output was injected or the linker reports `u_weaselId`, and in WGSL when
    *  reflection finds `u_weaselId`. A WGSL module supplies its own pick output. */

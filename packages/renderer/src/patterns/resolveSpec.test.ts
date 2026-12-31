@@ -35,6 +35,16 @@ describe('resolvePatternSpec', () => {
     expect(resolvePatternSpec(HATCH)).not.toBeNull();
   });
 
+  it('evicts inactive tile bitmaps when their byte budget fills', () => {
+    const tiles = Array.from({ length: 5 }, (_, i) => ({ ...HATCH, color: `#${i}00`, size: 2048 }));
+    const first = resolvePatternSpec(tiles[0])!;
+    const close = vi.spyOn(textureRegistry.get(first.id)!.source as ImageBitmap, 'close');
+    for (const tile of tiles.slice(1)) resolvePatternSpec(tile);
+    expect(close).toHaveBeenCalledOnce();
+    expect(textureRegistry.has(first.id)).toBe(false);
+    expect(textureRegistry.entries()).toHaveLength(4);
+  });
+
   it('keeps a tile that rasterized past any number of tiles that cannot', () => {
     const kept = resolvePatternSpec(HATCH)!;
     for (let i = 0; i <= PATTERN_TILE_CACHE_LIMIT; i++) {
@@ -376,6 +386,40 @@ describe('a refused tile with no frame drawn since', () => {
     expect(ready).toHaveBeenCalledTimes(1);
     expect(textureRegistry.has(handle.id)).toBe(true);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('publishes all due tiles before notifying registry subscribers', () => {
+    const refused = vi.spyOn(OffscreenCanvas.prototype, 'getContext').mockReturnValue(null);
+    const first = resolvePatternSpec(HATCH)!;
+    const second = resolvePatternSpec({ ...HATCH, size: 20 })!;
+    refused.mockRestore();
+    const changed = vi.fn(() => {
+      if (textureRegistry.has(first.id)) getTexture(second.id);
+    });
+    const unsub = textureRegistry.subscribe(changed);
+    try {
+      vi.advanceTimersByTime(200);
+      expect(changed).toHaveBeenCalledTimes(1);
+      expect(ready).toHaveBeenCalledTimes(1);
+      expect(textureRegistry.has(second.id)).toBe(true);
+    } finally {
+      unsub();
+    }
+  });
+
+  it('defers notification when a texture lookup revives a tile', async () => {
+    const refused = vi.spyOn(OffscreenCanvas.prototype, 'getContext').mockReturnValue(null);
+    const handle = resolvePatternSpec(HATCH)!;
+    refused.mockRestore();
+    installFakeOffscreenCanvas();
+    try {
+      expect(getTexture(handle.id)).not.toBeNull();
+      expect(ready).not.toHaveBeenCalled();
+      await Promise.resolve();
+      expect(ready).toHaveBeenCalledTimes(1);
+    } finally {
+      uninstallFakeOffscreenCanvas();
+    }
   });
 
   it('is one whose bitmap could not be exported too', () => {

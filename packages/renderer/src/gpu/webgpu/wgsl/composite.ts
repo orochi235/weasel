@@ -21,10 +21,12 @@ export const SOURCE_QUAD_LOCATIONS = { a_position: 0, a_uv: 1 } as const;
 
 /** `effects/effectPrelude.ts`'s `COMPOSITE_FRAG_SRC`: a group's finished
  *  texture put back into its parent under `u_alpha` and the color matrix. */
-export const COMPOSITE_WGSL = /* wgsl */ `${uniformsWgsl(['u_colorMatrix: mat4x4f', 'u_colorBias: vec4f', 'u_alpha: f32'])}
+export const COMPOSITE_WGSL = /* wgsl */ `${uniformsWgsl(['u_sourceUv: vec4f', 'u_colorMatrix: mat4x4f', 'u_colorBias: vec4f', 'u_alpha: f32'])}
 ${ID_OUT_WGSL}${textureWgsl('u_source', 0)}${SOURCE_QUAD_WGSL}
 @fragment fn fs(in: VOut) -> WeaselOut {
-  let src = textureSample(u_source, u_source_sampler, in.uv);
+  let uv = in.uv * u.u_sourceUv.xy + u.u_sourceUv.zw;
+  let inside = all(uv >= vec2f(0.0)) && all(uv < vec2f(1.0));
+  let src = select(vec4f(0.0), textureSample(u_source, u_source_sampler, uv), inside);
   let a = src.a;
   let rgb = src.rgb / select(1.0, a, a > 0.0);
   var c = saturate(u.u_colorMatrix * vec4f(rgb, a) + u.u_colorBias);

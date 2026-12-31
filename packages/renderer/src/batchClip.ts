@@ -28,7 +28,8 @@
 
 import type { Path, GlMat3 } from '@weasel-js/geom';
 import { ringSignedArea, lerp } from '@weasel-js/geom';
-import { cornersOf, dropCollinear, isConvex, reverse } from './batchHull';
+import { cornersOf, isConvex, reverse } from './batchHull';
+import { reduceRing } from './clipRing';
 
 /** In the space batch vertices are staged in: after the model transform,
  *  before the projection. */
@@ -129,17 +130,11 @@ function buildPlanes(path: Path, m: GlMat3): Float64Array | null {
  * area, or has more than `max` edges once collinear corners are dropped.
  */
 export function ringPlanes(ring: readonly number[], max: number): Float64Array | null {
-  const pts: number[] = [];
-  for (let i = 0; i < ring.length; i += 2) {
-    const n = pts.length;
-    if (n >= 2 && pts[n - 2] === ring[i] && pts[n - 1] === ring[i + 1]) continue;
-    pts.push(ring[i], ring[i + 1]);
-  }
-  while (pts.length >= 4 && pts[0] === pts[pts.length - 2] && pts[1] === pts[pts.length - 1]) pts.length -= 2;
-  if (pts.length < 6) return null;
-  if (ringSignedArea(pts) < 0) reverse(pts);
-  const kept = dropCollinear(pts);
-  if (kept.length < 6 || kept.length / 2 > max || !isConvex(kept)) return null;
+  const kept = [...ring];
+  reduceRing(kept);
+  if (kept.length < 6 || kept.length / 2 > max) return null;
+  if (ringSignedArea(kept) < 0) reverse(kept);
+  if (!isConvex(kept)) return null;
   const n = kept.length / 2;
   const out = new Float64Array(n * 3);
   for (let k = 0; k < n; k++) {

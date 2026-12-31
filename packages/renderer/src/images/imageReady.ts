@@ -1,9 +1,14 @@
 import { createEmitter } from '@weasel-js/registry';
 
 let ready = createEmitter();
+const beforeReady = createEmitter();
+
+/** Update internal image consumers before notifying public subscribers. */
+export const subscribeBeforeImageReady = beforeReady.subscribe;
 
 /** Tell every {@link subscribeImageReady} listener that an image has something new to show, or has failed. */
 export function notifyImageReady(): void {
+  beforeReady.emit();
   ready.emit();
 }
 

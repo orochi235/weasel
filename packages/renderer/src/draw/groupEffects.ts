@@ -37,8 +37,8 @@ const SIDE_STEP = 64;
  * reaches `window`.
  *
  * Effects that do not say how far they reach may depend on where in the
- * buffer they run, so they run over the drawing buffer, and a composite that
- * changes what lies outside its group over all of `window`.
+ * buffer they run, so their input stays the drawing buffer. A composite that
+ * changes pixels outside the group applies separately over the parent window.
  */
 export function effectsWindow(
   cmd: GroupDrawCommand, transform: GlMat3, window: Rect,
@@ -46,25 +46,20 @@ export function effectsWindow(
 ): Rect | null {
   const reach = cmd.effects && cmd.effects.length > 0 ? effectsReach(cmd.effects) : 0;
   const coversWindow = isOwnComposite(cmd.composite) && !leavesUncovered(cmd.composite!);
-  let rect: Rect;
-  if (Number.isFinite(reach)) {
-    const read = growRect(window, Math.ceil(reach));
-    const box = contentBox([{ ...cmd, clip: undefined }], transform, [], scale, lookup);
-    rect = boxWithin(box, read);
-  } else {
+  if (!Number.isFinite(reach)) {
     const inputReach = effectInputReach(cmd.effects!);
-    if (Number.isFinite(inputReach) && !holdsRawFragShader(cmd.children, lookup, programEpoch)) {
-      const read = growRect(window, Math.ceil(inputReach));
-      const w = Math.min(maxSide, read.width), h = Math.min(maxSide, read.height);
-      return {
-        x: cappedStart(read.x, read.width, window.x, window.x + window.width, w),
-        y: cappedStart(read.y, read.height, window.y, window.y + window.height, h),
-        width: w, height: h,
-      };
-    }
-    rect = { x: 0, y: 0, width, height };
-    if (!coversWindow) return rect;
+    if (!Number.isFinite(inputReach) || holdsRawFragShader(cmd.children, lookup, programEpoch)) return { x: 0, y: 0, width, height };
+    const read = growRect(window, Math.ceil(inputReach));
+    const w = Math.min(maxSide, read.width), h = Math.min(maxSide, read.height);
+    return {
+      x: cappedStart(read.x, read.width, window.x, window.x + window.width, w),
+      y: cappedStart(read.y, read.height, window.y, window.y + window.height, h),
+      width: w, height: h,
+    };
   }
+  const read = growRect(window, Math.ceil(reach));
+  const box = contentBox([{ ...cmd, clip: undefined }], transform, [], scale, lookup);
+  const rect = boxWithin(box, read);
   if (rect.width === 0 || rect.height === 0) return coversWindow ? window : null;
   if (holdsRawFragShader(cmd.children, lookup, programEpoch)) return { x: 0, y: 0, width, height };
   if (coversWindow) {
@@ -105,11 +100,14 @@ function cappedStart(start: number, size: number, visibleStart: number, visibleE
   return v0 - before;
 }
 
+const holds = (outer: Rect, inner: Rect): boolean => outer.x <= inner.x && outer.y <= inner.y
+  && outer.x + outer.width >= inner.x + inner.width && outer.y + outer.height >= inner.y + inner.height;
+
 /** The compiled program of the effect `id`, or `null`, said once, where there is none. */
 function effectProgram(ctx: Pick<DrawnPrograms, 'ensureProgram'>, id: string): ShaderProgram | null {
   const program = ctx.ensureProgram?.(id) ?? null;
   if (!program) warnOnceUniform(id, '(program)');
-  return program;
+  return program?.refused ? null : program;
 }
 
 export function hasRunnableEffect(ctx: Pick<DrawnPrograms, 'ensureProgram'>, cmd: GroupDrawCommand): boolean {
@@ -156,8 +154,10 @@ export function drawGroupWithEffects(
   const parentTarget = ctx.renderTarget ?? null;
   const scale = deviceScaleFor(width, height, ctx.widthCss, ctx.heightCss);
   const passes = runnableEffects(ctx, cmd);
+  const effects = passes.map(({ effect }) => effect);
+  const window = parentTarget?.window ?? { x: 0, y: 0, width, height };
   const rect = effectsWindow(
-    { ...cmd, effects: passes.map(({ effect }) => effect) }, ctx.state.transform, parentTarget?.window ?? { x: 0, y: 0, width, height },
+    { ...cmd, effects }, ctx.state.transform, window,
     width, height, scale, ctx.imageCache.maxTextureSide, ctx.drawnProgramSource, ctx.drawnProgramEpoch,
   );
   if (!rect) return;
@@ -205,16 +205,19 @@ export function drawGroupWithEffects(
       // from the whole of its source, and no pass target has a clip's bits.
       for (const { effect, program } of passes) {
         const back = targets.acquire(rect.width, rect.height);
-        const source = front;
-        front = back;
+        let issued = false;
         try {
           gpu.endPass();
           gpu.beginPass({ target: back.target, viewport: pass.viewport, clear: { color: true } });
-          drawFullscreenQuad(ctx, program, source.target.color!, rect.width, rect.height, {
+          issued = drawFullscreenQuad(ctx, program, front.target.color!, rect.width, rect.height, {
             uniforms: effect.uniforms, programId: effect.program.id, windowOrigin: [rect.x, rect.y], draw: UNBLENDED,
           });
         } finally {
-          if (source !== own) targets.release(source);
+          if (!issued) targets.release(back);
+        }
+        if (issued) {
+          if (front !== own) targets.release(front);
+          front = back;
         }
       }
     } finally {
@@ -237,13 +240,15 @@ export function drawGroupWithEffects(
     if (composite) {
       const stencil = clipTest(ctx.clipDepth);
       const blend = isOwnComposite(cmd.composite) ? blendFactorsOf(cmd.composite!) : undefined;
+      const reachesAll = blend && !leavesUncovered(cmd.composite!);
+      const coverage = reachesAll && (!Number.isFinite(effectsReach(effects)) || !holds(rect, window)) ? window : rect;
       // What the operator leaves of the parent is read from the parent as it stood before the color lands.
-      backdrop = ids && own.target.ids && blend ? copyBackdrop(ctx, targets, composite, rect) : null;
+      backdrop = ids && own.target.ids && blend ? copyBackdrop(ctx, targets, composite, coverage) : null;
       // The color alone: the ids composite next, from the group's own.
-      compositeOver(ctx, composite, front.target.color!, rect, composited, { stencil, blend, ids: false });
+      compositeOver(ctx, composite, front.target.color!, coverage, composited, { stencil, blend, ids: false }, rect);
       if (ids && own.target.ids) {
         const operator = blend && backdrop ? { blend, backdrop: backdrop.target.color! } : undefined;
-        compositeIds(ctx, ids, front.target.color!, own.target.ids, rect, composited, groupId, stencil, operator);
+        compositeIds(ctx, ids, front.target.color!, own.target.ids, coverage, composited, groupId, stencil, operator, rect);
       }
     }
   } finally {

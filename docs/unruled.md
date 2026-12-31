@@ -12050,6 +12050,23 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 
 - 2026-12-30 (the ruling's direction): zoom factors and multipliers share localized multiplier speech for the
   languages with spoken minus words. Other locales use the English multiplier word.
+
+## Audit scour fix 2579
+
+- 2026-12-30 (the ruling's direction, renderer.patterns D60): image readiness publishes pattern textures before public
+  listeners run, so an immediate redraw sees the decoded picture. Keeping a shared queue would let listener order
+  decide whether that redraw sees the picture.
+- 2026-12-30 (the ruling's direction, renderer.patterns D58): absolute CSS colors with a readable alpha use the same
+  pattern geometry in the rasterizer and SVG writer, even when the paint parser cannot convert their color space.
+  Colors that require context keep their separate shapes.
+- 2026-12-30 (the ruling's direction, renderer.patterns D54): built-in tile bitmaps have a separate 64 MiB budget
+  alongside their entry limit and prefer to evict tiles unused in the latest frame under byte pressure.
+  A 256 MiB budget or sharing the image budget were the alternatives.
+- 2026-12-30 (the ruling's direction, renderer.patterns D67): during a frame, eviction prefers tiles unused in the
+  current and prior frames. If all eligible tiles are active, it evicts the most recently used one. Growing the cache
+  to the size of the frame's working set was the alternative.
+- 2026-12-30 (the ruling's direction, renderer.patterns D62): reflecting a conic gradient reverses its sweep.
+  Skew and nonuniform scale still approximate its angular spacing and report the approximation.
 ## Lab editing menus during presentation
 
 - 2026-12-29 (the ruling's direction): A presentation releases the lab's open editing menu and leaves context-menu

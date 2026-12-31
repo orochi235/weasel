@@ -1,5 +1,5 @@
 /** A paint placed in coordinates, taken through a matrix with the geometry it fills. */
-import { isPatternPaint, type Paint } from '@weasel-js/paint';
+import { isPatternPaint, placedStops, type GradStop, type Paint } from '@weasel-js/paint';
 import { isNonUniform, transformPoint, uniformScaleOf, type Affine } from '@weasel-js/geom';
 import type { MeshGradientPaint } from './meshPaint/meshPaint';
 
@@ -31,21 +31,54 @@ export function placedPaintThrough(
     const identity = transform[0] === 1 && transform[1] === 0 && transform[2] === 0 && transform[3] === 1;
     return { ...rest, ...(origin.x === 0 && origin.y === 0 ? {} : { origin }), ...(identity ? {} : { transform }) };
   }
-  const similar = !isNonUniform(m);
   if (fill.kind === 'linear-gradient') {
-    return { ...fill, from: at(fill.from), to: similar ? at(fill.to) : linearEnd(fill.from, fill.to, m) };
+    const from = at(fill.from);
+    return { ...fill, from, to: linearEnd(from, fill.from, fill.to, m) };
   }
+  const similar = !isNonUniform(m);
   if (fill.kind === 'radial-gradient') {
     if (!similar) onWarn?.('a radial gradient under a skew or non-uniform scale is painted circular, at the uniform part of its radius');
     return { ...fill, center: at(fill.center), radius: fill.radius * scale };
   }
   if (fill.kind === 'conic-gradient') {
-    if (!similar || m[0] * m[3] - m[1] * m[2] < 0) {
-      onWarn?.('a conic gradient under a skew, a non-uniform scale or a mirror keeps its sweep as drawn, turned to where its start lands');
-    }
-    return { ...fill, center: at(fill.center), angle: fill.angle + turnOf(fill.angle, m) };
+    if (!similar) onWarn?.('a conic gradient under a skew or non-uniform scale keeps its angular spacing, turned to where its start lands');
+    const stops = m[0] * m[3] - m[1] * m[2] < 0 ? reflectedStops(fill.stops) : fill.stops;
+    return { ...fill, stops, center: at(fill.center), angle: fill.angle + turnOf(fill.angle, m) };
   }
   return fill;
+}
+
+function reflectedStops(stops: GradStop[]): GradStop[] {
+  const ordered = placedStops(stops);
+  return ordered.reverse().map(({ color, offset }, i) => {
+    const ease = reverseEase(ordered[i - 1]?.ease);
+    return { color, offset: 1 - offset, ...(ease === undefined ? {} : { ease }) };
+  });
+}
+
+function reverseEase(ease: GradStop['ease']): GradStop['ease'] {
+  if (ease === undefined) return undefined;
+  if (typeof ease === 'string') {
+    if (ease === 'ease-in') return 'ease-out';
+    if (ease === 'ease-out') return 'ease-in';
+    if (ease === 'ease') return { bezier: [0.75, 0, 0.75, 0.9] };
+    if (ease.startsWith('easeIn') && !ease.startsWith('easeInOut')) return ease.replace('easeIn', 'easeOut') as typeof ease;
+    if (ease.startsWith('easeOut')) return ease.replace('easeOut', 'easeIn') as typeof ease;
+    return ease;
+  }
+  if (ease.bezier) {
+    const [x1, y1, x2, y2] = ease.bezier;
+    return { bezier: [1 - x2, 1 - y2, 1 - x1, 1 - y1] };
+  }
+  if (ease.linear) {
+    return { linear: [...ease.linear].reverse().map((point) => {
+      if (typeof point === 'number') return 1 - point;
+      const [output, from, to] = point;
+      return to === undefined ? [1 - output, 1 - from] : [1 - output, 1 - to, 1 - from];
+    }) };
+  }
+  const { steps, jump } = ease;
+  return { steps, jump: jump === 'start' ? 'end' : jump === 'both' || jump === 'none' ? jump : 'start' };
 }
 
 /** How far `m` turns the ray at `angle`, in radians. */
@@ -65,17 +98,20 @@ function meshThrough(fill: Paint, at: (p: Point) => Point): Paint {
 /** Where a linear gradient from `from` to `to` ends once `m` maps it: its
  *  isolines stay lines, but under a skew or a non-uniform scale they no longer
  *  stand square to the mapped `from`–`to`, so the end is found from them. */
-function linearEnd(from: Point, to: Point, m: Affine): Point {
+function linearEnd(start: Point, from: Point, to: Point, m: Affine): Point {
   const [a, b, c, d] = m;
   const det = a * d - b * c;
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const len2 = dx * dx + dy * dy;
-  const start = through(m, from);
   if (det === 0 || len2 === 0) return through(m, to);
   // The gradient's direction through the inverse transpose of `m`'s linear part.
-  const wx = (d * dx - b * dy) / det / len2;
-  const wy = (-c * dx + a * dy) / det / len2;
+  const nx = d * dx - b * dy;
+  const ny = a * dy - c * dx;
+  // Already square to its isolines: the mapped end is the end, with no rounding.
+  if ((a * dx + c * dy) * ny === (b * dx + d * dy) * nx) return through(m, to);
+  const wx = nx / det / len2;
+  const wy = ny / det / len2;
   const w2 = wx * wx + wy * wy;
   return { x: start.x + wx / w2, y: start.y + wy / w2 };
 }

@@ -39,6 +39,7 @@ export function eighth(limit = 200): fc.Arbitrary<number> {
 /** A number in `[min, max]` on a 1/64 grid, or on a finer power of two where the range is under 1 wide, so it always
  *  holds many: spread evenly across the range, where `fc.double` crowds its ends and zero. */
 export function spread(min: number, max: number): fc.Arbitrary<number> {
+  if (min === max) return fc.constant(min);
   const grid = 64 * 2 ** Math.max(0, Math.ceil(-Math.log2(max - min)));
   return fc.noBias(fc.integer({ min: Math.ceil(min * grid), max: Math.floor(max * grid) })).map((n) => n / grid);
 }
@@ -89,7 +90,7 @@ const samePoint = (a: Pt, b: Pt): boolean => a.x === b.x && a.y === b.y;
 
 /** A polyline of 2..6 points, open or closed, maybe measured from an origin or starting at an implicit (0, 0), and
  *  maybe ending in a cubic. No segment has zero length, the first from an implicit start and the closing one included. */
-export const polygonPath: fc.Arbitrary<Path> = fc.record({
+export const polygonPath: fc.Arbitrary<PolygonPath> = fc.record({
   pts: fc.array(point(), { minLength: 2, maxLength: 6 }),
   closed: fc.boolean(),
   implicitStart: fc.boolean(),
@@ -104,13 +105,15 @@ export const polygonPath: fc.Arbitrary<Path> = fc.record({
 })
   .map(({ pts, closed, origin, curve, implicitStart }) => {
     const b = new PathBuilder();
-    if (origin) b.setOrigin(origin.x, origin.y);
+    if (implicitStart) b.setOrigin(0, 0);
+    else if (origin) b.setOrigin(origin.x, origin.y);
     if (implicitStart) b.lineTo(pts[0]!.x, pts[0]!.y);
     else b.moveTo(pts[0]!.x, pts[0]!.y);
     for (const p of pts.slice(1)) b.lineTo(p.x, p.y);
     if (curve) b.curveTo(curve[0].x, curve[0].y, curve[1].x, curve[1].y, curve[2].x, curve[2].y);
     if (closed) b.close();
-    return b.build();
+    const path = b.build();
+    return implicitStart && origin ? { ...path, origin } : path;
   });
 
 const notchedPath = fc.record({
@@ -125,7 +128,7 @@ const notchedPath = fc.record({
 export const anyPath: fc.Arbitrary<Path> = fc.oneof(rectPath, polygonPath, notchedPath);
 
 /** A stroke of any shape the tessellator draws, markers left out: a world or `{ px }` width, caps, joins, a miter
- *  limit, alignment, a dash, per-vertex widths, and a nib. */
+ *  limit, alignment, a dash with phase, trim, per-vertex widths, and a nib. */
 const anchorWidth = fc.double({ min: 0, max: 30, noNaN: true });
 
 export const stroke: fc.Arbitrary<Stroke> = fc.record({
@@ -138,6 +141,12 @@ export const stroke: fc.Arbitrary<Stroke> = fc.record({
   miterLimit: fc.option(fc.double({ min: 1, max: 20, noNaN: true }), { nil: undefined }),
   align: fc.constantFrom('center', 'inner', 'outer'),
   dash: fc.option(fc.array(fc.double({ min: 0.5, max: 20, noNaN: true }), { minLength: 2, maxLength: 4 }), { nil: undefined }),
+  dashOffset: fc.option(eighth(40), { nil: undefined }),
+  trim: fc.option(fc.record({
+    start: fc.option(spread(0, 0.5), { nil: undefined }),
+    end: fc.option(spread(0.5, 1), { nil: undefined }),
+    pace: fc.constantFrom('length', 'anchor'),
+  }), { nil: undefined }),
   vertexWidths: fc.option(fc.array(fc.oneof(anchorWidth, fc.record({ left: anchorWidth, right: anchorWidth })), { minLength: 1, maxLength: 7 }), { nil: undefined }),
   nib: fc.option(fc.record({ angle: fc.double({ min: -4, max: 4, noNaN: true }), ratio: fc.double({ min: 0, max: 1, noNaN: true }) }), { nil: undefined }),
 }, { requiredKeys: ['width'] }) as fc.Arbitrary<Stroke>;

@@ -130,7 +130,7 @@ export function idMask(buffer: IdBuffer, include: ReadonlySet<number> | ((id: nu
   const out = new Uint8Array(buffer.data.length);
   for (let i = 0; i < out.length; i++) {
     const id = buffer.data[i];
-    if (id !== 0 && takes(id)) out[i] = 1;
+    if (takes(id)) out[i] = 1;
   }
   return out;
 }

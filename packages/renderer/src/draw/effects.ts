@@ -27,6 +27,7 @@ export interface QuadPass {
   readonly programId?: string;
   readonly windowOrigin?: readonly [number, number];
   readonly draw?: DrawOptions;
+  readonly sourceUv?: readonly [number, number, number, number];
 }
 
 /** One pass: the kit quad, `u_source` sampling `texture`, and whatever else
@@ -34,10 +35,10 @@ export interface QuadPass {
 export function drawFullscreenQuad(
   ctx: DrawContext, program: ShaderProgram, texture: GpuTexture, width: number, height: number,
   pass: QuadPass = {},
-): void {
+): boolean {
   const geometry = quadGeometry(ctx, program);
-  if (!geometry) return;
-  resetOmittedUniforms(ctx, program, pass.uniforms);
+  if (!geometry) return false;
+  resetOmittedUniforms(ctx, program, pass.uniforms, pass.composite ? 'composite' : 'effect');
   program.setTexture('u_source', texture);
   program.set2f('u_resolution', width, height);
   program.set2f('u_texel', 1 / width, 1 / height);
@@ -48,26 +49,33 @@ export function drawFullscreenQuad(
 
   const { composite } = pass;
   if (composite) {
+    program.set4f('u_sourceUv', ...(pass.sourceUv ?? IDENTITY_UV));
     program.set1f('u_alpha', composite.alpha);
     setColorMatrixUniforms(ctx, program, composite.colorMatrix);
   }
 
   if (pass.uniforms) setUniforms(ctx, program, pass.programId ?? 'effect', pass.uniforms);
 
-  drawTriangles(ctx, program, geometry, 6, pass.draw);
+  return drawTriangles(ctx, program, geometry, 6, pass.draw);
 }
+
+const IDENTITY_UV = [1, 1, 0, 0] as const;
 
 /** Draw `texture` over `rect` of the drawing buffer, device pixels, into the
  *  target `ctx.renderTarget` names, then put that target's viewport back. */
 export function compositeOver(
   ctx: DrawContext, program: ShaderProgram, texture: GpuTexture, rect: Rect,
-  composite: { alpha: number; colorMatrix: Float32Array }, draw?: DrawOptions,
+  composite: { alpha: number; colorMatrix: Float32Array }, draw?: DrawOptions, source: Rect = rect,
 ): void {
   const height = ctx.deviceHeight!;
   const target = ctx.renderTarget ?? null;
   const [ox, oy] = (target ? target.fragOrigin : ctx.fragOrigin) ?? [0, 0];
   const gpu = ctx.gpu;
   const viewport = { x: ox + rect.x, y: oy + height - rect.y - rect.height, width: rect.width, height: rect.height };
+  const sourceUv = source === rect ? undefined : [
+    rect.width / source.width, rect.height / source.height,
+    (rect.x - source.x) / source.width, (rect.y - source.y) / source.height,
+  ] as const;
   const pass = target ? target.pass : ctx.canvasPass;
   const bounds = pass?.viewport;
   const clip = bounds && !pass?.scissor && (viewport.x < bounds.x || viewport.y < bounds.y
@@ -75,7 +83,7 @@ export function compositeOver(
   if (clip) gpu.setScissor(bounds);
   try {
     gpu.setViewport(viewport);
-    drawFullscreenQuad(ctx, program, texture, rect.width, rect.height, { composite, draw });
+    drawFullscreenQuad(ctx, program, texture, source.width, source.height, { composite, draw, sourceUv });
   } finally {
     if (bounds) gpu.setViewport(bounds);
     if (clip) gpu.setScissor(null);
