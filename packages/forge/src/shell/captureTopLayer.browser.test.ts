@@ -165,9 +165,12 @@ test('controls keep custom properties against the ancestry they inherit from in 
   root.innerHTML = '<slot style="--spin:blue"></slot>';
   host.querySelector<HTMLElement>('[popover]')!.showPopover();
   const { markup } = await captureHost(host);
-  const picture = new DOMParser().parseFromString(markup, 'image/svg+xml');
-  expect(picture.querySelector('#raised')?.getAttribute('style')).toContain('--spin: lime');
-  expect(picture.querySelector('#slotted')?.getAttribute('style')).toContain('--spin: red');
+  const picture = document.importNode(new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement, true);
+  document.body.append(picture);
+  cleanups.push(() => picture.remove());
+  const spinOf = (id: string) => getComputedStyle(picture.querySelector(id)!).getPropertyValue('--spin').trim();
+  expect(spinOf('#raised')).toBe('lime');
+  expect(spinOf('#slotted')).toBe('red');
 });
 
 test('a backdrop gradient keeps its viewport-sized paint box', async () => {
