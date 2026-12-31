@@ -329,7 +329,7 @@ export interface SpritesDrawCommand {
  * `uniforms` keys must match active uniforms in either shader stage. Omitted
  * custom uniforms read as zero, and omitted samplers are unset.
  * The kit sets `u_bounds`, `u_view`, `u_proj`, `u_screenToLocal`,
- * `u_worldOrigin`, `u_fragOrigin` and `u_fragOriginTop` (WGSL's
+ * `u_worldOrigin`, `u_worldPhase`, `u_fragOrigin` and `u_fragOriginTop` (WGSL's
  * `kit.fragOrigin`), and on WGSL also `u_weaselId`, `u_weaselIdMap`,
  * `weasel_fade`, `weasel_colorDelta` and `weasel_colorBias`; `registerProgram`
  * says what each means. `uniforms` is written after them, so a key naming one
@@ -349,6 +349,8 @@ export interface ShaderDrawCommand {
   kind: 'shader';
   program: ShaderProgramHandle & { readonly effect?: undefined };
   uniforms: Record<string, ShaderUniform>;
+  /** Per-axis world period for u_worldPhase. Zero or a non-finite value leaves that axis unreduced. */
+  worldPeriod?: readonly [number, number];
   /** Screen-space bounds in CSS pixels. The built-in vertex shader limits
    *  coverage to this rect. A custom vertex shader controls its own coverage. */
   bounds: Rect;

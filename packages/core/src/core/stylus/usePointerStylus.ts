@@ -6,10 +6,9 @@ import { getStylusData, type StylusData } from './stylus';
 /** State exposed by `usePointerStylus` — the most recent stylus snapshot
  *  plus a `hovering` flag. */
 export interface PointerStylusState extends StylusData {
-  /** True between `pointerenter` and `pointerleave` events on the target
-   *  element, or on the page's root element when there is no target. iPad
-   *  Safari fires these for Apple Pencil hover, so this is true while the
-   *  pen is near the glass without contact. */
+  /** True while any eligible pointer is over the target element, or over the
+   *  page's root element when there is no target. iPad Safari reports Apple
+   *  Pencil hover even while the pen is near the glass without contact. */
   hovering: boolean;
 }
 
@@ -60,7 +59,7 @@ export function usePointerStylus(
 
   // Bound after every commit rather than in an effect keyed on `target`: a ref's element is
   // not a dependency React can see change.
-  const bound = useRef<{ el: EventTarget; off: () => void } | null>(null);
+  const bound = useRef<({ el: EventTarget } & ReturnType<typeof listen>) | null>(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- binds listeners, and sets state only on a rebind; runs per commit by design
   useEffect(() => {
     // A ref by its shape: `instanceof` misses an element from another window, such as a popout's.
@@ -71,8 +70,9 @@ export function usePointerStylus(
       // The old target's `pointerleave` is no longer heard.
       setState((prev) => (prev.hovering ? { ...prev, hovering: false } : prev));
     }
-    bound.current = el ? { el, off: listen(el, setState, lastCommit, optsRef) } : null;
+    bound.current = el ? { el, ...listen(el, setState, lastCommit, optsRef) } : null;
   });
+  useEffect(() => { bound.current?.syncHover(); }, [stylusOnly]);
   useEffect(() => () => {
     bound.current?.off();
     bound.current = null;
@@ -81,13 +81,12 @@ export function usePointerStylus(
   return state;
 }
 
-/** Listens for `el`'s pointer moves and hovers, writing what they report to `setState`; returns the way to stop. */
 function listen(
   el: EventTarget,
   setState: Dispatch<SetStateAction<PointerStylusState>>,
   lastCommit: { current: number },
   opts: { readonly current: Required<UsePointerStylusOptions> },
-): () => void {
+) {
   // `pointerenter`/`pointerleave` go to elements and never bubble, so `window` hears neither.
   const hoverEl: EventTarget = el === window ? document.documentElement : el;
 
@@ -107,29 +106,40 @@ function listen(
     const wait = minGap - (now - lastCommit.current);
     if (minGap > 0 && wait > 0) {
       cancelTrailing();
-      cancelTrailing = after(wait, () => commit(sample, performance.now()));
+      cancelTrailing = after(wait, () => {
+        if (!opts.current.stylusOnly || sample.isStylus) commit(sample, performance.now());
+      });
       return;
     }
     commit(sample, now);
   };
+  const pens = new Set<number>();
+  const others = new Set<number>();
+  const syncHover = () => {
+    const hovering = pens.size > 0 || (!opts.current.stylusOnly && others.size > 0);
+    setState((prev) => prev.hovering === hovering ? prev : { ...prev, hovering });
+  };
   const onEnter = (raw: Event) => {
-    const e = raw as PointerEvent;
-    if (opts.current.stylusOnly && e.pointerType !== 'pen') return;
-    setState((prev) => ({ ...prev, hovering: true }));
+    const { pointerId, pointerType } = raw as PointerEvent;
+    (pointerType === 'pen' ? pens : others).add(pointerId);
+    syncHover();
   };
   const onLeave = (raw: Event) => {
-    const e = raw as PointerEvent;
-    if (opts.current.stylusOnly && e.pointerType !== 'pen') return;
-    setState((prev) => ({ ...prev, hovering: false }));
+    const { pointerId, pointerType } = raw as PointerEvent;
+    (pointerType === 'pen' ? pens : others).delete(pointerId);
+    syncHover();
   };
 
   el.addEventListener('pointermove', onMove);
   hoverEl.addEventListener('pointerenter', onEnter);
   hoverEl.addEventListener('pointerleave', onLeave);
-  return () => {
-    el.removeEventListener('pointermove', onMove);
-    hoverEl.removeEventListener('pointerenter', onEnter);
-    hoverEl.removeEventListener('pointerleave', onLeave);
-    cancelTrailing();
+  return {
+    syncHover,
+    off() {
+      el.removeEventListener('pointermove', onMove);
+      hoverEl.removeEventListener('pointerenter', onEnter);
+      hoverEl.removeEventListener('pointerleave', onLeave);
+      cancelTrailing();
+    },
   };
 }

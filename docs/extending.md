@@ -308,10 +308,12 @@ const overlay = composeAffordanceLayer(
 
 // 3. Plug it into your tool's overlay field, and bind the gestures that
 //    should reach your actions when a press lands on that chrome. A press on a
-//    registered layer reports the layer as its kind, `layer:<id>`; which corner
-//    it hit rides in the hit's `payload`, the region's `initialScratch`.
-const isMyHandle = hitPredicate((hit) =>
-  (hit as { kind?: string } | null)?.kind === 'layer:my-tool-overlay');
+//    handle reports its `handle:<corner>` kind and carries the region's
+//    `initialScratch` as its payload.
+const isMyHandle = hitPredicate((hit) => {
+  const handle = hit as { kind?: string; owner?: string } | null;
+  return handle?.owner === 'my-tool-overlay' && handle.kind?.startsWith('handle:') === true;
+});
 const myTool = defineTool({
   id: 'my-tool',
   overlay,

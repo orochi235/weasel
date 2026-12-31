@@ -26,7 +26,7 @@ import type { PathEditExtension } from 'domains/paths/pathEditExtension';
 import type { SnapSource } from 'domains/snap/types';
 import type { SurfaceContribution } from '../surfaceContribution';
 import type { CustomLayerEntry } from '../layerSlots';
-import { getOwn } from '@weasel-js/registry';
+import { getOwn, setOwn } from '@weasel-js/registry';
 import { mergeByKey, type RefinesRelation } from './presetMerge';
 import { orderPresets } from './presetOrder';
 import type { NodeRoutingEntry } from 'core/scene/NodeRouting';
@@ -162,7 +162,7 @@ export interface FeaturePreset {
   readonly contentHandlers?: readonly ContentHandlerEntry[];
   /**
    * The parts it makes from the canvas it runs on: tools it offers by id, and contributions. Not a hook: the
-   * canvas calls it once per canvas and preset, and again only when `toolOptions` changes; everything else the
+   * canvas calls each distinct build once per canvas and tool options, on the first preset that supplies it. Everything else the
    * context gives is read live through it.
    */
   readonly build?: (ctx: PresetBuildContext) => PresetBuild;
@@ -206,8 +206,8 @@ export interface EnabledPresets {
   readonly contentHandlers: readonly ContentHandlerEntry[];
   /** Their `build`s, in order, each once. */
   readonly builds: readonly NonNullable<FeaturePreset['build']>[];
-  /** The id of the preset each of `builds` came from, by index. */
-  readonly buildOwners: readonly string[];
+  /** The presets that give each build, in order. */
+  readonly buildOwners: readonly (readonly FeaturePreset[])[];
   /** Whether preset `a` refines preset `b`, directly or through presets between them. */
   readonly refines: (a: string, b: string) => boolean;
   /** The one selection factory they give, if any. */
@@ -251,8 +251,13 @@ export function resolveFeatures(
 
   const { ordered, refines } = orderPresets(listed);
   const presets = opts.selectRotates === false ? ordered.map(withoutSelectRotate) : ordered;
-  const builds = new Map<NonNullable<FeaturePreset['build']>, string>();
-  for (const p of presets) if (p.build && !builds.has(p.build)) builds.set(p.build, p.id);
+  const builds = new Map<NonNullable<FeaturePreset['build']>, FeaturePreset[]>();
+  for (const p of ordered) {
+    if (!p.build) continue;
+    const owners = builds.get(p.build);
+    if (owners) owners.push(p);
+    else builds.set(p.build, [p]);
+  }
   return {
     presets,
     pathEdit: presets.flatMap((p) => p.pathEdit ?? []),
@@ -289,7 +294,7 @@ function withoutSelectRotate(p: FeaturePreset): FeaturePreset {
     ...p,
     ...(ambient ? {
       ambient: (o: FeatureBindingOptions): Contribution => {
-        const c = ambient(o);
+        const c = ambient.call(p, o);
         return c.bindings ? { ...c, bindings: c.bindings.filter((b) => b.actionId !== 'rotate') } : c;
       },
     } : {}),
@@ -323,10 +328,16 @@ export function presetBuiltinTools(enabled: EnabledPresets): Set<string> {
 
 /** Each preset's tools of its own, by id, in preset order: what {@link mergeByKey} takes. */
 export function presetOwnToolPools(presets: readonly FeaturePreset[]): { preset: string; values: Record<string, Tool> }[] {
-  return presets.map((p) => ({
-    preset: p.id,
-    values: Object.fromEntries((p.tools ?? []).filter((t): t is Tool => !namesBuiltins(t)).map((t) => [t.id, t])),
-  }));
+  return presets.map((p) => {
+    const values: Record<string, Tool> = {};
+    for (const tool of p.tools ?? []) {
+      if (namesBuiltins(tool)) continue;
+      const prior = getOwn(values, tool.id);
+      if (prior && prior !== tool) throw new Error(`[SceneCanvas] preset "${p.id}" gives tool "${tool.id}" twice, as two different values. Give it once.`);
+      setOwn(values, tool.id, tool);
+    }
+    return { preset: p.id, values };
+  });
 }
 
 /** The tools of their own the given presets mount, by id. */

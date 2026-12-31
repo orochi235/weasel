@@ -1,3 +1,4 @@
+import type { MutableGestureContext } from '../../../actions/mutableGestureContext';
 import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { createScene, effectivePose } from '@weasel-js/core/engine';
@@ -49,7 +50,7 @@ function setup(path: Path, count = 1, opts: Partial<MomentumOptions> = {}, start
       const o = origin.get(id)!;
       return [id, at(o.x + vx * 0.016, o.y + vy * 0.016)];
     }));
-    const ctx: GestureContext<RectPose> = {
+    const ctx: MutableGestureContext<GestureContext<RectPose>> = {
       draggedIds: ids,
       origin,
       current,

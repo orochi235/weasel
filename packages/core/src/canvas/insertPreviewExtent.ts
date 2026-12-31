@@ -11,7 +11,7 @@ import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { finiteOr } from '@weasel-js/registry';
 import { planeToPlane, rectToPlane, type PlaneMap } from 'core/viewport/parallax';
 import type { OngoingOverlay } from '@weasel-js/routing';
-import { boundsOfPath, regularPolygonPath, starPath, transformPath, type Affine, type Path, type Point, type Rect } from '@weasel-js/geom';
+import { boundsOfPath, ellipsePath, linePath, polylineFromPoints, rectPath, regularPolygonPath, starPath, transformPath, type Affine, type Path, type Point, type Rect } from '@weasel-js/geom';
 import { SHAPE_DEFAULTS, shapeCountFor } from 'domains/paths/shapeGenerator';
 
 /** The fields of an `insertPreview` overlay this needs. `canvas/deps/insert`
@@ -48,6 +48,18 @@ export interface InsertPreviewExtent {
   /** World-space AABB of `geometry` — the extent. */
   bounds: Bounds;
   geometry: InsertPreviewGeometry;
+}
+
+/** The outline shown during the gesture, also used to measure transformed preview copies. */
+export function insertPreviewPath({ shape, bounds, geometry }: InsertPreviewExtent): Path {
+  switch (geometry.kind) {
+    case 'box': return shape === 'ellipse' ? ellipsePath(bounds) : rectPath(bounds.x, bounds.y, bounds.width, bounds.height);
+    case 'line': return linePath(geometry.a, geometry.b);
+    case 'polygon': return regularPolygonPath(geometry.center, geometry.radius, geometry.sides, geometry.rotation);
+    case 'star': return starPath(geometry.center, geometry.outerRadius, geometry.points, geometry.innerRadius, geometry.rotation);
+    case 'path': return geometry.path;
+    case 'pencil': return polylineFromPoints(geometry.samples);
+  }
 }
 
 /** The `insertPreview` member of `OngoingOverlay`, which `insertAction` publishes during a drag-to-insert. */

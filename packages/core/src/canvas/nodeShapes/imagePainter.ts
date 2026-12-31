@@ -1,5 +1,5 @@
 import {
-  linePath, poseLinearOf, type Rect
+  linePath, poseLinearOf, type Rect, type Scale2
 } from '@weasel-js/geom';
 import type { Stroke } from '@weasel-js/paint';
 import type { NodeShapeEntry } from 'canvas/NodeShape';
@@ -28,12 +28,16 @@ export function drawnSize(
   pose: RectPose,
   source: ImageNodeData['image']['source'],
   pixelScale: number | undefined,
+  viewScale?: Scale2,
 ): ImageRasterSize | undefined {
   if (!(pixelScale && pixelScale > 0)) return undefined;
   const [a, b, c, d] = poseLinearOf(pose) ?? [1, 0, 0, 1];
+  const largest = viewScale && Math.max(Math.abs(viewScale.x), Math.abs(viewScale.y));
+  const x = largest && viewScale ? pixelScale * (viewScale.x / largest) : pixelScale;
+  const y = largest && viewScale ? pixelScale * (viewScale.y / largest) : pixelScale;
   return {
-    width: Math.abs(pose.width) * Math.hypot(a, b) * pixelScale / (source?.width || 1),
-    height: Math.abs(pose.height) * Math.hypot(c, d) * pixelScale / (source?.height || 1),
+    width: Math.abs(pose.width) * Math.hypot(a * x, b * y) / (source?.width || 1),
+    height: Math.abs(pose.height) * Math.hypot(c * x, d * y) / (source?.height || 1),
   };
 }
 
@@ -57,7 +61,7 @@ export const IMAGE_PAINTER: NodeShapeEntry<unknown, RectPose> = {
   paint: (node, pose, ctx) => {
     const d = node.data as ImageNodeData;
     const p = pose;
-    const size = drawnSize(p, d.image.source, ctx?.pixelScale);
+    const size = drawnSize(p, d.image.source, ctx?.pixelScale, ctx?.viewScale);
     const bmp = ctx?.resolveImage
       ? ctx.resolveImage(node as unknown as Node<unknown, string, unknown>)
       : getImageBitmap(d.image.src, size) ?? previousBitmap(d.image);

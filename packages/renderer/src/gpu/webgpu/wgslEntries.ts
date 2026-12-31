@@ -38,23 +38,24 @@ function structBody(src: string, name: string): string {
 }
 
 /** The text between the parenthesis at `open` and its match. */
-function parenthesized(src: string, open: number): string {
+function enclosed(src: string, open: number, left = '(', right = ')'): string {
   let depth = 0;
   for (let i = open; i < src.length; i++) {
-    if (src[i] === '(') depth++;
-    else if (src[i] === ')' && --depth === 0) return src.slice(open + 1, i);
+    if (src[i] === left) depth++;
+    else if (src[i] === right && --depth === 0) return src.slice(open + 1, i);
   }
-  throw new Error('WGSL: unbalanced parentheses');
+  throw new Error('WGSL: unbalanced delimiters');
 }
 
-function entry(src: string, stage: 'vertex' | 'fragment'): { name: string; params: string; result: string } {
+function entry(src: string, stage: 'vertex' | 'fragment'): { name: string; params: string; result: string; bodyStart: number } {
   const m = new RegExp(String.raw`@${stage}\b\s*${WGSL_ATTRIBUTES}fn\s+(\w+)\s*\(`).exec(src);
   if (!m) throw new Error(`WGSL: the module has no @${stage} entry point`);
   const open = m.index + m[0].length - 1;
-  const params = parenthesized(src, open);
+  const params = enclosed(src, open);
   const after = src.slice(open + params.length + 2);
-  const result = /^\s*(?:->\s*([^{]*))?\{/.exec(after)?.[1]?.trim() ?? '';
-  return { name: m[1], params, result };
+  const header = /^\s*(?:->\s*([^{]*))?\{/.exec(after);
+  const result = header?.[1]?.trim() ?? '';
+  return { name: m[1], params, result, bodyStart: header ? open + params.length + 1 + header[0].length : -1 };
 }
 
 /** Locations a parameter list reads, directly or through a struct parameter. */
@@ -63,12 +64,53 @@ function structInputs(src: string, params: string): string[] {
     .map((param) => structBody(src, param[1]));
 }
 
-/** Whether a whole module supplies drawing-buffer coordinates to its fragment stage. */
-export function fragmentHasPositionInput(src: string): boolean {
+function resolveAlias(type: string, aliases: ReadonlyMap<string, string>): string | undefined {
+  for (let depth = 0; depth <= aliases.size; depth++) {
+    const next = aliases.get(type);
+    if (next === undefined) return type;
+    type = next;
+  }
+  return undefined;
+}
+
+/** An opaque use of a struct may read any of its members. */
+function readsMember(body: string, name: string, position: string): boolean {
+  const member = /^\s*\.\s*(\w+)/;
+  for (const use of body.matchAll(new RegExp(`\\b${name}\\b`, 'g'))) {
+    const field = member.exec(body.slice(use.index + name.length));
+    if (!field || field[1] === position) return true;
+  }
+  return false;
+}
+
+/** Whether a whole module consumes drawing-buffer coordinates in its fragment stage. */
+export function fragmentReadsPosition(src: string): boolean {
   const position = /@builtin\s*\(\s*position\s*\)/;
+  const aliases = new Map([...src.matchAll(/\balias\s+(\w+)\s*=\s*([^;]+);/g)].map((a) => [a[1], a[2].trim()]));
   try {
-    const { params } = entry(src, 'fragment');
-    return position.test(params) || structInputs(src, params).some((body) => position.test(body));
+    const { params, bodyStart } = entry(src, 'fragment');
+    if (bodyStart < 0) return true;
+    if (params.trim() === '') return false;
+    const body = enclosed(src, bodyStart, '{', '}');
+    const param = new RegExp(String.raw`(${WGSL_ATTRIBUTES})(\w+)\s*:\s*(\w+(?:\s*<[^>]*>)?)\s*(?:,|$)`, 'gy');
+    while (param.lastIndex < params.length) {
+      while (/\s/.test(params[param.lastIndex] ?? '')) param.lastIndex++;
+      if (param.lastIndex === params.length) break;
+      const match = param.exec(params);
+      if (!match) return true;
+      const [, attrs, name, declared] = match;
+      if (position.test(attrs)) {
+        if (new RegExp(`\\b${name}\\b`).test(body)) return true;
+      } else if (!/@(?:location|builtin)\b/.test(attrs)) {
+        const type = resolveAlias(declared, aliases);
+        if (!type || !/^\w+$/.test(type)) return true;
+        const fields = structBody(src, type);
+        if (!fields) return true;
+        const member = /@builtin\s*\(\s*position\s*\)\s*(\w+)\s*:/.exec(fields);
+        if (position.test(fields) && (!member || readsMember(body, name, member[1]))) return true;
+      }
+    }
+    return false;
   } catch {
     return true;
   }

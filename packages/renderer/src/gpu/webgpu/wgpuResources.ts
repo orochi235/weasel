@@ -3,6 +3,7 @@ import type {
   GpuBuffer, GpuBufferUsage, GpuGeometry, GpuGeometryDesc, GpuSampling, GpuTexture,
   GpuTextureData, GpuTextureFormat,
 } from '../types';
+import { isVectorImageSrc, rasterizeImageElement } from '../../images/imageLoader';
 import { BufferUsage, TextureUsage } from './flags';
 import { packedStride } from '../vertexLayout';
 import { textureSize } from '../textureSize';
@@ -55,6 +56,7 @@ export interface WgpuTexture extends GpuTexture, Tracked {
   mipLevels: number;
   /** Whether `view` reads every level; until `generateMipmaps` fills them with level 0's image it reads level 0 alone. */
   mipmapped: boolean;
+  pendingMipWrites?: Set<Promise<boolean | undefined>>;
   sampling: GpuSampling;
   /** Advanced whenever `gpu` is replaced, so a bind group made over the old one is not reused. */
   version: number;
@@ -148,14 +150,18 @@ export const TEXTURE_USAGE = TextureUsage.TEXTURE_BINDING | TextureUsage.COPY_DS
 
 let nextTextureId = 1;
 
-export function gpuTexture(device: GPUDevice, format: GpuTextureFormat, width: number, height: number, mipLevels = 1): GPUTexture {
+export function textureExtent(device: GPUDevice, width: number, height: number): [number, number] {
   const limit = device.limits.maxTextureDimension2D;
   if (width > limit || height > limit) {
     throw new RangeError(`weasel: texture size ${width}×${height} exceeds the WebGPU limit of ${limit}`);
   }
+  return [Math.max(1, width), Math.max(1, height)];
+}
+
+export function gpuTexture(device: GPUDevice, format: GpuTextureFormat, width: number, height: number, mipLevels = 1): GPUTexture {
   return device.createTexture({
     label: `${format} ${width}x${height}`,
-    size: [Math.max(1, width), Math.max(1, height)], format: GPU_FORMATS[format], usage: TEXTURE_USAGE, mipLevelCount: mipLevels,
+    size: textureExtent(device, width, height), format: GPU_FORMATS[format], usage: TEXTURE_USAGE, mipLevelCount: mipLevels,
   });
 }
 
@@ -187,6 +193,7 @@ function createFilledTexture(
 /** Point `texture` at a new GPU texture, retiring the old one. */
 export function replaceTexture(host: ResourceHost, texture: WgpuTexture, gpu: GPUTexture, width: number, height: number, mipLevels: number): void {
   host.retire(texture.gpu, texture.usedIn);
+  texture.pendingMipWrites = undefined;
   texture.gpu = gpu;
   texture.view = gpu.createView({ mipLevelCount: 1 });
   texture.mipmapped = false;
@@ -200,13 +207,28 @@ export function replaceTexture(host: ResourceHost, texture: WgpuTexture, gpu: GP
 function upload(host: ResourceHost, gpu: GPUTexture, format: GpuTextureFormat, width: number, height: number,
   data: GpuTextureData): void {
   if ('source' in data) {
-    host.device.queue.copyExternalImageToTexture(
-      { source: data.source as GPUCopyExternalImageSource },
-      { texture: gpu, premultipliedAlpha: data.premultiply },
-      [width, height],
-    );
+    copyImage(host.device.queue, gpu, data, width, height);
   } else if (data.data) {
     writeRegion(host, gpu, format, 0, 0, width, height, data.data);
+  }
+}
+
+function copyImage(queue: GPUQueue, texture: GPUTexture, data: Extract<GpuTextureData, { source: unknown }>,
+  width: number, height: number): void {
+  const { source, premultiply } = data;
+  const image = typeof HTMLImageElement !== 'undefined' && source instanceof HTMLImageElement ? source : null;
+  const destination = { texture, premultipliedAlpha: premultiply };
+  const size = [width, height];
+  const rasterize = () => rasterizeImageElement(image!, { width, height });
+  if (image && isVectorImageSrc(image.currentSrc || image.src)) {
+    queue.copyExternalImageToTexture({ source: rasterize() }, destination, size);
+    return;
+  }
+  try {
+    queue.copyExternalImageToTexture({ source }, destination, size);
+  } catch (error) {
+    if (!image || !(error instanceof DOMException) || error.name !== 'OperationError') throw error;
+    queue.copyExternalImageToTexture({ source: rasterize() }, destination, size);
   }
 }
 
@@ -220,8 +242,26 @@ function writeRegion(host: ResourceHost, gpu: GPUTexture, format: GpuTextureForm
   );
 }
 
-/** Sample level 0 alone until mipmaps are generated again: a write leaves levels past 0 holding the old image. */
-export function dropMips(texture: WgpuTexture): void {
+/** Sample level 0 after a write. An unanswered draw drops the chain provisionally until every such draw is refused. */
+export function dropMips(texture: WgpuTexture, answer?: Promise<boolean | undefined>): void {
+  if (answer === undefined) {
+    texture.pendingMipWrites = undefined;
+  } else if (texture.mipmapped || texture.pendingMipWrites) {
+    const pending = texture.pendingMipWrites ??= new Set();
+    if (!pending.has(answer)) {
+      pending.add(answer);
+      void answer.then((refused) => {
+        if (texture.deleted || texture.pendingMipWrites !== pending) return;
+        if (refused !== true) texture.pendingMipWrites = undefined;
+        else {
+          pending.delete(answer);
+          if (pending.size === 0) sampleMips(texture);
+        }
+      }, () => {
+        if (texture.pendingMipWrites === pending) texture.pendingMipWrites = undefined;
+      });
+    }
+  }
   if (!texture.mipmapped) return;
   texture.view = texture.gpu.createView({ mipLevelCount: 1 });
   texture.mipmapped = false;
@@ -230,6 +270,7 @@ export function dropMips(texture: WgpuTexture): void {
 
 /** Sample every level, once `generateMipmaps` has filled them. */
 export function sampleMips(texture: WgpuTexture): void {
+  texture.pendingMipWrites = undefined;
   if (texture.mipmapped) return;
   texture.view = texture.gpu.createView();
   texture.mipmapped = true;

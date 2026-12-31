@@ -43,6 +43,17 @@ describe('pathNode', () => {
     expectTypeOf(node.data.tag).toEqualTypeOf<string>();
   });
 
+  it('requires a placement layer when default is outside the layer type', () => {
+    const layer = pathNode('ink', D, undefined, { layer: 'ink' }).layer;
+    expectTypeOf(layer).toEqualTypeOf<'ink'>();
+    expect(pathNode<object, 'ink'>('ink', D, undefined, { layer: 'ink' }).layer).toBe('ink');
+    expect(pathNode<object, 'default' | 'ink'>('default', D).layer).toBe('default');
+    // @ts-expect-error The implicit default does not belong to the declared layer type.
+    pathNode<object, 'ink'>('missing-layer', D);
+    // @ts-expect-error Supplying placement without a layer would also use the default.
+    pathNode<object, 'ink'>('missing-layer', rectPath(0, 0, 1, 1), {}, { rotation: 1 });
+  });
+
   it('is what a scene takes as an initial node', () => {
     const scene = createScene<unknown, 'default', RectPose>({ systemLayers: [{ id: 'default' }], initial: [pathNode('a', D)] });
     expect(scene.get(pathNode('a', D).id)?.pose).toEqual({ x: 10, y: 20, width: 40, height: 40 });

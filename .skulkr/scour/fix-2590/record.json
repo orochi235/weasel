@@ -1,0 +1,136 @@
+{
+ "run": 2590,
+ "areas": [
+  {
+   "area": "cursor_1",
+   "ledgerCommit": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "81695ae413fce8c555ab6de7537aff312aee563c",
+     "defects": [
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/cursorSink.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/cursorSink.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/cssMath.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Clearing a sink override erases another writer’s entry (scour): fixed 43792753a2. Clearing or detaching can scan the remaining painted overrides, linear in the number of remaining writers.",
+       "sha": "43792753a2"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] A style adapter can expose CSS priority it cannot restore (scour): fixed 1adff293ea. The public type now requires both priority methods or neither. The runtime reproduction was temporary, and the type tests cover both incomplete adapters.",
+       "sha": "1adff293ea"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Escaped percent units pass fallback math validation (scour): fixed 43bc517f8f.",
+       "sha": "43bc517f8f"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour2590-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 13,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5083,
+       "total": 5083
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.2791296,
+     "minutes": 11.257939999999998
+    }
+   ]
+  },
+  {
+   "area": "cursor_2",
+   "ledgerCommit": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "81695ae413fce8c555ab6de7537aff312aee563c",
+     "defects": [
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/paintedCursorState.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/paintedCursorState.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] The subscription contract overpromises fallback notifications (scour): fixed becc3b9cb1.",
+       "sha": "becc3b9cb1"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] A lazy pointer read can return a stale painted frame (scour): fixed d5ca536bf1.",
+       "sha": "d5ca536bf1"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour2590-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 13,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5083,
+       "total": 5083
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.1860864,
+     "minutes": 7.5052933333333325
+    }
+   ]
+  }
+ ],
+ "commit": "81695ae413fce8c555ab6de7537aff312aee563c",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T21:25:41.515Z"
+}

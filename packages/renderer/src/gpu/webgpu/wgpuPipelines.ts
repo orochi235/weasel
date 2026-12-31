@@ -105,7 +105,7 @@ export function drawWrites(program: WgpuProgram, state: { colorWrite: boolean; i
 const TRIAL_SCOPES: readonly GPUErrorFilter[] = ['validation', 'out-of-memory', 'internal'];
 
 /** Each device's pipeline answers still outstanding, those in every program's `unsettled`. */
-const outstandingOf = createPart((_device: GPUDevice) => new Set<Promise<void>>());
+const outstandingOf = createPart((_device: GPUDevice) => new Set<Promise<boolean | undefined>>());
 
 /** Settles once `device` has answered for every pipeline asked of it, each refusal by then handed on as an
  *  uncaptured error. */
@@ -161,12 +161,14 @@ export function ensurePipeline(
   const answered = Promise.all(popped).then((found) => {
     settle();
     const errors = found.filter((e): e is GPUError => e !== null);
-    if (errors.length === 0) return;
+    if (errors.length === 0) return false;
     program.refusePipeline(slot, errors[0].message);
     // Handed on as the scopes found them, so a listener for uncaptured errors still hears each.
-    if (typeof GPUUncapturedErrorEvent === 'undefined') return;
-    for (const error of errors) device.dispatchEvent(new GPUUncapturedErrorEvent('uncapturederror', { error }));
-  }, settle);
+    if (typeof GPUUncapturedErrorEvent !== 'undefined') {
+      for (const error of errors) device.dispatchEvent(new GPUUncapturedErrorEvent('uncapturederror', { error }));
+    }
+    return true;
+  }, () => { settle(); return undefined; });
   program.unsettled.set(made, answered);
   waits.add(answered);
   program.pipelines.set(key, slot);
@@ -176,8 +178,8 @@ export function ensurePipeline(
 /** Make `candidate`'s pipeline for each state `predecessor` has a working one for, and give the answers the trial
  *  still waits on: each of `predecessor`'s pipelines the GPU has not yet answered for (whose state the candidate is
  *  tried in once it works), and each of `candidate`'s. None, and the trial is answered. */
-export function trialWaits(device: GPUDevice, candidate: WgpuProgram, predecessor: WgpuProgram): Promise<void>[] {
-  const waits: Promise<void>[] = [];
+export function trialWaits(device: GPUDevice, candidate: WgpuProgram, predecessor: WgpuProgram): Promise<unknown>[] {
+  const waits: Promise<unknown>[] = [];
   for (const { pipeline, geometry, target, state } of predecessor.pipelines.values()) {
     if (!pipeline) continue;
     const before = predecessor.unsettled.get(pipeline);

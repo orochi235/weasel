@@ -667,6 +667,19 @@ describe('intersect takes a node by the stroke it paints', () => {
     expect(hitTestLassoPolygon(scene, [{ x: 30, y: 30 }, { x: 60, y: 30 }, { x: 60, y: 60 }], 'intersect')).toEqual([]);
   });
 
+  it('takes a filled derived part and the ink of a hollow sibling separately', () => {
+    const dep = { id: 'dep', kind: 'mark', layer: 'default', pose: { x: 900, y: 0, width: 1, height: 1 }, data: {} };
+    const rect = { kind: 'rect', x: 0, y: 0, width: 40, height: 40 } as const;
+    const derivePath = () => pathFromParts([
+      { path: rect, fill: { paint: { color: '#000' } } },
+      { path: { ...rect, x: 100 }, stroke: { ...wide, width: 2 } },
+    ]);
+    const scene = sceneOf({ pose: { x: 0, y: 0, width: 0, height: 0 }, data: {}, dependsOn: ['dep'], derivePath }, dep);
+    expect(hitTestRect(scene, { x: 10, y: 10, width: 5, height: 5 })).toEqual(['n']);
+    expect(hitTestRect(scene, { x: 110, y: 10, width: 5, height: 5 })).toEqual([]);
+    expect(hitTestRect(scene, { x: 98, y: 10, width: 4, height: 5 })).toEqual(['n']);
+  });
+
   it('of each part of a derived path, in that part\'s own stroke', () => {
     const dep = { id: 'dep', kind: 'mark', layer: 'default', pose: { x: 900, y: 0, width: 1, height: 1 }, data: {} };
     const line = (x: number): Path => ({ kind: 'polygon', commands: Uint8Array.of(PATH_M, PATH_L), coords: Float32Array.of(x, 0, x, 100), fillRule: 'nonzero' });

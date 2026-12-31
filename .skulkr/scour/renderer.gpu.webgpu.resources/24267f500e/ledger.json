@@ -157,6 +157,54 @@
    "at": "2026-12-23T02:21:58.310Z",
    "matcher": "claude-opus-5-6",
    "findings": 1
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5160359,
+   "minutes": 2.7092666666666667,
+   "at": "2026-12-26T16:41:46.213Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.42049410000000004,
+   "minutes": 1.9182666666666666,
+   "at": "2026-12-26T16:43:46.899Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4836376,
+   "minutes": 2.29755,
+   "at": "2026-12-26T16:46:11.963Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.5706032,
+   "minutes": 3.3325,
+   "at": "2026-12-26T16:49:34.324Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -819,6 +867,147 @@
      12
     ]
    }
+  },
+  {
+   "id": "D29",
+   "claim": "Oversized multisampled targets bypass the texture size check",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuTargets.ts:88 (createTarget)",
+   "severity": "medium",
+   "scenario": "On a device with an 8192-pixel texture limit, allocate a 9000×1000 offscreen target for a wide export. A single-sampled target throws a RangeError at creation, while requesting four samples takes the raw createTexture path and returns a target backed by invalid multisample and stencil textures. Drawing or resolving it then yields WebGPU validation errors instead of rejecting the allocation at the same boundary.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuResources.ts"
+   ],
+   "size": "function",
+   "cause": "dimension validation only on sampled color texture allocation",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The README's whole-module rule fails for registered WGSL effects",
+   "where": "packages/renderer/src/gpu/webgpu/wgsl/effectPrelude.ts:38 (assembleEffectWgsl)",
+   "severity": "low",
+   "scenario": "Following the WGSL Programs section of packages/renderer/README.md, pass registerEffect a self-contained WGSL module with a vertex entry point for the quad and a fragment entry point that returns a constant color. The README says a module with a vertex entry point is compiled as supplied. The effect assembler always adds its own entry points, including a fragment entry that calls a nonexistent effect function, so the module fails shader compilation.",
+   "fix": [
+    "packages/renderer/README.md"
+   ],
+   "size": "line",
+   "cause": "whole-module documentation omits the effect-specific source contract",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Resizing after a canvas pass split can invalidate unrelated GPU commands",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuTargets.ts:206 (CanvasTarget.finish)",
+   "severity": "medium",
+   "scenario": "Begin a canvas pass, resolve an offscreen target while it is open, then change the canvas backing dimensions and call canvasResized before endPass. The resolve splits the canvas pass and queues a presentation copy into the current canvas texture on the same unsubmitted encoder as the offscreen resolve. Changing the backing dimensions expires that presentation texture. EndPass then submits commands referencing a destroyed texture, losing the offscreen resolve as well as the pre-resize canvas contents.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuFrame.ts",
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts"
+   ],
+   "size": "design",
+   "cause": "presentation copy targets a transient texture before the encoder is ready to submit",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Large high-DPI canvases create invalid WebGPU attachments",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuTargets.ts:174 (CanvasTarget.ensure)",
+   "severity": "medium",
+   "scenario": "A 4200-CSS-pixel-wide canvas at DPR 2 gets an 8400-pixel backing width from sizeCanvas. On a device with an 8192-pixel limit, ensure requests color and stencil textures over that limit and caches their invalid views. Rendering then fails on every frame at that size. The resize or allocation path should handle the device limit explicitly.",
+   "fix": [
+    "packages/renderer/src/targetRect.ts"
+   ],
+   "size": "design",
+   "cause": "canvas backing dimensions are used as texture sizes without limit handling",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A registered SVG image element can abort its first WebGPU draw when it is uploaded",
+   "where": "packages/renderer/src/gpu/webgpu/wgpuResources.ts:200 (upload)",
+   "severity": "medium",
+   "scenario": "Give registerTexture a fully loaded HTMLImageElement for an SVG logo and supply the handle as a shader uniform. The registered-texture cache forwards the element to copyExternalImageToTexture, whose HTMLImageElement upload path can reject SVG sources. The exception propagates out of the draw. The same SVG works through the renderer's image loader because it rasterizes the element to a bitmap first.",
+   "size": "function",
+   "cause": "the direct image upload assumes a raster source",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Compositing an isolated group drops alpha bias inside transparent painted areas",
+   "where": "packages/renderer/src/gpu/webgpu/wgsl/composite.ts:31 (fs)",
+   "severity": "medium",
+   "scenario": "Draw an image with transparent pixels inside its quad under a group color matrix that adds a positive alpha bias. The ordinary draw maps those texels and makes them visible. Set isolate on the same group and COMPOSITE_WGSL forces their mapped alpha to zero, so toggling isolation changes the pixels. The repository documents that the two paths should tint the same painted area.",
+   "fix": [
+    "packages/renderer/src/effects/effectPrelude.ts",
+    "packages/renderer/src/draw/groupEffects.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/idComposite.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuTargets.ts"
+   ],
+   "size": "design",
+   "cause": "color-only intermediate cannot distinguish transparent paint from untouched pixels",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -842,7 +1031,7 @@
  },
  "lines": 1142,
  "firstArea": "renderer.gpu.webgpu_2",
- "reviewAt": "bbcca40054790430ede43a2b534a74b5912ab8a8",
+ "reviewAt": "eb6af92447a5e7dbae40ef907d66b58e21020117",
  "fixMoves": [
   {
    "run": 376,
@@ -856,6 +1045,13 @@
    "after": 9,
    "from": "2ef2346663e8e5fe69bca0eed554a032a7335823",
    "to": "881516960580715d6b72bfe9a382e557a2218ce3",
+   "changed": true
+  },
+  {
+   "run": 1100,
+   "after": 13,
+   "from": "bbcca40054790430ede43a2b534a74b5912ab8a8",
+   "to": "fdac1c499ed64a445688755e31a6407d7947d4f0",
    "changed": true
   }
  ],
@@ -882,6 +1078,12 @@
    "from": "881516960580715d6b72bfe9a382e557a2218ce3",
    "to": "bbcca40054790430ede43a2b534a74b5912ab8a8",
    "kept": 1
+  },
+  {
+   "after": 13,
+   "from": "fdac1c499ed64a445688755e31a6407d7947d4f0",
+   "to": "eb6af92447a5e7dbae40ef907d66b58e21020117",
+   "kept": 0.983
   }
  ]
 }

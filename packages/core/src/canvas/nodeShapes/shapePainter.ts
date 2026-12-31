@@ -3,7 +3,6 @@ import type { Stroke, Fill, Inherit } from '@weasel-js/paint';
 import type { NodeShapeEntry } from 'canvas/NodeShape';
 import { nodeMemo } from 'core/scene/nodeMemo';
 import type { RectPose } from 'core/scene/types';
-import { PAINT_SLOT } from './memo';
 import { claimsShape, pathForShape, SHAPE_KINDS } from 'core/scene/builtInOutlines';
 import { inkReach, inkStroke, pathCommand, withAnimatedTrim, withAnimatedVertexColors } from './nodePaint';
 import { resolveFill, resolveStroke } from '@weasel-js/paint';
@@ -18,6 +17,8 @@ type ShapeData = {
   points?: number;
 };
 
+const PAINT_SLOT = 'shape:paint:shape';
+
 // ─── Built-in painters ─────────────────────────────────────────────────
 /** Built-in shape dispatcher — matches when `data.shape` names a kit-known
  *  shape kind. Computes both paint and silhouette from the pose so consumer
@@ -26,7 +27,7 @@ type ShapeData = {
 export const SHAPE_PAINTER: NodeShapeEntry<unknown, RectPose> = {
   id: 'kit:shape',
   matches: claimsShape,
-  paint: paintShape,
+  paint: (node, pose, ctx) => paintShape(node, pose, ctx, PAINT_SLOT),
   overflowBounds: NO_OVERFLOW,
   silhouette: (node, pose) => {
     const d = node.data as { shape: string; sides?: number; points?: number };
@@ -57,9 +58,10 @@ export function paintShape(
   node: Parameters<NodeShapeEntry<unknown, RectPose>['paint']>[0],
   pose: RectPose,
   ctx: Parameters<NodeShapeEntry<unknown, RectPose>['paint']>[2],
+  slot: string,
   vertexColors?: number[],
 ): ReturnType<NodeShapeEntry<unknown, RectPose>['paint']> {
-  return withAnimatedTrim(withAnimatedVertexColors(nodeMemo(node, PAINT_SLOT, pose, () => {
+  return withAnimatedTrim(withAnimatedVertexColors(nodeMemo(node, slot, pose, () => {
     const d = (node.data ?? {}) as ShapeData;
     const path = pathForShape(d, pose);
     const fill = resolveFill(d.fill, ctx?.inherited?.fill);

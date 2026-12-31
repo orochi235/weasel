@@ -27,7 +27,8 @@ export const viewerSelection = createPart((store: SelectionStore): SelectionApi 
   };
 });
 
-const NOTHING: SelectionStore = { getSelection: () => [], setSelection: ignore, subscribe: () => ignore };
+const EMPTY: readonly NodeId[] = Object.freeze([]);
+const NOTHING: SelectionStore = { getSelection: () => EMPTY, setSelection: ignore, subscribe: () => ignore };
 
 /** A selection that holds nothing and takes no write: what a view outside any surface acts on. */
 export const NO_SELECTION: SelectionApi = viewerSelection(NOTHING);

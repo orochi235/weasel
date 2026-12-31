@@ -92,6 +92,14 @@ export function planeMap(outer: View, opts: ParallaxOptions): PlaneMap {
   };
 }
 
+/** The view in the world a plane map describes. */
+export function viewInPlane(view: View, plane: PlaneMap): View {
+  return {
+    ...toPlane(plane, view),
+    scale: { x: view.scale.x / plane.scale.x, y: view.scale.y / plane.scale.y },
+  };
+}
+
 /** Map a point from the outer view's world into the plane's world. */
 export function toPlane(m: PlaneMap, p: { x: number; y: number }): { x: number; y: number } {
   return { x: p.x * m.scale.x + m.offset.x, y: p.y * m.scale.y + m.offset.y };

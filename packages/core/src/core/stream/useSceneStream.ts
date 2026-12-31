@@ -6,7 +6,7 @@ import type { View } from 'core/viewport/view';
 import { streamScene, type SceneSource, type SceneStream, type StreamSceneOptions } from './streamScene';
 
 /** {@link streamScene} for a component: one stream while `scene` and `source` hold, disposed on
- *  unmount. Call its `update` from `<SceneCanvas onViewChange>` and once with the first view. */
+ *  unmount. Explicit disposal stops that handle even before the effect attaches. Call its `update` from `<SceneCanvas onViewChange>` and once with the first view. */
 export function useSceneStream<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   source: SceneSource<TData, TLayer, TPose>,
@@ -25,11 +25,12 @@ export function useSceneStream<TData, TLayer extends string, TPose>(
 
 interface LastView { view: View; dims: Dims }
 
-/** A stream made by the effect rather than the render: the stream adds an edit pass, so a render React
+/** A stream made by the effect rather than the render: the stream subscribes to history, so a render React
  *  throws away must not make one, and an effect React reruns must make a fresh one. Replays the last view.
  *  Its subscribers hear whichever stream is live, across a rerun and a new source. */
 class StreamHandle<TData, TLayer extends string, TPose> implements SceneStream {
   private live: SceneStream | null = null;
+  private disposed = false;
 
   constructor(
     private readonly scene: Scene<TData, TLayer, TPose>,
@@ -39,29 +40,35 @@ class StreamHandle<TData, TLayer extends string, TPose> implements SceneStream {
     private readonly changed: Emitter,
   ) {}
 
-  attach(): () => void {
+  attach(): (() => void) | undefined {
+    if (this.disposed) return undefined;
     const live = streamScene(this.scene, this.source, this.opts);
     this.live = live;
     const forward = live.subscribe(this.changed.emit);
     if (this.last.current) live.update(this.last.current.view, this.last.current.dims);
     return () => {
-      live.dispose();
+      if (this.live === live) {
+        live.dispose();
+        this.live = null;
+      }
       forward();
-      if (this.live === live) this.live = null;
     };
   }
 
   readonly subscribe = (listener: () => void): (() => void) => this.changed.subscribe(listener);
 
   readonly update = (view: View, dims: Dims): void => {
+    if (this.disposed) return;
     this.last.current = { view, dims };
     this.live?.update(view, dims);
   };
 
   readonly stats = (): ReturnType<SceneStream['stats']> =>
-    this.live?.stats() ?? { cells: 0, loading: 0, waiting: 0, nodes: 0 };
+    this.live?.stats() ?? { cells: 0, loading: 0, waiting: 0, nodes: 0, capped: false };
 
   readonly dispose = (): void => {
+    if (this.disposed) return;
+    this.disposed = true;
     this.live?.dispose();
     this.live = null;
   };

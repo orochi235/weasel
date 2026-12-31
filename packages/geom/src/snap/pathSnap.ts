@@ -71,6 +71,8 @@ export interface PathSnapQuery {
   origin?: Point;
   /** Paths by index that offer no targets — the ones a drag is moving. */
   skip?: (path: number) => boolean;
+  /** Whether a path may offer a target at this point, for example under a clip. Every path of a crossing must admit it. */
+  admits?: (path: number, x: number, y: number) => boolean;
 }
 
 /** A target that stands whatever the probe: an anchor, a center, a crossing,
@@ -244,11 +246,14 @@ export function findPathSnaps(index: PathSnapIndex, probe: Point, query: PathSna
   const skip = query.skip ?? (() => false);
   const hits: PathSnapHit[] = [];
   const o = query.origin;
+  const admits = query.admits;
   const offer = (kind: PathSnapKind, x: number, y: number, paths: readonly number[]) => {
     // A target on the origin is where the line starts, so it is no target, and it holds no other kind back.
     if (o !== undefined && onPoint(x, o.x) && onPoint(y, o.y)) return;
     const distance = metric(x - probe.x, y - probe.y);
-    if (distance <= r) hits.push({ kind, x, y, distance, paths });
+    if (!(distance <= r)) return;
+    if (admits) for (const path of paths) if (!admits(path, x, y)) return;
+    hits.push({ kind, x, y, distance, paths });
   };
 
   // An axis scaled to nothing puts every target along it in range.

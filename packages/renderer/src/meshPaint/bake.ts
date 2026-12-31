@@ -9,7 +9,7 @@
 
 import { tryParseColor } from '@weasel-js/paint';
 import { warnOnce } from '../warnOnce';
-import { lerpPremultiplied, type ColorSpace } from '@weasel-js/paint';
+import { lerpPremultiplied, perceptualColumnBlender, type ColorSpace } from '@weasel-js/paint';
 import { evalPatch, hasArea, isValidPatch, patchBounds, type MeshPatch, type MeshPoint } from './surface';
 import { PatchRaster, type PatchVertex } from './patchRaster';
 import type { Rect } from '@weasel-js/geom';
@@ -45,16 +45,23 @@ export interface BakedMesh {
 }
 
 type Rgba = readonly [number, number, number, number];
+type PatchColors = [Rgba, Rgba, Rgba, Rgba];
 
 /** `patch`'s corner colors, or `null` for a patch that is not drawn: one that cannot be evaluated, one
  *  collapsed to no area, or one with a color that does not parse, which warns once. */
-function drawableColors(patch: MeshPatch): Rgba[] | null {
+function drawableColors(patch: MeshPatch): PatchColors | null {
   if (!isValidPatch(patch)) return null;
-  const corners = patch.colors.map((color) => tryParseColor(color));
-  const unread = patch.colors.find((_, i) => corners[i] === null);
-  if (unread === undefined) return hasArea(patch) ? corners as Rgba[] : null;
-  warnOnce(`mesh-color:${unread}`, `weasel: a mesh patch's color '${unread}' does not parse; the patch is not drawn`);
-  return null;
+  const corners: Rgba[] = [];
+  for (const color of patch.colors) {
+    const rgba = typeof color === 'string' ? tryParseColor(color) : null;
+    if (!rgba) {
+      const label = typeof color === 'string' ? color : typeof color;
+      warnOnce(`mesh-color:${label}`, `weasel: a mesh patch's color '${label}' does not parse; the patch is not drawn`);
+      return null;
+    }
+    corners.push(rgba);
+  }
+  return hasArea(patch) ? corners as PatchColors : null;
 }
 
 /** The union of the bounds of every patch that is drawn, or `null` when none is: a patch with a color that
@@ -81,7 +88,8 @@ export function meshBounds(patches: readonly MeshPatch[]): MeshRect | null {
  * premultiplied as a gradient's stops blend: along both edges, then between them, rather than by four weights, because
  * a perceptual space has no meaningful four-way mix. OKLCh's hue is an arc, which only two endpoints define.
  */
-function gridOf(patch: MeshPatch, corners: Rgba[], grid: number, space: ColorSpace, toTexel: (p: MeshPoint) => MeshPoint): PatchVertex[][] {
+function gridOf(patch: MeshPatch, corners: PatchColors, grid: number, space: ColorSpace, toTexel: (p: MeshPoint) => MeshPoint): PatchVertex[][] {
+  if (space === 'oklab' || space === 'oklch') return perceptualGridOf(patch, corners, grid, space, toTexel);
   return Array.from({ length: grid + 1 }, (_, i) => {
     const u = i / grid;
     const bottom = lerpPremultiplied(corners[0], corners[1], u, space);
@@ -89,6 +97,20 @@ function gridOf(patch: MeshPatch, corners: Rgba[], grid: number, space: ColorSpa
     return Array.from({ length: grid + 1 }, (__, j) => {
       const v = j / grid;
       return { at: toTexel(evalPatch(patch, u, v)), color: lerpPremultiplied(bottom, top, v, space) };
+    });
+  });
+}
+
+function perceptualGridOf(
+  patch: MeshPatch, corners: PatchColors, grid: number, space: 'oklab' | 'oklch', toTexel: (p: MeshPoint) => MeshPoint,
+): PatchVertex[][] {
+  const column = perceptualColumnBlender(corners, space);
+  return Array.from({ length: grid + 1 }, (_, i) => {
+    const u = i / grid;
+    const blend = column(u);
+    return Array.from({ length: grid + 1 }, (__, j) => {
+      const v = j / grid;
+      return { at: toTexel(evalPatch(patch, u, v)), color: blend(v) };
     });
   });
 }

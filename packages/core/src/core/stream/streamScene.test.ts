@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/scene/composePose';
-import type { AddNodeSpec } from 'core/scene/types';
 import { asNodeId } from 'core/scene/types';
 import { defaultPaintBounds } from 'canvas/defaultDrawOne';
 import { sceneSubtreeCull } from 'canvas/reach/sceneVisibility';
@@ -18,7 +17,7 @@ const flush = () => new Promise<void>((r) => setImmediate(r));
 function endless(): SceneSource<Data, 'main', RectPose> & { loads: SceneCell[]; inFlight: number; most: number } {
   const src = {
     cellSize: CELL, loads: [] as SceneCell[], inFlight: 0, most: 0,
-    load: async (cell: SceneCell, signal: AbortSignal): Promise<AddNodeSpec<Data, 'main', RectPose>[]> => {
+    load: async (cell: SceneCell, signal: AbortSignal): Promise<Awaited<ReturnType<SceneSource<Data, 'main', RectPose>['load']>>> => {
       src.loads.push(cell);
       src.inFlight++;
       src.most = Math.max(src.most, src.inFlight);
@@ -126,7 +125,7 @@ describe('a streamed scene', () => {
   });
 
   /** A source whose cell 0/0 answers `specs`, and every other cell nothing. */
-  const oneCell = (specs: () => AddNodeSpec<Data, 'main', RectPose>[]): SceneSource<Data, 'main', RectPose> => ({
+  const oneCell = (specs: () => Awaited<ReturnType<SceneSource<Data, 'main', RectPose>['load']>>): SceneSource<Data, 'main', RectPose> => ({
     cellSize: CELL,
     load: async (cell) => (cell.x === 0 && cell.y === 0 ? specs() : []),
   });

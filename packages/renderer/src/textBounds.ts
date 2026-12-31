@@ -2,7 +2,8 @@ import { mat3, type GlMat3 } from '@weasel-js/geom';
 import type { DrawCommand, TextDrawCommand, TextLayerDrawCommand } from './DrawCommand';
 import { PX_WIDTH_TOLERANCE } from '@weasel-js/stroke';
 import { screenBox, strokeReachDrawn, type ScreenBox } from './paintedBounds';
-import { laidOutText } from './textLayout';
+import { laidOutText, refreshTextForLayout } from './textLayout';
+import { paintDrawKindRegistry } from './paintKinds';
 import {
   glyphTurn, inksCell, outlineReach, ruleReaches, SYNTHETIC_ITALIC_RADIANS, textEngineGeneration, type PlacedGlyph,
 } from '@weasel-js/text';
@@ -101,6 +102,10 @@ const layerBoxPart = createPart(
 let refills = 0;
 const refilledAt = new WeakMap<TextDrawCommand, number>();
 
+export function textRefillOf(cmd: TextDrawCommand): number {
+  return refills === 0 ? 0 : refilledAt.get(cmd) ?? 0;
+}
+
 /** Record that `cmd` was rewritten in place, so a layer holding it is measured again. */
 export function noteTextRefill(cmd: TextDrawCommand): void {
   refilledAt.set(cmd, ++refills);
@@ -138,11 +143,13 @@ function collectTexts(cmds: readonly DrawCommand[], out: TextDrawCommand[]): voi
 }
 
 function layerBoxOf(texts: readonly TextDrawCommand[]): ScreenBox | null {
-  const generation = outlineGeneration();
+  const generation = `${outlineGeneration()}:${paintDrawKindRegistry.getVersion()}`;
   const refill = latestTextRefillIn(texts);
   const part = layerBoxPart(texts);
   if (part.generation !== generation || part.refill !== refill) {
-    part.box = unionOf(texts, IDENTITY);
+    for (const text of texts) refreshTextForLayout(text);
+    part.box = texts.some((text) => text.runs.some((run) => run.stroke !== undefined))
+      ? null : unionOf(texts, IDENTITY);
     part.generation = generation;
     part.refill = refill;
   }
@@ -156,8 +163,8 @@ function layerBoxOf(texts: readonly TextDrawCommand[]): ScreenBox | null {
  */
 export function textLayerBox(cmd: TextLayerDrawCommand, m: GlMat3): ScreenBox | null {
   const texts = cmd.texts;
-  if (texts.some((t) => t.runs.some((r) => r.stroke !== undefined))) return unionOf(texts, m);
   const local = layerBoxOf(texts);
+  if (texts.some((t) => t.runs.some((r) => r.stroke !== undefined))) return unionOf(texts, m);
   return local && screenBox(local.minX, local.minY, local.maxX, local.maxY, m);
 }
 
@@ -174,8 +181,9 @@ const ownBoxPart = createPart(
  * then is another face's. The box of text with no stroke is kept, so a moving transform maps four corners.
  */
 export function settledTextBox(cmd: TextDrawCommand, m: GlMat3): ScreenBox | null {
+  refreshTextForLayout(cmd);
   const generation = faceGeneration() + textEngineGeneration();
-  const refill = refills === 0 ? 0 : refilledAt.get(cmd) ?? 0;
+  const refill = textRefillOf(cmd);
   const part = ownBoxPart(cmd);
   // A face still loading may settle with no move of the generation, by failing.
   if (part.box === null || part.generation !== generation || part.refill !== refill) {

@@ -33,7 +33,7 @@ function drag(host: CSSProperties, row: Parameters<typeof Row>[0] = {}): HTMLEle
   );
   fireEvent.pointerDown(view.getByTestId('row'), { ...pointer, buttons: 1, clientX: 5, clientY: 5 });
   move(120, 90);
-  return view.getByTestId('host').lastElementChild as HTMLElement;
+  return view.getByTestId('host').querySelector<HTMLElement>('[inert][aria-hidden]')!;
 }
 
 function expectCentered(ghost: HTMLElement, x: number, y: number): void {
@@ -59,7 +59,7 @@ it('keeps the ghost on the pointer when the page scrolls under a transformed hos
 it('puts a plain div from createGhost on the pointer, out of the host’s flow', () => {
   const ghost = drag({ transform: 'translate(30px, 20px)', width: 300 }, { ghost: plainDiv });
   expectCentered(ghost, 120, 90);
-  expect(ghost.parentElement!.offsetHeight).toBe(60);
+  expect(ghost.closest<HTMLElement>('[data-wzl-portal-host]')!.offsetHeight).toBe(60);
 });
 
 it('gives the ghost no focusable control', () => {
@@ -82,4 +82,67 @@ it.each<[string, CSSProperties, CSSProperties, number, number]>([
   expect(parseFloat(ghost.style.width)).toBeCloseTo(width, 1);
   expect(parseFloat(ghost.style.height)).toBeCloseTo(height, 1);
   expectCentered(ghost, 120, 90);
+});
+
+it('centers a custom ghost with its own transform origin and translation', () => {
+  const ghost = drag({}, { ghost: () => {
+    const el = plainDiv();
+    Object.assign(el.style, {
+      width: '100px', height: '100px', transformOrigin: 'left top', translate: '20px 10px',
+    });
+    return el;
+  } });
+  expectCentered(ghost, 120, 90);
+});
+
+it('preserves canvas pixels and excludes copied controls from the surrounding form', () => {
+  const view = render(<form><div data-wzl-portal-host="" data-testid="host"><Row /></div></form>);
+  const source = view.getByTestId('row');
+  const canvas = source.appendChild(document.createElement('canvas'));
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#ff0000';
+  ctx.fillRect(0, 0, 1, 1);
+  const input = source.appendChild(document.createElement('input'));
+  input.required = true;
+  const form = source.closest('form')!;
+  fireEvent.pointerDown(source, { ...pointer, buttons: 1, clientX: 5, clientY: 5 });
+  move(120, 90);
+  const ghost = view.getByTestId('host').querySelector('[inert][aria-hidden]')!;
+  expect(ghost.querySelector('canvas')!.getContext('2d')!.getImageData(0, 0, 1, 1).data[0]).toBe(255);
+  expect(ghost.querySelector('input')!.form).toBeNull();
+  input.value = 'ready';
+  expect(form.checkValidity()).toBe(true);
+});
+
+it('keeps the default ghost at the source’s measured size despite cloned constraints', () => {
+  const ghost = drag({}, { style: { maxWidth: 100, maxHeight: 60, scale: '1.5' } });
+  expect(ghost.offsetWidth).toBe(150);
+  expect(ghost.offsetHeight).toBe(90);
+});
+
+
+it('lifts a ghost above a clipping host while keeping its original mount', () => {
+  const ghost = drag({ transform: 'translate(30px, 20px)', overflow: 'hidden', height: 30 });
+  const frame = ghost.closest<HTMLElement>('[popover]')!;
+  expect(frame.matches(':popover-open')).toBe(true);
+  frame.parentElement!.removeAttribute('data-wzl-portal-host');
+  move(140, 110);
+  expectCentered(ghost, 140, 110);
+  expect(ghost.closest('[popover]')).toBe(frame);
+});
+
+it('draws the ghost above its modal dialog', () => {
+  const view = render(<dialog><div data-wzl-portal-host=""><Row /></div></dialog>);
+  const source = view.getByTestId('row');
+  const dialog = source.closest('dialog')!;
+  dialog.showModal();
+  try {
+    fireEvent.pointerDown(source, { ...pointer, buttons: 1, clientX: 5, clientY: 5 });
+    move(120, 90);
+    const ghost = dialog.querySelector<HTMLElement>('[inert][aria-hidden]')!;
+    expect(ghost.closest(':popover-open')).not.toBeNull();
+    expectCentered(ghost, 120, 90);
+  } finally {
+    dialog.close();
+  }
 });

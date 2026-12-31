@@ -279,3 +279,17 @@ export type {
   ActionsNode, DepNode, HeldPointerFeed, InputScopeProps, LastOperationHost, LastOperationKeeper,
   LiveBindingResolver, MovableNode, ScopeNode, ToolNode, YokeProps,
 } from '@weasel-js/routing/react';
+
+export type {
+  AffordanceClaim, Bounds as RoutingBounds, Condition as RoutingCondition, Contribution as RoutingContribution,
+  ContributionChrome as RoutingContributionChrome, InvocationOrigin, PressScope, SnapDebugCandidate, SnapDebugWriter,
+  StatedParamsMatch, Tool as RoutingTool, ToolDef, ToolScopes,
+} from '@weasel-js/routing';
+export type { ScopeTree as RoutingScopeTree, ToolsApi as RoutingToolsApi, UseToolsOptions as RoutingUseToolsOptions } from '@weasel-js/routing/react';
+export type { ToolsApi, UseToolsOptions } from '../tools/overlayBinding';
+export type {
+  CarryEvent, ClickEvent, ContextMenuEvent, DoubleClickBody, DoubleClickEvent, DropEvent, HoverEvent, HoverWhere, KeyEvent, KeyHeldEvent,
+  LongPressEvent, MultiTouchEvent, MultiTouchTapEvent, PasteEvent, PinchEvent, PointerCancelEvent,
+  PointerDownEvent, PointerIdentity, PointerMoveEvent, PointerSampleStylus, PointerUpEvent, RoutePhase, WheelEvent,
+} from '@weasel-js/gestures';
+export type { Emitter } from '@weasel-js/registry';

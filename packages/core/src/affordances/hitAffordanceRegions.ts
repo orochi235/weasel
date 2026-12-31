@@ -53,10 +53,11 @@ export function hitAffordanceRegions(
   state: ChromeState,
   view: View,
   isVisible?: (id: string) => boolean,
+  ownsVisibleLayer?: (affordanceId: string) => boolean,
 ): AffordanceRegionHit | null {
   for (let i = affordances.length - 1; i >= 0; i--) {
     const a = affordances[i];
-    if (isVisible && !isVisible(a.id)) continue;
+    if (ownsVisibleLayer?.(a.id) === false || isVisible?.(a.id) === false) continue;
     const regions = a.regionsAt ? a.regionsAt(state, wx, wy, view) : a.regions(state, view);
     let best: { region: AffordanceRegion; xf: TargetTransform; d2?: number } | null = null;
     for (let j = 0; j < regions.length; j++) {

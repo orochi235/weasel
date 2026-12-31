@@ -50,10 +50,17 @@ export const SHAPE_KINDS = {
 /** Every kind in the table, tool or not. */
 export type ShapeKind = keyof typeof SHAPE_KINDS;
 
-/** The keys of a shape-kind table whose descriptor sets `F` to `true`. */
-export type ShapeKindsWhere<T, F extends keyof ShapeKindDescriptor> = {
-  [K in keyof T]: T[K] extends Record<F, true> ? K : never;
-}[keyof T];
+/** The boolean fields of a shape-kind descriptor. */
+export type ShapeKindFlag = {
+  [K in keyof ShapeKindDescriptor]-?: ShapeKindDescriptor[K] extends boolean ? K : never;
+}[keyof ShapeKindDescriptor];
+
+/** The keys of a shape-kind table whose descriptor can set `F` to `true`. */
+export type ShapeKindsWhere<T, F extends ShapeKindFlag> = F extends keyof ShapeKindDescriptor ? {
+  [K in keyof T]-?: K extends string | number
+    ? F extends keyof T[K] ? true extends T[K][F] ? `${K}` : never : never
+    : never;
+}[keyof T] : never;
 
 /** Built-in shape tool ids, the tools editing's `shapeToolKitPreset` mounts. */
 export type BuiltinShapeToolId = ShapeKindsWhere<typeof SHAPE_KINDS, 'tool'>;
@@ -62,12 +69,19 @@ export type BuiltinShapeToolId = ShapeKindsWhere<typeof SHAPE_KINDS, 'tool'>;
  *  A consumer-defined kind falls outside it and previews as the outline of its box. */
 export type KitInsertShape = ShapeKindsWhere<typeof SHAPE_KINDS, 'insertPreview'>;
 
-/** Kinds in `table` whose descriptor sets `field`, in declaration order. */
-export function shapeKindsWhere<T extends Record<string, ShapeKindDescriptor>>(
+const flagReaders = {
+  tool: (descriptor: ShapeKindDescriptor) => descriptor.tool,
+  insertPreview: (descriptor: ShapeKindDescriptor) => descriptor.insertPreview,
+} satisfies Record<ShapeKindFlag, (descriptor: ShapeKindDescriptor) => boolean>;
+
+/** Kinds in `table` whose descriptor sets `field` to `true`, in key order. */
+export function shapeKindsWhere<T extends Record<string, ShapeKindDescriptor>, F extends ShapeKindFlag>(
   table: T,
-  field: keyof ShapeKindDescriptor,
-): (keyof T & string)[] {
-  return (Object.keys(table) as (keyof T & string)[]).filter((k) => table[k][field]);
+  field: F,
+): ShapeKindsWhere<T, F>[] {
+  const readFlag = getOwn(flagReaders, field);
+  return Object.keys(table).filter((kind): kind is ShapeKindsWhere<T, F> =>
+    readFlag?.(getOwn<ShapeKindDescriptor>(table, kind)!) === true);
 }
 
 /** The descriptor for `kind`, or `undefined` for a kind the kit doesn't ship.
@@ -78,7 +92,7 @@ export function shapeKindInfo(kind: string): ShapeKindDescriptor | undefined {
 
 /** Runtime, iterable list of the shape-tool ids in `BuiltinShapeToolId`. */
 export const KIT_SHAPE_KINDS: readonly BuiltinShapeToolId[] =
-  shapeKindsWhere(SHAPE_KINDS, 'tool') as BuiltinShapeToolId[];
+  shapeKindsWhere(SHAPE_KINDS, 'tool');
 
 /** The kinds nodes are made of, in declaration order: every kind but a selection tool's, which makes no node.
  *  What `defaultNodeRouting` and `defaultNodeProperties` cover. */

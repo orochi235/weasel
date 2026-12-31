@@ -6,7 +6,8 @@ import { viewToTransform } from 'core/viewport/view';
 import { worldToScreen } from 'core/viewport/viewTransform';
 import { isRigid, pxExtentIn, targetCorners } from 'core/geometry/targetFrame';
 import type { DebugSink } from '../debug/types';
-import { boundsOfPath, polygonFromPoints, type Path, type Rect } from '@weasel-js/geom';
+import { boundsOfPath, polygonFromPoints, transformPath, type Path, type Rect } from '@weasel-js/geom';
+import { affordanceClaim } from './claim';
 import { annulusCommands } from './annulusPaint';
 import {
   angleOf,
@@ -88,14 +89,12 @@ export function composeAffordanceLayer(
       );
       if (!hit) return null;
       const { cursor } = hit;
-      const { hitKind, strength, claimedKinds } = hit.region;
+      const { hitKind } = hit.region;
       return {
         ...hit.binding,
         ...(hitKind !== undefined ? { kind: hitKind } : {}),
         ...(cursor !== undefined ? { cursor } : {}),
-        ...(strength === 'exclusive'
-          ? { strength, ...(claimedKinds === undefined ? {} : { claimedKinds }) }
-          : strength === undefined ? {} : { strength }),
+        ...affordanceClaim(hit.region),
       };
     },
   };
@@ -224,17 +223,15 @@ function paintRegion(
     return;
   }
   if (paint.kind === 'annulus') {
-    if (region.shape.kind !== 'annulus') return; // type mismatch — silent skip
+    if (region.shape.kind !== 'annulus' || xf.toLocal === null) return;
     const s = region.shape;
-    // The screen-px inset in target-local units, so it visually matches at any zoom.
-    const insetLocal = pxExtentIn(paint.insetPx ?? 0, view.scale, xf);
     // Same `minBandPx` clamp the hit-test applies, so the ring you can see is
     // the ring you can grab.
     const toScreen = (x: number, y: number) => {
       const w = localToWorld(xf, x, y);
       return worldToScreen(w.x, w.y, viewT);
     };
-    for (const cmd of annulusCommands(s, annulusSemiAxes(s, view, xf), insetLocal, toScreen, paint.fill, paint.stroke)) {
+    for (const cmd of annulusCommands(s, annulusSemiAxes(s, view, xf), paint.insetPx ?? 0, toScreen, paint.fill, paint.stroke)) {
       out.push(cmd);
     }
     return;
@@ -269,7 +266,11 @@ function worldOf(region: AffordanceRegion, xf: TargetTransform, view: View): Cus
   }
   // Rect: under rotation, width/height describe the AABB of the rotated rect. Affordances
   // needing exact rotated geometry can read `local` and reapply the rotation themselves.
-  const r = region.shape.kind === 'outline' ? boundsOfPath(region.shape.path) : region.shape;
+  if (region.shape.kind === 'outline') {
+    const { path } = region.shape;
+    return boundsOfPath(xf.identity ? path : transformPath(path, xf.toWorld));
+  }
+  const r = region.shape;
   const a = localToWorld(xf, r.x, r.y);
   const b = localToWorld(xf, r.x + r.width, r.y);
   const c = localToWorld(xf, r.x, r.y + r.height);

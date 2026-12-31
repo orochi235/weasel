@@ -1,9 +1,9 @@
 /**
  * A static copy of `el` for a drag ghost to hold: its markup as drawn, with nothing of it live. Copying the element
  * rather than rendering its content again keeps a component in it from mounting twice, its effects and state with it.
- * Referenced paint targets get fresh ids. Other ids, names, and form associations come off, so a copied checked
- * radio cannot uncheck the one it copies; what cloning leaves behind comes across: a canvas's pixels and a field's
- * current value, checked state, and selection.
+ * Referenced paint targets get fresh ids. Other ids and names are stripped, and copied controls have no form owner, so
+ * a copied checked radio cannot uncheck the one it copies. Canvas pixels and the current values, checked state, and
+ * selection of fields are carried over.
  */
 export function ghostCopy<E extends Element>(el: E): E {
   const copy = el.cloneNode(true) as E;
@@ -13,7 +13,11 @@ export function ghostCopy<E extends Element>(el: E): E {
   from.forEach((src, i) => {
     const dst = to[i]!;
     if (src.id && !targets.has(src.id)) targets.set(src.id, dst);
-    for (const name of ['id', 'name', 'form']) dst.removeAttribute(name);
+    dst.removeAttribute('id');
+    dst.removeAttribute('name');
+    if (src.matches('button, fieldset, input, object, output, select, textarea')
+      || (src.constructor as { formAssociated?: boolean }).formAssociated) dst.setAttribute('form', '');
+    else dst.removeAttribute('form');
     copyLiveState(src, dst);
   });
   for (const dst of to) rewriteFragments(dst, targets);
@@ -56,11 +60,15 @@ function copyLiveState(src: Element, dst: Element): void {
       if (s.type !== 'file') d.value = s.value;
       d.checked = s.checked;
       d.indeterminate = s.indeterminate;
+      if (s.selectionStart !== null) d.setSelectionRange(s.selectionStart, s.selectionEnd, s.selectionDirection ?? undefined);
       break;
     }
-    case 'textarea':
-      (dst as HTMLTextAreaElement).value = (src as HTMLTextAreaElement).value;
+    case 'textarea': {
+      const [s, d] = [src as HTMLTextAreaElement, dst as HTMLTextAreaElement];
+      d.value = s.value;
+      d.setSelectionRange(s.selectionStart, s.selectionEnd, s.selectionDirection);
       break;
+    }
     case 'select': {
       const d = dst as HTMLSelectElement;
       const s = src as HTMLSelectElement;

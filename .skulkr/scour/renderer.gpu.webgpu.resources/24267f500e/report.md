@@ -4,8 +4,8 @@ Repeated blind reviews of the area `renderer.gpu.webgpu.resources` (10 files, 11
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Stopped: the next defect would cost about $0.29, over the limit of $0.29 (4× the $0.07 going rate). The next defect should cost about $0.29. `skulkr scour report renderer.gpu.webgpu.resources` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: the next defect would cost about $0.40, over the limit of $0.37 (4× the $0.09 going rate). The next defect should cost about $0.40. `skulkr ledger report renderer.gpu.webgpu.resources` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -28,6 +28,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  11 | codex  |        1 |   1 |       25 |  11 |   6 |       34.2 |    9.2 |    18.0% | $0.54 |    $0.15 |     2.8 |
 |  12 | codex  |        3 |   3 |       28 |  14 |   6 |       43.0 |   15.0 |    22.4% | $0.42 |    $0.15 |     1.9 |
 |  13 | codex  |        1 |   0 |       28 |  13 |   7 |       39.1 |   11.1 |    20.2% | $0.36 |    $0.17 |     1.7 |
+|  14 | codex  |        3 |   3 |       31 |  16 |   7 |       48.0 |   17.0 |    24.2% | $0.52 |    $0.17 |     2.7 |
+|  15 | codex  |        2 |   1 |       32 |  16 |   8 |       46.9 |   14.9 |    23.3% | $0.42 |    $0.17 |     1.9 |
+|  16 | codex  |        2 |   1 |       33 |  16 |   9 |       46.3 |   13.3 |    22.6% | $0.48 |    $0.18 |     2.3 |
+|  17 | codex  |        3 |   1 |       34 |  17 |   7 |       53.4 |   19.4 |    23.4% | $0.57 |    $0.20 |     3.3 |
 
 ## Estimates
 
@@ -36,8 +40,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         4 |        6 |        9.8 |    3.8 |    63.0% |       – |
-| all sources | Chao2     |        14 |       28 |       13.0 |   11.2 |    20.3% |       – |
+| codex       | Chao2     |         4 |        6 |       10.5 |    4.5 |    32.7% |       – |
+| all sources | Chao2     |        18 |       34 |       17.0 |   19.5 |    23.5% |       – |
 
 ## Defects
 
@@ -73,3 +77,9 @@ Each source's column counts the occasions that found the defect.
 | D26 | Replacing a texture with an oversized one discards the previous good texture and installs an invalid GPU handle                                       | packages/renderer/src/gpu/webgpu/wgpuResources.ts:246 (writeTexture)                                                                                            |    12 |     1 | medium   |
 | D27 | Resolving a single-sampled target into itself can invalidate the submission                                                                           | packages/renderer/src/gpu/webgpu/wgpuTargets.ts:256 (encodeResolve)                                                                                             |    12 |     1 | low      |
 | D28 | A whole-module WGSL shader silently drops a separately supplied vertex stage                                                                          | packages/renderer/src/gpu/webgpu/wgsl/customPrelude.ts:99 (wgslModuleOf)                                                                                        |    12 |     1 | low      |
+| D29 | Oversized multisampled targets bypass the texture size check                                                                                          | packages/renderer/src/gpu/webgpu/wgpuTargets.ts:88 (createTarget)                                                                                               |    14 |     3 | medium   |
+| D30 | The README's whole-module rule fails for registered WGSL effects                                                                                      | packages/renderer/src/gpu/webgpu/wgsl/effectPrelude.ts:38 (assembleEffectWgsl)                                                                                  |    14 |     1 | low      |
+| D31 | Resizing after a canvas pass split can invalidate unrelated GPU commands                                                                              | packages/renderer/src/gpu/webgpu/wgpuTargets.ts:206 (CanvasTarget.finish)                                                                                       |    14 |     1 | medium   |
+| D32 | Large high-DPI canvases create invalid WebGPU attachments                                                                                             | packages/renderer/src/gpu/webgpu/wgpuTargets.ts:174 (CanvasTarget.ensure)                                                                                       |    15 |     3 | medium   |
+| D33 | A registered SVG image element can abort its first WebGPU draw when it is uploaded                                                                    | packages/renderer/src/gpu/webgpu/wgpuResources.ts:200 (upload)                                                                                                  |    16 |     1 | medium   |
+| D34 | Compositing an isolated group drops alpha bias inside transparent painted areas                                                                       | packages/renderer/src/gpu/webgpu/wgsl/composite.ts:31 (fs)                                                                                                      |    17 |     1 | medium   |

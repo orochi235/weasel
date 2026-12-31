@@ -5,12 +5,13 @@
  */
 import { useEffect, useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
-import { clamp01 } from '@weasel-js/geom';
+import { clamp01, type Path } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { RenderLayer } from 'core/layers/render';
 import { composeChildFrame, composesFrames, frameAtOrAbove, type PoseAdapter } from 'core/scene/composePose';
 import { scrolledFrames, viewPoseAdapter } from 'core/scene/scrollOffsets';
+import { carryBoxPath } from 'core/scene/depFrame';
 import { definesFrame, effectivePose } from 'core/scene/effectivePose';
 import { hiddenAtOrAbove } from 'core/scene/nodeGates';
 import { sceneAncestors } from 'core/scene/inheritedPaint';
@@ -66,14 +67,14 @@ function heldUnder<TData, TLayer extends string, TPose>(
 
 function departureLevel<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>, node: Node<TData, TLayer, TPose>, pose: TPose,
-  slot: WiredSceneSlot<Node<TData, TLayer, TPose>, TPose> | undefined,
+  slot: WiredSceneSlot<Node<TData, TLayer, TPose>, TPose> | undefined, shownPath?: Path,
 ): DepartureLevel | null {
   const copies = ownCopiesOf(node, pose);
   const clip = slot?.clipOf;
-  if (clip) return { container: node.id, layer: node.layer, copies, clipAt: (scale) => clip(node, pose, scale) };
+  if (clip) return { container: node.id, layer: node.layer, copies, clipAt: (scale) => clip(node, pose, scale, shownPath) };
   if (!node.clip && !node.clipFromPose) return copies.length === 0 ? null : { container: node.id, layer: node.layer, copies };
   const shapes = nodeShapesOf(scene);
-  const derived = node.clip === 'outline' ? slot?.derivedPathOf?.(node, pose) : undefined;
+  const derived = node.clip === 'outline' ? shownPath ?? slot?.derivedPathOf?.(node, pose) : undefined;
   return { container: node.id, layer: node.layer, copies, clipAt: (scale) => ownClipOf(node, pose, () => derived, shapes, scale) };
 }
 
@@ -94,25 +95,26 @@ function heldThrough<TData, TLayer extends string, TPose>(
   slot: WiredSceneSlot<Node<TData, TLayer, TPose>, TPose> | undefined,
 ): Held<Node<TData, TLayer, TPose>, TPose> {
   type N = Node<TData, TLayer, TPose>;
-  const chain: { node: N; pose: TPose; scroll: RemovedNode<TPose, N>['scroll'] }[] = [];
+  const chain: { node: N; pose: TPose; scroll: RemovedNode<TPose, N>['scroll']; path?: Path }[] = [];
   for (let id = parent; id !== null;) {
     const removed = gone.get(id);
     const live = scene.get(id);
     if (live) chain.push({ node: nodeAsShown(scene.overrides, live), pose: effectivePose(scene, live), scroll: scene.scroll?.get(id) });
-    else if (removed) chain.push({ node: shownAsRemoved(removed) as N, pose: removed.pose, scroll: removed.scroll });
+    else if (removed) chain.push({ node: shownAsRemoved(removed) as N, pose: removed.pose, scroll: removed.scroll, path: removed.path });
     const node: N | undefined = live ?? removed?.node;
     id = node?.parent ?? null;
   }
-  const { compose, scroll } = scene.composition;
+  const { compose } = scene.composition;
   const framed = composesFrames(scene.composition);
   let frame: TPose | null = null;
   const levels: DepartureLevel[] = [];
   for (const reading of [...chain].reverse()) {
     const { node, pose } = reading;
     const world: TPose = frame === null ? pose : compose(frame, pose);
-    if (framed && definesFrame(node)) frame = reading.scroll && scroll ? scroll(world, reading.scroll) : world;
+    if (framed && definesFrame(node)) frame = reading.scroll && scene.composition.scroll ? scene.composition.scroll(world, reading.scroll) : world;
     if (!node.copiesFromPose && !node.clipFromPose && !node.clip && !slot?.clipOf) continue;
-    const level = departureLevel(scene, node, slot?.drawnPose ? slot.drawnPose(node, world) : world, slot);
+    const drawn = slot?.drawnPose ? slot.drawnPose(node, world) : world;
+    const level = departureLevel(scene, node, drawn, slot, reading.path && carryBoxPath(reading.path, pose, drawn));
     if (level) levels.push(level);
   }
   return { frame, levels, containers: chain.map(({ node }) => node) };
@@ -128,18 +130,19 @@ interface Batch<TNode, TPose> { levels: readonly DepartureLevel[]; roots: GhostN
  */
 function ghostMaker<TData, TLayer extends string, TPose>(scene: Scene<TData, TLayer, TPose>) {
   type N = Node<TData, TLayer, TPose>;
-  const { compose, scroll } = scene.composition;
+  const { compose } = scene.composition;
   const composes = composesFrames(scene.composition);
-  const scrollBy = scrolledFrames(scene) === undefined ? undefined : scroll;
+  const scrolls = scrolledFrames(scene) !== undefined;
   const ghostOf = (r: RemovedNode<TPose, N>, pose: TPose, parentFrame: TPose | null, fade: number): GhostNode<N, TPose> => {
     const frame = !composes ? null
       : !definesFrame(r.node) ? parentFrame
-      : r.scroll && scrollBy ? scrollBy(pose, r.scroll) : pose;
+      : r.scroll && scrolls && scene.composition.scroll ? scene.composition.scroll(pose, r.scroll) : pose;
     const alpha = fade * (r.alpha ?? 1);
     return {
       node: 'data' in r || r.hidden !== undefined ? shownAsRemoved(r as RemovedNode<unknown, { data?: unknown }>) as N : r.node,
       pose,
       alpha: alpha === 1 ? undefined : alpha,
+      ...(r.path ? { path: r.path, pathPose: r.pose } : {}),
       children: r.children.length === 0 ? NONE : r.children.map((c) => ghostOf(c, frame !== null ? compose(frame, c.pose) : c.pose, frame, fade)),
     };
   };

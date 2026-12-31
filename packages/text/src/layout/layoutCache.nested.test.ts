@@ -4,7 +4,7 @@ import { registerFontOutlines, type FaceEmbedding } from '@weasel-js/font';
 import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { resolveRuns } from '../runs/resolveRuns';
 import { resolveTextStyle } from '../textStyle';
-import { cachedLayoutRuns, LAYOUT_CACHE_STRUCTURAL_LIMIT, _resetLayoutCacheForTests } from './layoutCache';
+import { cachedLayoutRuns, evictRuns, evictRunsForRefill, LAYOUT_CACHE_STRUCTURAL_LIMIT, _resetLayoutCacheForTests } from './layoutCache';
 import type { LayoutRunsOptions } from './layoutOpts';
 import type { TextShaper } from './shaperSeam';
 
@@ -56,4 +56,15 @@ it.each([0, LAYOUT_CACHE_STRUCTURAL_LIMIT])('files each layout under its own opt
     expect(lay(runs, 100).lines).toHaveLength(wrapped);
   }
   expect(lay(runsOf('reference text'), 500).bounds.width).toBeCloseTo(140, 6);
+});
+
+it.each([evictRunsForRefill, evictRuns])('does not cache a layout invalidated during shaping', (evict) => {
+  const runs = runsOf('old');
+  nested = () => {
+    evict(runs);
+    runs[0].text = 'replacement';
+    lay(runsOf('other'), 500);
+  };
+  lay(runs, 500);
+  expect(lay(runs, 500).bounds.width).toBeCloseTo(110);
 });

@@ -61,9 +61,10 @@ function removalView<TData, TLayer extends string, TPose>(
       if (!node) return undefined;
       const scroll = session.scroll.get(id);
       const shown = nodeAsShown(overrides, node);
-      const alpha = overrides.read(id)?.alpha;
+      const { alpha, path } = overrides.read(id) ?? {};
       return {
         node, pose: effectivePose(source, node),
+        ...(path === undefined ? {} : { path }),
         ...(scroll ? { scroll } : {}),
         ...(shown.data !== node.data ? { data: shown.data } : {}),
         ...(shown.hidden !== node.hidden ? { hidden: shown.hidden === true } : {}),
@@ -75,7 +76,7 @@ function removalView<TData, TLayer extends string, TPose>(
 
 function scenePoseWrites<TData, TLayer extends string, TPose>(
   scene: () => Scene<TData, TLayer, TPose>, sessions: SessionHost, changes: Notifier,
-  untracked: () => boolean, composition: PoseComposition<TPose>, stored: (id: NodeId) => { pose: TPose } | undefined,
+  untracked: () => boolean, composition: PoseComposition<TPose>, stored: (id: NodeId) => { pose: TPose; parent: NodeId | null } | undefined,
 ) {
   const views = new WeakMap<SessionState, RemovalView<TPose, Node<TData, TLayer, TPose>>>();
   return createPoseWriteLog({
@@ -211,7 +212,10 @@ function buildScene<TData, TLayer extends string, TPose>(
     writePose,
     refuses: (id) => !locks.isLifted() && locks.isLocked(id),
     locksLifted: locks.isLifted,
-    outside: sessions.outside,
+    outside: (fn) => sessions.outside(() => {
+      if (mode.open()) fn();
+      else poseWrites.afterEdit(fn);
+    }),
   });
 
   // `recording` is assigned below, before anything mints an id.

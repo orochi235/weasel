@@ -1,3 +1,9 @@
+/**
+ * Helpers for reading vertex buffer uploads from a recorded WebGL context.
+ *
+ * @packageDocumentation
+ */
+
 import type { GLRecorder } from './glRecorder';
 import { recordedUpload } from './recordedVertices';
 import { currentStride } from './uploadStrides';

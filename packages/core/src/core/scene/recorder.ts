@@ -15,6 +15,7 @@ import type { EditPasses } from './editPass';
 import { OpMemory } from './opMemory';
 import type { Notifier } from './notifier';
 import type { NodeId } from './types';
+import { commitAwareUntracked } from './untrackedCommit';
 import { runUntracked, writeSettled } from './untrackedEdit';
 
 /** What the recorder needs from the scene it records for. */
@@ -176,10 +177,15 @@ function applyCapturing(log: AppliedLog, ops: readonly Op[], adapter: unknown, c
 const NOTHING_TO_RESTORE = (): void => {};
 
 /** `Recorder.savepoint` over the open batch `into`, if any. */
-function batchSavepoint(into: Collecting | null): () => void {
+function batchSavepoint(slot: BatchSlot): () => void {
+  const into = slot.collecting;
   if (into === null) return NOTHING_TO_RESTORE;
   const ops = into.ops.length;
-  return () => { into.ops.length = ops; };
+  const held = slot.held.length;
+  return () => {
+    into.ops.length = ops;
+    slot.held.length = held;
+  };
 }
 
 /** Where the outermost open batch collects, shared by the recorder and `runBatch`. */
@@ -319,16 +325,18 @@ export function createRecorder(env: RecorderEnv): Recorder {
   const joins = (onTarget = true): boolean =>
     mode.open() && !mode.untracked() && (onTarget || !mode.records() || runningOp > 0);
 
+  const untracked = commitAwareUntracked((fn, commit) => runUntracked(env, fn, (moves) => {
+    if (slot.collecting === null) return false;
+    slot.held.push(moves);
+    return true;
+  }, commit));
+
   return {
     record,
     asOwnOp,
     edit: (label, touchesLayout, fn) => (touchesLayout && arrivals.bareLayoutEdit() ? batch(label, fn) : fn()),
     batch: (label, fn, options) => batch(label, fn, options),
-    untracked: (fn) => runUntracked(env, fn, (moves) => {
-      if (slot.collecting === null) return false;
-      slot.held.push(moves);
-      return true;
-    }),
+    untracked,
     joins,
     collecting: () => slot.collecting !== null,
     pendingOps: () => slot.collecting?.ops ?? [],
@@ -354,7 +362,7 @@ export function createRecorder(env: RecorderEnv): Recorder {
       return applyCapturing(log, ops, adapter, mode.untracked() ? null : captured);
     },
     savepoint() {
-      const restoreBatch = batchSavepoint(slot.collecting);
+      const restoreBatch = batchSavepoint(slot);
       const into = captured;
       if (into === null) return restoreBatch;
       const length = into.length;

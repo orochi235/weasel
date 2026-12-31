@@ -72,7 +72,7 @@ import { truncate } from './arrayPool';
 import { LineBox, type LayoutColumns } from './layoutColumns';
 import { layoutRuns, type LaidOutRuns } from './layoutRuns';
 import { recyclePaintings, settlePainting } from './paintCache';
-import { _resetRunsEntriesForTests, dropEntry, emptyEntry, entryFor, entryOf, giveEntry } from './runsEntries';
+import { _resetRunsEntriesForTests, dropEntry, emptyEntry, entryFor, entryOf, giveEntry, type RunsEntry } from './runsEntries';
 import { DEFAULT_TAB_SIZE } from './tabStops';
 import { runsHash, same, sameRuns } from './runsKey';
 import { _resetTextFitForTests } from './textFit';
@@ -224,7 +224,9 @@ export function cachedLayoutRuns(
   }
 
   const own = variant(opts, bidi);
-  const laid = own.laid = structuralLayout(runs, opts, own, fonts);
+  const revision = entry.revision;
+  const laid = own.laid = structuralLayout(runs, opts, own, fonts, entry, revision);
+  if (entry.revision !== revision) return handOut(laid, use);
   const vs = entry.variants;
   if (vs.length >= LAYOUT_CACHE_VARIANT_LIMIT) disown(vs);
   vs.unshift(own);
@@ -253,7 +255,7 @@ export function evictRuns(runs: readonly ResolvedRun[]): void {
 /** The layout of `runs` under `opts`, listed under `own`, which holds the same options and a copy a nested layout
  *  cannot change. */
 function structuralLayout(
-  runs: readonly ResolvedRun[], opts: LayoutRunsOptions, own: Variant, fonts: number,
+  runs: readonly ResolvedRun[], opts: LayoutRunsOptions, own: Variant, fonts: number, entry: RunsEntry, revision: number,
 ): LaidOutRuns {
   if (structuralGeneration !== fonts) {
     for (const s of structural) { unlist(s); s.runs = NO_RUNS; }
@@ -271,7 +273,7 @@ function structuralLayout(
   blankOldestIfFull();
   const laid = own.laid = layoutRuns(runs, opts);
   // A nested layout has moved the list to newer faces.
-  if (structuralGeneration !== fonts) return laid;
+  if (structuralGeneration !== fonts || entry.revision !== revision) return laid;
   // Asked again: a nested layout may have refilled the entry let go of above.
   const filled = blankOldestIfFull() ?? structuralEntry();
   copyVariant(filled, own);

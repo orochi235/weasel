@@ -133,9 +133,10 @@ export function usePresetBuilds(
     const contributions: SurfaceContribution[] = [];
     const made = buildsMadeIn(ctx);
     builds.forEach((build, i) => {
+      const owners = buildOwners[i]!;
       let out = made.get(build);
-      if (!out) made.set(build, (out = build(ctx)));
-      offered.push({ preset: buildOwners[i]!, values: out.tools });
+      if (!out) made.set(build, (out = build.call(owners[0], ctx)));
+      for (const owner of owners) offered.push({ preset: owner.id, values: out.tools });
       contributions.push(...(out.contributions ?? []));
     });
     return { tools: mergeByKey([...offered, ...presetOwnToolPools(presets)], refines, 'tool'), contributions, ctx };

@@ -22,7 +22,7 @@ export interface SceneCanvasGeometry {
   /**
    * What "the pointer is on this node" means for the default body-pick.
    *
-   * - `'pose'` — the node's pose rect, rotation honored.
+   * - `'pose'` — the node's pose rectangle, including the bounds of a path pose, with rotation honored.
    * - `'shape'` (default) — the pose rect as a pre-filter, then the ink the painter
    *   actually lays down: its silhouette filled or not per the painter's `ink`, plus
    *   its outline widened by the stroke half-width and `pickTolerancePx`.

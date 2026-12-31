@@ -172,7 +172,7 @@ export { rotateAboutAabbCenter, VIEW_TOOLS } from '../canvas/SceneCanvas';
 export { BASELINE_ACTIONS, BASELINE_ACTION_IDS, PRESET_CHROME, PRESET_OWNED_CHROME } from '../canvas/SceneCanvas/presets';
 export { KIT_SHAPE_KINDS, kitShapeKindsOf, SHAPE_KINDS } from '../core/shapeKinds';
 export type {
-  BuiltinShapeToolId, KitInsertShape, ShapeKind, ShapeKindDescriptor, ShapeKindsWhere,
+  BuiltinShapeToolId, KitInsertShape, ShapeKind, ShapeKindDescriptor, ShapeKindFlag, ShapeKindsWhere,
 } from '../core/shapeKinds';
 export type { InsertExtrasByKind, InsertNodeFactory, InsertNodeFactories, InsertedGroup, InsertedNode, KitInsertExtrasByKind, KitInsertKind, PreviewPathsDep } from '../canvas/deps';
 export { useTransformFollower } from '../canvas/deps';
@@ -236,3 +236,9 @@ export type { EnterModeArgs, ModeMachine } from '@weasel-js/modes';
 export type { OwnedExtensionRegistry, PushOptions, ReflectableOptions } from '@weasel-js/registry';
 export type { DeviceScale, ProgramLookup } from '@weasel-js/renderer';
 export type { CaptureThresholds, ContributionRoles } from '@weasel-js/routing';
+
+export type { DropShadow, ProgramSourceRegistry, ShaderStage } from '@weasel-js/renderer';
+export type {
+  FontVariantCaps, InkCells, LaidOutCell, LaidOutLineBox, LaidOutRuns, PlacedGlyph, ResolvedRun, RunSourceMap, ShapedCluster, StyledRun, TextAlign, TextDirection,
+  TextFit, TextPaint, TextPose, TextStyle, TextTransform, TextVerticalAlign,
+} from '@weasel-js/text';

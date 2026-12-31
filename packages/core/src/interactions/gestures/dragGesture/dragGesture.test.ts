@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook, act } from '@testing-library/react';
+import { render, renderHook, act } from '@testing-library/react';
 import { useDragGesture, type DragGestureCtx, type DragGestureEndCtx } from './dragGesture';
-import { createElement } from 'react';
+import { createElement, StrictMode, useCallback, useLayoutEffect } from 'react';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 import type { ModifierState } from '../types';
 
@@ -377,4 +377,105 @@ it.each([undefined, false, true])('reports a pending release with onEnd returnin
   act(() => result.current.start(P(1, 2), NO_MODS));
   act(() => result.current.end());
   expect(onGestureEnd).toHaveBeenCalledWith(value === true);
+});
+
+it('cancels an opening gesture when its start callback throws', () => {
+  const error = new Error('preview failed');
+  const onCancel = vi.fn();
+  const onGestureEnd = vi.fn();
+  const { result } = renderHook(() => useDragGesture({
+    onStart: () => { throw error; },
+    onCancel,
+    onGestureEnd,
+  }));
+  act(() => expect(() => result.current.start(P(0, 0), NO_MODS)).toThrow(error));
+  expect(result.current.phase).toBe('idle');
+  expect(onCancel).toHaveBeenCalledOnce();
+  expect(onGestureEnd).toHaveBeenCalledExactlyOnceWith(false);
+});
+
+it('activates once when the threshold predicate feeds a newer move', () => {
+  const onActivate = vi.fn();
+  const onMove = vi.fn();
+  const { result } = renderHook(() => useDragGesture({
+    thresholdReached: ({ current }) => {
+      if (current.worldX === 1) result.current.move(P(2, 0), NO_MODS);
+      return true;
+    },
+    onActivate,
+    onMove,
+  }));
+  act(() => {
+    result.current.start(P(0, 0), NO_MODS);
+    result.current.move(P(1, 0), NO_MODS);
+  });
+  expect(onActivate).toHaveBeenCalledOnce();
+  expect(onMove).toHaveBeenCalledOnce();
+});
+
+it('stays closed when scratch initialization unmounts the hook', () => {
+  const onGestureStart = vi.fn();
+  const { result, unmount } = renderHook(() => useDragGesture({
+    initScratch: () => { unmount(); return {}; },
+    onGestureStart,
+  }));
+  const controller = result.current;
+  act(() => controller.start(P(0, 0), NO_MODS));
+  expect(controller.phase).toBe('idle');
+  expect(onGestureStart).not.toHaveBeenCalled();
+});
+
+it('keeps pointer samples and modifiers when a caller reuses its event buffers', () => {
+  const onMove = vi.fn();
+  const { result } = renderHook(() => useDragGesture({
+    thresholdReached: ({ start, current }) => current.worldX > start.worldX,
+    onMove,
+  }));
+  const point = P(0, 0);
+  const modifiers = { ...NO_MODS };
+  act(() => {
+    result.current.start(point, modifiers);
+    point.worldX = 10;
+    result.current.move(point, modifiers);
+  });
+  expect(onMove).toHaveBeenCalledOnce();
+  const ctx = onMove.mock.calls[0][0] as DragGestureCtx;
+  point.worldX = 20;
+  modifiers.shift = true;
+  expect(ctx.start.worldX).toBe(0);
+  expect(ctx.current.worldX).toBe(10);
+  expect(ctx.modifiers.shift).toBe(false);
+});
+
+
+it.each(['owner', 'child'])('allows a %s layout effect to restart a drag during Strict Mode replay', (starter) => {
+  const onStart = vi.fn();
+  function Child({ start }: { start: () => void }) {
+    useLayoutEffect(start, [start]);
+    return null;
+  }
+  function Owner() {
+    const gesture = useDragGesture({ onStart });
+    const start = useCallback(() => gesture.start(P(0, 0), NO_MODS), [gesture]);
+    useLayoutEffect(() => {
+      if (starter === 'owner') start();
+    }, [start]);
+    return starter === 'child' ? createElement(Child, { start }) : null;
+  }
+  render(createElement(StrictMode, null, createElement(Owner)));
+  expect(onStart).toHaveBeenCalledTimes(2);
+});
+
+it('delivers only the newer move when activation feeds another pointer sample', () => {
+  const onMove = vi.fn(({ current }: DragGestureCtx) => current.worldX);
+  const { result } = renderHook(() => useDragGesture({
+    thresholdReached: () => true,
+    onActivate: () => { result.current.move(P(2, 0), NO_MODS); },
+    onMove,
+  }));
+  act(() => {
+    result.current.start(P(0, 0), NO_MODS);
+    result.current.move(P(1, 0), NO_MODS);
+  });
+  expect(onMove.mock.results.map(({ value }) => value)).toEqual([2]);
 });

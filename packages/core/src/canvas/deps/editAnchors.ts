@@ -136,13 +136,13 @@ export function useEditAnchorsDepSource(
       get selectedMark() {
         const live = stateRef.current;
         if (live !== state || !effectiveId || live.getEditingId() !== effectiveId) return null;
-        return heldMark(live.getSelectedMark(), live.getExtensions(), shownNodeOf(sc, effectiveId));
+        return heldMark(live.getSelectedMark(), live.getExtensions(), shownNodeOf(sc, effectiveId, 'document'));
       },
       setSelectedMark(mark) {
         const live = stateRef.current;
         if (!ownsEdit(live, mark === null)) return;
         if (mark !== null) live.setSelectedAnchors(EMPTY_ANCHOR_SELECTION);
-        live.setSelectedMark(mark && identifiedMark(mark, live.getExtensions(), shownNodeOf(sc, ownedId)));
+        live.setSelectedMark(mark && identifiedMark(mark, live.getExtensions(), shownNodeOf(sc, ownedId, 'document')));
       },
       extensions: state.getExtensions(),
       shapes: nodeShapesOf(sc),

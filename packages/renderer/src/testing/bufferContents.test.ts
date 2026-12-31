@@ -176,14 +176,16 @@ describe('vertex uploads', () => {
     expect(listed).toThrow('ambiguous vertex stride');
   });
 
-  it('take the stride of the record where every attribute steps by instance', () => {
+  it('takes one instance stride only when every attribute advances at the same rate', () => {
     const { gl, buffer, listed } = recording();
     buffer(gl.ARRAY_BUFFER, floats(1, 1, 2, 2));
     for (const index of [0, 1]) {
       gl.vertexAttribPointer(index, 2, gl.FLOAT, false, 16, index * 8);
       gl.enableVertexAttribArray(index);
-      gl.vertexAttribDivisor(index, 1);
+      gl.vertexAttribDivisor(index, index + 1);
     }
+    expect(listed).toThrow('ambiguous vertex stride');
+    gl.vertexAttribDivisor(0, 2);
     expect(listed()).toEqual([{ stride: 4, data: [1, 1, 2, 2] }]);
   });
 

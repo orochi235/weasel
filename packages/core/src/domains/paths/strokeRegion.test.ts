@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boundsOfPath, pathFromD, type PolygonPath } from '@weasel-js/geom';
-import { strokeRegion } from './strokeRegion';
+import { strokePartsOfLocal, strokeRegion } from './strokeRegion';
 
 function points(p: PolygonPath): { x: number; y: number }[] {
   const out = [];
@@ -8,6 +8,18 @@ function points(p: PolygonPath): { x: number; y: number }[] {
   for (let i = 0; i + 1 < p.coords.length; i += 2) out.push({ x: o.x + p.coords[i]!, y: o.y + p.coords[i + 1]! });
   return out;
 }
+
+it('returns only independently painted marker parts when the stroke has no paint', () => {
+  const parts = strokePartsOfLocal(pathFromD('M0 0 L100 0'), {
+    width: 4,
+    markerStart: 'arrow',
+    markerEnd: {
+      key: 'red-arrow', size: 5,
+      drawing: { d: 'M0 0 L-3 1.5 L-3 -1.5 Z', fill: { color: '#f00' }, outline: { width: 1, paint: 'line' } },
+    },
+  }, null);
+  expect(parts.map(({ paint }) => paint)).toEqual([{ color: '#f00' }]);
+});
 
 describe('strokeRegion', () => {
   it('measures an absolute trim along the path as given, under a view that scales its axes apart', () => {

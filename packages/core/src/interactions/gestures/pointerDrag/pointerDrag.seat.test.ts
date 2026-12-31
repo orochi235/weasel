@@ -12,11 +12,11 @@ afterEach(() => { document.body.innerHTML = ''; vi.restoreAllMocks(); });
 
 /** Draws every `position: fixed` box at client `origin` plus its `left`/`top` times `scale`, as a containing block with
  *  that corner and scale would; jsdom lays nothing out. */
-function drawFixed(origin: { x: number; y: number }, scale: number): void {
+function drawFixed(origin: { x: number; y: number }, scale: number, host?: HTMLElement): void {
   const real = Element.prototype.getBoundingClientRect;
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const style = (this as HTMLElement).style;
-    if (style?.position !== 'fixed') return real.call(this);
+    if (style?.position !== 'fixed' || (host && this.parentElement !== host)) return real.call(this);
     return DOMRect.fromRect({ x: origin.x + parseFloat(style.left) * scale, y: origin.y + parseFloat(style.top) * scale });
   });
 }
@@ -69,4 +69,17 @@ describe('the default drag ghost', () => {
     expect((host.lastElementChild as HTMLElement).style.transform).toContain('translate(30px, 20px)');
     firePointer('pointerup', 100, 60);
   });
+});
+
+
+it('keeps measuring the mounted host after it loses its portal attribute', () => {
+  document.body.innerHTML = '<div id="host" data-wzl-portal-host><div id="src">row</div></div>';
+  const host = document.getElementById('host')!;
+  drawFixed({ x: 40, y: 25 }, 1, host);
+  dragFrom(document.getElementById('src')!);
+  const ghost = host.lastElementChild as HTMLElement;
+  host.removeAttribute('data-wzl-portal-host');
+  firePointer('pointermove', 110, 70);
+  expect(ghost.style.transform).toContain('translate(70px, 45px)');
+  firePointer('pointerup', 110, 70);
 });

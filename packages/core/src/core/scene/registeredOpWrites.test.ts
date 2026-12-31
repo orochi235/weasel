@@ -41,13 +41,17 @@ describe.each(['bare', 'batched'] as const)('a registered op writing through sce
 
   it('applies a relative op once on redo', () => {
     const { scene, x } = setup();
+    const origins: string[] = [];
+    scene.onPoseWrite((writes) => origins.push(...writes.map((write) => write.origin)));
     run(scene, () => scene.recordOp({ kind: 'app:shift', payload: 5 }));
+    origins.length = 0;
     expect(x()).toBe(5);
     expect(scene.history.undoDepth()).toBe(1);
     scene.undo();
     expect(x()).toBe(0);
     scene.redo();
     expect(x()).toBe(5);
+    expect(origins).toEqual(['undo', 'redo']);
   });
 
   it('takes back the write a handler made before it threw', () => {

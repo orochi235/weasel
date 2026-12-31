@@ -1,0 +1,504 @@
+{
+ "run": 2589,
+ "areas": [
+  {
+   "area": "renderer.text",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "81695ae413fce8c555ab6de7537aff312aee563c",
+     "defects": [
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/textPaints.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/textPaints.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/textCommand.ts",
+        "packages/renderer/src/textLayout.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/textRuns.ts",
+        "packages/renderer/src/textPaints.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/textRuns.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/textCommand.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/layoutCache.ts",
+        "packages/renderer/src/textCommand.ts",
+        "packages/renderer/src/draw/text.ts",
+        "packages/renderer/src/draw/textLayer.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/textures/registerTexture.ts",
+        "packages/renderer/src/cache/GLTextureCache.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/cache/GLTextureCache.ts",
+        "packages/renderer/src/textures/registerTexture.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Scour, stale culling bounds after outline restoration | fixed bc11b19ed6 | Text culling probes refresh state per command, and stale refreshes stage a copy per run.",
+       "sha": "bc11b19ed6"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Scour, recursive paint refresh during conversion | fixed bc11b19ed6",
+       "sha": "bc11b19ed6"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Scour, paint refresh overwrites a newer refill | fixed bc11b19ed6",
+       "sha": "bc11b19ed6"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Scour, restored outline uses the old fit scale | fixed bc11b19ed6",
+       "sha": "bc11b19ed6"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Scour, failed face refresh suppresses retries | fixed bc11b19ed6",
+       "sha": "bc11b19ed6"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Scour, face refresh overwrites a newer refill | fixed bc11b19ed6",
+       "sha": "bc11b19ed6"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Scour, refill during shaping caches stale glyphs | fixed f796b123b0",
+       "sha": "f796b123b0"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Scour, released images continue to trigger redraws | fixed 3d13ab19b9",
+       "sha": "3d13ab19b9"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Scour, shadow-tree load handlers sample stale pixels | fixed 7cb5ec3072 | Tracked shadow-tree images check for source mutations on reads and may upload again while awaiting their load listener or decode. The browser test remains unrun.",
+       "sha": "7cb5ec3072"
+      }
+     ],
+     "commits": 23,
+     "branch": "scour2589-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 75,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4425,
+       "total": 4425
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.74000343,
+     "minutes": 9.67607
+    }
+   ]
+  },
+  {
+   "area": "renderer.paints",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "81695ae413fce8c555ab6de7537aff312aee563c",
+     "defects": [
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgslEntries.ts",
+        "packages/renderer/src/paintKinds.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgslEntries.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintKinds.ts",
+        "packages/renderer/src/gpu/webgpu/wgsl/paintPrelude.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/paintKinds.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/paintKinds.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintKinds.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintKinds.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/groupEffects.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/cullDrawCommands.ts",
+        "packages/renderer/src/retain/tileCull.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/paint-kinds/src/paintKinds.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintScratch.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] Scour, unused WGSL mesh positions prevent retention | fixed b1038b8a53",
+       "sha": "b1038b8a53"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] Scour, WGSL aliases hide fragment position reads | fixed b1038b8a53",
+       "sha": "b1038b8a53"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Scour, generated WGSL declarations make inline paints appear to read position | fixed b1038b8a53",
+       "sha": "b1038b8a53"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Scour, failed paint registration leaves shader programs installed | fixed 8c80563267",
+       "sha": "8c80563267"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Scour, a loader rejection without a reason resolves warm-up | fixed 7191bd77fd",
+       "sha": "7191bd77fd"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] Scour, failed warm-ups leave handlers on stalled loads | fixed 7191bd77fd",
+       "sha": "7191bd77fd"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] Scour, a stale loader rejection defeats direct registration | fixed 7191bd77fd",
+       "sha": "7191bd77fd"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] Scour, isolation shifts raw fragment coordinates | fixed 9d39ae7597 | Effects on raw fragment readers use a framebuffer-sized target.",
+       "sha": "9d39ae7597"
+      },
+      {
+       "id": "D79",
+       "verdict": "not a defect",
+       "line": "[D79] Scour, bounds omit vertex displacement by path paints | not a defect (the current paint contract requires vertex stages to preserve path geometry). Displacement is supported through shader commands with custom vertex stages.",
+       "sha": null
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] Scour, editor lookups accumulate paint-load subscriptions | fixed 742d8a3ea9",
+       "sha": "742d8a3ea9"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Scour, alternating glyph regions recreate scratch targets | fixed d41656f8c9 | Acquisition scans held targets, and storage grows with the distinct sizes used in a frame. Over 100 simulated alternating frames, target creations fell from 200 to 2 and held RGBA8 storage rose from 1 MiB to 2 MiB.",
+       "sha": "d41656f8c9"
+      }
+     ],
+     "commits": 23,
+     "branch": "scour2589-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 75,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4425,
+       "total": 4425
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.9044486366666667,
+     "minutes": 11.826307777777776
+    }
+   ]
+  },
+  {
+   "area": "renderer.shaders.programs",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "81695ae413fce8c555ab6de7537aff312aee563c",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/WeaselRenderer.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/WeaselRenderer.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/WeaselRenderer.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": true,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/customPrelude.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/registerProgram.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/GlProgram.ts",
+        "packages/renderer/src/draw/paintBind.ts",
+        "packages/renderer/src/shaders/ShaderProgram.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/CustomPrograms.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/glslInteger.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Scour, registration reports success during context loss | fixed 5678faf3d6",
+       "sha": "5678faf3d6"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Scour, registration during context loss overwrites the working source | fixed 5678faf3d6",
+       "sha": "5678faf3d6"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Scour, released WebGPU replacement leaves its wait pending | fixed 1e8fb29b11",
+       "sha": "1e8fb29b11"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Scour, superseded WebGPU replacement rejects its wait | fixed 1e8fb29b11",
+       "sha": "1e8fb29b11"
+      },
+      {
+       "id": "D24",
+       "verdict": "not a defect",
+       "line": "[D24] Scour, readiness skips unanswered pipelines on current programs | not a defect (no longer applies). `WgpuProgram.ready()` already checks unsettled pipelines.",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Scour, GLSL prelude misidentifies the group transform | fixed cb3a5357b1",
+       "sha": "cb3a5357b1"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Scour, far-origin modulo shifts periodic patterns | fixed 7de03291dd",
+       "sha": "7de03291dd"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Scour, mesh paint position links away from the vertex buffer | fixed 2ad980087e | A mesh retains one extra geometry per nonzero linked position location, sharing the existing buffers.",
+       "sha": "2ad980087e"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Scour, readiness skips picking pipelines on the last presented program | fixed 4b9fede9e3",
+       "sha": "4b9fede9e3"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Scour, long GLSL conditions overflow the call stack | fixed 24db30a1f9",
+       "sha": "24db30a1f9"
+      }
+     ],
+     "commits": 23,
+     "branch": "scour2589-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 75,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4425,
+       "total": 4425
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.8222260333333333,
+     "minutes": 10.751188888888887
+    }
+   ]
+  }
+ ],
+ "commit": "81695ae413fce8c555ab6de7537aff312aee563c",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T21:04:57.494Z"
+}

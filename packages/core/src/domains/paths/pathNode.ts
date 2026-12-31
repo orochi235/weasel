@@ -16,6 +16,12 @@ export interface PathNodePlacement<TLayer extends string> extends StatedNodeFiel
   pose?: RectPose;
 }
 
+/** What {@link pathNode} takes after the path: its data and placement, optional unless the layer type
+ *  excludes `'default'`, when a placement naming the layer is required. */
+export type PathNodeArgs<TData, TLayer extends string> =
+  | [data: TData | undefined, place: PathNodePlacement<TLayer> & { layer: TLayer }]
+  | ('default' extends TLayer ? [data?: TData, place?: PathNodePlacement<TLayer>] : never);
+
 /** A path node as {@link pathNode} builds it: what `createScene`'s `initial` and `Scene.add` take. */
 export type PathNodeSpec<TData, TLayer extends string, TPath extends Path = Path> =
   AddNodeSpec<{ path: TPath } & Omit<TData, 'path'>, TLayer, RectPose> & { kind: 'mark'; id: NodeId };
@@ -25,13 +31,13 @@ export type PathNodeSpec<TData, TLayer extends string, TPath extends Path = Path
  * one: posed at the path's bounds, so the default painter draws it and
  * `editAnchors` edits it in place. `d` is a built path or SVG path data;
  * `data` sits beside the path (`fill`, `stroke`, or anything else), and a
- * `path` it carries is replaced by `d`'s.
+ * `path` it carries is replaced by `d`'s. Pass a layer when the layer type excludes `'default'`.
  */
 export function pathNode<TData extends object = Record<never, never>, TLayer extends string = 'default', TPath extends Path = Path>(
-  id: string, d: TPath, data?: TData, place?: PathNodePlacement<TLayer>,
+  id: string, d: TPath, ...args: PathNodeArgs<TData, TLayer>
 ): PathNodeSpec<TData, TLayer, TPath>;
 export function pathNode<TData extends object = Record<never, never>, TLayer extends string = 'default'>(
-  id: string, d: string, data?: TData, place?: PathNodePlacement<TLayer>,
+  id: string, d: string, ...args: PathNodeArgs<TData, TLayer>
 ): PathNodeSpec<TData, TLayer>;
 export function pathNode<TData extends object, TLayer extends string>(
   id: string,

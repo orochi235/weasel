@@ -60,7 +60,7 @@ frame. A target whose bounds are null is drawn in the world frame too.
 | `paint` | see "Paints" | none | How it is drawn. Omitted, the region is hit-only. |
 | `hitKind` | `string` | `` `${affordanceId}:${regionId}` `` | What a press reports as `AffordanceHit.kind`: `'handle:top-left'`, `'rotate-handle'`, `'anchor:3'`. Inside a layer an app registers, the default is `layer:<layerId>`. |
 | `cursor` | `CursorSpec | ((at, view) => CursorSpec)` | none | The hover cursor: one spec, or one worked out from the world point `at`. |
-| `strength` | `'exclusive' | 'shared'` | `'shared'` | Read only inside `composeAffordanceLayer`. Kit chrome always reports `'shared'`. |
+| `strength` | `'exclusive' | 'shared'` | `'shared'` | Applies in canvas chrome and registered layers. |
 | `claimedKinds` | `readonly ClaimableGesture[]` | all | Which gestures an exclusive claim bars. |
 | `bind` | `() => AffordanceBinding<TScratch>` | required | Called once, when the region is hit. Snapshot state here, not in `regions`. |
 
@@ -195,8 +195,7 @@ handed a bare `ChromeState` instead, it paints every affordance.
 - **Paint** follows the list's order, each affordance's regions then its `decorate`. A region that is gated off,
   or an edge point with no room, is skipped. With a debug sink, each region's hit box is recorded.
 - **`hitTest`** runs `hitAffordanceRegions` and returns the winner's binding as a `LayerHit`, with the region's
-  `hitKind` (as `kind`), `cursor`, `strength`, and `claimedKinds` lifted on. This is the one route by which a region's `strength:
-  'exclusive'` reaches the dispatcher.
+  `hitKind` (as `kind`), `cursor`, `strength`, and `claimedKinds` lifted on.
 
 ## Hits and claims
 
@@ -216,7 +215,7 @@ A kit chrome hit becomes this `AffordanceHit`:
 |---|---|
 | `kind` | The region's `hitKind`, else `` `${affordanceId}:${regionId}` ``. |
 | `owner` | The affordance's `id`, so a contribution's `claimed` eligibility can name it. |
-| `strength` | Always `'shared'`: the handles compete with every other binding on tier and specificity. |
+| `strength` | The region's claim, defaulting to `'shared'`. |
 | `targetIds`, `anchor`, `fixedPoint` | Lifted from `CommonAffordanceScratch`, where the scratch sets them. |
 | `cursor` | The region's cursor at the point. |
 | `payload` | The whole `initialScratch`. |

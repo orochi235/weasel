@@ -1,0 +1,61 @@
+import type { GlslScan, GlslToken } from './glslSource';
+
+interface Edit { start: number; end: number; text: string }
+
+const LAYOUT = 'layout(location = 0) ';
+const SPLICE = /\\(?:\r\n|\r|\n)/g;
+
+function expansion(
+  source: string, words: readonly GlslToken[], entries: ReadonlySet<GlslToken>, main: string, qualifier?: GlslToken,
+): string {
+  let expanded = ' ';
+  let previous: GlslToken | undefined;
+  for (const word of words) {
+    const joined = previous && previous.end >= 0 && word.start >= previous.end
+      && source.slice(previous.end, word.start).replace(SPLICE, '') === '';
+    if (previous && !joined) expanded += ' ';
+    if (word === qualifier) expanded += LAYOUT;
+    expanded += entries.has(word) ? main : word.text;
+    previous = word;
+  }
+  return expanded + ' ';
+}
+
+function residual(source: string, start: number, end: number): string {
+  return (source.slice(start, end).match(/\/\*[^]*?\*\/|\/\/(?:\\(?:\r\n|\r|\n)|[^\r\n])*|\\(?:\r\n|\r|\n)|\r\n|\r|\n/g) ?? []).join('');
+}
+
+/** Write macro calls at their use sites while leaving source line numbers intact. */
+export function rewriteFragment(
+  source: string, scan: GlslScan, entries: ReadonlySet<GlslToken>, main: string, qualifier?: GlslToken,
+): string {
+  const edits: Edit[] = scan.muted.map(({ start, end }) => ({
+    start, end, text: source.slice(start, end).replace(/\\(?:\r\n|\r|\n)|[^\r\n]/g, (char) => char.length === 1 ? ' ' : char),
+  }));
+  const wordsByCall = new Map<NonNullable<GlslToken['call']>, GlslToken[]>();
+  for (const token of scan.tokens) {
+    if (token.call) {
+      const words = wordsByCall.get(token.call);
+      if (words) words.push(token);
+      else wordsByCall.set(token.call, [token]);
+    } else if (entries.has(token)) {
+      const { start, end } = token;
+      edits.push({ start, end, text: main + (source.slice(start, end).match(SPLICE) ?? []).join('') });
+    } else if (token === qualifier) {
+      edits.push({ start: token.start, end: token.start, text: LAYOUT });
+    }
+  }
+  for (const call of scan.calls) {
+    const { start, end } = call;
+    const words = wordsByCall.get(call) ?? [];
+    edits.push({ start, end, text: expansion(source, words, entries, main, qualifier) + residual(source, start, end) });
+  }
+  let from = 0;
+  const chunks: string[] = [];
+  for (const { start, end, text } of edits.sort((a, b) => a.start - b.start)) {
+    chunks.push(source.slice(from, start), text);
+    from = end;
+  }
+  chunks.push(source.slice(from));
+  return chunks.join('');
+}

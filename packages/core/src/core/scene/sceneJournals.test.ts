@@ -11,7 +11,7 @@ function journals() {
     stackChange: (fn) => fn(),
     applying: (step) => step(),
     causing: (op) => op,
-    replay: (step) => step(),
+    replay: (_direction, step) => step(),
     restoring: (restore) => restore(),
     joinApplying: () => false,
     joinApplied: () => false,

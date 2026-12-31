@@ -96,3 +96,9 @@ export type {
   KeyEasing, Skeleton, SkeletonPose, Skin, StaggerDelay, StaggerOptions, TimelineEvent,
 } from '@weasel-js/animator';
 export type { LengthRun, LengthTable } from '@weasel-js/geom';
+
+export type {
+  CompositorMode, HoldHandle, HoldOptions, HoldRowsOptions, Interrupt, OnTarget, RowsHoldHandle, ShownArray, TargetDecayOptions,
+  TargetPhysicsOptions, TargetSpringOptions, TargetTable, TargetTweenOptions,
+} from '@weasel-js/animator';
+export type { ActiveMode } from '@weasel-js/modes';

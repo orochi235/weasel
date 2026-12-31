@@ -8,7 +8,7 @@ interface RectPose { x: number; y: number; width: number; height: number }
 interface Obj { id: string }
 
 function makeAdapter(initial: Map<string, RectPose>) {
-  const ops: { ops: Op[]; label: string }[] = [];
+  const ops: { ops: Op[]; label?: string }[] = [];
   const adapter = {
     getNodes: () => [],
     getNode: (id: string): Obj | undefined => (initial.has(id) ? { id } : undefined),
@@ -23,7 +23,7 @@ function makeAdapter(initial: Map<string, RectPose>) {
     insertNode: () => {},
     removeNode: () => {},
     setSelection: () => {},
-    applyOps: vi.fn((batch: Op[], label: string) => {
+    applyOps: vi.fn((batch: Op[], label?: string) => {
       ops.push({ ops: batch, label });
     }),
   };

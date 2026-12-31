@@ -1,8 +1,13 @@
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { fixedSeat, shownLayoutOf } from '@weasel-js/gestures';
+import {
+  fixedSeatIn, nearestPortalHost, showInTopLayer, shownLayoutOf, topLayerFrameStyle, topLayerSeatIn,
+} from '@weasel-js/gestures';
 import { useLatest, watchResize } from '@weasel-js/react';
 import s from './DragGhost.module.css';
+
+/** The axes of a seat no transform turns. */
+const UPRIGHT = { x: { x: 1, y: 0 }, y: { x: 0, y: 1 } };
 
 /** Props for `<DragGhost>`. */
 export interface DragGhostProps {
@@ -26,11 +31,19 @@ export interface DragGhostProps {
  * inert, so a control copied into it never takes focus.
  */
 export function DragGhost({ at, from, children, centered, bare }: DragGhostProps) {
-  const seat = fixedSeat(from);
+  const host = useMemo(() => nearestPortalHost(from) ?? from.ownerDocument.body, [from]);
+  const [refused, setRefused] = useState<HTMLElement | null>(null);
+  const topLayer = refused !== host && typeof host.showPopover === 'function';
+  const show = useCallback((frame: HTMLDivElement | null) => {
+    if (frame && !showInTopLayer(frame)) setRefused(host);
+  }, [host]);
+  // The top layer draws the ghost clear of the host's transforms, so only a ghost fixed in the host has to undo them.
+  const fixed = topLayer ? null : fixedSeatIn(host);
+  const seat = fixed ?? topLayerSeatIn(host);
   const ghost = useRef<HTMLDivElement>(null);
-  const committedSeat = useLatest(seat);
+  const committedSeat = useLatest(fixed);
   const local = seat.toLocal(at.left, at.top);
-  const { x: { x: xx, y: xy }, y: { x: yx, y: yy } } = seat.axes;
+  const { x: { x: xx, y: xy }, y: { x: yx, y: yy } } = fixed?.axes ?? UPRIGHT;
   const needsOffset = !centered && (xx < 0 || xy < 0 || yx < 0 || yy < 0);
   useLayoutEffect(() => {
     const el = ghost.current;
@@ -40,6 +53,7 @@ export function DragGhost({ at, from, children, centered, bare }: DragGhostProps
       return;
     }
     const place = () => {
+      if (!committedSeat.current) return;
       const { width, height } = shownLayoutOf(el);
       const { left, top, toLocal } = committedSeat.current;
       // How far each unit of the ghost's width and of its height moves it. An axis takes its own size as a percentage,
@@ -50,18 +64,20 @@ export function DragGhost({ at, from, children, centered, bare }: DragGhostProps
     };
     place();
     return watchResize(el, place, { box: 'border-box' });
-  }, [committedSeat, needsOffset, seat.host, xx, xy, yx, yy]);
+  }, [committedSeat, needsOffset, host, xx, xy, yx, yy]);
   const { direction, fontFamily } = getComputedStyle(from);
+  // A layout width is in the host's px, which the top layer does not draw at the host's scale.
+  const clientWidth = at.layoutWidth === undefined ? at.width : at.layoutWidth * Math.abs((fixed ?? fixedSeatIn(host)).scale.x);
   const style: CSSProperties = {
     left: local.x,
     top: local.y,
-    width: at.layoutWidth ?? (at.width === undefined ? undefined : at.width / Math.abs(seat.scale.x)),
+    width: clientWidth === undefined ? undefined : clientWidth / Math.abs(seat.scale.x),
     fontFamily,
   };
-  return createPortal(
+  const drawn = (
     <div ref={ghost} className={[s.ghost, centered && s.centered, bare && s.bare].filter(Boolean).join(' ')} style={style} dir={direction} aria-hidden="true" inert>
       {children}
-    </div>,
-    seat.host,
+    </div>
   );
+  return createPortal(topLayer ? <div ref={show} style={topLayerFrameStyle} inert>{drawn}</div> : drawn, host);
 }

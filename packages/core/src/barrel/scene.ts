@@ -6,6 +6,7 @@
 
 // ─── Op model: every scene mutation routes through here ─────────────────────
 export { applyOpsTo, dispatchApplyBatch } from '../core/applyOps';
+export type { ApplyOps } from '../core/applyOps';
 export type { SetPoseArgs } from '../core/ops/setPose';
 export type { ArrangeArgs, ArrangedPose } from '../core/ops/arrange';
 export type { ReparentArgs } from '../core/ops/reparent';
@@ -216,3 +217,5 @@ export { keptWorldPoses } from '../core/scene/keptWorldPoses';
 // Types the signatures above name from sibling packages, so a consumer names them from core too.
 export type { OutputGrid } from '@weasel-js/geom';
 export type { HistorySession, SerializedRun } from '@weasel-js/history';
+
+export type { CreateHistoryOptions as HistoryKernelOptions } from '@weasel-js/history';

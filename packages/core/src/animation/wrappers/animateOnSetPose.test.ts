@@ -10,7 +10,7 @@ import type { Op } from 'core/ops/types';
 interface RectPose { x: number; y: number; width: number; height: number }
 function makeAdapter(initial: Map<string, RectPose>) {
   const setPose = vi.fn((id: string, pose: RectPose) => initial.set(id, pose));
-  const applyOps = vi.fn((_ops: Op[], _label: string) => {});
+  const applyOps = vi.fn((_ops: Op[], _label?: string) => {});
   return {
     base: {
       getNodes: () => [],

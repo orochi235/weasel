@@ -6,6 +6,8 @@
  * (createShader/Program/Buffer/etc.); reports truthy for *Parameter status
  * queries (i.e. assumes shader/program compilation succeeded). NOT a renderer
  * correctness check: it sees the call sequence, never a pixel.
+ *
+ * @packageDocumentation
  */
 
 import { getOwn } from '@weasel-js/registry';
@@ -201,6 +203,7 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
         break;
       case 'deleteTexture':
         textures.remove(args[0]);
+        generations.kill(args[0]);
         break;
       case 'isTexture':
         result = textures.isTexture(args[0]);
@@ -245,6 +248,12 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
         break;
       case 'deleteFramebuffer':
         framebuffers.remove(args[0]);
+        generations.kill(args[0]);
+        break;
+      case 'deleteBuffer':
+      case 'deleteVertexArray':
+      case 'deleteRenderbuffer':
+        generations.kill(args[0]);
         break;
       default:
         result = parameters.record(name, args);
@@ -254,7 +263,7 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   };
 
   const handler = (name: string) => (...args: unknown[]) => {
-    // A call on a lost context, or given a deleted program or a handle from before a loss or restore, changes nothing.
+    // A call on a lost context, or given a deleted object or a handle from before a loss or restore, changes nothing.
     const inert = generations.isInert(args);
     const result = CREATES.has(name) ? create(name, args, inert) : inert ? generations.inertAnswer(name) : apply(name, args);
     if (calls.length === 0) vertices.clearLog();

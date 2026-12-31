@@ -47,7 +47,7 @@ export interface SceneRecordingEnv {
   touching(kind: string, payload: unknown): void;
   /** What a replayed kit op is about to replace, as the payload to take it back with (`replayPreimage.ts`). */
   preimage(kind: string, payload: unknown, forward: boolean): unknown;
-  poseWrites: Pick<PoseWriteLog<unknown>, 'labeled' | 'label' | 'unlabel' | 'replaying'>;
+  poseWrites: Pick<PoseWriteLog<unknown>, 'labeled' | 'label' | 'unlabel' | 'replaying' | 'savepoint'>;
   config: {
     getActiveJournal?: (() => Journal | null) | undefined;
     coalesceWindowMs?: number | undefined;
@@ -131,7 +131,7 @@ function createListenerGate(outside: (fn: () => void) => void) {
 
 function createRecordingCore(
   env: SceneRecordingEnv, gate: ReturnType<typeof createListenerGate>,
-  historyParts: () => SceneHistoryParts, replay: (step: () => void) => void,
+  historyParts: () => SceneHistoryParts, replay: (direction: 'undo' | 'redo', step: () => void) => void,
 ) {
   const { notifier, mode, stale, lifted, selection, arrivals, config, poseWrites, memory: { lineage } } = env;
   const { notify } = notifier;
@@ -155,7 +155,7 @@ function createRecordingCore(
   const ops = createOpTable({
     driven: mode.open,
     asRegistered: (run) => recorder.asOwnOp(run),
-    replayAlone: (step) => { replay(step); notify(); },
+    replayAlone: (direction, step) => { replay(direction, step); notify(); },
     skips: (memory, forward) => stale.skips(memory, forward, log.logSkip), memory: env.memory, touched: env.touched, touching: env.touching,
     // A replay captures what the receiver held. A recording removal must also retain the original node objects.
     preimage(kind, payload, forward, handler) {
@@ -208,11 +208,13 @@ function createRecordingCore(
       const restoreViewState = env.saveViewState();
       const arrivalMark = arrivals.mark();
       const passMark = passes.mark();
+      const restorePoseWrites = poseWrites.savepoint();
       return () => {
         restoreBatch();
         restoreViewState();
         arrivals.restore(arrivalMark);
         passes.restore(passMark);
+        restorePoseWrites();
       };
     },
   });
@@ -255,8 +257,8 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
   const engineStep = (step: () => void): void => notifier.muted(() => gate.bracket(() => atomicEngineStep(step)));
 
   /** Replay with the notification hold outside the replay, lock, and recording scopes. */
-  function replay(step: () => void, fresh = false): void {
-    notifier.muted(() => gate.bracket(() => poseWrites.replaying(() => atomicEngineStep(() =>
+  function replay(direction: 'undo' | 'redo', step: () => void, fresh = false): void {
+    notifier.muted(() => gate.bracket(() => poseWrites.replaying(direction, () => atomicEngineStep(() =>
       lifted(() => (fresh ? stale.fromPeer(() => lineage.fromPeer(step)) : stale.during(step)))))));
   }
 
@@ -313,7 +315,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
       setHistoryAdapter: outer.setHistoryAdapter, opRegistry: outer.opRegistry, registeredOps: ops.handlers,
       addEditPass: passes.add,
       replay: (serialized) => replayOps({
-        open: mode.open, own: ops.rebuild, rebuild: outer.rebuild, logOutside: log.logOutside, seal: history.seal, notify, replaying: (step) => replay(step, true),
+        open: mode.open, own: ops.rebuild, rebuild: outer.rebuild, logOutside: log.logOutside, seal: history.seal, notify, replaying: (step) => replay('redo', step, true),
       }, serialized),
     },
   };

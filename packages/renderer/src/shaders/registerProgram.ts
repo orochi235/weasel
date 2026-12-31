@@ -19,16 +19,19 @@ export interface ShaderProgramHandle {
  *
  * | TS type                 | GL call                              |
  * |-------------------------|--------------------------------------|
- * | number                  | uniform1f                            |
- * | [n, n]                  | uniform2fv                           |
- * | [n, n, n]               | uniform3fv                           |
- * | [n, n, n, n]            | uniform4fv                           |
+ * | number                  | uniform1f, uniform1iv (int), or uniform1uiv (uint) |
+ * | [n, n]                  | uniform2fv, uniform2iv (ivec2), or uniform2uiv (uvec2) |
+ * | [n, n, n]               | uniform3fv, uniform3iv (ivec3), or uniform3uiv (uvec3) |
+ * | [n, n, n, n]            | uniform4fv, uniform4iv (ivec4), or uniform4uiv (uvec4) |
  * | Float32Array length 9   | uniformMatrix3fv (column-major)      |
  * | Float64Array            | as the Float32Array of its values    |
  * | Float32Array length 16  | uniformMatrix4fv (column-major)      |
  * | Int32Array length 1–4   | uniform1iv … uniform4iv              |
  * | Uint32Array length 1–4  | uniform1uiv … uniform4uiv            |
  * | TextureHandle           | bind to next tex unit + uniform1i    |
+ *
+ * Typed arrays carry their own type. An incompatible typed value throws in
+ * development and is skipped in production.
  *
  * **Array uniforms.** Keyed by an array's bare name (`u_ripples` for
  * `uniform vec3 u_ripples[8]`), a flat `number[]`, `Float32Array`,
@@ -78,6 +81,9 @@ export type ProgramSource =
   | { glsl: ShaderSource; wgsl?: ShaderSource }
   | { glsl?: ShaderSource; wgsl: ShaderSource };
 
+/** The authored WGSL behind a generated paint program. */
+export const authoredPaintWgsl = new WeakMap<ShaderSource, ShaderSource>();
+
 /** Whether `a` and `b` hold the same source in every language. */
 export function sameProgramSource(a: ProgramSource, b: ProgramSource): boolean {
   const same = (x?: ShaderSource, y?: ShaderSource) => x === y
@@ -96,6 +102,8 @@ registry.register = (id, source, options) => {
   const snapshot = glsl
     ? { glsl: Object.freeze({ ...glsl }), ...(wgsl && { wgsl: Object.freeze({ ...wgsl }) }) }
     : { wgsl: Object.freeze({ ...source.wgsl! }) };
+  const authored = wgsl && authoredPaintWgsl.get(wgsl);
+  if (authored && snapshot.wgsl) authoredPaintWgsl.set(snapshot.wgsl, authored);
   return registerSource(id, Object.freeze(snapshot), options);
 };
 
@@ -138,7 +146,8 @@ export function getProgramSource(id: string): ProgramSource | null {
  * Far from the origin `v_world` is as coarse as any float32 that
  * size; `v_worldLocal` is the same point measured from `u_worldOrigin`, a
  * world point near the bounds, and stays exact, so a shader drawing detail
- * there reads it (a periodic one, `mod(u_worldOrigin, P) + v_worldLocal`).
+ * there reads it. For a periodic pattern, set the command’s `worldPeriod` and read
+ * `u_worldPhase + v_worldLocal` (`kit.worldPhase + in.worldLocal` in WGSL).
  *
  * **`gl_FragCoord`** counts from the corner of whatever buffer the draw lands
  * in, which is not always the canvas's: a renderer confined to a tile of a

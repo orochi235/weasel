@@ -162,7 +162,7 @@ Features are [§5.14](../05-input/14-presets.md), tools [§5.12](../05-input/12-
 | `geometry` | `SceneCanvasGeometry` | | Hit-test and bounds overrides; [below](#geometry). |
 | `isPointerInteractive` | `(id) => boolean` | | An id it rejects is left out of hit tests. |
 | `enteredGroup` | `EnteredGroupApi` | the scene's own | The group a press resolves inside of. |
-| `onClick`, `onDoubleClick` | `(hit: SceneCanvasHit | null) => void` | | Notifications after the click's own behavior. `SceneCanvasHit` is `{ id, kind, world }`; `null` on empty canvas. |
+| `onClick`, `onDoubleClick` | `(hit: SceneCanvasHit | null) => void` | | Notifications for a hit in the receiving view, with `{ id, kind, world, viewId? }`, or `null` on empty canvas. A secondary view supplies `viewId` and its own world coordinates. |
 | `onHover` | `(id | null) => void` | | The topmost pickable node under the pointer changed. |
 | `chromeVisibility` | `VisibilityRules` | | Per chrome id, merged over the defaults; `never` also makes it unhittable ([§5.15](../05-input/15-affordances-and-chrome.md)). |
 | `getFocused` | `() => boolean` | `true` | The `focused` atom visibility rules read. |

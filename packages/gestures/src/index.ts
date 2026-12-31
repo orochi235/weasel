@@ -138,6 +138,8 @@ export { formatShortcut, formatShortcutParts, SHORTCUT_LEADER_SEPARATOR } from '
 export { bindingSpec, held, key, keySpecRoute, unbound } from './ui/keySugar';
 export type { BindingOverrideInput } from './ui/keySugar';
 export type { ShortcutInput, FormatShortcutOptions, ShortcutLeaderStep, ShortcutParts } from './ui/formatShortcut';
+export { ghostCopy } from './ui/ghostCopy';
+export { clientToElement, elementMapOf, type ElementMap } from './ui/elementMap';
 export { clientScaleOf, shownLayoutOf } from './ui/clientScale';
 export { composedParentOf, documentOf, isElement, isNode } from './ui/domNode';
 export { containsComposed, flatParentOf } from './ui/composedTree';
@@ -145,7 +147,8 @@ export { inModalOver } from './ui/modal';
 export { IDENTITY_LINEAR, accumulatedTransformOf, composeLinear, elementTransformOf } from './ui/elementTransform';
 export type { LinearMap } from './ui/elementTransform';
 export type { ShownElement, ShownLayout } from './ui/clientScale';
-export { fixedSeat, nearestPortalHost, subscribePortalHosts } from './ui/fixedSeat';
+export { fixedSeat, fixedSeatIn, nearestPortalHost, subscribePortalHosts } from './ui/fixedSeat';
+export { showInTopLayer, topLayerFrameStyle, topLayerSeatIn } from './ui/topLayer';
 export type { FixedSeat } from './ui/fixedSeat';
 
 // Binding precedence

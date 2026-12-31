@@ -1,0 +1,536 @@
+{
+ "run": 2584,
+ "areas": [
+  {
+   "area": "renderer.testing_2",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3c701f28e10e1d9206763fdcc5415a0f9b9bc83d",
+     "defects": [
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/trimClip.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/trimClip.test.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/watchDraws.ts"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/trimClip.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/watchDraws.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedArg.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/recordedLayout.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/drawnReads.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/glRecorder.ts"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/trimCutBands.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/testing/vertexInputs.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] Multi-frame trim draw counts, scour | fixed ccfa24d38e",
+       "sha": "ccfa24d38e"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] Watcher misses an already-bound program, scour | fixed ccfa24d38e",
+       "sha": "ccfa24d38e"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] Draw watcher cannot be restarted, scour | fixed ccfa24d38e",
+       "sha": "ccfa24d38e"
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "[D98] Sided polygon trim comparison returns incorrect edges, scour | fixed fecc9a9449",
+       "sha": "fecc9a9449"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] Write-disabled stencil draws count as parity marks, scour | fixed 96e63c41d8",
+       "sha": "96e63c41d8"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] Descriptor snapshot type promises discarded methods, scour | fixed 83cb4d7898",
+       "sha": "83cb4d7898"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] Different instance rates report one stride, scour | fixed 371adb7921",
+       "sha": "371adb7921"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] Restart-only indexed draws count as vertex reads, scour | fixed e09c0a80e6",
+       "sha": "e09c0a80e6"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] Deleted WebGL handles can be rebound, scour | fixed 79d8c8529f",
+       "sha": "79d8c8529f"
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] Trim comparison misses caps drawn by only one build, scour | fixed 573a1cb01f. Resource cost is one additional build of the tessellator’s dashed runs per compared stroke in the test helper.",
+       "sha": "573a1cb01f"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] Shader fields count as active vertex inputs, scour | fixed 58b1f87c71",
+       "sha": "58b1f87c71"
+      }
+     ],
+     "commits": 31,
+     "branch": "scour2584-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 58,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5001,
+       "total": 5001
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.7127510892857142,
+     "minutes": 12.203511309523808
+    }
+   ]
+  },
+  {
+   "area": "renderer.draw.text",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3c701f28e10e1d9206763fdcc5415a0f9b9bc83d",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/textLayer.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/textLayer.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/vertexColors.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/textLayer.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/layout/paintRuns.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/text/src/runs/resolveRuns.ts",
+        "packages/text/src/runs.ts",
+        "packages/text/src/textStyle.ts",
+        "packages/text/src/glyphOutlines.ts",
+        "packages/renderer/src/cache/outlineStrokeMeshCache.ts",
+        "packages/text/src/layout/inkBox.ts",
+        "docs/guide/content/reference/07-text/02-layout-and-paint.md"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/text.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/glyphArea.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/types.ts",
+        "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/triangleCut.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/pathPaint.ts",
+        "packages/renderer/src/draw/clippedTrim.ts",
+        "packages/renderer/src/shaders/pathFill.ts",
+        "packages/renderer/src/draw/batch.ts",
+        "packages/paint/src/paint.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Tile bake reuse keeps a text layer past eviction, scour | fixed c8d897b181",
+       "sha": "c8d897b181"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Failed text upload strands partial spans, scour | fixed f5826ab7f1. The shared rollback helper tracks the buffers acquired during each upload.",
+       "sha": "f5826ab7f1"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Failed geometry upload strands its color buffer, scour | fixed f5826ab7f1. The shared rollback helper adds temporary bookkeeping to colored geometry uploads.",
+       "sha": "f5826ab7f1"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Zero-width strokes disable text instancing, scour | fixed 4ab9f3e8de",
+       "sha": "4ab9f3e8de"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Unavailable outlines disable text instancing, scour | fixed 4ab9f3e8de. The fix exports `glyphOutlineD` from `@weasel-js/text` so the renderer can use the painter’s eligibility rule.",
+       "sha": "4ab9f3e8de"
+      },
+      {
+       "id": "D24",
+       "verdict": "not a defect",
+       "line": "[D24] Text strokes accept contour markers, scour | not a defect (no longer applies). `38427c4417` already strips markers in `resolveRuns` and omits them from the resolved stroke type, as `docs/unruled.md` specifies.",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Anchor colors hide an outer stroke on an empty glyph fill, scour | fixed dbd0fd1d31",
+       "sha": "dbd0fd1d31"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Glyph growth scratch retains text quad arrays, scour | fixed f1170043d8",
+       "sha": "f1170043d8"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] A text span can exceed the WebGPU buffer limit, scour | fixed c2c9d87cc2. Oversized groups now allocate and draw one span per buffer-sized chunk.",
+       "sha": "c2c9d87cc2"
+      },
+      {
+       "id": "D33",
+       "verdict": "question",
+       "line": "[D33] Aligned strokes can show seams along fill diagonals, scour | question (still applies). The CPU cut rounds shared intersections independently. The complete fix needs consistent shared intersections, outer-cut T-junction handling, and a benchmark against the existing work budget.",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "question",
+       "line": "[D25] Missing anchor colors turn non-solid paint white, scour | question (still applies). The white fallback remains. Preserving the documented paint requires a shared compositing path for fills, strokes, and clipped trims on GLSL and WGSL.",
+       "sha": null
+      }
+     ],
+     "commits": 31,
+     "branch": "scour2584-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 58,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5001,
+       "total": 5001
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.5831599821428571,
+     "minutes": 9.984691071428573
+    }
+   ]
+  },
+  {
+   "area": "renderer.gpu.webgpu.device",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3c701f28e10e1d9206763fdcc5415a0f9b9bc83d",
+     "defects": [
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuPipelines.ts",
+        "packages/renderer/src/gpu/webgpu/wgpuResources.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/shaders/CustomPrograms.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Reflection failure starts a second shader error report, scour | fixed 645efbd27f",
+       "sha": "645efbd27f"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Shader reports ready with unanswered pipelines, scour | fixed 5d2f5e63e9",
+       "sha": "5d2f5e63e9"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Refused draws discard valid mipmaps, scour | fixed 7b204e876a. Resource cost is one pending answer per distinct unsettled pipeline writing each mipmapped texture until the GPU answers.",
+       "sha": "7b204e876a"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Superseded shader registration can reject, scour | fixed c04d1e1920",
+       "sha": "c04d1e1920"
+      }
+     ],
+     "commits": 31,
+     "branch": "scour2584-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 58,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5001,
+       "total": 5001
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.25918221428571425,
+     "minutes": 4.4376404761904755
+    }
+   ]
+  },
+  {
+   "area": "renderer.gpu.webgpu.resources",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3c701f28e10e1d9206763fdcc5415a0f9b9bc83d",
+     "defects": [
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuResources.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuResources.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuFrame.ts",
+        "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/README.md"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Registered SVG image uploads can abort a WebGPU draw, scour | fixed cd351ef590",
+       "sha": "cd351ef590"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Oversized multisampled targets bypass validation, scour | fixed bc72fba319",
+       "sha": "bc72fba319"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Resizing after a pass split can invalidate earlier GPU work, scour | fixed 635aba7622",
+       "sha": "635aba7622"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] README overstates whole-module support for WGSL effects, scour | fixed fefbb52a44",
+       "sha": "fefbb52a44"
+      }
+     ],
+     "commits": 31,
+     "branch": "scour2584-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 58,
+      "testFiles": {
+       "failed": 0,
+       "passed": 5001,
+       "total": 5001
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.25918221428571425,
+     "minutes": 4.4376404761904755
+    }
+   ]
+  }
+ ],
+ "commit": "3c701f28e10e1d9206763fdcc5415a0f9b9bc83d",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T19:26:01.657Z"
+}

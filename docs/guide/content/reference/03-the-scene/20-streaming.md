@@ -55,6 +55,7 @@ function streamScene<TData, TLayer extends string, TPose>(
 |---|---|---|
 | `maxConcurrent` | 4 | Cells loading at once. An aborted load counts until it settles. |
 | `maxCells` | 64 | Cells held at once. The stream never holds fewer than the view wants; past the bound it drops the cell that has gone unwanted longest. |
+| `maxWantedCells` | 4,096 | Hard cap on wanted and held cells. |
 | `margin` | 1 | Cells past the screen's edge to keep loaded. |
 | `lead` | 12 | Frames of the view's last motion to look ahead, so the cells where a fling lands are loading before it arrives. |
 | `onError(cell, error)` | none | A load that failed. The cell is asked for again on a later `update`. |
@@ -62,31 +63,33 @@ function streamScene<TData, TLayer extends string, TPose>(
 | `SceneStream` | Meaning |
 |---|---|
 | `update(view, dims)` | Follow the view: load what it shows, then its margin, then where it is heading; abort loads it no longer wants; drop cells it left. |
-| `stats()` | `{ cells, loading, waiting, nodes }`: cells held, loads in flight, loads queued, and nodes the stream has in the scene. |
-| `subscribe(listener)` | Call `listener` each time `stats()` has changed and settled: after an `update`, after a cell lands, fails or is dropped, and on `dispose`. Returns the unsubscribe. |
+| `stats()` | `{ cells, loading, waiting, nodes, capped }`: cells held, loads in flight, loads queued, nodes the stream has in the scene, and whether the latest view exceeded the cell cap. |
+| `subscribe(listener)` | Call `listener` each time `stats()` has changed and settled: after an `update`, after a cell lands, fails or is dropped, after adoption, and on `dispose`. Returns the unsubscribe. |
 | `dispose()` | Remove every streamed node and stop loading. An adopted node stays. |
 
 - **Nothing loads until `update` is called.** Call it with the first view and on every view change.
 - **Order.** Cells on screen load first, nearest the view's center, then the margin, then the cells the lead
   names. The lead is the distance the view moved between the last two `update` calls, times `lead`.
 - **A cell is always one cell.** A view that shows more cells than `maxCells` still asks the source for single
-  cells; the stream has no coarser level to fall back to.
-- **A readout of `stats()` follows `subscribe`, not the scene.** A cell's nodes reach the scene before the stream
-  counts the cell, and a cell with no nodes changes the scene not at all, so a scene subscription can render the
-  new nodes beside the old cell count and never hear an empty cell land.
+  cells. When the view exceeds `maxWantedCells`, it loads the cells nearest the center first and omits the rest.
+- **A readout of `stats()` follows `subscribe`.** The stream reports its settled state, including empty cells
+  and changes to the loading queue that do not change the scene.
 - **The stream's edits are not the user's.** It adds and removes inside `scene.untracked` and
   `scene.unlocked`: nothing reaches history, and a lock neither keeps a cell's nodes out nor keeps dropped ones
   in. If one `add` of a cell throws, every add of that cell is taken back, and the load counts as failed.
 
+Parents and dependencies may appear later in the source response or in another wanted cell. The stream
+waits for those references and adds the nodes once they are available, even if the view stays still.
+Cells whose remaining references are unresolved after the wanted loads settle report through `onError` and
+can retry on a later update. Dropping a cell discards its pending specs.
+
 ## Adoption
 
-A streamed node that a recorded edit touches belongs to the document from then on. The stream watches every
-recorded edit through an edit pass; a node the edit posed, changed the data or fields of, reparented,
-reordered, or removed is **adopted**:
+A streamed node named by a committed history entry belongs to the document from then on. This includes
+entries recorded in an open journal and the parent and dependency references needed by undo and redo.
 
-- No drop removes it and no reload adds it again, because undo has to find it.
-- Its parent and the nodes it `dependsOn`, as its spec named them, are adopted with it, since undoing its
-  removal restores it there.
+- An adopted node stays in the scene when its cell drops and is skipped when the cell reloads.
+- Its original parent and dependencies are adopted with it so a later undo can restore their relationships.
 - Persisting it is up to whoever owns the source. The stream does not write back.
 
 Dropping a cell removes each of its nodes with the node's removal closure (its subtree and its dependents).
@@ -95,7 +98,7 @@ Two cases keep a node instead:
 | The removal would take | What happens |
 |---|---|
 | A node the stream does not own: an adopted one, or one the document added itself | The streamed node is adopted. |
-| A node of a cell that is still held | The node moves to that cell and is dropped with it. |
+| A node of a cell that is still held | The node moves to that cell. Its source cell reclaims it if it reloads first. |
 
 ## The hook { .react }
 

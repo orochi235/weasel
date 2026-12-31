@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { stableStringify } from './stableStringify';
 
@@ -32,6 +33,11 @@ describe('stableStringify', () => {
     expect(stableStringify(new Set([2, 1]))).toBe(stableStringify(new Set([1, 2])));
   });
 
+  it('reads collections and boxed primitives from another realm', () => {
+    const foreign: unknown = runInNewContext('[new Map([[1, 2]]), new Set([3]), Object(4), Object("text"), Object(false), Object(5n)]');
+    expect(stableStringify(foreign)).toBe(stableStringify([new Map([[1, 2]]), new Set([3]), 4, 'text', false, 5n]));
+  });
+
   it('tells NaN, each infinity, and null apart', () => {
     const written = [NaN, Infinity, -Infinity, null].map((v) => stableStringify({ a: v }));
     expect(new Set(written).size).toBe(4);
@@ -59,10 +65,18 @@ describe('stableStringify', () => {
     expect(stableStringify({ $type: 'object', value: wrapped })).not.toBe(stableStringify(wrapped));
   });
 
+  it('distinguishes which ancestor a cycle points to', () => {
+    const first: { child: { back?: unknown } } = { child: {} };
+    const second: { child: { back?: unknown } } = { child: {} };
+    first.child.back = first;
+    second.child.back = second.child;
+    expect(stableStringify(first)).not.toBe(stableStringify(second));
+  });
+
   it('writes a cycle as a marker instead of throwing, and a shared reference out twice', () => {
     const shared = { v: 1 };
     const loop: Record<string, unknown> = { shared, again: shared };
     loop.self = loop;
-    expect(stableStringify(loop)).toBe('{"again":{"v":1},"self":{"$type":"cycle"},"shared":{"v":1}}');
+    expect(stableStringify(loop)).toBe('{"again":{"v":1},"self":{"$type":"cycle","up":0},"shared":{"v":1}}');
   });
 });

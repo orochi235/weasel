@@ -18,7 +18,6 @@ import { anchorStateFrom, buildAffordanceAt, buildClassifyTarget, layerAffordanc
 import { useChromeAffordances } from './useChromeAffordances';
 import type { CanvasExtensionApi, SceneCanvasApi } from '../canvasExtension';
 import { useKitSettingsDepSource } from '../deps/kitSettings';
-import { pathFromPlane } from '../planeClips';
 import { useOptionalViewRegistry, type ViewRegistry } from '../viewRegistry';
 import { useSurfaceRouting } from './useSurfaceRouting';
 import { FALLBACK_MAPPING, type CoordMapping, type CoordTraceEntry } from './coordTrace';
@@ -122,7 +121,7 @@ function useAffordanceAt(inputs: AffordanceInputs, depRegistry: DepRegistry, vie
   const planeOfNodeRef = useLatest(planeOfNode);
   const getAnchorState = useMemo(() => anchorStateFrom(
     () => depRegistryRef.current,
-    (id, path) => pathFromPlane(path, planeOfNodeRef.current?.(id) ?? null),
+    (id) => planeOfNodeRef.current?.(id) ?? null,
   ), [depRegistryRef, planeOfNodeRef]);
 
   // Build the `affordanceAt` thunk. Takes world coords and delegates to

@@ -50,7 +50,7 @@ export interface SceneSlotConfig<TNode extends { id: string }, TPose> {
    *  supplies it; left out, both are resolved off the adapter. */
   derivedPathOf?: (obj: TNode, pose: TPose) => Path | null;
   /** The clip the scene shows at the node's painted pose and layer scale. */
-  clipOf?: (obj: TNode, pose: TPose, scale: number) => Path | null;
+  clipOf?: (obj: TNode, pose: TPose, scale: number, shownPath?: Path) => Path | null;
   /** Per frame, the node each one's `hidden` is read off, or null for its own: see `flagsAsShown`. `<SceneCanvas>` fills it in. */
   flagsOf?: () => ((obj: TNode) => TNode) | null;
   /** The painters a container's `clip: 'outline'` is read through: the scene's, which

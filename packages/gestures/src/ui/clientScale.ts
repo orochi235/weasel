@@ -1,4 +1,4 @@
-import { accumulatedTransformOf } from './elementTransform';
+import { accumulatedTransformOf, type LinearMap } from './elementTransform';
 
 /** What a client-to-layout conversion reads off an element: any `Element` is one, and an `HTMLElement` also reports its layout size. */
 export interface ShownElement {
@@ -73,9 +73,9 @@ export interface ShownLayout {
 /** Which way `el`'s own axes run on screen: -1 on one a reflection (a `scaleX(-1)`, `scale: -1 1`, a half turn) runs
  *  backward, from the transforms on it and every element it is drawn inside. 1 for an object that is not an element.
  *  An axis a turn lays across the other reads as forward, as a turned box reads as its bounding box. */
-function orientationOf(el: ShownElement): { x: number; y: number } {
+function orientationOf(el: ShownElement, transform?: LinearMap): { x: number; y: number } {
   if ((el as Partial<Element>).nodeType !== 1) return { x: 1, y: 1 };
-  const m = accumulatedTransformOf(el as Element);
+  const m = transform ?? accumulatedTransformOf(el as Element);
   return { x: m[0] < 0 ? -1 : 1, y: m[3] < 0 ? -1 : 1 };
 }
 
@@ -83,6 +83,7 @@ function orientationOf(el: ShownElement): { x: number; y: number } {
 export function shownLayoutOf(
   el: ShownElement,
   rect: { width?: number; height?: number } = el.getBoundingClientRect(),
+  transform?: LinearMap,
 ): ShownLayout {
   const w = el.offsetWidth;
   const h = el.offsetHeight;
@@ -96,7 +97,7 @@ export function shownLayoutOf(
   const style = measured ? styleOf(el) : undefined;
   const x = svg ? svgAxis(style, X) : exactAxis(style, X, w ?? 0);
   const y = svg ? svgAxis(style, Y) : exactAxis(style, Y, h ?? 0);
-  const way = orientationOf(el);
+  const way = orientationOf(el, transform);
   return { width: x.px, height: y.px, scale: { x: way.x * axisScale(client.x, x), y: way.y * axisScale(client.y, y) } };
 }
 

@@ -1,3 +1,4 @@
+import type { MutableGestureContext } from '../mutableGestureContext';
 import { lerp, poseFrameOf, poseLinearOf } from '@weasel-js/geom';
 import { settle } from './held';
 import type { InvocationCtx } from '@weasel-js/routing';
@@ -25,7 +26,7 @@ function draggedInk({ ink, anchor }: ResizeBox, worldDx: number, worldDy: number
  *  the frame `box` is drawn in, as `ctx.startBox` and `ctx.currentBox` carry it. */
 function constrain(
   constraints: readonly BoundsConstraint[],
-  gctx: ResizeGestureContext,
+  gctx: MutableGestureContext<ResizeGestureContext>,
   box: Pick<ResizeBox, 'anchor' | 'rotation' | 'transform'>,
   proposed: Bounds,
   aspect: boolean,
