@@ -12362,3 +12362,19 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction): a successful instrument replacement carries live undo through the same
   config migration and restore path as saved undo. Instrument history that cannot be restored is retired as on a
   restart. A trial whose conversion fails keeps its existing history with its existing state (D31).
+## Path-edit opening requests
+
+- 2026-12-30 (the ruling's direction): Anchor selection, marks, and marquee follow the id the path-edit host
+  reports. An opening request can carry an initial anchor selection, which takes effect when the host opens the
+  requested path. A refusal leaves the current path's state intact, and an intervening target change discards
+  the pending request.
+- 2026-12-30 (the ruling's direction): Anchors or a mark selected through the `editAnchors` dep that made the
+  request join its opening selection. A dep resolved before the request can no longer write, and one resolved
+  after it edits the path still open, so a host that never answers leaves that path editable.
+
+## Origins from path-edit extensions
+
+- 2026-12-30 (the ruling's direction): A finishing extension numbers origins in the path it receives. Omitted
+  origins preserve point order. A new blend of earlier blends uses the dominant source of each endpoint, with
+  the first source winning ties, because a point origin describes at most two sources. A kept point retains its
+  full origin and follows the reversal parity through consecutive extensions.

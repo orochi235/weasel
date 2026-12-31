@@ -5,7 +5,7 @@ import type { Affordance, AffordanceBinding, AffordanceRegion, CommonAffordanceS
 import { paintsLayer, type ChromeState } from 'core/selection/chromeState';
 import { hasCorners, type PolygonPath } from '@weasel-js/geom';
 import { enumerateAnchors } from 'interactions/actions/edit-anchors/geometry';
-import { representationOf } from 'domains/paths/pathRepresentation';
+import { formInUse } from 'domains/paths/editablePath';
 import { drawnSegmentAt, drawnSegmentOutline } from 'interactions/actions/defaults/drawnSegments';
 import { fromPlane, viewInPlane, type PlaneMap } from 'core/viewport/parallax';
 import type { View } from 'core/viewport/view';
@@ -212,7 +212,7 @@ function segmentAffordance(
     const edited = editablePaths(state).find(({ id }) => id === editingId);
     if (!edited) return [];
     const rounded = hasCorners(edited.path);
-    const represented = rounded && representationOf(anchorState?.extensions, anchorState?.getNode?.(editingId)?.data);
+    const represented = rounded && formInUse(anchorState?.getNode?.(editingId), anchorState?.extensions);
     let shape: AffordanceRegion['shape'];
     if (rounded && !represented) {
       if (press) {

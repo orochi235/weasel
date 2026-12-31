@@ -168,13 +168,57 @@ describe('createPathEditState: what belongs to which path', () => {
     expect(state.getSelectedMark()).toBeNull();
   });
 
-  it('keeps anchors written after a request the host applies later for the path it asked for', () => {
+  it('keeps all current state when a host refuses or throws on a retarget', () => {
+    let hosted = 'a';
+    let throws = false;
+    const host = {
+      editingId: () => hosted,
+      setEditingId: () => { if (throws) throw new Error('open failed'); },
+    };
+    const state = createPathEditState({ host: () => host });
+    const selection = new Set([2]);
+    const marquee = { x: 0, y: 0, width: 1, height: 1 };
+    state.setSelectedAnchors(selection);
+    state.setMarquee(marquee);
+    state.setEditingId('b');
+    expect(state.getSelectedAnchors()).toBe(selection);
+    expect(state.getMarquee()).toBe(marquee);
+    throws = true;
+    expect(() => state.setEditingId('b')).toThrow('open failed');
+    expect(state.getSelectedAnchors()).toBe(selection);
+    hosted = 'c';
+    state.setSelectedMark(MARK);
+    expect(state.getSelectedMark()).toMatchObject(MARK);
+  });
+
+  it('drops old state when only id reads observe a close and reopen', () => {
+    let hosted: string | null = 'a';
+    const state = createPathEditState({ host: () => ({ editingId: () => hosted, setEditingId: () => {} }) });
+    state.setSelectedAnchors(new Set([2]));
+    hosted = null;
+    expect(state.getEditingId()).toBe('');
+    hosted = 'a';
+    expect(state.getEditingId()).toBe('a');
+    expect(state.getSelectedAnchors().size).toBe(0);
+  });
+
+  it('writes to the new target after a synchronous request followed by a host switch', () => {
+    let hosted: string | null = null;
+    const state = createPathEditState({ host: () => ({ editingId: () => hosted, setEditingId: (id) => { hosted = id; } }) });
+    state.setEditingId('a');
+    hosted = 'b';
+    const anchors = new Set([1]);
+    state.setSelectedAnchors(anchors);
+    expect(state.getSelectedAnchors()).toBe(anchors);
+  });
+
+  it('applies the opening selection once the host changes targets', () => {
     let hosted = 'a';
     let asked: string | null = null;
     const state = createPathEditState({ host: () => ({ editingId: () => hosted, setEditingId: (id) => { asked = id; } }) });
-    state.setEditingId('b');
-    state.setSelectedAnchors(new Set([1]));
-    expect(state.getSelectedAnchors().size).toBe(0);
+    state.setEditingId('b', { anchors: new Set([1]) });
+    state.setSelectedAnchors(new Set([2]));
+    expect([...state.getSelectedAnchors()]).toEqual([2]);
     hosted = asked!;
     expect([...state.getSelectedAnchors()]).toEqual([1]);
   });
@@ -187,6 +231,49 @@ describe('createPathEditState: what belongs to which path', () => {
     state.setEditingId('b');
     expect(state.getEditTarget()).toBe('a');
     expect([...state.getSelectedAnchors()]).toEqual([2]);
+  });
+
+  it('keeps a request pending, with its selection, through a later one the host declines', () => {
+    let hosted = 'a';
+    const state = createPathEditState({
+      host: () => ({ editingId: () => hosted, setEditingId: (id) => (id === 'b' ? undefined : false) }),
+    });
+    state.setEditingId('b');
+    state.setRequestedSelection({ anchors: new Set([1]) });
+    state.setEditingId('c');
+    expect(state.getEditTarget()).toBe('b');
+    hosted = 'b';
+    expect([...state.getSelectedAnchors()]).toEqual([1]);
+  });
+
+  it('opens a requested path with the mark selected for it, leaving the open path as it is until then', () => {
+    let hosted = 'a';
+    const state = createPathEditState({ host: () => ({ editingId: () => hosted, setEditingId: () => {} }) });
+    state.setSelectedAnchors(new Set([2]));
+    state.setEditingId('b', { anchors: new Set([1]) });
+    state.setRequestedSelection({ mark: MARK });
+    expect([...state.getSelectedAnchors()]).toEqual([2]);
+    expect(state.getSelectedMark()).toBeNull();
+    hosted = 'b';
+    state.reconcileHost();
+    expect(state.getSelectedAnchors().size).toBe(0);
+    expect(state.getSelectedMark()).toEqual(MARK);
+  });
+
+  it('publishes host-owned opening anchors only after the host changes paths', () => {
+    let id = 'a';
+    let held: ReadonlySet<number> = new Set([2]);
+    const write = vi.fn((anchors: ReadonlySet<number>) => { held = anchors; });
+    const host = { editingId: () => id, setEditingId: () => {}, selectedAnchors: () => held, setSelectedAnchors: write };
+    const state = createPathEditState({ host: () => host });
+    state.setEditingId('b', { anchors: new Set([1]) });
+    expect([...state.getSelectedAnchors()]).toEqual([2]);
+    expect(write).not.toHaveBeenCalled();
+    id = 'b';
+    expect([...state.getSelectedAnchors()]).toEqual([1]);
+    expect(write).not.toHaveBeenCalled();
+    state.reconcileHost();
+    expect([...held]).toEqual([1]);
   });
 
   it('keeps the selection through a mode that briefly forbids editing', () => {

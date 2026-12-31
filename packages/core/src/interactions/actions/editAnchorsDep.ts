@@ -1,3 +1,4 @@
+import type { PathRepresentation } from 'domains/paths/pathRepresentation';
 import type { Point, PointOrigin, Rect } from '@weasel-js/geom';
 import type { Op } from 'core/ops/types';
 import type { CommitSelection } from './defaultCommitAdapter';
@@ -9,6 +10,10 @@ import type { NodeShapes } from 'canvas/nodeShapeRegistry';
  *  changes with it, as the extensions answered them: a new world path, data to set, or a removal. */
 export interface FinishedEditFrame {
   path: unknown;
+  /** The final points' origins in the document path, when tracked. */
+  origins?: readonly (PointOrigin | null)[];
+  /** The final points' origins in the input to finishing, when an extension changes point order. */
+  finishOrigins?: readonly (PointOrigin | null)[];
   others: readonly PathEditOther[];
   /** What the extensions set on the edited node's data beside the path, when they set any. */
   data?: Readonly<Record<string, unknown>> | null;
@@ -40,6 +45,8 @@ export interface EditAnchorsDep {
   /** The drawn geometry, in world coordinates, whose outline is a segment press, where it
    *  differs from `getEditablePath`'s: a path drawn from a form. Absent, `getEditablePath`'s. */
   getOutlinePath?(id: string): unknown;
+  /** The representation whose edit path the document uses for this node, if one applies. */
+  getActiveRepresentation?(id: string): PathRepresentation | null;
   /** Returns where the polygon is stored — `'pose'` when `node.pose`
    *  IS the polygon, `'data'` when it lives on `node.data.path` with a
    *  rect pose, or `null` when the node has no editable polygon. */

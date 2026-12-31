@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { polygonFromPoints, rectPath, type PolygonPath } from '@weasel-js/geom';
+import { asPolygonPath, pathInWorld, polygonFromPoints, rectPath, worldCoords, type PolygonPath } from '@weasel-js/geom';
 import type { GesturePreviewSource } from 'canvas/gestureBounds';
 import {
   classifyPathStorage, liveAnchorMarkers, liveDrawnPath, liveEditablePath, pathEditPathOf, resolveEditablePathOf, storeEditablePath,
@@ -99,6 +99,16 @@ describe('a rectangle path', () => {
     expect(coords(resolveEditablePathOf(stored))).toEqual([90, 50, 120, 50, 120, 60, 100, 60]);
   });
 
+  it.each([[0, 10, 40, 20, 0], [20, 0, 40, 20, 0], [-20, 10, 40, 20, 0], [20, 10, -40, 20, 0.4]])(
+    'edits the painted rectangle corners in order (%s, %s, %s, %s, %s)',
+    (storedWidth, storedHeight, width, height, rotation) => {
+      const pose = { x: 100, y: 50, width, height, rotation };
+      const path = rectPath(0, 0, storedWidth, storedHeight);
+      const fitted = asPolygonPath(pathInWorld(path, pose));
+      expect(worldCoords(resolveEditablePathOf({ pose, data: { path } })!)).toEqual(worldCoords(fitted));
+    },
+  );
+
   it('is left a rect by reading it', () => {
     resolveEditablePathOf(node);
     expect(node.data.path.kind).toBe('rect');
@@ -134,7 +144,11 @@ describe('a path drawn from a form', () => {
     expect(storeEditablePath(node, tri(4))).toEqual({ pose: tri(4), data: { tag: 1 } });
     const stale = { ...node, data: { representation: { kind: 'apex', valid: false } } };
     expect(pathEditPathOf(stale, extensions)).toBe(stale.pose);
-    expect(storeEditablePath(stale, tri(4), extensions)).toEqual({ pose: tri(4), data: {} });
+    const staleExtensions: PathEditExtension[] = [{
+      ...extensions[0],
+      representation: { ...extensions[0].representation!, store: () => { throw new Error('stale form'); } },
+    }];
+    expect(storeEditablePath(stale, tri(4), staleExtensions)).toEqual({ pose: tri(4), data: {} });
     expect(liveAnchorMarkers('a', node, [], [])).toBeNull();
     expect(liveAnchorMarkers('a', stale, [], extensions)).toBeNull();
   });
@@ -190,6 +204,19 @@ describe('a leaf drawn as its rect pose alone', () => {
 });
 
 describe('a rect leaf in one of two scenes', () => {
+  it('keeps painter metadata when reading a live path', () => {
+    const scene = createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const shapes = nodeShapesOf(scene);
+    const node = { kind: 'mark', layer: 'main', pose: rect(0), data: {} };
+    const release = shapes.register({ id: 'test:layer', matches: (n) => n.layer === 'main', paint: () => [] });
+    try {
+      expect(resolveEditablePathOf(node, shapes)).toBeNull();
+      expect(liveEditablePath('a', node, [], null, [], undefined, shapes)).toBeNull();
+    } finally {
+      release();
+    }
+  });
+
   it('is editable where its scene draws it as its rect, whatever painter another scene holds', () => {
     const scene = () => createScene<unknown, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
     const claimed = scene();

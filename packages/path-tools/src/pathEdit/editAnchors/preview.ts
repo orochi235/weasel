@@ -66,7 +66,7 @@ export function finishedChange(
   if (!node || done.others.length > 0) return done;
   const data = (node.data ?? {}) as Record<string, unknown>;
   if (done.data && Object.entries(done.data).some(([k, v]) => !sameValue(v, getOwn(data, k)))) return done;
-  const stored = storeEditablePath(node, done.path as PolygonPath, dep.extensions, origins, dep.shapes);
+  const stored = storeEditablePath(node, done.path as PolygonPath, dep.extensions, done.origins ?? origins, dep.shapes);
   if (!stored) return null;
   return sameShape(stored, node) ? null : done;
 }
@@ -134,7 +134,7 @@ export function createPathEditPreview(
     if (frame.path !== lastFrame) {
       lastFrame = frame.path;
       const done = finishPathEditFrame(dep, id, frame.path, frame.origins);
-      lastFinished = done && { path: done.path as PolygonPath, others: done.others, origins: frame.origins };
+      lastFinished = done && { path: done.path as PolygonPath, others: done.others, origins: done.origins ?? frame.origins };
     }
     return lastFinished;
   };
