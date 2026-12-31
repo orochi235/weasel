@@ -148,6 +148,16 @@ export function useKeyAndSegment(
     setHeld((h) => ({ ...h, tracks, keyId: idOf(key), segment: sel, gaveUp: key ? { id: idOf(key), told: true } : h.gaveUp, pending: null, previewed: null }));
     if (selection) setKey(null);
   };
-  const dropSegment = (): void => setHeld((h) => ({ ...h, segment: null, pending: null }));
+  const dropSegment = (): void => setHeld((h) => {
+    const { pending, segment } = h;
+    if (!segment && !pending?.base.segment && !pending?.sent.segment) return h;
+    return {
+      ...h,
+      segment: null,
+      pending: pending && (pending.base.segment || pending.sent.segment)
+        ? { ...pending, base: { ...pending.base, segment: null }, sent: { ...pending.sent, segment: null } }
+        : pending,
+    };
+  });
   return { selection, inspected, segmentSelection, selectKey, selectSegment, dropSegment, send, endEdit };
 }
