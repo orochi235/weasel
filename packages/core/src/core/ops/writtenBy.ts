@@ -1,5 +1,6 @@
 import { sameValue } from '../scene/sameValue';
 import { changesPose } from '../scene/poseRules';
+import { refuseNestedPageRun } from '../scene/uprightPages';
 import { foundHiddenRetargeted } from '../scene/pathEffects/foundHidden';
 import { getOwn } from '@weasel-js/registry';
 import type { ResizeAnchor } from '@weasel-js/routing';
@@ -38,7 +39,10 @@ export interface WrittenNode {
  * The recorder holds writes to the rules the scene does: a relayer takes the
  * subtree, a reparent or relayer the scene would refuse and a write naming a
  * node that is not there make the answer null, as the scene would refuse the
- * batch, and the selection keeps what the scene's would. The answer is
+ * batch, and the selection keeps what the scene's would. The scene's declared
+ * layouts settle over the staged tree once the last op is read, and each node
+ * they move is in the answer; an arrival handler reads the live scene, so
+ * where one is installed and would run the answer is null. The answer is
  * quantized as the scene's quantize rule commits it. Locks are not applied:
  * a write to a locked node is answered as though it landed, so a caller can
  * see that the batch writes one.
@@ -283,8 +287,10 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
       const node = requireNode(id);
       guard(id);
       if (parent !== null) guard(parent);
+      refuseNestedPageRun('move', id, parent, node.pageRun);
       const misfit = parentMisfit(reads, id, node.layer, parent);
       if (misfit) throw new Error(`writtenBy: cannot move "${id}" under "${parent}" (${misfit})`);
+      if (parent === node.parent && getChildren(parent).at(-1) === id) return;
       layouts.move(node.id, node.parent, parent === null ? null : asNodeId(parent));
       unlink(id, node.parent);
       orders.set(parent, [...getChildren(parent), id]);
@@ -293,10 +299,12 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
     },
     placeChild(id, index) {
       const { parent } = requireNode(id);
-      layouts.change(parent);
       guard(id);
-      const order = getChildren(parent).filter((child) => child !== id);
+      const held = getChildren(parent);
+      const order = held.filter((child) => child !== id);
       order.splice(slotIndex(index, order.length), 0, id);
+      if (sameValue(held, order)) return;
+      layouts.change(parent);
       orders.set(parent, order);
     },
     setChildOrder(parent, ids) {

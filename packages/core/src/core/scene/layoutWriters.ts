@@ -9,6 +9,7 @@ import { asNodeId, type NodeId } from './types';
 interface LayoutWrites {
   /** Run `fn` with the pose writes it makes reported as a layout's. */
   bracket<T>(fn: () => T): T;
+  /** Run `fn` as layout writes that no layout pass answers. */
   restore<T>(fn: () => T): T;
   /** Take `ids`, containers the open edit's writes have arranged, out of what its own layouts are to arrange. */
   noteArranged(ids: readonly NodeId[]): void;

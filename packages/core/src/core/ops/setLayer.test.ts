@@ -118,3 +118,22 @@ describe('createSetLayerOp', () => {
     expect(layers()).toEqual(['l1', 'l1', undefined, 'l1']);
   });
 });
+
+it('reports only the refusal when a restore fails on a root that was already on its layer', () => {
+  const nodes: Record<string, { layer: string; parent: string | null }> = {
+    g: { layer: 'high', parent: null }, c: { layer: 'high', parent: 'g' },
+  };
+  const calls: string[][] = [];
+  const adapter = {
+    getNode: (id: string) => nodes[id],
+    getChildren: (id: string | null) => Object.keys(nodes).filter((k) => nodes[k]!.parent === id),
+    setLayer(id: string, layer: string) {
+      calls.push([id, layer]);
+      if (id === 'c') throw new Error('c is locked');
+      nodes[id]!.layer = layer;
+    },
+  };
+  const op = createSetLayerOp({ id: 'g', from: 'low', to: 'high', restore: [{ id: 'c', layer: 'mid' }] });
+  expect(() => op.apply(adapter)).toThrow('c is locked');
+  expect(calls).toEqual([['g', 'high'], ['c', 'mid']]);
+});

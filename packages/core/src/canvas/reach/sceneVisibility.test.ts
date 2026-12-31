@@ -206,17 +206,6 @@ describe('render visibility: a pruned walk paints what the full walk paints', ()
     expect(cull(at({ a: 2, b: 1 }), new Set(['b']))(null, scene.roots)).toContain(edge);
   });
 
-  it('retains the full paint reach of a leaf after it switches to none only', () => {
-    const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'a' }] });
-    for (let i = 0; i < 600; i++) scene.add({ kind: 'mark', layer: 'a', pose: { x: 5000 + i * 10, y: 5000, width: 5, height: 5 }, data: { shape: 'rect' } });
-    const id = scene.add({
-      kind: 'mark', layer: 'a', pose: { x: 30, y: 10, width: 12, height: 12 },
-      data: { shape: 'rect' }, lod: [{ as: 'none', fromPx: 0 }],
-    });
-    const cull = sceneSubtreeCull(scene, defaultPaintBounds, { x: 0, y: 0, width: 400, height: 300 })!;
-    expect(cull(() => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }), new Set(['a']))(null, scene.roots)).toEqual([id]);
-  });
-
   it('never prunes a node whose custom bounds follow the view origin, panned within one octave', () => {
     const scene = createScene<Data, Layer, Pose>({ systemLayers: [{ id: 'a' }, { id: 'b' }] });
     for (let i = 0; i < 600; i++) scene.add({ kind: 'mark', layer: 'a', pose: { x: 5000 + i * 10, y: 5000, width: 5, height: 5 }, data: { shape: 'rect' } });

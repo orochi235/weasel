@@ -134,3 +134,31 @@ it('restores a sibling displaced by the parent’s reflow when a nested layout i
   history.redo();
   expect(scene.get(sibling)?.pose).toEqual(arranged);
 });
+
+it('keeps the layout the container already had when a pose restore is refused', () => {
+  const scene = sceneWith();
+  scene.setLayout(C, 'stack');
+  const locked = scene.add({ kind: 'mark', layer: 'l', pose: LOOSE, data: null, locked: true });
+  const op = createSetLayoutOp({ id: C, from: null, to: 'stack', restore: [{ id: locked, pose: { ...LOOSE, x: 1 } }] });
+  expect(() => op.apply(sceneMutators(scene))).toThrow(/locked/i);
+  expect(scene.layoutOf(C)).toBe(scene.registry.layout!.stack);
+});
+
+it('leaves a child that has since moved to another parent where it is, through undo and redo', () => {
+  const scene = sceneWith();
+  const stays = scene.add({ kind: 'mark', layer: 'l', pose: LOOSE, data: null, parent: C });
+  const history = createHistory(sceneMutators(scene));
+  history.apply(createSetLayoutOp({ id: C, from: null, to: 'stack' }));
+  const arranged = scene.get(stays)!.pose;
+  const moved = { ...LOOSE, x: 70 };
+  scene.untracked(() => {
+    scene.move(B, null);
+    scene.setPose(B, moved);
+  });
+  history.undo();
+  expect(scene.get(B)!.pose).toEqual(moved);
+  expect(scene.get(stays)!.pose).toEqual(LOOSE);
+  history.redo();
+  expect(scene.get(B)!.pose).toEqual(moved);
+  expect(scene.get(stays)!.pose).toEqual(arranged);
+});

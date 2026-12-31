@@ -7,8 +7,10 @@ interface ReparentAdapter extends OrderedReader {
   /** Where `id` sits now. An adapter that has it is read over `fromParentId`, which a caller can have stale. */
   getParent?(id: string): string | null;
   setParent(id: string, parentId: string | null): void;
-  /** Sibling-order write, paired with `getChildren`. */
+  /** Move one child to `index` among its siblings, refused where that child is locked. Preferred over
+   *  `setChildOrder`, which works around a locked sibling by moving the others. */
   placeChild?(id: string, index: number): void;
+  /** Sibling-order write, paired with `getChildren`. */
   setChildOrder(parentId: string | null, ids: string[]): void;
 }
 

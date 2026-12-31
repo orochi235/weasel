@@ -31,9 +31,9 @@ export interface SceneMutators<TData, TLayer extends string, TPose> {
   /** What an arrange op tells of the containers it settled: the open edit's layouts leave them as they are. */
   noteArranged(ids: readonly string[]): void;
   setParent(id: string, parentId: string | null): void;
-  /** One undo step when called bare; inside a batch it joins that batch. */
   /** Reorder one named child among its siblings, respecting its lock. */
   placeChild?(id: string, index: number): void;
+  /** One undo step when called bare; inside a batch it joins that batch. */
   setChildOrder(parentId: string | null, ids: string[]): void;
   setData(id: string, data: TData): void;
   setLayer(id: string, layer: TLayer): void;

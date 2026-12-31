@@ -45,6 +45,7 @@ export interface ArrivalWindow<TPose> {
   noteDeparture(id: NodeId, from: NodeId | null, to: NodeId | null): void;
   /** A container's child set or order changed, it changed size, or a child was posed. */
   noteChange(id: NodeId | null): void;
+  /** Run `fn`, whose writes put back a settled arrangement, with no container it changes noted. */
   withoutChanges<T>(fn: () => T): T;
   /** Forget what the open edit has done to `ids` but bring nodes in: its own writes have arranged them for it. */
   noteArranged(ids: readonly NodeId[]): void;
