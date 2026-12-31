@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cutPolyline, trimPolyline } from './trim';
+import { cutPolyline, trimPolyline, trimPolylineFrom } from './trim';
 
 describe('trimPolyline at a vertex', () => {
   const bent = { points: [0, 0, 10, 0, 10, 10], closed: false };
@@ -20,6 +20,20 @@ describe('trimPolyline at a vertex', () => {
 
   it('starts at the vertex when the start cut lands within float rounding of it', () => {
     expect(trimPolyline(bent, 10 - 1e-6, 0)!.points).toEqual([10, 0, 10, 10]);
+  });
+
+  it('snaps to a vertex on either side of the sampled segment', () => {
+    const path = { points: [0, 0, 1, 2, 2, 0], closed: false, widths: new Float32Array([1, 2, 3]) };
+    const distance = Math.hypot(1, 2);
+    for (const inset of [Math.fround(distance), Math.fround(distance - 2 ** -22)]) {
+      const head = trimPolylineFrom(path, inset, 0)!;
+      expect(head.start).toBe(distance);
+      expect(head.polyline.points).toEqual([1, 2, 2, 0]);
+      expect(Array.from(head.polyline.widths!)).toEqual([2, 3]);
+      const tail = trimPolyline(path, 0, inset)!;
+      expect(tail.points).toEqual([0, 0, 1, 2]);
+      expect(Array.from(tail.widths!)).toEqual([1, 2]);
+    }
   });
 
   it('keeps a cut a real distance from the vertex', () => {
