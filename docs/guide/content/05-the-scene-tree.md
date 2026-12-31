@@ -24,7 +24,7 @@ Chapter 2 named the two values of a node's `kind`. They differ in how a node is 
 | | `'mark'` | `'group'` |
 |---|---|---|
 | What it is | One thing drawn and picked as a unit: a shape, a label, an image. | A node the user gathers other nodes into. |
-| How it is drawn | By the first painter that claims it. | No painter claims a group. It draws a box under its children only when its `data` holds a `background` or a `border`. |
+| How it is drawn | By the first painter that claims it. | No painter is asked. It draws a box under its children only when its `data` holds a `background` or a `border`. |
 | Where it is hit | Where its painter's ink covers the point. | Anywhere in its box. |
 | `data.fill` and `data.stroke` | Its own paint. | The paint a child's `'inherit'` takes (Chapter 4). |
 
@@ -58,8 +58,8 @@ id. Picking waits for Chapter 18.
 
 A label is now a node of its own, so it needs a painter of its own. `BOX_PAINTER` stops drawing labels, and
 `LABEL_PAINTER` draws the label's text centered in the label's pose. The data type grows a `role` field so each
-painter can claim its own nodes. It moves to a file of its own, `model.ts`, with the layer names: every other
-file reads Stoat's types from there.
+painter can claim its own nodes, and moves with the layer names to `model.ts`, where every other file reads
+Stoat's types from:
 
 ```ts
 --8<-- "stoat/src/steps/05-tree/model.ts"
@@ -84,11 +84,11 @@ After the scene is made, the tree changes through these methods on the scene, ea
 | `remove(id)` | Removes the node and its whole subtree, and every node that derives from any of them. |
 
 An index is where the node ends up, counted in the list without it, so `reorder(id, 0)` sends a node to the
-back. `move` changes the links and nothing else: the node keeps its stored pose, which is now read from its new
-parent. The section below explains why that makes it jump on screen, and `rebaseLocalPose` answers the pose that
-keeps it in place. A node that derives from another, such as a connector that follows two boxes, goes with it
-when it is removed; Chapter 25 covers derived nodes. The edits refuse a cycle and a locked node by throwing
-before they change anything.
+back. `move` changes the links and nothing else: the node keeps its stored pose, which is now measured from its
+new parent, so it can jump on screen. The next section explains why, and `rebaseLocalPose` answers the pose that
+keeps it in place. A node that derives from another, such as a connector that follows two boxes (Chapter 25),
+goes with it when it is removed. The edits refuse a cycle and a locked node by throwing before they change
+anything.
 
 Three reads walk the tree: `scene.childrenOf(id)` answers a node's children in child order, and an empty list
 for a node with none; `scene.ancestorsOf(id)` answers its parent, its parent's parent, and so on up to a root;
@@ -110,17 +110,16 @@ for the Work box's label, that is the label's pose carried through the Work box 
 that reasons about where things are on the page reads world poses, and every pose it writes back is local.
 
 So a parent's pose is a **frame** for its children, and moving the frame moves them. "Move group" writes one
-pose, the group's, and both of its boxes and their labels come down with it:
+pose, the group's, and both of its boxes and their labels come down with it. "Turn group" is the same write to
+another field:
 
 ```tsx
 --8<-- "stoat/src/steps/05-tree/Stoat.tsx:move-group"
 ```
 
-The view can pan only as far as `PAN_LIMIT`, Chapter 3's page with 200 world units around it, and this chapter
-has no way to move the group back up. So "Move group" turns itself off before a press would take any part of the
-group past that rectangle: `canMoveDown` in `reach.ts` folds the moved pose to world, turned corners included, and
-checks its box against the limit. Everything inside the limit can be brought on screen at some pan and zoom, so
-the group is never lost.
+Nothing in this step moves the group back up, and the view pans only as far as `PAN_LIMIT`, so `canMoveDown`, in
+`reach.ts`, turns the button off before a press would take the group out of reach. It is a small example of the
+rule above: it folds the pose the group would have to world before it compares it with the limit.
 
 A rect pose carries two optional fields beyond its box, and a frame passes both to what it holds:
 
@@ -161,8 +160,8 @@ A layer and a node each have a hidden flag and a locked flag, and the scene comb
 
 A hidden node is not drawn, and picking, selection, and snapping pass over it. A locked node is still drawn,
 but it is out of reach: picking passes over it, the selection drops it, and every edit to it throws. That is
-what the backdrop's lock is for. It can't be dragged, deleted, or selected by accident, though nothing in Stoat
-can drag or delete yet. `scene.unlocked(fn)` lifts the guard for code that has to edit a locked node, and the
+what the backdrop's lock is for: once later chapters let the user select, drag, and delete, none of them can
+touch it by accident. `scene.unlocked(fn)` lifts the guard for code that has to edit a locked node, and the
 scene's `initial` nodes are added with it lifted, which is how the backdrop gets onto its locked layer.
 
 The layer edits are `setLayerVisible` and `setLayerLocked`, and `setHidden` and `setLocked` for one node, each an
@@ -207,10 +206,9 @@ Chapter 23 covers the rest of what a container does for its children.
 ## Reading the tree
 
 Two reads give the tree in paint order: `scene.renderOrder()` answers every node id, and `scene.nodesOnLayer(layer)`
-answers one layer's nodes. The panel beside Stoat's canvas is the UI kit's `LayerList`: a tree of rows, each with
-a visibility checkbox and a lock. `TreePanel` builds its rows from those reads. Each scene layer gets a row, bottom
-first, and under it the layer's nodes are nested as `childrenOf` holds them, so the rows read from top to bottom in
-the order they paint:
+answers one layer's nodes. The panel beside Stoat's canvas shows that order in the UI kit's `LayerList`, a tree of
+rows, each with a visibility checkbox and a lock. `TreePanel` gives each scene layer a row, bottom first, and nests
+the layer's nodes under it as `childrenOf` holds them, so the rows read from top to bottom in the order they paint:
 
 ```tsx
 --8<-- "stoat/src/steps/05-tree/TreePanel.tsx"
@@ -219,32 +217,20 @@ the order they paint:
 A row's toggles show the flags of what the row stands for, and write them through the edits above: the layer
 edits for a layer's row, `setHidden` and `setLocked` for a node's. The backdrop's own lock is open while its
 layer's is closed, because the node carries no flag of its own. `isLocked` is true for it all the same, since the
-lock above it is closed, and the list holds every row under a closed lock in place.
+lock above it is closed. `useScene` renders Stoat again on every change to the scene, so the panel follows a layer
+edit or an undo without subscribing to anything itself.
 
 The list draws its lock from an icon registry, where the kit's components look their glyphs up by name. Stoat
 mounts one above itself with `IconRegistryProvider`, holding `kitIcons`, the kit's icon tables.
 
 The panel sits in a `Sidebar`, inside a `SidebarPanel` that titles it, and the seam between the canvas and the
-sidebar is a `ResizeHandle`. The handle owns no size. Stoat holds the width in state, through `useSeamWidth` in
-`sideFit.ts`, and hands it to the sidebar as a CSS custom property, which `Stoat.css` reads. A drag's width shadows
-the chosen one until it ends: the handle's `onChange` keeps it, and its `onCancel` drops it, so an Escape puts the
-width back as it was chosen and not as the frame showed it. It measures the body with `useElementSize` and shows no more of
-that width than the frame leaves beside the canvas, so the seam stays under the pointer and a narrower frame pulls
-the sidebar in. `sideFitIn`, in `sideFit.ts`, does that sum, and when the frame cannot hold the canvas, the seam, and
-the narrowest sidebar side by side, it answers `stacked`: Stoat marks the body `data-stacked`, and `Stoat.css` puts the
-panels under the canvas at the body's full width with no seam. The canvas keeps its size, so a frame narrower than
-the canvas still scrolls. A reload forgets the width until Chapter 20 gives Stoat
-preferences to keep it in.
+sidebar is a `ResizeHandle`. The handle owns no size: it reports a width, and Stoat keeps it in state and hands it
+to the sidebar as a CSS custom property. `sideFit.ts` holds that state and fits the width to the room there is,
+moving the panels under the canvas when the frame is too narrow for both. A reload forgets the width until Chapter
+20 gives Stoat preferences to keep it in.
 
-`useScene` renders Stoat again on every change to the scene, so the panel follows a layer edit or an undo
-without subscribing to anything itself. A layers panel is the tree's other view: the canvas shows where the
-nodes are, and the panel shows how they are held.
-
-## The example
-
-This step is Chapter 4's app with a tree in its scene. Each label is a child of its box, drawn by a painter of
-its own. A backdrop on a locked layer of its own sits under the boxes. The Work and Done boxes are members of a
-group, and "Move group" and "Turn group" each write the group's pose and nothing else. The panel lists it all.
+The two halves of the window are now two views of one tree. The canvas shows where the nodes are, and the panel
+shows how they are held.
 
 ## Testing the step
 
@@ -252,9 +238,8 @@ group, and "Move group" and "Turn group" each write the group's pose and nothing
 --8<-- "stoat/src/steps/05-tree/Stoat.browser.test.tsx"
 ```
 
-The tests set the view to 100%, so world units are CSS pixels, and read the canvas back. Moving the group brings
-the Work box down over a point that showed the backdrop, while the Start box outside the group stays where it was.
-Turning the group swings the Done box over a point below its right end. Hiding the backdrop's layer uncovers the
-page, and the panel's rows come in paint order, each at its depth, with the backdrop's layer locked and the
-backdrop carrying no lock of its own. They run in a real browser because jsdom has no WebGL, and `expect.poll`
-waits for the frame that paints after each click.
+The first tests pin the tree. Moving the group brings the Work box down over a point that showed the backdrop,
+while the Start box, outside the group, stays where it was. Turning it swings the Done box over a point below its
+right end. The panel's rows come in paint order, each at its depth, and hiding the backdrop's layer uncovers the
+page. The rest pin the sidebar: the seam stops where the frame does, a frame too narrow for both puts the panels
+under the canvas, and a canceled drag gives back the width that was chosen.

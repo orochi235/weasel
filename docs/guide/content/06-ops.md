@@ -7,8 +7,8 @@ invertible mutation, and code can either call the scene's methods, which make th
 itself and hand over a list of them as one change.
 
 Stoat gains a second row of buttons. "Add box" puts a new box, with its label, in a row under the others.
-"Delete box" removes the newest one. "Recolor" hands each box's fill to the next box in paint order. Each button
-makes one labeled change, and a readout at the end of the row counts the scene's undo entries and names the
+"Delete box" removes the newest of those. "Recolor" hands each box's fill to the next box in paint order. Each
+button makes one labeled change, and a readout at the end of the row counts the scene's undo entries and names the
 latest:
 
 ```weasel-embed
@@ -17,14 +17,14 @@ width: 832
 height: 416
 ```
 
-The edits live in a module of their own, with the group's two from Chapter 5. Each has a function beside it that
-says whether it can be made now:
+The edits live in a module of their own, along with "Move group" and "Turn group" from Chapter 5. Each has a
+function beside it that says whether it can be made now:
 
 ```ts
 --8<-- "stoat/src/steps/06-ops/edits.ts"
 ```
 
-and `Stoat.tsx` wires them to a second `Bar`, labeled Edit. The readout is the row's last cell, a `Bar.Readout`
+`Stoat.tsx` wires them to a second `Bar`, labeled Edit. The readout is the row's last cell, a `Bar.Readout`
 around an `output` element, which a screen reader announces when its text changes:
 
 ```tsx
@@ -125,10 +125,9 @@ The batch is all or nothing. If any op throws, every write the batch made is tak
 and the throw reaches your code. `applyBatch` returns `false` only when the scene refused the batch outright,
 which a container's arrival handler can do (Chapter 23).
 
-The other way to make one entry is around mutator calls:
-
-`scene.batch(label, fn)` runs `fn` and records every edit it makes as one entry named `label`, and returns what
-`fn` returns. That is how "Add box" makes two nodes as one step:
+The other way to make one entry is around mutator calls. `scene.batch(label, fn)` runs `fn`, records every edit
+it makes as one entry named `label`, and returns what `fn` returns. That is how "Add box" makes two nodes as one
+step:
 
 ```ts
 --8<-- "stoat/src/steps/06-ops/edits.ts:add-box"
@@ -199,23 +198,13 @@ throws on either. Registering a different handler under a kind already taken thr
 `{ replace: true }`, as hot reload does. [Changing a scene](reference/03-the-scene/12-changing-a-scene.md#registered-ops)
 has the rest.
 
-## The example
-
-This step is Chapter 5's app with a second row of buttons. "Add box" fills the next of four slots under the
-backdrop, each in its own colors, with one `scene.batch` around two `add` calls. "Delete box" removes the newest
-added box with one `ops.delete`, and its label goes with it. "Recolor" builds one `ops.setData` per box and
-applies them with one `applyBatch`, so Start takes Done's gradient, Work takes Start's blue, and Done takes
-Work's green. Each button makes one entry, and the readout shows its label.
-
 ## Testing the step
 
 ```tsx
 --8<-- "stoat/src/steps/06-ops/Stoat.browser.test.tsx"
 ```
 
-The tests set the view to 100%, so world units are CSS pixels, and read the canvas back. Adding a box paints its
-fill over a point of bare page and adds exactly one undo entry, though it made two nodes; deleting it uncovers
-the page again with one more. Recoloring moves Start's blue into the Work box and records one entry for three
-writes. The last two resize the sidebar and shorten the frame, and check that the panels stay beside the canvas.
-They run in a real browser because jsdom has no WebGL, and `expect.poll` waits for the frame that paints after
-each click.
+Adding a box paints its fill over a point of bare page and adds exactly one undo entry, though it made two nodes,
+and deleting it uncovers the page again with one more. Recoloring moves Start's blue into the Work box and records
+one entry for three writes. The other tests are Chapter 5's checks on the sidebar, which every step with one
+repeats.

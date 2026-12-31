@@ -18,9 +18,8 @@ The new row, in `Stoat.tsx`, is a third `Bar`:
 --8<-- "stoat/src/steps/07-history/Stoat.tsx:bar"
 ```
 
-The slider is a component of its own, `StartColor`, shown below, and so is the list, `HistoryPanel`. The
-slider's edit joins Chapter 6's in `edits.ts`. The rest of the app is Chapter 6's, less its readout, which the
-list replaces.
+The slider and the list are components of their own, `StartColor` and `HistoryPanel`, both shown below, and the
+list replaces Chapter 6's readout.
 
 ## A history
 
@@ -50,9 +49,6 @@ the scene, so it notifies the scene's subscribers and moves `scene.getVersion()`
 is why Stoat's buttons need no code beyond the call: `useScene` re-renders the component after each step, and
 `canUndo()` and `canRedo()` are read again on that render.
 
-An undo or redo never needs Chapter 6's `unlocked`. A step restores a state that was legal when it was
-recorded, so it reaches a locked node.
-
 ## Entries
 
 Each entry carries the label its edit was given, which is why Chapter 6 named each batch for what the user
@@ -67,9 +63,8 @@ did. Three members read and move along the entries:
 So the list is the entries with one row added in front for the state before them all, and row `i` jumps to
 index `i`. The kit's `HistoryList` draws that: it takes the rows, the index of the current one, and a function to
 call when a row is picked. It marks the current row and dims the rows past it, which are the redo stack. The panel
-reads its rows from the scene, so it subscribes to the scene itself, through React's `useSyncExternalStore` with
-`scene.subscribe` and `scene.getVersion`: it renders again after every change, whether or not the component that
-mounts it does.
+subscribes to the scene itself, through React's `useSyncExternalStore` with `scene.subscribe` and
+`scene.getVersion`, so it stays current whether or not the component that mounts it renders again:
 
 ```tsx
 --8<-- "stoat/src/steps/07-history/HistoryPanel.tsx"
@@ -115,31 +110,29 @@ A key alone would merge too much: two runs made one after the other, with nothin
 entry. `scene.history.seal()` closes the current run, and the next edit is pushed as a fresh entry, so an app
 seals where the user's run ends, such as when the key is let go.
 
-Chapter 6's batches are the other way to make one entry from many writes, and the two answer different
-questions. A batch groups writes made at one moment, by one function: "Add box" makes two nodes in one call.
-Coalescing groups edits spread over time, each a separate call made as the user's hand moves. A batch never
-merges through `coalesceWindowMs`; it merges only through its own `coalesceKey`.
+A batch without a key answers a different question. It groups writes made at one moment, by one function: "Add
+box" makes two nodes in one call. Coalescing groups edits spread over time, each a separate call made as the
+user's hand moves. A batch never merges through `coalesceWindowMs`; it merges only through its own `coalesceKey`.
 
 ## A drag that writes once
 
-The slider is the kit's `Slider`, which takes a list of thumbs, here one, and a `Field` around it supplies the
-label that names it. Every kit control that edits a value continuously reports the same way: `onInput` with each
-value while an edit runs, then `onChange` once when it finishes, or `onCancel` in its place when the edit is given
-up, as Escape gives up a drag. A drag is one edit, and so is each press of an arrow key.
+A slider's drag is a burst too, and coalescing would make one entry of it. But a drag can be canceled, and by then
+the history would have paid for it: the drag's first write has already emptied the redo stack, and pushed out the
+oldest entry if the history was full. Undo brings back neither.
 
-Coalescing each value of a drag into the history would make one entry of it, but a drag can be canceled, and the
-history cannot take back what such a run did. Its first write empties the redo stack, and with the history full it
-pushes the oldest entry out. An edit made partway, such as a lock from a second pointer, lands on top of the drag's
-entry, and undoing that entry would put back the selection it began with as well.
+So Stoat's slider writes nothing until the drag ends, and shows each color on the way without writing it.
+`scene.overrides.hold()` returns a hold on the scene's **overrides**, values a frame paints in place of a node's
+own without touching the document or its history. Chapter 14 covers them in full.
 
-So the slider writes nothing until the drag ends. `scene.overrides.hold()` returns a hold on the scene's
-**overrides**, values a frame paints in place of a node's own without touching the document or its history, and
-the slider shows each value of the drag through it. A slider draws its thumb at the value it is given, so the
-component keeps the stop the drag is on as `previewing` and gives the thumb that, falling back to the stored color
-once the drag ends; the thumb and the text it speaks follow the drag while the document stays put. `onChange` records the color as one "Color" entry with
-`setBoxColor`, then drops the preview; `onCancel` only drops it. After "Recolor" gives Start the gradient, the
-slider rests at a stop below its first color, which names no color, so a drag back onto that stop drops the
-preview and shows the gradient again. Chapter 14 covers overrides in full.
+The kit's `Slider` reports the way every kit control that edits a value continuously does: `onInput` with each
+value while an edit runs, then `onChange` once when it finishes, or `onCancel` instead when the edit is given up,
+as Escape gives up a drag. `onInput` puts the color in the hold. `onChange` records it as one "Color" entry with
+`setBoxColor` and drops the hold's preview, and `onCancel` only drops it. A press of an arrow key is an edit of its
+own, and so an entry of its own.
+
+The slider draws its thumb at the value it is given, so the component keeps the stop the drag is on in
+`previewing`, and falls back to the stored color once the drag ends. One stop, below the first color, stands for a
+fill that is not in the palette, such as the gradient "Recolor" gives Start.
 
 ```ts
 --8<-- "stoat/src/steps/07-history/edits.ts:box-colors"
@@ -156,7 +149,7 @@ take back the last few keystrokes; once they are done, the whole edit should be 
 history. A **journal** is that: a sub-history opened on a history, with its own undo and redo stacks while it is
 open, whose edits apply to the same document.
 
-`history.beginJournal({ label })` opens one. While it is open, every edit the scene records goes to the journal
+`scene.history.beginJournal({ label })` opens one. While it is open, every edit the scene records goes to the journal
 instead of the scene's stack, and `scene.undo()` and `scene.redo()` step the journal's entries.
 `journal.commit()` closes it and lands everything it did in the parent as one entry under its `label`;
 `journal.cancel()` undoes all of it and lands nothing. `jumpToHistoryIndex` refuses while a journal is open,
@@ -180,9 +173,9 @@ next recorded edit starts from wherever untracked writes left the scene, and und
 
 ## Observing history
 
-The panel's subscription keeps the list current. A subscriber hears that the scene changed, though, not what happened to the history: an undo and a new edit arrive as the same
-notice. `history.observe(listener)` says what. Its listener is called with a `HistoryStep` after each change to
-the stacks:
+The panel's subscription keeps the list current, but it says only that the scene changed: an undo and a new edit
+arrive as the same notice. `scene.history.observe(listener)` says what happened to the history. Its listener is
+called with a `HistoryStep` after each change to the stacks:
 
 | `kind` | When |
 |---|---|
@@ -192,12 +185,11 @@ the stacks:
 | `'prune'`, `'drop'`, `'clear'`, `'restore'` | `prune` evicted old entries, `dropRedo` took the redo stack away, or the stacks were emptied or replaced. |
 
 Each step also names the entries it involved, with their labels and the ops it applied for each. `HistoryPanel`
-keeps the latest step's kind and labels under the list: let go of a drag of the slider and it reads
-`push: Color`; undo and it reads `undo: Color`. It keeps that report beside the scene that made it, so a panel
-handed another scene reads `none` until the new one reports. `observe` returns the function that stops listening,
-which the effect hands back to React as its cleanup. The ops a step applied are what a sync layer
-forwards to another copy of the scene;
-[History on a scene](reference/03-the-scene/13-history-on-a-scene.md#replaying-another-scenes-edits) covers that.
+shows the latest step's kind and labels under the list: let go of a drag of the slider and it reads
+`push: Color`; undo, and it reads `undo: Color`. `observe` returns the function that stops listening, which the
+effect hands back to React as its cleanup. The ops a step applied are what a sync layer forwards to another copy
+of the scene, and [History on a scene](reference/03-the-scene/13-history-on-a-scene.md#replaying-another-scenes-edits)
+covers that.
 
 ## Keeping history with a document
 
@@ -210,25 +202,13 @@ The engine has more than Stoat uses: branches that keep a redo future a new edit
 and the rest of the serialized form. [History](reference/02-foundations/04-history.md) has the engine in full,
 and [History on a scene](reference/03-the-scene/13-history-on-a-scene.md) has what a scene adds to it.
 
-## The example
-
-This step is Chapter 6's app with its readout replaced. The new row's "Undo" and "Redo" call `scene.undo()` and
-`scene.redo()`, disabled by `canUndo()` and `canRedo()`. The slider steps Start's fill through six colors, each
-drag one entry named "Color", recorded when it is let go; after "Recolor" hands Start the gradient, the slider
-rests below its first color, at a stop that says the fill is outside the palette. A drag shows its color as an
-override, so a canceled one leaves the document and its history as they were. `HistoryPanel`, in a sidebar panel under the tree's, lists the entries with a row for the state before
-them, jumps to any of them, and shows the last step `observe` reported. The scene keeps the newest 20 entries.
-
 ## Testing the step
 
 ```tsx
 --8<-- "stoat/src/steps/07-history/Stoat.browser.test.tsx"
 ```
 
-The tests set the view to 100% and read the canvas back. A drag is a press on the slider's thumb, moves, and a
-release, sent as pointer events. A drag across three colors paints Start in the fourth color and adds one entry,
-one undo paints it blue again, and the observed step reads `undo: Color`; two drags make two entries. Jumping to
-the first row of the list takes back both "Add box" and "Recolor" while keeping them to redo, and jumping to
-"Add box" redoes only that one. Twenty-five presses of "Turn group" leave twenty entries. The last two resize
-the sidebar and shorten the frame, and check that the panels stay beside the canvas. They run in a real browser
-because jsdom has no WebGL, and `expect.poll` waits for the frame that paints after each change.
+A drag here is a press on the slider's thumb, moves, and a release, sent as pointer events. Dragged across several
+colors, it paints Start in the last one and adds one entry, and one undo paints it blue again. Jumping to the
+first row of the list takes back both "Add box" and "Recolor" while keeping them to redo, and jumping to "Add box"
+redoes only that one. More presses of "Turn group" than the limit allows leave exactly as many entries as it does.

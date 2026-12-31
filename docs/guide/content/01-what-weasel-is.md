@@ -26,11 +26,11 @@ What weasel owns:
 - **Input**: pointer, wheel, and keyboard input, turned into gestures and routed to the actions they are bound to.
 - **Changes**: every edit as an invertible op, recorded in an undo history.
 - **Rendering**: layers drawn in order from draw commands, on WebGL 2 or WebGPU.
-- **Settings**: a preferences schema that declares each setting once (its type, default, units, and when it
-  applies), after which the setting works everywhere with no code of its own. The same schema drives an app's stored preferences, the parameters a user can change after an
-  action, and every panel that edits them.
+- **Settings**: a schema that declares each setting once, with its type, default, units, and when it applies.
+  The same schema drives an app's stored preferences, the parameters a user can change after an action, and
+  every panel that edits either.
 
-Input and changes meet in one pipeline. Later chapters take it a stage at a time:
+Input and changes meet in one pipeline, which later chapters take a stage at a time:
 
 ```weasel-figure "From a press to a repaint"
 flowchart LR
@@ -52,14 +52,14 @@ weasel is many packages rather than one, and each package's manifest says which 
 
 | Tier | What it means | Examples |
 |---|---|---|
-| `base` | `core` depends on it, and it does its job without the rest of weasel. | `geom`, `history`, `registry`, `renderer`, `routing`, `text` |
+| `base` | `core` depends on it. | `geom`, `history`, `registry`, `renderer`, `routing`, `text` |
 | `core` | The scene graph, `<SceneCanvas>`, the view, and the action pipeline. | `core` |
 | `plugin` | Higher-level features a canvas takes in through core's or the renderer's extension points. | `editing`, `path-tools`, `text-tools`, `guides`, `minimap`, `diagram` |
 | `other` | Everything else: format readers and writers, app frames, and libraries that stand beside the engine. | `svg`, `pdf`, `editor`, `labkit`, `ui`, `kernel3d` |
 
-The `base` packages are built to feed core, but each one is usable alone. `geom` is a geometry kernel with no
-other dependency. `history` is an undo engine with no React and no DOM. `renderer` takes draw commands and
-knows nothing of a scene. An app that needs only one of them can install only that one.
+The `base` packages are built to feed core, but most of them do their job without it. `geom` is a geometry
+kernel. `history` is an undo engine with no React and no DOM. `renderer` takes draw commands and knows nothing
+of a scene. An app that needs only one of them can install only that one.
 
 Core itself is deliberately small. It does not know how to resize a shape, edit a path, or draw a grid.
 Selecting, moving, resizing, and rotating come from `editing`; the pen and anchor editing from `path-tools`;
@@ -79,16 +79,17 @@ editor, a timeline, a level builder) that takes in most of weasel. The other hal
 distributable that shows what the composer made and installs only what it needs to load and draw it.
 
 The package lines are drawn where a player would cut. Loading, playing, or rendering a document is designed
-never to pull in editing, tools, chrome, or devtools. When a feature has both a runtime half and an authoring half, the two
-halves ship in separate packages or separate subpaths. Chapter 51 builds a player for the book's example along this line.
+never to pull in editing, tools, chrome, or devtools, and a feature with both a runtime half and an authoring
+half ships them in separate packages or separate subpaths. Chapter 51 builds a player for the book's example
+along this line.
 
 ## Not just 2D
 
 Core draws in 2D, but its scene graph and input pipeline are not limited to two dimensions. `@weasel-js/kernel3d`
 puts a 3D pose in core's scene and drives core's dispatcher with screen points; each part of the pipeline that
 needs to know what is under the pointer builds a ray from its own camera. Charts (`plot`) and diagrams (`diagram`)
-are scenes too, and their scales and layouts are built to answer positions in whatever geometry they live in rather
-than as fixed `{x, y}` pairs. The same dispatcher also runs outside canvases, behind controls in weasel's own UI.
+are scenes too, and their scales and layouts answer positions in whatever geometry they live in rather than as
+fixed `{x, y}` pairs. The same dispatcher also runs outside canvases, behind controls in weasel's own UI.
 
 So the ideas in this book (nodes, poses, ops, actions, bindings) carry over to 3D, charts, and UI. Chapters
 45 through 47 show how.
@@ -114,5 +115,5 @@ where:
 | 46–47 | Charts as nodes; stencils, connectors, and automatic layout from `@weasel-js/diagram`. |
 | 53 | Nothing new: this is WeaselChart, read whole. |
 
-Chapter 45, on 3D, leaves the example; it says so and returns to it afterward. Some other chapters teach a
-feature WeaselChart does not have, with a side example of their own.
+Some chapters teach a feature WeaselChart does not have, and each does it with a side example of its own.
+Chapter 45, on 3D, leaves Stoat altogether, and Chapter 46 comes back to it.
