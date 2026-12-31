@@ -107,7 +107,7 @@ export function Timeline(given: TimelineProps): ReactElement {
   const [mode, setMode] = useHeld<'dope' | 'graph'>(props.mode, 'dope', props.onModeChange);
   const { onInput, onChange, onCancel, seedKey: seed } = props;
   const root = useRef<HTMLDivElement | null>(null);
-  const { editing, lane, apply } = useTrackEdits(root, tracks, { onInput, onChange, onCancel, refuses: hold.refuses, seed, send, selectKey, endEdit });
+  const { editing, lane, apply } = useTrackEdits(root, tracks, { onInput, onChange, onCancel, refuses: hold.refuses, seed, send, selectKey, endEdit }, mode);
 
   const { rows, snapTimes } = useRows(tracks, expanded, folds, duration);
   // A selection on a row folded away edits nothing, as Delete deletes nothing for it.
