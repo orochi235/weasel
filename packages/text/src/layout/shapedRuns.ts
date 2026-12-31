@@ -39,8 +39,15 @@ export type ShapedRun = readonly (ShapedSlot | undefined)[];
 
 /** One shaping's slots, for as long as the shaper holds the shaping: on an outline face, and on
  *  an atlas face, which draws a cluster that is its code point's own glyph itself. */
-const slotsOf = new WeakMap<readonly ShapedGlyph[], ShapedRun>();
-const atlasSlotsOf = new WeakMap<readonly ShapedGlyph[], ShapedRun>();
+interface CachedSlots {
+  text: string;
+  shaper: TextShaper;
+  face: ArrayBuffer;
+  slots: ShapedRun;
+}
+
+const slotsOf = new WeakMap<readonly ShapedGlyph[], CachedSlots>();
+const atlasSlotsOf = new WeakMap<readonly ShapedGlyph[], CachedSlots>();
 
 const fmt = (v: number): string => String(Math.round(v * 1e5) / 1e5);
 
@@ -65,11 +72,11 @@ export function shapeRun(
   const run = runs[index];
   const glyphs = shaper.shape(face, run.text, run.fontFeatures, run.lang, joiningContext(runs, index));
   const cache = resolved.source === 'outline' ? slotsOf : atlasSlotsOf;
-  let slots = cache.get(glyphs);
-  if (slots) return slots;
+  const held = cache.get(glyphs);
+  if (held?.text === run.text && held.shaper === shaper && held.face === face) return held.slots;
   const plain = resolved.source === 'outline' ? null : (cp: number) => embedding.glyphIndexOf(cp);
-  slots = slotsFor(shaper, face, run.text, glyphs, plain);
-  cache.set(glyphs, slots);
+  const slots = slotsFor(shaper, face, run.text, glyphs, plain);
+  cache.set(glyphs, { text: run.text, shaper, face, slots });
   return slots;
 }
 
