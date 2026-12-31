@@ -215,7 +215,7 @@ export type { CommitSelection, CommitSelectionMethods } from '../interactions/ac
 export type { ClipboardDep } from '../interactions/actions/depTypes/editDeps';
 export type { ResizePolicy, ViewApi } from '../interactions/actions/depTypes/engineDeps';
 export type { InsertDep, InsertEnds, InsertExtras, InsertExtrasByKind, InsertExtrasCommon, InsertIntoDep, InsertLive, InsertPeek, InsertStyle, KitInsertExtrasByKind, PathSymmetryDep } from '../interactions/actions/depTypes/insertDeps';
-export type { CanDropIntoDep, LayoutDep } from '../interactions/actions/depTypes/layoutDeps';
+export type { ArrivingNode, CanDropIntoDep, LayoutDep } from '../interactions/actions/depTypes/layoutDeps';
 export { createOperandList } from '../interactions/actions/depTypes/operands';
 export type { OperandsDep } from '../interactions/actions/depTypes/operands';
 export { boundsOffset, nodeDescriptors, poseDescriptorOf } from '../interactions/actions/depTypes/poseDescriptorDep';

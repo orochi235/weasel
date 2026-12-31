@@ -53,7 +53,7 @@ export const transformAgainAction: Action & { requires: string[] } = {
   eligible: { capability: 'selection.transform' },
   requires: [
     'scene', 'operands', 'applyOps', 'poseDescriptor', 'geometryProjection', 'resizePolicy', 'view',
-    'boundsIncludeStroke', 'drawnBoxes', 'transformFollowers', 'ruleCtx',
+    'boundsIncludeStroke', 'drawnBoxes', 'transformFollowers', 'ruleCtx', 'canDropInto',
   ],
   invoker: {
     timing: 'immediate',

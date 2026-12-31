@@ -1,4 +1,5 @@
 import type { ApplyOps } from '../applyOps';
+import type { NodeId } from '../scene/types';
 import type { ParallaxOptions } from '../viewport/parallax';
 import type { View } from '../viewport/view';
 import type { PoseDescriptor } from '../geometry/poseDescriptor';
@@ -32,11 +33,19 @@ export interface PasteOmission {
   missing?: string[];
 }
 
+/** A container that says no to nodes an edit would add to it, and the reason it gives (`DropRefusal`). */
+export interface ContainerRefusal {
+  container: NodeId;
+  reason: string;
+}
+
 /** What `commitPaste` is told beyond the snapshot and the offset. */
 export interface PasteCtx {
   dropPoint?: WorldPoint;
   /** Called once per copied node the paste leaves out. */
   onOmit?: (omission: PasteOmission) => void;
+  /** Called when a container refuses the paste with a reason (`DropRefusal`), which then makes nothing. */
+  onRefuse?: (refusal: ContainerRefusal) => void;
 }
 
 /**

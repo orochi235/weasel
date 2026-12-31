@@ -1,4 +1,4 @@
-import { defineAction, type Action, type ImmediateParams, type ModifierState } from '@weasel-js/routing';
+import { defineAction, reportRefusal, type Action, type ImmediateParams, type ModifierState } from '@weasel-js/routing';
 import { SNAP_ROLES, snapMods } from '@weasel-js/core/engine';
 import { gesturePlaneReader, inPlane, insertLayer, insertSite, minSizeOf } from '@weasel-js/core';
 import { insertKind, insertShape, placeableSize, takesMinimum } from './shape';
@@ -34,6 +34,9 @@ function clickRoles(params: Readonly<Record<string, unknown>> | undefined) {
  * or star grows past the size until its own extent is no smaller. A line or a
  * pencil takes no minimum, as a drag of one does. Style params (a shape tool's
  * fill, stroke, …) reach the dep as `extras.style`.
+ *
+ * A container that refuses the node with a reason (`DropRefusal`) gets nothing, and the reason is reported
+ * (`reportRefusal`).
  *
  * A binding with no `size`, or one not finite and positive on both sides,
  * places nothing: the kind's extent is the tool's to name, and a click has none
@@ -71,9 +74,14 @@ export const placeAction: Action = inPlane(defineAction({
       let committed = false;
       const planeOf = viewPlaneOf(deps.view);
       try {
-        const parent = deps.scene
-          ? insertSite(deps.scene, { at: { x, y }, into: deps.insertInto?.get(), canDropInto: deps.canDropInto, ...(planeOf ? { planeOf } : {}) }).parent
+        const site = deps.scene
+          ? insertSite(deps.scene, { at: { x, y }, into: deps.insertInto?.get(), canDropInto: deps.canDropInto, ...(planeOf ? { planeOf } : {}) })
           : null;
+        if (site?.refusal) {
+          reportRefusal({ action: { id: 'place', label: 'Place' }, reason: site.refusal.reason });
+          return;
+        }
+        const parent = site?.parent ?? null;
         const snap = deps.snap?.begin({ gesture: 'point', press: { x, y }, ...(parent === null ? {} : { parent }) });
         let out;
         try {

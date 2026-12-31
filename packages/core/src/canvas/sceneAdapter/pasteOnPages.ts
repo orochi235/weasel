@@ -3,8 +3,9 @@ import type { Scene } from 'core/scene/types';
 import { pageNodeOf, pageRunOf } from 'core/pages/pageNodes';
 import { followerLandings, homeOfPage, keepOnPage, pasteboardOn, placedPage } from 'core/pages/pagePlacement';
 import { takingPage } from 'canvas/deps/insertParent';
-import type { CanDropIntoDep } from 'interactions/actions/depTypes/layoutDeps';
+import type { ArrivingNode, CanDropIntoDep } from 'interactions/actions/depTypes/layoutDeps';
 import { siteIn, type InsertSite } from '../deps/insertSite';
+import type { ContainerRefusal } from 'core/adapters/types';
 
 /** Where one pasted root lands in a paged scene, and how much further it moves, with its subtree, to get there. */
 export interface PageLanding {
@@ -19,6 +20,8 @@ export interface PastedRoot {
   id: string;
   bounds: Bounds;
   follows?: readonly string[];
+  /** What the page's `canDropInto` is told of it. */
+  node?: ArrivingNode;
 }
 
 const middle = (b: Bounds) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
@@ -32,20 +35,32 @@ const middle = (b: Bounds) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
  * middle, and each of several goes by its own middle. With the pasteboard
  * off, each moves so part of it is on its page. With it on, nothing moves:
  * a root whose page refuses it goes at the top of the tree rather than on
- * another page that would clip it. `null` in a scene without pages.
+ * another page that would clip it. A page is asked for a root along with the roots before it that landed there, and
+ * one that refuses with a reason refuses the paste whole. `null` in a scene without pages.
  */
 export function pasteOnPages(
   scene: Scene<unknown, string, unknown>,
   roots: readonly PastedRoot[],
   dropPoint: { x: number; y: number } | null | undefined,
   canDropInto?: CanDropIntoDep,
-): PageLanding[] | null {
+): PageLanding[] | { refusal: ContainerRefusal } | null {
   const run = pageRunOf(scene);
   if (run === null) return null;
   const lone = roots.filter((r) => r.follows === undefined).length === 1;
   const pasteboard = pasteboardOn(scene);
-  const pages = new Map(roots.filter((root) => root.follows === undefined).map((root) =>
-    [root.id, takingPage(scene, lone && dropPoint ? dropPoint : middle(root.bounds), canDropInto)]));
+  const pages = new Map<string, string | null>();
+  const landed = new Map<string, ArrivingNode[]>();
+  for (const root of roots) {
+    if (root.follows !== undefined) continue;
+    const own = root.node ?? {};
+    const { at, refusal } = takingPage(
+      scene, lone && dropPoint ? dropPoint : middle(root.bounds), canDropInto, undefined,
+      (page) => [...landed.get(page) ?? [], own],
+    );
+    if (refusal) return { refusal };
+    pages.set(root.id, at);
+    if (at !== null) landed.set(at, [...landed.get(at) ?? [], own]);
+  }
   const followerPages = followerLandings(scene, pages, roots.flatMap((root) =>
     root.follows === undefined ? [] : [{ id: root.id, dependsOn: root.follows }]));
   return roots.map((root) => {

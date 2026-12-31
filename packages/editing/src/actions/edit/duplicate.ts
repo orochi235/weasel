@@ -1,6 +1,6 @@
 import { ActionDisabledReason, type Action, type ActionDeps, type ActionUnavailable } from '@weasel-js/routing';
 import { commitOps, leadUnder, nodeDescriptors, poseDescriptorOf, translatePoseViaDescriptor, scenePoseFrame, type TranslateLead } from '@weasel-js/core/engine';
-import { copyOps, leadingTarget, translateLead, translateTargets, requiresContent, storedDelta, recordTransform, DUPLICATE_OFFSET, planeScaleBetween, translationTaken, type NodeId } from '@weasel-js/core';
+import { copyOps, copyRefusal, leadingTarget, translateLead, translateTargets, requiresContent, storedDelta, recordTransform, DUPLICATE_OFFSET, planeScaleBetween, translationTaken, type NodeId } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
 import { BETWEEN_GESTURES } from '@weasel-js/routing';
 import { pref } from '@weasel-js/prefs-schema';
@@ -27,11 +27,20 @@ interface CopyOffset {
   readonly lead?: TranslateLead<unknown>;
 }
 
-/** Whether {@link copySelection} could copy the selection now, as an action's `enabled` answers. */
+/** The reason a container gives for not taking the copies of `ids` (`copyRefusal`), or null. */
+function refusedCopies(deps: ActionDeps, ids: readonly string[]): string | null {
+  // Asked with `in`: a dev deps bag throws on an undeclared read.
+  const canDropInto = 'canDropInto' in deps ? deps.canDropInto : undefined;
+  return copyRefusal(deps.scene!, ids, canDropInto)?.reason ?? null;
+}
+
+/** Whether {@link copySelection} could copy the selection now, as an action's `enabled` answers: a container too full
+ *  to take the copies answers its own reason. */
 export function copyAnswer(deps: ActionDeps | undefined): true | ActionUnavailable {
   const given = requiresContent(1)(deps);
   if (given !== true || !deps?.scene) return given;
-  return copiesLocked(deps.scene, deps.operands?.get() ?? []) ? ActionDisabledReason.Locked : true;
+  const ids = deps.operands?.get() ?? [];
+  return copiesLocked(deps.scene, ids) ? ActionDisabledReason.Locked : refusedCopies(deps, ids) ?? true;
 }
 
 /** {@link duplicateSelection}, offset by `offset.lead` where it has one, answering also the lead the copies took. */
@@ -44,7 +53,7 @@ export function copySelection(
   const scene = deps.scene;
   if (!selection || !scene) return null;
   const ids = selection.get();
-  if (ids.length === 0 || copiesLocked(scene, ids)) return null;
+  if (ids.length === 0 || copiesLocked(scene, ids) || refusedCopies(deps, ids) !== null) return null;
 
   const descriptorOf = nodeDescriptors(scene, poseDescriptorOf(deps.poseDescriptor));
   const frame = scenePoseFrame(scene);
@@ -89,7 +98,7 @@ export function copySelection(
  * undoable batch labeled `label`, and select the copies. Where `(dx, dy)`
  * is a different world step for each pose, as under a 3D camera, every copy
  * takes the first selected one's. Returns the copies'
- * ids, or null when nothing was copied, a lock stands in the copies' way, or the scene refused them.
+ * ids, or null when nothing was copied, a lock stands in the copies' way, a container refuses them, or the scene refused them.
  */
 export function duplicateSelection(
   deps: ActionDeps,
@@ -117,7 +126,7 @@ export const duplicateAction: Action & { requires: string[] } = {
   // `operands` is read by the `enabled` gate as well as the invoker. An
   // undeclared read throws inside the dev-build deps Proxy before the gate can
   // answer, which is how this action spent a while doing nothing at all.
-  requires: ['scene', 'operands', 'applyOps', 'poseDescriptor', 'geometryProjection', 'view'],
+  requires: ['scene', 'operands', 'applyOps', 'poseDescriptor', 'geometryProjection', 'view', 'canDropInto'],
   params: DUPLICATE_PARAMS,
   invoker: {
     timing: 'immediate',

@@ -3,7 +3,7 @@ import { useLatest } from '@weasel-js/react';
 import type { NodeId } from '@weasel-js/core';
 import { dispatchApplyBatch, dwarn } from '@weasel-js/core';
 import type { ClipboardSnapshot, InsertAdapter, PasteOmission } from '@weasel-js/core/engine';
-import type { WorldPoint } from '@weasel-js/routing';
+import { reportRefusal, type WorldPoint } from '@weasel-js/routing';
 import { materializePaste } from './materializePaste';
 import { pasteKeyOfWireText, pasteRunCell } from './pasteRun';
 import { buildWeaselClipboardText, WEASEL_CLIPBOARD_MIME } from './wireFormat';
@@ -83,6 +83,7 @@ export function useClipboardOps<TNode extends { id: string }>(
       run: cell.run,
       key: copyKey.current,
     });
+    if (result?.refusal) reportRefusal({ action: { id: 'clipboard.paste', label }, reason: result.refusal.reason });
     if (!result || result.ops.length === 0 || !dispatchApplyBatch(a, result.ops, label)) {
       omitted?.(result?.omitted ?? []);
       return null;

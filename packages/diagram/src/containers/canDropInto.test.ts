@@ -3,7 +3,7 @@ import { dataKeyReader } from '../trait';
 import { createScene, unionOfChildren, type NodeId, type RectPose } from '@weasel-js/core';
 import { withDiagramRegistry } from '../edge';
 import { diagramScene } from '../fromData';
-import { diagramCanDropInto, diagramDropParentAt } from './canDropInto';
+import { diagramCanDropInto, diagramDropAt, diagramDropParentAt } from './canDropInto';
 import { poolAxisOf } from './containerStencils';
 import { CONTAINER_LAYOUTS, DIAGRAM_POOL_COLUMNS_LAYOUT, DIAGRAM_POOL_ROWS_LAYOUT } from './layouts';
 
@@ -97,6 +97,14 @@ describe('diagramCanDropInto', () => {
     expect(asked).toEqual([[['shape'], 'lane'], [['shape'], 'box']]);
   });
 
+  it('judges a node that is not in the scene yet by its data', () => {
+    const lane = { kind: 'group', data: NODES.lane!.data } as const;
+    expect(can('pool', [], [], [lane])).toBe(true);
+    expect(can('pool', [], [], [{}])).toBe(false);
+    expect(can('box', [], [], [lane])).toBe(false);
+    expect(can('box', [], [], [{}])).toBe(true);
+  });
+
   it('lets a pool keep a node that is no lane but already sits in it', () => {
     const nodes: Record<string, N & { parent?: string | null }> = { ...NODES, held: { ...NODES.shape!, id: 'held', parent: 'pool' } };
     const canIn = diagramCanDropInto({ get: (id: never) => nodes[id as string] });
@@ -180,6 +188,11 @@ describe('diagramDropParentAt', () => {
     expect(diagramDropParentAt(scene, at, null)).toBe('outer');
     scene.setHidden('inner' as NodeId, false);
     expect(diagramDropParentAt(scene, at, null, (parent) => parent !== 'inner')).toBe('outer');
+    // One that says why is the answer, and nothing lands.
+    const full = diagramCanDropInto(scene as never, (_ids, into, _leaving, arriving) =>
+      into === 'inner' && arriving?.length === 1 ? { refuse: 'Inner is full' } : true);
+    expect(diagramDropAt(scene, at, null, full)).toEqual({ container: 'inner', refuse: 'Inner is full' });
+    expect(diagramDropParentAt(scene, at, null, full)).toBeNull();
     expect(diagramDropParentAt(scene, at, null)).toBe('inner');
   });
 

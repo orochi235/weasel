@@ -11,12 +11,13 @@
  */
 import type { Op, NodeId } from '@weasel-js/core';
 import type { WorldPoint } from '@weasel-js/routing';
+import type { ContainerRefusal } from '@weasel-js/core';
 import type { ClipboardSnapshot, InsertAdapter, PasteCtx, PasteOmission } from '@weasel-js/core/engine';
 import * as coreOps from '@weasel-js/core/ops';
 import { nextPaste, type PasteRun } from './pasteRun';
 
 /** Shared paste materialization: the next step of `run` → commitPaste → the op batch
- *  both the in-memory paste and the OS-paste handler dispatch, what it left out, and the run after it.
+ *  both the in-memory paste and the OS-paste handler dispatch, what it left out, the container that refused it, and the run after it.
  *  `snapshot` is the copy as it was taken, in world, and `key` names it. Returns null
  *  when the adapter can't paste. An empty batch reports a paste that created nothing. */
 export function materializePaste<TNode extends { id: string }>(
@@ -29,15 +30,17 @@ export function materializePaste<TNode extends { id: string }>(
     run?: PasteRun | null;
     key?: unknown;
   },
-): { ops: Op[]; newIds: string[]; created: TNode[]; omitted: PasteOmission[]; run: PasteRun } | null {
+): { ops: Op[]; newIds: string[]; created: TNode[]; omitted: PasteOmission[]; refusal: ContainerRefusal | null; run: PasteRun } | null {
   const commitPaste = adapter.commitPaste;
   if (!commitPaste) return null;
   const step = adapter.getPasteOffset?.(snapshot) ?? { dx: 0, dy: 0 };
   const { offset, dropPoint, run } = nextPaste(opts.run ?? null, opts.key, step, opts.dropPoint);
   const omitted: PasteOmission[] = [];
+  let refusal = null as ContainerRefusal | null;
   const ctx: PasteCtx = {
     ...(dropPoint ? { dropPoint } : {}),
     onOmit: (omission) => omitted.push(omission),
+    onRefuse: (by) => { refusal = by; },
   };
   const created = commitPaste.call(adapter, snapshot, offset, ctx);
 
@@ -46,5 +49,5 @@ export function materializePaste<TNode extends { id: string }>(
     ...created.map((o) => coreOps.insert({ node: o })),
     coreOps.setSelection({ from: opts.currentSelection as NodeId[], to: newIds as NodeId[] }),
   ];
-  return { ops, newIds, created, omitted, run };
+  return { ops, newIds, created, omitted, refusal, run };
 }

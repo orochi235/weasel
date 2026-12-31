@@ -7,17 +7,18 @@ import { dragPresentation } from '../dragPresentation';
  * routes to it, and the binding that names it carries the `alt` requirement.
  */
 
-import type { Action, BindingOptions, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
+import type { Action, BindingOptions, InvocationCtx, OngoingHandle, OngoingOverlay } from '@weasel-js/routing';
 import type { OperandsDep, CloneEnd } from '@weasel-js/core/engine';
 import type { NodeId, Op } from '@weasel-js/core';
 import { defaultCommitAdapter, operandMethods, planeToPlane, translatePoseViaDescriptor, type TranslateLead, SNAP_ROLES } from '@weasel-js/core/engine';
-import { runBehaviorCancel, runBehaviorSettled, copyOps, effectivePose, inPlane, planeOf, carryPose, selectionLayer, recordTransform, forgetTransform, quantizedShape, sameValue } from '@weasel-js/core';
+import { runBehaviorCancel, runBehaviorSettled, copyOps, copyRefusal, type ContainerRefusal, effectivePose, inPlane, planeOf, carryPose, selectionLayer, recordTransform, forgetTransform, quantizedShape, sameValue } from '@weasel-js/core';
 import { captureClone, landed, landedInPlane, landedWorld, poseInPlane, rootOf, translationOf, type CloneDelta, type CloneScratch } from './scratch';
 import { startCloneBehaviors, type CloneBehaviors } from './behaviors';
 import { cancelQuietly } from '../../cancelQuietly';
 import { acceptFrame, releaseFrameAt } from '../endRun';
 import { snappedDelta } from '../move/dragSnap';
 import { copiesLocked } from '../lockedWrites';
+import { containerBounds, refusalOverlays } from '../move/refusal';
 import { createEmitter } from '@weasel-js/registry';
 import { onPressedBody } from '../move/selectPressedBody';
 import { landedData } from '../move/commit/geometryData';
@@ -71,11 +72,12 @@ function placementShift(
 /** The ops making the copies where the drag left them and selecting them;
  *  with a `placement`, each copied root goes under its parent instead, at its
  *  pose there when it has one. `null` when a copy would land in a singular
- *  frame or, with no placement, against a lock, so the clone refuses whole. */
+ *  frame, in a container that refuses it, or, with no placement, against a lock, so the clone refuses whole. */
 function placedCopyOps(scratch: CloneScratch, selection: OperandsDep, placement?: Placement): Op[] | null {
   if (placement === undefined && copiesLocked(scratch.scene, scratch.ids)) return null;
   const delta = scratch.currentDelta;
   const parent = placement?.parentId as NodeId | null | undefined;
+  if (copyRefusal(scratch.scene, scratch.ids, scratch.canDropInto, parent)) return null;
   let refused = false;
   const kept = (pose: unknown, fallback: unknown): unknown => {
     if (pose !== null) return pose;
@@ -116,6 +118,12 @@ function placedCopyOps(scratch: CloneScratch, selection: OperandsDep, placement?
   if (refused) return null;
   if (ops.length === 0) return [];
   return [...ops, coreOps.setSelection({ from: selection.get(), to: copies, label: 'Clone' })];
+}
+
+/** What an unplaced clone draws while the container its sources are in refuses the copies with a reason. */
+function refusedOverlays(scratch: CloneScratch, { container: id, reason }: ContainerRefusal, pointer: { x: number; y: number }): OngoingOverlay[] {
+  const bounds = containerBounds(scratch.scene, id, scratch.descriptorOf(id), (layer) => planeOf(scratch.view, layer));
+  return refusalOverlays({ id, bounds, reason }, pointer);
 }
 
 /** Where the copy of `id` goes when `copyOps` stored it plain at `box`, a box fit to the path it derived, rather
@@ -245,6 +253,9 @@ export const cloneAction: Action & { requires: string[] } = onPressedBody(inPlan
           const prev = { delta: scratch.currentDelta, previews: scratch.previews, data: scratch.previewData, presentation };
           const next = acceptFrame(prev, { gctx: behaviors.gctx, key: 'current' }, moveCtx, () => {
             const { delta, presentation } = behaviors.shape(moveCtx, snappedDelta(snap, moveCtx));
+            // A behavior holding a container places the copies in it, so the one they were copied in has no say.
+            const refusal = behaviors.gctx.snap === null ? copyRefusal(scene, scratch.ids, scratch.canDropInto) : null;
+            if (refusal) presentation.overlays.push(...refusedOverlays(scratch, refusal, moveCtx.world));
             const previews = new Map<NodeId, unknown>();
             const data = new Map<NodeId, unknown>();
             if (delta.dx === 0 && delta.dy === 0 && delta.posed.size === 0) return { delta, previews, data, presentation };

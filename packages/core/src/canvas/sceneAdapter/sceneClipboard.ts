@@ -29,7 +29,8 @@ import type { Bounds } from '../../core/viewport/fitViewToBounds';
 import type { LayoutStrategy } from '../../layout/types';
 import type { InsertSite } from '../deps/insertSite';
 import { isFollower } from 'core/pages/pagePlacement';
-import type { CanDropIntoDep } from 'interactions/actions/depTypes/layoutDeps';
+import type { ArrivingNode, CanDropIntoDep } from 'interactions/actions/depTypes/layoutDeps';
+import type { ContainerRefusal } from 'core/adapters/types';
 import { pasteOnPages, type PageLanding } from './pasteOnPages';
 import { getOwn } from '@weasel-js/registry';
 import { dwarn } from '../../debug/flag';
@@ -43,10 +44,11 @@ export interface SceneClipboardEnv<TData, TLayer extends string, TPose> {
   frameAtOrAbove(id: string | null): string | null;
   poseBounds(pose: TPose, node: unknown): Bounds;
   translate(pose: TPose, dx: number, dy: number, node?: unknown): TPose;
-  /** Where the pasted cluster's roots land; absent, or naming no parent, they keep their layer, at the top of the
+  /** Where the pasted cluster's roots, which `canDropInto` is told of as `arriving`, land; absent, or naming no parent, they keep their layer, at the top of the
    *  tree or, in a paged scene, where `pasteOnPages` puts them. */
-  landing?: () => InsertSite;
-  /** The `canDropInto` dep, read at each paste: a page it refuses is passed over as an insert's would be. */
+  landing?: (arriving: readonly ArrivingNode[]) => InsertSite;
+  /** The `canDropInto` dep, read at each paste: a page it answers `false` for is passed over as an insert's would be,
+   *  and one it refuses with a reason refuses the paste. */
   canDropInto?: () => CanDropIntoDep | undefined;
 }
 
@@ -272,7 +274,11 @@ export function pasteSceneSnapshot<TData, TLayer extends string, TPose>(
   };
   const roots = src.filter(isRoot);
   const { dx, dy } = pasteOffset(roots, fns, env.poseBounds, offset, ctx?.dropPoint);
-  const site = env.landing?.();
+  const site = env.landing?.(roots);
+  if (site?.refused) {
+    if (site.refusal) ctx?.onRefuse?.(site.refusal);
+    return [];
+  }
   const into = site?.parent != null ? site : null;
   // With no container named, a paged scene puts each root on a page, moved with its subtree to reach it.
   const rootOf = (item: Item<TData, TLayer, TPose>): Item<TData, TLayer, TPose> =>
@@ -282,6 +288,10 @@ export function pasteSceneSnapshot<TData, TLayer extends string, TPose>(
     return item && rootOf(item).id as string;
   };
   const paged = into === null ? pagedLandings(env, roots, { dx, dy }, ctx?.dropPoint, rootIdOf) : null;
+  if (paged && 'refusal' in paged) {
+    ctx?.onRefuse?.(paged.refusal);
+    return [];
+  }
   const landing = (item: Item<TData, TLayer, TPose>): InsertSite | null => {
     if (!isRoot(item)) return null;
     return paged ? paged.get(item.id)!.site : into;
@@ -338,11 +348,13 @@ function pagedLandings<TData, TLayer extends string, TPose>(
   offset: { dx: number; dy: number },
   dropPoint: { x: number; y: number } | null | undefined,
   rootOf: (id: string) => string | undefined,
-): Map<string, PageLanding> | null {
+): Map<string, PageLanding> | { refusal: ContainerRefusal } | null {
   const landings = pasteOnPages(env.scene as never, roots.map((item) => ({
     id: item.id as string,
+    node: item,
     bounds: env.poseBounds(env.translate(item.pose, offset.dx, offset.dy, item), item),
     ...(isFollower(item) ? { follows: sourcesOf(item).map((dep) => rootOf(dep) ?? dep) } : {}),
   })), dropPoint, env.canDropInto?.());
-  return landings && new Map(roots.map((item, i) => [item.id as string, landings[i]!]));
+  if (landings === null || 'refusal' in landings) return landings;
+  return new Map(roots.map((item, i) => [item.id as string, landings[i]!]));
 }

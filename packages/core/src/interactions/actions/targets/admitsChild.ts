@@ -1,8 +1,9 @@
 import type { NodeId } from 'core/scene/types';
+import type { ContainerRefusal } from 'core/adapters/types';
 import { asFollower, followerLandings } from 'core/pages/pagePlacement';
 import { pageIdOf } from 'core/pages/pageNodes';
-import type { DropVerdict } from '../previews/dropVerdict';
-import type { CanDropIntoDep } from '../depTypes/layoutDeps';
+import { refusalOf, type DropVerdict } from '../previews/dropVerdict';
+import type { ArrivingNode, CanDropIntoDep } from '../depTypes/layoutDeps';
 import { composesFrames, frameInverts, type PoseComposition } from 'core/scene/posing/composeFrame';
 import { scenePoseAdapter } from 'core/scene/store/scenePoseAdapter';
 import type { AnyScene } from 'core/scene/anyScene';
@@ -41,13 +42,14 @@ function followerPages(scene: ChildReader, parent: NodeId, ids: readonly string[
  *  singular, where nothing can keep its place (`frameInverts`). The page run takes only nodes that follow others across pages, and no insert; a page, and a
  *  container on one, takes a node following others only when everything it follows is on that page. Otherwise `canDropInto` decides
  *  when present, else a group does and a mark does not. `leaving` names children of `parent` that leave it in
- *  the same edit, passed on to `canDropInto`. */
+ *  the same edit, and `arriving` nodes that join it and are not in the scene yet, both passed on to `canDropInto`. */
 export function childVerdict(
   scene: ChildReader,
   parent: NodeId,
   ids: readonly string[],
   canDropInto: CanDropIntoDep | undefined,
   leaving?: readonly string[],
+  arriving?: readonly ArrivingNode[],
 ): DropVerdict {
   const target = scene.get(parent);
   // A parent removed since it was picked (a hover kept across a deletion) takes nothing.
@@ -60,6 +62,7 @@ export function childVerdict(
   if (own !== null && followerPages(scene, parent, ids).some((page) => page !== undefined && page !== own)) {
     return false;
   }
+  if (canDropInto !== undefined && arriving !== undefined) return canDropInto(parent as string, ids, leaving ?? [], arriving);
   if (canDropInto !== undefined) return leaving === undefined ? canDropInto(parent as string, ids) : canDropInto(parent as string, ids, leaving);
   return target.kind === 'group';
 }
@@ -71,6 +74,18 @@ export function admitsChild(
   ids: readonly string[],
   canDropInto: CanDropIntoDep | undefined,
   leaving?: readonly string[],
+  arriving?: readonly ArrivingNode[],
 ): boolean {
-  return childVerdict(scene, parent, ids, canDropInto, leaving) === true;
+  return childVerdict(scene, parent, ids, canDropInto, leaving, arriving) === true;
+}
+
+/** The refusal of `parent` to take `arriving`, or null where it takes them or says a silent no. */
+export function arrivalRefusal(
+  scene: ChildReader,
+  parent: NodeId,
+  arriving: readonly ArrivingNode[],
+  canDropInto: CanDropIntoDep | undefined,
+): ContainerRefusal | null {
+  const reason = refusalOf(childVerdict(scene, parent, [], canDropInto, undefined, arriving));
+  return reason === null ? null : { container: parent, reason };
 }

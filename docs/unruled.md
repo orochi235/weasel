@@ -9,6 +9,20 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Containers asked about nodes that do not exist yet (2026-12-31)
+
+- 2026-12-31 (my call): a container or page that refuses with a reason (`DropRefusal`) stops an insert or a paste, which used to land on the
+  page or at the top of the tree. One answering `false` is still passed over.
+- 2026-12-31 (my call): a duplicate or a clone left beside its source asks the source's container, and only a refusal with a reason stops it.
+  A plain `false` does not, since the source is already there and rules like diagram's answer `false` for edges a container holds.
+- 2026-12-31 (my call): a paste or a click that places a shape has nowhere to draw a refusal, so it goes to the refusal toast
+  (`reportRefusal`), and a `Refusal`'s `action` is now only an `id` and a `label`.
+
+## A lab's settings written several at once (2026-12-31)
+
+- 2026-12-31 (my call): resetting a lab's whole Settings panel resets the settings of the lab's `over` it shows as well, for every trial that
+  reads them. It used to copy their values into the trial.
+
 ## Audit scour fix 2481 (2026-12-29): View marker drags
 
 - 2026-12-29 (the fixer's call, scour fix 2481): an active view marker drag ends when a move finds the marker missing

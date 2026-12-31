@@ -42,19 +42,21 @@ export const LANE_FULL = 'The lane is full';
  *  takes boxes up to `LANE_SLOTS`; nothing else takes any. */
 export const laneCanDropInto = (
   scene: Pick<PresetComponentProps['scene'], 'get' | 'childrenOf'>,
-): CanDropIntoDep => (parent, ids, leaving = []) => {
+): CanDropIntoDep => (parent, ids, leaving = [], arriving = []) => {
   const node = scene.get(asNodeId(parent));
   // A group takes any drop, as it does with no dep. A page is a group.
   if (node?.kind === 'group') return true;
   // A lane takes boxes and nothing else. `false` is a silent no: the drag goes on as though no lane were there.
   if (roleOf(node) !== 'lane' || !ids.every((id) => isBox(scene.get(asNodeId(id))))) return false;
+  // What a duplicate, a clone, a paste, or an insert brings is not in the scene yet, and an insert's data is not known.
+  if (!arriving.every(({ data }) => data === undefined || isBox({ data }))) return false;
   // A box already in the lane is only changing slots, and one leaving it in the same edit, as a swap trades it away,
-  // frees its slot. A no with a reason is shown beside the pointer.
+  // frees its slot. A no with a reason is shown to the user.
   const staying = scene.childrenOf(asNodeId(parent)).filter((id) => !ids.includes(id) && !leaving.includes(id)).length;
-  return staying + ids.length <= LANE_SLOTS || { refuse: LANE_FULL };
+  return staying + ids.length + arriving.length <= LANE_SLOTS || { refuse: LANE_FULL };
 };
 
-/** Which parents take a drop, as a component of Stoat's preset: the canvas renders it, and a move asks the dep it
+/** Which parents take a drop, as a component of Stoat's preset: the canvas renders it, and an edit asks the dep it
  *  publishes before it puts anything in a container. Without the dep, a group takes any drop and a mark takes none,
  *  and a lane is a mark. */
 export function LaneDrops({ scene }: PresetComponentProps) {

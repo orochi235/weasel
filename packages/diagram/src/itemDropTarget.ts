@@ -7,7 +7,7 @@ import { nodeOutline, nodeGates, scenePoseFrame, shownClipsAbove, targetTransfor
 import { localToWorld, targetCorners } from '@weasel-js/core/engine';
 import { asPolygonPath, flatSubpaths, pathContainsPoint, rectContainsPoint } from '@weasel-js/geom';
 import { nearestGap } from '@weasel-js/ui-input';
-import { diagramDropParentAt } from './containers/canDropInto';
+import { diagramDropAt, type DiagramDrop } from './containers/canDropInto';
 import { diagramContainerOf } from './containers/trait';
 import type { DiagramSceneData } from './dataTypes';
 import { reorderFrame } from './reorderFrame';
@@ -86,24 +86,31 @@ function itemBodyAt(scene: DiagramScene, at: Vec2): string | null {
   return hit;
 }
 
+const refused = (target: string | null, at: Vec2, refuse: string) =>
+  ({ target, container: null, index: null, at, gap: null, refuse });
+
 /**
  * What `at` is over, and the insertion bar to draw there in a reorderable container. Given `landing`, the
  * container it names is the whole answer: the target and the holder both, at no place among its members and with
- * no bar, for an item the host places by a rule of its own.
+ * no bar, for an item the host places by a rule of its own. With `refuse`, `container` turned the item away for that
+ * reason: it is the target, and holds nothing.
  */
 export function itemDropTargetAt(
   scene: DiagramScene,
   at: Vec2,
-  landing?: (at: Vec2) => string | null,
+  landing?: (at: Vec2) => string | null | DiagramDrop,
   canDropInto?: CanDropIntoDep,
-): ItemDropTarget & { gap: ReorderGap | null } {
+): ItemDropTarget & { gap: ReorderGap | null; refuse?: string } {
   const point = { x: at.x, y: at.y };
   if (landing !== undefined) {
     const into = landing(point);
-    return { target: into, container: into, index: null, at: point, gap: null };
+    const drop: DiagramDrop = typeof into === 'object' && into !== null ? into : { container: into };
+    if (drop.refuse !== undefined) return refused(drop.container, point, drop.refuse);
+    return { target: drop.container, container: drop.container, index: null, at: point, gap: null };
   }
+  const { container, refuse } = diagramDropAt(scene, point, null, canDropInto);
+  if (refuse !== undefined) return refused(container, point, refuse);
   const target = itemBodyAt(scene, point);
-  const container = diagramDropParentAt(scene, point, null, canDropInto);
   const place = container === null ? null : placeAmong(scene, container, point);
   return { target, container, index: place?.index ?? null, at: point, gap: place?.gap ?? null };
 }

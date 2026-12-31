@@ -5,6 +5,9 @@ import { createInsertOp } from 'core/ops/create';
 import { createSetLockedOp } from 'core/ops/nodeFlags';
 import { copiedRoots, subtreeIds } from '../targets/selectionSubtree';
 import type { AnyScene } from 'core/scene/anyScene';
+import type { ArrivingNode, CanDropIntoDep } from '../depTypes/layoutDeps';
+import { arrivalRefusal } from '../targets/admitsChild';
+import type { ContainerRefusal } from 'core/adapters/types';
 import { worldEditToStorage, type Path } from '@weasel-js/geom';
 import { foundHiddenNamed } from 'core/scene/pathEffects/derive';
 import { effectivePose } from 'core/scene/posing/effectivePose';
@@ -90,6 +93,34 @@ function copySubtree(
     copySubtree(scene, child, newId, false, place, label, ops, copyOf, relock, { ...layers, floor: layer }, copied);
   }
   return newId;
+}
+
+/**
+ * The first container that refuses, with a reason, the copies `copyOps` would make of `ids`: each goes in its
+ * source's parent, or in `rootParent` when given. Null when none does. Every path that commits `copyOps` asks this
+ * first, and copies nothing on a refusal.
+ */
+export function copyRefusal(
+  scene: AnyScene,
+  ids: readonly string[],
+  canDropInto: CanDropIntoDep | undefined,
+  rootParent?: NodeId | null,
+): ContainerRefusal | null {
+  if (canDropInto === undefined) return null;
+  const arriving = new Map<NodeId, ArrivingNode[]>();
+  for (const id of copiedRoots(scene, ids)) {
+    const node = scene.get(id);
+    const parent = rootParent === undefined ? node?.parent ?? null : rootParent;
+    if (node === undefined || parent === null) continue;
+    const held = arriving.get(parent);
+    if (held) held.push(node);
+    else arriving.set(parent, [node]);
+  }
+  for (const [parent, nodes] of arriving) {
+    const refusal = arrivalRefusal(scene, parent, nodes, canDropInto);
+    if (refusal) return refusal;
+  }
+  return null;
 }
 
 /**

@@ -12,6 +12,7 @@ import { insertParams } from './params';
 import { beginInsert, frameInputs, sameInputs, type InsertFrame, type InsertSession } from './session';
 import { insertKind, insertShape } from './shape';
 import { landedBounds } from './lands';
+import { containerBounds, refusalOverlays } from '../move/refusal';
 import type { NodeId } from '@weasel-js/core';
 import { INSERT_GROUP } from '../../actionGroups';
 
@@ -125,7 +126,13 @@ export const insertAction: Action = inPlane(defineAction({
         kind: 'insert',
         autoPan: true,
         onMove: step,
-        overlay: () => previewInsert(session, frame, gesture),
+        overlay: () => {
+          const preview = previewInsert(session, frame, gesture);
+          const refusal = gesture.open && scene ? session.place.refusal() : null;
+          if (!refusal) return preview;
+          const bounds = containerBounds(scene!, refusal.container, session.descriptor, session.planeOf);
+          return [...(preview ? [preview] : []), ...refusalOverlays({ id: refusal.container, bounds, reason: refusal.reason }, frame.shaped.current)];
+        },
         onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
           gesture.open = false;
           if (live?.gesture === gesture) live.gesture = null;

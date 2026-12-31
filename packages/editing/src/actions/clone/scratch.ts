@@ -1,6 +1,6 @@
 import type { InvocationCtx } from '@weasel-js/routing';
 import type { Scene, NodeId, Op } from '@weasel-js/core';
-import { nodeDescriptors, poseDescriptorForGesture, poseDescriptorOf, translatePoseViaDescriptor, type GeometryProjection, type PoseDescriptor, type TranslateLead, scenePoseFrame, type PoseFrame } from '@weasel-js/core/engine';
+import { nodeDescriptors, poseDescriptorForGesture, poseDescriptorOf, translatePoseViaDescriptor, type GeometryProjection, type PoseDescriptor, type TranslateLead, scenePoseFrame, type PoseFrame, type CanDropIntoDep } from '@weasel-js/core/engine';
 import { rootsAmong, translateTargets, carryPose, invertPlane, planeOf } from '@weasel-js/core';
 import { beginDragSnap, snapLanding, type DragSnap } from '../move/dragSnap';
 import { movedAlong, reshapes } from '../move/along';
@@ -41,6 +41,8 @@ export interface CloneScratch {
   /** The data each preview is shown with, worked out as it is asked for. */
   previewData: Map<NodeId, unknown>;
   geometryProjection: GeometryProjection | undefined;
+  /** Asked whether a container takes the copies. */
+  canDropInto: CanDropIntoDep | undefined;
   /** Optional consumer commit hook captured at gesture start. When present,
    *  the insert ops route through it instead of `scene.applyBatch`. */
   applyOps?: (ops: Op[], label: string) => void | boolean;
@@ -164,6 +166,7 @@ export function captureClone(
     previews: new Map<NodeId, unknown>(),
     previewData: new Map<NodeId, unknown>(),
     geometryProjection: ctx.deps.geometryProjection,
+    canDropInto: ctx.deps.canDropInto,
     applyOps,
   };
 }

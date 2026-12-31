@@ -1,7 +1,9 @@
 import type { NodeId } from 'core/scene/types';
-import type { CanDropIntoDep } from 'interactions/actions/depTypes/layoutDeps';
-import { insertParent, type LayerPlaneOf } from 'canvas/deps/insertParent';
-import { admitsChild } from 'interactions/actions/targets/admitsChild';
+import type { ArrivingNode, CanDropIntoDep } from 'interactions/actions/depTypes/layoutDeps';
+import { insertTaker, ONE_NEW_NODE, type LayerPlaneOf } from 'canvas/deps/insertParent';
+import { childVerdict } from 'interactions/actions/targets/admitsChild';
+import type { ContainerRefusal } from 'core/adapters/types';
+import { refusalOf } from 'interactions/actions/previews/dropVerdict';
 import { composesFrames } from 'core/scene/posing/composeFrame';
 import { scenePoseFrame } from 'interactions/actions/transforms/poseFrame';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
@@ -23,9 +25,11 @@ export interface InsertSite {
     shift(world: unknown): { dx: number; dy: number };
     local(world: unknown): unknown;
   };
-  /** Set when {@link InsertSiteOptions.parent} named a container that is gone or no longer admits the insert:
-   *  nothing should land, rather than land somewhere else. */
+  /** Set when nothing should land, rather than land somewhere else: {@link InsertSiteOptions.parent} named a
+   *  container that is gone or no longer admits the insert, or a container refused it with a reason. */
   refused?: true;
+  /** The container that refused the insert, and the reason it gave (`DropRefusal`). */
+  refusal?: ContainerRefusal;
 }
 
 /**
@@ -61,6 +65,9 @@ export interface InsertSiteOptions {
   into?: string | null;
   /** The `canDropInto` dep, which may refuse `into`. */
   canDropInto?: CanDropIntoDep;
+  /** What the insert adds, one for each node landing in the container itself, which `canDropInto` is told. Default
+   *  one node nothing is known of. */
+  arriving?: readonly ArrivingNode[];
   /** What measures the node to keep part of it on its page. Default `AUTO_POSE_DESCRIPTOR`, as `placeOnPages`'. */
   descriptor?: PoseDescriptor<unknown>;
   /** A container already chosen (`InsertEnds.parent`, `null` for the top of the tree), used in place of picking
@@ -77,16 +84,23 @@ export interface InsertSiteOptions {
  * admits the insert; else, in a paged scene, the page for `at`
  * (`insertParent`); else the top of the tree. A node landing on a page, or in
  * a container on one, with the pasteboard off is moved so part of it is on the page. With `parent`, that
- * container, unless it is gone or refuses the insert, which answers a site marked `refused`.
+ * container, unless it is gone or refuses the insert, which answers a site marked `refused`. A container that says
+ * why it takes none (`DropRefusal`) refuses the insert too, where one answering `false` is passed over.
  */
 export function insertSite(
   sc: AnyScene,
-  { at, into, canDropInto, descriptor = AUTO_POSE_DESCRIPTOR, parent: pinned, planeOf }: InsertSiteOptions = {},
+  { at, into, canDropInto, descriptor = AUTO_POSE_DESCRIPTOR, parent: pinned, planeOf, arriving = ONE_NEW_NODE }: InsertSiteOptions = {},
 ): InsertSite {
-  if (pinned != null && (sc.get(pinned as NodeId) === undefined || !admitsChild(sc, pinned as NodeId, [], canDropInto))) {
-    return { ...siteIn(sc, null), refused: true };
+  const refusedBy = (refusal?: ContainerRefusal): InsertSite =>
+    ({ ...siteIn(sc, null), refused: true, ...(refusal ? { refusal } : {}) });
+  if (pinned != null) {
+    const verdict = childVerdict(sc, pinned as NodeId, [], canDropInto, undefined, arriving);
+    const reason = refusalOf(verdict);
+    if (verdict !== true) return refusedBy(reason === null ? undefined : { container: pinned as NodeId, reason });
   }
-  const site = siteIn(sc, pinned === undefined ? insertParent(sc, into, canDropInto, at, planeOf) : (pinned as NodeId | null));
+  const taker = pinned === undefined ? insertTaker(sc, into, canDropInto, at, planeOf, arriving) : { at: pinned as NodeId | null };
+  if (taker.refusal) return refusedBy(taker.refusal);
+  const site = siteIn(sc, taker.at);
   if (pinned != null && site.parent !== pinned) return { ...site, refused: true };
   // The parent's page, or the page of the nearest ancestor that is one: a group on a page is on it.
   const pageId = site.parent === null || pasteboardOn(sc) ? null : pageIdOf(sc, site.parent);

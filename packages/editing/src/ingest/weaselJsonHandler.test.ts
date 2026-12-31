@@ -219,7 +219,7 @@ describe('kitWeaselJsonHandler.handle — paste', () => {
     await kitWeaselJsonHandler.handle([stringItem(buildWeaselClipboardText(NODES))], c);
 
     expect(adapter.commitPaste).toHaveBeenCalledTimes(1);
-    expect(adapter.commitPaste).toHaveBeenCalledWith({ items: NODES }, { dx: 12, dy: 12 }, { onOmit: expect.any(Function) });
+    expect(adapter.commitPaste).toHaveBeenCalledWith({ items: NODES }, { dx: 12, dy: 12 }, { onOmit: expect.any(Function), onRefuse: expect.any(Function) });
 
     expect(c.applyOps).toHaveBeenCalledTimes(1);
     const [ops, label] = c.applyOps.mock.calls[0];
@@ -255,7 +255,7 @@ describe('kitWeaselJsonHandler.handle — paste', () => {
     (adapter as { getPasteOffset?: unknown }).getPasteOffset = undefined;
     const c = ctx({ clipboard: { adapter } });
     await kitWeaselJsonHandler.handle([stringItem(buildWeaselClipboardText(NODES))], c);
-    expect(adapter.commitPaste).toHaveBeenCalledWith({ items: NODES }, { dx: 0, dy: 0 }, { onOmit: expect.any(Function) });
+    expect(adapter.commitPaste).toHaveBeenCalledWith({ items: NODES }, { dx: 0, dy: 0 }, { onOmit: expect.any(Function), onRefuse: expect.any(Function) });
   });
 
   it('threads ctx.clipboard.reviver into the payload parse', async () => {

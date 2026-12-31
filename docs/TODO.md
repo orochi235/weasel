@@ -950,14 +950,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   component.** Keep one tree across the switch (the curved wrapper present in both, inert for a line), or restore
   focus to the same item after the swap, shared by all of them. Closes when a test switches each one's run between
   line and arc with an item focused and focus stays on that item.
-- **(P2) [agent] A container's drop rule cannot be asked about nodes that do not exist yet (scour
-  apps.guide-stoat.src.steps.31-themes_3 D12, apps.guide-stoat.src.steps.32-editor_3 D11).** `canDropInto` takes the ids
-  of existing nodes, so Duplicate, an unplaced clone, paste, and insert put a fifth box in Stoat's four-box lane. Tell
-  the dep how many nodes arrive, or their data, and have every path that adds a child through `copyOps` ask it, refusing
-  with the container's reason ("The lane is full"). Covers core's dep, editing's callers, diagram's own `canDropInto`,
-  and the guide's lanes. Closes when duplicate, clone, paste, and insert into a full container are each refused with its
-  reason, tested on a container with a capacity.
-
 - **(P2) [agent] Panel edits get an explicit handle (scour ui-canvas.inspector D22, D25, D26, D29, D30).** `LeafWrites`
   has only `draft`, `commit`, and `cancel` keyed by path, so ui-canvas guesses when an edit begins and ends, and what it
   targets. `LeafWrites.begin` returns an edit that captures its targets (each node, until that node is removed) at the
