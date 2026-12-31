@@ -453,6 +453,17 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   `bindRowPointer` (`treeRowPointer.ts`), and `useTreeFold` (`treeUtils.ts`). Closes when the key is confirmed and
   it lands.
 
+- **(P3) [agent] A `Lab` hidden by an outer Suspense boundary loops** (2026-12-25, seen in scour fix 1773). `LabSurface`'s canvas ref
+  attaches again each time the fallback shows it. Making the refs stable (d0d9b39e2f) was tried and reverted (7dad9bdcd0).
+  Closes when a browser test hides a lab under a Suspense fallback and shows it again with no loop.
+
+- **(P3) [agent] A sibling locked before a drag starts is shown moving, and the release then refuses the whole drop** (2026-12-27). The
+  preview reflows a container a child leaves (`packages/editing/src/actions/move/layout/dropPass.ts`) without asking about locks, while the
+  commit's arrange is refused. Closes when the preview shows what the release will do with a locked sibling, in a test.
+
+- **(P3) [agent] A container sized to its members leaves out an embed** (2026-12-05). Diagram JSON lists a nested plot or sequence in `embeds`,
+  not `members`, so a nested plot can reopen outside its container. Closes when a saved container holding a plot reopens around it.
+
 ### WeaselDraw app follow-ups (defer)
 
 - **(P3) [maintainer] Give Draw's "Snap to grid" its own glyph.** "Snapping" (all snapping) and "Snap to grid" (the
@@ -714,6 +725,9 @@ these entries are what is left of them.
   app does not import, holds more in dev than in the build, or fails only the build (scour icons-plugin D14). Either
   the build's `/all` and namespace variants read the reachable set too, or dev narrows to the app's dependencies.
   Closes when both hold the same tables for the same app, with a test.
+
+- **(P3) [agent] kernel3d's `deps` and `screen` property suites fail at the fixed seed** (24301, 2026-12-26, already failing on `main` then).
+  `WEASEL_PBT=1` replays that seed, so the suites are red on every run. Closes when both pass at it.
 
 ---
 

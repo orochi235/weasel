@@ -12244,3 +12244,60 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction, scour fix 2597): a path target must be inside every ancestor clip, with
   both paths tested at a crossing. Copies offer targets under their original owner's ID, with the clips above
   each copy staying in place and the clips it encloses following it.
+
+## Calls first listed in the handoff (2026-11-30 to 2026-12-28)
+
+- 2026-12-28 (a merge's call, hand batch 39): where two drawings share one SVG marker key, the second drawing's reference takes
+  the key it is listed under (`key-hash`). `main` and a branch had each fixed this; `main`'s rule stands, and the branch's test in
+  `markerSerialize.test.ts` says so.
+- 2026-12-28 (a merge's call, hand batch 39): the smoke consumers install in a temp folder of their own (`465393a16a`), since
+  under the bundle tree they could load packages they never declared.
+- 2026-12-27 (the lane's call): a group heading's reset that goes disabled hands focus to a control in its group. A disabled reset
+  keeps `tabindex="-1"`, because Chromium drops focus the moment `tabindex` goes, so a mouse click can now focus one.
+- 2026-12-27 (the lane's call): a field that starts auto and is pinned keeps its reset at its default value, since the reset is the way
+  back to auto.
+- 2026-12-27 (the lane's call, svg.cssAnimation D53): a keyed weight on a sampled track is held to 0..1, by weasel's fold and by blits'
+  `layered`, so an easing that overshoots stops at either end, and the import warns of it. Following it exactly needs a `replace`
+  member in blits that extrapolates.
+- 2026-12-27 (the lane's call, svg.cssAnimation D53): a keyed weight blends numbers, pairs, lists, dash patterns, colors of one alpha, and
+  transforms whose layers are all the same list of functions with no matrix. Anything else keeps the element's static value and warns.
+  SMIL's to-animations use it except on a path, a dash pattern, or an `<animateMotion>`.
+- 2026-12-27 (the lane's call, svg.cssAnimation D53): the CSS, SMIL, and Lottie writers skip a track whose weight is keyed, with a
+  warning. The CSS and SMIL ones also warn of any other weight, which they wrote whole in silence.
+- 2026-12-20 (the session's call): under a worker, a node being dragged is sampled where the scene holds it, not at its ghost.
+- 2026-12-20 (the session's call): a lens's copy of a story never drives its trial's controls.
+- 2026-12-20 (the session's call): a newly opened isolated trial shows every control until its own frame answers.
+- 2026-12-18 (the session's call, breaking): a rig reads and stores its nodes through their containers (`rig-in-containers.md`). Scenes
+  that stored world poses under a rig node to suit the old reading need `IDENTITY_POSE_COMPOSITION`.
+- 2026-12-18 (the session's call): a selectable `ItemList` with cuts or group heads is announced as a grid. No axe check was run.
+- 2026-12-16 (the builder's call): DOT export warns about any container whose box isn't fitted to its members.
+- 2026-12-15 (the agent's call): a nested canvas ranks its own deps from 0, reversing 7677c3d077 (2026-11-25).
+- 2026-12-15 (the agent's call): a binding on a named handle outranks one on the node kind under it, in every package.
+- 2026-12-15 (the agent's call): a request's `viewId` still wins over a snap dep's pinned one. The TODO entry asked the opposite.
+- 2026-12-15 (the agent's call, f868a3056c): a pill `Badge` in a link drops the underline and no longer wraps.
+- 2026-12-15 (the agent's call, bfcb781bf6): a centered titlebar title centers on the strip through a container style query.
+- 2026-12-15 (the agent's call, bfa0e6f5ae): HUD right-to-left caret rules follow macOS: word steps, Home and End logical, a caret keeps its
+  side at a direction boundary, and Ctrl+B and Ctrl+F logical.
+- 2026-12-15 (speed costs the controller accepted): rebuilding the pick index over overflowing labels already drawn costs 8.2% more (16.3 to
+  17.6 ms at 10,000), over its own 5% limit, because the first pick after it is as much faster; a 200-value chart drawn in full is about
+  8% slower (0.014 ms); a tiled layer on the main canvas is 6% slower averaged over frames with the fade (1.5% at the median), and 3D
+  snapping up to 20% slower. The maintainer was told of the second and third, with no word back.
+- 2026-12-07 (the session's call): selected nodes share one outline that doesn't cross each other's ink (the solid outline is the ink dilated on
+  the GPU; a dashed or non-`outer` outline still traces).
+- 2026-12-07 (the session's call, 9e15383ab7, overturns scour D88): a nested `baseline-shift="baseline"` inside a `super` stays raised, dropping
+  only super's size, since SVG measures a tspan's shift from its parent's shifted baseline.
+- 2026-12-05 (the session's call): diagram JSON gains an optional graph-page `type` and an `embeds` list (`PageEmbed`), each naming its
+  container rather than sitting in `members`. It is format version 3: v2 still opens, and cross-page connector points are measured
+  from the `from` page. A nested plot or sequence imports into a group of its own (`<embed id>/group`).
+- 2026-12-04 (the session's call): new public API: hud's `MenuWidget.setEntries`, ui's `PrefsPane` `schemaGroup` prop and
+  `WalkCtx.unconditioned`, and gestures' `focusedElementOf`.
+- 2026-12-04 (the session's call): when a condition hides the group between two runs of Prefs rows, they stay two `.rows` elements, spaced as
+  one run (`.pane > .rows + .rows`).
+- 2026-12-04 (the session's call): routing's `landedNestedIn` and `activatingSurface` read the composed path too, which the entry didn't list.
+- 2026-12-04 (the session's call): Chromium fires a SMIL repeat event one frame late, so the test was changed to read its `getStartTime()`, not
+  the import. That a surface with no tiles never ran `onFrame` on resize (labkit) is read from the code, not reproduced in a browser.
+- 2026-12-03 (the SMIL agent's call, f1956d2330): a clip can say "never ends" (`duration: null`, a window `[in, null]`). Reverting that commit undoes it.
+- 2026-11-30 (the session's calls, the loupe on `LensOverlay`): `SceneCanvas` gained `testHook` (the lens canvas opts out of `__weaselTest`); the
+  trial eyedropper is a dispatcher action contributed to every camera, Orbit included; `watchDevicePixelRatio` moved to
+  `@weasel-js/react`, core re-exporting it; the lite loupe portals through `fixedSeat`; a bare `<LiteLoupe>` in a lab with its loupe on
+  warns once in dev; `createFullLoupe({ lenses })` opens a lab's loupe with lenses parked.

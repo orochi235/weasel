@@ -545,3 +545,66 @@ Tuned with Mike (`packages/theme/scripts/oswald_*.py`; venv in `fonts/README.md`
 sheets. Settled: the dollar's full bar at twice Oswald's stub width up to weight 400, stubs as thick as the S's stroke
 from 500; a comma or period after `1`, `4`, or `7` shifted left by half that digit's extra space (`TUCK = 0.5`; `1.0`
 opened a gap after the comma instead).
+
+# Retained from the guided fix rounds, hand batches, and TODO lanes (2026-12-08 to 2026-12-29)
+
+Guided rounds and batches merged by hand ended when skulkr began landing one branch at a time (2026-12-29, `docs/fleet.md`). Their
+merges are in `git log`.
+
+## Decisions made in conversation that the code does not explain
+
+- **If guided rounds are run by hand again**, the maintainer's words: "we should be running multiple parallel guided fix rounds and passing the
+  baton until the queue is empty", "keep the fix runs going, 4 at a time. landing doesn't count" (2026-12-24), "make sure we don't spawn any
+  more small batches", "we're supposed to be batching by default" (2026-12-24), "you can batch areas into one fix round", and "12? i thought the
+  number was either 16 or 32 lol" (2026-12-25), so 16 open defects is the floor for a pool. On merging: "no, YOU do the merging, not me"
+  (2026-12-25). A fleet job names no `--node`, so that it can't get stuck on one machine (2026-12-25).
+- **Changeset levels.** On a fix whose changeset had been raised, the maintainer said "that doesn't need a major bump" and "don't change the signature if it's
+  worse that way" (2026-12-24, gestures.recognizer D10: `ClickMemory.last.pointerType` stays required). The sessions' own standard since: `major` when
+  an exported function answers differently for input callers already pass, newly refused input included, or a required member is added to an
+  exported interface.
+- **Types over runtime checks (2026-12-08).** The maintainer's words: "in a lot of these cases, we could have just tightened the type system instead", and "we
+  want to be a little more strict than it says, because we're an engine: we DO need to protect against weird-but-valid input cases, although we
+  can narrow the definition of valid to meet that", and "if we're sacrificing like 30% performance for them, then i don't think it's worth the
+  dev ergonomics". Settled: a value weasel's declared types accept is valid input, however unusual, and must
+  work; a value weasel shouldn't accept is refused by a narrower type, not a runtime check; runtime validation stays only where untrusted input
+  enters (parsing, loading, pasted data, snapshots). Numeric-range checks (integer, positive) stay: TypeScript can't express them without branded
+  types, which cost callers more than the checks cost. A finite check goes by `docs/conventions.md`, "A `number` is finite" (2026-12-17).
+- **Limits on speed the maintainer gave (2026-12-16):** any control's drag 0.01 ms more a move, and a one-node ghost drag 10.3%. They are no precedent for
+  other cases.
+- **The snippet font (2026-12-26),** in the maintainer's words: "yeah i like noto extracondensed. at 13 90% is better, above that, 100%".
+- **svg's folders (2026-12-26):** a new file in `packages/svg/src` goes in the folder of its topic. Folders sit directly under `src` with ten or
+  more source files, because skulkr folds a smaller or a nested one into its parent's area. `svg.smil` is still the largest; cutting it further
+  means splitting files, not moving them.
+
+## Traps this work hit
+
+- **`.git/index.lock`** in this repository is usually live and gone within seconds: retry, check that the command went through, and chain nothing
+  after it that assumes it did. One that is empty, minutes old, and held by no process (`lsof`) was left by a killed git, and until it is
+  removed it fails skulkr's landings and holds its triage drain.
+- **A full `test:fleet` half never runs the property suites**, though it counts them as sent: `vitest.config.ts` leaves `*.pbt.test` out unless
+  `WEASEL_PBT=1`. Run a changed package's own by hand. A package other than core runs under `--project=weasel-ui`, `editing` and `guides` included: with
+  `--project=core` they are skipped and the run passes.
+- **A fast-check double is nearly always tiny,** so a position drawn from one lands on the minimum: mix in evenly spread values.
+- **`npm run test:fleet -- HEAD --since <sha>`: say `HEAD`.** Given a sha there, the runner sees no branch and selects every test. A changed
+  fleet trigger file or `package-lock.json` selects everything too.
+- **`npm run gen:engine-entry` run in a worktree** reads the main checkout's packages and writes a wrong file: generate it on the fleet.
+- **A fleet node's first `tsx` script in a fresh tree** can fail with `ERR_MODULE_NOT_FOUND` under this Mac's `packages/*/dist`, because alpo's
+  generated config still points there until a `CI=1` vitest start rewrites it. Run one small test file first in the same job.
+- **A batch worktree has no install,** so no vitest runs in it here; send even one file to the fleet. Its other checks start from `scripts/link-workspaces.mjs`.
+- **Two branches can merge without a conflict and still break:** list what each side moved (`git diff --diff-filter=DR --name-status -M <base> <tip>`)
+  and search for the old paths.
+- **An `onEnd` that reads the scene again** sees the drag's own preview pose on `scene.overrides`. A unit test that calls the action
+  directly has no preview, so test it with the preview held through `scene.overrides.hold()`.
+- **A filling canvas reports a measured 0 × 0 to `onResize`** (since run 1764), so a jsdom test of anything that reads it stubs the canvas's
+  `getBoundingClientRect`.
+- **Updating vitest:** npm refuses the bump (ERESOLVE) while the lockfile holds the `@vitest/*` family at the old version, since they peer on each
+  other exactly. Drop the `vitest` and `@vitest/*` entries from `package-lock.json`, then install.
+- **A browser test that fails only on GitHub's Linux:** KeyBank did only with DejaVu Sans as `system-ui`. Studio has a container, `wl`, and
+  `~/weasel-ci-linux/tryw.sh <name> [test files…]`, which applies `patches/<name>.diff` (a diff from `99ce4696d6`) there and runs the browser project, one
+  at a time (kept until someone deletes them; CI has been green since `fb3a850a9b`). A change to the browser project's flags needs the whole
+  project run on Linux, not only the tests it was made for.
+- **skulkr:** never wrap `skulkr fix record` in `timeout`. It writes the records into `.worktrees/audit-scour-hand` before it commits; killed
+  midway, it reports nothing unrecorded while they sit uncommitted there. A recut that removes an area named in `.skulkr/scour/names.json`, whose
+  new id is a real area, makes every skulkr command on its ledgers refuse ("still keep ledgers under ids they no longer have") until
+  `skulkr area unname <old computed id>`.
+- **transom:** `transom post` takes its flags before the file, and an HTML page may never arrive, so post PNGs and check `~/.local/state/transom/daemon.log`.
