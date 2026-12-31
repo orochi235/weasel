@@ -20,7 +20,7 @@ What you write ships under the repo owner's name.
 
 - US English: color, behavior, gray, canceled; never -ise or -our. The Oxford comma in any list of three or more.
 - Comment sparingly: only what the code cannot say and a reader would be harmed not knowing, in one or two lines.
-- A changeset or a message says what a consumer sees, plainly, with no session shorthand.
+- A changeset, a `Fix-note:` line, or a message says what a consumer sees, plainly, with no session shorthand.
 
 ## For each defect
 
@@ -44,8 +44,10 @@ What you write ships under the repo owner's name.
    Defect: D3, D7
    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
    ```
-   Each fix a consumer could notice gets its own changeset — read "Writing a changeset" in `docs/releasing.md` first;
-   never a `major`. `npm run check:changesets` must pass.
+   Each fix a consumer could notice ends its message with `Fix-note: <one sentence saying what now happens>`, beside the
+   other trailers, and has no changeset, unless it also moves pixels, changes saved data, or adds API: read "Plain fixes"
+   and "Writing a changeset" in `docs/releasing.md` first; never
+   a `major`. `npm run check:changesets` must pass.
 5. Fix misuse in the types before the runtime: a discriminated union, separate variants, a narrower parameter. A check
    that throws or warns goes only where untrusted input enters (parsing, loading, a public entry point), once, and
    never on a path that runs per frame, per render, or per element. A fix that changes a published type is a question.
