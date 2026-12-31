@@ -171,7 +171,6 @@
  "geom.paths.part2_1": "geom.paths.measure",
  "geom.paths.part2_2": "geom.paths.simplify",
  "geom.paths.part2_3": "geom.paths.transform",
- "gestures_1": "gestures.grammar",
  "gestures_2": "gestures.recognizer",
  "gestures_4": "gestures.keys",
  "gestures_5": "gestures.matching",

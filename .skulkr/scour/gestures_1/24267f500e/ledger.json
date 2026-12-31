@@ -1,5 +1,5 @@
 {
- "area": "gestures.grammar",
+ "area": "gestures_1",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
   "packages/gestures/src/grammar/canonicalModifiers.ts",
