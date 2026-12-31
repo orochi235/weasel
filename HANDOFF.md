@@ -14,7 +14,7 @@ it, update the skulkr documentation with our findings/decisions". The number it 
   and `registry`, split into a folder per topic. Moves and import paths only, so no changeset. `.skulkr/config.mjs` lists those directories in `splitDirs`.
 - **skulkr, on its `main`** (unpushed): `partition.splitDirs` and `splitMinLines`, with a test, `docs/config.md`, `docs/decisions.md`, `docs/TODO.md`, and the onboard skill.
 - **Kept in `~/.local/state/weasel-skulkr/topic-folders/`:** `mv/*.map` and `mv/move.mjs` (the moves, repeatable on a newer `main`), `sweep.mjs` (short paths in prose),
-  `sim2.mjs` (the cut a commit would give), and `names.txt` (151 names for numbered areas the split leaves alone, checked for clashes).
+  `sim2.mjs` (the cut a commit would give), and `names.txt` (a name for every numbered area of the new cut).
 - **Decided here:** no folder takes an id an earlier area had unless it holds most of that area's files (hence `subviews`, `viewWiring`, `hierarchy`, `undo`), since rulings and
   `Defect:` trailers resolve by id. `ui.components.part<N>` stays cut in path order: it packs whole small component folders, so it gets names, not moves.
 - **In flight:** other branches edit files moved here (`hand/2026-12-30-scour-2`, `hand/scour2578-ops`, `hand/scour2598`, and skulkr's fix branches). git follows the renames, but a file they *add*
@@ -22,7 +22,11 @@ it, update the skulkr documentation with our findings/decisions". The number it 
 
 He added, 2026-12-31: "make sure defects and ledgers and stats also get divided up and carried along".
 
-**Next, in order:** `skulkr ledger carry` (it moves each defect, open or closed, to the area holding its file, with its rulings, sightings, and queue place; a new area takes its main donor's passes;
+He agreed on 2026-12-31 to pause the delve, triage, and fix queues "once their current work finishes". All three have been paused since; **resume each (`skulkr <queue> resume`) once the names are applied.**
+`skulkr ledger carry --all` started that night, planned at 2,716 defects (428 open) into 158 areas, 152 of them new and each starting with its main donor's passes. `scour-before-carry/`, beside the maps,
+is the state from before it, and `verify-carry.mjs` there compares the two. `text.layout` is a donor a live fix run held, so expect a second carry for it.
+
+**Next, in order:** `skulkr ledger carry --all` (it moves each defect, open or closed, to the area holding its file, with its rulings, sightings, and queue place; a new area takes its main donor's passes;
 a ledger a live process holds is skipped, so run it again until it says no ledger lists files another area holds). `carrydry.mjs`, beside the maps, plans it and counts what moves without writing.
 Then the names, which wait for the delve, triage, and fix drains and the guided fixes to stop: clear the stale names `skulkr area migrate --dry` lists as clashes or drift, then
 `skulkr area name --file names.txt`, checking its ids against `skulkr area ls` first. Last, `skulkr area cut --force` and commit `partition.json`. Pausing the queues and pushing are Mike's calls.
