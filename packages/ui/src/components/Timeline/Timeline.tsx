@@ -151,7 +151,8 @@ export function Timeline(given: TimelineProps): ReactElement {
       {props.transport === false ? null : (
         <TransportRow
           transport={props.transport} playhead={playhead} duration={duration} hold={hold}
-          graph={mode === 'graph'} onGraphChange={(on) => setMode(on ? 'graph' : 'dope')}
+          graph={mode === 'graph'}
+          onGraphChange={given.mode === undefined || given.onModeChange ? (on) => setMode(on ? 'graph' : 'dope') : undefined}
         />
       )}
 
@@ -218,7 +219,7 @@ function TransportRow({ transport, playhead, duration, hold, graph, onGraphChang
   duration: number;
   hold: ControlHold;
   graph: boolean;
-  onGraphChange: (on: boolean) => void;
+  onGraphChange?: (on: boolean) => void;
 }): ReactElement {
   return (
     <div className={s.transportRow}>
@@ -236,7 +237,8 @@ function TransportRow({ transport, playhead, duration, hold, graph, onGraphChang
         aria-label="Graph mode"
         className={s.transportButton}
         {...hold.button(false)}
-        onClick={() => { if (!hold.disabled) onGraphChange(!graph); }}
+        disabled={hold.disabled || !onGraphChange}
+        onClick={() => { if (!hold.disabled) onGraphChange?.(!graph); }}
       >
         Graph
       </button>
