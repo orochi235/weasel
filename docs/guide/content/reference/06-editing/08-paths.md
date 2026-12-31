@@ -537,7 +537,7 @@ tool hook); `bridge/bridge.ts`; `drape/drape.ts`; `fairing/fairing.tsx`; `poise/
 `constraintLinks.ts`, `linkAnchor.ts`); `fillet/` (`filletCommands.ts`, `editFillet.ts`, `filletWidgets.ts`,
 `cornerRadii.ts`, `filletControls.ts`, `useFilletControls.ts`); `girth/` (`index.ts`, `useGirthTool.ts`,
 `girthActions.ts`, `widthEdit.ts`); `host/` (`createPathEditHost.ts`, `createMachinePathEditHost.ts`,
-`usePathEditMode.ts`). In core: `interactions/actions/editAnchorsDep.ts`, `interactions/actions/edit-anchors/params.ts`,
+`usePathEditMode.ts`). In core: `interactions/actions/depTypes/editAnchorsDep.ts`, `interactions/actions/edit-anchors/params.ts`,
 `interactions/actions/pathGestureTags.ts`, `interactions/actions/pathCommands/pathNodes.ts`,
 `domains/paths/pathEditExtension.ts`, `domains/paths/pathRepresentation.ts`, `domains/paths/editablePath.ts`,
 `domains/snap/roles.ts`, `canvas/SceneCanvas/pathEditHost.ts`, and the path-edit lines of `canvas/SceneCanvas/props.ts`.

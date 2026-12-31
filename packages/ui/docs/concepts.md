@@ -106,6 +106,6 @@ Three of the kit's own drags stay off the driver. Don't copy them for a new cont
 | Drag | Why it has a session of its own |
 |---|---|
 | A native range or color input (`InlineRange`, `ColorChip`) | The browser runs the drag and the picker. They use the edit only |
-| `Properties/sliderStops.ts` | It watches a native range's drag and starts none |
+| `Properties/number/sliderStops.ts` | It watches a native range's drag and starts none |
 | `ToolPalette/useToolCarry.tsx` | A carry crosses surfaces, and `startCarry` owns it |
 

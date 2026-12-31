@@ -558,7 +558,7 @@ axes", "Appearance props", and "Motifs"); and in `packages/ui/src/`, `components
 `useRovingTabIndex.ts`, `useRowNavigation.ts`, `createDomFocusScope.ts`, `selectionRoving.ts`, `tiling.ts`,
 `useRemovedRowFocus.ts`, `overlays/portalHost.tsx`, `useFieldLocale.ts`, `components/FitLabel/FitLabel.tsx` and
 `fitScale.ts`, `useReorderDragList.ts`, `dropTarget.ts`, `components/DragGhost/DragGhost.tsx`,
-`components/DragGrip/DragGrip.tsx`, `components/ResizeHandle/ResizeHandle.tsx`, `components/Prefs/PrefsForm.tsx`,
+`components/DragGrip/DragGrip.tsx`, `components/ResizeHandle/ResizeHandle.tsx`, `components/Prefs/form/PrefsForm.tsx`,
 `kitSettings.ts`, `components/Button/Button.tsx`, and each component directory's `index.ts` and the doc comment on
 its main export (2026-12-13).
 

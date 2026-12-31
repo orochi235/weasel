@@ -9,12 +9,12 @@ const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
 /** The sheets the family's module is assembled from, in cascade order. */
 function parts(): string[] {
-  return [...stripComments(read('Properties.module.css')).matchAll(/@import '\.\/([\w.]+\.css)';/g)].map((m) => m[1]);
+  return [...stripComments(read('Properties.module.css')).matchAll(/@import '\.\/([\w./]+\.css)';/g)].map((m) => m[1]);
 }
 
 describe('the property family stylesheet', () => {
   it('is an index of imports and holds no rule of its own', () => {
-    const rest = stripComments(read('Properties.module.css')).replace(/@import '\.\/[\w.]+\.css';/g, '');
+    const rest = stripComments(read('Properties.module.css')).replace(/@import '\.\/[\w./]+\.css';/g, '');
     expect(rest.trim()).toBe('');
     expect(parts().length).toBeGreaterThan(5);
   });

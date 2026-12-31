@@ -323,7 +323,7 @@ From the source, not measured:
 In `packages/animator/src/`: `index.ts`, and in `rig/`, `types.ts`, `resolveSkeleton.ts`, `skeletonAxes.ts`,
 `solveIk.ts`, `mirrorPose.ts`, `skin.ts`, `autoSkin.ts`, `skeletonEdits.ts`, and `weightEdits.ts`. In
 `packages/core/src/`: `animation/rig/` (`index.ts`, `bindRig.ts`, `useRig.ts`, `rigNode.ts`, `rigSeat.ts`,
-`skinBinding.ts`), `animation/index.ts`, `animation/clipTargets.ts`, `core/scene/poseOverrideTypes.ts`
+`skinBinding.ts`), `animation/index.ts`, `animation/clipTargets.ts`, `core/scene/poseOverrides/poseOverrideTypes.ts`
 (`PoseOverride.path`), `domains/paths/anchorData.ts`, `domains/paths/pathEditExtension.ts`
 (`GEOMETRY_BOUND_DATA`), `canvas/deps/editAnchors.ts`, `canvas/deps/pathEditCommits.ts`, and
 `interactions/actions/pathCommands/pathNodes.ts`. In `packages/geom/src/paths/anchorOrigins.ts`:

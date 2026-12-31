@@ -265,9 +265,9 @@ The owning pages above, each read only where it covers its unit, and the source 
 `packages/core/src/canvas/shapeTrait/NodeShape.ts` (`registerNodeShape`), `canvas/SceneCanvas/nodeTraits.ts`
 (`createNodeKindPreset`, `NodeKindPresetSpec`), `canvas/SceneCanvas/features.ts` (`FeaturePreset`),
 `canvas/SceneCanvas/props.ts`, `canvas/SceneCanvas/sceneProps.ts`, `canvas/deps/insertFactories.ts`,
-`canvas/affordanceAt.ts` (`layerAffordance`), `affordances/composeAffordanceLayer.ts`,
-`core/scene/NodeRouting.ts`, `core/scene/NodeProperties.ts`, `core/scene/sceneRegistry.ts`,
-`core/scene/useSceneOptions.ts`, `core/ops/registry.ts` (`registerOpFactory`),
+`canvas/hitTargets/affordanceAt.ts` (`layerAffordance`), `affordances/composeAffordanceLayer.ts`,
+`core/scene/nodeState/NodeRouting.ts`, `core/scene/nodeState/NodeProperties.ts`, `core/scene/nodeFields/sceneRegistry.ts`,
+`core/scene/store/useSceneOptions.ts`, `core/ops/registry.ts` (`registerOpFactory`),
 `domains/ingestion/contentHandlers.ts`, and `domains/snap/registry.ts` (`useSnapSource`);
 `packages/routing/src/interactions/actions/defineAction.ts`, `ActionsProvider.tsx` (`useAction`), and
 `depRegistry.tsx` (`useDepSource`); `packages/routing/src/tools/defineTool.ts`;

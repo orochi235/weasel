@@ -41,8 +41,8 @@ test('a zoom over a tiled backdrop against the same layer drawn live', async ({ 
   // the page: import them once, let any reload land, and start again on a settled page.
   const warm = async () => page.evaluate(async (root) => {
     const base = `/weasel/@fs${root}/packages/core/src`;
-    await Promise.all(['core/layers/tileHost.ts', 'core/scene/scene.ts', 'canvas/buildSceneLayer.ts', 'canvas/sceneSlotWiring.ts',
-      'canvas/sceneAdapter.ts', 'canvas/defaultDrawOne.ts', 'core/layers/render.ts'].map((m) => import(/* @vite-ignore */ `${base}/${m}`)));
+    await Promise.all(['core/layers/tileHost.ts', 'core/scene/scene.ts', 'canvas/sceneSlot/buildSceneLayer.ts', 'canvas/sceneSlot/sceneSlotWiring.ts',
+      'canvas/sceneAdapter/sceneAdapter.ts', 'canvas/nodeDraw/defaultDrawOne.ts', 'core/layers/render.ts'].map((m) => import(/* @vite-ignore */ `${base}/${m}`)));
   }, repoRoot);
   await warm().catch(() => {});
   await page.waitForTimeout(3000);

@@ -17,7 +17,7 @@ discipline:
 
 - `@weasel-js/editing`'s `chrome/overlay.ts` — paints `selection.outline`,
   `selection.resize-handles`, `selection.rotation-handle`
-- `canvas/affordanceAt.ts` — hit-tests the same three ids
+- `canvas/hitTargets/affordanceAt.ts` — hit-tests the same three ids
 - `affordances/composeAffordanceLayer.ts` — filters regions by `a.id`
 - `canvas/SceneCanvas/useDispatcherOverlayLayer.ts` — gates dispatcher overlays
 
@@ -26,7 +26,7 @@ discipline:
 The `Rule` grammar outgrew chrome. It's now how the kit expresses **any**
 "is this allowed right now" question: the dispatcher filters gesture candidates
 through `evaluate(action.eligible, ruleCtx)` before matching
-(`@weasel-js/routing`'s `interactions/dispatcher/ranking.ts`), and
+(`@weasel-js/routing`'s `interactions/dispatcher/routes/ranking.ts`), and
 `Action.eligible` takes a `Rule` or a `Condition`.
 
 So the grammar and `RuleCtx`, which carries `mode` / `allowedCapabilities`

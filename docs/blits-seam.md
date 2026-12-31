@@ -26,7 +26,7 @@ Read against the code on 2026-12-03, on branch `animator-over-blits` with blits 
 | Committing to targets | Nothing | A target commits its destination as an animation starts and shows destination plus what is left | `animator/src/target.ts`, `engine/offsets.ts` |
 | The compositor | The motion a handed-off spring or coast samples (`solveSpring`, a coast being a spring with no pull) | Samples it into keyframes and plays them through `Element.animate` | `animator/src/engine/handoff/` |
 | Gesture → motion | `glide`: decay with edges | A flung view's pan inertia, behind `useVisibleRaf` | `core/src/core/viewport/useDecayLoop.ts` |
-| Pose override plies | `mix` with `mul`/`last` channels folds a node's plies | The plies and their order | `core/src/core/scene/posePlies.ts` |
+| Pose override plies | `mix` with `mul`/`last` channels folds a node's plies | The plies and their order | `core/src/core/scene/poseOverrides/posePlies.ts` |
 | Slew limiting | `slewStep` | `slew`, the animator's per-second limit in each direction | `animator/src/slew.ts` |
 
 ## Not yet on blits

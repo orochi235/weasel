@@ -4,7 +4,7 @@
  * Default actions route data/layer/pose/parent mutations through the
  * consumer's `applyOps` commit hook when one is present; when it isn't, they
  * fall back to applying the committed ops directly against the scene through
- * this adapter: the scene's mutators (`core/scene/sceneMutators.ts`), the
+ * this adapter: the scene's mutators (`core/scene/store/sceneMutators.ts`), the
  * document's poses and nodes, and the selection. Known exclusions from the op
  * factory roster — surfaces the scene doesn't own: `setPath` and `setText`.
  */

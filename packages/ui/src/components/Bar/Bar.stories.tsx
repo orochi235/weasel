@@ -3,7 +3,7 @@ import { ActionButton } from '@weasel-js/ui/components/ActionButton';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Bar, BarField } from '@weasel-js/ui/components/Bar';
 import { useStoryFields } from './BarField.fixtures';
-import s from '../Bar.stories.module.css';
+import s from './Bar.stories.module.css';
 
 const meta: Meta<typeof Bar> = {
   title: 'ui/Bar',

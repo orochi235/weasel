@@ -366,4 +366,4 @@ In text-tools: `index.ts`, `presets.ts`, `featurePresets.ts`, `toolSets.ts`, `ac
 Not yet covered here, and still to be read from the source: how the overlay opens, places, follows, and scrolls
 (text-dom's `overlay*.ts`, `editOverlay.ts`, `editEnd.ts`), which belongs to
 [§7.5](../07-text/05-editing-text-in-the-dom.md); the carry that keeps an edit across a remount
-(`overlayCarry.ts`); and core's `registerPaintStandIn` (`canvas/paintStandIns.ts`) past its signature.
+(`overlayCarry.ts`); and core's `registerPaintStandIn` (`canvas/nodeDraw/paintStandIns.ts`) past its signature.

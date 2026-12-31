@@ -219,8 +219,8 @@ package's tier and entries; `packages/core/src/index.ts`, `barrel/canvas.ts`, `b
 `barrel/persistence.ts`, `barrel/input.ts`, `import-shims/presets.ts`, `import-shims/math.ts`,
 `import-shims/json.ts`, `import-shims/render-worker.ts`, `import-shims/renderer.ts`,
 `canvas/SceneCanvas/props.ts` (`selection`, `selectable`, `features`), `canvas/SceneCanvas/useCanvasSelection.ts`,
-`canvas/SceneCanvas/presets/`, `canvas/SceneViewCanvas.tsx`, `canvas/useSurfaceSize.ts`, `canvas/renderWorker/WorkerSceneView.tsx`,
-`canvas/CanvasView.tsx`,
+`canvas/SceneCanvas/presets/`, `canvas/sceneView/SceneViewCanvas.tsx`, `canvas/surface/useSurfaceSize.ts`, `canvas/renderWorker/stack/WorkerSceneView.tsx`,
+`canvas/subviews/CanvasView.tsx`,
 `core/selection/viewerSelection.ts`, and `core/selection/readOnlySelection.ts`; `packages/renderer/src/index.ts`;
 `packages/editing/src/presets.ts`; `packages/prefs/src/edit.entry.ts`; `packages/headless/README.md`;
 `scripts/check-treeshake.mjs`, `check-react-free.mjs`, `react-free-entries.mjs`, `check-package-needs.mjs`,

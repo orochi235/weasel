@@ -358,7 +358,7 @@ and `package.json`; `packages/editing/src/actions/edit/group.ts` (ungroup's `dis
 `adapter.ts`, `clipper.ts`, `curveBoolean.ts`, `curveFaces.ts` for its limits, `arrangement.ts` for
 `requireTolerance`) and `packages/geom/package.json`; `packages/core/src/core/scene/derived/booleanGroup.ts` and
 `booleanOfChildren.ts`; `packages/core/src/core/geometry/booleanOfPaths.ts`; the boolean lines of
-`packages/core/src/core/scene/nodeTypes.ts`, `canvas/NodeShape.ts`, `canvas/SceneCanvas/props.ts`,
+`packages/core/src/core/scene/nodeTypes.ts`, `canvas/shapeTrait/NodeShape.ts`, `canvas/SceneCanvas/props.ts`,
 `canvas/SceneCanvas/defaultNodeRouting.ts`, and `canvas/SceneCanvas/defaultNodeProperties.ts`;
 `packages/core/src/interactions/actions/defaults/requiresOperands.ts` and `notices.ts`; `packages/core/src/core/applyOps.ts`;
 `packages/path-tools/src/shapeBuilder/` (`index.ts`, `shapeBuilder.ts`, `shapeBuilderActions.ts`,

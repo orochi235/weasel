@@ -284,7 +284,7 @@ building a new controller. The host and `OpenMenu` are [§5.21](../05-input/21-m
 | `useDismiss.ts` | `attachMenuDismiss` | Blurs a field inside the menu as it closes, so it commits; keeps the menu open while a native color input holds focus. |
 | `useMenuTrigger.tsx`, `menuUnder.ts` | `MenuEntry`, `MenuSide` | A button's opening logic: `OpenPanels` under the button, a press on the open button closing it for good, and focus coming back to the button. |
 
-`MenuBar` (`MenuBar/`), `MenuButton` (`MenuButton/`), and `BarMenu` (`Bar/BarMenu.tsx`) draw through
+`MenuBar` (`MenuBar/`), `MenuButton` (`MenuButton/`), and `BarMenu` (`Bar/menus/BarMenu.tsx`) draw through
 `OpenPanels`. `MenuBar` takes a `schema` whose top-level groups drawn `as: 'menu'` are its titles, with `values`,
 `onChange`, `over`, `label` (default `'Menu bar'`), and `accessChord` (default `{ alt: true }`, live only while
 focus is on a title). `MenuButton` takes flat `items` or model `entries`, the latter as an array or a function
@@ -318,7 +318,7 @@ and `action.ts`; `packages/routing/src/interactions/actions/useCommand.ts` (its 
 `packages/ui/src/components/Menu/ContextMenuHost.tsx`, `MenuPanel.tsx`, `MenuRow.tsx`, `MenuValue.tsx`,
 `MenuColorValue.tsx`, `AccessLabel.tsx`, `useDismiss.ts`, `useMenuTrigger.tsx`, `menuUnder.ts`, and `index.ts`;
 `packages/ui/src/components/MenuBar/MenuBar.tsx` (its props) and `menuBarHandle.ts`,
-`MenuButton/MenuButton.tsx` (its props), and `Bar/BarMenu.tsx` (its props); `packages/hud/src/index.ts`, and in
+`MenuButton/MenuButton.tsx` (its props), and `Bar/menus/BarMenu.tsx` (its props); `packages/hud/src/index.ts`, and in
 `packages/hud/src/menu/`, `attachMenuHost.ts`, `menuWidget.ts`, `accessibleMenu.ts`, and the heads of
 `colorPicker.ts`, `chipRepeat.ts`, `valueRows.ts`, `placePanels.ts`, `panelCommands.ts`, `menuEnv.ts`, `textEdit.ts`,
 `typedLine.ts`, `segments.ts`, and `textWidth.ts`; `packages/ui-logic/src/menuPanel.ts` (its heads); and

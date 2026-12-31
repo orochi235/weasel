@@ -488,7 +488,7 @@ on every notification.
 `README.md`; `packages/core/src/core/layers/gateLayer.ts`; `packages/core/src/domains/modes/modeLayers.ts`;
 `packages/core/src/barrel/chrome.ts`, `canvas.ts`, `editingSeams.ts`, `renderer.ts`, and `viewport.ts`;
 `packages/routing/src/interactions/actions/invoker.ts` (`AffordanceHit`) and
-`interactions/dispatcher/predicates.ts`; `packages/routing/src/tools/routeTypes.ts` (`hides`);
+`interactions/dispatcher/routes/predicates.ts`; `packages/routing/src/tools/routeTypes.ts` (`hides`);
 `packages/editing/src/chrome/`: `selectionChrome.ts`, `overlay.ts`, `handleCommands.ts`,
 `rotationHandleGeometry.ts`, `selectionPose.ts`, and `affordances/` (`cornerResize.ts`, `rotationHandle.ts`,
 `rotateCursor.ts`); `packages/editing/src/presets/selectionChrome.ts` and `transform.ts`;

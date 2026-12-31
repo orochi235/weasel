@@ -290,7 +290,7 @@ Open work on costs, and the specs that measure each, is `docs/PERF.md`; how to t
 
 `packages/core/entries.ts`, `packages/core/src/import-shims/test-seams.ts` and the modules it re-exports
 (`interactions/actions/testUtils.ts`, `pbtScene.fixture.ts`, `drag.pbt.fixture.ts`,
-`core/adapters/testing/rootsTree.ts`, `core/scene/frameFixture.ts`, `core/pages/pagedFixture.ts`,
+`core/adapters/testing/rootsTree.ts`, `core/scene/posing/frameFixture.ts`, `core/pages/pagedFixture.ts`,
 `core/geometry/circlePose.fixture.ts`, `domains/snap/sceneSession2d.ts`, `domains/snap/testing/sessionDep.ts`);
 `packages/core/src/testing/` (`BareCanvas.tsx`, `canvas.ts`, `canvasPixels.ts`, `matchMedia.ts`);
 `packages/core/src/test-hook/` (`createTestHook.ts`, `install.ts`, `types.ts`, `useTestHook.ts`),

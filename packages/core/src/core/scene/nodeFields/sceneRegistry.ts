@@ -30,6 +30,6 @@ export interface SceneRegistry<TPose, TData = unknown, TLayer extends string = s
   /** Upgrades run on each saved node as it loads, in key order. Keyed, so merging two registries
    *  that both carry one keeps a single copy. Never written to a save. */
   upgrades?: Readonly<Record<string, NodeUpgrade>>;
-  // A new function field is a row in `NODE_FN_FIELDS` (core/scene/nodeFnFields.ts)
+  // A new function field is a row in `NODE_FN_FIELDS` (core/scene/nodeFields/nodeFnFields.ts)
   // plus its entry here; the field name is the registry key by construction. `upgrades` is not one.
 }

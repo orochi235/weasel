@@ -949,7 +949,7 @@ The consumer's `SelectionApi` still writes, and the canvas draws what it holds.
 
 A click resolves against a node's **inked region**, not its pose box —
 `<SceneCanvas geometry={{ picking: 'shape' }}>` is the default, and `'pose'`
-is the opt-out. `shapeCoversPoint` (`canvas/NodeShape.ts`) takes a pose-rect
+is the opt-out. `shapeCoversPoint` (`canvas/shapeTrait/NodeShape.ts`) takes a pose-rect
 hit and refines it with the painter's `findShapeSilhouette` +
 `pathContainsPoint`, so the counter of a donut, the gap between the arms of a
 compound path, and the empty middle of a U all fall through to whatever is
@@ -980,7 +980,7 @@ frame of a culled view costs what is on screen and an edit costs what it touched
 
 **The feed.** `scene.changesSince(token)` answers the node ids touched since an earlier call, the
 containers whose children changed (`null` for the roots), and whether the render order moved. Every kit
-op notes the ids it names in a bounded journal (`core/scene/touchJournal.ts`, 4,096 entries); a read
+op notes the ids it names in a bounded journal (`core/scene/store/touchJournal.ts`, 4,096 entries); a read
 widens them to each node's descendants, the nodes deriving from it, and any container hugging its
 children above it. Pose previews and scroll are read per session by their generations, so a drag
 touches one node a frame. The answer is `'unknown'` without a token, past the journal's reach, after a
@@ -1267,7 +1267,7 @@ The kit maintains several **registry** data structures — keyed lookups that ma
 | Registry | Keyed by | Scope | Mutability | Where it lives | Reflection | Used by |
 |---|---|---|---|---|---|---|
 | **Fonts** | `family` → `weight\|style` | App (module) lifetime | Runtime-mutable; entries are idempotent | Module-global reflectable in `registerFont.ts` | `fontRegistry`; `listAtlasFonts()`; `listFontWeights(family)` | `WeaselRenderer`, text layout |
-| **Font outlines** | `family\|weight\|style` | App (module) lifetime | Runtime-mutable; register / unregister | Module-global reflectable in `outline/outlineRegistry.ts` | `fontOutlineRegistry` (notifies on load-state changes too); `listFontOutlines()` | `paintRuns` (above the size threshold) |
+| **Font outlines** | `family\|weight\|style` | App (module) lifetime | Runtime-mutable; register / unregister | Module-global reflectable in `outline/registering/outlineRegistry.ts` | `fontOutlineRegistry` (notifies on load-state changes too); `listFontOutlines()` | `paintRuns` (above the size threshold) |
 | **Tools** | Tool id string | Component lifetime, pinned at `useTools` call | Constructor-fixed (registry reference is live, but entries are set at hook call) | Hook return (`ToolsApi.registry`) in `packages/routing/src/tools/useTools.ts` | Implicitly — `registry` field is enumerable | Gesture dispatcher, tool palette UI |
 | **Ops** | Op kind string (`kit:*` reserved) | Scene lifetime | Constructor-fixed via `ops` option; runtime additions via `scene.registerOp()` | Internal `Map` inside `createScene` closure | No | `Scene.undo()`, `Scene.redo()`, `scene.recordOp()` |
 | **Op factories** | Op name string | Registry lifetime; one per host, or shared | Extension rules (below) | `OpRegistry` from `createOpRegistry` (`core/ops/registry.ts`), falling back to the kit's built-ins; `defaultOpRegistry` when a host names none | The registry itself | `History.restore()` and `scene.restoreHistory()` rebuilding serialized ops |

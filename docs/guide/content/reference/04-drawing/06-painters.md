@@ -401,7 +401,7 @@ rendering is [§4.10](10-rendering-off-screen.md).
 `inheritedPaints.ts`, `sceneShapes.ts`, `paintOverrides.ts`, `sceneSlotWiring.ts`, `buildSceneLayer.ts`,
 `buildSceneTree.ts`, `wrapNodeOutput.ts`, `pixelScale.ts`, `drawnBounds.ts`, `ownClip.ts`, `nodeOutline.ts`,
 `sceneViewRender.ts`, `renderSceneToPixels.ts`, `renderSceneToPixelsTypes.ts`,
-`renderWorker/serveSceneRender.ts`, and `derivedPath.ts` for `withDerivedPaths`),
+`renderWorker/worker/serveSceneRender.ts`, and `derivedPath.ts` for `withDerivedPaths`),
 `packages/core/src/canvas/nodeShapes/` (`derivedPainter.ts`, `pathPainter.ts`, `shapePainter.ts`,
 `imagePainter.ts`, `pathPosePainter.ts`, `rectFallbackPainter.ts`, `groupBoxPainter.ts`, `poseBox.ts`,
 `memo.ts`, `nodePaint.ts`, and the signatures in `strokedBounds.ts`), `packages/core/src/canvas/lod/` (`ladder.ts`,

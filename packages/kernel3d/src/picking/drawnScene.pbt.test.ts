@@ -1,6 +1,6 @@
 /**
  * The differential test's 3D picks: what a ray meets, held to the rules the painter draws a scene by. A 3D host
- * paints with a loop of its own, so the rules stand in for it. See core's `canvas/drawnScene.pbt.test.ts`.
+ * paints with a loop of its own, so the rules stand in for it. See core's `canvas/testing/drawnScene.pbt.test.ts`.
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';

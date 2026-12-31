@@ -350,7 +350,7 @@ Nothing of devtools runs in a production build unless something asks for it.
 `messageShape.ts`, `serialize.ts`); the doc comments and polls of `src/views/` (`SceneView.tsx`, `StateView.tsx`,
 `RegistryView.tsx`, `DispatchView.tsx`, `HistoryView.tsx`, `FrameView.tsx`, `RegistryBrowser.tsx`,
 `GestureRoute.tsx`); the props of `src/toolkit/` and `useToolReflection.ts`; from core,
-`canvas/deps/inspection.ts`, `canvas/devtoolsLabel.tsx`, and `canvas/ambientContributions.tsx`;
+`canvas/deps/inspection.ts`, `canvas/hud/devtoolsLabel.tsx`, and `canvas/extension/ambientContributions.tsx`;
 `packages/routing/src/interactions/dispatcher/records/dispatchTrace.ts`; and `apps/devtools-extension/README.md`,
 `manifest.ts`, and `src/background/frames.ts` (2026-12-13).
 

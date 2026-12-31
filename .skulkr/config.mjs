@@ -87,6 +87,15 @@ const config = {
     exclude: [/\.test\.[^/]+$/, /\.pbt\.fixture\.ts$/, /\.d\.ts$/, /(^|\/)(fixtures|vendor|__tests__|generated)\//],
     maxFiles: 50,
     minFiles: 10,
+    // Each holds a folder per topic, and each folder is an area; new files go in one of them (Mike, 2026-12-30).
+    splitDirs: [
+      'packages/core/src/canvas', 'packages/core/src/canvas/renderWorker', 'packages/core/src/core/scene',
+      'packages/core/src/interactions/actions', 'packages/editing/src/actions', 'packages/font/src/outline',
+      'packages/kernel3d/src', 'packages/labkit/src/annotations', 'packages/path-tools/src',
+      'packages/prefs-editor/src/PrefSchemaEditor', 'packages/registry/src', 'packages/routing/src/interactions/dispatcher',
+      'packages/text/src/layout', 'packages/text-dom/src', 'packages/theme/src/engine', 'packages/ui/src/components/Bar',
+      'packages/ui/src/components/Prefs', 'packages/ui/src/components/Properties',
+    ],
     // `packages/core/src/canvas` → `core.canvas`; `apps/draw/src` → `apps.draw.src`.
     areaId: (dir) => dir.replace(/^packages\/([^/]+)\/src/, '$1').replace(/\//g, '.'),
   },

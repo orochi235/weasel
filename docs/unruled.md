@@ -2589,7 +2589,7 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   outline parser rejects a font that states no units per em or no ascent, so the SDF tier keeps its text, rather
   than handing back a face that measures `NaN`.
 - 2026-11-11 (font, second property pass): the default outline parser checks a CFF face's `CFF ` table before
-  opentype.js reads it (`outline/cffCheck.ts`) and refuses the face when an INDEX runs past the table, has offsets
+  opentype.js reads it (`outline/container/cffCheck.ts`) and refuses the face when an INDEX runs past the table, has offsets
   wider than 4 bytes or out of order, or does not start at offset 1, or when a top DICT offset operator holds other
   than its one integer (two for `Private`). The first-offset rule refuses some faces opentype.js would read. The `cmap` subtable opentype.js reads is refused when its records, segments, or groups run past the table or
   name more code points than the format maps (65,536 for format 4, 1,114,112 for 12 and 13), overlaps included. A CFF
@@ -3232,7 +3232,7 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   and `defineTheme`, `fromDtcg`, and `emitCss` throw. A `by` value can hold no branch, and a scheme is written into
   CSS as it stands. Skipping the bad value and emitting the rest was the alternative.
 - 2026-11-11 (theme second pass): `derive` reports a semantic rule whose fields have the wrong types as `invalid`
-  (`engine/ruleShape.ts`), and `axisDependencies` leaves it out, where both threw. A categorical ramp's `surface`
+  (`engine/settling/ruleShape.ts`), and `axisDependencies` leaves it out, where both threw. A categorical ramp's `surface`
   gate takes a 6-digit hex only, as its anchors do. Not ruled: chosen to match the shape checks derive already made.
 - 2026-11-20 (my call, audit round 60): `generate` given more anchors than `count` keeps the first `count` of
   them and reports the palette infeasible, and `derive` reports a categorical ramp's extra anchors as `invalid` at
@@ -5024,7 +5024,7 @@ Calls the lanes made without a ruling:
 - 2026-11-15 (the lane's call): a keystroke hits no affordance, so a `claimed` entry never hears one; an entry that wants
   keys declares `always` beside it.
 - 2026-11-15 (the lane's call): a render worker's `timeout` of `NaN` or `-Infinity` times out at once, as `setTimeout`
-  would; only `Infinity` waits forever (`canvas/renderWorker/requests.ts`). It had waited forever for any non-finite value.
+  would; only `Infinity` waits forever (`canvas/renderWorker/page/requests.ts`). It had waited forever for any non-finite value.
 - 2026-11-15 (the lane's call): `decodeSnapshot` refuses a snapshot nested past 1000 levels, and `bindClip` a clip whose
   timelines nest past 1000, rather than overflowing the stack.
 - 2026-11-15 (the lane's call): a d3 transition handler passed to `on('end')` twice runs once, as every `createEmitter`
@@ -8160,7 +8160,7 @@ Calls the lanes made without a ruling:
 - 2026-12-16 (the builder's call): `SpanStrip` captures the pointer itself from the press, as it did, since a control drag begun on something
   inside its root does not.
 - 2026-12-16 (the builder's call): `ToolPalette/useToolCarry.tsx` stays off the driver, since `startCarry` owns its pointer and its only session
-  watches for the release after an Escape. `Properties/sliderStops.ts` stays too: it watches a native range and starts nothing.
+  watches for the release after an Escape. `Properties/number/sliderStops.ts` stays too: it watches a native range and starts nothing.
 - 2026-12-16 (the builder's call): drags the driver cannot express are left as they were rather than watched by listeners of their own
   beside it, as the curve layers and the segmented sweep do for their one missing fact each.
 ## One edit session, protocol runs (2026-12-16)

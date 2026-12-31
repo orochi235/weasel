@@ -320,6 +320,6 @@ filled nodes still paint.
 and `package.json` for the exports (2026-12-12).
 
 Not yet covered here, and still to be read from the source: how the render worker mirrors a scene through
-snapshots (`canvas/renderWorker/sceneMirror.ts`), the shared, uncopied snapshot kit code diffs by identity
-(`registerSharedJSON` in `core/scene/owned.ts`), and how a clipboard item, itself a saved node, is checked and
+snapshots (`canvas/renderWorker/worker/sceneMirror.ts`), the shared, uncopied snapshot kit code diffs by identity
+(`registerSharedJSON` in `core/scene/store/owned.ts`), and how a clipboard item, itself a saved node, is checked and
 read (`nodeShapeFault`).

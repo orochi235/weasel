@@ -2,7 +2,7 @@
  * The render walk's half of derived paths: resolving one against a scene, and
  * handing it to the painter.
  *
- * The resolver itself lives in `core/scene/derivedPath.ts`, beside
+ * The resolver itself lives in `core/scene/derived/derivedPath.ts`, beside
  * `effectivePose.ts` — a *pose* can derive from a dependency's path, so
  * `effectivePose` has to be able to reach it.
  */
@@ -195,7 +195,7 @@ interface SlotLookup<TPose> {
 }
 
 /** A class, not an object literal with a `get path()` — see `SceneDep` in
- *  `core/scene/effectivePose.ts` for why. */
+ *  `core/scene/posing/effectivePose.ts` for why. */
 class SlotDep<TPose> implements DerivedDep<TPose> {
   readonly node: Node<unknown, string, TPose>;
   readonly pose: TPose;

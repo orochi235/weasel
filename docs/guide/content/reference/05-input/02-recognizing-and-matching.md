@@ -430,7 +430,7 @@ Every walk goes up as elements are laid out: out of a shadow root by its host, a
 `controlTarget.ts`, `ownElements.ts`, `keyOwner.ts`, `dragThreshold.ts`, `heldPointers.ts`, `pointerEnd.ts`, `eventElement.ts`, and `clientScale.ts`;
 `packages/routing/package.json`, `src/index.ts`, `src/kitSettings.ts`, `src/vocabulary.ts`,
 `src/interactions/pointerSession/` (`pointerSession.ts`, `escapeTakers.ts`, `swallowClick.ts`),
-`src/interactions/dispatcher/matcher.ts`, `longPressState.ts`, and the recognizer's construction in
+`src/interactions/dispatcher/routes/matcher.ts`, `longPressState.ts`, and the recognizer's construction in
 `channels/pointer.ts`, and `src/ingestion/ingestItems.ts`; `packages/core/src/input/keyState.ts`, `useKeyState.ts`,
 and `useKeyModifiers.ts`, and `packages/core/src/barrel/input.ts`, `routing.ts`, and `interactions.ts` (2026-12-12).
 

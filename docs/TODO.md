@@ -1287,8 +1287,8 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   transform, insert, and delete ops applied through a wrapped scene adapter animates each and is one undo entry.
 
 - **(P2) [agent] A boolean group loses its operands' outlines and clips in a tree-shaken build (scour core.barrel
-  D20).** `core/scene/booleanOfChildren.ts` starts with stand-in readers, and top-level calls in `canvas/NodeShape.ts`
-  and `canvas/ownClip.ts` install the real ones, which a bundler can drop: neither file is in core's `sideEffects`,
+  D20).** `core/scene/derived/booleanOfChildren.ts` starts with stand-in readers, and top-level calls in `canvas/shapeTrait/NodeShape.ts`
+  and `canvas/nodeDraw/ownClip.ts` install the real ones, which a bundler can drop: neither file is in core's `sideEffects`,
   and listing them would break `check:treeshake`'s budget. Move the painter registry, silhouette lookup, and clip
   reader into `core/scene`, with the `domains/paths` helpers they use, and delete both setters. The registry moves,
   not the painters: a scene still carries only the painters its app imports. Importing `canvas/` from `core/` is not

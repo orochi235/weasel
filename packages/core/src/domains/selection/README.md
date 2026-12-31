@@ -30,7 +30,7 @@ handles pass, in one `RenderLayer`):
 **Visibility is not decided here.** All three ask
 [`../chrome-caps`](../chrome-caps/README.md) via `isVisible('selection.outline')`,
 `isVisible('selection.resize-handles')`, `isVisible('selection.rotation-handle')`.
-The matching hit-test in `canvas/affordanceAt.ts` asks the *same* ids, which is
+The matching hit-test in `canvas/hitTargets/affordanceAt.ts` asks the *same* ids, which is
 what keeps visible-and-hittable in sync. If you add a new piece of selection
 chrome, give it a chrome id and gate both paths on it — don't add a local
 boolean.

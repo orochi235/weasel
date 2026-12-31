@@ -281,11 +281,11 @@ page script calls `rasterToPng` for `renderPng`.
 from core, `packages/core/src/canvas/headless/renderSceneToPixels.ts` (its header, `planPixelRender`, and the context and
 readback), `renderSceneToPixelsTypes.ts` (`RasterImage`), `rasterReadback.ts`, `contextAttributes.ts`,
 `pixelRenderRect.ts`, `rasterToPng.ts`, `timelineFrames.ts`, `renderDebugSnapshot.ts` (its signature),
-`renderWorker/WorkerSceneView.tsx` (`WorkerCanvasHandle`), `import-shims/math.ts`, and `barrel/input.ts`;
+`renderWorker/stack/WorkerSceneView.tsx` (`WorkerCanvasHandle`), `import-shims/math.ts`, and `barrel/input.ts`;
 `packages/headless/src/index.ts`, `host.ts`, `protocol.ts`, `page.ts`, `package.json`, and `README.md`;
 `packages/diagram-formats/src/pageSvg.ts`; `packages/labkit/src/annotations/export/capture.ts`;
 `packages/svg/src/paint/bitmapHref.ts`; `packages/dither/src/ditherPixels.ts` (its signature); `packages/editing/src/clipboard/osClipboard.ts`; and, for the caller,
 `apps/draw/src/exportPage.ts` (2026-12-13).
 
 Not yet covered here, and still to be read from the source: labkit's `downloadCapture` and `copyCapture`
-(`saveCapture.ts`), and the worker's `snapshot` path in `renderWorker/serveSceneRender.ts`.
+(`saveCapture.ts`), and the worker's `snapshot` path in `renderWorker/worker/serveSceneRender.ts`.

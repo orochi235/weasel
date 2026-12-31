@@ -9,7 +9,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 function reads(file: string): { sheet: string; name: string }[] {
   const source = readFileSync(join(here, file), 'utf8');
   const dir = dirname(file);
-  const sheets = [...source.matchAll(/^import (\w+) from '\.\/([\w.]+\.module\.css)';$/gm)];
+  const sheets = [...source.matchAll(/^import (\w+) from '(\.{1,2}\/[\w./]+\.module\.css)';$/gm)];
   return sheets.flatMap(([, local, sheet]) =>
     [...source.matchAll(new RegExp(`\\b${local}\\.(\\w+)`, 'g'))].map(([, name]) => ({ sheet: join(dir, sheet!), name: name! })));
 }

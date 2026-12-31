@@ -299,5 +299,5 @@ Where each root goes:
 `barrel/scene.ts`, and `import-shims/engine.ts` for the exports (2026-12-12).
 
 Not yet covered here, and still to be read from the source: where a paste into a paged scene puts each root
-(`canvas/pasteOnPages.ts`), and how the move action decides a drag's new page and rehomes followers
-(`interactions/actions/followerMoves.ts`, and `packages/editing/src/actions/move/commit/reparent.ts`).
+(`canvas/sceneAdapter/pasteOnPages.ts`), and how the move action decides a drag's new page and rehomes followers
+(`interactions/actions/transforms/followerMoves.ts`, and `packages/editing/src/actions/move/commit/reparent.ts`).

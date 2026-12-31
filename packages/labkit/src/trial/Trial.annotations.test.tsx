@@ -2,7 +2,7 @@
  * Declaring `annotations` is what provides the drawing palette and the hook —
  * the same "a capability provides the chrome" rule the other capabilities
  * follow. The overlay's own geometry is covered in
- * `annotations/Annotations.overlay.test.tsx`.
+ * `annotations/controls/Annotations.overlay.test.tsx`.
  */
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';

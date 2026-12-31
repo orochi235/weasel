@@ -14,7 +14,7 @@ describe('the prop-row-h hook', () => {
 describe('the params-label-tracking hook', () => {
   it('names the tracking a stanced PropertyPanel’s title falls back to', () => {
     const { description } = PANEL_HOOKS.find((h) => h.name === 'params-label-tracking')!;
-    expect(fallbacksOf(stylesheet('Properties/PropertyPanel.stance.css'), 'params-label-tracking')).toEqual(['var(--wzl-tracking-wide)']);
+    expect(fallbacksOf(stylesheet('Properties/panel/PropertyPanel.stance.css'), 'params-label-tracking')).toEqual(['var(--wzl-tracking-wide)']);
     expect(description).toContain('a stanced PropertyPanel’s title take --wzl-tracking-wide');
   });
 });

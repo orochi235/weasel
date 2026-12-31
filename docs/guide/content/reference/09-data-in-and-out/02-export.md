@@ -311,7 +311,7 @@ when the format reads one, so a `{ px }` stroke is measured at the PNG's scale. 
 `packages/export/src/index.ts`, `exportTypes.ts`, `exportFormats.ts`, `exportPages.ts`, `exportDiagnostics.ts`,
 `captureExport.ts`, `regionPng.ts`, `regionRenderArgs.ts`, `selectionRegion.ts`, `package.json`, and `README.md`;
 the registration and options of `packages/svg/src/export/regionSvg.ts` and `packages/pdf/src/regionsPdf.ts`, with
-`packages/pdf/src/export.ts` and both packages' `package.json`; from core, `canvas/renderDiagnostics.ts`
+`packages/pdf/src/export.ts` and both packages' `package.json`; from core, `canvas/headless/renderDiagnostics.ts`
 (`RenderDiagnostic`), `core/viewport/viewportWorldRect.ts`, `core/pages/pages.ts` (`pageName`), and the `camera` and
-`annotations` fields of `canvas/renderSceneToPixelsTypes.ts`; `packages/headless/src/host.ts` (`NodeRenderArgs`); and,
+`annotations` fields of `canvas/headless/renderSceneToPixelsTypes.ts`; `packages/headless/src/host.ts` (`NodeRenderArgs`); and,
 for the callers, `apps/draw/src/exportPage.ts` and `apps/chart/src/exportCommands.ts` (2026-12-13).

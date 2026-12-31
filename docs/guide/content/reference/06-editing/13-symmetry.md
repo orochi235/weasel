@@ -351,8 +351,8 @@ its page, or the scene replaced. Turning off stops drawing into the group; its c
 
 `packages/symmetry/package.json`; `packages/symmetry/src/`: `index.ts`, `kinds.ts`, `wallpaper.ts`, `group.ts`,
 `frames.ts`, `carry.ts`, `bake.ts`, `bakeCopies.ts`, `controller.ts`, `guide.ts`, `handleDrag.ts`, `settings.ts`,
-`useSymmetrySession.ts`, and `react.ts`; in core, `interactions/actions/insertDeps.ts` (`PathSymmetryDep`,
-`InsertIntoDep`), `interactions/actions/engineDeps.ts`, `canvas/deps/enteredGroup.ts`, and
+`useSymmetrySession.ts`, and `react.ts`; in core, `interactions/actions/depTypes/insertDeps.ts` (`PathSymmetryDep`,
+`InsertIntoDep`), `interactions/actions/depTypes/engineDeps.ts`, `canvas/deps/enteredGroup.ts`, and
 `canvas/SceneCanvas/scenePointQuery.ts` (`inCopy`); in path-tools, `pathEdit/editAnchors/symmetry.ts` and the
 `pathSymmetry` readers in `pathEdit/editAnchors/editAnchors.ts`, `pathEdit/anchorNudge.ts`,
 `pathEdit/anchorFields.ts`, `pathEdit/bendSegment.ts`, and `poise/poiseHandles.ts`; in geom,

@@ -363,7 +363,7 @@ and `OUTPUT_GRID_KEY`, is [§3.12](../03-the-scene/12-changing-a-scene.md#quanti
 `effects/EffectTargets.ts`, `state/colorMatrix.ts`, `patterns/commandPaint.ts`), `packages/renderer/package.json`;
 `packages/core/src/` (`canvas/nodeShapes/imagePainter.ts`, `canvas/nodeShapes/nodePaint.ts`,
 `canvas/nodeShapes/pathPainter.ts`, `canvas/nodeShapes/pathPosePainter.ts`, `canvas/nodeShapes/derivedPainter.ts`,
-`canvas/nodeShapeTypes.ts`, `canvas/paintOverrides.ts`, `canvas/useLateContentRedraw.ts`, `canvas/warmRender.ts`,
+`canvas/shapeTrait/nodeShapeTypes.ts`, `canvas/nodeDraw/paintOverrides.ts`, `canvas/frame/useLateContentRedraw.ts`, `canvas/headless/warmRender.ts`,
 `domains/paths/pathLayer.ts`, `domains/paths/anchorData.ts`, `barrel/canvas.ts`, `barrel/renderer.ts`,
 `import-shims/renderer.ts`); `packages/geom/src/outputGrid.ts`, `packages/geom/src/paths/anchors.ts`,
 `packages/geom/src/paths/anchorValues.ts`; and `packages/dither/` (`README.md`, `package.json`, `src/index.ts`,
@@ -372,6 +372,6 @@ and `OUTPUT_GRID_KEY`, is [§3.12](../03-the-scene/12-changing-a-scene.md#quanti
 `src/gpu/frag.ts`, `src/gpu/createProtectTexture.ts`) (2026-12-12).
 
 Not yet covered here, and still to be read from the source: how a render worker asks its page for SVG and
-`bitmapSrc` images (`canvas/renderWorker/workerImages.ts`, §4.3), the render diagnostics that report a missing
-image or shader program (`canvas/renderDiagnostics.ts`, §4.10), and the WGSL sources of the built-in effects
+`bitmapSrc` images (`canvas/renderWorker/wire/workerImages.ts`, §4.3), the render diagnostics that report a missing
+image or shader program (`canvas/headless/renderDiagnostics.ts`, §4.10), and the WGSL sources of the built-in effects
 and the dither (`gpu/webgpu/wgsl/effects.ts`, `DITHER_WGSL`).

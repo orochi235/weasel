@@ -935,7 +935,7 @@ A container's **scroll offset** (`scene.scroll`) is editing-session state, part 
 frame it gives its children (ruled 2026-10-11): the view-side fold — painting,
 picking, chrome, previews, gestures — shows its children moved by minus it and
 writes back through it, while the layout pass and other document writers fold
-through the unscrolled frame (`core/scene/scrollOffsets.ts`).
+through the unscrolled frame (`core/scene/layout/scrollOffsets.ts`).
 See `packages/core/src/core/geometry/poseDescriptor.ts` (`RotatedPose`) and
 `packages/geom/src/path.ts` (`Path`).
 
@@ -1036,7 +1036,7 @@ is the silhouette of whichever painter claims the node, the rect fallback's box 
 by `clipOutline`. A group's is its `data` read as a mark's would be: an imported
 `<g clip-path>` holds its clip as `data.path`. The clip is its children's:
 the node's own paint, under its children or over them, is not cut by it. `ownClipOf` and
-`clipOutline` (`canvas/ownClip.ts`) are the one reading, for drawing, picking, the drag ghost
+`clipOutline` (`canvas/nodeDraw/ownClip.ts`) are the one reading, for drawing, picking, the drag ghost
 and SVG export.
 
 **A group is selected and behaves as one item** (decided 2026-10-22): a press on any member

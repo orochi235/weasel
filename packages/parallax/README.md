@@ -53,7 +53,7 @@ box crosses between the camera and a plane.
 
 Editing a node on a plane — move, resize, rotate, clone, insert, anchor edits,
 snapping — goes through the plane too (`inPlane`,
-`interactions/actions/planeInput.ts`), including a selection that spans planes
+`interactions/actions/planes/planeInput.ts`), including a selection that spans planes
 and a drop into a container on another plane.
 
 ## Animating a plane

@@ -32,7 +32,7 @@ each wildcard export's JS and declaration for every name, are in the tarball.
 importer resolves it; `msdf-bmfont-xml` keeps its own 1.3.4 nested, and a browser run that let a bare
 `opentype.js` reach that copy failed every outline font. 2.0.0 ships
 no typings, so TS resolves the module to the DefinitelyTyped package for the 1.x API.
-Harmless while `outline/opentypeParser.ts` keeps its narrow surface — every point it
+Harmless while `outline/parsing/opentypeParser.ts` keeps its narrow surface — every point it
 touches exists in both majors — but the failure would be silent: the 1.x typings
 declare `load()` and `loadSync()` as working, and in 2.0.0 they are deprecation stubs
 that `console.error` and return `undefined`. A call to either typechecks clean and

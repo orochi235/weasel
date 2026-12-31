@@ -28,7 +28,7 @@ const OPS_ENTRY = 'import-shims/ops.ts';
 
 export const SEEDS = [
   'core/scene/scene.ts',
-  'core/scene/composeFrame.ts',
+  'core/scene/posing/composeFrame.ts',
   'core/selection/selectionContract.ts',
   'core/selection/useSeedSelection.ts',
   'core/selection/viewerSelection.ts',
@@ -38,10 +38,10 @@ export const SEEDS = [
   'domains/snap/outcomeStore.ts',
   'domains/snap/gather.ts',
   'domains/viewports/aim.ts',
-  'interactions/actions/snapDep.ts',
-  'interactions/actions/resolveOverlays.ts',
-  'interactions/actions/engineDeps.ts',
-  'interactions/actions/insertDeps.ts',
+  'interactions/actions/depTypes/snapDep.ts',
+  'interactions/actions/previews/resolveOverlays.ts',
+  'interactions/actions/depTypes/engineDeps.ts',
+  'interactions/actions/depTypes/insertDeps.ts',
   'canvas/deps/enteredGroup.ts',
   // What an insert tool names its shapes by, which a tool in editing reads through the engine entry.
   'core/shapeKinds.ts',

@@ -282,7 +282,7 @@ one that is disabled says why in its tooltip. The root is `role="group"` labeled
 `measurements.ts`, `measureContribution.ts`, `actionIds.ts`, `actionParamSchema.ts`, `measureActions.ts`,
 `measureCommands.ts`, `measureEdits.ts`, `measureHit.ts`, `measureLayer.ts`, `measurePainter.ts`,
 `useMeasureTool.ts`, `toolSets.ts`, and `MeasureReadout/` (`MeasureReadout.tsx` and
-`MeasureReadout.module.css`); in core, `core/scene/annotation.ts`, `core/scene/layerTypes.ts`,
-`core/scene/unitScopes.ts` (`sceneMagnification`), `interactions/actions/magnification.ts`
+`MeasureReadout.module.css`); in core, `core/scene/layers/annotation.ts`, `core/scene/layers/layerTypes.ts`,
+`core/scene/nodeFields/unitScopes.ts` (`sceneMagnification`), `interactions/actions/transforms/magnification.ts`
 (`createUnitFrameLookup`), `domains/snap/roles.ts`, and `domains/snap/spanSnap.ts`; in editing,
 `actions/transformAgain/transformSelection.ts` (2026-12-13).

@@ -299,8 +299,8 @@ A grammar wanting `~~struck~~` adds `{ delimiter: '~', repeat: 2, flags: ['strik
 In `packages/text`: `package.json`, `tsup.config.ts`, and `src/` (`index.ts`, `test-seams.ts`, `runs.ts`,
 `textStyle.ts`, `isTextData.ts`), `src/runs/` (`resolveRuns.ts`, `inheritedStyle.ts`, `rangeStyle.ts`,
 `effectiveRangeStyle.ts`, `flagRange.ts`, `codePointCuts.ts`, `delimiterRuns.ts`, `markdownReader.ts`,
-`smallCaps.ts`, and the doc comments and signatures of `textTransform.ts`), `src/layout/tabStops.ts`
-(`DEFAULT_TAB_SIZE`), and `src/layout/textFit.ts` (`scaledLength`). The grammar has no part in
+`smallCaps.ts`, and the doc comments and signatures of `textTransform.ts`), `src/layout/fitting/tabStops.ts`
+(`DEFAULT_TAB_SIZE`), and `src/layout/fitting/textFit.ts` (`scaledLength`). The grammar has no part in
 `markdownText.ts`, `markdownLines.ts`, or `markdownSequence.ts`, which lay runs out for §7.2 (2026-12-13).
 
 Not yet covered here, and still to be read from the source: the body of `transformRunTexts` past its doc comment

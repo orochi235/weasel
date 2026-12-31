@@ -1,6 +1,6 @@
 /**
  * The differential test's minimap: the view a minimap fits to a scene, held to what the painter draws of it. See
- * core's `canvas/drawnScene.pbt.test.ts`.
+ * core's `canvas/testing/drawnScene.pbt.test.ts`.
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';

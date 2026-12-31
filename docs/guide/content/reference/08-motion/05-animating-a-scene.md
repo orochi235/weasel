@@ -415,9 +415,9 @@ In `packages/core/src/animation/`: `index.ts`, `poseTarget.ts`, `writtenPoseTarg
 `animateLifecycle.ts`, `overlayAdapter.ts`), `poseTransition.ts`, `departures.ts`, `reflow.ts`, `reflowGlide.ts`,
 `behaviors/` (`momentum.ts`, `coast.ts`, the heads of `coastByWrite.ts` and `coastOnTargets.ts`), `dataTarget.ts`,
 `pathMotion.ts`, and `clipTargets.ts`. In `packages/core/src/`: `domains/poseRun/usePoseRun.ts`;
-`core/adapters/types.ts` (`MoveAdapter.poseTarget`); `canvas/sceneAdapter.ts`; `canvas/SceneCanvas/props.ts`,
-`useCanvasCamera.ts`, and the head of `useDepartureGhostLayer.ts`; `canvas/canvasExtension.ts` (`SceneCanvasApi`);
-the declarations in `core/viewport/useViewAnimation.ts`; `core/scene/poseWrites.ts` (`PoseWriteOrigin`);
+`core/adapters/types.ts` (`MoveAdapter.poseTarget`); `canvas/sceneAdapter/sceneAdapter.ts`; `canvas/SceneCanvas/props.ts`,
+`useCanvasCamera.ts`, and the head of `useDepartureGhostLayer.ts`; `canvas/extension/canvasExtension.ts` (`SceneCanvasApi`);
+the declarations in `core/viewport/useViewAnimation.ts`; `core/scene/poseWrites/poseWrites.ts` (`PoseWriteOrigin`);
 `layout/types.ts` (`ReflowTransition`); and `barrel/interactions.ts`, `barrel/viewport.ts`, and
 `import-shims/engine.ts` for the exports. In `packages/animator/src/`: `colorHelpers.ts`, `colorInterpolate.ts`,
 `colorRegistry.ts` (`VertexColorChannel`), `index.ts`, and `engine/handoff/eligible.ts` (2026-12-13).

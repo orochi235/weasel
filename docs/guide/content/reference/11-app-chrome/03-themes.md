@@ -497,15 +497,15 @@ way.
 `values/tokenPx.ts`, `values/currentColor.ts`, `values/colorSource.ts`, `values/colorList.ts`,
 `values/colorListItems.ts`, `values/boxShadow.ts`, `values/cssNumber.ts`, `values/appearance.ts`, `values/panel.ts`,
 `hooks.ts`, `hooks/controls.ts`, `hooks/frame.ts`, `hooks/panels.ts`, `values/blendTheme.ts`, `prefs/schema.ts`,
-`prefs/pins.ts`, `prefs/tokens.ts`, `prefs/leaf.ts`, `engine/derive.ts`, `engine/types.ts`, `engine/bake.ts`,
-`engine/ramps.ts`, `engine/scales.ts`, `engine/merge.ts`, `engine/deps.ts`, `engine/semantics.ts` (its exports),
+`prefs/pins.ts`, `prefs/tokens.ts`, `prefs/leaf.ts`, `engine/derivation/derive.ts`, `engine/types.ts`, `engine/bake.ts`,
+`engine/derivation/ramps.ts`, `engine/derivation/scales.ts`, `engine/settling/merge.ts`, `engine/derivation/deps.ts`, `engine/derivation/semantics.ts` (its exports),
 `engine/color/generate.ts`, `engine/color/oklch.ts`, `engine/emit/css.ts`, `engine/emit/dtcg.ts`,
 `engine/emit/tokens.ts`, `model/dtcg/fromDtcg.ts`, `model/dtcg/types.ts`, `model/dtcg/resolve.ts`,
 `model/dtcg/value.ts`, `themes/win9x.ts`, `themes/platinum.ts`, the three `.theme.json` files' heads, and the CSS files;
 `packages/registry/src/values/grade.ts`; and `docs/traps/css-theme.md` (2026-12-13).
 
 Not yet covered here, and still to be read from the source: the scrollbar tokens and the rules
-`scrollbarRules` writes; how `engine/emit/css.ts` splits a theme per axis set; `engine/steps.ts`,
-`engine/references.ts`, and `engine/entries.ts` in detail; the palette generator's statistics and placement
+`scrollbarRules` writes; how `engine/emit/css.ts` splits a theme per axis set; `engine/settling/steps.ts`,
+`engine/derivation/references.ts`, and `engine/settling/entries.ts` in detail; the palette generator's statistics and placement
 (`paletteStats.ts`, `placement.ts`, `hueSearch.ts`); and the built-in theme's token list itself, which
 `TOKEN_MANIFEST` carries.

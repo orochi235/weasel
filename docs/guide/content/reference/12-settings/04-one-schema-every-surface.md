@@ -351,7 +351,7 @@ In `packages/ui/src/components/Prefs/`: `index.ts`, `PrefsForm.tsx`, `PrefsDialo
 `types.ts`, `rendererOf.ts`), `PrefsBar/` (`index.ts`, `PrefsBar.tsx`, `barNodes.tsx`, `barValues.ts`),
 `ToolOptionsBar/` (`ToolOptionsBar.tsx`, `ActiveToolOptionsBar.tsx`), `ActionSettings/` (`index.ts`,
 `useActionSettings.ts`, `ActionSettingsPopover.tsx`), `CommandPalette/CommandPalette.tsx` (its settings dialog),
-`Bar/BarMenu.tsx` and `Bar/index.ts`, `PanelCells/index.ts`, `Properties/PropertyPanel.tsx` and `Properties/index.ts`;
+`Bar/menus/BarMenu.tsx` and `Bar/index.ts`, `PanelCells/index.ts`, `Properties/panel/PropertyPanel.tsx` and `Properties/index.ts`;
 `packages/ui/src/index.ts`, `src/kitSettings.ts` (the `params` area), `package.json`, and `README.md`;
 `packages/ui-canvas/src/components/LastOperationPanel/LastOperationPanel.tsx` and the policy and source lines of
 `components/inspector/SelectionPanel/SelectionPanel.tsx`; in `packages/labkit/src/`: `controls/index.ts`,

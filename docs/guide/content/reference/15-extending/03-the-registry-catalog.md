@@ -237,23 +237,23 @@ or children of one.
 ## Read from
 
 `packages/registry/src/extensions/reflectable.ts` and `extensionRegistry.ts`; `packages/core/src/WeaselProvider.tsx`,
-`canvas/nodeShapeRegistry.ts`, `canvas/NodeShape.ts`, `canvas/mountedCanvases.ts`, `canvas/useExtraLayers.ts`,
-`canvas/layerSlots.ts`, `canvas/canvasExtension.ts`, `canvas/surfaceContribution.ts`,
+`canvas/shapeTrait/nodeShapeRegistry.ts`, `canvas/shapeTrait/NodeShape.ts`, `canvas/backend/mountedCanvases.ts`, `canvas/layers/useExtraLayers.ts`,
+`canvas/layers/layerSlots.ts`, `canvas/extension/canvasExtension.ts`, `canvas/extension/surfaceContribution.ts`,
 `canvas/SceneCanvas/presetTraits.ts`, `canvas/SceneCanvas/useNodeKinds.ts`,
 `canvas/SceneCanvas/ActionsProviderIfRoot.tsx`, `canvas/SceneCanvas/DepRegistryProviderIfRoot.tsx`,
-`core/ops/registry.ts`, `core/ops/createHistory.ts`, `core/scene/opTable.ts`, `core/scene/types.ts`,
-`core/scene/sceneRegistry.ts`, `core/scene/nodeFnFields.ts`, `core/scene/useSceneOptions.ts`,
-`core/scene/NodeRouting.ts`, `core/scene/NodeProperties.ts`, and `domains/ingestion/contentHandlers.ts`;
+`core/ops/registry.ts`, `core/ops/createHistory.ts`, `core/scene/ops/opTable.ts`, `core/scene/types.ts`,
+`core/scene/nodeFields/sceneRegistry.ts`, `core/scene/nodeFields/nodeFnFields.ts`, `core/scene/store/useSceneOptions.ts`,
+`core/scene/nodeState/NodeRouting.ts`, `core/scene/nodeState/NodeProperties.ts`, and `domains/ingestion/contentHandlers.ts`;
 `packages/routing/src/interactions/actions/ActionsProvider.tsx`, `depNode.ts`, `registry.ts`, and
 `tools/toolsScope.tsx` and `tools/useTools.ts`; `packages/icons/src/registry.ts` and
 `react/IconRegistryProvider.tsx`; `packages/renderer/src/shaders/registerProgram.ts`,
 `shaders/CustomPrograms.ts`, `effects/types.ts`, `paintKinds.ts`, and `textures/registerTexture.ts`;
 `packages/paint-kinds/src/paintKinds.ts`; `packages/stroke/src/strokeMarkers.ts`;
-`packages/font/src/atlasState.ts`, `registerFont.ts`, and `outline/outlineRegistry.ts`;
+`packages/font/src/atlasState.ts`, `registerFont.ts`, and `outline/registering/outlineRegistry.ts`;
 `packages/text/src/layout/shaping/shaperRegistry.ts` and `bidiRegistry.ts`; `packages/export/src/exportFormats.ts`;
 `packages/diagram/src/outlines/table.ts`; `packages/quantity/src/catalog.ts` and `present.ts`;
 `packages/modes/src/registry.ts`; `packages/clock/src/registry.ts`; `packages/labkit/src/canvas/cameraRegistry.ts`,
-`lab/panelHost.ts`, `annotations/labMarkStores.ts`, and `trial/TrialScope.tsx` (2026-12-13).
+`lab/panelHost.ts`, `annotations/records/labMarkStores.ts`, and `trial/TrialScope.tsx` (2026-12-13).
 
 Not yet covered here, and still to be read from the source: the per-object side tables keyed by a scene, a
 canvas, or a renderer (`registerLayoutWriter`, `registerSharedJSON`, `registerPaintStandIn`,

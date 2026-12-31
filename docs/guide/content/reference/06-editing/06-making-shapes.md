@@ -378,7 +378,7 @@ the pointer: `follow(store)` switches to `store` (a no-op for the one followed, 
 `packages/core/src/canvas/deps/insertFactories.ts`, `insertParent.ts`, and `insertSite.ts`;
 `packages/core/src/canvas/previews/insertPreviewExtent.ts`; `packages/core/src/canvas/SceneCanvas/SceneCanvas/props.ts`,
 `presetBuild.ts`, `features.ts`, `nodeTraits.ts`, and `toolRegistry.ts`; `packages/core/src/core/shapeKinds.ts`
-and `scene/minSize.ts`; `packages/core/src/domains/paths/shapeGenerator.ts`; `packages/core/src/domains/snap/roles.ts`;
+and `scene/posing/minSize.ts`; `packages/core/src/domains/paths/shapeGenerator.ts`; `packages/core/src/domains/snap/roles.ts`;
 `packages/routing/src/interactions/actions/overlay.ts`; `packages/text-tools/src/tools/sticky/useStickyTool.ts`
 (2026-12-12).
 

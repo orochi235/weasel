@@ -437,7 +437,7 @@ and `presetDeps.tsx`; `packages/editing/src/index.ts`, `engine.ts`, `engineStand
 `spatialReference.ts`); `packages/core/src/core/scene/posing/minSize.ts`; `packages/core/src/domains/snap/roles.ts`;
 `packages/core/src/canvas/SceneCanvas/SceneCanvas/selectToolProps.ts` and `features.ts`;
 `packages/core/src/canvas/deps/transformFollowers.ts`; `packages/quantity/src/spin.ts` (`arrowMove`);
-`packages/routing/src/vocabulary.ts` and `interactions/dispatcher/predicates.ts` (2026-12-12).
+`packages/routing/src/vocabulary.ts` and `interactions/dispatcher/routes/predicates.ts` (2026-12-12).
 
 Not yet covered here, and still to be read from the source: the layout drop pass member by member
 (`layout/dropPass.ts`, `exits.ts`, `glide.ts`) and how a drag hands siblings to the reflow transition; the page

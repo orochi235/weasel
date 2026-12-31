@@ -1,6 +1,6 @@
 /**
  * The differential test's SVG: what a document export writes, held to what the painter draws of it. See core's
- * `canvas/drawnScene.pbt.test.ts`.
+ * `canvas/testing/drawnScene.pbt.test.ts`.
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';

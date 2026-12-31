@@ -188,7 +188,7 @@ In `packages/core/src/domains/presentation/`: `index.ts`, `presentationContribut
 and their two test files. In `packages/core/src/`: `core/pages/pages.ts` (`PlacedPage`, `adjacentPage`),
 `core/pages/pageNodes.ts` (`placedPagesOf`), `core/pages/fitViewToPage.ts`, `core/viewport/fitViewToBounds.ts`
 (`FitViewToBoundsOptions`, `ViewportDims`), the declarations in `core/viewport/useViewAnimation.ts`,
-`interactions/actions/engineDeps.ts` (`ViewApi`), `canvas/deps/view.ts`, `interactions/actions/actionGroups.ts`,
-`import-shims/groups.ts`, `barrel/viewport.ts`, `tools/overlayBinding.ts`, `canvas/canvasExtension.ts`
+`interactions/actions/depTypes/engineDeps.ts` (`ViewApi`), `canvas/deps/view.ts`, `interactions/actions/params/actionGroups.ts`,
+`import-shims/groups.ts`, `barrel/viewport.ts`, `tools/overlayBinding.ts`, `canvas/extension/canvasExtension.ts`
 (`SceneCanvasApi`), and `canvas/SceneCanvas/props.ts` (`ambient`, `features`). In
 `packages/labkit/src/lab/presentation.tsx`, the head of the file (2026-12-13).
