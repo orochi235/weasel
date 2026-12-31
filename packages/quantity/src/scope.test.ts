@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatScoped, fromRoot, lengthInRoot, magnificationOf, resolveScoped, scopesOf, toRoot, type UnitScope } from './scope';
+import { formatScoped, fromRoot, lengthInRoot, magnificationOf, resolveScoped, resolveScopedLength, scopesOf, toRoot, type UnitScope } from './scope';
 import { IMPERIAL_INCHES, METRIC_MM } from './units';
 
 const SCENE: UnitScope = { system: IMPERIAL_INCHES };
@@ -33,6 +33,25 @@ describe('resolveScoped', () => {
 
   it('refuses a unit the innermost scope does not carry, though an outer one does', () => {
     expect(() => resolveScoped({ value: 1, unit: 'ft' }, [SCENE, ASSEMBLY])).toThrow(/unknown unit 'ft'/);
+  });
+});
+
+describe('resolveScopedLength', () => {
+  it('differs from the position of the same value by exactly the scope\'s offset', () => {
+    const shifted: UnitScope = { system: METRIC_MM, scale: { factor: 2, offset: 100 } };
+    const v = { value: 1, unit: 'cm' };
+    expect(resolveScopedLength(v, [SCENE, shifted])).toBe(20);
+    expect(resolveScoped(v, [SCENE, shifted]) - resolveScopedLength(v, [SCENE, shifted])).toBe(100);
+  });
+
+  it('leaves out the unit\'s own offset, and takes a bare number as base units', () => {
+    const marked: UnitScope = { system: { base: 'u', units: { u: 1, v: { factor: 2, offset: 7 } } } };
+    expect(resolveScopedLength({ value: 3, unit: 'v' }, [marked])).toBe(6);
+    expect(resolveScopedLength(3, [SCENE, ASSEMBLY])).toBeCloseTo(3 / 25.4);
+  });
+
+  it('refuses a unit the innermost scope does not carry', () => {
+    expect(() => resolveScopedLength({ value: 1, unit: 'ft' }, [SCENE, ASSEMBLY])).toThrow(/unknown unit 'ft'/);
   });
 });
 

@@ -27,6 +27,7 @@ export type { SelectionContextValue } from '@weasel-js/routing/react';
 // ─── Units: pluggable physical-unit system ──────────────────────────────────
 export {
   resolveUnit,
+  resolveUnitLength,
   formatUnit,
   unitScale,
   ANGLE_RADIANS,
@@ -41,6 +42,7 @@ export {
   formatScoped,
   fromRoot,
   resolveScoped,
+  resolveScopedLength,
   scopesOf,
   toRoot,
 } from '@weasel-js/quantity';

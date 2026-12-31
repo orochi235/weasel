@@ -160,14 +160,14 @@ two parts: `system`, a unit system such as `PIXELS`, `METRIC_MM`, or `IMPERIAL_I
 `{ system: METRIC_MM, scale: 4 }`: inside it, a millimeter is four world units. A scope covers the container's
 children and not the container, and scopes nest.
 
-A property schema says which of its numbers are lengths:
+A property schema says which of its numbers are lengths and which are positions:
 
 ```ts
 --8<-- "stoat/src/steps/23-containers/properties.ts:place"
 ```
 
 Given the document's scope, as in `<SelectionPanel units={DOCUMENT_UNITS}>`, the inspector shows each
-`measure: 'length'` number in the scope its node sits in, and converts what is typed back to world units. Start's X
+number with a `measure` in the scope its node sits in, and converts what is typed back to world units. Start's X
 reads 40 px. A lone box in the lane is stored at 220 in the lane's frame and reads 55 mm. A selection spanning
 scopes is shown in the scope its nodes share, and a leaf with a `unit` of its own keeps that unit wherever its
 node is. [Numbers with units](reference/02-foundations/05-numbers-with-units.md) covers unit systems and scopes.

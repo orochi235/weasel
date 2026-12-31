@@ -257,7 +257,8 @@ A chain of scopes runs outermost first.
 
 | Function | What it answers |
 |---|---|
-| `resolveScoped(v, scopes)` | `v` resolved against the innermost scope's system, in the outermost scope's base units. A unit the innermost system lacks is an error. |
+| `resolveScoped(v, scopes)` | A position `v` resolved against the innermost scope's system, in the outermost scope's base units, every offset added. A unit the innermost system lacks is an error. |
+| `resolveScopedLength(v, scopes)` | The same for a width, a spacing, or any other length: no offset added. |
 | `formatScoped(rootBase, displayUnit, scopes, opts?)` | An outermost-scope measure as text in a unit of the innermost scope. |
 | `toRoot(base, scopes)`, `fromRoot(rootBase, scopes)` | A position carried out to the outermost scope, and back. |
 | `lengthInRoot(scopes)` | What one innermost base unit of length is worth at the root: every factor multiplied, with no offset. |

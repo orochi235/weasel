@@ -254,8 +254,8 @@ const minSizeAt = (side: keyof MinSize): PrefBoundAt => (read) => minSizeOf({ mi
 const LAYOUT: PrefSection = {
   name: 'Layout',
   members: {
-    'pose.x': { kind: 'number', display: TWO_PLACES, measure: 'length', name: 'X', description: 'Left edge, world units.', default: 0, pair: { with: 'pose.y', label: 'Position' } },
-    'pose.y': { kind: 'number', display: TWO_PLACES, measure: 'length', name: 'Y', description: 'Top edge, world units.', default: 0 },
+    'pose.x': { kind: 'number', display: TWO_PLACES, measure: 'position', name: 'X', description: 'Left edge, world units.', default: 0, pair: { with: 'pose.y', label: 'Position' } },
+    'pose.y': { kind: 'number', display: TWO_PLACES, measure: 'position', name: 'Y', description: 'Top edge, world units.', default: 0 },
     'pose.width': { kind: 'number', display: TWO_PLACES, measure: 'length', name: 'W', description: 'Width, world units.', default: 0, min: 0, minAt: minSizeAt('width'), pair: { with: 'pose.height', label: 'Size' } },
     'pose.height': { kind: 'number', display: TWO_PLACES, measure: 'length', name: 'H', description: 'Height, world units.', default: 0, min: 0, minAt: minSizeAt('height') },
     'pose.rotation': { kind: 'number', name: 'Rotation', description: 'Rotation about the box center.', default: 0, step: 1, unit: rotationDegreesUnit, absentIsDefault: true },

@@ -10,7 +10,7 @@ export interface ScopedScene {
 /**
  * The unit scopes enclosing node `id`, outermost first, under the scene's own
  * `root`: what `resolveScoped` and `formatScoped` take for a value that
- * positions or sizes it. A container's own scope covers its children, so it
+ * positions it, and `resolveScopedLength` for one that sizes it. A container's own scope covers its children, so it
  * is counted only under `inclusive`, for a value written inside it.
  */
 export function sceneUnitScopes(

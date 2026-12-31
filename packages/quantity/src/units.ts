@@ -135,6 +135,17 @@ export function resolveUnit(v: UnitValue | Quantity, unitSystem?: UnitSystem): n
   return convertUnitValue(v.value, scaleOrThrow('resolveUnit', unitSystem, v.unit), BASE_SCALE);
 }
 
+/** {@link resolveUnit} for a length or a difference: scaled by the unit's factor, its offset left out. */
+export function resolveUnitLength(v: UnitValue | Quantity, unitSystem?: UnitSystem): number {
+  if (typeof v === 'number') return v;
+  if (v.unit === undefined) return v.value;
+  if (!unitSystem) {
+    throw new Error(`resolveUnitLength: tagged value { value: ${v.value}, unit: '${v.unit}' } requires a UnitSystem`);
+  }
+  const { factor } = scaleOrThrow('resolveUnitLength', unitSystem, v.unit);
+  return convertUnitValue(v.value, { factor, offset: 0 }, BASE_SCALE);
+}
+
 /** How {@link formatUnit} writes a value. */
 export interface FormatUnitOptions {
   /** Decimal places. Default 2. */
