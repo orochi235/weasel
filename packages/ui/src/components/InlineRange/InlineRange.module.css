@@ -72,13 +72,15 @@
   border-radius: 50%;
   background: color-mix(in srgb, var(--wzl-accent-fg) var(--wzl-slider-thumb-mix), transparent);
   box-shadow: var(--wzl-bevel-raised, none);
-  /* WebKit and Blink hang the thumb from the track's block-start edge, its top
-     on a horizontal range. A transform, not a margin: Blink rounds a thumb margin
-     to a whole CSS pixel, which leaves an odd track/thumb gap half a pixel off
-     center at every DPR. The flow says which physical axis, and which way, that is. */
+  /* Keep the logical shift in whole pixels because Blink rounds thumb margins. */
+  --_range-center: calc((var(--wzl-slider-track-h) - var(--wzl-slider-thumb-size)) / 2);
+  /* Escape one letter so Less leaves the CSS round() function intact. */
+  --_range-whole: r\6f und(to-zero, var(--_range-center), 1px);
+  --_range-remainder: calc(var(--_range-center) - var(--_range-whole));
+  margin-block-start: var(--_range-whole);
   transform: translate(
-    calc(var(--wzl-range-thumb-x, 0) * (var(--wzl-slider-track-h) - var(--wzl-slider-thumb-size)) / 2),
-    calc(var(--wzl-range-thumb-y, 1) * (var(--wzl-slider-track-h) - var(--wzl-slider-thumb-size)) / 2)
+    calc(var(--wzl-range-thumb-x, 0) * var(--_range-remainder)),
+    calc(var(--wzl-range-thumb-y, 1) * var(--_range-remainder))
   );
 }
 

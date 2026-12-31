@@ -10047,6 +10047,11 @@ Calls the lanes made without a ruling:
   border with no width) flip with the flow. Chromium runs no transition on `scroll-margin`, the first candidate. A
   consumer that sets the range's `transition`, or every border color, drops that signal. Drawing the fill and marks in logically positioned boxes, which needs no
   sampling, was the alternative (ui.components.InlineRange D33, D34).
+- 2026-12-30 (the ruling's direction, scour fix 2601): the native range skin centers the thumb's whole-pixel shift
+  with a logical margin, including on labkit's bare ranges. InlineRange applies any fractional remainder in its
+  sampled flow. A bare vertical range can miss by half a pixel with an odd gap. A logical inset alone would lose the
+  half pixel for odd gaps in every flow, and sampling bare ranges would add a JavaScript dependency
+  (ui.components.InlineRange D46).
 
 ## Audit scour fix 1752 (2026-12-25): `UnitField` typing, naming and validity
 

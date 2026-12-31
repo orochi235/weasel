@@ -36,7 +36,7 @@ export function flowProperties(flow: RangeFlow): Record<string, string | null> {
     '--wzl-range-cross': across ? 'left' : null,
     '--wzl-range-mark-size': across ? '75% 1px' : null,
     '--wzl-range-track-mark-size': across ? '100% 1px' : null,
-    // How far along each axis a WebKit thumb moves to center on the track it hangs from.
+    // Which physical axis and direction carry the thumb’s fractional centering offset.
     '--wzl-range-thumb-x': across ? shift : null,
     '--wzl-range-thumb-y': across ? '0' : null,
   };
