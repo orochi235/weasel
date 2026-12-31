@@ -11,7 +11,7 @@ Mike, word for word, 2026-12-31, about 14:35: "can we process the skulkr triage 
 
 **Both lists filled again when 162 areas were named at 15:24, and were emptied again by a repair the same day** (`4cbd987905`). Nothing had gone unruled: clearing 13 names
 had moved 13 live areas' ledgers onto ids no area has (`svg.properties` to `svg.part2_3`), and a rename left rulings and read marks under the old ids. skulkr is fixed on its
-local `main` (branch `rename-links`, unpushed), and the ledgers are back, checked against their copies from before. The state from before the repair is in
+local `main` (`722253c8`, unpushed), and the ledgers are back, checked against their copies from before. The state from before the repair is in
 `~/.local/state/weasel-skulkr/lost-links/scour-before-repair/` (1.2 GB): delete it once the queues have run a day without trouble.
 
 **Waiting on Mike**, on the rulings form (https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd; its `answers` collection holds what he picks):
