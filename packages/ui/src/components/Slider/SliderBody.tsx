@@ -58,7 +58,8 @@ function stretchInVerticalFlow(track: HTMLElement): () => void {
   const root = track.closest(`.${s.root}`)!;
   const sync = (): void => {
     const parent = root.parentElement;
-    root.toggleAttribute('data-vertical-host', !!parent && getComputedStyle(parent).writingMode !== 'horizontal-tb');
+    const mode = parent && getComputedStyle(parent).writingMode;
+    root.toggleAttribute('data-vertical-host', !!mode && mode !== 'horizontal-tb');
   };
   sync();
   return watchStyled(track, sync);

@@ -117,14 +117,20 @@ function activate(target: Element, onSelect: (keyIndex: number) => void, onSelec
 const VALUE_LABEL_GAP = 10;
 
 /** Outside labels occupy the gutter only when they and the lane padding fit there. */
-function useOutsideValueLabels(host: RefObject<HTMLDivElement | null>, probe: RefObject<HTMLSpanElement | null>) {
+function useOutsideValueLabels(
+  host: RefObject<HTMLDivElement | null>,
+  probe: RefObject<HTMLSpanElement | null>,
+  height: number,
+  visible: boolean,
+  range: readonly [number, number],
+) {
   const [outside, setOutside] = useState(false);
   useLayoutEffect(() => {
     const graph = host.current;
     const reserve = probe.current;
     const laneLabel = graph?.parentElement?.previousElementSibling;
     const labels = graph?.querySelector<SVGTextElement>('[data-plot-element="tick-label"][data-axis="y"]')?.parentNode as SVGGElement | undefined;
-    if (!graph || !reserve || !laneLabel || !labels) return;
+    if (!visible || !graph || !reserve || !laneLabel || !labels) return;
 
     const measure = (): void => {
       const style = getComputedStyle(reserve);
@@ -132,20 +138,19 @@ function useOutsideValueLabels(host: RefObject<HTMLDivElement | null>, probe: Re
       const padding = Number.parseFloat(style.paddingInlineEnd) || 0;
       const labelWidth = labels.getBBox?.().width ?? 0;
       const available = Number.isFinite(width) ? width : 32;
-      setOutside(inlineDirection(graph) === 'ltr'
-        && available + padding <= laneLabel.getBoundingClientRect().width
+      setOutside(available + padding <= laneLabel.getBoundingClientRect().width
         && labelWidth + VALUE_LABEL_GAP <= available);
     };
     measure();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     if (observer) {
       observeLaidOut(observer, reserve, { box: 'border-box' });
-      observeLaidOut(observer, laneLabel);
+      observeLaidOut(observer, laneLabel, { box: 'border-box' });
       observeLaidOut(observer, labels);
     }
     return () => observer?.disconnect();
-  });
-  return outside;
+  }, [host, probe, height, visible, range]);
+  return outside && host.current !== null && inlineDirection(host.current) === 'ltr';
 }
 
 /** A numeric lane's graph: one keyframe layer on a curve editor, sized to the
@@ -155,13 +160,14 @@ export function LaneGraph(props: LaneGraphProps): ReactElement {
 
   const hostRef = useRef<HTMLDivElement | null>(null);
   const probe = useRef<HTMLSpanElement | null>(null);
-  const outside = useOutsideValueLabels(hostRef, probe);
   const size = useElementSize(hostRef);
   const { state, map, snapTimes, host, onLayerChange, onLayerCancel, onLayerCommit } = useLaneGraphEdits(props);
   const layer = useLayerConfig({ ...props, keys: state.keys, snapTimes }, map);
 
   const times = state.keys.map((k) => k.t);
-  const [yLo, yHi] = valueRange(state.keys);
+  const yRange = useMemo(() => valueRange(state.keys), [state.keys]);
+  const visible = size.width > 0 && size.height > 0;
+  const outside = useOutsideValueLabels(hostRef, probe, size.height, visible, yRange);
   const ticks = windowScale(win, size.width).spacedTicks({ minSpacing: TICK_SPACING_PX }).values;
 
   return (
@@ -176,14 +182,14 @@ export function LaneGraph(props: LaneGraphProps): ReactElement {
       onClick={(e) => { if (e.detail === 0) activate(e.target as Element, onSelect, onSelectSegment); }}
     >
       <span ref={probe} className={s.valueAxisProbe} aria-hidden="true" />
-      {size.width > 0 && size.height > 0 ? (
+      {visible ? (
         <LayeredCurveEditor
           className={s.graph}
           aria-label={`${label} graph`}
           width={size.width}
           height={size.height}
           xRange={[keyTimeAt(map, times, win.from), keyTimeAt(map, times, win.to)]}
-          yRange={[yLo, yHi]}
+          yRange={yRange}
           grid={false}
           axes={false}
           // The ruler's ticks, carried into track time.
