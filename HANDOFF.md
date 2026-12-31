@@ -21,6 +21,9 @@ it, update the skulkr documentation with our findings/decisions". The number it 
 - **In flight:** other branches edit files moved here (`hand/2026-12-30-scour-2`, `hand/scour2578-ops`, `hand/scour2598`, and skulkr's fix branches). git follows the renames, but a file they *add*
   to a moved directory lands at its old place: check for new files directly under each `splitDirs` directory after merging.
 
+**Where it is:** skulkr's branch passed its suite and is merged to its local `main`. weasel's first gate failed on imports through core's `canvas/*`, `core/*`, and `interactions/*`
+aliases, now rewritten (`alias.mjs`, beside the others); `main` is merged in, and the second gate's log says whether the rest passed. `checks:gate` includes `typecheck:packages`.
+
 **Next, in order:** `checks:gate` and `typecheck:packages` green on the fleet; merge skulkr's branch after its suite; merge `main` in and run `npm run test:batch`; fast-forward `main`; then
 `skulkr split run --now`, `skulkr ledger carry`, clear the stale names `skulkr area migrate --dry` lists as clashes, `skulkr area name --file names.txt`, and
 `skulkr area cut --force`. The ledger steps want no weasel delve, fix, or landing running. Pushing is Mike's call.
