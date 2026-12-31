@@ -10,6 +10,9 @@ describe('PrefsSchemaDemo', () => {
   it('draws a form from the schema and reads stored values repaired against each leaf', () => {
     render(<PrefsSchemaDemo />);
     expect(screen.getByText('Pressure')).toBeTruthy();
+    // It opens on the bad values.
+    expect(row('size')).toEqual(['size', '500', '64']);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(row('size')).toEqual(['size', '—', '12']);
     fireEvent.click(screen.getByRole('button', { name: 'Store bad values' }));
     expect(row('size')).toEqual(['size', '500', '64']);
