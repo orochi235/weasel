@@ -7,6 +7,7 @@ import type { Op } from 'core/ops/types';
 import { createHistory } from 'core/ops/createHistory';
 import type { OpRegistry } from 'core/ops/registry';
 import { createAppliedLog, RestoreAppliedPayload } from './appliedLog';
+import { createLandings } from './landings';
 import type { ArrivalWindow } from '../layout/arrivalWindow';
 import type { EditMode } from '../sessions/editMode';
 import { createEditPasses, type EditPasses } from '../sessions/editPass';
@@ -26,6 +27,8 @@ export interface SceneRecordingEnv {
   notifier: Notifier;
   /** Run a call out to a history or journal listener with no session acting (`SessionHost.outside`). */
   outside?(fn: () => void): void;
+  /** Run a call out that an edit caused, once it has landed or been taken back, as no part of it. */
+  afterEdit(fn: () => void): void;
   /** The notifier's version less the selection's own changes, as `getContentVersion` answers it. */
   contentVersion(): number;
   mode: EditMode;
@@ -70,7 +73,7 @@ export interface SceneRecording {
   journalOpen(): boolean;
   methods: SceneHistoryMethods & Pick<
     Scene<unknown, string, unknown>,
-    | 'registerOp' | 'registeredOps' | 'recordOp' | 'applyBatch' | 'history' | 'batch' | 'untracked'
+    | 'registerOp' | 'registeredOps' | 'recordOp' | 'applyBatch' | 'history' | 'batch' | 'untracked' | 'whenLanded'
     | 'setActiveJournalAccessor' | 'setHistoryAdapter' | 'opRegistry' | 'addEditPass' | 'replay'
   >;
 }
@@ -135,6 +138,7 @@ function createRecordingCore(
 ) {
   const { notifier, mode, stale, lifted, selection, arrivals, config, poseWrites, memory: { lineage } } = env;
   const { notify } = notifier;
+  const landings = createLandings(mode.open, env.afterEdit);
   const passes = createEditPasses({
     adapter: env.passAdapter, untracked: mode.untracked,
     apply: (passOps, adapter) => recorder.applyPassOps(passOps, adapter),
@@ -179,7 +183,7 @@ function createRecordingCore(
         // An entry of adapter ops alone wrote no content that notified, but `canUndo` answers differently now. A
         // selection notice is not content, and this one goes out inside the same hold, so subscribers hear once.
         if (env.contentVersion() === version && stack.getVersion() !== stackVersion) notify();
-      });
+      }, landings.land);
     },
     getActiveJournal: config.getActiveJournal ?? null,
     openJournal: () => historyParts().openJournal(),
@@ -198,12 +202,14 @@ function createRecordingCore(
   const log = createAppliedLog({
     registered: ops.handlers,
     lifted,
-    unrecorded: (fn) => mode.during('engine', fn),
+    unrecorded: (fn) => landings.unwinding(() => mode.during('engine', fn)),
+    tookBack: landings.takeBack,
     eachSelection: env.eachSelection,
     notify, touched: env.touched, touching: env.touching,
     // One savepoint for everything the open edit has collected: its batch's entry, its arrivals,
-    // its passes' summary.
+    // its passes' summary, its landing hooks.
     savepoint() {
+      const cutLandings = landings.savepoint();
       const restoreBatch = recorder.savepoint();
       const restoreViewState = env.saveViewState();
       const arrivalMark = arrivals.mark();
@@ -215,6 +221,7 @@ function createRecordingCore(
         arrivals.restore(arrivalMark);
         passes.restore(passMark);
         restorePoseWrites();
+        cutLandings();
       };
     },
   });
@@ -238,28 +245,37 @@ function createRecordingCore(
       );
     },
     log,
+    landings,
     arrivals,
     passes,
     selection: selection.get,
     writePose: env.writePose,
     labeled: poseWrites.labeled, label: poseWrites.label, unlabel: poseWrites.unlabel,
   });
-  return { engine, log, ops, outer, passes, recorder, runEdit };
+  return { engine, landings, log, ops, outer, passes, recorder, runEdit };
 }
 
 export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
   const gate = createListenerGate((fn) => (env.outside ? env.outside(fn) : fn()));
   const { notifier, mode, stale, lifted, poseWrites, memory: { lineage } } = env;
   const { notify } = notifier;
-  const { engine, log, ops, outer, passes, recorder, runEdit } = createRecordingCore(env, gate, () => facade, replay);
+  const { engine, landings, log, ops, outer, passes, recorder, runEdit } = createRecordingCore(env, gate, () => facade, replay);
   const { record } = recorder;
   const atomicEngineStep = (step: () => void): void => mode.during('engine', () => log.atomically(step, () => true));
-  const engineStep = (step: () => void): void => notifier.muted(() => gate.bracket(() => atomicEngineStep(step)));
+  /** One step of an engine, its notices held until it is over, then what waited on it landing. */
+  const stepped = (step: () => void): void => notifier.muted(() => {
+    try {
+      gate.bracket(step);
+    } finally {
+      landings.land();
+    }
+  });
+  const engineStep = (step: () => void): void => stepped(() => atomicEngineStep(step));
 
   /** Replay with the notification hold outside the replay, lock, and recording scopes. */
   function replay(direction: 'undo' | 'redo', step: () => void, fresh = false): void {
-    notifier.muted(() => gate.bracket(() => poseWrites.replaying(direction, () => atomicEngineStep(() =>
-      lifted(() => (fresh ? stale.fromPeer(() => lineage.fromPeer(step)) : stale.during(step)))))));
+    stepped(() => poseWrites.replaying(direction, () => atomicEngineStep(() =>
+      lifted(() => (fresh ? stale.fromPeer(() => lineage.fromPeer(step)) : stale.during(step))))));
   }
 
   const refuseUntracked = (verb: string): void => { if (mode.untracked()) throw new Error(`Scene: cannot ${verb} inside untracked() — it records`); };
@@ -312,6 +328,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
       ...methods,
       batch: recorder.batch,
       untracked: recorder.untracked,
+      whenLanded: landings.add,
       setActiveJournalAccessor: outer.setActiveJournalAccessor,
       setHistoryAdapter: outer.setHistoryAdapter, opRegistry: outer.opRegistry, registeredOps: ops.handlers,
       addEditPass: passes.add,

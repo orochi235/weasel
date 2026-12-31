@@ -16,7 +16,7 @@ quantizing, and the edits a lock refuses.
 | The `Scene` methods on this page | `@weasel-js/core` and `@weasel-js/core/engine` (the `Scene` type) |
 | The op factories, under short names (`insert`, `setPose`, `swap`, and the rest) | `@weasel-js/core/ops`, conventionally `import * as ops` |
 | `Op`, `applyOpsTo`, `dispatchApplyBatch`, `writtenBy`, `writesLocked`, and each factory's argument type (`SetPoseArgs`, `SetDataArgs`, and the rest) | `@weasel-js/core` |
-| `commitOps`, `RegisteredOp`, `SceneBatchOptions`, `SceneEditPass`, `SceneEditPassOptions`, `SceneEditSummary`, `SceneEditPasses`, `SceneArrivalHandler`, `SceneArrivalRefused`, `SceneMembershipError`, `QuantizeRule`, `SceneQuantize`, `OUTPUT_GRID_KEY`, `outputGridOf`, `quantizedShape`, `quantizeSize` | `@weasel-js/core` and `@weasel-js/core/engine` |
+| `commitOps`, `RegisteredOp`, `SceneBatchOptions`, `SceneLandingHooks`, `SceneEditPass`, `SceneEditPassOptions`, `SceneEditSummary`, `SceneEditPasses`, `SceneArrivalHandler`, `SceneArrivalRefused`, `SceneMembershipError`, `QuantizeRule`, `SceneQuantize`, `OUTPUT_GRID_KEY`, `outputGridOf`, `quantizedShape`, `quantizeSize` | `@weasel-js/core` and `@weasel-js/core/engine` |
 | `sceneMutators`, `SceneMutators` | `@weasel-js/core` and `@weasel-js/core/engine` |
 | `quantizedPreview`, `quantizedNodePose` | `@weasel-js/core/engine` |
 
@@ -235,6 +235,24 @@ Runs `fn` and records every edit it makes as one undo entry labeled `label`, and
 - **`SceneBatchOptions.coalesceKey`** folds this batch's entry into the one before it when that one carries the
   same key and nothing came between: one entry for a run of batches, such as a color dragged. It needs no
   coalesce window; a `seal` ends the run.
+
+### Work tied to a batch landing
+
+```ts
+scene.whenLanded(hooks: SceneLandingHooks): void;   // { commit?: () => void; revert?: () => void }
+```
+
+For what a caller keeps beside the scene, which a batch that throws cannot take back for it.
+
+- **`commit`** runs once the outermost edit open now has landed: a `batch`, an `untracked`, an `applyBatch`, an
+  undo, or a redo. Its entry is recorded by then, and subscribers have not been notified. Outside any edit it runs
+  at once.
+- **`revert`** runs instead when the edit it was registered in, or any around it, throws. The scene is already back
+  as it was. Hooks revert newest first, and those of a nested batch whose throw is caught run before the enclosing
+  batch goes on.
+- **A later undo calls neither,** and nor does canceling a journal: the edit landed.
+- **An edit `commit` makes is one of its own,** with its own undo entry.
+- **A hook that throws** is logged, and the rest run. A `commit` run at once throws to its caller.
 
 ## Untracked writes
 

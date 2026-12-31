@@ -9,13 +9,13 @@ import type { ArrangedPose } from 'core/ops/arrange';
 import type { Op } from 'core/ops/types';
 import type { AppliedLog } from './appliedLog';
 import type { ArrivalWindow } from '../layout/arrivalWindow';
+import type { Landings } from './landings';
 import { bindOpToAdapter, recordedAdapterOp } from '../ops/boundOps';
 import type { EditMode } from '../sessions/editMode';
 import type { EditPasses } from '../sessions/editPass';
 import { OpMemory } from '../undo/opMemory';
 import type { Notifier } from '../store/notifier';
 import type { NodeId } from '../types';
-import { commitAwareUntracked } from '../layout/untrackedCommit';
 import { runUntracked, writeSettled } from '../layout/untrackedEdit';
 
 /** What the recorder needs from the scene it records for. */
@@ -38,6 +38,7 @@ export interface RecorderEnv {
   /** An op ran that no entry will hold. */
   unrecorded(kind: string, payload: unknown): void;
   log: AppliedLog;
+  landings: Pick<Landings, 'land'>;
   arrivals: Pick<ArrivalWindow<unknown>, 'bareLayoutEdit' | 'open' | 'settle' | 'emitReflow' | 'abandon' | 'nest' | 'unnest'>;
   passes: Pick<EditPasses, 'any' | 'open' | 'note' | 'run' | 'abandon'>;
   selection(): readonly NodeId[];
@@ -118,6 +119,7 @@ function recordBare(env: RecorderEnv, kind: string, payload: unknown, label: str
     else env.log.atomically(() => pushOwn(env, env.makeOp(kind, payload), label), () => true);
   } finally {
     env.historyNotices.leave();
+    env.landings.land();
   }
 }
 
@@ -250,7 +252,7 @@ function runBatch<T>(
     if (!outermost) return;
     const reports = slot.held;
     slot.held = [];
-    if (!landed || !slot.collecting) return;
+    if (!landed || !slot.collecting) return env.landings.land();
     const finished = slot.collecting;
     slot.collecting = null;
     // The ops were applied as they were issued, so the entry is pushed
@@ -260,6 +262,7 @@ function runBatch<T>(
       const at = finished.journal?.isActive() ? finished.journal : env.journal();
       env.historyNotices.bracket(() => (at ?? engine).recordEntry(finished.ops, finished.label, finished.entry));
     }
+    env.landings.land();
     // Once the edit has landed and its mode has closed, and before the scene's subscribers hear of it: a reflow
     // listener reads the entry, and an edit it makes is one of its own. One report per settle, oldest first.
     if (settled !== null) reports.push(settled);
@@ -325,11 +328,11 @@ export function createRecorder(env: RecorderEnv): Recorder {
   const joins = (onTarget = true): boolean =>
     mode.open() && !mode.untracked() && (onTarget || !mode.records() || runningOp > 0);
 
-  const untracked = commitAwareUntracked((fn, commit) => runUntracked(env, fn, (moves) => {
+  const untracked = <T>(fn: () => T): T => runUntracked(env, fn, (moves) => {
     if (slot.collecting === null) return false;
     slot.held.push(moves);
     return true;
-  }, commit));
+  });
 
   return {
     record,

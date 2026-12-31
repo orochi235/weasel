@@ -360,6 +360,14 @@ export interface Scene<TData, TLayer extends string, TPose = RectPose>
    *  `applyBatch`, `history.apply` / `applyOps` and `recordEntry` (the facade's and a journal's), which exist
    *  to record. */
   untracked<T>(fn: () => T): T;
+  /** Tie what a caller keeps beside the scene to the edit it is made in. `commit` runs once the outermost edit open
+   *  now has landed (a `batch`, an `untracked`, an `applyBatch`, an undo or redo), after its entry is recorded and
+   *  before the scene's subscribers hear of it; outside any edit it runs at once. `revert` runs instead when that
+   *  edit, or one nested in it that `whenLanded` was called in, throws and is taken back: after the scene is as it was
+   *  before, newest first, and for a nested edit whose throw is caught, before the enclosing one goes on.
+   *  An edit that has landed never reverts: a later undo, or a journal's cancel, calls neither.
+   *  An edit `commit` makes is one of its own. A hook run later that throws is logged, and the rest still run. */
+  whenLanded(hooks: import('./undoRecording/landings').SceneLandingHooks): void;
   /** Read-only snapshot of every history entry currently reachable from
    *  the present state. Oldest applied first, then redoable entries in
    *  the order they'd be re-applied. Each entry id is stable. */

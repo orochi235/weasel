@@ -1,5 +1,4 @@
 import type { NodeId, Scene } from '../scene/types';
-import { untrackedWithCommit } from '../scene/layout/untrackedCommit';
 import { slotIndex } from '../scene/hierarchy/treeOrder';
 import { dependenciesOf, type StreamCellPlan, type StreamPayload, type StreamPlacement } from './streamCellPlan';
 
@@ -57,10 +56,7 @@ export function createStreamOwnership<TData, TLayer extends string, TPose>(scene
     fresh: (id: NodeId) => !adopted.has(id) && scene.get(id) === undefined,
     land(plan: StreamCellPlan<SpecOf<TData, TLayer, TPose>>): void {
       const added = new Set(plan.addOrder);
-      untrackedWithCommit(scene, () => scene.unlocked(() => {
-        const place = placeInSourceOrder(plan, (parent) => parent === null ? scene.roots : scene.childrenOf(parent));
-        for (const spec of plan.addOrder) scene.add(place(spec));
-      }), () => {
+      const hold = (): void => {
         for (const cell of plan.cells) {
           for (const spec of cell.specs) {
             if (adopted.has(spec.id) || (!streamed.has(spec.id) && !added.has(spec))) continue;
@@ -74,7 +70,12 @@ export function createStreamOwnership<TData, TLayer extends string, TPose>(scene
           }
           cell.specs = [];
         }
-      });
+      };
+      scene.untracked(() => scene.unlocked(() => {
+        const place = placeInSourceOrder(plan, (parent) => parent === null ? scene.roots : scene.childrenOf(parent));
+        for (const spec of plan.addOrder) scene.add(place(spec));
+        scene.whenLanded({ commit: hold });
+      }));
     },
     release({ ids }: StreamPayload<SpecOf<TData, TLayer, TPose>>): void {
       const live: NodeId[] = [];

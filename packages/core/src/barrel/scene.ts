@@ -156,6 +156,7 @@ export type {
   SceneEditPassOptions,
   SceneEditSummary,
   SceneHistory,
+  SceneLandingHooks,
   ScenePoseReports,
   SceneRegistry,
   NodeUpgrade,

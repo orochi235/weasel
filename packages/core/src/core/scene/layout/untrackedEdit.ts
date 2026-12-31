@@ -18,7 +18,7 @@ export function writeSettled(env: Pick<RecorderEnv, 'writePose'>, poses: readonl
  *  arranges is settled here, unrecorded, and a throw leaves the enclosing window as it was. `hold` takes what it
  *  settled, to report once an enclosing batch lands, and answers false to have it reported now. */
 export function runUntracked<T>(
-  env: RecorderEnv, fn: () => T, hold: (moves: ArrangedPose[]) => boolean, commit?: (result: T) => void,
+  env: RecorderEnv, fn: () => T, hold: (moves: ArrangedPose[]) => boolean,
 ): T {
   const { notifier, mode, log, arrivals } = env;
   const versionBefore = notifier.version();
@@ -26,9 +26,8 @@ export function runUntracked<T>(
   const ownsArrivals = enclosing !== null || arrivals.open(true);
   const settled = ownsArrivals ? [] as ArrangedPose[] : null;
   let landed = false;
-  let result: T;
   return notifier.deferred(() => mode.during('untracked', () => {
-    result = log.atomically(() => {
+    const result = log.atomically(() => {
       const out = fn();
       if (settled !== null) writeSettled(env, arrivals.settle(), settled);
       return out;
@@ -38,8 +37,8 @@ export function runUntracked<T>(
   }), () => {
     if (enclosing !== null) arrivals.unnest(enclosing, landed);
     else if (ownsArrivals) arrivals.abandon();
-    if (landed) commit?.(result);
     if (landed && notifier.version() !== versionBefore) sealAll(env);
+    env.landings.land();
     if (landed && settled !== null && !hold(settled)) arrivals.emitReflow(settled);
   });
 }
