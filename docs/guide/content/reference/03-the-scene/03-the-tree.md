@@ -194,7 +194,7 @@ new group's data, and `presets.group` includes `presets.insert`, which sources i
 | Acts on | The selected nodes that no other selected node holds. Pages and the page run are left out. | Each selected group, and each selected node that consumes its children. A selected mark is otherwise ignored, children or not. |
 | The batch | `ops.insert` of a new group with the data below, then for each member `ops.reparent` into it and `ops.setPose`. | For each child `ops.reparent` out and `ops.setPose`, then `ops.setDependsOn` for each node that derives from a dissolved group, then `ops.delete` of each group. |
 | Where things land | The group goes under the members' lowest common ancestor, on their layer, in the slot above the frontmost member. Members keep their stacking inside it. | Each child goes to the group's parent, in the group's place and in order. |
-| On screen | Nothing moves, but for the page rule below. The group's box is the world envelope of its members' ink. | Nothing moves. |
+| On screen | Nothing moves, but for the page rule below. The group's box is the world envelope of its members' pose boxes, each measured under its rotation and `transform`; a stroke is not counted. | Nothing moves. |
 | Selected after | The new group. | The freed children. |
 | Disabled when | No node is selected apart from pages, the members are on more than one layer, or a member, the parent they land in, or a node that follows a member is locked. | No selected node dissolves, or a node it would move, rewrite, or remove is locked. |
 

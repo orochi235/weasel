@@ -114,7 +114,7 @@ takes a `key`, a `color`, and an optional `datum`.
 
 | `PlotMarkData` field | Type | Meaning |
 |---|---|---|
-| `plotMark` | `PlotMarkTrait`: `{ kind: MarkKind; datum?: PlotDatum }` | `MarkKind` is `'bar' | 'span' | 'line' | 'area' | 'point' | 'arc' | 'ribbon' | 'rule' | 'text'`. `PlotDatum` is a record of strings, numbers, and booleans: a series and index, a category, a value. |
+| `plotMark` | `PlotMarkTrait`: `{ kind: MarkKind; datum?: PlotDatum; key?: string }` | `MarkKind` is `'bar' | 'span' | 'line' | 'area' | 'point' | 'arc' | 'ribbon' | 'rule' | 'text'`. `PlotDatum` is a record of strings, numbers, and booleans: a series and index, a category, a value. `key` is the mark's key within its chart, which `markSpecs` writes and a pasted copy keeps under its new id. |
 | `path` | `Path` | The outline of a shape, a line, or a region. Every mark but text carries one. |
 | `fill`, `stroke` | `SolidFill`, `SolidStroke` | Solid paints as the painters read them; a stroke has `width`, `dash`, `cap`, and `join`. |
 | `text`, `style`, `verticalAlign` | | A text mark's string, its `fontFamily`, `fontSize`, `align`, and `fontWeight`, and `'center'`. |
@@ -161,7 +161,7 @@ from the registered face's metrics, a line 1.2 sizes tall, both rounded up.
 | Name | Signature or shape | What it is |
 |---|---|---|
 | `plotSpecs` | `(data, opts: PlotSpecsOptions) => PlotSpec[]` | The nodes a chart is: a `'group'` root filling `opts.box`, data `{ plot: { data, theme } }`, then a `'mark'` node per mark under it, in drawing order and the root's frame. |
-| `PlotSpecsOptions` | `box` required; `id` (`'plot'`), `layer` (`'main'`), `theme` (`PLOT_THEME`), `measure` (`textMeasure`) | |
+| `PlotSpecsOptions` | `box` required, in `parent`'s frame when one is given; `parent` (none: the chart is a top-level root); `id` (`'plot'`), `layer` (`'main'`), `theme` (`PLOT_THEME`), `measure` (`textMeasure`) | |
 | `PlotSpec<TLayer>` | `AddNodeSpec<PlotSceneData, TLayer, RectPose>` | The scene is one of rect poses. |
 | `PlotRootTrait`, `PlotRootData` | `{ data: PlotData; theme: PlotTheme }`, `{ plot: PlotRootTrait }` | What a root keeps: the spec and the theme its marks were drawn in. |
 | `PlotSceneData` | `PlotRootData | PlotMarkData` | |
