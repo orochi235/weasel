@@ -1,6 +1,10 @@
 import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
-import { solid } from '@weasel-js/paint';
-import { asNodeId, effectivePose, SceneCanvas, useScene, createModeDecorationLayer, createWorkspaceTintLayer, type DrawCommand, WeaselProvider, textCommandFromRuns, type PosedNode } from '@weasel-js/core';
+import {
+  asNodeId, createModeDecorationLayer, createWorkspaceTintLayer, effectivePose, SceneCanvas, useScene, WeaselProvider,
+  type PosedNode, type RectPose,
+} from '@weasel-js/core';
+import { solid, solidFill } from '@weasel-js/paint';
+import { textCommandFromRuns, type DrawCommand } from '@weasel-js/renderer';
 import {
   SHIPPED_TAGS,
   capabilitiesAllowing,
@@ -13,7 +17,6 @@ import {
   type ModeDefinition,
 } from '@weasel-js/modes';
 import { isApplePlatform } from '@weasel-js/gestures';
-import type { Fill } from '@weasel-js/core';
 import { createModeShortcutsContribution } from '@weasel-js/routing';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
@@ -21,22 +24,18 @@ import styles from './ModesDemo.module.css';
 import { DemoStage } from './DemoStage';
 import { move, pick, shapeToolsOffered, transform } from '@weasel-js/editing/presets';
 
-const W = 620, H = 340;
-
-interface Shape { id: string; x: number; y: number; width: number; height: number; fill: Fill; label: string }
-
-const SHAPES: Shape[] = [
-  { id: 'a', x: 70,  y: 70,  width: 120, height: 90,  fill: { paint: { color: '#7fb069' } }, label: 'a' },
-  { id: 'b', x: 250, y: 110, width: 110, height: 110, fill: { paint: { color: '#d4a574' } }, label: 'b' },
-  { id: 'c', x: 420, y: 60,  width: 130, height: 80,  fill: { paint: { color: '#a48bd4' } }, label: 'c' },
-  { id: 'd', x: 400, y: 200, width: 90,  height: 80,  fill: { paint: { color: '#7ab8d4' } }, label: 'd' },
+const SHAPES = [
+  { id: 'a', x: 70, y: 70, width: 120, height: 90, fill: solidFill('#7fb069'), label: 'a' },
+  { id: 'b', x: 250, y: 110, width: 110, height: 110, fill: solidFill('#d4a574'), label: 'b' },
+  { id: 'c', x: 420, y: 60, width: 130, height: 80, fill: solidFill('#a48bd4'), label: 'c' },
+  { id: 'd', x: 400, y: 200, width: 90, height: 80, fill: solidFill('#7ab8d4'), label: 'd' },
 ];
 
 const MODES: readonly ModeDefinition[] = [
   {
     id: 'draw',
     label: 'Draw',
-    description: 'Draw shapes, select them, move and resize them.',
+    description: 'Draw, select, move, and resize shapes.',
     kind: 'soft',
     allows: ['node.select', 'selection.transform', 'shape.create'],
     scoping: false,
@@ -45,7 +44,7 @@ const MODES: readonly ModeDefinition[] = [
   {
     id: 'focus',
     label: 'Focus',
-    description: 'Work on the selected shape alone; everything else dims and ignores the pointer.',
+    description: 'Work on the selection alone; everything else dims and ignores the pointer.',
     kind: 'soft',
     allows: ['node.select', 'selection.transform'],
     scoping: true,
@@ -56,7 +55,7 @@ const MODES: readonly ModeDefinition[] = [
   {
     id: 'review',
     label: 'Review',
-    description: 'Look, measure and pan, but change nothing.',
+    description: 'Read sizes and pan around, but change nothing.',
     kind: 'soft',
     allows: [],
     scoping: false,
@@ -66,10 +65,6 @@ const MODES: readonly ModeDefinition[] = [
   },
 ];
 
-type Rect = { x: number; y: number; width: number; height: number };
-
-const ACCENT = '#8b5cf6';
-const INK = '#5a4632';
 /** What every mode allows without listing it, to mark those tags in the list. */
 const IMPLICIT = capabilitiesAllowing([]);
 
@@ -103,7 +98,7 @@ export function ModesDemo() {
   const decorations = useMemo(() => {
     const d = createModeDecorations({ registry });
     // As shown, so a decoration follows a shape mid-drag rather than its last committed pose.
-    const shown = (node: PosedNode<unknown>) => effectivePose(scene, node) as Rect;
+    const shown = (node: PosedNode<unknown>) => effectivePose(scene, node) as RectPose;
     d.register('focus', () => [...target.current].flatMap((id) => {
       const node = scene.get(asNodeId(id));
       if (!node) return [];
@@ -111,14 +106,14 @@ export function ModesDemo() {
       return [{
         kind: 'path',
         path: { kind: 'rect', x: r.x - 8, y: r.y - 8, width: r.width + 16, height: r.height + 16 },
-        stroke: { paint: solid(ACCENT), width: { px: 1.5 }, dash: [6, 4] },
+        stroke: { paint: solid('#8b5cf6'), width: { px: 1.5 }, dash: [6, 4] },
       } satisfies DrawCommand];
     }));
     d.register('review', () => scene.nodesOnLayer('default').map((node) => {
       const r = shown(node);
       return textCommandFromRuns(
         r.x, r.y + r.height + 6,
-        [{ text: `${Math.round(r.width)} × ${Math.round(r.height)}`, fill: { paint: solid(INK) } }],
+        [{ text: `${Math.round(r.width)} × ${Math.round(r.height)}`, fill: solidFill('#5a4632') }],
         { fontFamily: 'ui-monospace, monospace', fontSize: 11 },
       );
     }));
@@ -130,7 +125,6 @@ export function ModesDemo() {
   const redrawOn = useMemo(() => [scoping], [scoping]);
 
   const allowed = activeModeOf(mode).allowedCapabilities;
-
   const exitKey = shortcutOn(mode.exit?.shortcut, isApplePlatform());
   return (
     <WeaselProvider>
@@ -150,7 +144,7 @@ export function ModesDemo() {
           <ToolPalette orientation="horizontal" modeRegistry={registry} />
         </div>
 
-        <DemoStage width={W} height={H}>
+        <DemoStage width={620} height={340}>
           <SceneCanvas
             className="ckd-canvas"
             backgroundFill={{ color: '#ffffff' }}
@@ -171,22 +165,18 @@ export function ModesDemo() {
         <dl className={styles.readout}>
           <dt>Mode</dt>
           <dd>
-            <strong>{modeLabel(mode)}</strong> — {mode.description}
+            <strong>{modeLabel(mode)}.</strong> {mode.description}
             {exitKey && <> Press <kbd className={styles.key}>{exitKey}</kbd> to leave.</>}
           </dd>
           <dt>Scoping</dt>
-          <dd>{mode.scoping ? 'on — shapes outside the target dim and ignore the pointer' : 'off'}</dd>
+          <dd>{mode.scoping ? 'on: every other shape dims and ignores the pointer' : 'off'}</dd>
           <dt>Allows</dt>
           <dd className={styles.tags}>
-            {SHIPPED_TAGS.map((tag) => {
-              const implicit = IMPLICIT.has(tag);
-              const on = implicit || allowed.has(tag);
-              return (
-                <span key={tag} className={`${styles.tag} ${on ? styles.on : ''}`}>
-                  {tag}{implicit && ' (implicit)'}
-                </span>
-              );
-            })}
+            {SHIPPED_TAGS.map((tag) => (
+              <span key={tag} className={allowed.has(tag) ? `${styles.tag} ${styles.on}` : styles.tag}>
+                {tag}{IMPLICIT.has(tag) && ' (implicit)'}
+              </span>
+            ))}
           </dd>
         </dl>
       </div>

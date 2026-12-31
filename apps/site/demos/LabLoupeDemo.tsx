@@ -44,14 +44,12 @@ function drawDetail(ctx: CanvasRenderingContext2D, zoom: number): void {
 // A canvas stack declares itself to the lab's loupe, so this instrument needs nothing for its lens.
 const drawn = defineInstrument({
   name: 'Drawn detail',
-  config: f.schema({}),
   initialState: () => ({}),
   render: () => null,
   canvas: {
     initialView: { zoom: 1, pan: { x: 24, y: 24 } },
     layers: [{ id: 'detail', draw: (ctx, { zoom }) => drawDetail(ctx, zoom) }],
   },
-  layers: { ids: [{ id: 'detail', label: 'Detail' }] },
 });
 
 interface CardProps {
@@ -69,7 +67,6 @@ function Card({ view, lines }: CardProps) {
   return (
     <div className="lab-loupe-stage" style={style}>
       {Array.from({ length: lines }, (_, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: fixed-length ruler, no identity
         <p key={i} className="lab-loupe-line">
           <span className="lab-loupe-num">{String(i).padStart(3, '0')}</span>
           the quick brown fox jumps over the lazy dog — 0123456789
@@ -83,7 +80,7 @@ const IDENTITY: ViewTransform2D = { zoom: 1, pan: { x: 0, y: 0 } };
 
 const written = defineInstrument({
   name: 'Written detail',
-  config: f.schema({ lines: f.number(20).range(4, 60).slider().label('Lines') }),
+  config: f.schema({ lines: f.number(20).range(4, 60) }),
   initialState: () => ({}),
   render: ({ config }) => (
     <LensRegion render={({ view }) => <Card view={view} lines={config.lines} />}>
@@ -231,7 +228,6 @@ export function ForeignGl() {
 
 const foreign = defineInstrument({
   name: 'Foreign WebGL',
-  config: f.schema({}),
   initialState: () => ({}),
   render: () => <ForeignGl />,
 });
@@ -239,11 +235,7 @@ const foreign = defineInstrument({
 export function LabLoupeDemo() {
   return (
     <div className="ckd-lab-frame">
-      <Lab
-        title="Loupe"
-        instruments={[drawn, written, foreign]}
-        opening={['Drawn detail']}
-      />
+      <Lab title="Loupe" instruments={[drawn, written, foreign]} />
     </div>
   );
 }
