@@ -1,15 +1,14 @@
 import { useRef } from 'react';
-import { rotatedRectCorners, SceneCanvas, useScene } from '@weasel-js/core';
-import { createGridLayer } from '@weasel-js/guides';
-import type { Bounds, CanvasHelpers, Dims, Fill, RenderLayer } from '@weasel-js/core';
-import type { DrawCommand } from '@weasel-js/core/renderer';
-import { DemoStage } from './DemoStage';
+import { axisAlignedBounds, SceneCanvas, useScene, type Bounds, type CanvasHelpers, type RenderLayer } from '@weasel-js/core';
 import { move, pick, transform } from '@weasel-js/editing/presets';
 import { rectsOverlap } from '@weasel-js/geom';
+import { createGridLayer } from '@weasel-js/guides';
+import type { Fill } from '@weasel-js/paint';
+import type { DrawCommand } from '@weasel-js/renderer';
+import { DemoStage } from './DemoStage';
 
 interface Rect { id: string; x: number; y: number; width: number; height: number; fill: Fill }
 
-const W = 480, H = 360;
 const GRID = createGridLayer({ spacing: 20, accentEvery: 5 });
 
 const INITIAL: Rect[] = [
@@ -21,98 +20,61 @@ const INITIAL: Rect[] = [
   { id: 'f', x: 320, y: 220, width:  90, height: 100, fill: { paint: { color: '#c4b06a' } } },
 ];
 
-// --- Quadtree (demo-local; no scene-graph integration). Builds fresh on each
-// draw from the current rect AABBs and renders the cell boundaries. ---
-
-interface QuadNode { x: number; y: number; width: number; height: number; depth: number; children: QuadNode[] | null }
+interface Cell { x: number; y: number; width: number; height: number; depth: number; children: Cell[] | null }
 
 const MAX_DEPTH = 5;
 
-/** The axis-aligned box around `b` as it is drawn: its corners turned through its rotation and transform. */
-function drawnAabb(b: Bounds): Bounds {
-  if (!b.rotation && !b.transform) return b;
-  const corners = rotatedRectCorners({ ...b, rotation: b.rotation ?? 0 });
-  const xs = corners.map((c) => c.x);
-  const ys = corners.map((c) => c.y);
-  const x = Math.min(...xs), y = Math.min(...ys);
-  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
-}
-
 /** The quadtree over `boxes`, each tested where it is drawn: a cell splits while more than one overlaps it. */
-export function buildTree(bounds: Bounds, boxes: readonly Bounds[]): QuadNode {
-  const root: QuadNode = { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height, depth: 0, children: null };
-  const drawn = boxes.map(drawnAabb);
-  function visit(node: QuadNode) {
-    if (node.depth >= MAX_DEPTH) return;
-    let count = 0;
-    for (const r of drawn) if (rectsOverlap(r, node)) { count++; if (count > 1) break; }
-    if (count <= 1) return;
-    const hw = node.width / 2;
-    const hh = node.height / 2;
-    const d = node.depth + 1;
-    node.children = [
-      { x: node.x,      y: node.y,      width: hw, height: hh, depth: d, children: null },
-      { x: node.x + hw, y: node.y,      width: hw, height: hh, depth: d, children: null },
-      { x: node.x,      y: node.y + hh, width: hw, height: hh, depth: d, children: null },
-      { x: node.x + hw, y: node.y + hh, width: hw, height: hh, depth: d, children: null },
-    ];
-    for (const c of node.children) visit(c);
-  }
-  visit(root);
-  return root;
+export function buildTree(root: Bounds, boxes: readonly Bounds[]): Cell {
+  const cellAt = (x: number, y: number, width: number, height: number, depth: number, near: readonly Bounds[]): Cell => {
+    const inside = near.filter((b) => rectsOverlap(b, { x, y, width, height }));
+    const w = width / 2, h = height / 2;
+    const splits = inside.length > 1 && depth < MAX_DEPTH;
+    return {
+      x, y, width, height, depth,
+      children: splits
+        ? [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map(([cx, cy]) => cellAt(cx, cy, w, h, depth + 1, inside))
+        : null,
+    };
+  };
+  return cellAt(root.x, root.y, root.width, root.height, 0, boxes.map((b) => axisAlignedBounds(b)));
 }
 
-function createQuadtreeLayer(
-  getRects: () => Rect[],
-  helpersRef: React.RefObject<CanvasHelpers<Rect> | null>,
-): RenderLayer<unknown> {
-  const buildLiveTree = (dims: Dims) => {
-    const live = helpersRef.current;
-    const boxes = getRects().map((r) => live?.getEffectiveBounds(r.id) ?? r);
-    return buildTree({ x: 0, y: 0, ...dims }, boxes);
-  };
-  return {
-    id: 'quadtree',
-    label: 'Quadtree',
-    draw: (_data, _view, dims) => {
-      const tree = buildLiveTree(dims);
-      const cmds: DrawCommand[] = [];
-      // Every cell draws its outline, so a split shows through its leaves' edges.
-      function walk(n: QuadNode) {
-        const width = Math.max(0.5, 2.5 - n.depth * 0.4);
-        cmds.push({
-          kind: 'path',
-          path: { kind: 'rect', x: n.x, y: n.y, width: n.width, height: n.height },
-          stroke: { paint: { color: 'rgba(0, 220, 240, 0.7)' }, width },
-        });
-        for (const c of n.children ?? []) walk(c);
-      }
-      walk(tree);
-      return cmds;
+/** A cell's outline, thinner the deeper it is, then its children's. */
+function outlines({ x, y, width, height, depth, children }: Cell): DrawCommand[] {
+  return [
+    {
+      kind: 'path',
+      path: { kind: 'rect', x, y, width, height },
+      stroke: { paint: { color: 'rgba(0, 220, 240, 0.7)' }, width: 2.5 - depth * 0.4 },
     },
-  };
+    ...(children ?? []).flatMap(outlines),
+  ];
 }
 
 export function QuadtreeDemo() {
   const scene = useScene({ items: INITIAL });
-  const helpersRef = useRef<CanvasHelpers<Rect> | null>(null);
+  const helpers = useRef<CanvasHelpers<Rect> | null>(null);
+  const quadtree: RenderLayer<unknown> = {
+    id: 'quadtree',
+    label: 'Quadtree',
+    draw: (_data, _view, dims) => {
+      // The bounds a drag proposes, not only the committed ones.
+      const boxes = [...scene.renderOrder()].map((id) => helpers.current?.getEffectiveBounds(id) ?? scene.get(id)!.data);
+      return outlines(buildTree({ x: 0, y: 0, width: dims.width, height: dims.height }, boxes));
+    },
+  };
 
   return (
-    <DemoStage width={W} height={H}>
+    <DemoStage width={480} height={360}>
       <SceneCanvas
         features={[pick, move, transform]}
         className="ckd-canvas"
         scene={scene}
-        helpersRef={helpersRef}
+        helpersRef={helpers}
         layers={{
           grid: { layer: GRID },
-          quadtree: {
-            layer: createQuadtreeLayer(
-              () => [...scene.renderOrder()].map((id) => scene.get(id)!.data),
-              helpersRef,
-            ),
-            after: 'scene',
-          },
+          quadtree: { layer: quadtree, after: 'scene' },
         }}
       />
     </DemoStage>
