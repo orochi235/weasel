@@ -150,6 +150,16 @@ function occupiedBoxes(graph: Graph, moves: LayoutResult): Rect[] {
   return [...boxes.values()];
 }
 
+/** A port's way out onto a track: a run straight out from it, where there is room for one, then a turn `along` the
+ *  line within the last `rise` before the track. Turned right over the port, or turned the whole way out from it, a
+ *  curved route would swing out past the port. */
+function turnOnto(port: number, along: number, edge: number, track: number, rise: number): { rank: number; cross: number }[] {
+  const from = track - rise;
+  const turn = { rank: port + along, cross: track };
+  if (Math.abs(from - edge) < 0.5) return [turn];
+  return [{ rank: port, cross: (edge + from) / 2 }, { rank: port, cross: from }, turn];
+}
+
 /** Line-to-line wires facing away from the hung side run outside the boxes they pass. */
 export function bypassRoutes(
   graph: Graph, line: readonly GraphNode[], moves: LayoutResult, axes: LayoutAxes, before: boolean,
@@ -170,7 +180,7 @@ export function bypassRoutes(
     if (fromCross?.anchor !== far || toCross?.anchor !== far) return [];
     const port = coord(from, fromAt, edge.fromPort, axes.rank)!.along;
     const hung = coord(to, toAt, edge.toPort, axes.rank)!.along;
-    return [{ edge, port, hung }];
+    return [{ edge, port, hung, portEdge: fromCross.along, hungEdge: toCross.along }];
   });
   if (runs.length === 0) return out;
   const { tracks } = tracksOf(runs);
@@ -188,7 +198,11 @@ export function bypassRoutes(
     const cross = Math.max(maxOf(passed, (box) => dir * crossOf(box)), maxOf(nearer, (other) => other.cross)) + SIDE_TRACK_GAP;
     placed.push({ lo, hi, cross });
     const track = dir * cross;
-    out.set(run.edge.id, [pointOn(axes.rank, run.port, track), pointOn(axes.rank, run.hung, track)]);
+    const radius = Math.min(SIDE_TRACK_GAP, (hi - lo) / 2);
+    const inward = Math.sign(run.hung - run.port);
+    const leave = turnOnto(run.port, inward * radius, run.portEdge, track, dir * radius);
+    const arrive = turnOnto(run.hung, -inward * radius, run.hungEdge, track, dir * radius).reverse();
+    out.set(run.edge.id, [...leave, ...arrive].map((t) => pointOn(axes.rank, t.rank, t.cross)));
   }
   return out;
 }
