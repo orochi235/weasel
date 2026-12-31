@@ -128,6 +128,8 @@
 
 /* Out-specifies the editor's own defaults: the lane keeps the track's ground
    and the timeline's accent line rather than a plot's. */
+.root[data-held] .graphHost .graph { touch-action: auto; }
+
 .graphHost .graph {
   --plot-bg: transparent;
   --curve-line: var(--wzl-accent-strong);

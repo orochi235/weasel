@@ -192,6 +192,18 @@ test.each([{ readOnly: true }, { disabled: true }])('a held timeline leaves touc
   expect(getComputedStyle(getAllByTestId('timeline-key')[0]!).touchAction).toBe('auto');
 });
 
+test.each([{ readOnly: true }, { disabled: true }])('a held graph plot leaves touch panning available (%j)', async (hold) => {
+  const { getAllByTestId } = render(
+    <Timeline {...hold} tracks={tracks} duration={2000} playhead={0} mode="graph" onChange={() => {}} onSeek={() => {}} />,
+  );
+  await vi.waitFor(() => {
+    const key = getAllByTestId('timeline-lane-track')[0]!.querySelector('[data-keyframe-index]');
+    expect(key).not.toBeNull();
+    expect(getComputedStyle(key!).touchAction).toBe('auto');
+    expect(getComputedStyle(key!.closest('svg')!).touchAction).toBe('auto');
+  });
+});
+
 test.each(['rtl', 'narrow column', 'wide values'])('graph value labels move inside with %s', async (scenario) => {
   const tiny = [{ kind: 'sampled', label: 'Value', keys: [{ t: 0, value: 0.00001 }, { t: 1000, value: 0.00002 }], onTick: () => {} }] as unknown as Track[];
   const style = { width: 600, '--wzl-timeline-label-w': scenario === 'narrow column' ? '32px' : '120px' };
