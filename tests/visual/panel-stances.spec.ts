@@ -14,7 +14,7 @@ const read = (p: string) => readFileSync(resolve(root, p), 'utf8');
 
 const rows = `<div class="list"><label class="row"><span class="rowLabel">Amount<em class="readout">0.40</em></span><input type="range"></label></div>`;
 const panel = (attrs: string, title: string, inner = rows) =>
-  `<div class="frame panel sheet" data-motif="sheet" ${attrs}><h2 class="title">${title}</h2>${inner}</div>`;
+  `<div class="frame panel sheet" data-motif="sheet" ${attrs}><div class="surface"><h2 class="title"><span class="sheet-text">${title}</span></h2>${inner}</div></div>`;
 const tint = (step: string) => `data-tint="1" style="--wzl-tint: var(--wzl-swatch-${step})"`;
 
 const BODY = [
@@ -39,6 +39,7 @@ const BODY = [
   ].join('')),
 ].join('');
 
+// The build gives each module names of its own; unhashed here, the divider's `.text` would win over the sheet's.
 async function mount(page: Page, mode: 'dark' | 'light') {
   await page.setContent(
     `<!doctype html><html data-wzl-theme="weasel" data-wzl-mode="${mode}" data-wzl-density="comfortable">
@@ -47,7 +48,7 @@ async function mount(page: Page, mode: 'dark' | 'light') {
      <style>${read('packages/ui/src/components/MotifFrame/MotifFrame.module.css')}</style>
      <style>${read('packages/ui/src/components/MotifFrame/motifs/rule.module.css')}</style>
      <style>${read('packages/ui/src/components/MotifFrame/motifs/stereo.module.css')}</style>
-     <style>${read('packages/ui/src/components/MotifFrame/motifs/sheet.module.css')}</style>
+     <style>${read('packages/ui/src/components/MotifFrame/motifs/sheet.module.css').replaceAll('.text', '.sheet-text')}</style>
      <style>${read('packages/ui/src/components/MotifFrame/motifs/divider.module.css')}</style>
      <style>body { background: var(--wzl-surface); display: grid; grid-template-columns: repeat(3, 240px); gap: 12px; padding: 12px; margin: 0 }
        .pin { --wzl-stance-aside-border-style: dotted; }</style></head><body>${BODY}</body></html>`,
@@ -69,8 +70,11 @@ const looks = (page: Page) =>
     };
     const out: Record<string, Record<string, string>> = {};
     for (const el of document.querySelectorAll<HTMLElement>('[data-k]')) {
-      const cs = getComputedStyle(el);
-      const title = getComputedStyle(el.querySelector(':scope > h2.title, :scope > .title > span, :scope > .bar > .label, :scope > .title > h4')!);
+      // A sheet paints its fill and edge on `::before`, and pads its surface.
+      const sheet = el.classList.contains('sheet');
+      const cs = getComputedStyle(el, sheet ? '::before' : null);
+      const padded = sheet ? el.querySelector(':scope > .surface')! : el;
+      const title = getComputedStyle(el.querySelector(':scope > .surface > .title > .sheet-text, :scope > .title > span, :scope > .bar > .label, :scope > .title > h4')!);
       const readout = getComputedStyle(el.querySelector('.readout')!);
       out[el.dataset.k!] = {
         bg: cs.backgroundColor,
@@ -78,7 +82,7 @@ const looks = (page: Page) =>
         borderStyle: cs.borderTopStyle,
         borderColor: cs.borderTopColor,
         radius: cs.borderTopLeftRadius,
-        pad: cs.paddingTop,
+        pad: getComputedStyle(padded).paddingTop,
         titleSize: title.fontSize,
         titleCase: title.textTransform,
         titleFont: title.fontFamily,
