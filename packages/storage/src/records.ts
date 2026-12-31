@@ -3,9 +3,10 @@ import { cloneEqual, cloneEqualNow } from './cloneEqual';
 import { createFirstRead, type FirstRead } from './firstRead';
 import { createLocalWrites, type RecordEdit } from './localWrites';
 import { onLeave } from './onLeave';
+import { inOrder } from './recordChanges';
 import { createRemote, stillHeld } from './remote';
 import type { StorageAdapter, StorageChange, SyncStorageAdapter } from './types';
-import { createWriteQueue } from './writeQueue';
+import { createWriteQueue, type WriteQueueOptions } from './writeQueue';
 
 /** One record changing, as a cache listener hears it. `value` is `undefined`
  *  for a delete. `local` changes were made through this cache; `remote` ones
@@ -136,8 +137,7 @@ function buildCache(
   onWritesDrained?: () => void,
 ): { cache: OwnedRecordCache; readNow: FirstRead['readNow'] } {
   const { storage, prefix } = options;
-  const retryMs = options.retryMs ?? 1000;
-  const retryMaxMs = options.retryMaxMs ?? 30_000;
+  const retry = { retryMs: options.retryMs ?? 1000, retryMaxMs: options.retryMaxMs ?? 30_000 };
   const values = new HeldRecords();
   const held = heldValues(values);
   if (options.initial) held.seed(options.initial);
@@ -165,8 +165,7 @@ function buildCache(
     storage,
     prefix,
     startUnread,
-    retryMs,
-    retryMaxMs,
+    ...retry,
     live: () => !closing.began() && !stopped,
     listen: () => subscription.start(),
     unlisten: () => subscription.stop(),
@@ -181,13 +180,7 @@ function buildCache(
   });
   const writable = (): boolean => !firstRead.unread() && !stopped;
 
-  const queue = createWriteQueue({
-    storage,
-    prefix,
-    debounceMs: options.debounceMs ?? 300,
-    maxWaitMs: options.maxWaitMs ?? 1000,
-    retryMs,
-    retryMaxMs,
+  const queue = recordWriteQueue(options, {
     writable,
     closed: closing.began,
     stopped: () => stopped,
@@ -205,8 +198,7 @@ function buildCache(
     read: (key) => storage.get(key),
     same: storage.sameStored?.bind(storage) ?? cloneEqual,
     sameNow,
-    retryMs,
-    retryMaxMs,
+    ...retry,
     applied: emitChanges,
     overruled: overruledEmitter.emit,
   });
@@ -265,28 +257,19 @@ function buildCache(
   return { cache, readNow: firstRead.readNow };
 }
 
-type DeliverChanges = (changes: RecordChange[], writer?: unknown) => void;
-
-/** `emit`, a batch raised while a pass is running delivered once that pass ends, so every listener hears changes in
- *  the order they were made and ends on the value the cache holds: a listener writing the record it is told of would
- *  otherwise have the listeners after it hear its write, then the older change. */
-function inOrder(emit: DeliverChanges): DeliverChanges {
-  const waiting: [RecordChange[], unknown][] = [];
-  let delivering = false;
-  return (changes, writer) => {
-    if (changes.length === 0) return;
-    if (delivering) {
-      waiting.push([changes, writer]);
-      return;
-    }
-    delivering = true;
-    try {
-      emit(changes, writer);
-      for (let next = waiting.shift(); next; next = waiting.shift()) emit(...next);
-    } finally {
-      delivering = false;
-    }
-  };
+function recordWriteQueue(
+  options: RecordCacheOptions,
+  callbacks: Pick<WriteQueueOptions, 'writable' | 'closed' | 'stopped' | 'settled' | 'drained'>,
+): ReturnType<typeof createWriteQueue> {
+  return createWriteQueue({
+    storage: options.storage,
+    prefix: options.prefix,
+    debounceMs: options.debounceMs ?? 300,
+    maxWaitMs: options.maxWaitMs ?? 1000,
+    retryMs: options.retryMs ?? 1000,
+    retryMaxMs: options.retryMaxMs ?? 30_000,
+    ...callbacks,
+  });
 }
 
 function detachedCopy(options: CreateRecordCacheOptions, initial: [string, unknown][], unread: boolean): OwnedRecordCache {
