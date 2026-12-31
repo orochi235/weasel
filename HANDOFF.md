@@ -185,6 +185,14 @@ API reference), docs-site work that fits one lane; and t-1448 (split `text.layou
 **`fix/stroke-tiny-dash`** (2026-12-26, msb account) is ready but unmerged: reapply the stroke half of 1917df7704 (the dash merge, taken out in f830f5d50e) on a
 new branch and land it. Not started.
 
+**A pass over the `[agent]` P2s is open on `todo/2026-12-31`** (worktree `.worktrees/todo-backlog`, 2026-12-31, msb account), asked for as "work through
+some of our todo backlog". At its start `docs/TODO.md` held 178 entries (41 of them `[agent]` P2s) and `docs/PERF.md` 10 (2). Done so far: `foundHidden` by
+node id (a9185be158), and lengths apart from positions under a unit scope. Next, each chosen as contained: the HUD wheel (hud.widgets.list D36),
+`History.batch` (labkit.trial.history D33), and commit and revert hooks on `scene.batch` (d3 D26). Nothing from it is merged, so it still needs a batch of its own, after `batch/2026-12-31b` lands.
+
+- The HUD wheel, from reading: `run` returning `'pass'` already hands on to the next match, but `matchSortedWithBarred` (`routing/.../routes/matcher.ts`)
+  drops the bindings an exclusive claim bars, and collects them only while recording. They have to be walked after every admitted match has passed, never before.
+
 ## Left from the guided fix rounds (2026-12-24 to 2026-12-26)
 
 - **Fifteen guide defects have no `fixed` ruling** though other runs' shared code fixed them, or they were already right on `main`: 25-followers_1 D16, D20, D21; 25-followers_2 D15, D16, D17, D18,
