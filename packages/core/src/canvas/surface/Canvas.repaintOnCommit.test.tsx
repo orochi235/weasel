@@ -12,8 +12,8 @@ import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import { render, act, cleanup } from '@testing-library/react';
 import { useMemo, useState } from 'react';
 import { Canvas } from '@weasel-js/core/testing/BareCanvas';
-import type { SelectionApi } from '@weasel-js/routing';
-import { asNodeId, type NodeId } from '../../core/scene/types';
+import type { SelectionApi, NodeId } from '@weasel-js/routing';
+import { asNodeId } from '../../core/scene/types';
 import type { RenderLayer } from '../../core/layers/render';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 

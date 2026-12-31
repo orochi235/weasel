@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  boundsOfPath, markerOf, pathFromD, registerMarker, type PolygonPath,
-} from '@weasel-js/core';
-import { pathLengthTable, pathToD } from '@weasel-js/geom';
-import { markerPlacements } from '@weasel-js/stroke';
+import { pathLengthTable, pathToD, boundsOfPath, pathFromD, type PolygonPath } from '@weasel-js/geom';
+import { markerPlacements, markerOf, registerMarker } from '@weasel-js/stroke';
 import { parseSvg } from '../read/parse';
 import { serializeSvg } from '../write/serialize';
 import { withSeatedHeads, type SeatedPathNode } from './seatedHeads';

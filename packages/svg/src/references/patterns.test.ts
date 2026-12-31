@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { serializeSvg } from '../write/serialize';
 import { parseSvg } from '../read/parse';
 import type { SvgNode } from '../types';
-import { composePatternTransform, type Paint, type PatternPaint, type TilePatternSpec } from '@weasel-js/core';
+import { composePatternTransform, type Paint, type PatternPaint, type TilePatternSpec } from '@weasel-js/paint';
 import { trimNumber } from '../geometry/transform';
 
 function patternedRect(pattern: Paint): SvgNode[] {

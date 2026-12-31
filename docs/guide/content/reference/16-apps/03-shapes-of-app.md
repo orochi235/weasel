@@ -18,7 +18,7 @@ The engine a player or viewer reaches is `@weasel-js/core` and the renderer unde
 | `@weasel-js/core` | The scene, `SceneCanvas`, `SceneViewCanvas`, `DrawCanvas`, `renderSceneToPixels`, and the snapshot codec and document envelope | A required peer (`>=18`) |
 | `@weasel-js/core/presets` | Core's two presets, `view` and `viewTools` | Through core's root |
 | `@weasel-js/core/json` | `stableStringify` and the snapshot codec (`decodeSnapshot`, `parseSnapshot`, `encodeSnapshot`, `stringifySnapshot`, `snapshotReplacer`) | None, and no DOM |
-| `@weasel-js/core/math` | The geometry primitives | None, and no DOM |
+| `@weasel-js/core/math` | `PoseDescriptor`, `AUTO_POSE_DESCRIPTOR`, `translatePoseViaDescriptor`, `rotatePoint`, `clipNothing`, and the pixel-render size checks | None, and no DOM |
 | `@weasel-js/core/render-worker` | `hostSceneRender` and `serveSceneRender`, what a render worker's module imports, with `registerNodeShape`, `refreshNodeShapes`, the painter types, and `defaultDrawOne` with `defaultPaintBounds` to paint as the page does (a wrapping `drawOne` passes `paintBounds: defaultPaintBounds` to keep culling) | Not on the React-free list; kept off the main entry so a worker reaches no component and no stylesheet |
 | `@weasel-js/renderer` | `WeaselRenderer`: draw commands to pixels | None; needs a browser and WebGL2 |
 
@@ -149,7 +149,7 @@ declares `weasel.tier`, and `npm run check:tiers` holds it to the dependency gra
 |---|---|---|---|
 | To read a saved scene | `decodeSnapshot` or `parseSnapshot` from `@weasel-js/core/json` | None | Anywhere, Node included |
 | To read the document envelope (a scene paired with its history) | `decodeSceneDocument` from `@weasel-js/core` | Yes: the envelope is typed against the scene, whose types reach React, so `core/json` leaves it out | A browser |
-| Geometry | `@weasel-js/core/math`, or `@weasel-js/geom` | None | Anywhere |
+| Geometry | `@weasel-js/geom`, and `@weasel-js/core/math` for pose descriptors | None | Anywhere |
 | To draw commands with no scene | `WeaselRenderer` from `@weasel-js/renderer`, or `DrawCanvas` from `@weasel-js/core` | None for the renderer; React for `DrawCanvas` | A browser with WebGL2 |
 | To draw a scene | `SceneViewCanvas`, or `SceneCanvas` with `view` from `@weasel-js/core/presets` | Yes | A browser with WebGL2 |
 | To paint a scene in a worker | `<SceneViewCanvas worker>` on the page, `serveSceneRender` from `@weasel-js/core/render-worker` in the worker | The worker's entry reaches no component | A browser with WebGL2 |
@@ -180,7 +180,7 @@ bundler resolves it.
 
 | Script | Measures | Fails when |
 |---|---|---|
-| `npm run check:treeshake` (`scripts/check-treeshake.mjs`) | A one-line consumer entry, bundled and minified with rolldown and with esbuild (code splitting on), React external, its static chunks summed | Importing `asNodeId`, `unionBounds`, `screenToWorld`, or `VERSION` from core ships more than 512 B; `getPaintKind` from `@weasel-js/paint-kinds` carries the mesh paint statically; `seedMeshPatch` from `@weasel-js/core/mesh` no longer carries the mesh kind's registration; or `SceneCanvas` with only `select` from `@weasel-js/editing/presets` carries another preset's modules |
+| `npm run check:treeshake` (`scripts/check-treeshake.mjs`) | A one-line consumer entry, bundled and minified with rolldown and with esbuild (code splitting on), React external, its static chunks summed | Importing `asNodeId`, `unionBounds`, `screenToWorld`, or `VERSION` from core ships more than 512 B; `getPaintKind` from `@weasel-js/paint-kinds` carries the mesh paint statically; `@weasel-js/paint-kinds/mesh` does not carry the mesh kind's registration; or `SceneCanvas` with only `select` from `@weasel-js/editing/presets` carries another preset's modules |
 | `npm run check:react-free` (`scripts/check-react-free.mjs`) | The built module closure of each entry in `REACT_FREE_ENTRIES` (`scripts/react-free-entries.mjs`), walking workspace siblings to their `dist` | A React specifier appears anywhere in the closure, or an entry or a sibling it reaches is not built |
 | `npm run check:needs` (`scripts/check-package-needs.mjs`) | Each React-free entry typechecked with no React types, and with no `lib.dom` unless the entry says `dom: true` | The entry needs React or the DOM |
 | `npm run test:smoke:consumer` (`scripts/smoke-consumer-bundle.mjs`) | Every package packed into a tree outside the repository, then a consumer bundled with esbuild, built with Vite, typechecked, and the small consumers under `tests/consumers/` installed and run | A specifier core's `dist` emits is undeclared, a repository path alias leaks into `dist`, or a sibling package is inlined |
@@ -220,7 +220,7 @@ The root `CLAUDE.md` ("What gets its own package") and `package.json` (`scripts`
 `dependencies`, and `peerDependencies` of `editing`, `export`, `pdf`, `svg`, `headless`, `prefs`, and every other
 package's tier and entries; `packages/core/src/index.ts`, `barrel/canvas.ts`, `barrel/viewport.ts`,
 `barrel/persistence.ts`, `barrel/input.ts`, `import-shims/presets.ts`, `import-shims/math.ts`,
-`import-shims/json.ts`, `import-shims/render-worker.ts`, `import-shims/renderer.ts`,
+`import-shims/json.ts`, `import-shims/render-worker.ts`,
 `canvas/SceneCanvas/props.ts` (`selection`, `selectable`, `features`), `canvas/SceneCanvas/useCanvasSelection.ts`,
 `canvas/SceneCanvas/presets/`, `canvas/sceneView/SceneViewCanvas.tsx`, `canvas/surface/useSurfaceSize.ts`, `canvas/renderWorker/stack/WorkerSceneView.tsx`,
 `canvas/subviews/CanvasView.tsx`,

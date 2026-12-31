@@ -3,7 +3,14 @@
  * drag to core's `insert` action, and the `insert` dep that builds the body.
  */
 import { useMemo } from 'react';
-import { commitOps, defineTool, insertLayerOf, insertPreviewExtent, isInsertPreviewDrawn, createCommitSelectionOps, insertSite, scenePoseFrame, useDepRegistry, useDepSource, useLatest, type ActionDeps, type AnyScene, type CanDropIntoDep, type InsertDep, type NodeId, type Op, type PoseComposition, type RectPose, type Tool, type Vec2 } from '@weasel-js/core';
+import {
+  commitOps, insertLayerOf, insertPreviewExtent, isInsertPreviewDrawn, createCommitSelectionOps, insertSite,
+  scenePoseFrame, type AnyScene, type CanDropIntoDep, type InsertDep, type PoseComposition, type RectPose, type Tool,
+} from '@weasel-js/core';
+import { defineTool, type ActionDeps, type NodeId } from '@weasel-js/routing';
+import { useDepRegistry, useDepSource } from '@weasel-js/routing/react';
+import { useLatest } from '@weasel-js/react';
+import type { Op } from '@weasel-js/history';
 import type { MeasureRowText } from './body';
 import { diagramDropParentAt } from './containers/canDropInto';
 import { containerBuild, type ContainerStencil } from './containers/containerStencils';
@@ -13,7 +20,7 @@ import { stencilStyleOf, type StencilLook } from './stencilStyle';
 import { diagramThemeOf } from './theme/resolve';
 import { isDev } from '@weasel-js/registry';
 import { INSERT_DRAG_MODS, INSERT_REPOSITION_BINDING } from '@weasel-js/editing';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, Point as Vec2 } from '@weasel-js/geom';
 
 /** The tool that draws `stencil`, a shape's or a container's: its id is the stencil's insert kind. */
 export function createStencilTool(stencil: Pick<DiagramStencil, 'id' | 'label' | 'description' | 'icon'>): Tool {

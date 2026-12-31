@@ -1,7 +1,8 @@
 /** The slops overlay halos the selection chrome of the view it is drawn for, at that view's bounds. */
 import { describe, it, expect } from 'vitest';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { ChromeState, View } from '@weasel-js/core';
+import type { ChromeState } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { asNodeId } from '@weasel-js/core/engine';
 import { chromeAffordancesForTests as chromeAffordances, createSlopsDebugLayerForTests as createSlopsDebugLayer } from '@weasel-js/core/test-seams';
 import { SELECTION_CHROME } from '../../chrome/selectionChrome';

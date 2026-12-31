@@ -1,5 +1,5 @@
-import type { Bounds, Locus, SnapCollect, SnapFrame } from '@weasel-js/core';
-import type { Point } from '@weasel-js/geom';
+import type { Locus, SnapCollect, SnapFrame } from '@weasel-js/core';
+import type { Point, FramedRect as Bounds } from '@weasel-js/geom';
 
 type Axis = 'x' | 'y';
 

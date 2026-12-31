@@ -1,5 +1,6 @@
 import { isOwnComposite, leavesUncovered, viewToMat3, type DrawCommand, type Effect } from '@weasel-js/renderer';
-import { IDENTITY_VIEW, type View } from 'core/viewport/view';
+import { IDENTITY_VIEW } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { effectsFor, groupMembership, wrapGroup, type LayerEffects, type LayerGroup } from './layerGroup';
 import { warnLayersOnce, warnBadOrderIds } from './unknownOrderIds';
 import { DEFAULT_LAYER_RETAIN, retainedId, type LayerRetainPolicy } from './retain';

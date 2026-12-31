@@ -4,7 +4,7 @@
  * strip as the actor is; a stack of collections; and a queue, a cylinder on
  * its side.
  */
-import { PathBuilder } from '@weasel-js/core/math';
+import { PathBuilder } from '@weasel-js/geom';
 import { figureOver } from './figures';
 import { KAPPA } from './flowchart';
 import { outlineFromD, ringD } from './fromD';

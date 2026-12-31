@@ -6,10 +6,10 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { render, act } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import type { Action, SelectionApi } from '@weasel-js/routing';
+import type { Action, SelectionApi, NodeId } from '@weasel-js/routing';
 import { SceneCanvas } from '@weasel-js/core';
 import { createScene } from '@weasel-js/core/engine';
-import type { Scene, NodeId, Contribution } from '@weasel-js/core';
+import type { Scene, Contribution } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
 import { drawPreset } from '../../presets/composites';
 

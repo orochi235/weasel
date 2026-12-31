@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import type { LassoHitMode } from 'core/adapters/types';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { polygonRegion, rectRegion } from 'core/geometry/regionHit';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { pickWalk, scenePickSource, type PickQuery, type PickSource } from 'canvas/picking/pickWalk';
 import { mixedScene, pointPick, regionPick, rng } from './pickIndexFixture';

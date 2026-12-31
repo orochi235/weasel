@@ -1,9 +1,10 @@
 import type { MutableGestureContext } from '../mutableGestureContext';
 import { operandMethods, poseDescriptorOf, unionAabb, fixedCornerOf, framedBounds, visualBoundsViaDescriptor, type PoseDescriptor } from '@weasel-js/core/engine';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { InvocationCtx, NodeId, ResizeAnchor } from '@weasel-js/routing';
 import { localToWorld, pointerStateOf, sceneGestureFrames, carryPose, invertPlane, planeOf, allShapeSources } from '@weasel-js/core';
 import { moveGestureAdapter } from '../move/gestureAdapter';
-import type { NodeId, Scene, Bounds, GestureReaders, BoundsConstraint, ResizeGestureContext, ResizeAnchor } from '@weasel-js/core';
+import type { Scene, GestureReaders, BoundsConstraint, ResizeGestureContext } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import type { ResizePolicy, PoseFrame, DrawnBoxes } from '@weasel-js/core/engine';
 import { boxFrame } from './boxFrame';
 import type { ResizeBox } from './session';

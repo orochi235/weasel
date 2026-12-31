@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { countPathAnchors, lerp, pathFromD, pathToAnchors, type PolygonPath } from '@weasel-js/geom';
-import type { InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
-import { asNodeId, IDENTITY_POSE_COMPOSITION, type NodeId, type Op } from '@weasel-js/core';
+import type { InvocationCtx, OngoingInvoker, NodeId } from '@weasel-js/routing';
+import { asNodeId, IDENTITY_POSE_COMPOSITION } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { brushRing } from '@weasel-js/cursor';
 import { DEFAULT_KNEAD_RADIUS_PX, kneadAction } from './knead';
 

@@ -6,8 +6,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { createScene, type InvocationCtx, type RectPose, type Scene } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import { createScene, type RectPose, type Scene } from '@weasel-js/core';
+import type { InvocationCtx } from '@weasel-js/routing';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { withDiagramRegistry } from './edge';
 import { edgeLabelIdOf } from './edgeLabel';
 import { edgeIdOf } from './edgeId';

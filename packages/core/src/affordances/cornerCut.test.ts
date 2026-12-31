@@ -1,11 +1,10 @@
 /** A `cornerOf` point gives up the part of its square that lies over a small body, however the body lands on screen. */
 import { describe, expect, it } from 'vitest';
-import { pathContainsPoint, type Affine, type Path } from '@weasel-js/geom';
+import { pathContainsPoint, type Affine, type Path, type FramedRect as Bounds, type View } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { Bounds, ChromeState } from 'core/selection/chromeState';
+import type { ChromeState } from 'core/selection/chromeState';
 import { createSlopsDebugLayer } from 'canvas/layers/slopsDebugLayer';
 import { targetTransformOf, worldToLocal } from 'core/geometry/targetFrame';
-import type { View } from 'core/viewport/view';
 import { composeAffordanceLayer } from './composeAffordanceLayer';
 import { hitAffordanceRegions } from './hitAffordanceRegions';
 import type { Affordance } from './types';

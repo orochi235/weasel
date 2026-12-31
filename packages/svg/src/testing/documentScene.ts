@@ -1,8 +1,9 @@
 /** A paged scene with the path effects registered, and a document's save and reopen through the kit's own path. */
 import {
-  addOnPages, createPageRun, createScene, withPathEffectsRegistry,
-  type AddNodeSpec, type NodeId, type Page, type RectPose, type Scene,
+  addOnPages, createPageRun, createScene, withPathEffectsRegistry, type AddNodeSpec, type Page, type RectPose,
+  type Scene,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { addSvgDrafts } from '../unpack/draftSpecs';
 import { exportDocumentSvg, type ExportDocumentSvgOptions } from '../export/documentSvg';
 import { parseSvg } from '../read/parse';

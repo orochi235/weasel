@@ -1,4 +1,5 @@
-import { pageName, useCommand } from '@weasel-js/core';
+import { pageName } from '@weasel-js/core';
+import { useCommand } from '@weasel-js/routing/react';
 import { diagramThemeFrom, rendererMeasure } from '@weasel-js/diagram';
 import {
   DIAGRAM_FORMATS, documentFromScene, documentSpecs, formatFitsKinds, readDocument, scenePageKinds, writtenPage, type DiagramFormat,

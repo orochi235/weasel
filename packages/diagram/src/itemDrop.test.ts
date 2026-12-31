@@ -1,5 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { createScene, overlaysOf, scenePoseFrame, targetTransformOf, type CanDropIntoDep, type InvocationCtx, type SnapMods, type OngoingHandle, type RectPose } from '@weasel-js/core';
+import {
+  createScene, scenePoseFrame, targetTransformOf, type CanDropIntoDep, type SnapMods, type RectPose,
+} from '@weasel-js/core';
+import { overlaysOf, type InvocationCtx, type OngoingHandle } from '@weasel-js/routing';
 import { localToWorld } from '@weasel-js/core/engine';
 import { clusterReorderSlots } from './clusterReorder';
 import { withDiagramRegistry } from './edge';

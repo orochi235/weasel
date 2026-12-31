@@ -1,9 +1,10 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
-  WeaselProvider, createScene, dynamicActionId, encodeSceneDocument, pageRunOf, pagesOf, useActionsRegistry,
-  useEnteredGroup, type RectPose,
+  WeaselProvider, createScene, encodeSceneDocument, pageRunOf, pagesOf, useEnteredGroup, type RectPose,
 } from '@weasel-js/core';
+import { dynamicActionId } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { useCommands } from './commands';
 import { ID, STOAT_SCENE } from './document';
 import type { StoatData, StoatLayer } from './model';

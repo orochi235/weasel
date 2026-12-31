@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
+import type { NodeId } from '@weasel-js/routing';
+import type { DrawCommand } from '@weasel-js/renderer';
+import type { View } from '@weasel-js/geom';
 import * as Barrel from './index';
 import * as Ops from './import-shims/ops';
 import { SHAPE_KINDS, shapeKindsWhere } from './core/shapeKinds';
@@ -93,42 +96,24 @@ describe('kit barrel parity', () => {
 });
 
 // Checked by the typecheck, not at runtime: a consumer can annotate a
-// postProcess hook and a pose-override helper from the barrel's types alone.
+// postProcess hook and a pose-override helper from the barrel's types and their owners'.
 type Cfg = Barrel.SceneSlotConfig<{ id: string }, unknown>;
 const hook: NonNullable<Cfg['postProcess']> = (
-  cmds: Barrel.DrawCommand[],
-  _view: Barrel.View,
+  cmds: DrawCommand[],
+  _view: View,
   _dims: Barrel.Dims,
 ) => cmds;
 void hook;
 type Pose = { x: number; y: number; width: number; height: number };
 const bump = (
   overrides: Barrel.PoseOverrides<Pose>,
-  id: Barrel.NodeId,
+  id: NodeId,
   entry: Barrel.PoseOverride<Pose>,
 ) => {
   overrides.set(id, entry);
   overrides.commit();
 };
 void bump;
-
-describe('registry-unification exports (ActiveToolContext)', () => {
-  it('exposes the ActiveToolContext value exports on the main barrel', () => {
-    expect(Barrel.ActiveToolContextProvider).toBeDefined();
-    expect(Barrel.useActiveToolContext).toBeDefined();
-  });
-});
-
-describe('registry-unification exports (DepRegistry + dispatcher)', () => {
-  it('exposes the DepRegistry and dispatcher value exports on the main barrel', () => {
-    expect(Barrel.DepRegistryProvider).toBeDefined();
-    expect(Barrel.useDepRegistry).toBeDefined();
-    expect(Barrel.useDepSource).toBeDefined();
-    expect(Barrel.useGestureDispatcher).toBeDefined();
-    expect(Barrel.createDispatcher).toBeDefined();
-    expect(Barrel.defaultCommitAdapter).toBeDefined();
-  });
-});
 
 describe('adapter wirings on the barrel', () => {
   // A flat item list is `useScene({ items })`, so the scene's adapter is the only wiring.
@@ -150,36 +135,22 @@ describe('camera animation barrel surface', () => {
   });
 });
 
-describe('draw command exports', () => {
-  const barrelSrc = (name: string) => readFileSync(join(ROOT, name), 'utf8');
-
-  /**
-   * Every `*DrawCommand` the renderer barrel names must be nameable from the
-   * main barrel too. `src/barrel/` re-exports the renderer by name rather
-   * than with a star, so adding a variant there and stopping reaches only
-   * consumers importing the `/renderer` subpath — which is how
-   * `SpritesDrawCommand` shipped in 1.4.1 unreachable from `@weasel-js/core`.
-   */
-  it('names every DrawCommand variant on the main barrel', () => {
-    const variantsIn = (src: string) =>
-      new Set([...src.matchAll(/\b(\w+DrawCommand)\b/g)].map((m) => m[1]));
-    const fromRenderer = variantsIn(barrelSrc('../../renderer/src/index.ts'));
-    const fromMain = variantsIn(readdirSync(join(ROOT, 'barrel')).map((f) => barrelSrc(`barrel/${f}`)).join('\n'));
-    expect(fromRenderer.size).toBeGreaterThan(4);
-    expect([...fromRenderer].filter((n) => !fromMain.has(n))).toEqual([]);
-  });
-
-  it('exports the constant a consumer needs to pack a sprite run', () => {
-    expect(Barrel.SPRITE_STRIDE).toBe(9);
+describe('what core owns', () => {
+  // A name on two packages is two answers to where it is imported from, and one of them drifts.
+  it('re-exports nothing from a sibling package', () => {
+    const passing = walkTs(ROOT)
+      .filter((f) => /^export\s+(?:type\s+)?(?:\{[^}]*\}|\*(?:\s+as\s+\w+)?)\s+from\s+'@weasel-js\//m.test(readFileSync(f, 'utf8')))
+      .map((f) => relative(ROOT, f));
+    expect(passing).toEqual([]);
   });
 });
 
-// The view guide says everything on its page comes from `@weasel-js/core`, so every function and constant it
-// names is an export of the entry. scripts/check-doc-imports.mjs reads only import statements, so a table row
+// The view guide says the functions and constants on its page come from `@weasel-js/core`, all but geom's
+// `ZOOM_FLOOR`, so each other one it names is an export of the entry. scripts/check-doc-imports.mjs reads only import statements, so a table row
 // naming a function the barrel dropped passes it.
 describe('the view guide page', () => {
-  /** Named on the page but not the entry's: a canvas handle's methods and a `viewport` option's callback. */
-  const NOT_ENTRY_EXPORTS = new Set(['clientToWorld', 'getView', 'setView', 'subscribeView', 'recenter']);
+  /** Named on the page but not the entry's: a canvas handle's methods, a `viewport` option's callback, and geom's. */
+  const NOT_ENTRY_EXPORTS = new Set(['ZOOM_FLOOR', 'clientToWorld', 'getView', 'setView', 'subscribeView', 'recenter']);
 
   it('names only exports of the entry', () => {
     const page = readFileSync(join(ROOT, '../../../docs/guide/content/reference/04-drawing/07-the-view.md'), 'utf8');

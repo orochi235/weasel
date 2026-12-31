@@ -1,6 +1,6 @@
 // apps/site/demos/__tests__/platformerSkin.test.ts
 import { describe, it, expect, vi } from 'vitest';
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { FIXTURE_FONT, registerFont } from '@weasel-js/font';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { measureTextBounds, type TextStyle } from '@weasel-js/text';

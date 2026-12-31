@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { boundsOfPath, pathFromD, type Path } from '@weasel-js/geom';
 import type { Paint } from '@weasel-js/paint';
-import type { PathPaint, NodeId } from '@weasel-js/core';
+import type { PathPaint } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { applyBooleanOp, type BooleansAdapter } from './booleans';
 import { rootsTreeForTests as rootsTree } from '@weasel-js/core/test-seams';
 

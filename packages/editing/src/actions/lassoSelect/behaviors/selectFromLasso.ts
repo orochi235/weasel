@@ -1,6 +1,6 @@
-import type { Op, NodeId } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import type { LassoHitMode, LassoSelectBehavior } from '@weasel-js/core/engine';
-import { scratchKey, getScratch } from '@weasel-js/routing';
+import { scratchKey, getScratch, type NodeId } from '@weasel-js/routing';
 import { selectionFromHits } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import type { Rect } from '@weasel-js/geom';

@@ -2,20 +2,11 @@
  * Following a connector off the page: a double-click on an off-page tag goes
  * to the page at the connector's far end and selects the shape there.
  */
+import { fitViewToPage, resetView, placedPagesOf, pageIdOf, type Contribution } from '@weasel-js/core';
 import {
-  ActionDisabledReason,
-  defineAction,
-  bodyPredicate,
-  fitViewToPage,
-  resetView,
-  placedPagesOf,
-  pageIdOf,
-  type Action,
-  type ActionDeps,
-  type Contribution,
-  type GestureBinding,
-  type InvocationCtx,
-} from '@weasel-js/core';
+  ActionDisabledReason, defineAction, type Action, type ActionDeps, type GestureBinding, type InvocationCtx,
+} from '@weasel-js/routing';
+import { bodyPredicate } from '@weasel-js/gestures';
 import { diagramEdgeOf } from '../edgeTrait';
 import { offPageTagOwner } from './trait';
 import type {} from '../actionParamSchema';

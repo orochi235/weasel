@@ -1,5 +1,6 @@
 /** The pages a {@link DiagramData} is drawn on, and the connectors that cross between them. */
-import { layoutPages, pageOfBounds, type Bounds, type PlacedPage } from '@weasel-js/core';
+import { layoutPages, pageOfBounds, type PlacedPage } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import type { DiagramData, DiagramSpec } from './dataTypes';
 import { diagramClusterOf } from './clusterBox';
 import { offPageSplits } from './offPage/split';

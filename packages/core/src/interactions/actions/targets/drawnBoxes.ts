@@ -1,9 +1,8 @@
-import type { ActionDeps } from '@weasel-js/routing';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
 import { NO_INK_EXTENTS, type InkExtents } from 'core/geometry/inkExtents';
 import { framedBounds, poseDescriptorForNode } from 'core/geometry/poseDescriptor';
 import { axisAlignedBounds } from 'core/geometry/unionBounds';
-import type { NodeId } from 'core/scene/types';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import { poseDescriptorOf } from '../depTypes/poseDescriptorDep';
 import type { PoseFrame } from '../transforms/poseFrame';
 

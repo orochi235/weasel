@@ -2,10 +2,9 @@
  * Baking a layer's tiles under a frame budget: a tile whose bake would pass what the frame has left
  * is baked in parts over several frames, each part culled and clipped to its own square of texels.
  */
-import type { GlMat3 } from '@weasel-js/geom';
+import type { GlMat3, View } from '@weasel-js/geom';
 import { viewToMat3, type DrawCommand, type TileBake, type TileTexture } from '@weasel-js/renderer';
 import type { PlaneTileKey, TileBox } from '@weasel-js/tiles';
-import type { View } from 'core/viewport/view';
 import type { LayerDims } from './dims';
 
 /** What a host bakes tiles with: a renderer's `tiles`. */

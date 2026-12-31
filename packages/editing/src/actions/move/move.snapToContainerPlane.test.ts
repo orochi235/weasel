@@ -1,8 +1,7 @@
 /** Marks dropped from the foreground into a container on a parallax plane land where the preview drew them, slot or none, moved or cloned. */
 import { describe, expect, it } from 'vitest';
-import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { createScene, planeToPlane, rectToPlane, scenePoseFrame, type RectPose } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
 import { moveAction } from './action';
 import { cloneAction } from '../clone/action';
 import { snapToContainer } from './behaviors/snapToContainer';

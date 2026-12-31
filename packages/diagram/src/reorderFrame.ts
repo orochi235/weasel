@@ -1,4 +1,8 @@
-import { scenePoseFrame, targetTransformOf, worldToLocal, type Bounds, type NodeId, type RectPose, type Scene, type TargetTransform } from '@weasel-js/core';
+import {
+  scenePoseFrame, targetTransformOf, worldToLocal, type RectPose, type Scene, type TargetTransform,
+} from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
+import type { NodeId } from '@weasel-js/routing';
 import { targetCorners } from '@weasel-js/core/engine';
 import { diagramContainerOf } from './containers/trait';
 import type { DiagramSceneData } from './dataTypes';

@@ -2,9 +2,11 @@
  * `editPathEffect`'s settings form: a section per kind of effect the
  * selection holds, the values they hold, and the params a change makes.
  */
-import type { ActionDeps, ActionSettingsOf, ActionSettingsState } from '@weasel-js/routing';
+import type { ActionDeps, ActionSettingsOf, ActionSettingsState, NodeId } from '@weasel-js/routing';
 import { mapPrefConditionPaths, type PrefGroup } from '@weasel-js/prefs-schema';
-import { derivedDepOf, documentOf, pathEffectOf, readEffectSource, sourcesOf, type AnyNode, type NodeId, type PathEffect, type AnyScene } from '@weasel-js/core';
+import {
+  derivedDepOf, documentOf, pathEffectOf, readEffectSource, sourcesOf, type AnyNode, type PathEffect, type AnyScene,
+} from '@weasel-js/core';
 import { boundsOfPath, stationsAlongPath } from '@weasel-js/geom';
 import { SettingsFields } from '../settingsFields';
 import { effectSettingDefaults, PATH_EFFECT_PARAMS } from './effectForms';

@@ -11,12 +11,12 @@ import { createContext, useContext, useMemo, useRef, type ReactNode } from 'reac
 import type { Dims, RenderLayer } from 'core/layers/render';
 import type { AffordanceHit } from '@weasel-js/routing';
 import type { ChromeState } from 'core/selection/chromeState';
-import { IDENTITY_VIEW, type View } from 'core/viewport/view';
+import { IDENTITY_VIEW } from 'core/viewport/view';
 import type { ViewportLayer } from 'domains/viewports/viewportLayer';
 import type { DispatcherViewTarget } from '@weasel-js/routing/internal';
 import { createViewResolver, viewContains, type ViewResolver } from 'domains/viewports/viewResolver';
 import { createEmitter } from '@weasel-js/registry';
-import { viewWorldToScreen } from '@weasel-js/geom';
+import { viewWorldToScreen, type View } from '@weasel-js/geom';
 import type { ViewAt } from '../extension/canvasExtension';
 import { aimRectOf, isRectAim, rectAim, viewForAim, type ViewAim } from 'domains/viewports/aim';
 import { createViewMarkerRegistry, type RegisteredMarker, type ViewMarkerRegistry } from './viewMarkers';

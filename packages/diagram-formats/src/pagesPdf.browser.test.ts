@@ -2,11 +2,11 @@
  * A diagram exported as PDF, read back and drawn by pdf.js.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { commandRasterizer, createRasterSession, viewToMat3 } from '@weasel-js/core';
+import { commandRasterizer, createRasterSession } from '@weasel-js/core';
 import { registerFont, registerFontOutlines } from '@weasel-js/font';
 import { registerDiagramShape } from '@weasel-js/diagram';
 import { writePdf } from '@weasel-js/pdf';
-import { blur, type DrawCommand } from '@weasel-js/renderer';
+import { blur, type DrawCommand, viewToMat3 } from '@weasel-js/renderer';
 import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from 'pdfjs-dist';
 import * as pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';

@@ -9,8 +9,8 @@ export format. Each is a value of a type the kit declares, handed to the kit thr
 a preset role. This page is the index of those seams, grouped by what is being added: for each unit, the type to
 implement, the call that installs it, and the page that documents it in full.
 
-Most units are installed through `@weasel-js/core`. Its root carries the scene, canvas, input, and edit seams, and
-re-exports `@weasel-js/routing`'s action, tool, and dep seams. React is a required peer of core, so everything
+Most units are installed through `@weasel-js/core`. Its root carries the scene, canvas, input, and edit seams;
+the action, tool, and dep seams are `@weasel-js/routing`'s. React is a required peer of core, so everything
 imported from core's root needs it, although a registering function such as `registerNodeShape` or
 `registerContentHandler` uses no React itself. The units that live outside core come from their own packages:
 

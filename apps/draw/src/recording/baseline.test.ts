@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { asNodeId, createScene, isPageStructure, pagesOf, pathFromD } from '@weasel-js/core';
+import { asNodeId, createScene, isPageStructure, pagesOf } from '@weasel-js/core';
+import { pathFromD } from '@weasel-js/geom';
 import type { WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from '../drawDocument';
 import { baselineOf, type RecordingTarget } from './baseline';
 

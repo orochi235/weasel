@@ -6,14 +6,13 @@
  * A ghost starts at its root: what is above the root only places it. Its adapter answers no `pickIdOf`, so a ghost never
  * enters an id frame, and its level of detail reads what the view last drew and records nothing.
  */
-import { meanScale, type Affine, type Path } from '@weasel-js/geom';
+import { meanScale, type Affine, type Path, type View } from '@weasel-js/geom';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
 import { carryBoxPath } from 'core/scene/derived/depFrame';
 import { inheritedPaintOf, inheritsPaint } from 'core/scene/nodeFields/inheritedPaint';
 import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
 import type { Node, Scene } from 'core/scene/types';
 import { deriveParallaxView, type ParallaxOptions } from 'core/viewport/parallax';
-import type { View } from 'core/viewport/view';
 import { paintsLayer } from 'core/selection/chromeState';
 import type { SceneSlotConfig, WiredSceneSlot } from '../sceneSlot/buildSceneLayer';
 import { buildSceneTree, type HierarchicalAdapter } from '../sceneSlot/buildSceneTree';

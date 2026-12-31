@@ -1,8 +1,7 @@
 /** Test fixtures for the avoid router: rect shapes with compass ports, and seeded random layouts. */
-import type { Vec2 } from '@weasel-js/core/math';
 import { ObstacleIndex } from './obstacles';
 import { AVOID_DEFAULTS, type AvoidEdge, type AvoidObstacle, type AvoidPort, type Box } from './types';
-import { clamp, growRect } from '@weasel-js/geom';
+import { clamp, growRect, type Point as Vec2 } from '@weasel-js/geom';
 
 export const rectShape = (id: string, x: number, y: number, width = 100, height = 60): AvoidObstacle =>
   ({ id, kind: 'shape', box: { x, y, width, height } });

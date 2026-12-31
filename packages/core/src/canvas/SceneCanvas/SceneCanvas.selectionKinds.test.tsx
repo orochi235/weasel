@@ -10,7 +10,8 @@ import { SceneCanvas } from './SceneCanvas';
 import { useOptionalViewInputs } from '../subviews/viewInputs';
 import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import { createScene } from 'core/scene/scene';
-import { asNodeId, type Node, type NodeId, type Scene } from 'core/scene/types';
+import { asNodeId, type Node, type Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { NodeRoutingEntry } from 'core/scene/nodeState/NodeRouting';
 
 type D = Record<string, unknown>;

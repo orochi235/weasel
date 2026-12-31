@@ -4,7 +4,7 @@
  * them by subpath.
  */
 
-import { paintToLocalUnits } from '@weasel-js/core';
+import { paintToLocalUnits } from '@weasel-js/renderer';
 import {
   boundsOfPath, fillsOpenSubpaths, rotateAboutPoint, splitByClosure, splitSubpaths, worldCoords, type Path, type PolygonPath,
 } from '@weasel-js/geom';

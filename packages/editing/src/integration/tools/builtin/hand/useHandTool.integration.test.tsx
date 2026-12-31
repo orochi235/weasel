@@ -10,9 +10,11 @@ import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { useRef } from 'react';
 import { ActionsProvider, useActionsRegistry, DepRegistryProvider, useDepSource, ActiveToolContextProvider, useActiveToolContext, type ActiveToolContextValue, useGestureDispatcher } from '@weasel-js/routing/react';
 import '@weasel-js/core';
-import { defineTool, useTools, useHandTool, SceneCanvas, useScene } from '@weasel-js/core';
+import { useTools, useHandTool, SceneCanvas, useScene } from '@weasel-js/core';
+import { defineTool } from '@weasel-js/routing';
 import * as corePresets from '@weasel-js/core/presets';
-import type { ToolsApi, View } from '@weasel-js/core';
+import type { ToolsApi } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { createScene } from '@weasel-js/core/engine';
 import { drawPreset } from '../../../../presets/composites';
 

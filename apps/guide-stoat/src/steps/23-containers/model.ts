@@ -1,4 +1,6 @@
-import type { Fill, MinSize, NodeId, Stroke } from '@weasel-js/core';
+import type { MinSize } from '@weasel-js/core';
+import type { Fill, Stroke } from '@weasel-js/paint';
+import type { NodeId } from '@weasel-js/routing';
 
 /** The scene's layers, bottom first. */
 export type StoatLayer = 'backdrop' | 'boxes';

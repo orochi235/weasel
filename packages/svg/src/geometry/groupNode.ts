@@ -1,4 +1,5 @@
-import type { BooleanShapeOp, Path } from '@weasel-js/core';
+import type { BooleanShapeOp } from '@weasel-js/core';
+import type { Path } from '@weasel-js/geom';
 import type { SvgAnimatedFrom } from '../binder/animationTypes';
 import type { NamespaceMeta } from '../meta/namespaceMeta';
 import type { Matrix, SvgInherits, SvgNode, SvgPaint, SvgStroke } from '../types';

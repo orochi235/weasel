@@ -4,7 +4,8 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
-import { createScene, type DrawCommand } from '@weasel-js/core';
+import { createScene } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { MinimapCanvas } from './MinimapCanvas';
 
 const renderMock = vi.fn<(commands: DrawCommand[]) => void>();

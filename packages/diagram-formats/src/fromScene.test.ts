@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { commitOps, copyOps, composeWorldPose, contentRoots, createPageRun, createScene, placedPagesOf, scenePoseAdapter, type ActionDeps, type InvocationCtx, type OngoingHandle, type OngoingInvoker, type RectPose } from '@weasel-js/core';
+import {
+  commitOps, copyOps, composeWorldPose, contentRoots, createPageRun, createScene, placedPagesOf, scenePoseAdapter,
+  type RectPose,
+} from '@weasel-js/core';
+import type { ActionDeps, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
 import { DIAGRAM_THEMES, DIAGRAM_THEME_KEY, diagramScene, offPageOps, sequenceRootOf, setDiagramColor, withDiagramRegistry, type DataEdge, type DataNode, type Row, type SequenceData } from '@weasel-js/diagram';
 import { plotRootOf } from '@weasel-js/plot';
 import { documentFromScene } from './fromScene';

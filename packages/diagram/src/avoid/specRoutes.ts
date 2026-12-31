@@ -4,7 +4,7 @@
  * they live in the specs and are never reported back to the host.
  */
 import { RIGID_POSE_COMPOSITION, axisAlignedBounds, type PoseComposition, type RectPose } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { diagramClusterOf } from '../clusterBox';
 import { diagramContainerOf, headerBox, regionHeaderOf } from '../containers/trait';
 import { diagramEdgeOf, type DiagramEdge } from '../edgeTrait';

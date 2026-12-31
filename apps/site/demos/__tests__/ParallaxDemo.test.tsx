@@ -1,7 +1,8 @@
 import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { worldPoseOf, type CanvasSize, type Scene, type View } from '@weasel-js/core';
+import { worldPoseOf, type CanvasSize, type Scene } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { ParallaxDemo } from '../ParallaxDemo';
 
 const held = vi.hoisted(() => ({

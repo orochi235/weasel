@@ -1,8 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import {
-  DEFAULT_MIN_ZOOM, HOME_VIEW, ZOOM_FLOOR, fitViewToBounds,
-  type RectPose, type SceneCanvasApi, type SceneCanvasViewport,
+  DEFAULT_MIN_ZOOM, HOME_VIEW, fitViewToBounds, type RectPose, type SceneCanvasApi, type SceneCanvasViewport,
 } from '@weasel-js/core';
+import { ZOOM_FLOOR } from '@weasel-js/geom';
 import { OVERVIEW } from './shell';
 
 /** Fits the overview to the box around the pages, and again whenever that box changes. A run of pages wider than the

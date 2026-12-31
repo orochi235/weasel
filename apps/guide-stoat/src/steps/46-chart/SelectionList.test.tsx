@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import { asNodeId, useEnteredGroup, type NodeId } from '@weasel-js/core';
+import { asNodeId, useEnteredGroup } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { useSelection } from '@weasel-js/editing';
 import { listSelectable } from '../36-large/listReach';
 import { createBlankScene } from './document';

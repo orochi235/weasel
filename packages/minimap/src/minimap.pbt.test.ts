@@ -6,8 +6,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { createScene, normalizeView, RECT_POSE_DESCRIPTOR, viewportWorldRect, type PoseDescriptor, type View, type ViewApi } from '@weasel-js/core';
-import { viewScreenToWorld, viewWorldToScreen } from '@weasel-js/core';
+import {
+  createScene, normalizeView, RECT_POSE_DESCRIPTOR, viewportWorldRect, type PoseDescriptor, type ViewApi,
+} from '@weasel-js/core';
+import { viewScreenToWorld, viewWorldToScreen, type View } from '@weasel-js/geom';
 import type { ActionDeps, InvocationCtx } from '@weasel-js/routing';
 import { computeFitView, computeIndicatorCommand, FALLBACK_FIT_VIEW } from './minimapMath';
 import { createMinimapCenterAction, createMinimapPanAction, createMinimapTouchZoomAction, createMinimapZoomAction } from './actions';

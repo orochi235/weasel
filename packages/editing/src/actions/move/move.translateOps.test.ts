@@ -4,9 +4,12 @@
  */
 import { describe, it, expect } from 'vitest';
 import { moveAction } from './action';
-import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker, SelectionApi } from '@weasel-js/routing';
+import type {
+  BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker, SelectionApi, NodeId,
+} from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
-import type { Op, NodeId, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import type { MoveBehavior, MoveEnd } from '@weasel-js/core/engine';
 import * as coreOps from '@weasel-js/core/ops';
 

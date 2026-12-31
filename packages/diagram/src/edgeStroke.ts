@@ -1,4 +1,4 @@
-import type { Stroke } from '@weasel-js/core';
+import type { Stroke } from '@weasel-js/paint';
 import { EDGE_STROKE_WIDTH, type EdgeStyle } from './dataTypes';
 
 /** The stroke a connector drawn in `style` paints: no start marker and an arrow at the end unless

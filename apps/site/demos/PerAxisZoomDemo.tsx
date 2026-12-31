@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM, fitViewToBounds, HOME_VIEW, SceneCanvas, useScene, type View } from '@weasel-js/core';
+import { DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM, fitViewToBounds, HOME_VIEW, SceneCanvas, useScene } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import * as corePresets from '@weasel-js/core/presets';
 import { solid } from '@weasel-js/paint';
 import { Button } from '@weasel-js/ui/components/Button';

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Animator } from '@weasel-js/animator';
-import { documentPose, tweenPose, useSceneAdapter, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
+import { documentPose, tweenPose, useSceneAdapter, type RectPose, type Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { StoatLayer, StoatData } from '../36-large/model';
 import { ID } from '../40-export/document';
 

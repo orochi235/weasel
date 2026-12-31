@@ -1,4 +1,4 @@
-import { ActionDisabledReason } from '@weasel-js/core';
+import { ActionDisabledReason } from '@weasel-js/routing';
 import { EDITOR_MENU_TITLES, type MenuTitle } from '@weasel-js/editor';
 
 /** A command's `enabled` answer: on, or off as not applicable here. */

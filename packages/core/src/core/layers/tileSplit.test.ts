@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DrawCommand, TileTexture } from '@weasel-js/renderer';
 import { createPlaneScheme, type PlaneTileKey } from '@weasel-js/tiles';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { LayerDims } from './dims';
 import { createTileBakes, type TileBaker } from './tileSplit';
 

@@ -3,7 +3,7 @@ import { DEVTOOLS_PROTOCOL, NO_NODE, createInPageTransports, type PageMessage, t
 import { createDevtoolsHook, createDevtoolsRoot, type DevtoolsRootSource } from './hook';
 import { createScene } from '@weasel-js/core';
 import type { DevtoolsHistoryRecord } from './protocol';
-import { createDispatchTrace, createTraceRing } from '@weasel-js/core/routing';
+import { createDispatchTrace, createTraceRing } from '@weasel-js/routing';
 import { connectDevtools, createDevtoolsClient } from './client';
 import { createInPagePanelTransport } from './inPageTransport';
 import { followHistory } from './history';

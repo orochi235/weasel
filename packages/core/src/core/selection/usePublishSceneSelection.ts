@@ -1,5 +1,6 @@
 import { usePublishSelection } from '@weasel-js/routing/react';
-import type { Node, NodeId, Scene } from 'core/scene/types';
+import type { Node, Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { sameList } from '@weasel-js/registry';
 import { useCallback, useRef, useSyncExternalStore } from 'react';
 

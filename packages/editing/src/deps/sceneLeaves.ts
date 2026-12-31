@@ -3,7 +3,11 @@
  * Pathfinder's `booleansAdapter` here, and path-tools' Create Outlines adapter
  * over the same reads.
  */
-import { renderOrderCompare as compareZ, contentKeysOf, sceneInheritedPaintOf, INHERIT, sceneNodeOutline, storesEdits, pathPaintOf, type PathPaint, drawnPose, leafPath, pieceData, storePiece } from '@weasel-js/core';
+import {
+  renderOrderCompare as compareZ, contentKeysOf, sceneInheritedPaintOf, sceneNodeOutline, storesEdits, pathPaintOf,
+  type PathPaint, drawnPose, leafPath, pieceData, storePiece,
+} from '@weasel-js/core';
+import { INHERIT } from '@weasel-js/paint';
 import { pathInPoseBox, pathInWorld, poseFrameOf, type Path } from '@weasel-js/geom';
 import { AUTO_POSE_DESCRIPTOR, isPathLike, poseDescriptorForNode, type PoseDescriptor, sceneMutators, asNodeId, type Scene, withoutPageStructure, scenePoseFrame } from '@weasel-js/core/engine';
 import type { OperandsDep } from '@weasel-js/core/engine';

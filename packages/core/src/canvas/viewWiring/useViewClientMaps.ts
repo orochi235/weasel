@@ -1,8 +1,7 @@
 /** Where a client point lands in a `<CanvasView>`: its world, and its own screen space; and where a world point of
  *  its sits on the canvas. */
 import { useCallback } from 'react';
-import type { View } from 'core/viewport/view';
-import { viewScreenToWorld } from '@weasel-js/geom';
+import { viewScreenToWorld, type View } from '@weasel-js/geom';
 import { viewToTransform } from 'core/viewport/view';
 import { worldToScreen } from 'core/viewport/viewTransform';
 import type { DepRegistry } from '@weasel-js/routing';

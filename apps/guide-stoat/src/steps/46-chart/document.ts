@@ -1,7 +1,10 @@
 import {
-  METRIC_MM, asNodeId, createScene, decodeSnapshot,
-  type AddNodeSpec, type InitialPages, type NodeId, type Page, type Paint, type RectPose, type SavedScene, type Scene,
+  asNodeId, createScene, decodeSnapshot, type AddNodeSpec, type InitialPages, type Page, type RectPose,
+  type SavedScene, type Scene,
 } from '@weasel-js/core';
+import { METRIC_MM } from '@weasel-js/quantity';
+import type { NodeId } from '@weasel-js/routing';
+import type { Paint } from '@weasel-js/paint';
 import { readStored } from '@weasel-js/editor';
 import { GROUP_BORDER } from '../36-large/drawBox';
 import type { StoatData, StoatLayer } from './model';

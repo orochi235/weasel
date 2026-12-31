@@ -1,4 +1,4 @@
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import type { Graph, GraphCluster, GraphEdge, GraphNode } from '@weasel-js/diagram/layout';
 import type { ElkNode } from 'elkjs/lib/elk-api.js';
 import type { ElkRunner } from './elkPlan';

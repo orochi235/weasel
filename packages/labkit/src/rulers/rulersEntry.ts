@@ -1,13 +1,12 @@
+import type { RenderLayer, SurfaceContribution } from '@weasel-js/core';
+import type { RulerHit, Rulers } from '@weasel-js/guides';
 import type {
   Action,
   ContributionDeps,
   InvocationCtx,
   OngoingHandle,
   OngoingInvoker,
-  RenderLayer,
-  SurfaceContribution,
-} from '@weasel-js/core';
-import type { RulerHit, Rulers } from '@weasel-js/guides';
+} from '@weasel-js/routing';
 import type { TrialGuidesShown } from './types';
 
 /** What a trial shows of its rulers: as it stands now, and a way to hear it change. */

@@ -1,14 +1,12 @@
+import { layerAffordance, type SurfaceContribution, type ViewApi } from '@weasel-js/core';
 import {
   type ActionsRegistry,
   type AffordanceHit,
   type DepName,
   type DepSource,
-  layerAffordance,
-  type SurfaceContribution,
-  useOptionalDepRegistry,
-  type ViewApi,
-} from '@weasel-js/core';
-import { mergeContributions } from '@weasel-js/routing';
+  mergeContributions,
+} from '@weasel-js/routing';
+import { useOptionalDepRegistry } from '@weasel-js/routing/react';
 import { createContext, type RefObject, useContext, useEffect, useMemo } from 'react';
 import { hostBox } from './hostBox';
 

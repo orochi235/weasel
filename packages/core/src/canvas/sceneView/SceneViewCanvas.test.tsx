@@ -13,7 +13,7 @@ import { createRef } from 'react';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 import { createScene } from 'core/scene/scene';
 import type { Node, Scene } from 'core/scene/types';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
 import { SceneViewCanvas } from './SceneViewCanvas';
 import { registerPaintKind, getPaintKind } from '@weasel-js/paint-kinds';

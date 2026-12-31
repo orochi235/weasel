@@ -7,7 +7,7 @@ import { defaultOpRegistry } from './registry';
 import { makeScene, POSE, type Layer } from 'core/scene/testing/makeScene';
 import { sceneMutators } from 'core/scene/store/sceneMutators';
 import { asNodeId } from 'core/scene/types';
-import type { Op } from './types';
+import type { Op } from '@weasel-js/history';
 
 interface Obj { id: string; value: number }
 

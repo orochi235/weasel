@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { type ReactNode } from 'react';
-import { createToolOptionValues, SHARED_TOOL_OPTIONS } from '@weasel-js/core';
+import { createToolOptionValues, SHARED_TOOL_OPTIONS } from '@weasel-js/routing';
 
 const begin = vi.hoisted(() => vi.fn());
-vi.mock('@weasel-js/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@weasel-js/core')>()),
+vi.mock('@weasel-js/routing/react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@weasel-js/routing/react')>()),
   useActionsRegistry: () => ({ begin }),
 }));
 

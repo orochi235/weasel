@@ -10,7 +10,8 @@
  */
 import { createPart } from '@weasel-js/registry';
 import { NONE_PROPOSED } from '../poseOverrides/poseHold';
-import type { NodeId, PoseHold, PoseOverride, PoseOverrides } from '../types';
+import type { PoseHold, PoseOverride, PoseOverrides } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 const refuse = (): never => {
   throw new Error('documentOf: the document reading holds no overrides; write them to the scene');

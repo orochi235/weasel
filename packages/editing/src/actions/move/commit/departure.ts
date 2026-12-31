@@ -1,4 +1,6 @@
-import type { ArrangeArgs, NodeId, Op } from '@weasel-js/core';
+import type { ArrangeArgs } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import { departedPoses } from '@weasel-js/core';
 import * as coreOps from '@weasel-js/core/ops';
 import { shownStored } from '../delta';

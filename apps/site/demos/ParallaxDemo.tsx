@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import { useAnimator } from '@weasel-js/animator/react';
 import {
-  asNodeId, HOME_VIEW, SceneCanvas, useScene, WeaselProvider, zoomAt,
-  type CanvasSize, type ParallaxOptions, type RectPose, type RenderLayer, type View,
+  asNodeId, HOME_VIEW, SceneCanvas, useScene, WeaselProvider, zoomAt, type CanvasSize, type ParallaxOptions,
+  type RectPose, type RenderLayer,
 } from '@weasel-js/core';
 import { edit, move, pick, transform, view as viewPreset } from '@weasel-js/editing/presets';
-import { ellipsePath, polygonFromPoints, rectPath, type Path } from '@weasel-js/geom';
+import { ellipsePath, polygonFromPoints, rectPath, type Path, type View } from '@weasel-js/geom';
 import { solid, solidFill, type Fill } from '@weasel-js/paint';
 import { createParallaxLayer, createParallaxPlane, createTiledLayer } from '@weasel-js/parallax';
 import { paths } from '@weasel-js/path-tools/presets';

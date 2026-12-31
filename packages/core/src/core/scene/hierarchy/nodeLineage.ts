@@ -4,7 +4,7 @@
  * A recorded op notes the node object it put in or took. Undoing a removal, or redoing an add, brings its node back as
  * a new object with the same identity. A node an edit placed independently under the same id has its own identity.
  */
-import type { NodeId } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** A class extending this adds its private fields to the object its constructor is handed. */
 class Stamped {

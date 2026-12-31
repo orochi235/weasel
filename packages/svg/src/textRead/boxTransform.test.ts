@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseSvg } from '../read/parse';
 import { serializeSvg } from '../write/serialize';
 import type { SvgImageNode, SvgNode, SvgTextNode } from '../types';
-import { transformPoint } from '@weasel-js/geom';
-import { poseFrameOf, type PoseLinear } from '@weasel-js/core';
+import { transformPoint, poseFrameOf, type PoseLinear } from '@weasel-js/geom';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const doc = (body: string): string => `<svg xmlns="${SVG}">${body}</svg>`;

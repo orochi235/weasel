@@ -11,9 +11,9 @@
 import { IDENTITY_POSE_COMPOSITION } from '@weasel-js/core/engine';
 import { describe, it, expect } from 'vitest';
 import type { Affine, Path } from '@weasel-js/geom';
-import { transformPath, rectPath, boundsOfPath } from '@weasel-js/core';
+import { transformPath, rectPath, boundsOfPath } from '@weasel-js/geom';
 import type { ImmediateInvoker } from '@weasel-js/routing';
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { nudgeRightAction } from '@weasel-js/editing';
 
 function setup(path: Path) {

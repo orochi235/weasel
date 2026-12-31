@@ -1,4 +1,5 @@
-import { aabbCenter, linePath, type DerivedDep, type Path, type RectPose } from '@weasel-js/core';
+import { aabbCenter, type DerivedDep, type RectPose } from '@weasel-js/core';
+import { linePath, type Path } from '@weasel-js/geom';
 import { linkEnds } from '../25-followers/link';
 import { CORNER } from './drawBox';
 

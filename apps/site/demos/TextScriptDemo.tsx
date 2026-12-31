@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
-import { DrawCanvas, textCommandFromRuns } from '@weasel-js/core';
+import { DrawCanvas } from '@weasel-js/core';
+import { textCommandFromRuns } from '@weasel-js/renderer';
 import { glyphGeneration, subscribeGlyphReady } from '@weasel-js/font';
 import { solid } from '@weasel-js/paint';
 import { DEFAULT_TEXT_STYLE, SCRIPT_METRICS, scriptMetricsFor } from '@weasel-js/text';

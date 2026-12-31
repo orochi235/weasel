@@ -1,4 +1,5 @@
-import { createScene, type InvocationCtx, type OngoingHandle, type ProposedNode, type TransformPreviewNode, type TransformPreviewRemoval, type NodeId, type RectPose } from '@weasel-js/core';
+import { createScene, type TransformPreviewNode, type TransformPreviewRemoval, type RectPose } from '@weasel-js/core';
+import type { InvocationCtx, OngoingHandle, ProposedNode, NodeId } from '@weasel-js/routing';
 import { defaultCommitAdapter } from '@weasel-js/core/engine';
 import * as ops from '@weasel-js/core/ops';
 import { expect, it } from 'vitest';

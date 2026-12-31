@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  ANY_MODS, asNodeId, createActionDeps, createScene,
-  type ActionDeps, type CanvasExtensionApi, type ContributionFrameCtx, type ImmediateInvoker, type InvocationCtx,
-  type OngoingInvoker, type RectPose, type RenderLayer, type UnitScope, type View,
+  asNodeId, createScene, type CanvasExtensionApi, type ContributionFrameCtx, type RectPose, type RenderLayer,
 } from '@weasel-js/core';
-import { METRIC_MM } from '@weasel-js/quantity';
+import { ANY_MODS } from '@weasel-js/gestures';
+import {
+  createActionDeps, type ActionDeps, type ImmediateInvoker, type InvocationCtx, type OngoingInvoker,
+} from '@weasel-js/routing';
+import type { View } from '@weasel-js/geom';
+import { METRIC_MM, type UnitScope } from '@weasel-js/quantity';
 import type { Guide } from '../guides/types';
 import { createGuidesLayer } from '../guides/layer';
 import { createRulers, type RulersOptions } from './createRulers';

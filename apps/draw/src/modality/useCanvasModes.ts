@@ -1,14 +1,9 @@
 import {
-  asNodeId,
-  effectSourceFor,
-  hasEditablePath,
-  nodeShapesOf,
-  createModeTriggersContribution,
-  type Contribution,
+  asNodeId, effectSourceFor, hasEditablePath, nodeShapesOf, createModeTriggersContribution, type Contribution,
   type PathEditHost,
-  type SelectionApi,
-  useLatest,
 } from '@weasel-js/core';
+import type { SelectionApi } from '@weasel-js/routing';
+import { useLatest } from '@weasel-js/react';
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import type { DrawScene } from '../drawDocument';
 import { canEnterModeOn, enterModeOn } from '@weasel-js/modes';

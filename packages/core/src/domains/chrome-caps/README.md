@@ -31,8 +31,8 @@ through `evaluate(action.eligible, ruleCtx)` before matching
 
 So the grammar and `RuleCtx`, which carries `mode` / `allowedCapabilities`
 beside the chrome-shaped fields, live in `@weasel-js/routing`
-(`eligibility/rule.ts`, `eligibility/ruleCtx.ts`); this directory re-exports
-them and keeps what is chrome's own.
+(`eligibility/rule.ts`, `eligibility/ruleCtx.ts`); this directory keeps
+what is chrome's own.
 
 ## Files
 

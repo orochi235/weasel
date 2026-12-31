@@ -1,6 +1,7 @@
 import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
 import { drawnPoseOf } from 'core/scene/poseWrites/outputGrid';
-import type { Node, NodeId, Scene } from 'core/scene/types';
+import type { Node, Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { paintedPoseWithLookup } from '../nodeDraw/derivedPath';
 
 export function drawnScenePoseOf<TData, TLayer extends string, TPose>(

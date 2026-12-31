@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ActionDisabledReason, type ImmediateInvoker } from '@weasel-js/routing';
+import { ActionDisabledReason, type ImmediateInvoker, type NodeId } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
 import { groupAction } from './group';
 import { makeBooleanGroupAction } from '../pathfinder/booleanGroupAction';
 

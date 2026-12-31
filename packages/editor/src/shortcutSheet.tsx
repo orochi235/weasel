@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { ShortcutTool, ToolSet, ToolsApi } from '@weasel-js/core';
+import type { ToolsApi } from '@weasel-js/core';
+import type { ShortcutTool, ToolSet } from '@weasel-js/routing';
 import { KIT_TOOL_GROUPS } from '@weasel-js/editing';
 import { ShortcutSheet, useShortcutSheetCommand } from '@weasel-js/ui/components/ShortcutSheet';
 import type { EditorCommandOptions } from './editorCommands';

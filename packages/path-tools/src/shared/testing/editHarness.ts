@@ -5,18 +5,11 @@
 import { renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import type { PathConstraint, PolygonPath } from '@weasel-js/geom';
-import type { ActionDeps } from '@weasel-js/routing';
+import type { ActionDeps, NodeId, SelectionApi } from '@weasel-js/routing';
 import { DepRegistryProvider, useDepRegistry } from '@weasel-js/routing/react';
 import {
-  IDENTITY_POSE_COMPOSITION,
-  createScene,
-  defaultCommitAdapter,
-  type EditAnchorsDep,
-  type HandleLocks,
-  type NodeId,
-  type PathEditMark,
-  type SelectionApi,
-  type AnyScene,
+  IDENTITY_POSE_COMPOSITION, createScene, defaultCommitAdapter, type EditAnchorsDep, type HandleLocks,
+  type PathEditMark, type AnyScene,
 } from '@weasel-js/core';
 import { useEditAnchorsDepSourceForTests as useEditAnchorsDepSource, type EditAnchorsStateRef } from '@weasel-js/core/test-seams';
 import { createConstraintsExtension } from '../../constraints/constraintsExtension';

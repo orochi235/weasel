@@ -11,7 +11,8 @@
  *
  * `SNAP3D_BENCH_SIZES=50,200` picks the box counts; the default is 50 and 200.
  */
-import { IDENTITY_POSE_COMPOSITION, createScene, type NodeId } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import {
   alignPlaneSource, boxSnapSource, createCamera, createSnap3dDep, groundGridSource, pose3, screenBoxOf,
   type Pose3, type Viewport3d,

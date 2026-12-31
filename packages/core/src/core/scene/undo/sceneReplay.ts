@@ -1,8 +1,7 @@
 /**
  * `Scene.replay`: another scene's recorded ops applied here, unrecorded.
  */
-import type { SerializedOp, UnresolvableOp } from '@weasel-js/history';
-import type { Op } from 'core/ops/types';
+import type { SerializedOp, UnresolvableOp, Op } from '@weasel-js/history';
 
 export interface SceneReplayEnv {
   /** Whether an edit is running, which a replay may not join. */

@@ -8,7 +8,7 @@ import { useLatest, useStableByContent } from '@weasel-js/react';
 import { getOwn } from '@weasel-js/registry';
 import type { PaintOverrides } from '../nodeDraw/paintOverrides';
 import type { Node, Scene } from 'core/scene/types';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import { buildSceneLayers, type SceneSlotConfig } from '../sceneSlot/buildSceneLayer';
 import type { HierarchicalAdapter } from '../sceneSlot/buildSceneTree';
 import { isCustomEntry, type LayersMap, type SceneSlotLayers } from '../layers/layerSlots';

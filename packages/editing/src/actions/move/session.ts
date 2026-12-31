@@ -1,8 +1,9 @@
 import type { MutableGestureContext } from '../mutableGestureContext';
-import type { BindingOptions, InvocationCtx, OngoingOverlay } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, OngoingOverlay, NodeId } from '@weasel-js/routing';
 import { operandMethods, nodeDescriptors, poseDescriptorForGesture, poseDescriptorOf, isPaged } from '@weasel-js/core/engine';
 import { isPathEditPart, resolveParams } from '@weasel-js/routing';
-import type { MoveParams, Op, NodeId, Scene, ReparentOnDrop, SwapOnDrop } from '@weasel-js/core';
+import type { MoveParams, Scene, ReparentOnDrop, SwapOnDrop } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import type { PoseDescriptor, PoseComposition, GestureContext, MoveBehavior, CanDropIntoDep, LayoutDep, LayoutDropTargetMode, NodeAtPointDep, DropVerdict, GeometryProjection, ReflowTransition } from '@weasel-js/core/engine';
 import { gestureReaders, type GestureReaders, childVerdict, commitRunOps, readRunLifecycle, runBehaviorStart, type RunLifecycle, transformFinisher, type TransformFinisher, moveSources, swappable } from '@weasel-js/core';
 import { layoutDrop } from './behaviors/layoutDrop';

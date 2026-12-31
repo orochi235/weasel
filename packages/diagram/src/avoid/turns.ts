@@ -3,7 +3,7 @@
  * in open space: the bend half of the search's heuristic. Exact in open space,
  * so with obstacles it never overestimates.
  */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 
 /** A heading: 0 east (+x), 1 south (+y), 2 west, 3 north. */
 export type Dir = 0 | 1 | 2 | 3;

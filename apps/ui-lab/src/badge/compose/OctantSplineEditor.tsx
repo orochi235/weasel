@@ -1,7 +1,7 @@
+import { type Tool } from '@weasel-js/core';
 import {
-  ActionsProvider, ActiveToolContextProvider, DepRegistryProvider, type Tool, useAction, useActionsRegistry,
-  useGestureDispatcher,
-} from '@weasel-js/core';
+  ActionsProvider, ActiveToolContextProvider, DepRegistryProvider, useAction, useActionsRegistry, useGestureDispatcher,
+} from '@weasel-js/routing/react';
 import { trimNumber } from '@weasel-js/geom';
 import { useLatest } from '@weasel-js/react';
 import { type KeyboardEvent, type RefObject, useEffect, useMemo, useRef, useState } from 'react';

@@ -1,5 +1,4 @@
-import type { View } from '@weasel-js/core';
-import { clamp } from '@weasel-js/geom';
+import { clamp, type View } from '@weasel-js/geom';
 import { type Camera3d, DEFAULT_ORBIT_LIMITS, type OrbitLimits } from '@weasel-js/kernel3d';
 import { as3DView } from '../state/view';
 import type { CameraView } from './CameraInput';

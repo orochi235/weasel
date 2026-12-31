@@ -3,9 +3,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { boundsOfPath, pathToAnchors, rectPath, type PolygonPath } from '@weasel-js/geom';
-import type { ImmediateInvoker, InvocationCtx } from '@weasel-js/routing';
+import type { ImmediateInvoker, InvocationCtx, NodeId } from '@weasel-js/routing';
 import {
-  createScene, derivedDepOf, type NodeId, pathEffectOf, pathEffectParts, type RectPose, type Scene, loadScene,
+  createScene, derivedDepOf, pathEffectOf, pathEffectParts, type RectPose, type Scene, loadScene,
   withPathEffectsRegistry,
 } from '@weasel-js/core';
 import { editPathEffectAction, expandPathEffectAction, puckerBloatAction, roughenAction, zigzagAction } from './actions';

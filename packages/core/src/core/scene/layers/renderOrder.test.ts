@@ -16,7 +16,8 @@ import { createRenderOrder } from './renderOrder';
 import { IDENTITY_POSE_COMPOSITION } from '../posing/composeFrame';
 import { createScene } from '../scene';
 import { asNodeId } from '../types';
-import type { NodeId, Scene } from '../types';
+import type { Scene } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 type Data = { n: number };
 type AnyScene = Scene<Data, string, unknown>;

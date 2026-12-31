@@ -7,8 +7,7 @@
  * `minimap.center` / `minimap.pan` actions, run on a dispatcher of its own with
  * the trial's camera as `rootView`, and the same crosshair geometry.
  */
-import type { View } from '@weasel-js/core';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, View } from '@weasel-js/geom';
 import { type CSSProperties, type ReactNode, useContext, useId, useMemo, useRef } from 'react';
 import { CameraContext, type CameraContextValue } from '../canvas/CameraInput';
 import type { ViewportSize, WorldFrame } from '../canvas/worldSpec';

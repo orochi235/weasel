@@ -3,13 +3,12 @@
  * a surface can install — views on it, and whatever else needs the mounted
  * canvas.
  */
-import { mergeContributions as mergeRoutingContributions } from '@weasel-js/routing';
-import type { DepName, DepSchema } from 'interactions/actions/depTypes/depSchema';
+import { mergeContributions as mergeRoutingContributions, type DepName, type DepSchema } from '@weasel-js/routing';
 import type { Contribution } from '../../tools/overlayBinding';
 import type { CanvasExtensionApi } from './canvasExtension';
 import type { CanvasViewProps } from '../subviews/CanvasView';
 import type { ViewMarkerProps } from '../../domains/viewports/viewMarker';
-import type { View } from '../../core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { KitRequirements } from './kitRequirements';
 import type { RenderLayer } from '../../core/layers/render';
 

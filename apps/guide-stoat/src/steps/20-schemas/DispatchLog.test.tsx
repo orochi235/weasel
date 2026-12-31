@@ -1,7 +1,8 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { WeaselProvider, useDepSource, type DispatchRecord, type RecordCandidate } from '@weasel-js/core';
-import { createDispatchTrace } from '@weasel-js/routing';
+import { WeaselProvider } from '@weasel-js/core';
+import { useDepSource } from '@weasel-js/routing/react';
+import { createDispatchTrace, type DispatchRecord, type RecordCandidate } from '@weasel-js/routing';
 import { DispatchLog as DragsLog } from '../14-drags/DispatchLog';
 import { DispatchLog as KeysLog } from '../15-keys/DispatchLog';
 import { DispatchLog } from './DispatchLog';

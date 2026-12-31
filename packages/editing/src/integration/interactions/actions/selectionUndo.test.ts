@@ -6,9 +6,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { PathBuilder } from '@weasel-js/geom';
-import type { ActionDeps, ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
-import { createHistory } from '@weasel-js/history';
-import type { Op, NodeId } from '@weasel-js/core';
+import type { ActionDeps, ImmediateInvoker, InvocationCtx, OngoingInvoker, NodeId } from '@weasel-js/routing';
+import { createHistory, type Op } from '@weasel-js/history';
 import { createScene, IDENTITY_POSE_COMPOSITION, defaultCommitAdapter } from '@weasel-js/core/engine';
 import { duplicateSelection, groupAction, deleteAction } from '@weasel-js/editing';
 import { cloneAction } from '../../../actions/clone/action';

@@ -5,7 +5,8 @@ import type { PoseAnimationAdapter } from './poseHelpers';
 import { staggerSpringPose } from './staggerSpringPose';
 import { createScene } from '../core/scene/scene';
 import { effectivePose } from '../core/scene/posing/effectivePose';
-import type { NodeId, RectPose } from '../core/scene/types';
+import type { RectPose } from '../core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { sceneToAdapter } from '../canvas/sceneAdapter/sceneAdapter';
 
 interface Pose { x: number }

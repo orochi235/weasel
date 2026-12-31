@@ -1,6 +1,6 @@
 /** A trial's writes to settings its config takes from the lab's `over`. */
 import { act, renderHook } from '@testing-library/react';
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { type ReactNode, useState } from 'react';
 import { describe, expect, it } from 'vitest';

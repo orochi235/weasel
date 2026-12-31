@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { NodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { plotRootOf, replacePlotData, setXyValue, type XyChartData } from '@weasel-js/plot';
 import type { DiagramDocument, PlotPage } from './document';
 import { documentFromScene } from './fromScene';

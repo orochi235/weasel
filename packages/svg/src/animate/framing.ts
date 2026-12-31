@@ -1,7 +1,8 @@
 /** The box a document's own `viewBox` frames when a clip moves its ink: all of it, at rest and at every value the clip gives it. */
 import { DEFAULT_MITER_LIMIT, resolveScreenLength, type ScreenLength } from '@weasel-js/paint';
-import { boundsOfPath, poseFrameOf, type Path } from '@weasel-js/core';
-import { pathFromD, rectPath, rotateAboutPoint, unionRects, type Rect } from '@weasel-js/geom';
+import {
+  pathFromD, rectPath, rotateAboutPoint, unionRects, type Rect, boundsOfPath, poseFrameOf, type Path,
+} from '@weasel-js/geom';
 import { numericWeight, resolveTextStyle, type TextStyle } from '@weasel-js/text';
 import { computedFontSize, DEFAULT_FONT_SIZE, emsPer, fixedPx } from '../properties/fontSize';
 import { withFramesWrapped, type FramedLeaf } from '../geometry/framedWrite';

@@ -1,4 +1,4 @@
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { RenderLayer } from '@weasel-js/core';
 import { circlePath, combTeeth, linePath, polylineFromPoints, rectPath, viewWorldToScreen } from '@weasel-js/geom';
 import type { CurveRepresentation, SharedAnchor } from '@weasel-js/geom/curves';

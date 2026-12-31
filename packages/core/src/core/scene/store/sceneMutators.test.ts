@@ -4,7 +4,7 @@ import { createEditingSession } from '../sessions/editingSession';
 import { documentReads, sceneMutators } from './sceneMutators';
 import { scenePoseAdapter } from './scenePoseAdapter';
 import { SceneMembershipError } from '../undo/staleReplay';
-import type { NodeId } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 describe('sceneMutators.setChildOrder', () => {
   it('refuses an id that is not a child of the parent, leaving every container as it was', () => {

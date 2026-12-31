@@ -15,9 +15,9 @@ so a mark that holds children takes them as a group does.
 | `NodeClip`, `ClipFromPoseFn`, `CopiesFromPoseFn`, `CLIP_NOTHING`, `clipNothing`, `NodeLod`, `RungId`, `SceneDeclaredFieldSetters` | `@weasel-js/core` and `@weasel-js/core/engine` |
 | `ScrollOffset`, `ScrollOffsets`, `SceneScroll`, `ScrollSource`, `createScrollOffsets`, `scrolledFrames`, `viewPoseAdapter` | `@weasel-js/core` and `@weasel-js/core/engine` |
 | `ownClipOf`, `clipOutline`, `ClipBearing`, `copiesWithin`, `sceneContentBounds`, `ContentBoundsOptions`, `contentBoxes`, `ContentBoxes`, `PaintsOwn`, `carriedBounds` | `@weasel-js/core` |
-| `sceneUnitScopes`, `sceneSharedUnitScopes`, `sceneDeclaredScopes`, `sceneMagnification`, `ScopedScene`, `undeclaredMagnifications`, `UndeclaredMagnification`, `createUnitFrameLookup`, `UnitScope` | `@weasel-js/core` |
+| `sceneUnitScopes`, `sceneSharedUnitScopes`, `sceneDeclaredScopes`, `sceneMagnification`, `ScopedScene`, `undeclaredMagnifications`, `UndeclaredMagnification`, `createUnitFrameLookup` | `@weasel-js/core` |
 | `containerScrollAction`, `scrollRange`, `scrollableAt`, `ScrollRange`, `ScrollableContainer` | `@weasel-js/core` |
-| `magnificationOf` | `@weasel-js/quantity` |
+| `magnificationOf`, `UnitScope` | `@weasel-js/quantity` |
 
 Nothing on this page needs React.
 

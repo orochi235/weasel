@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ActionDisabledReason, contextMenuAction, openContextMenu } from '@weasel-js/core';
+import { contextMenuAction, openContextMenu } from '@weasel-js/core';
+import { ActionDisabledReason } from '@weasel-js/routing';
 import type { ImmediateInvoker } from '@weasel-js/routing';
 
 function deps(matches = true) {

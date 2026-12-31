@@ -1,10 +1,5 @@
-import {
-  effectivePose,
-  moveNodesOps,
-  type Op,
-  type RectPose,
-  sceneToAdapter,
-} from '@weasel-js/core';
+import { effectivePose, moveNodesOps, type RectPose, sceneToAdapter } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { patchAt } from '@weasel-js/loupe';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { requireValue } from '../../testing/require';

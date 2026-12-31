@@ -8,7 +8,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import type { DrawCommand, PathDrawCommand } from '@weasel-js/renderer';
 import type { Dispatcher } from '@weasel-js/routing';
 import type { OngoingHandle, OngoingOverlay } from '@weasel-js/routing';

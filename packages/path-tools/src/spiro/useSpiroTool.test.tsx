@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { KitSettingsProvider } from '@weasel-js/react';
-import type { ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
+import type { ActionDeps, ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import {
-  createScene, defaultCommitAdapter, createCommitSelectionOps,
-  type InsertDep, type NodeId, type RectPose,
+  createScene, defaultCommitAdapter, createCommitSelectionOps, type InsertDep, type RectPose,
 } from '@weasel-js/core';
 import { useSpiroTool } from './useSpiroTool';
 import * as ops from '@weasel-js/core/ops';

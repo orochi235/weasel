@@ -5,9 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { mat3, type Path } from '@weasel-js/geom';
+import { mat3, type Path, type View } from '@weasel-js/geom';
 import { fromPlane, planeMap, toPlane, type PlaneMap } from 'core/viewport/parallax';
-import type { View } from 'core/viewport/view';
 import { clipCarrier, pathFromPlane, planeTransform } from './planeClips';
 import { runs, timeoutFor } from '../testing/pbt.fixture';
 

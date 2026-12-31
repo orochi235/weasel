@@ -1,6 +1,6 @@
-import type { Action, InvocationCtx, OngoingHandle } from '@weasel-js/core';
 import type { Rulers } from '@weasel-js/guides';
 import { createEmitter } from '@weasel-js/registry';
+import type { Action, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
 import { describe, expect, it, vi } from 'vitest';
 import { trialRulersEntry } from './rulersEntry';
 import type { TrialGuidesShown } from './types';

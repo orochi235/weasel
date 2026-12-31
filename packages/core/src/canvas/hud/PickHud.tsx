@@ -8,7 +8,7 @@
  * position on scroll / resize so it tracks the canvas through layout changes.
  */
 import { useState } from 'react';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { WorldPoint } from '@weasel-js/routing';
 import { useHudPointer } from './useHudPointer';
 import { useHostAnchor } from './useHostAnchor';

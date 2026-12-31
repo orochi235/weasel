@@ -11,7 +11,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { boundsOfPath } from '@weasel-js/core';
+import { boundsOfPath } from '@weasel-js/geom';
 import { parseSvg } from '../index';
 import type { SvgPathNode, SvgTextNode } from '../types';
 

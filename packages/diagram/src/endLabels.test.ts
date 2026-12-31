@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { polylineFromPoints } from '@weasel-js/core';
+import { polylineFromPoints } from '@weasel-js/geom';
 import { END_LABEL_PLACEMENT, endLabelIdOf } from './edgeLabel';
 import { diagramScene } from './fromData';
 import { labelCenter } from './labels/station';

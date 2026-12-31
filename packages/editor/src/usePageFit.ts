@@ -1,4 +1,6 @@
-import { HOME_VIEW, fitViewToBounds, useLatest, type View } from '@weasel-js/core';
+import { HOME_VIEW, fitViewToBounds } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
+import type { View } from '@weasel-js/geom';
 import { useCallback, useEffect, useRef } from 'react';
 import type { PageSize } from './paperLayer';
 

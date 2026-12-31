@@ -1,6 +1,7 @@
 /** The box a 3D move snaps by: what draws of the subject, and finite whatever is unbounded in it. */
 import { describe, expect, it } from 'vitest';
-import { IDENTITY_POSE_COMPOSITION, createScene, type NodeId } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { Aabb, Vec3 } from '@weasel-js/geom/3d';
 import { axisHandles } from '../axisMove/handles';
 import { createCamera } from '../orbit/camera';

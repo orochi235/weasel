@@ -1,5 +1,5 @@
 /** One graph page as a Mermaid ER diagram: boxes as entities, their rows past the name as attributes, edges as relationships. */
-import type { MarkerRef } from '@weasel-js/core';
+import type { MarkerRef } from '@weasel-js/paint';
 import type { DataNode, LayoutDirection } from '@weasel-js/diagram';
 import { getOwn } from '@weasel-js/registry';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';

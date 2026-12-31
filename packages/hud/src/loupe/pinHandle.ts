@@ -1,4 +1,4 @@
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { LoupeAimMode } from '@weasel-js/loupe';
 import type { IconSpec } from '@weasel-js/icons';
 import { createControlEdits, type Edit } from '@weasel-js/ui-input';

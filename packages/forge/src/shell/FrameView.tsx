@@ -1,10 +1,9 @@
 import { breadcrumb } from './breadcrumb';
 import './shell.css';
-import { useLatest } from '@weasel-js/core';
 import { type RenderContext, TrialIdContext, useLabContext } from '@weasel-js/labkit';
 import { type Dispatch, type RefObject, type SetStateAction, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FrameSetup } from '../frame/FrameController';
-import { useNearViewport } from '@weasel-js/react';
+import { useNearViewport, useLatest } from '@weasel-js/react';
 import { IN_VIEW_MARGIN } from './inViewMargin';
 import { FRAME_HELLO } from '../protocol/messages';
 import type { StoryGlobals } from '../protocol/messages';

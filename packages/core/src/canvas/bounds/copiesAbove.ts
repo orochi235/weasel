@@ -8,7 +8,8 @@
  */
 import { mat3, multiply, type Affine } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { Node, NodeId, Scene } from 'core/scene/types';
+import type { Node, Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { PlaneMap } from 'core/viewport/parallax';
 import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
 import { copyCarrier } from '../picking/planeClips';

@@ -4,7 +4,8 @@
  * itself is re-expressed in the frame's new pose.
  */
 import { composesFrames, heldInFrame, definesFrame, scenePoseFrame } from '@weasel-js/core/engine';
-import type { NodeId, Scene } from '@weasel-js/core';
+import type { Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { PoseFrame } from '@weasel-js/core/engine';
 import type { ResizePlace } from './session';
 

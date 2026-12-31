@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { layoutPages } from 'core/pages/pages';
 import { fitViewToPage } from 'core/pages/fitViewToPage';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { createCanvasCamera, requestedPage, stepPresentation, stepTarget, type PresentationCamera } from './presentationStep';
 import type { FitViewToBoundsOptions } from 'core/viewport/fitViewToBounds';
 

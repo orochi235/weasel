@@ -1,8 +1,7 @@
 import { useEffect } from 'react';
-import {
-  HOME_VIEW, defineAction, fitViewToPage, useActionsRegistry, type Action, type NodeId, type Scene,
-  type SceneCanvasApi,
-} from '@weasel-js/core';
+import { HOME_VIEW, fitViewToPage, type Scene, type SceneCanvasApi } from '@weasel-js/core';
+import { defineAction, type Action, type NodeId } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from './model';
 import { canRecolor, recolor } from './edits';

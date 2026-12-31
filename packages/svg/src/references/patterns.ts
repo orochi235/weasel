@@ -10,14 +10,12 @@
  */
 
 import { escapeAttr, getOwn, setOwn } from '@weasel-js/registry';
-import { tileGeometry } from '@weasel-js/core/patterns-builtin';
+import { tileGeometry } from '@weasel-js/renderer/patterns-builtin';
 import { tileShapeXml } from '@weasel-js/paint-kinds';
-import { TILE_SPEC_FIELDS } from '@weasel-js/paint';
 import {
-  isImagePatternPaint, isTileKind, isTilePaint, tileSpecOf,
-  type ImagePatternPaint, type Paint, type PatternPaint, type PatternPlacement,
-  type TilePaint, type TilePatternSpec,
-} from '@weasel-js/core';
+  TILE_SPEC_FIELDS, isImagePatternPaint, isTileKind, isTilePaint, tileSpecOf, type ImagePatternPaint, type Paint,
+  type PatternPaint, type PatternPlacement, type TilePaint, type TilePatternSpec,
+} from '@weasel-js/paint';
 import { collectElementsByTag, type ElementTable } from './elements';
 import { resolveLengthIn } from '../properties/lengths';
 import { firstInChain, inheritedAttr } from '../paint/gradientChain';

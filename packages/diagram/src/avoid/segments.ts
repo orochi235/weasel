@@ -3,11 +3,10 @@
  * search counts crossings against, and what finds the routes a moved obstacle
  * meets.
  */
-import type { Vec2 } from '@weasel-js/core/math';
 import { simplifyStops } from '../polyline';
 import { SpatialHash } from './hash';
 import type { Box } from './types';
-import { rectsIntersect } from '@weasel-js/geom';
+import { rectsIntersect, type Point as Vec2 } from '@weasel-js/geom';
 
 /** One segment of one connector's route. */
 export interface RouteSegment {

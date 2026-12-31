@@ -1,6 +1,6 @@
-import {
-  asNodeId, boundsOfPath, createScene, type DerivedDep, type Fill, type Path, type RectPose, type Scene, type Stroke,
-} from '@weasel-js/core';
+import { asNodeId, createScene, type DerivedDep, type RectPose, type Scene } from '@weasel-js/core';
+import { boundsOfPath, type Path } from '@weasel-js/geom';
+import type { Fill, Stroke } from '@weasel-js/paint';
 import { route, type RouteSettings } from './route';
 
 /** The key a link's two functions are registered under: what the trial's stored scene holds in place of them. */

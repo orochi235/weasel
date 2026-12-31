@@ -1,5 +1,6 @@
-import type { ActionDeps } from '@weasel-js/routing';
-import type { Op, NodeId, Scene } from '@weasel-js/core';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
+import type { Scene } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { shapeSources, withoutPageStructure } from '@weasel-js/core';
 import { rotateOps } from './commit';
 import { storedPreviews } from './frame';

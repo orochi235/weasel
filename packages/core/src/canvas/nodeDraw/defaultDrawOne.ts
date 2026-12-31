@@ -7,18 +7,16 @@
  * override `drawOne`. Override `drawOne` only for cross-cutting decoration.
  */
 import type { Node } from 'core/scene/types';
-import type { View } from 'core/viewport/view';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { commandsBox, textCommandFromRuns } from '@weasel-js/renderer';
 import { wrapNodeOutput } from '../sceneSlot/wrapNodeOutput';
 import { findNodeShape, findShapeBounds, type NodePaintCtx } from '../shapeTrait/NodeShape';
 import type { NodeShapes } from '../shapeTrait/nodeShapeRegistry';
 import type { PaintBoundsFn } from './paintCull';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { overChildren } from '../sceneSlot/overChildren';
 import { overlaidLabelOf } from '../shapeTrait/overlaidLabel';
 import { INHERIT } from '@weasel-js/paint';
-import { boundsOfPath, poseFrameOf, unionRects } from '@weasel-js/geom';
+import { boundsOfPath, poseFrameOf, unionRects, type View, type FramedRect as Bounds } from '@weasel-js/geom';
 import { isPathLike } from 'core/geometry/autoPoseDescriptor';
 import { pixelScaleCtx } from '../headless/pixelScale';
 import { groupBoxBounds, paintGroupBox } from '../nodeShapes/groupBoxPainter';

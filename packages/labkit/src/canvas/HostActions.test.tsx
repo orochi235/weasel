@@ -4,8 +4,9 @@
  */
 
 import { act, render } from '@testing-library/react';
-import { type Action, type ActionsRegistry, useDepRegistry, WeaselProvider } from '@weasel-js/core';
-import { InputScope } from '@weasel-js/routing/react';
+import { WeaselProvider } from '@weasel-js/core';
+import type { Action, ActionsRegistry } from '@weasel-js/routing';
+import { InputScope, useDepRegistry } from '@weasel-js/routing/react';
 import { type RefObject, useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ViewTransform2D } from '../instrument/types';

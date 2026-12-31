@@ -27,8 +27,7 @@ import { getProgramSource, readWebGlRgba, WeaselRenderer } from '@weasel-js/rend
 import { registerShaders } from '../backend/registerShaders';
 import { mat3, viewToMat3 } from '@weasel-js/geom';
 import type { DrawCommand, IdBuffer } from '@weasel-js/renderer';
-import type { GlMat3 } from '@weasel-js/geom';
-import type { View } from '../../core/viewport/view';
+import type { GlMat3, View } from '@weasel-js/geom';
 import type { Node } from 'core/scene/types';
 import { buildSceneViewCommands, type SceneViewCull, type SceneViewDrawOne } from '../sceneView/sceneViewRender';
 import { defaultDrawOne, paintBoundsFor } from '../nodeDraw/defaultDrawOne';

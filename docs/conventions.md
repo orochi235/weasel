@@ -58,7 +58,7 @@ consumer hand-assembles `polygonFromPoints([...])` (or worse) at each
 call site. A terse declarative form pays the parser
 cost once, in the kit, and lets scene composition read as data.
 
-**Status.** `pathFromD(d)` ships from `@weasel-js/geom` (`packages/geom/src/paths/pathFromD.ts`, re-exported by core)
+**Status.** `pathFromD(d)` ships from `@weasel-js/geom` (`packages/geom/src/paths/pathFromD.ts`)
 and accepts the full SVG `d` grammar (`M L H V C S Q T A Z`, absolute +
 relative, smooth-curve reflection, arc→cubic), lowering it to the stored
 `Path`. `@weasel-js/svg`'s document parser imports the same function, so the

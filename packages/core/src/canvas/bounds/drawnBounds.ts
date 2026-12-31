@@ -14,12 +14,12 @@ import {
 } from 'core/geometry/inkExtents';
 import { localToWorld, targetCorners, targetTransformOf, worldToLocal } from 'core/geometry/targetFrame';
 import { axisAlignedBounds, unionAabb, unionBounds } from 'core/geometry/unionBounds';
-import type { Node, NodeId } from 'core/scene/types';
+import type { Node } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { DRAWS_CHILDREN, DRAWS_SELF, drawnParts } from 'core/scene/nodeFields/drawnParts';
 import { hiddenLayerIds, type GatedLayer } from 'core/scene/nodeState/nodeGates';
 import { planeToPlane, toPlane, type PlaneMap } from 'core/viewport/parallax';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
-import { boundsOfPath, meanScale, type Path, type Scale2 } from '@weasel-js/geom';
+import { boundsOfPath, meanScale, type Path, type Scale2, type FramedRect as Bounds } from '@weasel-js/geom';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { findNodeShape, type NodeInkCtx, type NodeShapes } from '../shapeTrait/NodeShape';
 import { groupBoxDrawnBounds, paintsGroupBox } from '../nodeShapes/groupBoxPainter';

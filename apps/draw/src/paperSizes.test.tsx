@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { ActionsProvider, createScene, pagesOf } from '@weasel-js/core';
+import { createScene, pagesOf } from '@weasel-js/core';
+import { ActionsProvider } from '@weasel-js/routing/react';
 import { pref } from '@weasel-js/prefs';
 import { PrefsBar } from '@weasel-js/ui/components/PrefsBar';
 import { loadDoc, DOC_KEY } from './docPersistence';

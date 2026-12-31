@@ -9,9 +9,8 @@
  * scale up to the next one; crossing one builds a tree for the new octave.
  */
 import { createPart } from '@weasel-js/registry';
-import { poseFrameOf, type Affine, type Rect } from '@weasel-js/geom';
+import { poseFrameOf, type Affine, type Rect, type View, type FramedRect as Bounds } from '@weasel-js/geom';
 import { markerGeneration } from '@weasel-js/stroke';
-import type { View } from 'core/viewport/view';
 import type { Node, Scene } from 'core/scene/types';
 import { asNodeId } from 'core/scene/types';
 import { shownLookup } from 'core/scene/nodeState/nodeAsShown';
@@ -22,7 +21,6 @@ import { ownCopiesOf, type CopyBearing } from '../bounds/copiesAbove';
 import { sceneCullPaintBounds } from '../sceneSlot/sceneSlotWiring';
 import { effectiveShapes, nodeShapesOf } from '../shapeTrait/nodeShapeRegistry';
 import { rungsNodeCanFadeFrom, rungsNodeCanShow } from '../lod/lodWalk';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { SubtreeCullFor } from '../sceneSlot/buildSceneTree';
 import { affineImage, writeBounds } from './boxes2d';
 import { createReachTree, type ReachTree } from './reachTree';

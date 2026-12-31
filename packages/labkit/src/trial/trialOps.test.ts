@@ -1,4 +1,4 @@
-import type { History } from '@weasel-js/core';
+import type { History } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { AUTO } from '../config/auto';
 import { f } from '../config/builder';

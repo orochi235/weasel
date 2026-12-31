@@ -1,7 +1,6 @@
-import type { ActionDeps } from '@weasel-js/routing';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import { withoutPageStructure } from 'core/scene/nodeState/nodeGates';
-import type { NodeId } from 'core/scene/types';
 
 /**
  * Shared `enabled` predicate for actions that need something to act on: `true`

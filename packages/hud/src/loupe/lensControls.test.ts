@@ -13,7 +13,7 @@ import { createModeSwitch } from './modeSwitch';
 import { LABEL_GAP, RIM_GAP, rimOf, type RimPart } from './rimTracks';
 import { createZoomTrack } from './zoomTrack';
 import { textWidth } from '../menu/textWidth';
-import type { DrawCommand, TextDrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand, TextDrawCommand } from '@weasel-js/renderer';
 
 const B = { x: 0, y: 0, width: 200, height: 200 };
 /** No canvas known: the controls stand below. */

@@ -159,7 +159,7 @@ one alpha every kind of paint has.
 
 ### Controls that run an action
 
-`useOngoingAction(actionId)`, from `@weasel-js/core`, is a control's hold on such an action: `input(params)`
+`useOngoingAction(actionId)`, from `@weasel-js/routing/react`, is a control's hold on such an action: `input(params)`
 opens a run or moves it, `commit(params?)` ends it as one edit, and `cancel()` ends it unkept.
 `useActionEdit(actionId, toParams, value)`, from `@weasel-js/ui`, turns that hold into the callbacks of Chapter
 21's edit protocol, so any kit control can drive any ongoing action. It also returns `shown`, the value to draw,

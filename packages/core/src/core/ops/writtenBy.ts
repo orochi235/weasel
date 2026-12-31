@@ -5,11 +5,12 @@ import { guardLifted } from '../scene/sessions/lockGuard';
 import type { SceneMutators } from '../scene/store/sceneMutators';
 import { legalSelection } from '../scene/sessions/sceneSelection';
 import { relayerMisfit, relayeredSubtree } from '../scene/hierarchy/treeRules';
-import type { NodeId, Scene } from '../scene/types';
+import type { Scene } from '../scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { ArrangeArgs } from './arrange';
 import { lockWatch, stagedContent, stagedPlacing, stagedTree } from './stagedEdits';
 import { stagedLayouts } from './stagedLayouts';
-import type { Op } from './types';
+import type { Op } from '@weasel-js/history';
 
 /** A node's pose, data, and parent, as a batch of ops leaves them. `pose` is stored in `parent`'s frame. */
 export interface WrittenNode {

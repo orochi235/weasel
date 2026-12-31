@@ -1,4 +1,6 @@
-import { worldPoses, type Bounds, type NodeId, type Scene } from '@weasel-js/core';
+import { worldPoses, type Scene } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
+import type { NodeId } from '@weasel-js/routing';
 import { AUTO_LAYOUT_FRAME, type LayoutFrame } from '../layoutFrame';
 
 /** The box `node` has in document space, which is where pages are: its pose through every ancestor's transform,

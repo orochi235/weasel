@@ -6,7 +6,8 @@ import { authoredWorldPose } from '../scene/posing/authoredWorldPose';
 import { dependencyIdsOf } from '../scene/derived/dependents';
 import { sameValue } from '../scene/posing/sameValue';
 import { scenePoseAdapter } from '../scene/store/scenePoseAdapter';
-import type { AddNodeSpec, NodeId, Scene } from '../scene/types';
+import type { AddNodeSpec, Scene } from '../scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { treePreorder } from '../scene/hierarchy/treeOrder';
 import { pageIdOf, pageNodeOf, pageRunOf, pagesOf, placedPagesOf, writeRunPlaces, type PageRunInfo } from './pageNodes';
 import {

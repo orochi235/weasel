@@ -8,7 +8,8 @@ import { documentScene } from '../sessions/editingSession';
 import { resolveLayoutFrame, resized, runLayoutPass, sceneLayoutSource, type LayoutPassSource, type ResolvedLayoutFrame } from '../layout/layoutPass';
 import { projectLayoutSource } from '../layout/projectLayoutSource';
 import { sameValue } from '../posing/sameValue';
-import type { Node, NodeId, Scene } from '../types';
+import type { Node, Scene } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** The children leaving each container, by the container. */
 export type Leaving = ReadonlyMap<NodeId, readonly NodeId[]>;

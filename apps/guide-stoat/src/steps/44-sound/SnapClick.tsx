@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { AudioEngine } from '@weasel-js/audio';
-import { useDepRegistry } from '@weasel-js/core';
+import { useDepRegistry } from '@weasel-js/routing/react';
 import type { NewBooking } from './bookings';
 import { bookClick } from './click';
 

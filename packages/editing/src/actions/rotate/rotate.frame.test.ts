@@ -5,8 +5,8 @@
 import { heldPoseForTests as heldPose, makeFrameFixtureForTests as makeFrameFixture, expectSamePoseForTests as expectSamePose, FRAME_FIXTURE_IDSForTests as FRAME_FIXTURE_IDS, FRAME_FIXTURE_LOCALForTests as FRAME_FIXTURE_LOCAL } from '@weasel-js/core/test-seams';
 import { describe, it } from 'vitest';
 import { rotateAction } from './action';
-import type { NodeId, RectPose, Scene } from '@weasel-js/core';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { RectPose, Scene } from '@weasel-js/core';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 
 const { upright, turned } = FRAME_FIXTURE_IDS;
 const IDS: NodeId[] = [upright, turned];

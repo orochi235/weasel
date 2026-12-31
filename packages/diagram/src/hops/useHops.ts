@@ -1,4 +1,5 @@
-import { useLatest, useTransformFollower, type Scene, type TransformFollower } from '@weasel-js/core';
+import { useTransformFollower, type Scene, type TransformFollower } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { useEffect, useRef } from 'react';
 import { installHops, type HopsOptions } from './install';
 

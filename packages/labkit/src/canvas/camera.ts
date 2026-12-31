@@ -1,4 +1,5 @@
-import { normalizeZoom, zoomAt } from '@weasel-js/core';
+import { zoomAt } from '@weasel-js/core';
+import { normalizeZoom } from '@weasel-js/geom';
 import type { Point, ViewTransform2D } from '../instrument/types';
 import { fromCameraView, toCameraView } from './cameraView';
 import { DEFAULT_FRAME, type ViewportSize, type WorldFrame } from './worldSpec';

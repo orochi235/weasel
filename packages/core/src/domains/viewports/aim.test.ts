@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { viewportWorldRect } from 'core/viewport/viewportWorldRect';
 import { aimRectOf, aimSpace2d, isRectAim, rectAim, toAimRect, viewForAim } from './aim';
 

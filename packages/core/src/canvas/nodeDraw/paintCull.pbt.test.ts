@@ -7,9 +7,8 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { cullDrawCommands } from '@weasel-js/renderer';
-import { viewToMat3 } from '@weasel-js/geom';
+import { viewToMat3, type View } from '@weasel-js/geom';
 import type { Stroke } from '@weasel-js/paint';
-import type { View } from 'core/viewport/view';
 import { defaultDrawOne, defaultPaintBounds } from './defaultDrawOne';
 import { paintMissesView } from './paintCull';
 import { wrapWithPoseRotation } from '../shapeTrait/poseRotation';

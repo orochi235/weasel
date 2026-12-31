@@ -8,12 +8,12 @@ A **node** is one entry in a scene's tree. Everything a canvas shows from a scen
 no other element. A node has an id, a kind, a layer, a pose, the app's `data`, a parent, a few flags, and
 whatever it declares for the nodes that depend on it or sit under it.
 
-Everything here is `@weasel-js/core`'s, and nothing on this page needs React.
+Everything here is `@weasel-js/core`'s but the type `NodeId`, which is `@weasel-js/routing`'s, and nothing on
+this page needs React.
 
 | Names | `@weasel-js/core` | `@weasel-js/core/engine` |
 |---|---|---|
 | The types `SceneNode`, `SceneNodeBase`, `MarkNode`, `GroupNode`, `AnyNode`, `AddNodeSpec`, `StatedNodeFields`, `NodeClip`, `NodeLod`, `RungId` | Yes | Yes |
-| The type `NodeId` | Yes | No |
 | `asNodeId`, `hasChildren`, `isLeaf`, `statedFields` | Yes | Yes |
 | `nodeGates`, `isNodeHidden`, `isNodeLocked`, `hidesSubtree`, `hiddenLayerIds`, and the types `NodeGates`, `GateSource`, `GatedNode`, `GatedLayer` | Yes | Yes |
 | `drawnParts`, `partsAtRung`, `DRAWS_NOTHING`, `DRAWS_SELF`, `DRAWS_CHILDREN`, `DRAWS_STAND_IN`, and the types `DrawnParts`, `PartsNode` | Yes | Yes |

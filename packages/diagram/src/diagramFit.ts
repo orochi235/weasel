@@ -4,8 +4,12 @@
  * call to `fit()` — each applied only while the view is still the last fit,
  * except `fit()`, which takes the view back.
  */
-import { RIGID_POSE_COMPOSITION, axisAlignedBounds, worldPosesOf, clampView, fitViewToBounds, useLatest, viewportWorldRect, type Bounds, type RectPose, type SceneCanvasApi, type View } from '@weasel-js/core';
-import { unionRects, growRect } from '@weasel-js/geom';
+import {
+  RIGID_POSE_COMPOSITION, axisAlignedBounds, worldPosesOf, clampView, fitViewToBounds, viewportWorldRect,
+  type RectPose, type SceneCanvasApi,
+} from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
+import { unionRects, growRect, type FramedRect as Bounds, type View } from '@weasel-js/geom';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { isBodyOrRegion } from './bodyNode';
 import { diagramEdgeOf } from './edgeTrait';

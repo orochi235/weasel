@@ -1,6 +1,8 @@
-import { asNodeId, type NodeId } from '@weasel-js/core';
+import { asNodeId } from '@weasel-js/core';
 import { pressTarget } from '@weasel-js/core/engine';
-import { isEmptyOngoingHandle, type Action, type InvocationCtx, type OngoingHandle, type OngoingInvoker } from '@weasel-js/routing';
+import {
+  isEmptyOngoingHandle, type Action, type InvocationCtx, type OngoingHandle, type OngoingInvoker, type NodeId,
+} from '@weasel-js/routing';
 import type {} from '@weasel-js/core';
 
 const NO_MODS = { alt: false, ctrl: false, meta: false, shift: false };

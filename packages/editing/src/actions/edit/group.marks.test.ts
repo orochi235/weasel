@@ -2,8 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { ungroupAction } from './group';
 import { createScene } from '@weasel-js/core/engine';
 import { hitTestRect } from '@weasel-js/core';
-import type { NodeId } from '@weasel-js/core';
-import type { ImmediateInvoker } from '@weasel-js/routing';
+import type { ImmediateInvoker, NodeId } from '@weasel-js/routing';
 
 const pose = (x: number) => ({ x, y: 0, width: 10, height: 10 });
 

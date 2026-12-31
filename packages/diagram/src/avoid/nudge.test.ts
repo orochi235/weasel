@@ -1,4 +1,4 @@
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { describe, expect, it } from 'vitest';
 import { entersBox, rectShape } from './avoidFixture';
 import { routeHolds } from './holds';

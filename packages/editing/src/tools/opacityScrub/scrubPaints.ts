@@ -1,6 +1,7 @@
 import { asNodeId, defaultCommitAdapter, inheritedPaintIn } from '@weasel-js/core';
-import type { Fill, Op, Scene, Stroke } from '@weasel-js/core';
-import { INHERIT } from '@weasel-js/paint';
+import type { Scene } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
+import { INHERIT, type Fill, type Stroke } from '@weasel-js/paint';
 import * as coreOps from '@weasel-js/core/ops';
 import { brightestAlphaOf, paintsOf, scrubbedPaints, type PaintSnapshot } from './scrubbedPaints';
 

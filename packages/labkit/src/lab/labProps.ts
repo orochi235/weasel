@@ -1,4 +1,4 @@
-import type { MenuDef } from '@weasel-js/core';
+import type { MenuDef } from '@weasel-js/routing';
 import type { StorageAdapter } from '@weasel-js/storage';
 import type { ColorList, Theme } from '@weasel-js/theme';
 import type { ReactNode } from 'react';

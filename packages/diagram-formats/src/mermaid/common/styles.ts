@@ -3,7 +3,7 @@
  * share: CSS-like `key:value` lists read into a node's own colors, and its
  * colors written back as one.
  */
-import type { MarkerRef } from '@weasel-js/core';
+import type { MarkerRef } from '@weasel-js/paint';
 import type { NodeStyle } from '@weasel-js/diagram';
 import { bagOf, vocabulary, type KeyedBag, type Warnings } from '@weasel-js/registry';
 import { checkedColor } from '../../colorCheck';

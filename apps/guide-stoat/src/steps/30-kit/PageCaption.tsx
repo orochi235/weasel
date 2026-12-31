@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { pageName, viewWorldToScreen, type PlacedPage, type SceneCanvasApi, type View } from '@weasel-js/core';
+import { pageName, type PlacedPage, type SceneCanvasApi } from '@weasel-js/core';
+import { viewWorldToScreen, type View } from '@weasel-js/geom';
 
 /** A DOM caption naming a page, pinned to its top-left corner on screen and moved with the view rather than by React. The
  *  stylesheet holds it to the paper's size on screen, so it never runs onto the workspace or the next page. */

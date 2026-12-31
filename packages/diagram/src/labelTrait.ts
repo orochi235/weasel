@@ -3,7 +3,7 @@
  * label on the route is `label`'s job, so layout can read one without
  * reaching the scene.
  */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 
 /** Where along an edge a label sits. */
 export interface DiagramLabel {

@@ -1,5 +1,5 @@
 import { createMenuController, isChoosable, withLinks, type MenuController, type MenuEntry, type MenuRect } from '@weasel-js/menu';
-import type { ClaimableGesture, OpenMenu } from '@weasel-js/core';
+import type { OpenMenu } from '@weasel-js/routing';
 import { createEmitter } from '@weasel-js/registry';
 import { maxOf, minOf } from '@weasel-js/geom';
 import { createRevision, type HudAccessibleTree, type HudTextInput, type HudKeyEvent, type Widget, type WidgetBounds } from '../widget';
@@ -14,7 +14,7 @@ import { caretX } from './valueRows';
 import { createTextEditor, editMods } from './textEdit';
 import { DEFAULT_MENU_PALETTE, pickerTexts, withColorPickers } from './colorPicker';
 import type { Point } from '@weasel-js/geom';
-import { chordKey } from '@weasel-js/gestures';
+import { chordKey, type ClaimableGesture } from '@weasel-js/gestures';
 import type { StepRepeatOptions } from '@weasel-js/ui-input';
 import { chipUnder, createChipHold, levelAt } from './chipRepeat';
 

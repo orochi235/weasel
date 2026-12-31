@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { useEffect, type ReactNode } from 'react';
 import { act, render } from '@testing-library/react';
 import { ActionsProvider, DepRegistryProvider, InputScope, useActionsRegistry, useDepRegistry, type DepRegistry } from '@weasel-js/routing/react';
-import type { Action, ActionsRegistry, SelectionApi } from '@weasel-js/routing';
+import type { Action, ActionsRegistry, SelectionApi, NodeId } from '@weasel-js/routing';
 import { createScene } from 'core/scene/scene';
-import type { NodeId, Scene } from 'core/scene/types';
-import type { Op } from 'core/ops/types';
+import type { Scene } from 'core/scene/types';
+import type { Op } from '@weasel-js/history';
 import { useActionSet, useStandardDeps } from './useActionSet';
 import { createOperandList, type OperandsDep } from '../depTypes/operands';
 

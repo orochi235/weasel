@@ -5,9 +5,11 @@
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { createScene, getMarker, listMarkers, type MarkerRef, type PolygonPath, type Stroke } from '@weasel-js/core';
+import { createScene } from '@weasel-js/core';
+import type { MarkerRef, Stroke } from '@weasel-js/paint';
+import type { PolygonPath } from '@weasel-js/geom';
 import { parseSnapshot, stringifySnapshot } from '@weasel-js/core';
-import { markerHeads, markerOf, markerReach, strokeInsets } from '@weasel-js/stroke';
+import { markerHeads, markerOf, markerReach, strokeInsets, getMarker, listMarkers } from '@weasel-js/stroke';
 import { parseSvg } from '../read/parse';
 import { serializeSvg } from '../write/serialize';
 import { contentOf, docScene, pagedScene, reopened, saved, type DocScene } from '../testing/documentScene';

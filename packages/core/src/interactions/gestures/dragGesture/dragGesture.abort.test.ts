@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useDragGesture, type DragGestureController } from './dragGesture';
-import type { ModifierState } from '../types';
+import type { ModifierState } from '@weasel-js/routing';
 
 const NO_MODS: ModifierState = { shift: false, alt: false, meta: false, ctrl: false };
 const P = (x: number, y: number) => ({ worldX: x, worldY: y, clientX: x, clientY: y });

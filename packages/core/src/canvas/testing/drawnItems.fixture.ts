@@ -3,10 +3,9 @@
  * out from a small model of the rules ({@link modelItems}), which keeps a rule every reader gets wrong alike from
  * passing. Both answer in the camera's world. Test-only.
  */
-import { multiply, transformPoint, type Affine, type Rect } from '@weasel-js/geom';
+import { multiply, transformPoint, type Affine, type Rect, type View } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { planeMap } from 'core/viewport/parallax';
-import type { View } from 'core/viewport/view';
 import type { LodOptions } from '../lod/lodWalk';
 import type { LodState } from '../lod/lodState';
 import { LAYERS, clipBox, type LayerId } from './boxScene.fixture';

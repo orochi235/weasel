@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-  IDENTITY_POSE_COMPOSITION, createScene, lastTransform, layerAffordance, type InvocationCtx, type NodeId, type OngoingInvoker,
-} from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createScene, lastTransform, layerAffordance } from '@weasel-js/core';
+import type { InvocationCtx, NodeId, OngoingInvoker } from '@weasel-js/routing';
 import { setPose } from '@weasel-js/core/ops';
 import { transformSelection, type SelectionTransform } from '@weasel-js/editing';
 import { createOperandList, createSnapOutcomeStore, type LayoutStrategy, type SnapDep } from '@weasel-js/core/engine';

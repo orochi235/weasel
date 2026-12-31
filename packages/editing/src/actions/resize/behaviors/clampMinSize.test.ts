@@ -1,12 +1,9 @@
 import type { MutableGestureContext } from '../../mutableGestureContext';
 import { describe, expect, it } from 'vitest';
 import { clampMinSize, clampToMinSizeKeepingAspect } from './clampMinSize';
-import type {
-  ResizeGestureContext,
-  ResizeAnchor,
-  ResizeProposed,
-} from '@weasel-js/core';
-import type { Bounds } from '@weasel-js/core';
+import type { ResizeGestureContext, ResizeProposed } from '@weasel-js/core';
+import type { ResizeAnchor } from '@weasel-js/routing';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 
 type P = Bounds;
 

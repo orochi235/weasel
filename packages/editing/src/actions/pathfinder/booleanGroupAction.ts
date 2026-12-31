@@ -1,8 +1,9 @@
 import type { BooleanShapeOp, AnyScene } from '@weasel-js/core/engine';
 import { booleanGroupFields, followerMoveOps, followerMoves, requiresContent, rootsAmong, inPaintOrder, slotAbove, writesLocked } from '@weasel-js/core';
 import { asNodeId, groupingSite, pageIdOf, commitOps, defaultCommitAdapter, AUTO_POSE_DESCRIPTOR, unionBounds, scenePoseFrame, poseDescriptorForNode, translatePoseViaDescriptor, visualBoundsViaDescriptor } from '@weasel-js/core/engine';
-import type { Op, SceneNode as Node, NodeId } from '@weasel-js/core';
-import { ActionDisabledReason, type Action } from '@weasel-js/routing';
+import type { SceneNode as Node } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
+import { ActionDisabledReason, type Action, type NodeId } from '@weasel-js/routing';
 import { icon } from '../../icons.gen';
 import { PATHFINDER_GROUP } from '../../actionGroups';
 import * as coreOps from '@weasel-js/core/ops';

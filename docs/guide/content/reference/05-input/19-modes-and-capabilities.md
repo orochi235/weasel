@@ -16,7 +16,8 @@ and leaves modes and records each mode's edits on a history.
 | `@weasel-js/modes` | The tags and their patterns, the noun registry, `ModeDefinition` and its helpers, the shipped modes, the registry, eligibility, the machine, `enterModeOn`, decorations, and the scoping dim. | No. |
 | `@weasel-js/modes/presets/default` | The shipped modes alone: `DEFAULT_MODES`, `defaultModeById`, and each mode constant. The root carries them too. | No. |
 | `@weasel-js/modes/react` | `useModeMachine` and `useModeId`. | React is the package's optional peer (`>=18`); only this subpath needs it. |
-| `@weasel-js/core` | `<SceneCanvas modes>`, `createModeTriggersContribution`, `createWorkspaceTintLayer`, `createModeDecorationLayer`, `DEFAULT_ALLOWED_CAPABILITIES`, and, re-exported from `@weasel-js/routing`, `createModeShortcutsContribution`, `createModeMachineShortcuts`, and `modeShortcutSpec`. | A required peer. The layers and contributions need none; `<SceneCanvas>` does. |
+| `@weasel-js/core` | `<SceneCanvas modes>`, `createModeTriggersContribution`, `createWorkspaceTintLayer`, and `createModeDecorationLayer`. | A required peer. The layers and the contribution need none; `<SceneCanvas>` does. |
+| `@weasel-js/routing` | `DEFAULT_ALLOWED_CAPABILITIES`, `createModeShortcutsContribution`, `createModeMachineShortcuts`, and `modeShortcutSpec`. | An optional peer; none of these needs it. |
 | `@weasel-js/path-tools` | Path edit as a mode: `usePathEditMode`, `createMachinePathEditHost`, `createPathEditHost`. | A required peer. |
 
 modes depends on `@weasel-js/history`, `@weasel-js/registry`, and `@weasel-js/react`, and is a `base` tier

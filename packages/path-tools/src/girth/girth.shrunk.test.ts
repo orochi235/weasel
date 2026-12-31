@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { polylineFromPoints, type PolygonPath } from '@weasel-js/geom';
 import { ActionDisabledReason, type ImmediateInvoker } from '@weasel-js/routing';
-import { createScene, defaultCommitAdapter, IDENTITY_POSE_COMPOSITION, type Op, type AnyScene } from '@weasel-js/core';
+import { createScene, defaultCommitAdapter, IDENTITY_POSE_COMPOSITION, type AnyScene } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { createGirthActions, GIRTH_CLEAR_ID } from './girthActions';
 import { anchorNormals } from './girthPath';
 

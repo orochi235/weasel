@@ -18,12 +18,11 @@ import { DepRegistryProvider, useDepRegistry } from '@weasel-js/routing/react';
 import { ActiveToolContextProvider } from '@weasel-js/routing/react';
 import { useGestureDispatcher } from '@weasel-js/routing/react';
 import { insertAction } from '../../../actions/insert/action';
-import { createDispatcher, type Dispatcher } from '@weasel-js/routing';
+import { createDispatcher, type Dispatcher, type NodeId } from '@weasel-js/routing';
 import { createGestureSourceForTests as createGestureSource } from '@weasel-js/core/test-seams';
 import { unionAabb } from '@weasel-js/core/engine';
 import type { InsertDep } from '@weasel-js/core/engine';
 import type { Contribution } from '@weasel-js/core';
-import type { NodeId } from '@weasel-js/core';
 
 // ---------------------------------------------------------------------------
 // Canvas mock (jsdom lacks canvas context)
@@ -70,7 +69,7 @@ function MountDispatcher({
 }: {
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   /** Optional bindings to treat as if they were on the active tool. */
-  toolBindings?: import('@weasel-js/core').GestureSpec[];
+  toolBindings?: import('@weasel-js/gestures').GestureSpec[];
   /** Optional dispatcher to adopt, so a test can read its in-flight state. */
   dispatcher?: Dispatcher;
 }) {

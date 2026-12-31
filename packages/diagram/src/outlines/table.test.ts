@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { boundsOfPath, rectPath } from '@weasel-js/core';
+import { boundsOfPath, rectPath } from '@weasel-js/geom';
 import { boxForContent, contentBox, outlineDetail, outlinePath, type Bounds } from '../outline';
 import { onOutlinesChange, outlineFromD, outlineRegistry, registerOutline, turnedOutline } from './table';
 

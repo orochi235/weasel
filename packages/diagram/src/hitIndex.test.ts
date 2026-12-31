@@ -4,7 +4,8 @@
  * and chrome states, and stop reading every participant once the index holds.
  */
 import { describe, expect, it } from 'vitest';
-import { createScene, documentPose, type AffordanceRegion, type ChromeState, type Scene, type View } from '@weasel-js/core';
+import { createScene, documentPose, type AffordanceRegion, type ChromeState, type Scene } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { EDGE_DERIVE_PATH } from './edge';
 import { edgeLabelSpec } from './edgeLabel';
 import { createLabelDragLayer, labelUnder, shownLabelAt } from './labelDragLayer';

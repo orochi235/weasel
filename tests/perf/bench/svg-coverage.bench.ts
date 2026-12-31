@@ -5,7 +5,8 @@
 // @ts-expect-error — jsdom ships no types, and only its DOMParser is used.
 import { JSDOM } from 'jsdom';
 import { pathFromD } from '@weasel-js/geom';
-import { createScene, type NodeId, type RectPose } from '@weasel-js/core';
+import { createScene, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { documentSvgNodes, parseSvg, serializeSvg, svgNodesToKitDrafts, type SvgNode } from '@weasel-js/svg';
 import { group } from './group';
 

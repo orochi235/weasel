@@ -3,7 +3,8 @@
  * claims the press; this action previews every mark the proposed spec
  * redraws, and commits the spec as one edit of the plot's root.
  */
-import type { Action, InvocationCtx, NodeId, OngoingHandle, ProposedNode, RectPose, Scene, AnyScene } from '@weasel-js/core';
+import type { RectPose, Scene, AnyScene } from '@weasel-js/core';
+import type { Action, InvocationCtx, NodeId, OngoingHandle, ProposedNode } from '@weasel-js/routing';
 import type { PlotPoint } from '../marks/types';
 import type { PlotMeasure } from '../measure';
 import { compilePlot, type PlotData } from '../plotData';

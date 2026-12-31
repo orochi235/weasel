@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import type { OpenMenu } from '@weasel-js/core';
+import type { OpenMenu } from '@weasel-js/routing';
 import { isApplePlatform } from '@weasel-js/gestures';
 import type { MenuTextEntry } from '@weasel-js/menu';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';

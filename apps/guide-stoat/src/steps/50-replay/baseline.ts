@@ -1,10 +1,10 @@
 import { flushSync } from 'react-dom';
 import {
   asNodeId, decodeSceneDocument, encodeSceneDocument, forgetTransform, readTransformMemory, restorePairedHistory,
-  writeTransformMemory,
-  type EnteredGroupApi, type RectPose, type Scene, type SceneCanvasApi, type SceneDocumentEnvelope, type TransformMemory,
-  type View,
+  writeTransformMemory, type EnteredGroupApi, type RectPose, type Scene, type SceneCanvasApi,
+  type SceneDocumentEnvelope, type TransformMemory,
 } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { replayRecording, type RecordedEvent, type Recording, type RecordingBaseline, type ReplayOptions } from '@weasel-js/replay';
 import type { StoatData, StoatLayer } from '../47-diagram/model';
 

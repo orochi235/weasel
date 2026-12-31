@@ -13,14 +13,15 @@
  * Every lookup asks a registry (`nodeShapeRegistry.ts`): the scene's own, `nodeShapesOf(scene)`,
  * where the caller draws or picks for a scene, and `defaultNodeShapes` where it passes none.
  */
-import { boundsOfPath, boundsOfPaths, pathThroughPoseFrame, poseFrameOf, type Path } from '@weasel-js/geom';
+import {
+  boundsOfPath, boundsOfPaths, pathThroughPoseFrame, poseFrameOf, type Path, type FramedRect as Bounds,
+} from '@weasel-js/geom';
 import { deepEqual } from '@weasel-js/registry';
 import { strokeTrimKey, type Stroke, type StrokeTrim } from '@weasel-js/paint';
 import { nodeMemo } from 'core/scene/nodeState/nodeMemo';
 import { setDepOutlineReader } from 'core/scene/derived/booleanOfChildren';
 import type { Node } from 'core/scene/types';
 import { positiveBox } from 'core/geometry/unionBounds';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { PickSlop } from 'core/viewport/screenSlop';
 import { derivedPartsOf } from 'core/scene/derived/derivedParts';
 import { partsCover, partsStrokeRegions } from '../nodeShapes/derivedPainter';

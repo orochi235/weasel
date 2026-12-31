@@ -2,7 +2,7 @@
 import { prefersReducedMotion } from '@weasel-js/react';
 import type { TileBox } from '@weasel-js/tiles';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { LayerDims } from './dims';
 
 /** Where a tiled layer's content changed since the host last asked. A canvas reads a feed once a

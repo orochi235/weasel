@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { mat3, multiply, scale, translate, type Affine } from '@weasel-js/geom';
+import { mat3, multiply, scale, translate, type Affine, type View } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { createScene } from 'core/scene/scene';
-import type { View } from 'core/viewport/view';
 import { buildSceneTree } from './buildSceneTree';
 import { sceneToAdapter } from '../sceneAdapter/sceneAdapter';
 

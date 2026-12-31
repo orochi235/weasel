@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it } from 'vitest';
-import { WeaselProvider, dynamicActionId, useActionsRegistry, type ActionsRegistry } from '@weasel-js/core';
+import { WeaselProvider } from '@weasel-js/core';
+import { dynamicActionId, type ActionsRegistry } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { CommandDialogs, PALETTE_ID } from './CommandDialogs';
 
 afterEach(cleanup);

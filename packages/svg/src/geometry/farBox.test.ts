@@ -8,8 +8,7 @@ import type { SvgDraftPose } from '../unpack/draftPose';
 import { svgNodesToKitDrafts } from '../unpack/unpack';
 import { SCENE_META_PREFIX } from '../meta/sceneMeta';
 import type { SvgGroupNode, SvgPathNode } from '../types';
-import { transformPath } from '@weasel-js/core';
-import { pathThroughPoseFrame } from '@weasel-js/geom';
+import { pathThroughPoseFrame, transformPath } from '@weasel-js/geom';
 
 const metaOf = (p: SvgDraftPose) => ({ [SCENE_META_PREFIX]: { attrs: {
   box: `${p.x} ${p.y} ${p.width} ${p.height}`, ...(p.rotation ? { 'box-turn': String(p.rotation) } : {}), ...(p.transform ? { 'box-linear': p.transform.join(' ') } : {}),

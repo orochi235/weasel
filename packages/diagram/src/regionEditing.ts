@@ -3,7 +3,8 @@
  * with every commit swapped for a report, and the header double-click.
  */
 import { isDiagramBody } from './bodyNode';
-import type { Contribution, NodeId, RectPose, SurfaceContribution, AnyScene } from '@weasel-js/core';
+import type { Contribution, RectPose, SurfaceContribution, AnyScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { worldWith } from './worldWith';
 import { createDiagramContainersContribution, laneResizeFrame, type LaneResize } from './containers/containerActions';
 import { createEditContainerTitleAction, editContainerTitleBinding } from './containers/containerTitle';

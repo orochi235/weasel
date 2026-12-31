@@ -2,7 +2,7 @@
  * What the obstacle-avoiding router reads and answers. Plain data: it knows
  * nothing of scenes, so a host with its own nodes routes with it directly.
  */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import type { DiagramLabel } from '../labelTrait';
 import type { Bounds } from '../outline';
 

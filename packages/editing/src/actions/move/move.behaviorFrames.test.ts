@@ -4,10 +4,10 @@
  * stored pose and a world pose are one value and nothing here could fail.
  */
 import { describe, it, expect } from 'vitest';
-import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { createScene, RIGID_POSE_COMPOSITION, scenePoseFrame } from '@weasel-js/core/engine';
 import { expectSamePoseForTests as expectSamePose } from '@weasel-js/core/test-seams';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import type { MoveBehavior } from '@weasel-js/core/engine';
 import { moveAction } from './action';
 

@@ -13,15 +13,8 @@ gathers the live ones for each input, matches them, ranks the matches, and runs 
 The binding types and every function on this page come from `@weasel-js/routing`'s root, which needs no React.
 The registry that holds binding overrides is the `ActionsRegistry` behind `<ActionsProvider>`, and the dev-time
 conflict check runs inside `useContributions`; both are in `@weasel-js/routing/react` (React is routing's
-optional peer, `>=18`). `@weasel-js/core` re-exports from its root `GestureBinding`, `BindingOf`, `BoundGesture`,
-`BindingSource`, `BindingOptions`, `bindAction`, `bindingOptionsOf`, `actionBindings`, `resolveParams`,
-`BETWEEN_GESTURES`, `bindingId`, `resolveBindingOverrides`, `BindingOverrides`, `ResolvedBindingOverrides`,
-`roleMods`, `roleReader`, `keysHeld`, `ScopedBinding`, `BindingScope`, `scopeBindings`, `assembleEntries`,
-`liveScope`, `ActionTuning`, `TunedBinding`, `ActionTunings`, `ActionsProp`, and `ActionEntry`, and the override
-sugar `bindingSpec`, `key`, `held`, `keySpecRoute`, and `unbound` from `@weasel-js/gestures`. Core's
-`/routing` subpath carries `buildRouteRegistry`, `findConflicts`, `reportRouteConflicts`, `RegistryEntry`, and
-`Conflict`; `findScopedConflicts`, `overriddenBindings`, and the named target predicates are routing's only.
-The `<SceneCanvas>` props `tune`, `bindingOverrides`, and `actions` are core's and need React.
+optional peer, `>=18`). The override sugar `bindingSpec`, `key`, `held`, `keySpecRoute`, and `unbound` comes from
+`@weasel-js/gestures`. The `<SceneCanvas>` props `tune`, `bindingOverrides`, and `actions` are core's and need React.
 
 The gesture spec a binding holds is [§5.1](01-gestures.md); how one is matched against an event and ranked by
 `specificity`, [§5.2](02-recognizing-and-matching.md). An action's `defaultBinding` as a descriptor field is
@@ -320,8 +313,7 @@ changed. A binding that declines through `enabled()` so a lower one takes the in
 `reflection/`: `index.ts`, `conflicts.ts`, `conflictTies.ts`, `conflictKeys.ts`, `shadows.ts`, and `registry.ts`;
 `packages/gestures/src/ui/keySugar.ts` (`bindingSpec`, `unbound`); `packages/core/src/canvas/SceneCanvas/`:
 `actionProps.ts`, `useActionsPropResolver.ts`, `useActionTunings.ts`, and `useSceneStandardActions.ts`;
-`packages/core/src/barrel/routing.ts`, `renderer.ts`, and `interactions.ts`; `packages/core/src/import-shims/routing.ts`
-(2026-12-12).
+`packages/core/src/barrel/routing.ts`, `renderer.ts`, and `interactions.ts` (2026-12-12).
 
 Not yet covered here, and still to be read from the source: the conflict check's per-platform keying of `mod`
 and key codes (`conflictKeys.ts`); `formatConflict`'s exact line format; `describeShortcuts` and `describeKeymap`,

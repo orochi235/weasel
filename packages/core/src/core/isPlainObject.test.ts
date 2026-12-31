@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { isPlainObject } from './isPlainObject';
+import { isPlainObject } from '@weasel-js/registry';
 
 describe('isPlainObject', () => {
   it('takes literals and null-prototype objects', () => {

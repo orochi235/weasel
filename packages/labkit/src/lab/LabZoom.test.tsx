@@ -1,15 +1,15 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
-import {
-  ActionsProvider,
-  type ActionsRegistry,
-  ActiveToolContextProvider,
-  DepRegistryProvider,
-  type Tool,
-  useActionsRegistry,
-  useGestureDispatcher,
-} from '@weasel-js/core';
+import type { Tool } from '@weasel-js/core';
 import { isApplePlatform } from '@weasel-js/gestures';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
+import type { ActionsRegistry } from '@weasel-js/routing';
+import {
+  ActionsProvider,
+  ActiveToolContextProvider,
+  DepRegistryProvider,
+  useActionsRegistry,
+  useGestureDispatcher,
+} from '@weasel-js/routing/react';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { type ReactNode, useEffect } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';

@@ -4,9 +4,9 @@
  * where they were, in the preview and in the commit.
  */
 import { describe, expect, it } from 'vitest';
-import type { InvocationCtx, OngoingHandle } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingHandle, NodeId } from '@weasel-js/routing';
 import { createScene, unionOfChildren, scenePoseFrame, defaultCommitAdapter } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
+import { asNodeId, type RectPose, type Scene } from '@weasel-js/core';
 import { resizeAction } from './action';
 import { resizeSelectionOps } from './replay';
 

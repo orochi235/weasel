@@ -1,6 +1,6 @@
 /** How `svgNodesFromKit` carries a container's paint to the leaves that inherit it. */
 import { getOwn } from '@weasel-js/registry';
-import { INHERIT, isSolidPaint, resolveFill, resolveStroke, type Fill, type Stroke } from '@weasel-js/core';
+import { INHERIT, isSolidPaint, resolveFill, resolveStroke, type Fill, type Stroke } from '@weasel-js/paint';
 import type { SvgKitLeafData } from './fromKit';
 import { hasWidth, svgPaintFromKit, svgStrokeFromKit, type SvgKitPose } from './kitPaint';
 import { NO_STROKE } from '../paint/groupPaint';

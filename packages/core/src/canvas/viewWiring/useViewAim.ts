@@ -6,8 +6,8 @@
 import { useCallback, useEffect, useLayoutEffect } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { Dims } from 'core/layers/render';
-import { IDENTITY_VIEW, normalizeView, type View } from 'core/viewport/view';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import { IDENTITY_VIEW, normalizeView } from 'core/viewport/view';
+import type { View, FramedRect as Bounds } from '@weasel-js/geom';
 import { viewportWorldRect } from 'core/viewport/viewportWorldRect';
 import { aimRectOf, isRectAim, rectAim, toAimRect, viewForAim, type AimRect, type ViewAim } from 'domains/viewports/aim';
 import { useCanvasView, type CanvasViewState } from './useCanvasView';

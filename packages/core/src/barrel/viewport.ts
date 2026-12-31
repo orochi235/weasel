@@ -24,34 +24,24 @@ export type {
 
 // ─── Viewport: ViewTransform + helpers ──────────────────────────────────────
 export * from '../core/viewport/viewTransform';
-export type { View, ZoomFactor, ZoomBound } from '../core/viewport/view';
+export type { ZoomFactor, ZoomBound } from '../core/viewport/view';
 export { viewToTransform, normalizeView, sameView, viewZoom } from '../core/viewport/view';
-export { meanScale, viewRectToScreen, viewScreenToWorld, viewWorldToScreen } from '@weasel-js/geom';
-export { isPlainObject } from '../core/isPlainObject';
 export { stableStringify } from '../core/stableStringify';
-export { pxExtent, scaleDelta, screenAngleOf, standoff, withinPxBox, withinPxRadius } from '@weasel-js/geom';
-export type { Scale2 } from '@weasel-js/geom';
 export type { ScreenSlop, PickSlop } from '../core/viewport/screenSlop';
 export * from '../interactions/gestures/pointerDrag';
 export * from '../core/viewport/useCanvasSize';
 export {
-  COARSE_TARGET_SCALE,
-  DEFAULT_DEVICE_PROFILE,
   DeviceProfileProvider,
   HANDLE_BASE_PX,
   ANCHOR_HIT_BASE_PX,
   ROTATION_HANDLE_BASE_PX,
-  resolveDeviceProfile,
   useDeviceProfile,
-  watchDevicePixelRatio,
-  type DeviceProfile,
   type DeviceProfileProviderProps,
-  type DetectedDeviceFacts,
 } from '../core/device';
 export * from '../core/viewport/fitSize';
 export { fitViewToBounds, hasExtent } from '../core/viewport/fitViewToBounds';
 export { HOME_VIEW, resetView } from '../core/viewport/homeView';
-export type { Bounds, ViewportDims, FitViewToBoundsOptions } from '../core/viewport/fitViewToBounds';
+export type { ViewportDims, FitViewToBoundsOptions } from '../core/viewport/fitViewToBounds';
 export { adjacentPage, layoutPages, pageAt, pageHolding, pageLayoutFault, pageName, pageOfBounds, pagesBounds } from '../core/pages/pages';
 export type { Page, PageLayoutOptions, PlacedPage } from '../core/pages/pages';
 export { createPagesLayer, type PagesLayerOptions } from '../core/pages/pagesLayer';
@@ -72,7 +62,7 @@ export { adoptLegacyPages } from '../core/pages/legacyPages';
 export { addOnPages, placeOnPages, type PlaceOnPagesOptions } from '../core/pages/placeOnPages';
 export { followerHome, pasteboardOn } from '../core/pages/pagePlacement';
 export { zoomAt, axisZoomFactor, widenZoomClamp } from '../core/viewport/zoomAt';
-export { DEFAULT_MIN_ZOOM, DEFAULT_MAX_ZOOM, ZOOM_FLOOR, normalizeZoom } from '../core/viewport/zoomBounds';
+export { DEFAULT_MIN_ZOOM, DEFAULT_MAX_ZOOM } from '../core/viewport/zoomBounds';
 export type { ZoomClampOptions, ZoomAxis } from '../core/viewport/zoomAt';
 export { clampView } from '../core/viewport/clampView';
 export { viewportWorldRect, worldPerPxOf } from '../core/viewport/viewportWorldRect';
@@ -81,16 +71,8 @@ export { sceneNodeClientRect } from '../core/viewport/sceneNodeClientRect';
 export type { SceneNodeClientRectOptions, NodeClientRect } from '../core/viewport/sceneNodeClientRect';
 export * from '../core/viewport/useFitOnce';
 
-// ─── Scheduling: the visibility gate every weasel frame loop runs behind ────
-export { useVisibleRaf } from '@weasel-js/react';
-export type { VisibleRaf, VisibleRafOptions, VisibleRafTarget } from '@weasel-js/react';
-
 // ─── Viewport: wheel / velocity / decay / pinch / camera animation ──────────
 export * from '../core/viewport/wheelHandler';
-export {
-  canvasToClient, clientScaleOf, clientToCanvas, contentBoxOf, drawnRectOf, layoutBoxOf, scrolledPlaceOf, type LayoutBox, type ShownElement,
-  type ShownScroller,
-} from '@weasel-js/routing';
 export { useVelocityTracker } from '../core/viewport/useVelocityTracker';
 export { createVelocityTracker } from '../core/viewport/createVelocityTracker';
 export type { VelocityTracker, VelocityTrackerOptions } from '../core/viewport/createVelocityTracker';
@@ -140,17 +122,4 @@ export { accentColorOf, chromeColorOf, FALLBACK_ACCENT, watchThemeOf } from '../
 // ─── Canvas focus & visibility gating ───────────────────────────────────────
 export { gateLayer } from '../core/layers/gateLayer';
 export type { GateLayerOptions } from '../core/layers/gateLayer';
-export { useCanvasFocus } from '@weasel-js/react';
-export type { UseCanvasFocusOptions, UseCanvasFocusReturn } from '@weasel-js/react';
 
-// Types the signatures above name from sibling packages, so a consumer names them from core too.
-export type {
-  AnimationInfo, AnimationKind, Animator, AnimatorEvent, AnimatorListener, AxisBuffer, CancelOptions, DecayOptions,
-  EventBooking, LiveAnimation, LoopFactory, LoopOptions, Naming, NestedTimeline, NotCallable, OffTargets,
-  PhysicsHandle, PhysicsOptions, SpringOptions, StaggerBuilder, StaggerFactory, StaggerItemSpringOptions,
-  StaggerItemTweenOptions, StaggerOnTarget, StaggerPerItem, StaggerSpringOptions, StaggerTargetSpringOptions,
-  StaggerTargetTweenOptions, StaggerTweenOptions, TargetAxes, TargetsIn, TimelineClock, TimelineOptions,
-  TweenLoopOptions, TweenOptions,
-} from '@weasel-js/animator';
-export type { FramedRect } from '@weasel-js/geom';
-export type { ElementSizeOptions } from '@weasel-js/routing/react';

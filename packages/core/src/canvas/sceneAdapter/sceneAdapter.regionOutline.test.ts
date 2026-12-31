@@ -5,10 +5,10 @@
 import { describe, expect, it } from 'vitest';
 import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';
 import { createScene } from 'core/scene/scene';
-import type { Node, NodeId } from 'core/scene/types';
+import type { Node } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
-import { PATH_L, PATH_M, PATH_Z } from '@weasel-js/geom';
+import { PATH_L, PATH_M, PATH_Z, type FramedRect as Bounds } from '@weasel-js/geom';
 import { registerNodeShape } from '../shapeTrait/NodeShape';
 import { sceneToAdapter } from './sceneAdapter';
 

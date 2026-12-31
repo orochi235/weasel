@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { useState } from 'react';
-import { ActionsProvider } from '@weasel-js/core';
+import { ActionsProvider } from '@weasel-js/routing/react';
 import type { PrefGroup } from '@weasel-js/prefs';
 import { actionLeaf, actionLeafKey } from '@weasel-js/prefs/edit';
 import { PrefSchemaEditor, type PrefSchemaEditorProps } from './PrefSchemaEditor';

@@ -1,14 +1,8 @@
 /** Ingesting `<marker>` defs the kit has no entry for. */
 
-import {
-  getMarker,
-  resolveMarkerSize,
-  type MarkerDrawing,
-  type MarkerEntry,
-  type MarkerRef,
-} from '@weasel-js/core';
+import type { MarkerDrawing, MarkerRef } from '@weasel-js/paint';
 import { asPolygonPath, boundsOfPath, joinPaths, pathFromD, pathToD, transformPath, worldCoords } from '@weasel-js/geom';
-import { markerFromDrawing } from '@weasel-js/stroke';
+import { markerFromDrawing, getMarker, resolveMarkerSize, type MarkerEntry } from '@weasel-js/stroke';
 import { createPart, deepEqual } from '@weasel-js/registry';
 import { atFragment } from './fragment';
 import type { Matrix, SvgNode, SvgStroke, ScreenLength } from '../types';

@@ -2,8 +2,11 @@ import { describe, it, expect, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { boundsOfPath, type Path } from '@weasel-js/geom';
 import type { PathDrawCommand } from '@weasel-js/renderer';
-import { matchModifiers, reportRouteConflicts, type Action, type ActionDeps, type InvocationCtx, type OngoingHandle } from '@weasel-js/routing';
-import { NodeOutlineError, type NodeId, type NodeOutline, type RenderLayer } from '@weasel-js/core';
+import {
+  matchModifiers, reportRouteConflicts, type Action, type ActionDeps, type InvocationCtx, type OngoingHandle,
+  type NodeId,
+} from '@weasel-js/routing';
+import { NodeOutlineError, type NodeOutline, type RenderLayer } from '@weasel-js/core';
 import { rootsTreeForTests as rootsTree } from '@weasel-js/core/test-seams';
 import { useShapeBuilderTool } from './useShapeBuilderTool';
 import { type BooleansAdapter } from '@weasel-js/editing';

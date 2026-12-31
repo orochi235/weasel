@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import type { InvocationCtx, NodeId } from '@weasel-js/core';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { connectAction } from './connect';
 import { ID, createFirstScene } from './document';
 

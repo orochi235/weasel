@@ -6,10 +6,10 @@ import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { polygonFromPoints, type OutputGrid, type PolygonPath } from '@weasel-js/geom';
-import type { InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingInvoker, NodeId, SelectionApi } from '@weasel-js/routing';
 import { DepRegistryProvider, useDepRegistry } from '@weasel-js/routing/react';
 import { createScene, defaultCommitAdapter, OUTPUT_GRID_KEY } from '@weasel-js/core';
-import type { EditAnchorsDep, NodeId, QuantizeRule, RectPose, Scene, SelectionApi } from '@weasel-js/core';
+import type { EditAnchorsDep, QuantizeRule, RectPose, Scene } from '@weasel-js/core';
 import { editAnchorsAction } from './editAnchors';
 import { useEditAnchorsDepSourceForTests as useEditAnchorsDepSource, type EditAnchorsStateRef } from '@weasel-js/core/test-seams';
 

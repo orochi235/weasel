@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Bounds, SnapCollect } from '@weasel-js/core';
+import type { SnapCollect } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import { cachedPerScene, targetBoxes } from './targets';
 import { sceneOf } from './testing/session';
 

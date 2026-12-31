@@ -7,7 +7,7 @@
  * multiplied by `yDir` — the two are the same affine map, which is all a pan
  * or a zoom about a screen point needs.
  */
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import type { Point, ViewTransform2D } from '../instrument/types';
 import { normalize2DView } from '../state/view';
 import { DEFAULT_FRAME, type WorldFrame } from './worldSpec';

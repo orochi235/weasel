@@ -4,7 +4,7 @@ import { useAnimator } from '@weasel-js/animator/react';
 import { momentum } from './momentum';
 import type { GestureContext } from 'interactions/gestures/types';
 import { moveEnd } from 'interactions/actions/testUtils';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 
 type TestContext<T> = {
   -readonly [K in keyof GestureContext<T>]: GestureContext<T>[K];

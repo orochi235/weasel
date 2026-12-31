@@ -7,9 +7,7 @@ packages: [renderer]
 A **draw command** is one instruction to the renderer: fill and stroke a path, draw some text, draw a
 bitmap, and so on. A frame is a `DrawCommand[]`, and a group command nests more of them, so what a frame
 draws is a tree of plain objects. Every type and function here comes from `@weasel-js/renderer`, which has
-no React in it and knows nothing about a scene. `@weasel-js/core` re-exports the command types,
-`SPRITE_STRIDE`, `frameRect`, `cullDrawCommands`, `viewToMat3`, `MAX_PICK_ID`, and the text builders from
-its root, so a consumer of core rarely imports the renderer directly.
+no React in it and knows nothing about a scene.
 
 The `Paint` and `Stroke` types themselves are [§2.2](../02-foundations/02-paint-and-stroke.md), and the
 paint a command takes is its [Paint a draw command takes](../02-foundations/02-paint-and-stroke.md#paint-a-draw-command-takes).
@@ -386,10 +384,8 @@ It returns `cmds` itself when nothing was dropped.
 `effects/compositeOp.ts`, `state/colorMatrix.ts`, `state/GroupState.ts`, `retain/TileTextures.ts`,
 `retain/contentBounds.ts`, `cache/cache.ts`, `draw/image.ts`, `draw/closedBitmap.ts`, `draw/clip.ts`),
 `packages/renderer/README.md`, `packages/renderer/package.json`, `packages/paint/src/commandPaint.ts`,
-`packages/text/src/textStyle.ts`, `packages/text/src/measure/verticalAlign.ts`, and
-`packages/core/src/barrel/renderer.ts` (2026-12-12).
+`packages/text/src/textStyle.ts`, and `packages/text/src/measure/verticalAlign.ts` (2026-12-12).
 
 Not yet covered here, and still to be read from the source: `resolveStrokeLengths` and its `StrokeCommand`
-types, the `Effect` fields `screenAnchored` and how a retained group treats them, the `spaces` argument of the
-marker functions (`StrokeSpaces`, owned by `@weasel-js/stroke`), and which names `@weasel-js/core/renderer`
-re-exports beside core's root.
+types, the `Effect` fields `screenAnchored` and how a retained group treats them, and the `spaces` argument of the
+marker functions (`StrokeSpaces`, owned by `@weasel-js/stroke`).

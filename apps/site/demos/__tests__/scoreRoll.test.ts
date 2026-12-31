@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { scoreBar, SCORE_CUES, resolveScoreMood } from '@weasel-js/audio';
-import type { DrawCommand } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { ROLL_PITCHES, scoreRoll } from '../score/scoreRoll';
 
 const SIZE = { width: 320, height: 144 };

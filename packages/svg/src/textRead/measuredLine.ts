@@ -1,5 +1,5 @@
 /** The runs of one line of a `<text>`, laid out alone to say where each glyph's pen falls. */
-import { resolveScreenLength } from '@weasel-js/core';
+import { resolveScreenLength } from '@weasel-js/paint';
 import { layoutRuns, resolveRuns, resolveTextStyle, type StyledRun, type TextStyle } from '@weasel-js/text';
 import { advancesOf, anchorShare, anchorsAtStart } from './textChunks';
 

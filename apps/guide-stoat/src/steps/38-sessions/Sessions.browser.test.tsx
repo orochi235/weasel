@@ -2,7 +2,7 @@ import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { viewWorldToScreen, type View } from '@weasel-js/core';
+import { viewWorldToScreen, type View } from '@weasel-js/geom';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { START_VIEWS } from './documents';
 import { PANES_KEY, readPanes } from './saved';

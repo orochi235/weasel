@@ -8,9 +8,9 @@
  */
 import { describe, it, expect } from 'vitest';
 import { moveAction } from './action';
-import type { InvocationCtx, OngoingHandle, OngoingInvoker, SelectionApi } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingHandle, OngoingInvoker, SelectionApi, NodeId } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, resolveDerivedPath, sceneDepLookup } from '@weasel-js/core';
+import { asNodeId, resolveDerivedPath, sceneDepLookup } from '@weasel-js/core';
 import { linePath, type Path } from '@weasel-js/geom';
 
 interface D { color?: string }

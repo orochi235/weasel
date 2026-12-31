@@ -1,7 +1,7 @@
-import type { Action, ActionDeps, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
-import type { NodeId } from '@weasel-js/core';
+import type { Action, ActionDeps, InvocationCtx, OngoingHandle, NodeId } from '@weasel-js/routing';
 import { createTransformPreview, runBehaviorCancel, runBehaviorEnd, inPlane, selectionLayer, recordTransform, forgetTransform } from '@weasel-js/core';
-import type { Bounds, PoseHold } from '@weasel-js/core';
+import type { PoseHold } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import { cancelQuietly } from '../../cancelQuietly';
 import { abandonStart, acceptFrame, closeSnappedRun, releaseFrameAt } from '../endRun';
 import { anyLocked } from '../lockedWrites';

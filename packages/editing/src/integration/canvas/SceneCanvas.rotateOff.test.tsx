@@ -7,11 +7,11 @@ import { useEffect } from 'react';
 import { act } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { SceneCanvas, always } from '@weasel-js/core';
-import type { FeaturePreset, CanvasHelpers, Scene, NodeId } from '@weasel-js/core';
+import type { FeaturePreset, CanvasHelpers, Scene } from '@weasel-js/core';
 import { createScene } from '@weasel-js/core/engine';
 import { useActionsRegistry, useDepRegistry } from '@weasel-js/routing/react';
 import { isRotateHandle } from '@weasel-js/routing';
-import type { SelectionApi } from '@weasel-js/routing';
+import type { SelectionApi, NodeId } from '@weasel-js/routing';
 import { pickPreset, transformPreset } from '../../presets/composites';
 
 type D = { kind: 'rect' };

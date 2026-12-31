@@ -7,7 +7,10 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { act, cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
-import { IDENTITY_POSE_COMPOSITION, SceneCanvas, asNodeId, createScene, pathFromD, toolGaps, toolIdsOf, useActionsRegistry, type ActionsRegistry, type PolygonPath, type ToolsApi } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, SceneCanvas, asNodeId, createScene, type ToolsApi } from '@weasel-js/core';
+import { pathFromD, type PolygonPath } from '@weasel-js/geom';
+import { toolGaps, toolIdsOf, type ActionsRegistry } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { pathToolsPreset } from './featurePresets';
 import { PATH_EDIT_TOOLS, PATH_TOOLS_TOOLS, usePathToolsTools } from './toolSets';
 import { ANCHORS_TOOL_ID } from './pathEdit/anchorsTool';

@@ -5,7 +5,8 @@ import type { RemoveSnapshot } from '../ops/kitOps';
 import type { NodeLineage, Noted } from './nodeLineage';
 import { hasChildren } from './treeShape';
 import { parentMisfit } from './treeRules';
-import type { LayerRecord, Node, NodeId } from '../types';
+import type { LayerRecord, Node } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** Why an op does not fit the scene. `membership` marks one naming a node that is not there, or putting in one that is. */
 export interface Misfit { readonly why: string; readonly membership?: true }

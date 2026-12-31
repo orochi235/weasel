@@ -1,7 +1,8 @@
 /** Holds the SVG writer, and the two copies between its stroke and the kit's, to their tables: each field set alone, and its effect watched. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createScene, type GradientPaint, type GradStop, type ImagePatternPaint, type Path, type RectPose, type Stroke } from '@weasel-js/core';
-import { pathFromD } from '@weasel-js/geom';
+import { createScene, type RectPose } from '@weasel-js/core';
+import type { GradientPaint, GradStop, ImagePatternPaint, Stroke } from '@weasel-js/paint';
+import { pathFromD, type Path } from '@weasel-js/geom';
 import { registerFontOutlines, type OutlineFace } from '@weasel-js/font';
 import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import type { Coverage } from '@weasel-js/registry';

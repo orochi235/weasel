@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { createNodeShapes } from '../shapeTrait/nodeShapeRegistry';
 import type { NodeShapeEntry } from '../shapeTrait/nodeShapeTypes';
 import type { Ladder } from './ladder';

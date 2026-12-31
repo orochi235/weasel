@@ -4,19 +4,11 @@
  * kind a press reports.
  */
 import {
-  composeAffordanceLayer,
-  worldPoses,
-  paintsLayer,
-  type NodeId,
-  type Affordance,
-  type AffordanceRegion,
-  type ChromeState,
-  type RectPose,
-  type RenderLayer,
-  type AnyScene,
-  type View,
+  composeAffordanceLayer, worldPoses, paintsLayer, type Affordance, type AffordanceRegion, type ChromeState,
+  type RectPose, type RenderLayer, type AnyScene,
 } from '@weasel-js/core';
-import { boundsOfCoords, boxFrameOf, invert, transformPoint, type Affine } from '@weasel-js/geom';
+import type { NodeId } from '@weasel-js/routing';
+import { boundsOfCoords, boxFrameOf, invert, transformPoint, type Affine, type View } from '@weasel-js/geom';
 import type { PlotBox, PlotPoint } from '../marks/types';
 import { plotMarkOf, plotRootOf, plotRootsIn } from '../plotScene';
 import { handlesOf, plotEditorOf, type PlotHandle } from './editors';

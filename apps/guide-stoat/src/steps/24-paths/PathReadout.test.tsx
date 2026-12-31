@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import { asNodeId, createScene, pathFromD, pathToAnchors, type RectPose } from '@weasel-js/core';
+import { asNodeId, createScene, type RectPose } from '@weasel-js/core';
+import { pathFromD, pathToAnchors } from '@weasel-js/geom';
 import { createSelection } from '@weasel-js/editing';
 import { createPathEditHost } from '@weasel-js/path-tools';
 import { INITIAL, type PathData } from './document';

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createScene } from 'core/scene/scene';
-import type { NodeId, Scene } from 'core/scene/types';
+import type { Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { buildSceneViewCommands } from '../sceneView/sceneViewRender';
 import { defaultDrawOne, defaultPaintBounds } from '../nodeDraw/defaultDrawOne';

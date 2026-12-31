@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, type Mock } from 'vitest';
 import { stubDepsForTests as stubDeps } from '@weasel-js/core/test-seams';
 import { reorderForwardAction, reorderBackwardAction } from './reorder';
-import type { Action, BoundGesture, ImmediateInvoker } from '@weasel-js/routing';
-import { asNodeId, type NodeId } from '@weasel-js/core';
-import type { Op } from '@weasel-js/core';
+import type { Action, BoundGesture, ImmediateInvoker, NodeId } from '@weasel-js/routing';
+import { asNodeId } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { matchSpec } from '@weasel-js/gestures';
 import type { InputEvent, EventModifiers } from '@weasel-js/gestures';
 

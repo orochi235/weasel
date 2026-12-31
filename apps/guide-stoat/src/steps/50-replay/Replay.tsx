@@ -1,11 +1,11 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import {
-  HOME_VIEW, SceneCanvas, WeaselProvider, useAction, useEnteredGroup, useLatest,
-  type DebugFlags, type FeaturePreset, type SceneCanvasApi,
+  HOME_VIEW, SceneCanvas, WeaselProvider, useEnteredGroup, type DebugFlags, type FeaturePreset, type SceneCanvasApi,
 } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
-import { useScopedTools } from '@weasel-js/routing/react';
+import { useScopedTools, useAction } from '@weasel-js/routing/react';
 import { ThemeProvider } from '@weasel-js/theme/react';
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';

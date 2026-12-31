@@ -3,7 +3,7 @@
  * save them. No file saved by either was at hand when this was written, so the second two are typed here after their form.
  */
 import { describe, expect, it } from 'vitest';
-import type { Stroke } from '@weasel-js/core';
+import type { Stroke } from '@weasel-js/paint';
 import { pathFromD } from '@weasel-js/geom';
 import { parseSvg } from './parse';
 import { serializeSvg } from '../write/serialize';

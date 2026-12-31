@@ -1,4 +1,4 @@
-import type { Op } from './types';
+import type { Op } from '@weasel-js/history';
 import type { LayoutStrategy } from '../../layout/types';
 import { priorFor } from './alreadyHolds';
 import type { LayoutMove } from '../scene/layout/layoutTypes';

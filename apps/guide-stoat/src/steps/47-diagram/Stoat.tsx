@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, isPageStructure,
-  key, pagesBounds, useAction, useDepSource, useEnteredGroup, useYoke,
-  type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion,
-  type SceneCanvasSelectTool, type View,
+  HOME_VIEW, SceneCanvas, isPageStructure, pagesBounds, useEnteredGroup, type PasteOmission, type RectPose,
+  type SceneCanvasApi, type SceneCanvasIngestion, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
+import { BETWEEN_GESTURES, createToolOptionValues, defineAction } from '@weasel-js/routing';
+import { key } from '@weasel-js/gestures';
+import type { View } from '@weasel-js/geom';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import {
@@ -22,7 +23,7 @@ import { ActiveToolOptionsBar } from '@weasel-js/ui/components/ToolOptionsBar';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { LastOperationPanel } from '@weasel-js/ui-canvas/components/LastOperationPanel';
 import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
-import { useElementSize } from '@weasel-js/routing/react';
+import { useElementSize, useAction, useDepSource, useYoke } from '@weasel-js/routing/react';
 import { icon } from '../../icons.gen';
 import { ARRANGE } from '../32-editor/arrange';
 import { omissionNote, useStoatClipboard } from './clipboard';

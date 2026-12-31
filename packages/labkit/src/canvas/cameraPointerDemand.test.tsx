@@ -1,5 +1,6 @@
 import { renderHook } from '@testing-library/react';
-import type { ActionsRegistry, SurfaceContribution } from '@weasel-js/core';
+import type { SurfaceContribution } from '@weasel-js/core';
+import type { ActionsRegistry } from '@weasel-js/routing';
 import { describe, expect, it } from 'vitest';
 import { useCameraPointerDemand } from './cameraPointerDemand';
 

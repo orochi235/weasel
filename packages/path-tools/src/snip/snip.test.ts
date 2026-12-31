@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { pathFromD, type PolygonPath } from '@weasel-js/geom';
-import { ActionDisabledReason, type ImmediateInvoker } from '@weasel-js/routing';
-import { asNodeId, type NodeId, type Op } from '@weasel-js/core';
+import { ActionDisabledReason, type ImmediateInvoker, type NodeId } from '@weasel-js/routing';
+import { asNodeId } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { planSnip, snipPathAction } from './snip';
 
 interface StubNode { id: NodeId; kind: 'mark'; layer: string; pose: unknown; data: unknown; parent: NodeId | null }

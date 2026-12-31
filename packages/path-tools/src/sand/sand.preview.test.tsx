@@ -2,11 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { anchorsToPath, pathToAnchors, type PathConstraint, type PolygonPath } from '@weasel-js/geom';
-import type { InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingInvoker, NodeId, SelectionApi } from '@weasel-js/routing';
 import { DepRegistryProvider, useDepRegistry } from '@weasel-js/routing/react';
 import {
-  IDENTITY_POSE_COMPOSITION, createScene, defaultCommitAdapter, type AnyScene, type EditAnchorsDep, type NodeId,
-  type SelectionApi,
+  IDENTITY_POSE_COMPOSITION, createScene, defaultCommitAdapter, type AnyScene, type EditAnchorsDep,
 } from '@weasel-js/core';
 import { useEditAnchorsDepSourceForTests as useEditAnchorsDepSource, type EditAnchorsStateRef } from '@weasel-js/core/test-seams';
 import { createConstraintsExtension } from '../constraints/constraintsExtension';

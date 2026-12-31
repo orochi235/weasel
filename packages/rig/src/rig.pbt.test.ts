@@ -7,8 +7,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import type { Action, ActionDeps, InvocationCtx } from '@weasel-js/routing';
-import { createScene, placeSkeleton, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
+import type { Action, ActionDeps, InvocationCtx, NodeId } from '@weasel-js/routing';
+import { createScene, placeSkeleton, type RectPose, type Scene } from '@weasel-js/core';
 import { jointPositions, type Skeleton, type Skin } from '@weasel-js/animator';
 import { polygonFromPoints, type Path } from '@weasel-js/geom';
 import { createBoneActions } from './bone/boneActions';

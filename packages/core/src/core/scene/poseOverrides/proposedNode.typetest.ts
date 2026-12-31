@@ -1,5 +1,6 @@
 // Checked by the typecheck, never run: a `ProposedNode` takes every field a scene's `AddNodeSpec` does.
-import type { AddNodeSpec, NodeId, ProposedNode, RectPose } from '@weasel-js/core';
+import type { AddNodeSpec, RectPose } from '@weasel-js/core';
+import type { NodeId, ProposedNode } from '@weasel-js/routing';
 
 type Data = { label: string };
 type Spec = AddNodeSpec<Data, 'main', RectPose> & { id: NodeId };

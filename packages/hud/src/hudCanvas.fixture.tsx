@@ -2,7 +2,8 @@
 import { afterEach, vi } from 'vitest';
 import { render, act } from '@testing-library/react';
 import React from 'react';
-import { ActionsProvider, SceneCanvas, useScene } from '@weasel-js/core';
+import { SceneCanvas, useScene } from '@weasel-js/core';
+import { ActionsProvider } from '@weasel-js/routing/react';
 import type { SceneCanvasApi } from '@weasel-js/core';
 import { KitSettingsProvider } from '@weasel-js/react';
 import { useHud, useHudContribution } from './react';

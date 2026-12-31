@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { POSE, makeScene, type Data, type Layer } from '../testing/makeScene';
 import { bumpNodeMemoGeneration } from '../nodeState/nodeMemo';
 import { JOURNAL_CAPACITY } from './touchJournal';
-import type { NodeId, Scene } from '../types';
+import type { Scene } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 type S = Scene<Data, Layer>;
 

@@ -4,8 +4,9 @@ import { useDistribute } from './distribute';
 import { createElement } from 'react';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 import type { DistributeAdapter } from './distribute';
-import type { Op } from '@weasel-js/core';
-import { type NodeId, pathPoseDescriptor, axisAlignedBounds } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
+import { pathPoseDescriptor, axisAlignedBounds } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { polygonFromPoints, type Path } from '@weasel-js/geom';
 
 interface RectPose { x: number; y: number; width: number; height: number; rotation?: number; tag?: string }

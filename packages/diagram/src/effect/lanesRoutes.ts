@@ -2,9 +2,10 @@
  *  passes draw and of the cluster boxes it neither leaves nor enters, each wire
  *  sharing a corridor on a track of its own, and each label set where it
  *  covers no stage. */
-import { IDENTITY_POSE_COMPOSITION, pointAlongPath, type Path } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
-import { rectsOverlap, worldCoords, maxOf, minOf, type Rect } from '@weasel-js/geom';
+import { IDENTITY_POSE_COMPOSITION } from '@weasel-js/core';
+import {
+  rectsOverlap, worldCoords, maxOf, minOf, type Rect, pointAlongPath, type Path, type Point as Vec2,
+} from '@weasel-js/geom';
 import { SIDE_TRACK_GAP } from '../chainRoutes';
 import { edgeLabelIdOf } from '../edgeLabel';
 import { diagramScene, edgeIdOf, LABEL_PLACEMENT } from '../fromData';

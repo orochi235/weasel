@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { insertPreviewExtent, isInsertPreviewDrawn, type InsertDep, type InsertExtras } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
 import { insertAction } from './action';
 
 function scope() {

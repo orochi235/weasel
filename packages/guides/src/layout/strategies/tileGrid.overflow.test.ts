@@ -6,7 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { dropOf } from './testing/drops';
 import { act } from '@testing-library/react';
-import { createScene, defaultCommitAdapter, type InvocationCtx, type LayoutDep, type NodeId, type OngoingHandle, type OngoingInvoker, type RectPose } from '@weasel-js/core';
+import { createScene, defaultCommitAdapter, type LayoutDep, type RectPose } from '@weasel-js/core';
+import type { InvocationCtx, NodeId, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
 import { tileGrid, type TileGridOptions } from './tileGrid';
 import { moveAction } from '@weasel-js/editing';
 import * as ops from '@weasel-js/core/ops';

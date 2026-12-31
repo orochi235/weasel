@@ -1,7 +1,9 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
-import { ActionsProvider, DepRegistryProvider, SceneCanvas, asNodeId, createScene, useActionsRegistry, type ActionsRegistry, type ToolsApi, pagesOf } from '@weasel-js/core';
+import { SceneCanvas, asNodeId, createScene, type ToolsApi, pagesOf } from '@weasel-js/core';
+import { ActionsProvider, DepRegistryProvider, useActionsRegistry } from '@weasel-js/routing/react';
+import type { ActionsRegistry } from '@weasel-js/routing';
 import { isPrefLeaf, type PrefGroup } from '@weasel-js/prefs';
 import { MenuBar } from '@weasel-js/ui/components/MenuBar';
 import { appCommandsContribution, type AppCommands } from './appCommands';

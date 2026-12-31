@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { HOME_VIEW, SceneCanvas, useScene, type View } from '@weasel-js/core';
+import { HOME_VIEW, SceneCanvas, useScene } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import * as corePresets from '@weasel-js/core/presets';
 import { solid, type Fill, type Stroke } from '@weasel-js/paint';
 import num from '@weasel-js/theme/numeric.module.css';

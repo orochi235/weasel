@@ -36,7 +36,7 @@ The rest of `Stoat.tsx` and the painters are Chapter 5's, and so is the tree pan
 ## What an op is
 
 An op is a plain object that knows how to make one change and how to take it back. Its type, `Op`, comes from
-`@weasel-js/history`, the undo engine, and core re-exports it:
+`@weasel-js/history`, the undo engine:
 
 | Member | What it is |
 |---|---|

@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { getMarker, pathFromD, registerMarker, transformPath, type MarkerDrawing, type MarkerEntry, type MarkerRef, type Paint, type PolygonPath } from '@weasel-js/core';
+import { getMarker, registerMarker, type MarkerEntry } from '@weasel-js/stroke';
+import { pathFromD, transformPath, type PolygonPath } from '@weasel-js/geom';
+import type { MarkerDrawing, MarkerRef, Paint } from '@weasel-js/paint';
 import { serializeSvg } from '../write/serialize';
 import { svgNeeds } from '../write/warm';
 import { parseSvg } from '../read/parse';

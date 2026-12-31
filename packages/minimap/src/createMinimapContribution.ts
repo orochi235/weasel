@@ -4,7 +4,7 @@
  * it, the visible-rect indicator, and a linked crosshair.
  */
 import type { Dims, RenderLayer } from '@weasel-js/core';
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import type { Scene } from '@weasel-js/core';
 import type { PoseDescriptor } from '@weasel-js/core';
 import { AUTO_POSE_DESCRIPTOR } from '@weasel-js/core';

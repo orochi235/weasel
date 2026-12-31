@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { asNodeId, type NodeId } from '../../core/scene/types';
-import type { Condition, RuleCtx } from './types';
+import { asNodeId } from '../../core/scene/types';
+import type { NodeId, RuleCtx } from '@weasel-js/routing';
+import type { Condition } from './types';
 import {
   when, and, or, not, always, never,
   focused, gesturing, resizable, actionIs,

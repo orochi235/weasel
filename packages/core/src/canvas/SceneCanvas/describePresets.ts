@@ -1,8 +1,6 @@
 import type { PresetDescription } from '@weasel-js/prefs-schema';
 import { namesBuiltins, presetToolIds, type FeaturePreset } from './features';
 
-export type { PresetDescription };
-
 /**
  * What each key of a preset is: its name, a grouping role a bundle may hold, or a role that makes it an atom. A
  * record over every key, so a role added to `FeaturePreset` fails to compile until it is classed here.

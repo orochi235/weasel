@@ -1,4 +1,5 @@
-import type { AddNodeSpec, NodeId, Scene } from '../types';
+import type { AddNodeSpec, Scene } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 interface Placement<L> {
   parent: NodeId | null;

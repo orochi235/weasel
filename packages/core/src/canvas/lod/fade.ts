@@ -2,7 +2,7 @@
  * A change of rung drawn over several frames. The new drawing fades in over the old, then the old fades out from under
  * it, so between two opaque drawings nothing behind them shows through on the way, and no buffer is needed to mix them.
  */
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { LodPick } from './lodState';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { overChildren, splitOverChildren } from '../sceneSlot/overChildren';

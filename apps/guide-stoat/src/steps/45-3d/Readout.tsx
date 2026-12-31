@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { NodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { RAD_TO_DEG } from '@weasel-js/geom';
 import type { Camera3d } from '@weasel-js/kernel3d';
 import { decimal, qty } from '@weasel-js/quantity';

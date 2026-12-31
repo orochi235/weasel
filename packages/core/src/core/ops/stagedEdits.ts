@@ -1,5 +1,5 @@
 /** The parts of the recorder `writtenBy` reads a batch through: the scene's tree with the batch's edits staged over it. */
-import type { ResizeAnchor } from '@weasel-js/routing';
+import type { ResizeAnchor, NodeId } from '@weasel-js/routing';
 import { isNodeLocked, isPageStructure, type GateSource } from '../scene/nodeState/nodeGates';
 import { quantizedWritableShape } from '../scene/poseWrites/outputGrid';
 import { foundHiddenRetargeted } from '../scene/pathEffects/foundHidden';
@@ -8,7 +8,7 @@ import { sameValue } from '../scene/posing/sameValue';
 import { stayingChildren } from '../scene/store/sceneMutators';
 import { slotIndex } from '../scene/hierarchy/treeOrder';
 import { parentMisfit, validatePlacement, type RuleReads } from '../scene/hierarchy/treeRules';
-import { asNodeId, type Node, type NodeId, type Scene } from '../scene/types';
+import { asNodeId, type Node, type Scene } from '../scene/types';
 import { refuseNestedPageRun } from '../scene/layers/uprightPages';
 import type { stagedLayouts } from './stagedLayouts';
 import type { WrittenNode } from './writtenBy';

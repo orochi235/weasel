@@ -1,4 +1,4 @@
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { createPart } from '@weasel-js/registry';
 import { type RefObject, useCallback, useLayoutEffect, useRef } from 'react';
 import { canMoveFrames, moveFrame } from './framePool';

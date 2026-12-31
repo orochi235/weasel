@@ -3,7 +3,8 @@
  * values they draw, binned in the plot's own frame, between the axes it keeps. The choice is the view's, by size.
  * Nothing is written to the scene, and no mark is painted to draw it.
  */
-import { defaultNodeShapes, nodeShapesOf, type DrawCommand, type KeepReads, type NodeShapeEntry, type RectPose } from '@weasel-js/core';
+import { defaultNodeShapes, nodeShapesOf, type KeepReads, type NodeShapeEntry, type RectPose } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { mat3 } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
 import type { PlotMeasure } from './measure';

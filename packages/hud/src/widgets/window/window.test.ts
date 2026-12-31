@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import { createWindow } from './window';
 import { DEFAULT_WINDOW_METRICS as M } from './zones';
-import type { TextDrawCommand } from '@weasel-js/core/renderer';
+import type { TextDrawCommand } from '@weasel-js/renderer';
 import { textWidth } from '../../menu/textWidth';
 
 const ctx = {

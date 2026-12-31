@@ -1,6 +1,6 @@
-import { solid, solidStroke } from '@weasel-js/paint';
+import { solid, solidStroke, type Stroke, type Fill } from '@weasel-js/paint';
 import { createScene, defaultNodeProperties } from '@weasel-js/core';
-import type { RectPose, Scene, Stroke, Fill } from '@weasel-js/core';
+import type { RectPose, Scene } from '@weasel-js/core';
 import { defineInstrument, f, hasConfigPath, type RenderContext, configValueAt, withConfigValueAt } from '@weasel-js/labkit';
 import { prefSectionLeaves, type PrefSection } from '@weasel-js/prefs';
 import { useEffect, useRef } from 'react';

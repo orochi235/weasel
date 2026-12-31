@@ -5,7 +5,8 @@ import { keptWorldPoses } from './keptWorldPoses';
 import { worldPoseLookup } from './composePose';
 import { createScene } from '../scene';
 import { scenePoseAdapter } from '../store/scenePoseAdapter';
-import type { NodeId, RectPose } from '../types';
+import type { RectPose } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 const at = (x: number, y: number, rotation = 0): RectPose => ({ x, y, width: 30, height: 20, ...(rotation ? { rotation } : {}) });
 

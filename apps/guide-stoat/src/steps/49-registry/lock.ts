@@ -1,4 +1,4 @@
-import { defineAction } from '@weasel-js/core';
+import { defineAction } from '@weasel-js/routing';
 import { icon } from '../../icons.gen';
 
 /** A second registrant of Stoat's Paint, under the same id. It refuses whatever is selected, so while it is live the

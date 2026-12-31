@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { useLatest } from '@weasel-js/react';
-import { viewScreenToWorld } from '@weasel-js/geom';
-import type { View } from 'core/viewport/view';
+import { viewScreenToWorld, type View } from '@weasel-js/geom';
 import type { Dims, RenderLayer } from 'core/layers/render';
 import type { CanvasHelpers } from '../viewWiring/useViewHelpers';
 import type { ChromeLayerSlot, SurfaceHandle, ViewRegistry } from './viewRegistry';

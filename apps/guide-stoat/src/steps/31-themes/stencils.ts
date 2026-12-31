@@ -1,6 +1,7 @@
 import {
-  commitSelectionFrom, type InsertDep, type InsertEnds, type InsertExtras, type NodeId, type OperandsDep, type RectPose,
+  commitSelectionFrom, type InsertDep, type InsertEnds, type InsertExtras, type OperandsDep, type RectPose,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 
 /** The type a stencil travels as: the type a carry from the palette declares, and the MIME type Stoat's content
  *  handler claims. A name of Stoat's own, so nothing else on the page answers to it. */

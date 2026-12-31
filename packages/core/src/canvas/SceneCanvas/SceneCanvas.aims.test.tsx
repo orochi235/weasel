@@ -10,7 +10,7 @@ import { CanvasView } from '../subviews/CanvasView';
 import { createScene } from 'core/scene/scene';
 import { rectAim } from 'domains/viewports/aim';
 import type { SceneCanvasApi } from '../extension/canvasExtension';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 
 type D = { kind: 'rect' };
 type P = { x: number; y: number; width: number; height: number };

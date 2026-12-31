@@ -1,4 +1,4 @@
-import type { Op } from './types';
+import type { Op } from '@weasel-js/history';
 import { samePolygon, type PolygonPath } from '@weasel-js/geom';
 import { sameValue } from '../scene/posing/sameValue';
 import { priorFor } from './alreadyHolds';

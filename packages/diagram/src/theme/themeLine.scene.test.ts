@@ -1,4 +1,5 @@
-import { createScene, type RectPose, type Stroke } from '@weasel-js/core';
+import { createScene, type RectPose } from '@weasel-js/core';
+import type { Stroke } from '@weasel-js/paint';
 import { describe, expect, it } from 'vitest';
 import { withDiagramRegistry } from '../edge';
 import { diagramScene } from '../fromData';

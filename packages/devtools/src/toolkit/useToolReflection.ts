@@ -1,6 +1,8 @@
-import type { Action, Contribution, ResolvedBindingOverrides, Tool, ToolDef, ToolsApi } from '@weasel-js/core';
-import { buildRouteRegistry, type Conflict, type RegistryEntry } from '@weasel-js/core/routing';
-import { overriddenBindings, reportRouteConflicts, type ToolShortcuts } from '@weasel-js/routing';
+import type { Contribution, Tool, ToolsApi } from '@weasel-js/core';
+import {
+  overriddenBindings, reportRouteConflicts, type ToolShortcuts, buildRouteRegistry, type Action,
+  type ResolvedBindingOverrides, type ToolDef, type Conflict, type RegistryEntry,
+} from '@weasel-js/routing';
 import { routedEntries } from '@weasel-js/routing/internal';
 import { useMemo, useRef, useState } from 'react';
 

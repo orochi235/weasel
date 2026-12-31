@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { IMPERIAL_INCHES } from '@weasel-js/core';
+import { IMPERIAL_INCHES } from '@weasel-js/quantity';
 import { cellOf, linesIn, linesNear, mapLines, nearestLine, resolveGridLines, type AxisLines } from './axes';
 import { gridFit } from './fit';
 import { gridLines } from './reading';

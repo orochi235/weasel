@@ -1,4 +1,4 @@
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { combTeeth, type View } from '@weasel-js/geom';
 import { CURVE_REPS, curvatureSourceOf, type SharedAnchor } from '@weasel-js/geom/curves';
 import { describe, expect, it } from 'vitest';

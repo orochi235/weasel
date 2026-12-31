@@ -3,7 +3,7 @@ import { FIXTURE_FONT, registerFont } from '@weasel-js/font';
 import {
   _resetDynamicFontsForTests, _resetFallbackForTests, _resetFontRegistryForTests, __setGlyphRasterizerForTests,
 } from '@weasel-js/font/test-seams';
-import type { OpenMenu } from '@weasel-js/core';
+import type { OpenMenu } from '@weasel-js/routing';
 import type { HudDrawCtx } from '../widget';
 import { ellipsize, estimateWidth, textWidth } from './textWidth';
 import { createMenuWidget } from './menuWidget';

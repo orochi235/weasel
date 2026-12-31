@@ -21,7 +21,8 @@ import { nodeFieldRevision } from '../nodeState/nodeMemo';
 import type { InheritedPaint } from '../nodeFields/inheritedPaint';
 import { noteOutsideRead, outsideGeneration, withOutsideReads } from './outsideReads';
 import { samePoseValue, snapshotPose } from '../poseWrites/poseSnapshot';
-import type { DerivedDep, Node, NodeId } from '../types';
+import type { DerivedDep, Node } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** Each dependency's node — an identity, so a restored clone is a different
  *  one — with a copy of the pose it resolved to, its `data` and field revision, and

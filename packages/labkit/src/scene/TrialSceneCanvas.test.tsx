@@ -3,12 +3,12 @@ import userEvent from '@testing-library/user-event';
 import {
   asNodeId,
   createScene,
-  key,
   type Scene,
   type SceneCanvasApi,
   type ToolsApi,
 } from '@weasel-js/core';
 import * as presets from '@weasel-js/editing/presets';
+import { key } from '@weasel-js/gestures';
 import { giveKeys } from '@weasel-js/react/testing/giveKeys';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';

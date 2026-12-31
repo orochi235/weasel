@@ -290,7 +290,9 @@ would build from a config.
 Affordances are reusable chrome primitives. Each affordance is a small object: `{ id, regions, regionsAt?, decorate? }`, its regions each carrying their own paint and hit radius. Tools that want chrome (selection handles, anchor dots, snap-target highlights, etc.) compose affordances into their overlay rather than reimplementing the hit-test logic inline.
 
 ```ts
-import { composeAffordanceLayer, defineTool, hitPredicate } from '@weasel-js/core';
+import { composeAffordanceLayer } from '@weasel-js/core';
+import { defineTool } from '@weasel-js/routing';
+import { hitPredicate } from '@weasel-js/gestures';
 import { createCornerResizeAffordance } from '@weasel-js/editing';
 
 // 1. Build an affordance instance via a kit-shipped factory.
@@ -328,8 +330,8 @@ Affordances read state from `ChromeState` — a kit-built read-only object that 
 
 - `selection: readonly NodeId[]` — currently selected ids.
 - `multiActive: boolean` — true when ≥2 ids are selected in multi-mode.
-- `boundsOf(id): Bounds | null` — overlay-aware bounds (returns ghost bounds during a drag).
-- `unionBounds: Bounds | null` — multi-union AABB when `multiActive`.
+- `boundsOf(id): FramedRect | null` — overlay-aware bounds (returns ghost bounds during a drag).
+- `unionBounds: FramedRect | null` — multi-union AABB when `multiActive`.
 - `modifiers: ModifierState` — alt/shift/meta/ctrl at the time of the call.
 
 Every layer's `hitTest` is consulted on pointerdown, and the result rides the gesture as `InvocationCtx.drag.affordance` — so an affordance hit fires the action bound to it even when a different tool is active.
@@ -509,7 +511,8 @@ here stops matching it.
 <!-- snippet: tests/consumers/gem-extension/src/gem.ts#gem-kind -->
 ```ts
 import { solid } from '@weasel-js/paint';
-import { defineTool, type InsertNodeFactory, type NodeShapeEntry, type RectPose } from '@weasel-js/core';
+import { type InsertNodeFactory, type NodeShapeEntry, type RectPose } from '@weasel-js/core';
+import { defineTool } from '@weasel-js/routing';
 import { pathFromD } from '@weasel-js/geom';
 import { INSERT_DRAG_MODS, INSERT_REPOSITION_BINDING } from '@weasel-js/editing';
 
@@ -688,9 +691,9 @@ polygon, custom blob), supply a `PoseDescriptor<TPose>`:
 
 ```ts
 export interface PoseDescriptor<TPose, TNode = unknown> {
-  getBounds(pose: TPose): Bounds;
-  remapBounds(pose: TPose, src: Bounds, dst: Bounds): TPose;
-  fromBounds(bounds: Bounds, template: TPose): TPose;
+  getBounds(pose: TPose): FramedRect;                   // geom's box type
+  remapBounds(pose: TPose, src: FramedRect, dst: FramedRect): TPose;
+  fromBounds(bounds: FramedRect, template: TPose): TPose;
   translate?(pose: TPose, dx: number, dy: number, lead?: TranslateLead<TPose>, landing?: unknown): TPose;
   lerp?(a: TPose, b: TPose, t: number): TPose;          // animation; rect lerp when absent
   axes?(like: TPose): TargetAxes<TPose> | null;         // what an animation moves
@@ -752,10 +755,8 @@ nothing else.
 Declare the dependencies and the function that reads them:
 
 ```ts
-import {
-  createScene, linePath,
-  type DerivePathFn, type RectPose,
-} from '@weasel-js/core';
+import { createScene, type DerivePathFn, type RectPose } from '@weasel-js/core';
+import { linePath } from '@weasel-js/geom';
 import { solidStroke } from '@weasel-js/paint';
 
 const center = (p: RectPose) => ({ x: p.x + p.width / 2, y: p.y + p.height / 2 });
@@ -915,7 +916,8 @@ previewing as it goes:
 
 <!-- snippet: tests/consumers/gem-extension/src/tint.ts#tint-action -->
 ```ts
-import { commitOps, defineAction, defineTool, resolveParams } from '@weasel-js/core';
+import { commitOps } from '@weasel-js/core';
+import { defineAction, defineTool, resolveParams } from '@weasel-js/routing';
 import { isGem, type GemData } from './gem.js';
 import * as ops from '@weasel-js/core/ops';
 
@@ -1028,7 +1030,7 @@ register them. `<SceneCanvas>` walks its tools and registers each one as it
 mounts. Write that walk yourself:
 
 ```tsx
-import { useActionsRegistry } from '@weasel-js/core';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 
 const registry = useActionsRegistry();
 useEffect(() => {

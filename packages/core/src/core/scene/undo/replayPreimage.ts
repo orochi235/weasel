@@ -7,7 +7,8 @@ import { getOwn, setOwn } from '@weasel-js/registry';
 import type { LayoutStrategy } from '../../../layout/types';
 import { DECLARED_FIELD_OF } from '../nodeFields/declaredFieldSetters';
 import type { RemoveSnapshot } from '../ops/kitOps';
-import type { LayerRecord, Node, NodeId } from '../types';
+import type { LayerRecord, Node } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** What the preimage reads of the scene. */
 export interface ReplayPreimageEnv<TData, TLayer extends string, TPose> {

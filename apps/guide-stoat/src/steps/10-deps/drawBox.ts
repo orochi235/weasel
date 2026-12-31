@@ -1,7 +1,7 @@
-import {
-  commandFill, commandStroke, roundRectPath, textCommand,
-  type DrawCommand, type InsertNodeFactories, type NodeShapeEntry, type RectPose, type Stroke,
-} from '@weasel-js/core';
+import { type InsertNodeFactories, type NodeShapeEntry, type RectPose } from '@weasel-js/core';
+import { commandFill, commandStroke, textCommand, type DrawCommand } from '@weasel-js/renderer';
+import { roundRectPath } from '@weasel-js/geom';
+import type { Stroke } from '@weasel-js/paint';
 import type { GroupData, StoatData } from '../09-actions/model';
 
 /** The opening group's border: a thin dashed gray line around its box. */

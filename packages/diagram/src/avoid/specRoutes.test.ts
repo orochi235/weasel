@@ -13,7 +13,7 @@ vi.mock('./router', async (original) => {
   };
 });
 
-import type { NodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { DiagramEdge } from '../edgeTrait';
 import { diagramScene, edgeIdOf, type DiagramData, type DiagramSpec } from '../fromData';
 import { createSpecRouter } from './specRoutes';

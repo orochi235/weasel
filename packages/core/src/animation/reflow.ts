@@ -3,7 +3,8 @@ import { useLatest } from '@weasel-js/react';
 import { createPart, getOwn } from '@weasel-js/registry';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '../core/geometry/poseDescriptor';
 import { documentPose, effectivePose, type PosedNode, type PoseSource } from '../core/scene/posing/effectivePose';
-import type { NodeId, PoseOverrides } from '../core/scene/types';
+import type { PoseOverrides } from '../core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { ReflowGlideOptions, ReflowTransition } from '../layout/types';
 import {
   animateGlide, anyCarried, carried, createGlide, createGlideFeed, halt, restAt, wayTo, type Glide, type GlideFeed,

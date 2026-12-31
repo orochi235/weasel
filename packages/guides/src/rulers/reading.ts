@@ -1,4 +1,6 @@
-import { sceneBoxFrames, sceneUnitScopes, createUnitFrameLookup, type NodeId, type UnitScope, type AnyScene } from '@weasel-js/core';
+import { sceneBoxFrames, sceneUnitScopes, createUnitFrameLookup, type AnyScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { UnitScope } from '@weasel-js/quantity';
 import { transformPoint, type Point } from '@weasel-js/geom';
 
 /** The frame a ruler reads in: its unit scopes, and where it reads 0. */

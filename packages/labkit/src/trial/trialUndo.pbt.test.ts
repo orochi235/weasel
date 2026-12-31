@@ -5,7 +5,7 @@
  * what Redo could make again on both. Checked after every command.
  */
 import { act, renderHook } from '@testing-library/react';
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { createEmitter } from '@weasel-js/registry';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';

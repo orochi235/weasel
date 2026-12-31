@@ -1,11 +1,10 @@
 import { StrictMode, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
-import {
-  createScene, DepRegistryProvider, useDepRegistry, useDepSource,
-  type DepRegistry, type RectPose, type Scene, type TransformFollower,
-} from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import { createScene, type RectPose, type Scene, type TransformFollower } from '@weasel-js/core';
+import { DepRegistryProvider, useDepRegistry, useDepSource } from '@weasel-js/routing/react';
+import type { DepRegistry } from '@weasel-js/routing';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { EDGE_DERIVE_PATH, withDiagramRegistry } from '../edge';
 import type { DiagramEdge } from '../edgeTrait';
 import { useAvoidRouting } from './useAvoidRouting';

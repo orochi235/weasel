@@ -12,7 +12,7 @@
 import { group } from './group';
 import { derivedDepOf, effectivePose } from 'core/scene/posing/effectivePose';
 import { resolveDerivedPath } from 'core/scene/derived/derivedPath';
-import type { NodeId } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { diagramScene, type BenchPose } from './fixtures';
 
 /** Node counts a hand-authored diagram plausibly reaches, with edges at the

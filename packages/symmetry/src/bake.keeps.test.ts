@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  asNodeId, createScene, ownClipOf, RECT_POSE_COMPOSITION, RIGID_POSE_COMPOSITION, worldPoseOf, type NodeId, type RectPose,
+  asNodeId, createScene, ownClipOf, RECT_POSE_COMPOSITION, RIGID_POSE_COMPOSITION, worldPoseOf, type RectPose,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { boundsOfPath, pathFromD, rectPath } from '@weasel-js/geom';
 import { bakeSymmetry } from './bake';
 import { createSymmetry } from './controller';

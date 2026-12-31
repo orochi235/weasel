@@ -4,7 +4,8 @@
  * the commit, so a grid line at 0.5 is stored as 0.5.
  */
 import { describe, expect, it } from 'vitest';
-import { IDENTITY_POSE_COMPOSITION, createScene, type ImmediateInvoker, type InvocationCtx, type NodeId, type OngoingInvoker } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createScene } from '@weasel-js/core';
+import type { ImmediateInvoker, InvocationCtx, NodeId, OngoingInvoker } from '@weasel-js/routing';
 import { add, type Vec3 } from '@weasel-js/geom/3d';
 import { createCamera } from '../orbit/camera';
 import { createPoseDescriptor, createSnap3dDep } from '../world/deps';

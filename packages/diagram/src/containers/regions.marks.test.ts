@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { commitOps, createScene, type ActionDeps, type InvocationCtx, type NodeId, type OngoingHandle, type OngoingInvoker, type RectPose } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import { commitOps, createScene, type RectPose } from '@weasel-js/core';
+import type { ActionDeps, InvocationCtx, NodeId, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { pickWalk, scenePickSource } from 'canvas/picking/pickWalk';
 import { scenePointQuery } from 'canvas/SceneCanvas/scenePointQuery';

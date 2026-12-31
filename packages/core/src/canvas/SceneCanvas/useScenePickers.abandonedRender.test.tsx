@@ -3,7 +3,7 @@ import { cleanup } from '@testing-library/react';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 import { useScene } from 'core/scene/useScene';
 import { asNodeId } from 'core/scene/types';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { useSceneAdapter } from 'canvas/sceneAdapter/useSceneAdapter';
 import { useScenePickers } from './useScenePickers';
 

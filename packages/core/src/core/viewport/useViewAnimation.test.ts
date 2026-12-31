@@ -5,9 +5,8 @@ import { renderHook, act } from '@testing-library/react';
 import { DEFAULT_VIEW_ANIMATION_MS, useViewAnimation, type ViewAnimationApi, type ViewChannel } from './useViewAnimation';
 import { KitSettingsProvider, type KitSettingsOverrides } from '@weasel-js/react';
 import { useAnimator } from '@weasel-js/animator/react';
-import { linear } from '@weasel-js/geom';
+import { linear, type View } from '@weasel-js/geom';
 import { zoomAt } from './zoomAt';
-import type { View } from './view';
 
 /** A hand-driven rAF: one queued frame per `advance`, at a clock we control.
  *  `useAnimator` seeds `lastRealNow` from `now()` at registration, so the first

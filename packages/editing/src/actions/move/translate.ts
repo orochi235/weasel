@@ -1,4 +1,5 @@
-import type { Op, NodeId } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
+import type { NodeId } from '@weasel-js/routing';
 import { sameValue, translateNodeOps } from '@weasel-js/core';
 import * as coreOps from '@weasel-js/core/ops';
 import { holderOf } from '@weasel-js/select';

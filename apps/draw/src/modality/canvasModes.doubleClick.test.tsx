@@ -9,7 +9,11 @@ import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { useState, type ReactElement } from 'react';
 import { createScopingDim, DEFAULT_MODES } from '@weasel-js/modes';
 import { solid } from '@weasel-js/paint';
-import { SceneCanvas, asNodeId, createEnteredGroup, createScene, hasEditablePath, pathFromD, type EnteredGroupApi, type PolygonPath, type SelectionApi } from '@weasel-js/core';
+import {
+  SceneCanvas, asNodeId, createEnteredGroup, createScene, hasEditablePath, type EnteredGroupApi,
+} from '@weasel-js/core';
+import { pathFromD, type PolygonPath } from '@weasel-js/geom';
+import type { SelectionApi } from '@weasel-js/routing';
 import type { DrawScene } from '../drawDocument';
 import { createModeMachine, type ModeMachine } from '@weasel-js/modes';
 import { modeScope } from './modeScope';

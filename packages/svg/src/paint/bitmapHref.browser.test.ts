@@ -1,6 +1,6 @@
 /** A runtime bitmap exported to SVG comes back as an image a browser decodes, with its pixels. */
 import { describe, expect, it } from 'vitest';
-import { bitmapSrc, releaseImage } from '@weasel-js/core';
+import { bitmapSrc, releaseImage } from '@weasel-js/renderer';
 import { parseSvg, serializeSvg, type SvgImageNode } from '../index';
 
 describe('serializeSvg on a bitmapSrc image, in a browser', () => {

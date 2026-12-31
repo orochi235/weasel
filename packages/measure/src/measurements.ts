@@ -1,5 +1,6 @@
 import { createValueStore, type ValueStore } from '@weasel-js/registry';
-import { nodeGates, type NodeGates, type NodeId, type Scene, shownLookup } from '@weasel-js/core';
+import { nodeGates, type NodeGates, type Scene, shownLookup } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { measureCreated, measurementOf, type Measurement } from './measurement';
 
 /** One value, readable and watchable — what a readout re-renders from. */

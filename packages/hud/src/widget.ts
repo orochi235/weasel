@@ -1,6 +1,7 @@
-import type { DrawCommand } from '@weasel-js/core/renderer';
-import type { ClaimableGesture, LayerDims, View } from '@weasel-js/core';
-import type { Rect } from '@weasel-js/geom';
+import type { DrawCommand } from '@weasel-js/renderer';
+import type { LayerDims } from '@weasel-js/core';
+import type { ClaimableGesture } from '@weasel-js/gestures';
+import type { Rect, View } from '@weasel-js/geom';
 import type { ColorSource } from '@weasel-js/paint';
 import type { ResolvedTheme } from '@weasel-js/theme';
 import type { InlineDirection } from '@weasel-js/ui-logic';

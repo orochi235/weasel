@@ -1,10 +1,9 @@
 import type { DrawCommand, PathDrawCommand } from '@weasel-js/renderer';
 import type { Dims, RenderLayer } from 'core/layers/render';
-import type { View } from 'core/viewport/view';
 import { viewToTransform } from 'core/viewport/view';
 import { worldToScreen } from 'core/viewport/viewTransform';
 import { rotatePoint } from 'core/geometry/rotatedRect';
-import { PATH_L, PATH_M, PATH_Z, transformPath, type PolygonPath } from '@weasel-js/geom';
+import { PATH_L, PATH_M, PATH_Z, transformPath, type PolygonPath, type View } from '@weasel-js/geom';
 import type {
   DebugFlags,
   DebugSnapshot,

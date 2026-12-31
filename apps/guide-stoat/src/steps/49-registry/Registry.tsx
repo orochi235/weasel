@@ -1,5 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react';
-import { HOME_VIEW, SceneCanvas, WeaselProvider, useAction, useDepSource, type FeaturePreset } from '@weasel-js/core';
+import { HOME_VIEW, SceneCanvas, WeaselProvider, type FeaturePreset } from '@weasel-js/core';
+import { useAction, useDepSource } from '@weasel-js/routing/react';
 import { useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import { ThemeProvider } from '@weasel-js/theme/react';

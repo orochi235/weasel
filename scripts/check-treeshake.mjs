@@ -34,7 +34,7 @@ const BUDGET = 512;
 const PROBES = ['asNodeId', 'unionBounds', 'screenToWorld', 'VERSION'];
 
 // The mesh paint kind loads on demand: reaching the paint-kind registry must
-// leave it in a dynamic chunk, while importing from `@weasel-js/core/mesh` must
+// leave it in a dynamic chunk, while importing `@weasel-js/paint-kinds/mesh` must
 // carry its registration, so an app using mesh code never draws a blank first
 // frame.
 const MESH_MODULE = /renderer\/(dist\/mesh\.|src\/meshPaint\/)|paint-kinds\/(src|dist)\/meshKind/;
@@ -181,12 +181,12 @@ for (const bundler of Object.keys(BUNDLERS)) {
   }
 
   {
-    const { bytes, code } = await measureOrExplain(bundler, 'seedMeshPatch', '@weasel-js/core/mesh');
+    const { bytes, code } = await measureOrExplain(bundler, 'meshGradientKind', '@weasel-js/paint-kinds/mesh');
     const registers = MESH_REGISTRATION.test(code);
-    line(bundler, 'seedMeshPatch', bytes, registers ? 'ok, registers' : 'NO REGISTRATION');
+    line(bundler, 'meshGradientKind', bytes, registers ? 'ok, registers' : 'NO REGISTRATION');
     if (!registers) {
       failures.push(
-        `${bundler}: importing seedMeshPatch from @weasel-js/core/mesh no longer carries the\n` +
+        `${bundler}: importing @weasel-js/paint-kinds/mesh no longer carries the\n` +
           'mesh kind\'s registration, so an app using mesh code would draw nothing for a mesh\n' +
           'fill until it loads.',
       );

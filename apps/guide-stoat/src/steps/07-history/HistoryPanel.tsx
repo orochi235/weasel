@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import type { HistoryStep, Scene } from '@weasel-js/core';
+import type { Scene } from '@weasel-js/core';
+import type { HistoryStep } from '@weasel-js/history';
 import { HistoryList } from '@weasel-js/ui/components/HistoryList';
 
 /** What a history step did, as "undo: Recolor", or its kind alone when it carries no entries, as a clear does. */

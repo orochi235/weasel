@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { applyBooleanOp, previewBooleanOp, type BooleansAdapter } from './booleans';
 import { boundsOfPath, pathContainsPoint, type Path } from '@weasel-js/geom';
-import { NodeOutlineError, type NodeOutline, asNodeId, type NodeId } from '@weasel-js/core';
-import type { Op } from '@weasel-js/core';
+import { NodeOutlineError, type NodeOutline, asNodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import { IDENTITY_POSE_COMPOSITION, createScene, defaultCommitAdapter } from '@weasel-js/core/engine';
 import { rootsTreeForTests as rootsTree } from '@weasel-js/core/test-seams';
 

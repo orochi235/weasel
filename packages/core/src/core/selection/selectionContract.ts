@@ -3,8 +3,7 @@
  * takes, and the factory a preset hands the canvas to build its own selection over the scene's store.
  */
 import type { SelectionStore as Store } from '@weasel-js/select';
-import type { SelectionApi, SelectionExtendKey, SelectionMode } from '@weasel-js/routing';
-import type { NodeId } from 'core/scene/types';
+import type { SelectionApi, SelectionExtendKey, SelectionMode, NodeId } from '@weasel-js/routing';
 
 /** Somewhere selection lives. `Scene` satisfies it; so does any store with the same three methods. */
 export type SelectionStore = Store<NodeId>;

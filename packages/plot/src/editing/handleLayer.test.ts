@@ -1,4 +1,5 @@
-import { createScene, type InvocationCtx, type NodeId, type OngoingHandle, type RectPose } from '@weasel-js/core';
+import { createScene, type RectPose } from '@weasel-js/core';
+import type { InvocationCtx, NodeId, OngoingHandle } from '@weasel-js/routing';
 import { describe, expect, it } from 'vitest';
 import { plotRootOf, plotSpecs, type PlotSceneData, type PlotSpec } from '../plotScene';
 import type { GanttData } from '../gantt/types';

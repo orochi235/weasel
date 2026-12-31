@@ -1,4 +1,6 @@
-import { nodeGates, shownGateSource, type Bounds, type NodeId, type SceneNode, type SnapCollect, type AnyScene } from '@weasel-js/core';
+import { nodeGates, shownGateSource, type SceneNode, type SnapCollect, type AnyScene } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
+import type { NodeId } from '@weasel-js/routing';
 import { subtreeOf } from '../subtree';
 
 /** Which nodes may be targets; one that fails offers no lines or gaps. */

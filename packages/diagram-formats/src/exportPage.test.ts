@@ -1,4 +1,5 @@
-import { pageRunOf, placedPagesOf, type NodeId } from '@weasel-js/core';
+import { pageRunOf, placedPagesOf } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { describe, expect, it } from 'vitest';
 import { exportPageOf } from './exportPage';
 import { pagedDocScene } from './testing/docScene';

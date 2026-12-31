@@ -15,7 +15,8 @@ import type { NodeFnField } from './nodeFnFields';
 import type { createNodeStore } from '../nodeState/nodeStore';
 import type { Recorder } from '../undoRecording/recorder';
 import { relayerMisfit } from '../hierarchy/treeRules';
-import type { NodeId, Scene } from '../types';
+import type { Scene } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 import { changesPose } from '../poseWrites/poseRules';
 
 export interface FieldEditsEnv<TData, TLayer extends string, TPose> {

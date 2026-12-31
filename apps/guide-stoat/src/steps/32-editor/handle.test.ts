@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { asNodeId, type ChromeState, type View } from '@weasel-js/core';
+import { asNodeId, type ChromeState } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { createConnectLayer } from './handle';
 
 type Box = { x: number; y: number; width: number; height: number };

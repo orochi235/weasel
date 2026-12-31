@@ -1,6 +1,7 @@
 // #region gem-kind
 import { solid } from '@weasel-js/paint';
-import { defineTool, type InsertNodeFactory, type NodeShapeEntry, type RectPose } from '@weasel-js/core';
+import { type InsertNodeFactory, type NodeShapeEntry, type RectPose } from '@weasel-js/core';
+import { defineTool } from '@weasel-js/routing';
 import { pathFromD } from '@weasel-js/geom';
 import { INSERT_DRAG_MODS, INSERT_REPOSITION_BINDING } from '@weasel-js/editing';
 

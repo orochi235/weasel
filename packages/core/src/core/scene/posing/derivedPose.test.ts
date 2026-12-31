@@ -3,7 +3,8 @@ import { IDENTITY_POSE_COMPOSITION } from './composeFrame';
 import { createScene, loadScene } from '../scene';
 import { documentPose, effectivePose } from './effectivePose';
 import { UNION_OF_CHILDREN, unionOfChildren } from '../nodeFields/kitRegistry';
-import { asNodeId, type NodeId, type RectPose } from '../types';
+import { asNodeId, type RectPose } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 const LAYERS = [{ id: 'main' as const }];
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { type AnyScene, asNodeId, deriveParallaxView, type NodeId, type ParallaxOptions, type RectPose, type View } from '@weasel-js/core';
+import { type AnyScene, asNodeId, deriveParallaxView, type ParallaxOptions, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { View } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { MEASURE_ACTION_IDS } from './actionIds';
 import { measureEndsOf } from './measurement';

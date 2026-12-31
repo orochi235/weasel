@@ -3,7 +3,10 @@ import type { SvgNode } from '../types';
 import { svgNodesToKitDrafts } from './unpack';
 import { unpackSvgFiles } from './unpackFiles';
 import { parseSvg } from '../read/parse';
-import { RIGID_POSE_COMPOSITION, getMarker, INHERIT, type IngestCtx, type Op } from '@weasel-js/core';
+import { RIGID_POSE_COMPOSITION, type IngestCtx } from '@weasel-js/core';
+import { getMarker } from '@weasel-js/stroke';
+import { INHERIT } from '@weasel-js/paint';
+import type { Op } from '@weasel-js/history';
 import { INITIAL_TEXT_FILL } from '../paint/readPaint';
 
 const rectNode = (x: number, y: number, w: number, h: number, extra: Record<string, unknown> = {}): SvgNode => ({

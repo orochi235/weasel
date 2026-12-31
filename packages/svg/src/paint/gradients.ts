@@ -7,11 +7,11 @@
 
 import { getOwn } from '@weasel-js/registry';
 import { nativeSvgSpace } from '@weasel-js/paint-kinds';
-import { isGradientPaint, type Paint, type PaintUnits } from '@weasel-js/core';
+import { isGradientPaint } from '@weasel-js/paint';
 import { stopsXml } from './gradientStops';
 import { straightened } from './straightStops';
 import { startThroughout, writtenRamp, type WrittenRamp } from './writtenRamp';
-import type { GradientPaint } from '@weasel-js/paint';
+import type { GradientPaint, Paint, PaintUnits } from '@weasel-js/paint';
 import { WEASEL_NS_PREFIX } from '../read/svgTag';
 import { formatMatrix, trimNumber } from '../geometry/transform';
 import type { Matrix } from '../types';

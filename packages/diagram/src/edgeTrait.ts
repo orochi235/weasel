@@ -3,7 +3,7 @@
  * who owns each. Data only — the routers and the scene wiring are in `edge`,
  * so layout can read an edge without reaching the scene.
  */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import type { EdgeHop } from './hops/types';
 import type { OffPageSplit } from './offPage/trait';
 import type { FontField, LineField, StyleField } from './theme/styleField';

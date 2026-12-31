@@ -1,4 +1,6 @@
-import { boundsOfPaths, invert, meanScale, multiply, transformPath, type Affine, type Path } from '@weasel-js/geom';
+import {
+  boundsOfPaths, invert, meanScale, multiply, transformPath, type Affine, type Path, type FramedRect as Bounds,
+} from '@weasel-js/geom';
 import { pathIntersect } from '@weasel-js/geom/booleans';
 import { pickWalk, type AdapterPickGates, type PickCandidate, type PickQuery, type PickSource } from 'canvas/picking/pickWalk';
 import { adapterPickSource, type PickAdapter } from 'canvas/picking/adapterPickSource';
@@ -6,7 +8,6 @@ import { framedBounds, poseDescriptorForNode, visualBoundsViaDescriptor, type Po
 import { isPolygonPathPose } from 'core/geometry/autoPoseDescriptor';
 import { poseOutline, regionBoundsOf } from 'core/geometry/regionHit';
 import { rectFromPlane, type PlaneMap } from 'core/viewport/parallax';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { derivedWorldBounds } from '../shapeTrait/NodeShape';
 import { shapeRegion } from '../deps/hitTestArea';
 

@@ -1,7 +1,8 @@
 /**
  * The label edit that is not a drag: the Reset label command.
  */
-import { ActionDisabledReason, type Action, type InvocationCtx, type AnyScene } from '@weasel-js/core';
+import { type AnyScene } from '@weasel-js/core';
+import { ActionDisabledReason, type Action, type InvocationCtx } from '@weasel-js/routing';
 import { commitLabelToScene, type LabelEdit } from './moveLabelAction';
 import { editableLabels } from './labelDragLayer';
 

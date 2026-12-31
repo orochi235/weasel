@@ -1,4 +1,5 @@
-import type { Node, NodeId } from '../types';
+import type { Node } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 import { hasChildren } from './treeShape';
 
 /** Every node reachable from `roots`, in tree preorder: a parent before its

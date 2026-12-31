@@ -4,19 +4,10 @@
  * `applyLayout` is the only thing that touches a scene.
  */
 import {
-  ActionDisabledReason,
-  carriedDescendants,
-  composeWorldPose,
-  rebaseLocalPose,
-  sceneCarrySource,
-  scenePoseAdapter,
-  settleWithinRounding,
-  type NodeId,
-  type Action,
-  type ActionDeps,
-  type Scene,
-  type AnyScene,
+  carriedDescendants, composeWorldPose, rebaseLocalPose, sceneCarrySource, scenePoseAdapter, settleWithinRounding,
+  type Scene, type AnyScene,
 } from '@weasel-js/core';
+import { ActionDisabledReason, type NodeId, type Action, type ActionDeps } from '@weasel-js/routing';
 import { refitContainers } from './fitContainers';
 import { force } from './force';
 import type { Graph, GraphNodeLike, GraphSource } from './graph';

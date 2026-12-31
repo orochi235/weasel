@@ -5,10 +5,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { boxFrameOf, type Point } from '@weasel-js/geom';
-import {
-  asNodeId, createScene, type InvocationCtx, type NodeId, type OngoingInvoker, type RectPose, type View, worldPoseOf,
-} from '@weasel-js/core';
+import { boxFrameOf, type Point, type View } from '@weasel-js/geom';
+import { asNodeId, createScene, type RectPose, worldPoseOf } from '@weasel-js/core';
+import type { InvocationCtx, NodeId, OngoingInvoker } from '@weasel-js/routing';
 import { createSymmetry } from './controller';
 import { symmetryRegistry } from './group';
 import { guideHandles, createSymmetryGuideLayer, type SymmetryHandle } from './guide';

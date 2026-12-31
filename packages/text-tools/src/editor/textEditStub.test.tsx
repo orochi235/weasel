@@ -3,7 +3,8 @@ import { cleanup, render } from '@testing-library/react';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 import { DepRegistryProvider, useDepRegistry, type DepRegistry } from '@weasel-js/routing/react';
 import { useTextEditDepSource } from './textEditStub';
-import type { Scene, NodeId } from '@weasel-js/core';
+import type { Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 
 function makeScene(text: boolean): Scene<unknown, string, unknown> {
   const node = { id: 'n', kind: 'mark' as const, pose: {}, data: text ? { text: 'hi' } : { kind: 'rect' } };

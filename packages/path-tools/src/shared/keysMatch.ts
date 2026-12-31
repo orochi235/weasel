@@ -1,4 +1,4 @@
-import type { ModifierState } from '@weasel-js/core';
+import type { ModifierState } from '@weasel-js/routing';
 import { matchModifiers, type ModSpec } from '@weasel-js/gestures';
 
 /** Whether the modifiers held are those a binding's `mods` ask for, as a click made now would be matched: what a hint

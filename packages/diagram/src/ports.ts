@@ -7,8 +7,7 @@
  * and friends, so a node whose pose is a path, an ellipse or anything else a
  * consumer wired is connectable on the same terms as a rect.
  */
-import type { Vec2 } from '@weasel-js/core/math';
-import { transformPoint, type Affine } from '@weasel-js/geom';
+import { transformPoint, type Affine, type Point as Vec2 } from '@weasel-js/geom';
 import { frameFor, paintedFrameOf, type FrameOptions } from './layoutFrame';
 import { outlineRings, paintedBoundsOf, rayHit } from './onOutline';
 import { portsAt } from './recordedLayout';

@@ -1,7 +1,7 @@
 import { defineAction, type Action } from '@weasel-js/routing';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { createTransformPreview, runBehaviorCancel, inPlane, selectionLayer, recordTransform, forgetTransform, withoutPageStructure } from '@weasel-js/core';
-import type { NodeId, PoseHold } from '@weasel-js/core';
+import type { PoseHold } from '@weasel-js/core';
 import { cancelQuietly } from '../../cancelQuietly';
 import { abandonStart, acceptFrame, closeSnappedRun, releaseFrameAt } from '../endRun';
 import { commitRotate } from './commit';

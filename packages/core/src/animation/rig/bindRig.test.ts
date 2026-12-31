@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createScene } from '../../core/scene/scene';
 import { effectivePose } from '../../core/scene/posing/effectivePose';
-import type { NodeId, RectPose } from '../../core/scene/types';
+import type { RectPose } from '../../core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { mat3 } from '@weasel-js/geom';
 import { bindRig } from './bindRig';
 import type { Skeleton } from '@weasel-js/animator';

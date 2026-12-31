@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import { asNodeId, type NodeId } from '@weasel-js/core';
+import { asNodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { useSelection } from '@weasel-js/editing';
 import { labelData } from '../26-text/label';
 import { createBlankScene } from './document';

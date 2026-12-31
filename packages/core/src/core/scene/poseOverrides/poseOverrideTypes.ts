@@ -1,6 +1,5 @@
 import type { Path } from '@weasel-js/geom';
-import type { ProposedNode } from '@weasel-js/routing';
-import type { NodeId } from '../types';
+import type { ProposedNode, NodeId } from '@weasel-js/routing';
 
 /**
  * One node's ephemeral presentation override — what a frame loop wants to say

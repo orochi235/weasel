@@ -3,7 +3,7 @@
  * routes it, moving each connector's labels to the line the frame shows it on
  * and rerouting what they land on, as a commit does.
  */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { fullRoute, holding } from './dirty';
 import type { DragFrame } from './dragIndex';
 import { routeEdge, type EdgeRouteContext } from './edgeRoute';

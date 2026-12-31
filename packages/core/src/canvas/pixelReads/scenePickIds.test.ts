@@ -3,7 +3,7 @@ import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
 import { createScene } from 'core/scene/scene';
 import { documentOf } from 'core/scene/saving/documentOf';
 import { createEditingSession } from 'core/scene/sessions/editingSession';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { sceneToAdapter } from '../sceneAdapter/sceneAdapter';
 import { buildSceneTree } from '../sceneSlot/buildSceneTree';
 import { adoptScenePickIds, createScenePickIds, scenePickIds } from './scenePickIds';

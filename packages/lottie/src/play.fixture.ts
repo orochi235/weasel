@@ -1,6 +1,7 @@
 /** A Lottie import put in a scene and bound, as a consumer would, for tests to seek and read. */
 import { bindClip, createHostedAnimator } from '@weasel-js/animator';
-import { createScene, type NodeId, type PoseComposition, type RectPose } from '@weasel-js/core';
+import { createScene, type PoseComposition, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type SvgDraftPose } from '@weasel-js/svg';
 import { readLottie } from './read';
 

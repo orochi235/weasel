@@ -1,6 +1,6 @@
 import { transformPoint, invert, type Point } from '@weasel-js/geom';
-import type { WorldPoint } from '@weasel-js/routing';
-import type { NodeId, Scene } from 'core/scene/types';
+import type { WorldPoint, NodeId } from '@weasel-js/routing';
+import type { Scene } from 'core/scene/types';
 import type { DrawnBoxes } from 'interactions/actions/targets/drawnBoxes';
 import { nodeDescriptors, poseDescriptorOf } from 'interactions/actions/depTypes/poseDescriptorDep';
 import { sceneBoxFrames, scenePoseFrame } from 'interactions/actions/transforms/poseFrame';

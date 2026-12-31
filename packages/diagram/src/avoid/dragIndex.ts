@@ -5,7 +5,7 @@
  * connectors meet each shape. Built at commit and seed, when the router
  * already reads everything.
  */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { sameObstacle } from './dirty';
 import { stationLabels } from './labels';
 import { limitWith, type LimitOptions } from './limit';

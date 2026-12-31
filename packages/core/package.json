@@ -21,9 +21,7 @@
   },
   "type": "module",
   "sideEffects": [
-    "*.css",
-    "./src/import-shims/mesh.ts",
-    "./dist/mesh.js"
+    "*.css"
   ],
   "engines": {
     "node": ">=24"
@@ -53,25 +51,9 @@
       "types": "./dist/math.d.ts",
       "import": "./dist/math.js"
     },
-    "./mesh": {
-      "types": "./dist/mesh.d.ts",
-      "import": "./dist/mesh.js"
-    },
     "./json": {
       "types": "./dist/json.d.ts",
       "import": "./dist/json.js"
-    },
-    "./patterns-builtin": {
-      "types": "./dist/patterns-builtin.d.ts",
-      "import": "./dist/patterns-builtin.js"
-    },
-    "./renderer": {
-      "types": "./dist/renderer.d.ts",
-      "import": "./dist/renderer.js"
-    },
-    "./routing": {
-      "types": "./dist/routing.d.ts",
-      "import": "./dist/routing.js"
     },
     "./engine": {
       "types": "./dist/engine.d.ts",

@@ -1,5 +1,4 @@
-import type { Vec2 } from '@weasel-js/core/math';
-import { lerp } from '@weasel-js/geom';
+import { lerp, type Point as Vec2 } from '@weasel-js/geom';
 import { samePoints } from '../edgeTrait';
 import { exitOf, routeEdge, type EdgeRouteContext } from './edgeRoute';
 import { labelObstacles } from './labels';

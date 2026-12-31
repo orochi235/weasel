@@ -19,7 +19,7 @@ import { NODE_FLAG_KINDS } from '../nodeState/nodeFlags';
 import type { NodeLineage } from '../hierarchy/nodeLineage';
 import type { OpMemory } from './opMemory';
 import { anotherNode, createRemovalChecks, createTreeChecks, unknownNode, type Misfit, type TreeState } from '../hierarchy/treeChecks';
-import type { NodeId } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** Ops that edit one node, named by `id`, and nothing else. */
 const NODE_KINDS: ReadonlySet<string> = new Set([

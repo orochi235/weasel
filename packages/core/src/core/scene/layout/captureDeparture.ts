@@ -2,7 +2,7 @@ import { appendAll } from '@weasel-js/registry';
 import { RestoreAppliedNodes } from '../undoRecording/appliedLog';
 import type { MutableNode } from '../nodeTypes';
 import type { SceneEditsEnv } from '../store/sceneEdits';
-import type { NodeId } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 export function captureDeparture<TData, TLayer extends string, TPose>(
   env: Pick<SceneEditsEnv<TData, TLayer, TPose>, 'state' | 'store' | 'locks' | 'invalidateOrder'>,

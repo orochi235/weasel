@@ -1,4 +1,7 @@
-import { MOVE_NODES_REQUIRES, moveNodes, type ActionDeps, type AnyScene, type Contribution, type RectPose, type SnapMods } from '@weasel-js/core';
+import {
+  MOVE_NODES_REQUIRES, moveNodes, type AnyScene, type Contribution, type RectPose, type SnapMods,
+} from '@weasel-js/core';
+import type { ActionDeps } from '@weasel-js/routing';
 import {
   createItemDropContribution, stencilDropParentAt, stencilKind, type ContainerStencil, type DiagramStencil, type ItemDrop, type ParticipantSource,
 } from '@weasel-js/diagram';

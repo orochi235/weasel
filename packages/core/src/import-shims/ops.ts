@@ -15,7 +15,6 @@
  *
  * @packageDocumentation
  */
-export { createSwapOp as swap } from '@weasel-js/history';
 export { createArrangeOp as arrange } from '../core/ops/arrange';
 export { createInsertOp as insert } from '../core/ops/create';
 export { createDeleteOp as delete } from '../core/ops/delete';

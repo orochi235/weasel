@@ -10,7 +10,8 @@ import { revertName } from './opTable';
 import { createScene } from '../scene';
 import { SceneMembershipError } from '../undo/staleReplay';
 import { asNodeId } from '../types';
-import type { NodeId, Scene } from '../types';
+import type { Scene } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 type L = 'base' | 'ink' | 'notes' | 'gone';
 const pose = { x: 0, y: 0, width: 5, height: 5 };

@@ -1,14 +1,13 @@
+import { poseFrameOf, type View } from '@weasel-js/geom';
 import {
-  type DrawCommand,
   isSolidPaint,
   type MarkerRef,
   type Paint,
   resolveScreenLength,
   type Stroke,
-  type View,
-} from '@weasel-js/core';
-import { poseFrameOf } from '@weasel-js/geom';
-import { scaledDash } from '@weasel-js/paint';
+  scaledDash,
+} from '@weasel-js/paint';
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { SvgNode, SvgPaint, SvgStroke } from '@weasel-js/svg';
 import { type MarkStyle, markCommands, type PaintableMark } from './paint';
 

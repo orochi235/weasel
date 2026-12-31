@@ -1,4 +1,4 @@
-import { isSolidPaint, type Paint } from '@weasel-js/core';
+import { isSolidPaint, type Paint } from '@weasel-js/paint';
 import { holdsStill } from '../geometry/paintThroughMatrix';
 import type { PaintServerRegistry } from '../paint/paintServers';
 import type { SvgNode, SvgTextNode } from '../types';

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { HOME_VIEW, createEnteredGroup, lastTransform, recordTransform, type SceneCanvasApi, type View } from '@weasel-js/core';
+import { HOME_VIEW, createEnteredGroup, lastTransform, recordTransform, type SceneCanvasApi } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { ID, createFirstScene } from '../47-diagram/document';
 import { baselineOf, restoreBaseline, type ReplayTarget } from './baseline';
 

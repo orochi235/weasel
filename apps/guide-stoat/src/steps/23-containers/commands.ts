@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import {
-  HOME_VIEW, addPage, adjacentPage, defineAction, nextPageId, pagesOf, useActionsRegistry, type Action,
-  type NodeId, type PlacedPage, type Scene, type SceneCanvasApi, type SceneCanvasViewport, type View,
+  HOME_VIEW, addPage, adjacentPage, nextPageId, pagesOf, type PlacedPage, type Scene, type SceneCanvasApi,
+  type SceneCanvasViewport,
 } from '@weasel-js/core';
+import { defineAction, type Action, type NodeId } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
+import type { View } from '@weasel-js/geom';
 import { icon } from '../../icons.gen';
 import { canAddPage } from './canAddPage';
 import type { StoatLayer, StoatData } from './model';

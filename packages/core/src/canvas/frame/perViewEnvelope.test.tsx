@@ -9,7 +9,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { createScene } from 'core/scene/scene';
-import type { View } from 'core/viewport/view';
 import type { DrawCommand, GroupDrawCommand } from '@weasel-js/renderer';
 import type { Node } from 'core/scene/types';
 import type { OngoingOverlay } from '@weasel-js/routing';
@@ -18,7 +17,7 @@ import type { GesturePreviewSource } from './gestureBounds';
 import { usePreviewGhostLayer } from '../SceneCanvas/usePreviewGhostLayer';
 import { useDispatcherOverlayLayer } from '../SceneCanvas/useDispatcherOverlayLayer';
 import { createPathEditingOverlayLayer } from 'domains/paths/pathEditingOverlayLayer';
-import { polygonFromPoints, type PolygonPath } from '@weasel-js/geom';
+import { polygonFromPoints, type PolygonPath, type View } from '@weasel-js/geom';
 import { asNodeId } from 'core/scene/types';
 
 interface Data { label: string }

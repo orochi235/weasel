@@ -11,7 +11,8 @@
 import { sceneClipOf } from '../nodeDraw/sceneOutlineClip';
 import type { SceneSlotConfig, WiredSceneSlot } from './buildSceneLayer';
 import { sceneSubtreeCull } from '../reach/sceneVisibility';
-import type { Node, NodeId, Scene } from 'core/scene/types';
+import type { Node, Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { withInheritedPaintBounds, withInheritedPaints } from '../shapeTrait/inheritedPaints';
 import { withSceneShapes } from '../shapeTrait/sceneShapes';
 import { nodeShapesOf } from '../shapeTrait/nodeShapeRegistry';

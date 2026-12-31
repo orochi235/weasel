@@ -1,4 +1,4 @@
-import type { Action, DragSample, InvocationCtx, OngoingOverlay } from '@weasel-js/routing';
+import type { Action, DragSample, InvocationCtx, OngoingOverlay, NodeId } from '@weasel-js/routing';
 import { defineAction, resolveParams } from '@weasel-js/routing';
 import type { ModSpec } from '@weasel-js/gestures';
 import { shapeKindInfo, runBehaviorCancel, inPlane, insertLayer, copiesWithin, scenePaintedPoseOf, finiteFrame } from '@weasel-js/core';
@@ -12,7 +12,6 @@ import { insertParams } from './params';
 import { beginInsert, frameInputs, sameInputs, type InsertFrame, type InsertSession } from './session';
 import { insertKind, insertShape } from './shape';
 import { landedBounds } from './lands';
-import type { NodeId } from '@weasel-js/core';
 import { INSERT_GROUP } from '../../actionGroups';
 
 /** How far, in CSS pixels, a drag travels before it draws a shape: past the wobble of a click, so a

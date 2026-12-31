@@ -4,9 +4,8 @@
  * is driving it.
  */
 import { appendAll } from '@weasel-js/registry';
-import type { History, Journal, RecordEntryOptions } from '@weasel-js/history';
+import type { History, Journal, RecordEntryOptions, Op } from '@weasel-js/history';
 import type { ArrangedPose } from 'core/ops/arrange';
-import type { Op } from 'core/ops/types';
 import type { AppliedLog } from './appliedLog';
 import type { ArrivalWindow } from '../layout/arrivalWindow';
 import { bindOpToAdapter, recordedAdapterOp } from '../ops/boundOps';
@@ -14,7 +13,7 @@ import type { EditMode } from '../sessions/editMode';
 import type { EditPasses } from '../sessions/editPass';
 import { OpMemory } from '../undo/opMemory';
 import type { Notifier } from '../store/notifier';
-import type { NodeId } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 import { commitAwareUntracked } from '../layout/untrackedCommit';
 import { runUntracked, writeSettled } from '../layout/untrackedEdit';
 

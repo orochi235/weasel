@@ -3,10 +3,9 @@
  * source of truth for where its chrome is and what a press on it means.
  */
 
-import type { View } from 'core/viewport/view';
 import {
   lerp, multiply, pathDistanceToPoint, rectContainsPoint, scale, scaleDelta, screenAngleOf, standoff, strokeHitTest,
-  transformPath, translate,
+  transformPath, translate, type View,
 } from '@weasel-js/geom';
 import type { ChromeState } from 'core/selection/chromeState';
 import {

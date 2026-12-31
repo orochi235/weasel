@@ -1,4 +1,4 @@
-import { useCommand } from '@weasel-js/core';
+import { useCommand } from '@weasel-js/routing/react';
 import { BETWEEN_GESTURES } from '@weasel-js/routing';
 import type { EffectEditorApi } from '@weasel-js/diagram/effect';
 import type { RefObject } from 'react';

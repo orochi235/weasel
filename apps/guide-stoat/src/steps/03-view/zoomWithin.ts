@@ -1,4 +1,5 @@
-import { DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM, zoomAt, type View } from '@weasel-js/core';
+import { DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM, zoomAt } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 
 /** A zoom command's scale limits; one left out is the kit's own, as `zoomAt` reads it. */
 export interface ZoomLimits { min?: number; max?: number }

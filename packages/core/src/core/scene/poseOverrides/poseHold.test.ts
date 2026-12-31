@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createScene } from '../scene';
-import type { NodeId } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 type P = { x: number; y: number; width: number; height: number };
 const at = (x: number): P => ({ x, y: 0, width: 10, height: 10 });

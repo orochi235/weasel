@@ -3,9 +3,8 @@
  * box, its edge, then its text, the whole clipped where the node clips, under a group of its shadow where it casts
  * one.
  */
-import { boundsOfPath, type Fill } from '@weasel-js/core';
-import { parseColor } from '@weasel-js/paint';
-import { poseFrameOf, uniformScaleOf } from '@weasel-js/geom';
+import { parseColor, type Fill } from '@weasel-js/paint';
+import { poseFrameOf, uniformScaleOf, boundsOfPath } from '@weasel-js/geom';
 import { edgeColor, type TextEdge, type TextShadow } from '@weasel-js/text-tools';
 import type { SvgKitLeafData } from '../export/fromKit';
 import type { SvgDraftPose } from '../unpack/draftPose';

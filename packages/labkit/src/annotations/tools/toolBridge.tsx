@@ -1,4 +1,5 @@
-import { useActiveToolContext, useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
+import { useActiveToolContext } from '@weasel-js/routing/react';
 import { useEffect, useRef } from 'react';
 import { annotationToolFor } from './toolMap';
 

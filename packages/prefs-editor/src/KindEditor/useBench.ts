@@ -1,6 +1,6 @@
 import { useRef, useState, useSyncExternalStore } from 'react';
-import { createHistory, useLatest } from '@weasel-js/core';
-import { useKitSetting } from '@weasel-js/react';
+import { createHistory } from '@weasel-js/core';
+import { useKitSetting, useLatest } from '@weasel-js/react';
 import type { PrefLeaf } from '@weasel-js/prefs';
 import { swapOp } from '@weasel-js/prefs/edit';
 import { HISTORY_COALESCE_MS } from '@weasel-js/ui/kit-settings';

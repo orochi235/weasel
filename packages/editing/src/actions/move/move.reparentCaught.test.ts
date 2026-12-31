@@ -4,9 +4,9 @@
  * document holds.
  */
 import { describe, it, expect } from 'vitest';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { createScene, scenePoseFrame } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
+import { asNodeId, type RectPose, type Scene } from '@weasel-js/core';
 import type { ReflowTransition } from '@weasel-js/core/engine';
 import { moveAction } from './action';
 

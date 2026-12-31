@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { buildAffordanceAtForTests as buildAffordanceAt } from '@weasel-js/core/test-seams';
 import type { ChromeState } from '@weasel-js/core';
-import type { NodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { SELECTION_CHROME } from '../../chrome/selectionChrome';
 
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };

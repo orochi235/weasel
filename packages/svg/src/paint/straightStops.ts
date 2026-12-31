@@ -3,10 +3,10 @@
  * whose ends differ in both is drawn alike by the two only with stops added along it. The writer adds them and marks
  * them, so a reader of the kit's own file gets the stops it began with.
  */
-import type { GradStop } from '@weasel-js/core';
 import { lerp } from '@weasel-js/geom';
 import {
-  lendColor, parseColor, plainSamples, rgbaToHex, straightBlend, straightSamples, tryParseColor, type ColorSpace, type StopBlend,
+  lendColor, parseColor, plainSamples, rgbaToHex, straightBlend, straightSamples, tryParseColor, type ColorSpace,
+  type StopBlend, type GradStop,
 } from '@weasel-js/paint';
 import type { WrittenRamp } from './writtenRamp';
 

@@ -5,20 +5,8 @@
  * The parts themselves take no press, so these regions are the only way in.
  */
 import {
-  composeAffordanceLayer,
-  worldPoses,
-  localToWorld,
-  paintsLayer,
-  targetTransformOf,
-  worldToLocal,
-  type Affordance,
-  type AffordanceRegion,
-  type ChromeState,
-  type RectPose,
-  type RenderLayer,
-  type TargetTransform,
-  type Vec2,
-  type AnyScene,
+  composeAffordanceLayer, worldPoses, localToWorld, paintsLayer, targetTransformOf, worldToLocal, type Affordance,
+  type AffordanceRegion, type ChromeState, type RectPose, type RenderLayer, type TargetTransform, type AnyScene,
 } from '@weasel-js/core';
 import { createPart } from '@weasel-js/registry';
 import { keyedIndex } from '../keyedIndex';
@@ -26,7 +14,7 @@ import { escapeSeqId, seqPartId } from './partId';
 import { partNodesOf } from './parts';
 import { sequencePartOf, sequenceRootOf, type SequenceGeometry, type SequenceRootTrait } from './trait';
 import { payloadOf } from '../payload';
-import { rectContainsPoint, unionRects, type Rect } from '@weasel-js/geom';
+import { rectContainsPoint, unionRects, type Rect, type Point as Vec2 } from '@weasel-js/geom';
 import { SEQ } from './metrics';
 
 /** The layer id the sequence regions are composed into. */

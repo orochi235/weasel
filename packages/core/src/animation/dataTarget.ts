@@ -1,6 +1,7 @@
 import { createPart } from '@weasel-js/registry';
 import { createTarget, type Target, type TargetAxes } from '@weasel-js/animator';
-import type { NodeId, PoseOverride, PoseOverrides } from '../core/scene/types';
+import type { PoseOverride, PoseOverrides } from '../core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { SWEEP_FLOOR, sweepAtRest, type SweptTable } from './targetSweep';
 
 /**

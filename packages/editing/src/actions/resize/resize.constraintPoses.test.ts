@@ -5,8 +5,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { createScene, RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '@weasel-js/core/engine';
-import { asNodeId, type Bounds, type BoundsConstraint, type NodeId, type Scene } from '@weasel-js/core';
-import type { InvocationCtx, ResizeAnchor } from '@weasel-js/routing';
+import { asNodeId, type BoundsConstraint, type Scene } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
+import type { InvocationCtx, ResizeAnchor, NodeId } from '@weasel-js/routing';
 import { resizeAction } from './action';
 
 const A = asNodeId('a');

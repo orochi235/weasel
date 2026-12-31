@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
-import { pathToAnchors, type PolygonPath } from '@weasel-js/core';
+import { pathToAnchors, type PolygonPath } from '@weasel-js/geom';
 import { StrictMode } from 'react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { KneadLabDemo } from '../KneadLabDemo';

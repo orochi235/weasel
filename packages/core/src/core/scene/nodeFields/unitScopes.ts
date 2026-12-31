@@ -1,6 +1,6 @@
 import { magnificationOf, scopesOf, type UnitScope } from '@weasel-js/quantity';
 import { deepEqual } from '@weasel-js/registry';
-import type { NodeId } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** What reading scopes needs of a scene. A `Scene` satisfies it. */
 export interface ScopedScene {

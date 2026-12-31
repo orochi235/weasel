@@ -1,7 +1,7 @@
 /** The Registry and History tabs end to end, against a real `<SceneCanvas>` and its hook. */
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import type { NodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { DevtoolsPanel } from './DevtoolsPanel';
 import { createInPagePanelTransport } from './inPageTransport';
 import { TestCanvas, rootByLabel, stubWebGL } from './testing/mountCanvas';

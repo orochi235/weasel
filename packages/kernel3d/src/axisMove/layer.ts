@@ -4,7 +4,8 @@
  * as the move's own `handleAt` claims it on a dispatcher of the host's own.
  */
 
-import { chromeColorFrom, isVisibleFrom, type ChromeId, type DrawCommand, type LayerHit, type RenderLayer } from '@weasel-js/core';
+import { chromeColorFrom, isVisibleFrom, type ChromeId, type LayerHit, type RenderLayer } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { polygonFromPoints, polylineFromPoints } from '@weasel-js/geom';
 import { AXIS_COLORS, SHAFT_PX, type AxisHandle } from './handles';
 

@@ -1,9 +1,10 @@
 import { act, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-  WeaselProvider, createScene, defaultCommitAdapter, useDepRegistry, useDepSource,
-  type ActionDeps, type InsertDep, type PresetComponentProps,
+  WeaselProvider, createScene, defaultCommitAdapter, type InsertDep, type PresetComponentProps,
 } from '@weasel-js/core';
+import { useDepRegistry, useDepSource } from '@weasel-js/routing/react';
+import type { ActionDeps } from '@weasel-js/routing';
 import { useInsertDepSource } from '@weasel-js/editing';
 import { BoxInsert as BoxInsert27 } from '../27-clipboard/BoxInsert';
 import { dropStencilAction as drop27 } from '../27-clipboard/stencilDrop';

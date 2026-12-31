@@ -2,8 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useSessionPersistence } from '@weasel-js/editor';
 import {
-  PAGES_DOC_KEY, commitOps, createScene, encodeSceneDocument, isPageStructure, pageRunOf, pagesOf, setPages, stringifySnapshot, type ActionDeps, type NodeId,
+  PAGES_DOC_KEY, commitOps, createScene, encodeSceneDocument, isPageStructure, pageRunOf, pagesOf, setPages,
+  stringifySnapshot,
 } from '@weasel-js/core';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
 import {
   DIAGRAM_THEME_KEY, DIAGRAM_THEMES, DIAGRAM_TYPE_DOC_KEY, EDGE_DERIVE_PATH, FLOWCHART_STENCILS, applyDiagramTheme, diagramThemeOf, diagramTypeDocOf,
   stencilInsertOps,

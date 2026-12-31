@@ -4,8 +4,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { clipboardCopyAction, clipboardCutAction, clipboardPasteAction, createClipboardCutAction } from './action';
 import type { ClipboardDep } from '@weasel-js/core/engine';
-import { BETWEEN_GESTURES, type ImmediateInvoker } from '@weasel-js/routing';
-import type { NodeId, Op } from '@weasel-js/core';
+import { BETWEEN_GESTURES, type ImmediateInvoker, type NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import { asNodeId } from '@weasel-js/core/engine';
 
 function makeStubScene(ids: string[]) {

@@ -22,7 +22,7 @@ import { gestureReaders, screenTolerance, pointerStateOf, applyOpsTo, reduceBeha
 import { defineAction, resolveParams, setScratch } from '@weasel-js/routing';
 import type { InvocationCtx, OngoingHandle, OngoingOverlay, Point2 } from '@weasel-js/routing';
 import type { LassoSelectDep, ViewApi, LassoHitMode, LassoSelectAdapter, LassoSelectGestureContext, LassoSelectBehavior, LassoSelectPose } from '@weasel-js/core/engine';
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { cancelQuietly } from '../../cancelQuietly';
 import { LASSO_VERTICES, isTinyLasso, polygonAabb } from './behaviors/selectFromLasso';
 import type {} from '@weasel-js/core';

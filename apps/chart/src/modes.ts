@@ -1,4 +1,4 @@
-import { useCommand } from '@weasel-js/core';
+import { useCommand } from '@weasel-js/routing/react';
 import { menuRun, type MenuRuns } from '@weasel-js/editor';
 
 export type ChartMode = 'chart' | 'pipeline';

@@ -1,4 +1,5 @@
-import { VIEW_TOOLS, defineTool, toolSet } from '@weasel-js/core';
+import { VIEW_TOOLS } from '@weasel-js/core';
+import { defineTool, toolSet } from '@weasel-js/routing';
 import { cursorFor } from '@weasel-js/cursor';
 import { INSERT_DRAG_MODS, SELECT_TOOLS } from '@weasel-js/editing';
 import { pref } from '@weasel-js/prefs';

@@ -4,7 +4,7 @@
  * kept only when every node has a `pos`; otherwise the page is laid out on
  * import.
  */
-import type { MarkerRef } from '@weasel-js/core';
+import type { MarkerRef } from '@weasel-js/paint';
 import { outlineRegistry, type DataContainer, type DataEdge, type DataNode, type EdgeStyle, type LayoutDirection, type NodeStyle, type Outline } from '@weasel-js/diagram';
 import { compositeKey, freshId, getOwn } from '@weasel-js/registry';
 import { checkedColor } from '../colorCheck';

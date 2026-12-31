@@ -20,9 +20,8 @@
  * seam here.
  */
 
-// One module per area, each naming what it re-exports. A star is safe here
-// because every one is a local module; a sibling package's names are always
-// re-exported by name inside them.
+// One module per area. None re-exports a sibling package's name: a name is
+// imported from the package that owns it (`index.barrel.test.ts`).
 export * from './barrel/viewport';
 export * from './barrel/input';
 export * from './barrel/routing';
@@ -38,5 +37,5 @@ export * from './barrel/icons';
 export * from './barrel/renderer';
 export * from './barrel/snap';
 export * from './barrel/editingSeams';
-export type { CoreKitTargetSettings, GestureKitSettings, ViewKitSettings } from './kitSettings';
+export type { CoreKitTargetSettings, ViewKitSettings } from './kitSettings';
 export { coreKitSettingsSchema } from './kitSettingsSchema';

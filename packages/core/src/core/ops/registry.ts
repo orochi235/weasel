@@ -6,7 +6,7 @@
 // `ExtensionRegistry`'s (`@weasel-js/registry`).
 
 import { createExtensionRegistry, type ExtensionRegisterOptions, type ExtensionRegistry } from '@weasel-js/registry';
-import type { Op } from './types';
+import type { Op } from '@weasel-js/history';
 import { createArrangeOp, type ArrangeArgs } from './arrange';
 import { createInsertOp, type InsertArgs } from './create';
 import { createDeleteOp, type DeleteArgs } from './delete';

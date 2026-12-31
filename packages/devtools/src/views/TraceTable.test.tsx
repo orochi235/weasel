@@ -3,7 +3,7 @@ import { afterEach, expect, it } from 'vitest';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { bareDragSelect, nothingMatched } from './FallthroughDiagram.fixtures';
-import type { TraceLogEntry } from '@weasel-js/core/routing';
+import type { TraceLogEntry } from '@weasel-js/routing';
 import { sequenced } from './sequenced';
 import { TraceTable } from './TraceTable';
 

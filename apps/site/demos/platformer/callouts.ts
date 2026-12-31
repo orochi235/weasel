@@ -1,5 +1,6 @@
 // apps/site/demos/platformer/callouts.ts
-import { viewWorldToScreen, type Dims, type View } from '@weasel-js/core';
+import { type Dims } from '@weasel-js/core';
+import { viewWorldToScreen, type View } from '@weasel-js/geom';
 import type { Vec2 } from './level';
 
 export type CalloutAnchor = { kind: 'world'; at: Vec2 } | { kind: 'screen' };

@@ -16,7 +16,7 @@ import { createSnapOutcomeStore } from 'domains/snap/outcomeStore';
 import type { DrawnBoxes } from 'interactions/actions/targets/drawnBoxes';
 import type { ColorAtDep, NodeAtPointDep, ViewApi } from 'interactions/actions/depTypes/depSchema';
 import type { SnapDep } from 'interactions/actions/depTypes/snapDep';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { LayerSampleArgs } from '../pixelReads/layerSample';
 import { useSnapDepSource } from '../deps/snap';
 

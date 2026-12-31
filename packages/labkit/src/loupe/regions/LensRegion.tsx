@@ -1,5 +1,5 @@
-import { useLatest } from '@weasel-js/core';
 import type { LoupeMode } from '@weasel-js/loupe';
+import { useLatest } from '@weasel-js/react';
 import { type ReactNode, useContext, useEffect, useMemo, useRef } from 'react';
 import { CameraContext } from '../../canvas/CameraInput';
 import { CanvasStackContext } from '../../canvas/CanvasStackContext';

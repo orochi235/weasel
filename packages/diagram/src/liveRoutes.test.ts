@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { createScene, derivedDepOf, type NodeId, type RectPose, type Vec2 } from '@weasel-js/core';
-import { easeInOutQuad, lerp } from '@weasel-js/geom';
+import { createScene, derivedDepOf, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import { easeInOutQuad, lerp, type Point as Vec2 } from '@weasel-js/geom';
 import { EDGE_DERIVE_PATH } from './edge';
 import { CLUSTER_DERIVE_POSE, boxAround } from './clusterBox';
 import { layered } from './layered';

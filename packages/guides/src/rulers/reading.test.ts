@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { asNodeId, createScene, type AddNodeSpec, type RectPose, type UnitScope } from '@weasel-js/core';
-import { METRIC_MM } from '@weasel-js/quantity';
+import { asNodeId, createScene, type AddNodeSpec, type RectPose } from '@weasel-js/core';
+import { METRIC_MM, type UnitScope } from '@weasel-js/quantity';
 import { documentRulerFrame, createRulerFrameLookup } from './reading';
 
 type Spec = AddNodeSpec<object, 'main', RectPose>;

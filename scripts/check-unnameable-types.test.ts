@@ -31,7 +31,7 @@ describe('buildOrder', () => {
 });
 
 
-it('finds public sibling types named by a function core re-exports', () => {
+it('counts a type of the package its entry does not export, and no type of a sibling', () => {
   const root = mkdtempSync(join(tmpdir(), 'weasel-unnameable-'));
   const manifest = { name: '@weasel-js/core', exports: { '.': { types: './dist/index.d.ts' } },
     dependencies: { '@weasel-js/geom': '1.0.0' } };
@@ -45,20 +45,20 @@ it('finds public sibling types named by a function core re-exports', () => {
       name: '@weasel-js/geom',
       exports: { '.': { types: './dist/index.d.ts' }, './package.json': './package.json' },
     }));
-    writeFileSync(join(geom, 'dist/index.d.ts'), `
-      export type Opcode = 0 | 1;
-      type PrivateOpcode = 2;
-      type BundledOnly = 4;
-      export { BundledOnly as a };
-      /** @internal */
-      export type InternalOpcode = 3;
-      export function count(code: Opcode | PrivateOpcode | InternalOpcode | BundledOnly): number;
-      export function count(code: number): number | undefined;
+    writeFileSync(join(geom, 'dist/index.d.ts'), 'export type Opcode = 0 | 1;');
+    writeFileSync(entry, `
+      import type { Opcode } from '@weasel-js/geom';
+      type Tally = number;
+      interface Counted { total: Tally }
+      export function count(code: Opcode): Counted;
       export {};
     `);
-    writeFileSync(entry, "export { count } from '@weasel-js/geom';");
-    expect(unnameableTypes(core, manifest)).toEqual(['Opcode']);
-    writeFileSync(entry, "export { count, type Opcode } from '@weasel-js/geom';");
+    expect(unnameableTypes(core, manifest)).toEqual(['Counted']);
+    writeFileSync(entry, `
+      import type { Opcode } from '@weasel-js/geom';
+      export interface Counted { total: number }
+      export function count(code: Opcode): Counted;
+    `);
     expect(unnameableTypes(core, manifest)).toEqual([]);
   } finally {
     rmSync(root, { recursive: true, force: true });

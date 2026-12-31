@@ -6,7 +6,7 @@
 import type { PoseDescriptor } from '../core/geometry/poseDescriptor';
 import { createPoseOverrides } from '../core/scene/poseOverrides/poseOverrides';
 import type { PoseRemoval } from '../core/scene/poseWrites/poseWrites';
-import type { NodeId } from '../core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { ReflowTransition } from '../layout/types';
 import { poseAxes } from './poseTarget';
 import type { AnimatedReflow, ReflowScene } from './reflow';

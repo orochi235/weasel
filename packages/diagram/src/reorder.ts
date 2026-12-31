@@ -6,24 +6,14 @@
  * drag slides the other items into the places they would take. Either way
  * the release hands the move to a commit, and nothing is written to the scene.
  */
+import { worldToLocal, type Contribution, type FeaturePreset } from '@weasel-js/core';
 import {
-  ActionDisabledReason,
-  bodyPredicate,
-  worldToLocal,
-  type Action,
-  type ActionDeps,
-  type Contribution,
-  type FeaturePreset,
-  type GestureBinding,
-  type InvocationCtx,
-  type NodeId,
-  type OngoingHandle,
-  type OngoingOverlay,
-  type TargetPredicate,
-  type Vec2,
-} from '@weasel-js/core';
+  ActionDisabledReason, type Action, type ActionDeps, type GestureBinding, type InvocationCtx, type NodeId,
+  type OngoingHandle, type OngoingOverlay,
+} from '@weasel-js/routing';
+import { bodyPredicate, type TargetPredicate } from '@weasel-js/gestures';
 import { localToWorld } from '@weasel-js/core/engine';
-import { rectContainsPoint, maxOf, minOf, type Rect } from '@weasel-js/geom';
+import { rectContainsPoint, maxOf, minOf, type Rect, type Point as Vec2 } from '@weasel-js/geom';
 import { isNoopDrop, moveItems, nearestGap } from '@weasel-js/ui-input';
 import { captureCarried, carriedBy, slideOthers } from './reorderSlide';
 import { REORDER_FRAME, type FramedReorderSlots } from './reorderFrame';

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bindClip, createTarget, sampleTrack, type Clip, type ClipSampledTrack, type ClipTimelineTrack, type ClipTrack, type SampledTrack } from '@weasel-js/animator';
-import { boundsOfPath, nodeAsShown, worldPoseOf } from '@weasel-js/core';
-import { pathFromD, poseFrameOf, transformPath, type Path } from '@weasel-js/geom';
+import { nodeAsShown, worldPoseOf } from '@weasel-js/core';
+import { pathFromD, poseFrameOf, transformPath, type Path, boundsOfPath } from '@weasel-js/geom';
 import type { SvgGroupNode, SvgNode, SvgPathNode } from '@weasel-js/svg';
 import { lerpPathData } from '@weasel-js/svg/internal';
 import layers from './__fixtures__/layers.json';

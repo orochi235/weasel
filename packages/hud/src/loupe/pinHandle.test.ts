@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LoupeAimMode } from '@weasel-js/loupe';
-import type { DrawCommand, PathDrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand, PathDrawCommand } from '@weasel-js/renderer';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import { createWindow } from '../widgets/window/window';
 import { createPinHandle } from './pinHandle';

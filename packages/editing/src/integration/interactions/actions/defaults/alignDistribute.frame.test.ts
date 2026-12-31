@@ -7,8 +7,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { makeFrameFixtureForTests as makeFrameFixture, expectSamePoseForTests as expectSamePose, FRAME_FIXTURE_IDSForTests as FRAME_FIXTURE_IDS, type FrameFixtureDataForTests as FrameFixtureData, type FrameFixtureLayerForTests as FrameFixtureLayer } from '@weasel-js/core/test-seams';
-import { asNodeId, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
-import type { ImmediateInvoker } from '@weasel-js/routing';
+import { asNodeId, type RectPose, type Scene } from '@weasel-js/core';
+import type { ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import { alignLeftAction, distributeHorizontalAction } from '@weasel-js/editing';
 
 const { group, upright, turned } = FRAME_FIXTURE_IDS;

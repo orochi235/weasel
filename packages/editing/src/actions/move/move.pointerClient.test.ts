@@ -3,9 +3,9 @@
  * dispatcher handed the action, or absent when the event carried none.
  */
 import { describe, it, expect } from 'vitest';
-import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import type { MoveBehavior, PointerState } from '@weasel-js/core/engine';
 import { moveAction } from './action';
 

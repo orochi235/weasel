@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { SceneCanvas, placedPagesOf, type View } from '@weasel-js/core';
+import { SceneCanvas, placedPagesOf } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import { usePaperLayer } from '@weasel-js/editor';

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { type CanvasSize, DrawCanvas, textCommandFromRuns } from '@weasel-js/core';
+import { type CanvasSize, DrawCanvas } from '@weasel-js/core';
+import { textCommandFromRuns } from '@weasel-js/renderer';
 import { solid } from '@weasel-js/paint';
 import { runsToPlainText, type StyledRun, type TextStyle } from '@weasel-js/text';
 import { useTextEdit } from '@weasel-js/text-dom';

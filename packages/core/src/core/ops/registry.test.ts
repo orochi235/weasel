@@ -16,7 +16,7 @@ import { createMoveToIndexOp } from './reorder';
 import { createSetSelectionOp } from './select';
 import { createOpRegistry, defaultOpRegistry, registerOpFactory } from './registry';
 import { asNodeId } from '../scene';
-import type { Op } from './types';
+import type { Op } from '@weasel-js/history';
 
 interface Node { id: string; value?: number }
 

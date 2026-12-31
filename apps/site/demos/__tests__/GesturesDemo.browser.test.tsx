@@ -1,7 +1,7 @@
 import '../../canvas-kit-demo.css';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
-import { clientToCanvas } from '@weasel-js/core';
+import { clientToCanvas } from '@weasel-js/routing';
 import { GesturesDemo } from '../GesturesDemo';
 import { HANDLE_RECT, H, W } from '../GesturesDemo.draw';
 

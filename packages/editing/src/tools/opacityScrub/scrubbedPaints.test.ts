@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { solid, solidStroke } from '@weasel-js/paint';
-import type { Paint } from '@weasel-js/core';
+import { solid, solidStroke, type Paint } from '@weasel-js/paint';
 import { brightestAlphaOf, scrubbedPaints } from './scrubbedPaints';
 
 /** Opacity of the scrubbed fill / stroke paint, rounded to 3 places so the

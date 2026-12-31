@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { AUTO_POSE_DESCRIPTOR, createScene, effectivePose, type ActionDeps, type Scene } from '@weasel-js/core';
+import { AUTO_POSE_DESCRIPTOR, createScene, effectivePose, type Scene } from '@weasel-js/core';
+import type { ActionDeps } from '@weasel-js/routing';
 import { EDGE_DERIVE_PATH } from './edge';
 import {
   EDIT_EDGE_LABEL_ACTION_ID, END_LABEL_PLACEMENT, edgeLabelSpec, endLabelIdOf, labelEndOf, createEditEdgeLabelAction, editEdgeLabelBinding, labelSize,

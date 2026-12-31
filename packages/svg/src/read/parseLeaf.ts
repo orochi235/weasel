@@ -3,7 +3,6 @@
  * collapsed into its geometry, except for a turn of its own, kept as its `rotation`, and a skew or
  * uneven scale its stroke, a rounded corner, or a radial gradient is drawn under, kept as its `frame`.
  */
-import { boundsOfPath, transformPath, type Path } from '@weasel-js/core';
 import { IDENTITY_MATRIX, type Matrix, type SvgNode, type SvgPaint, type SvgPathNode, type SvgStroke } from '../types';
 import { multiply, decomposeRotation, rebaseTransform, rotatesOnly, rotationComponent, isIdentity } from '../geometry/transform';
 import { fontSizeOf } from '../properties/fontSize';
@@ -14,7 +13,7 @@ import { ownOf } from '../cascade/own';
 import { statedDashScale, withDashScale } from '../properties/statedLength';
 import { heldIn, heldStrokeIn, isNonUniform, paintThroughMatrix, strokeThroughMatrix } from '../geometry/paintThroughMatrix';
 import type { GradientTable } from '../paint/readGradients';
-import { invert } from '@weasel-js/geom';
+import { invert, boundsOfPath, transformPath, type Path } from '@weasel-js/geom';
 import { namesWorldSizedMarker } from '../references/readMarkers';
 import { deriveStyle, styleValue, type StyleContext } from '../cascade/cascade';
 import { weaselAttr } from './svgTag';

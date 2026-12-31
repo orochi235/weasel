@@ -1,4 +1,4 @@
-import { layoutBoxOf } from '@weasel-js/core';
+import { layoutBoxOf } from '@weasel-js/routing';
 import type { LoupePoint } from '@weasel-js/labkit/loupe';
 
 /** Set on the element a color probe hit-tests inside, for as long as the hit test runs. */

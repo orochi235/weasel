@@ -1,6 +1,6 @@
 /** How a view draws one node, asked by what offers it to a pointer: a snap source, an affordance. */
 import type { AnyScene } from '../anyScene';
-import type { NodeId } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 import type { DrawnRungs, RungId } from '../nodeState/nodeLod';
 
 /** `(id) => the rung` a view that drew `drawn` of `scene` shows it at: `'full'` for a node with one rung, or `null` for

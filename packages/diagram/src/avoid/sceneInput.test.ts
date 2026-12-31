@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { commitOps, createScene, scenePoseFrame, type ActionDeps, type NodeId, type PoseComposition, type RectPose, type Scene } from '@weasel-js/core';
+import {
+  commitOps, createScene, scenePoseFrame, type PoseComposition, type RectPose, type Scene,
+} from '@weasel-js/core';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
 import { CONTAINER_STENCILS, containerBuild } from '../containers/containerStencils';
 import { EDGE_DERIVE_PATH, withDiagramRegistry } from '../edge';
 import { edgeLabelSpec, endLabelIdOf } from '../edgeLabel';

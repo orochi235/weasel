@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ImmediateInvoker } from '@weasel-js/routing';
+import type { ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import { pagedSceneForTests as pagedScene, PAGE_AForTests as PAGE_A, ON_PAGEForTests as ON_PAGE } from '@weasel-js/core/test-seams';
-import type { NodeId } from '@weasel-js/core';
 import { groupAction } from './group';
 import { makeBooleanGroupAction } from '../pathfinder/booleanGroupAction';
 

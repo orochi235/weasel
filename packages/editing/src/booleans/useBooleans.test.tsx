@@ -4,7 +4,8 @@ import { useBooleans } from './useBooleans';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 import type { BooleansAdapter } from './booleans';
 import type { Path } from '@weasel-js/geom';
-import type { Op, NodeId } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
+import type { NodeId } from '@weasel-js/routing';
 import { rootsTreeForTests as rootsTree } from '@weasel-js/core/test-seams';
 
 function makeAdapter() {

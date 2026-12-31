@@ -1,4 +1,4 @@
-import type { NodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { poseDescriptorForNode, toPlane, composeWorldPose, sceneViewPoseAdapter, isPaged, pageIdOf, pageNodeOf, refusalOf, isPageStructure } from '@weasel-js/core/engine';
 import type { LayoutStrategy } from '@weasel-js/core/engine';
 import { planeOf, pasteboardOn } from '@weasel-js/core';

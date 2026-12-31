@@ -1,4 +1,4 @@
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { sameGuide } from './sameGuide';
 import type { Guide } from './types';
 

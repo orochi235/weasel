@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import type { BindingOptions, InvocationCtx } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, NodeId } from '@weasel-js/routing';
 import { moveAction } from './action';
 import { createScene, documentPose, effectivePose } from '@weasel-js/core/engine';
-import type { Op, NodeId } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import type { MoveBehavior } from '@weasel-js/core/engine';
 import { momentum } from '@weasel-js/core';
 import { useAnimator } from '@weasel-js/animator/react';

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import type { InsertBehavior, InsertDep } from '@weasel-js/core/engine';
 import { createScene, defaultCommitAdapter } from '@weasel-js/core/engine';
 import * as ops from '@weasel-js/core/ops';
-import type { NodeId, Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { insertAction } from './action';
 
 describe('insert: a behavior that answers with a selection', () => {

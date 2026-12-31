@@ -1,11 +1,10 @@
 /** What `regionSvgNodes` writes for a region: derived marks, painters, clips, and copies, as the canvas draws them. */
 import { describe, expect, it } from 'vitest';
 import {
-  addOnPages, createPageRun, createScene, INHERIT, rectPath,
-  type AddNodeSpec, type DerivePathFn, type NodeShapeEntry, type Path, type RectPose,
+  addOnPages, createPageRun, createScene, type AddNodeSpec, type DerivePathFn, type NodeShapeEntry, type RectPose,
 } from '@weasel-js/core';
-import { boundsOfPath, translate } from '@weasel-js/geom';
-import { solidFill, solidStroke } from '@weasel-js/paint';
+import { boundsOfPath, translate, rectPath, type Path } from '@weasel-js/geom';
+import { solidFill, solidStroke, INHERIT } from '@weasel-js/paint';
 import { svgNodesFromKit } from './fromKit';
 import { regionSvgNodes } from './regionSvgNodes';
 import { id } from '../testing/documentScene';

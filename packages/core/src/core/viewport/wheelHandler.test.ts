@@ -6,7 +6,7 @@ import {
   wheelZoomFactor,
   type WheelInput,
 } from './wheelHandler';
-import type { View } from './view';
+import type { View } from '@weasel-js/geom';
 import { DEFAULT_MIN_ZOOM, DEFAULT_MAX_ZOOM } from './zoomBounds';
 
 const base: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };

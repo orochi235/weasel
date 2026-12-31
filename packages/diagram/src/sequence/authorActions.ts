@@ -4,7 +4,9 @@
  * the row nearest the click. Each hands one edit of the root's data to the
  * commit, by default one undo entry in the scene.
  */
-import { defineAction, type Action, type ActionDeps, type ImmediateParams, type Vec2, type AnyScene } from '@weasel-js/core';
+import { type AnyScene } from '@weasel-js/core';
+import { defineAction, type Action, type ActionDeps, type ImmediateParams } from '@weasel-js/routing';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { sequenceLayout } from './layout';
 import { diagramThemeOf, themeFont } from '../theme/resolve';
 import { addParticipant, newParticipant, type SeqParticipantKind } from './author';

@@ -14,20 +14,15 @@ import { act, cleanup, createEvent, fireEvent, render } from '@testing-library/r
 import { createRef } from 'react';
 import { createScene } from '@weasel-js/core';
 import type { SceneNode as Node, Scene } from '@weasel-js/core';
-import type { View } from '@weasel-js/core';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '@weasel-js/core';
-import type {
-  DrawCommand,
-  GroupDrawCommand,
-  PathDrawCommand,
-} from '@weasel-js/core';
+import type { DrawCommand, GroupDrawCommand, PathDrawCommand } from '@weasel-js/renderer';
 import { MinimapCanvas } from './MinimapCanvas';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 import { computeFitView } from './minimapMath';
 import { defaultDrawOne } from '@weasel-js/core';
 import { createColorOverrideRegistry } from '@weasel-js/animator';
 import type { Animator } from '@weasel-js/animator';
-import { pathFromD } from '@weasel-js/geom';
+import { pathFromD, type View } from '@weasel-js/geom';
 import { solidStroke } from '@weasel-js/paint';
 import { PointerContextProvider, usePointerContext, type PointerContextValue } from '@weasel-js/routing/react';
 

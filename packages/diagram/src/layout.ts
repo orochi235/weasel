@@ -17,7 +17,7 @@
  * `layered` and `tree` are idempotent; `force` is an iterative relaxation and
  * re-running it keeps relaxing.
  */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { planWithMargins } from './footprint';
 import type { Graph, GraphNode } from './graph';
 import type { GridOptions } from './grid';

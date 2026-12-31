@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import type { Conflict } from '@weasel-js/core/routing';
+import type { Conflict } from '@weasel-js/routing';
 import { describe, expect, it } from 'vitest';
 import { ConflictTable } from './ConflictTable';
 

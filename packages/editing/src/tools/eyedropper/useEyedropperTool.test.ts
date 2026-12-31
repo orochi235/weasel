@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useEyedropperTool } from './useEyedropperTool';
-import type { Action, ActionDeps } from '@weasel-js/routing';
-import type { NodeId, Tool } from '@weasel-js/core';
+import type { Action, ActionDeps, NodeId } from '@weasel-js/routing';
+import type { Tool } from '@weasel-js/core';
 import { createElement } from 'react';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 

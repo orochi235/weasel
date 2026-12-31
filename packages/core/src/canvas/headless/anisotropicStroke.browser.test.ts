@@ -5,8 +5,9 @@
  * these lines 0.5px tall running across and 2px wide running down.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
-import { type CommandStroke, type Path, createScene, renderSceneToPixels, type RasterImage } from '@weasel-js/core';
-import { ellipsePath, linePath } from '@weasel-js/geom';
+import { createScene, renderSceneToPixels, type RasterImage } from '@weasel-js/core';
+import type { CommandStroke } from '@weasel-js/paint';
+import { ellipsePath, linePath, type Path } from '@weasel-js/geom';
 import { registerFont, registerFontOutlines, outlineStatus } from '@weasel-js/font';
 import type { RectPose } from 'core/scene/posing/composePose';
 import type { DrawCommand } from '@weasel-js/renderer';

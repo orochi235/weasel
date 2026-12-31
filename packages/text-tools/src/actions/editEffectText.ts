@@ -2,9 +2,9 @@
  * In path edit on a path an effect hides, the effect is lit and a click on it
  * opens its text, since the effect is what draws that text.
  */
-import type { ActionDeps } from '@weasel-js/routing';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
 import { ActionDisabledReason, defineAction, isBody } from '@weasel-js/routing';
-import { editingLayer, effectSourceFor, inPlane, type NodeId } from '@weasel-js/core';
+import { editingLayer, effectSourceFor, inPlane } from '@weasel-js/core';
 import type {} from '../actionParamSchema';
 import type {} from '../editor/textEditDep';
 

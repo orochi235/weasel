@@ -8,10 +8,10 @@
  */
 import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
 import { sceneClipOf } from '../nodeDraw/sceneOutlineClip';
-import { multiply, boundsOfPath, meanScale, type Affine, type Path } from '@weasel-js/geom';
+import { multiply, boundsOfPath, meanScale, type Affine, type Path, type FramedRect as Bounds } from '@weasel-js/geom';
 import { axisAlignedBounds, unionAabb } from 'core/geometry/unionBounds';
-import type { Node, NodeId, Scene } from 'core/scene/types';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import type { Node, Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { ContentBoundsOptions } from './contentBounds';
 import { ownCopiesOf } from './copiesAbove';
 import { scaleInPlane } from './drawnBounds';

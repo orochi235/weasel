@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type FocusEvent } from 'react';
-import { isEditableTarget } from '@weasel-js/core';
+import { isEditableTarget } from '@weasel-js/routing';
 
 const textOf = (field: Element): string => ('value' in field ? String(field.value) : field.textContent ?? '');
 

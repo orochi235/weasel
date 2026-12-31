@@ -1,11 +1,7 @@
-import {
-  inheritedPaintIn,
-  resolveFill,
-  withInheritedPaint,
-  type SelectionApi,
-} from '@weasel-js/core';
+import { inheritedPaintIn, withInheritedPaint } from '@weasel-js/core';
+import type { SelectionApi } from '@weasel-js/routing';
 import { type Measurements, measurementOf } from '@weasel-js/measure';
-import { paintChipColor } from '@weasel-js/paint';
+import { paintChipColor, resolveFill } from '@weasel-js/paint';
 import { decimal, qty } from '@weasel-js/quantity';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { useContextMenu } from '@weasel-js/ui/components/Menu';

@@ -3,7 +3,7 @@ import { stubDeps } from '../testUtils';
 import { createViewportZoomAction } from './viewportZoom';
 import { createTouchZoomAction } from './touchZoom';
 import { widenZoomClamp } from 'core/viewport/zoomAt';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { ViewApi } from '../depTypes/depSchema';
 
 /** A zoom gesture never moves against its direction: from a scale a fit left past a limit, a zoom toward that limit

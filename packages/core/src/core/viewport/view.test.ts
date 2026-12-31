@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { View } from './view';
+import type { View } from '@weasel-js/geom';
 import { viewToTransform, viewZoom } from './view';
 import { worldToScreen, screenToWorld } from './viewTransform';
 

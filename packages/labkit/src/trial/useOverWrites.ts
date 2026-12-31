@@ -1,5 +1,5 @@
-import { useLatest } from '@weasel-js/core';
 import { prefReader } from '@weasel-js/prefs';
+import { useLatest } from '@weasel-js/react';
 import { useCallback, useContext, useMemo } from 'react';
 import { LabOverContext, PendingOverContext } from '../config/over';
 import { configValueAt } from '../config/path';

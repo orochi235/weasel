@@ -1,8 +1,7 @@
 /**
  * Repo-relative path prefixes, in priority order — the first match wins, so a
- * specific path must precede the general one that contains it. The barrel
- * re-exports from sibling packages as well as core, so every rule names its
- * package.
+ * specific path must precede the general one that contains it. Every rule is
+ * core's, the one package whose reference is sorted into categories.
  * @type {ReadonlyArray<readonly [string, string]>}
  */
 export const RULES = [
@@ -11,7 +10,6 @@ export const RULES = [
 
   ['packages/core/src/domains/paths', 'Paths & geometry'],
   ['packages/core/src/domains/text', 'Text'],
-  ['packages/renderer/src/patterns', 'Paint & fills'],
   ['packages/core/src/domains/selection', 'Selection & actions'],
   ['packages/core/src/domains/ingestion', 'Extension points'],
 
@@ -24,11 +22,7 @@ export const RULES = [
   ['packages/core/src/core/units', 'Extension points'],
   ['packages/core/src/core/stylus', 'Tools & gestures'],
 
-  ['packages/renderer/src', 'Rendering'],
-  ['packages/pdf/src', 'Rendering'],
-  ['packages/dither/src', 'Rendering'],
   ['packages/core/src/canvas', 'Rendering'],
-  ['packages/prefs-kernel/src/presets', 'Rendering'],
 
   ['packages/core/src/tools', 'Tools & gestures'],
   ['packages/core/src/input', 'Tools & gestures'],
@@ -50,51 +44,6 @@ export const RULES = [
   ['packages/core/src/util', 'Extension points'],
   ['packages/core/src/WeaselProvider', 'Extension points'],
   ['packages/core/src/core', 'Scene'],
-
-  // Sibling packages the barrel re-exports wholesale.
-  ['packages/cursor/src', 'Tools & gestures'],
-  ['packages/font/src', 'Text'],
-  ['packages/geom/src', 'Paths & geometry'],
-  ['packages/gestures/src', 'Tools & gestures'],
-  ['packages/history/src', 'History'],
-  ['packages/icons/src', 'Extension points'],
-  ['packages/ui-logic/src', 'Menu'],
-  ['packages/ui-input/src', 'Tools & gestures'],
-  ['packages/menu/src', 'Menu'],
-  ['packages/paint/src', 'Paint & fills'],
-  ['packages/quantity/src', 'Scene'],
-  ['packages/simulation/src', 'Rendering'],
-  ['packages/clock/src', 'Rendering'],
-  ['packages/stroke/src', 'Paint & fills'],
-  ['packages/react/src/useVisibleRaf', 'Rendering'],
-  ['packages/react/src', 'Extension points'],
-  ['packages/registry/src', 'Extension points'],
-  ['packages/text/src', 'Text'],
-  ['packages/text-dom/src', 'Text'],
-  // Reached through core's type re-exports of the sibling types its signatures name.
-  ['packages/prefs-kernel/src', 'Extension points'],
-  ['packages/prefs-schema/src', 'Extension points'],
-  ['packages/animator/src', 'Rendering'],
-  ['packages/modes/src', 'Tools & gestures'],
-  ['packages/select/src', 'Selection & actions'],
-  ['packages/tiles/src', 'Rendering'],
-
-  // Routing moved out of core; each part keeps the category its core directory had.
-  ['packages/routing/src/interactions/actions', 'Selection & actions'],
-  ['packages/routing/src/interactions', 'Tools & gestures'],
-  ['packages/routing/src/tools', 'Tools & gestures'],
-  ['packages/routing/src/viewport', 'Viewport'],
-  ['packages/routing/src/contributions', 'Extension points'],
-  ['packages/routing/src/eligibility', 'Extension points'],
-  ['packages/routing/src/ingestion', 'Extension points'],
-  ['packages/routing/src/dlog', 'Extension points'],
-  ['packages/routing/src/ambient/SelectionContext', 'Selection & actions'],
-  ['packages/routing/src/ambient', 'Extension points'],
-  ['packages/routing/src/index', 'Selection & actions'],
-  ['packages/routing/src/vocabulary', 'Tools & gestures'],
-  ['packages/routing/src/menus', 'Menu'],
-  ['packages/routing/src/kitSettings', 'Tools & gestures'],
-  ['packages/routing/src/keymaps', 'Tools & gestures'],
 ];
 
 /**
@@ -105,16 +54,4 @@ export const RULES = [
  */
 export const OVERRIDES = {
   VERSION: 'Extension points',
-
-  // packages/routing/src/vocabulary.ts gathers types from several core directories.
-  View: 'Viewport',
-  Bounds: 'Viewport',
-  NodeId: 'Scene',
-  SelectionApi: 'Selection & actions',
-  SelectionMode: 'Selection & actions',
-  SelectionExtendKey: 'Selection & actions',
-  DebugSink: 'Extension points',
-  HandleKind: 'Extension points',
-  HitShape: 'Extension points',
-  DeviceProfile: 'Extension points',
 };

@@ -8,9 +8,10 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import {
-  asNodeId, createScene, decodeSceneDocument, defaultCommitAdapter, encodeSceneDocument, restorePairedHistory, type NodeId,
+  asNodeId, createScene, decodeSceneDocument, defaultCommitAdapter, encodeSceneDocument, restorePairedHistory,
   type Scene,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { docFromSnapshot, nodeSpecsFromSnapshot } from './snapshot';
 import { dataKey, dataValue, runs, tally, timeoutFor } from './pbt.fixture';
 

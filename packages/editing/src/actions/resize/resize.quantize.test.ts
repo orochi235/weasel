@@ -4,9 +4,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { alignToGrid, poseFrameOf, snapToPitch, transformPoint, type OutputGrid } from '@weasel-js/geom';
-import type { InvocationCtx, ResizeAnchor } from '@weasel-js/routing';
+import type { InvocationCtx, ResizeAnchor, NodeId } from '@weasel-js/routing';
 import { createScene, OUTPUT_GRID_KEY, quantizeSize, defaultCommitAdapter } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
+import { asNodeId, type RectPose, type Scene } from '@weasel-js/core';
 import type { QuantizeRule } from '@weasel-js/core/engine';
 import { lastTransform } from '@weasel-js/core';
 import { resizeAction } from './action';

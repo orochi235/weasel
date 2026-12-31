@@ -12,7 +12,8 @@ import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { cpus, hostname, loadavg, release } from 'node:os';
 import { dirname, join } from 'node:path';
-import { IDENTITY_POSE_COMPOSITION, createScene, pathSnapSource, type AnyScene, type NodeId } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createScene, pathSnapSource, type AnyScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { createSnapSession2dForTests } from '@weasel-js/core/test-seams';
 import { alignmentSnapSource, gridSnapSource, guideSnapSource, spacingSnapSource } from '@weasel-js/guides';
 import {

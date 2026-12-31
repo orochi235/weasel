@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import {
-  ActionsProvider, ActiveToolContextProvider, DepRegistryProvider, actionBindings, useActionsRegistry,
-  useGestureDispatcher, type ActionsRegistry,
-} from '@weasel-js/core';
+  ActionsProvider, ActiveToolContextProvider, DepRegistryProvider, useActionsRegistry, useGestureDispatcher,
+} from '@weasel-js/routing/react';
+import { actionBindings, type ActionsRegistry } from '@weasel-js/routing';
 import { FILE_KEYS, useNewCommand, useOpenCommand, useSaveCommand, type FileCommandOptions } from './fileCommands';
 
 function wrap({ children }: { children: ReactNode }) {

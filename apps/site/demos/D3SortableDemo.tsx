@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { d3Bind } from '@weasel-js/d3';
 import { solid, type Fill, type Stroke } from '@weasel-js/paint';
-import { easeInOutCubic, SceneCanvas, useScene, type RectPose } from '@weasel-js/core';
+import { SceneCanvas, useScene, type RectPose } from '@weasel-js/core';
+import { easeInOutCubic } from '@weasel-js/geom';
 import { useAnimator } from '@weasel-js/animator/react';
 import { Field } from '@weasel-js/ui/components/Field';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';

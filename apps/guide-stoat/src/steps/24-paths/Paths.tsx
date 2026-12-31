@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { SceneCanvas, VIEW_TOOLS, WeaselProvider, toolSet, useScene } from '@weasel-js/core';
+import { SceneCanvas, VIEW_TOOLS, WeaselProvider, useScene } from '@weasel-js/core';
+import { toolSet } from '@weasel-js/routing';
 import { SELECT_TOOLS, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import { DRAW_TOOLS, createPathEditHost, usePenTool, usePencilTool } from '@weasel-js/path-tools';

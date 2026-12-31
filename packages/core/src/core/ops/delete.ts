@@ -1,4 +1,4 @@
-import type { Op } from './types';
+import type { Op } from '@weasel-js/history';
 import { createInsertOp } from './create';
 import type { NodeFnKeys } from '../scene/nodeFields/nodeFnFields';
 import { captureCascade, removeKeeping, treeParent, type CascadeAdapter, type PlacedNode } from './cascade';

@@ -2,7 +2,7 @@
  * A theme as a file, so a custom theme can travel between documents: written
  * as JSON, and checked on the way back in.
  */
-import { tryParseColor } from '@weasel-js/core';
+import { tryParseColor } from '@weasel-js/paint';
 import { isMarker } from './markerCheck';
 import type { DiagramTheme } from './types';
 import { isPlainObject } from '@weasel-js/registry';

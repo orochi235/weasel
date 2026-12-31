@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
-import { BETWEEN_GESTURES, key, useCommand } from '@weasel-js/core';
-import { useScopedTools } from '@weasel-js/routing/react';
+import { BETWEEN_GESTURES } from '@weasel-js/routing';
+import { key } from '@weasel-js/gestures';
+import { useScopedTools, useCommand } from '@weasel-js/routing/react';
 import { CommandPalette } from '@weasel-js/ui/components/CommandPalette';
 import { ShortcutSheet, useShortcutSheetCommand } from '@weasel-js/ui/components/ShortcutSheet';
 import { STOAT_TOOLS } from '../21-surfaces/tools';

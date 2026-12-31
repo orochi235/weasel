@@ -1,4 +1,4 @@
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { LayerList, type LayerListItem, moveLayers } from '@weasel-js/ui/components/LayerList';
 import { type ReactElement, useState } from 'react';
 import { TRIAL_LAYERS_OP } from './trialEditOp';

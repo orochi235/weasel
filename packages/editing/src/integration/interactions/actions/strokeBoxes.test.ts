@@ -3,9 +3,9 @@
  * drawn with, and by its pose box under `boundsIncludeStroke: false`.
  */
 import { describe, it, expect } from 'vitest';
-import type { ImmediateInvoker } from '@weasel-js/routing';
+import type { ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, type RectPose, type Scene, inkBoxes } from '@weasel-js/core';
+import { asNodeId, type RectPose, type Scene, inkBoxes } from '@weasel-js/core';
 import { stubDepsForTests as stubDeps } from '@weasel-js/core/test-seams';
 import { captureTurn } from '../../../actions/rotate/session';
 import { alignLeftAction, distributeHorizontalAction, flipAction } from '@weasel-js/editing';

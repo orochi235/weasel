@@ -1,5 +1,4 @@
-import { useLatest } from '@weasel-js/core';
-import { useNotified } from '@weasel-js/react';
+import { useLatest, useNotified } from '@weasel-js/react';
 import { useContext, useEffect, useSyncExternalStore } from 'react';
 import { useLabCommandsOptional } from '../lab/LabContext';
 import { ClockRegistryContext, TrialClockContext } from './contexts';

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createScene, type ActionDeps, type RectPose } from '@weasel-js/core';
+import { createScene, type RectPose } from '@weasel-js/core';
+import type { ActionDeps } from '@weasel-js/routing';
 import { createReportDeleteAction } from './diagramEditing';
 import { withDiagramRegistry } from './edge';
 import { diagramScene, edgeIdOf, type DiagramData } from './fromData';

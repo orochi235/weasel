@@ -3,14 +3,14 @@
 Things in package exports, typings, vite and the dev servers that pass every test and are still wrong.
 
 **A `declare module` augmentation merges only into the module that declares the interface.**
-Aimed at `'@weasel-js/core'`, which re-exports routing's `DepSchema`, it merges into a separate
-copy, and which copy a reference sees depends on the order files enter the program; lint rejects
-one (2026-11-15). Inside routing the same holds: put the declaration in a submodule the barrel
-re-exports and the shadowed alias poisons every `DepSchema[K]`, reported as TS2536 inside
-routing's own source, nowhere near the augmentation that caused it. So the interface has to sit
-in routing's barrel. `scripts/smoke-consumer-bundle.mjs`'s `smokeDep` check is the guard, and it
-has to run against the *published* `.d.ts` — in-repo typechecks resolve to source and cannot see
-the flattening.
+Aimed at `'@weasel-js/core'`, which does not export routing's `DepSchema`, it declares an unrelated
+interface of that name, and nothing that reads `DepSchema` sees the entry; lint rejects one
+(2026-11-15). A module that re-exports the interface is no better a target. Inside routing the
+same holds: put the declaration in a submodule the barrel re-exports and the shadowed alias
+poisons every `DepSchema[K]`, reported as TS2536 inside routing's own source, nowhere near the
+augmentation that caused it. So the interface has to sit in routing's barrel.
+`scripts/smoke-consumer-bundle.mjs`'s `smokeDep` check is the guard, and it has to run against
+the *published* `.d.ts` — in-repo typechecks resolve to source and cannot see the flattening.
 
 **A bare `export type { X } from '…'` does not bring `X` into the file's own scope.** Replacing a
 local declaration with a re-export leaves every use of the name in that same file unresolved — and

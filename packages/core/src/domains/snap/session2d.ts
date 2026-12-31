@@ -1,8 +1,7 @@
 import { resolveSnap } from '@weasel-js/geom/nd';
-import type { View, Point } from '@weasel-js/geom';
+import type { View, Point, FramedRect as Bounds } from '@weasel-js/geom';
 import type { DebugSink } from '@weasel-js/routing';
 import type { Scene } from 'core/scene/types';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { PlaneMap } from 'core/viewport/parallax';
 import type { SnapBegin, SnapOutcome, SnapSession } from 'interactions/actions/depTypes/snapDep';
 import { canLockAspect } from 'interactions/gestures/resizeHandles';

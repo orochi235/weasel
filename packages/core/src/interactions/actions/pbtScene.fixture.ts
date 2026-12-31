@@ -2,9 +2,9 @@
  * The scene, deps, run counts and tally the interaction actions' property tests share. Free of fast-check, so
  * `@weasel-js/core/test-seams` can hand them to another package's tests without making fast-check a dependency.
  */
-import type { ActionDeps } from '@weasel-js/routing';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
 import { createScene } from 'core/scene/scene';
-import type { NodeId, Scene } from 'core/scene/types';
+import type { Scene } from 'core/scene/types';
 import type { RectPose } from 'core/geometry/rectPose';
 
 /** `{ numRuns: n }`, or the count in `WEASEL_PBT_RUNS` when it is a whole number above `n`: a deep run on the fleet

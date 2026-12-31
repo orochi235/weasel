@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { SceneCanvasProps } from './SceneCanvas';
 import type { ViewApi } from 'interactions/actions/depTypes/depSchema';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 
 type Viewport = NonNullable<SceneCanvasProps<unknown, string, unknown>['viewport']>;
 

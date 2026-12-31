@@ -5,7 +5,8 @@ import { createEditingSession, documentScene } from './editingSession';
 import { createScene } from '../scene';
 import { createSetPoseOp } from '../../ops/setPose';
 import type { LayoutStrategy } from '../../../layout/types';
-import { asNodeId, type NodeId, type RectPose } from '../types';
+import { asNodeId, type RectPose } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 import type { PoseRemoval, PoseWrite } from '../poseWrites/poseWrites';
 
 const at = (x: number, y = 0): RectPose => ({ x, y, width: 10, height: 10 });

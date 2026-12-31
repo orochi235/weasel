@@ -7,8 +7,8 @@
  * effect over a path whose anchors are being dragged, text laid along it, a
  * second view of the same scene.
  */
-import type { Dispatcher, OngoingHandle, ProposedNode } from '@weasel-js/routing';
-import type { NodeId, Scene, ShownOverride } from 'core/scene/types';
+import type { Dispatcher, OngoingHandle, ProposedNode, NodeId } from '@weasel-js/routing';
+import type { Scene, ShownOverride } from 'core/scene/types';
 import { previewDataLifetime, samplePreviewData, trackPreviewData, type PreviewDataSnapshot } from './previewData';
 
 /**

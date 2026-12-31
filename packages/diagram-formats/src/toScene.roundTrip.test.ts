@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addOnPages, createPageRun, createScene, worldPoses, type NodeId, type RectPose } from '@weasel-js/core';
+import { addOnPages, createPageRun, createScene, worldPoses, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import {
   DIAGRAM_THEME_KEY, DIAGRAM_TYPE_DOC_KEY, diagramScene, edgeLabelIdOf, withDiagramRegistry,
   type DiagramData, type DiagramEdge, type DiagramLabel, type DiagramTypeDoc,

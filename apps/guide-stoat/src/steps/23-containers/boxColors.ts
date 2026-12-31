@@ -1,4 +1,5 @@
-import { bindAction, type Tool } from '@weasel-js/core';
+import { type Tool } from '@weasel-js/core';
+import { bindAction } from '@weasel-js/routing';
 
 /** The "New boxes" colors, read from Stoat's preferences, whichever step's schema the store is over. */
 export interface NewBoxPrefs {

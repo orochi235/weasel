@@ -12,9 +12,9 @@ import { it, vi } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { cpus, hostname, loadavg } from 'node:os';
 import { dirname } from 'node:path';
-import {
-  buildSceneViewCommands, createScene, defaultDrawOne, registerFont, registerNodeShape, type NodeId, type Scene,
-} from '@weasel-js/core';
+import { buildSceneViewCommands, createScene, defaultDrawOne, registerNodeShape, type Scene } from '@weasel-js/core';
+import { registerFont } from '@weasel-js/font';
+import type { NodeId } from '@weasel-js/routing';
 import { WeaselRenderer } from '@weasel-js/renderer';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { TEXT_PAINTER } from '@weasel-js/text-tools';

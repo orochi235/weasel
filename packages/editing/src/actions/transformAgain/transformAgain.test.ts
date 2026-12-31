@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { ActionDisabledReason, buildRuleCtx, type ImmediateInvoker, type InvocationCtx, type OngoingInvoker } from '@weasel-js/routing';
+import {
+  ActionDisabledReason, buildRuleCtx, type ImmediateInvoker, type InvocationCtx, type OngoingInvoker,
+  type SelectionApi,
+} from '@weasel-js/routing';
 import { createScene, asNodeId, type RectPose } from '@weasel-js/core/engine';
-import type { SelectionApi } from '@weasel-js/core';
 import { lastTransform, recordTransform } from '@weasel-js/core';
 import { duplicateAction } from '../edit/duplicate';
 import { nudgeRightAction } from '../edit/nudge';

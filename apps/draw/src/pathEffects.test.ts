@@ -6,25 +6,15 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { registerFontOutlines, type OutlineFace } from '@weasel-js/font';
 import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
-import { pathFromD } from '@weasel-js/geom';
+import { pathFromD, rectPath } from '@weasel-js/geom';
 import { loadTextOutlines } from '@weasel-js/text';
 import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
 import { solid } from '@weasel-js/paint';
 import {
-  asNodeId,
-  createScene,
-  derivedDepOf,
-  pageRunOf,
-  PATH_EFFECT_DERIVATIONS,
-  pathEffectNode,
-  pathEffectParts,
-  rectPath,
-  type AddNodeSpec,
-  type NodeId,
-  type SerializedScene,
-  addOnPages,
-  createPageRun,
+  asNodeId, createScene, derivedDepOf, pageRunOf, PATH_EFFECT_DERIVATIONS, pathEffectNode, pathEffectParts,
+  type AddNodeSpec, type SerializedScene, addOnPages, createPageRun,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { DRAW_REGISTRY, type WeaselDrawData, type WeaselDrawLayer, type WeaselDrawPose } from './drawDocument';
 import { nodeSpecsFromSnapshot, reviveSnapshot } from './persistence';
 import { importSvgText, openSvgText } from './openSvg';

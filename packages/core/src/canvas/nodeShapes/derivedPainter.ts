@@ -1,8 +1,9 @@
 import { regionMeets, regionTakes, type SelectRegion } from 'core/geometry/regionHit';
-import { boundsOfPath, pathThroughPoseFrame, poseFrameOf, type Affine, type Path } from '@weasel-js/geom';
+import {
+  boundsOfPath, pathThroughPoseFrame, poseFrameOf, type Affine, type Path, type FramedRect as Bounds,
+} from '@weasel-js/geom';
 import { strokeHasInk, type Stroke, type Fill, type Inherit } from '@weasel-js/paint';
 import type { NodeInk, NodeInkCtx, NodeShapeEntry } from 'canvas/shapeTrait/NodeShape';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { unionBounds } from 'core/geometry/unionBounds';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { derivedPartsOf, resolvePartPaint, type DerivedPart } from 'core/scene/derived/derivedParts';

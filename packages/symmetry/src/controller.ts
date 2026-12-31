@@ -1,5 +1,7 @@
 import { createEmitter } from '@weasel-js/registry';
-import { ANY_MODS, hitPredicate, inPlane, insertLayerOf, type Action, type NodeId, type Scene, type SurfaceContribution } from '@weasel-js/core';
+import { inPlane, insertLayerOf, type Scene, type SurfaceContribution } from '@weasel-js/core';
+import { ANY_MODS, hitPredicate } from '@weasel-js/gestures';
+import type { Action, NodeId } from '@weasel-js/routing';
 import { bakeSymmetry, type BakeResult } from './bake';
 import {
   centerUnder, editSymmetries, isSymmetryGroup, symmetryOf, symmetryGroupOf,

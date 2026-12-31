@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PathEditHost, PathEditOpening } from 'canvas/SceneCanvas/pathEditHost';
 import type { RenderLayer } from 'core/layers/render';
 import { rectFromPlane, viewInPlane, type PlaneMap } from 'core/viewport/parallax';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { liveAnchorMarkers, liveDrawnPath, liveEditablePath, type EditableShape } from './editablePath';
 import { shownIn, type NodeFrame } from './nodeFrame';
 import { createPathEditingOverlayLayer } from './pathEditingOverlayLayer';

@@ -1,4 +1,4 @@
-import type { DrawCommand } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { transformPoint, PATH_L, PATH_M, PATH_Z, type Affine, type Point, type PolygonPath, type Rect } from '@weasel-js/geom';
 
 /** `r`'s corners in order, carried through `frame` where there is one. */

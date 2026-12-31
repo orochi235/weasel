@@ -1,4 +1,4 @@
-import type { DrawCommand, PathDrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand, PathDrawCommand } from '@weasel-js/renderer';
 import { ellipsePath, polylineFromPoints } from '@weasel-js/geom';
 import { solidFill } from '@weasel-js/paint';
 import type { IconSpec } from '@weasel-js/icons';

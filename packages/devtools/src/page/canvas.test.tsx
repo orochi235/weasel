@@ -2,9 +2,9 @@
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { useState, type ReactNode } from 'react';
 import { render, act, cleanup, waitFor } from '@testing-library/react';
-import type { DepName } from '@weasel-js/routing';
-import { useDepSource } from '@weasel-js/routing/react';
-import { AmbientContributionsProvider, DevtoolsLabel, SceneCanvas, useActionsRegistry, useScene, type NodeId, type Scene } from '@weasel-js/core';
+import type { DepName, NodeId } from '@weasel-js/routing';
+import { useDepSource, useActionsRegistry } from '@weasel-js/routing/react';
+import { AmbientContributionsProvider, DevtoolsLabel, SceneCanvas, useScene, type Scene } from '@weasel-js/core';
 import type { ActionsRegistry } from '@weasel-js/routing';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { DEVTOOLS_PROTOCOL, type PageMessage, type PanelMessage } from './protocol';

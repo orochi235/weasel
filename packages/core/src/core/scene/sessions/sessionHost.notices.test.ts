@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createScene } from '../scene';
 import { createEditingSession } from './editingSession';
 import { sessionHostOf } from './sessionHost';
-import type { NodeId, RectPose } from '../types';
+import type { RectPose } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 const box = (x: number): RectPose => ({ x, y: 0, width: 10, height: 10 });
 

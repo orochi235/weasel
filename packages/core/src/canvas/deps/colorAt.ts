@@ -9,7 +9,7 @@ import { useInsertionEffect, useMemo, useRef } from 'react';
 import { useDepSource } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
 import type { RenderLayer } from 'core/layers/render';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { ColorAtDep } from 'interactions/actions/depTypes/depSchema';
 import { DEFAULT_FLATTEN_TOLERANCE_PX, type FlattenTolerance, type ImageMinification, type ShaderProgramHandle } from '@weasel-js/renderer';
 import { createLayerSampler, type LayerSampler } from '../pixelReads/layerSample';

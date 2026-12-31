@@ -1,4 +1,4 @@
-import type { NodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { isFollower, keepOnPage, pasteboardOn, placedPage } from '@weasel-js/core';
 import { pageAt, pageIdOf, pageNodeOf, pageOfBounds, placedPagesOf, refusalOf, sceneViewPoseAdapter, visualBoundsViaDescriptor, type DropVerdict, type PlacedPage } from '@weasel-js/core/engine';
 import type { Rect } from '@weasel-js/geom';

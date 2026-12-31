@@ -16,10 +16,8 @@ no React: `createKeymapContribution`, `keymapLeaderId`, `keymapLeaderBindingId`,
 `captureGesture`, and `DEFAULT_KEYMAP_UNBOUND`, with the types `KeymapDef`, `KeymapStack`, `OpenKeymap`,
 `KeymapUnbound`, `KeymapVerdict`, `KeymapDescription`, `KeymapRow`, `DescribeKeymapOptions`, `CaptureKeyOptions`,
 `CaptureGestureOptions`, `CaptureKind`, `CapturedSpec`, and `CaptureThresholds`. The one hook, `useOpenKeymap`,
-is in `@weasel-js/routing/react` (React is routing's optional peer, `>=18`). `@weasel-js/core` re-exports from its
-root all of these but `describeGesture`, `DEFAULT_KEYMAP_UNBOUND`, and `CaptureThresholds`; React is a required
-peer of core. `KeymapHint` is a React component in `@weasel-js/ui`, from its root or
-`@weasel-js/ui/components/KeymapHint`.
+is in `@weasel-js/routing/react` (React is routing's optional peer, `>=18`). `KeymapHint` is a React component in
+`@weasel-js/ui`, from its root or `@weasel-js/ui/components/KeymapHint`.
 
 Bindings, their tiers, and binding overrides are [§5.5](05-bindings.md); the dispatcher's walk and the
 `keymapPass` it runs under, [§5.6](06-the-dispatcher.md); which canvas gets a key, key specs, and shortcut chips,

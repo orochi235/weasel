@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import {
-  SceneCanvas, VIEW_TOOLS, WeaselProvider, createModeDecorationLayer, createModeMachineShortcuts,
-  createWorkspaceTintLayer, toolSet, useLatest, useScene,
+  SceneCanvas, VIEW_TOOLS, WeaselProvider, createModeDecorationLayer, createWorkspaceTintLayer, useScene,
 } from '@weasel-js/core';
+import { createModeMachineShortcuts, toolSet } from '@weasel-js/routing';
+import { useLatest } from '@weasel-js/react';
 import { SELECT_TOOLS, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import { createModeDecorations, createScopingDim } from '@weasel-js/modes';

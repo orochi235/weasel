@@ -2,7 +2,7 @@
  * Line jumps as data: the document value that turns them on, and the hops a
  * connector carries. Plain data, so layout and any reader can use it.
  */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 
 /** The document value (`scene.doc`) holding the line-jump setting: present
  *  while hops are on, absent while off. */

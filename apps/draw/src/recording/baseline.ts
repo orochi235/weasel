@@ -1,4 +1,4 @@
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import type { RecordedGuide, RecordedMode, RecordedTransformMemory, RecordingBaseline, RecordingHost } from '@weasel-js/replay';
 import { DRAW_LOAD_OPTIONS, reviveSnapshot } from '../persistence';
 import { pagedDrawing } from '../sceneLoading';

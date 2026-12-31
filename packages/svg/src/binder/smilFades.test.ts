@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bindClip, createHostedAnimator } from '@weasel-js/animator';
-import { createScene, nodeAsShown, type NodeId, type PoseComposition, type RectPose } from '@weasel-js/core';
+import { createScene, nodeAsShown, type PoseComposition, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { StyledRun } from '@weasel-js/text';
 import { parseSvg, svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type SvgDraftPose } from '../index';
 

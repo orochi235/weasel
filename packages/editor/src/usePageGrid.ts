@@ -1,4 +1,5 @@
-import { contrastLineColor, type PlacedPage, type RenderLayer, type SnapSource } from '@weasel-js/core';
+import { type PlacedPage, type RenderLayer, type SnapSource } from '@weasel-js/core';
+import { contrastLineColor } from '@weasel-js/paint';
 import { createGridLayer, gridSnapSource } from '@weasel-js/guides';
 import { pref, type PrefValuesOf } from '@weasel-js/prefs';
 import { useMemo } from 'react';

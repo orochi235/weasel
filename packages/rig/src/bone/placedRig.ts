@@ -1,6 +1,6 @@
 import type { Scale2 } from '@weasel-js/geom';
-import type { ActionDeps } from '@weasel-js/routing';
-import type { NodeId, Scene } from '@weasel-js/core';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
+import type { Scene } from '@weasel-js/core';
 import { placeSkeleton, worldPoseOf, type PoseDescriptor, type RigNodeData } from '@weasel-js/core';
 import { jointPositions, type Skeleton } from '@weasel-js/animator';
 

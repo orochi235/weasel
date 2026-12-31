@@ -2,7 +2,8 @@ import { boundsOfPath, pathFromD, type Path } from '@weasel-js/geom';
 import type { RectPose } from 'core/geometry/rectPose';
 import type { AddNodeSpec } from 'core/scene/nodeTypes';
 import type { StatedNodeFields } from 'core/scene/nodeFields/statedFields';
-import { asNodeId, type NodeId } from 'core/scene/types';
+import { asNodeId } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** Where {@link pathNode} puts the node, besides its data. */
 export interface PathNodePlacement<TLayer extends string> extends StatedNodeFields {

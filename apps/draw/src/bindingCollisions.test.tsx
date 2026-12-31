@@ -7,7 +7,8 @@
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
-import { type Contribution, SceneCanvas, createScene, createModeTriggersContribution, useCommand } from '@weasel-js/core';
+import { type Contribution, SceneCanvas, createScene, createModeTriggersContribution } from '@weasel-js/core';
+import { useCommand } from '@weasel-js/routing/react';
 import { createMeasurements, createMeasurementsContribution, useMeasureTool } from '@weasel-js/measure';
 import { DEFAULT_MODES } from '@weasel-js/modes';
 import { useHudContribution } from '@weasel-js/hud/react';

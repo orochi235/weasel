@@ -1,4 +1,5 @@
-import { toolSet, type FeaturePreset } from '@weasel-js/core';
+import { type FeaturePreset } from '@weasel-js/core';
+import { toolSet } from '@weasel-js/routing';
 import { clampMinSize } from '@weasel-js/editing';
 import { insert } from '@weasel-js/editing/presets';
 import { BoxInsert } from '../47-diagram/BoxInsert';

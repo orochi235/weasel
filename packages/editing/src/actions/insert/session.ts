@@ -1,9 +1,10 @@
 import type { MutableGestureContext } from '../mutableGestureContext';
-import type { BindingOptions, DragSample, InvocationCtx } from '@weasel-js/routing';
+import type { BindingOptions, DragSample, InvocationCtx, NodeId } from '@weasel-js/routing';
 import { operandMethods, poseDescriptorOf, SNAP_ANGLE_STEP, snapMods, type PoseDescriptor } from '@weasel-js/core/engine';
 import type { OperandsDep, InsertGestureContext, InsertBehavior, InsertPoint, InsertDep, CommitSelection, PlaneMap, SnapMods } from '@weasel-js/core/engine';
 import { resolveParams } from '@weasel-js/routing';
-import type { InsertParams, Op, NodeId, Scene } from '@weasel-js/core';
+import type { InsertParams, Scene } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { runBehaviorStart } from '@weasel-js/core';
 import { createSpanSnap, type SpanSnap, pointerStateOf, gestureReaders, type GestureReaders, insertSite, type LayerPlaneOf } from '@weasel-js/core';
 import { moveGestureAdapter } from '../move/gestureAdapter';

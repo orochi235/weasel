@@ -1,4 +1,4 @@
-import { pathToD, pointAlongPath } from '@weasel-js/core';
+import { pathToD, pointAlongPath } from '@weasel-js/geom';
 import type { CanvasLayer } from '@weasel-js/labkit';
 import type { RoutingConfig } from './config';
 import { route, type Rect } from './route';

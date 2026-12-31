@@ -2,7 +2,8 @@
  * Writing a sequence edit into a scene: the root's data replaced and its parts
  * drawn again, as one undo entry.
  */
-import { addOnPages, insertLayerOf, worldPoses, type InvocationCtx, type RectPose, type AnyScene } from '@weasel-js/core';
+import { addOnPages, insertLayerOf, worldPoses, type RectPose, type AnyScene } from '@weasel-js/core';
+import type { InvocationCtx } from '@weasel-js/routing';
 import type { MeasureRowText } from '../body';
 import { diagramThemeOf, themeFont } from '../theme/resolve';
 import type { DiagramTheme } from '../theme/types';

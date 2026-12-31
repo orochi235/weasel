@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { rememberBackend } from '@weasel-js/core/testing/canvas';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
-import type { RenderLayer, View } from '@weasel-js/core';
+import type { RenderLayer } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { createHud, type Hud } from '../hud';
 import { createLoupe, type LoupeHandle } from './createLoupe';
 

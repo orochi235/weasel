@@ -1,7 +1,8 @@
 /** A drop's glide starts where the dragged node was let go, whatever the drop did to the frame and plane it lands in. */
 import { describe, expect, it, vi } from 'vitest';
 import { createScene, RECT_POSE_DESCRIPTOR, type PoseDescriptor, type ReflowTransition } from '@weasel-js/core/engine';
-import type { NodeId, RectPose, Scene } from '@weasel-js/core';
+import type { RectPose, Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { MoveSession } from '../session';
 import { landReleased, releasedPoses } from './glide';
 

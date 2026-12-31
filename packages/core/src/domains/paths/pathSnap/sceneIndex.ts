@@ -4,7 +4,8 @@ import { nodeShapesOf } from 'canvas/shapeTrait/nodeShapeRegistry';
 import {
   createPathSnapIndex, pathContainsPoint, transformPath, transformPoint, type Path, type PathSnapIndex, type PathSnapQuery, type PathSnapTarget,
 } from '@weasel-js/geom';
-import type { Node, NodeId, Scene } from 'core/scene/types';
+import type { Node, Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { isAnnotationLayer } from 'core/scene/layers/annotation';
 import { nodeGates } from 'core/scene/nodeState/nodeGates';
 import { DRAWS_SELF } from 'core/scene/nodeFields/drawnParts';

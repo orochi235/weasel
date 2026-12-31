@@ -1,5 +1,6 @@
-import { effectivePose, type Op, sceneToAdapter } from '@weasel-js/core';
+import { effectivePose, sceneToAdapter } from '@weasel-js/core';
 import * as coreOps from '@weasel-js/core/ops';
+import type { Op } from '@weasel-js/history';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { requireValue } from '../../testing/require';
 import { addLensOps, createLensScene, setAimOps } from './lensScene';

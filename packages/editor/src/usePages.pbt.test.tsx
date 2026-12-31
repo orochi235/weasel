@@ -9,7 +9,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { act, cleanup, renderHook } from '@testing-library/react';
-import { DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM, createScene, nextPageId, pagesOf, type Page, type RectPose, type Scene, type View } from '@weasel-js/core';
+import {
+  DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM, createScene, nextPageId, pagesOf, type Page, type RectPose, type Scene,
+} from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { usePages, type DocPages } from './usePages';
 import { runs, tally, timeoutFor } from './pbt.fixture';
 

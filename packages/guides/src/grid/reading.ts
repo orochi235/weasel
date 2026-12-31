@@ -1,7 +1,6 @@
 import {
-  axisUnits, resolveUnit, type PlaneUnits, type UnitScope,
-} from '@weasel-js/core';
-import { lengthInRoot, unitScale, type UnitSystem } from '@weasel-js/quantity';
+  lengthInRoot, unitScale, type UnitSystem, axisUnits, resolveUnit, type PlaneUnits, type UnitScope,
+} from '@weasel-js/quantity';
 import { resolveGridLines, type GridLength, type GridLines, type GridSpacing } from './axes';
 
 /** How a grid reads the unit scopes a scene's containers declare

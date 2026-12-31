@@ -1,4 +1,4 @@
-import { polylineFromPoints, type Path } from '@weasel-js/core';
+import { polylineFromPoints, type Path } from '@weasel-js/geom';
 import { recordedLayout } from './recordedLayout';
 import type { Bounds } from './outline';
 import type { DiagramNode } from './types';

@@ -8,7 +8,8 @@ import { render, act } from '@testing-library/react';
 import { useState, type ReactNode } from 'react';
 import { SceneCanvas } from '@weasel-js/core';
 import { createScene } from '@weasel-js/core/engine';
-import type { NodeId, SceneCanvasApi, SceneCanvasViewport } from '@weasel-js/core';
+import type { SceneCanvasApi, SceneCanvasViewport } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { useSelection } from '@weasel-js/editing';
 import { drawPreset } from '../../presets/composites';
 

@@ -1,5 +1,6 @@
 /** What a redraw of a plot shows of the marks its root already has, matched by key. */
-import type { AnyScene, NodeId, ProposedNode } from '@weasel-js/core';
+import type { AnyScene } from '@weasel-js/core';
+import type { NodeId, ProposedNode } from '@weasel-js/routing';
 import type { PlotMarkData } from '../marks/types';
 import {
   freePlotId, plotMarkKeyOf, plotMarkOf, plotRedrawOrder, type PlotChildSlot, type PlotSceneData, type PlotSpec,

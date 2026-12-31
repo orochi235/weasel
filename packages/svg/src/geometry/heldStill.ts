@@ -3,9 +3,8 @@
  * document's coordinates wherever its node is drawn, where SVG takes it through every transform around the element. So
  * whatever is put under a transform goes through `groupUnder`, which takes each of those paints back through it.
  */
-import type { Paint } from '@weasel-js/core';
-import { boundsOfPath, poseFrameOf } from '@weasel-js/core';
-import { invert } from '@weasel-js/geom';
+import type { Paint } from '@weasel-js/paint';
+import { invert, boundsOfPath, poseFrameOf } from '@weasel-js/geom';
 import type { Matrix, SvgGroupNode, SvgNode, SvgPaint, SvgTextNode } from '../types';
 import { documentPaintThrough, holdsStill, inDocumentSpace, isNonUniform } from './paintThroughMatrix';
 import { mapTextPaints, someTextPaint } from './textPaints';

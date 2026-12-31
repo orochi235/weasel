@@ -1,4 +1,4 @@
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { deepEqual, getOwn } from '@weasel-js/registry';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FrameSetup } from '../frame/FrameController';

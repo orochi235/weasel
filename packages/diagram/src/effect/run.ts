@@ -3,7 +3,8 @@
  * built, never a new layout. Whatever a run does not touch keeps the spec it
  * had, so a chart fed a run every frame repaints only what changed.
  */
-import { RIGID_POSE_COMPOSITION, worldPosesOf, bitmapSrc, type RectPose } from '@weasel-js/core';
+import { RIGID_POSE_COMPOSITION, worldPosesOf, type RectPose } from '@weasel-js/core';
+import { bitmapSrc } from '@weasel-js/renderer';
 import { minOf } from '@weasel-js/geom';
 import { formatNumber, withUnit } from '@weasel-js/quantity';
 import { freshId, getOwn } from '@weasel-js/registry';

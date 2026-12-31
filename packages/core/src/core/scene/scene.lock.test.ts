@@ -5,8 +5,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { createScene } from './scene';
-import { asNodeId, type NodeId } from './types';
-import type { Op } from 'core/ops/types';
+import { asNodeId } from './types';
+import type { NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 
 type Layer = 'base' | 'art';
 interface Data { label: string }

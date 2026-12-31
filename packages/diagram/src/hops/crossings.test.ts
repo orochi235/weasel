@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { edgeHops } from './crossings';
 
 const line = (...xy: number[]): Vec2[] => xy.flatMap((v, i) => (i % 2 === 0 ? [{ x: v, y: xy[i + 1]! }] : []));

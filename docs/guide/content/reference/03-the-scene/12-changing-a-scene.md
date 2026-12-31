@@ -14,8 +14,9 @@ quantizing, and the edits a lock refuses.
 | Names | Import from |
 |---|---|
 | The `Scene` methods on this page | `@weasel-js/core` and `@weasel-js/core/engine` (the `Scene` type) |
-| The op factories, under short names (`insert`, `setPose`, `swap`, and the rest) | `@weasel-js/core/ops`, conventionally `import * as ops` |
-| `Op`, `applyOpsTo`, `dispatchApplyBatch`, `writtenBy`, `writesLocked`, and each factory's argument type (`SetPoseArgs`, `SetDataArgs`, and the rest) | `@weasel-js/core` |
+| The op factories, under short names (`insert`, `setPose`, and the rest) | `@weasel-js/core/ops`, conventionally `import * as ops` |
+| `applyOpsTo`, `dispatchApplyBatch`, `writtenBy`, `writesLocked`, and each factory's argument type (`SetPoseArgs`, `SetDataArgs`, and the rest) | `@weasel-js/core` |
+| `Op`, `createSwapOp`, `SwapOpOptions` | `@weasel-js/history` |
 | `commitOps`, `RegisteredOp`, `SceneBatchOptions`, `SceneEditPass`, `SceneEditPassOptions`, `SceneEditSummary`, `SceneEditPasses`, `SceneArrivalHandler`, `SceneArrivalRefused`, `SceneMembershipError`, `QuantizeRule`, `SceneQuantize`, `OUTPUT_GRID_KEY`, `outputGridOf`, `quantizedShape`, `quantizeSize` | `@weasel-js/core` and `@weasel-js/core/engine` |
 | `sceneMutators`, `SceneMutators` | `@weasel-js/core` and `@weasel-js/core/engine` |
 | `quantizedPreview`, `quantizedNodePose` | `@weasel-js/core/engine` |
@@ -121,7 +122,6 @@ rest:
 | `ops.setSelection` | `SetSelectionArgs`: `{ from, to, label? }` | `setSelection` | None |
 | `ops.arrange` | `(args: ArrangeArgs, compute?)`: `{ placed?: ArrangedPose[]; arranged?: string[] }` | `setLayoutPose`, else `setPose` | `arrange:` and the sorted ids it moved |
 | `ops.geometryData` | `(projection, node, m, to, label)` | `setData` | `setData:<id>` |
-| `ops.swap` | `SwapOpOptions`: `{ name, label, before, after, emit, coalesceKey? }` | None: calls `emit` | None |
 
 - **A value op reads the node before it writes.** Where the adapter has `getNode`, the op reports a no-op
   when the node already holds `to`, and records for undo what the node held, not the `from` it was built
@@ -137,13 +137,13 @@ rest:
   edit; see [Arrival handlers](#arrival-handlers).
 - **`ops.geometryData`** answers `undefined` when no `GeometryProjection` is wired or it returns nothing, so
   an adapter without `setData` is never called.
-- **`ops.swap`** is `@weasel-js/history`'s `createSwapOp`: it swaps a value the caller holds and never touches
-  the scene.
+- **`createSwapOp`, from `@weasel-js/history`,** builds the op for a value the caller holds. It takes `SwapOpOptions`,
+  `{ name, label, before, after, emit, coalesceKey? }`, calls `emit`, and never touches the scene.
 - **`ops.setPath` and `ops.setText` have no scene method behind them.** The adapter the default actions
   commit through does not cover them; their surfaces' owners do.
 - **Op names.** A saved history rebuilds an op from its `name` and `args`. An op is named for its factory's
   short name, except these: `ops.setPose` builds `'transform'`, `ops.insertNode` and `ops.deleteNode` build
-  `'insert'` and `'delete'`, `ops.geometryData` builds `'setData'`, and `ops.swap` takes the name it is given.
+  `'insert'` and `'delete'`, and `ops.geometryData` builds `'setData'`. `createSwapOp` takes the name it is given.
 
 `writtenBy(scene, ops)` answers the pose, data, and parent each node would have after `ops`, by id, without changing
 the scene, or `null` when the ops cannot be read that way. A node only reparented, relayered, inserted, or

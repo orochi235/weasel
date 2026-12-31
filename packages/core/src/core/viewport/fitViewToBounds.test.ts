@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { fitViewToBounds as fitOrNull } from './fitViewToBounds';
 
-import type { View } from './view';
+import type { View } from '@weasel-js/geom';
 
 /** These cases all have something to fit. */
 const fitViewToBounds = (...args: Parameters<typeof fitOrNull>) => fitOrNull(...args)!;

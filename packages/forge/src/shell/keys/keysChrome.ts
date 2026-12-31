@@ -1,4 +1,5 @@
-import { type Action, useActionsRegistry } from '@weasel-js/core';
+import type { Action } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { type LabContribution, usePersistedState } from '@weasel-js/labkit';
 import { useEffect, useMemo } from 'react';
 import { icon } from '../../icons.gen';

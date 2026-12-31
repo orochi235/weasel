@@ -2,8 +2,7 @@
  * The incremental router: it holds the obstacles it last committed and the
  * routes it last made, and each update reroutes only what changed.
  */
-import type { Vec2 } from '@weasel-js/core/math';
-import { rectBetween } from '@weasel-js/geom';
+import { rectBetween, type Point as Vec2 } from '@weasel-js/geom';
 import { samePoints } from '../edgeTrait';
 import { changedObstacles, dirtyEdges, fullRoute, holding, stopsKey } from './dirty';
 import { DragIndex, type DragFrame } from './dragIndex';

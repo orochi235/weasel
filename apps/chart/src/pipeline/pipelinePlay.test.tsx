@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
-import { ActionsProvider, useActionsRegistry, type Action } from '@weasel-js/core';
+import { ActionsProvider, useActionsRegistry } from '@weasel-js/routing/react';
+import type { Action } from '@weasel-js/routing';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { RUN_ACTIONS, usePipelineRun } from './pipelineRun';

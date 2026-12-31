@@ -1,6 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { WeaselProvider, asNodeId, createScene, dynamicActionId, useActionsRegistry, type RectPose } from '@weasel-js/core';
+import { WeaselProvider, asNodeId, createScene, type RectPose } from '@weasel-js/core';
+import { dynamicActionId } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { useCommands } from '../18-picking/commands';
 import type { StoatData, StoatLayer } from '../18-picking/model';
 

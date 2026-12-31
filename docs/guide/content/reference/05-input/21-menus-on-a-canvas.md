@@ -16,7 +16,7 @@ it, in the DOM or on the canvas.
 | `@weasel-js/routing` | The definition types (`MenuDef`, `MenuWhen`, `MenuHit`, `OwnedMenuDef`, `MergedMenuDef`), `mergeMenuDefs`, `mergedMenuSchema`, `pickMenu`, `resolveMenu`, `resolveSchemaMenu`, `createMenuHost`, and the types `MenuHost`, `MenuOpenRequest`, `OpenMenu`, `MenuSources`, `MenuCustomAt`, and `MenuAccess`. The `menuHost` dep is declared on its `DepSchema`. | An optional peer; none of these needs it. |
 | `@weasel-js/routing/react` | `useMenuHost` and `useMenus`. | Yes. |
 | `@weasel-js/gestures` | `ContextMenuSpec` and `ContextMenuEvent`. | No. |
-| `@weasel-js/core` | `contextMenuAction` and `openContextMenu`, and, re-exported, `useMenuHost`, `useMenus`, `resolveSchemaMenu`, and the types `MenuDef`, `MenuHit`, `MenuHost`, `MenuOpenRequest`, `MenuSources`, `MenuCustomAt`, `MenuAccess`, and `OpenMenu`. | A required peer. The action needs none; the hooks and `<SceneCanvas>` do. |
+| `@weasel-js/core` | `contextMenuAction` and `openContextMenu`. | A required peer. The action needs none; `<SceneCanvas>` does. |
 | `@weasel-js/editing/presets` | `contextMenu`, the preset bringing `contextMenuAction` (with the selection preset). `edit` includes it. | A required peer. |
 | `@weasel-js/ui`, `@weasel-js/ui/components/Menu` | `ContextMenuHost` and `useContextMenu`. | Yes, with `react-dom`. |
 | `@weasel-js/hud` | `attachMenuHost`, `AttachMenuHostOptions`, `createMenuWidget`, `MenuWidget`, and `MenuWidgetOptions`. | These need none; `@weasel-js/core` and React are required peers of the package. |

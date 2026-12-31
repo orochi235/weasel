@@ -1,4 +1,4 @@
-import { useCommand } from '@weasel-js/core';
+import { useCommand } from '@weasel-js/routing/react';
 import { pref, type PrefGroup } from '@weasel-js/prefs';
 
 /** The in-repo dev pages, hash-routed in main.tsx, in switcher order. */

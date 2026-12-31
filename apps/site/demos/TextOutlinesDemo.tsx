@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { SceneCanvas, asNodeId, useScene } from '@weasel-js/core';
-import type { View } from '@weasel-js/core';
-import { OUTLINE_MIN_SCREEN_PX } from '@weasel-js/core/renderer';
+import type { View } from '@weasel-js/geom';
+import { OUTLINE_MIN_SCREEN_PX } from '@weasel-js/renderer';
 import {
   glyphGeneration, outlineStatus, registerCanvasFont, registerFontOutlines, subscribeGlyphReady,
 } from '@weasel-js/font';

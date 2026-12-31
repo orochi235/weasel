@@ -1,13 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  createScene,
-  createSnapOutcomeStore,
-  type ActionDeps,
-  type CanvasExtensionApi,
-  type PresetBuildContext,
-  type SurfaceContribution,
+  createScene, createSnapOutcomeStore, type CanvasExtensionApi, type PresetBuildContext, type SurfaceContribution,
   type AnyScene,
 } from '@weasel-js/core';
+import type { ActionDeps } from '@weasel-js/routing';
 import { createSpacingHintsPreset, type SpacingHintsOptions } from './preset';
 import { expectNear, moveBy } from '../sources/testing/session';
 

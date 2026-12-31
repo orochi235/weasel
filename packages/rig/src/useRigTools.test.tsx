@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import type { Action, ActionDeps, InvocationCtx } from '@weasel-js/routing';
+import type { Action, ActionDeps, InvocationCtx, NodeId } from '@weasel-js/routing';
 import { jointPositions, type Skeleton } from '@weasel-js/animator';
 import { polygonFromPoints, type Path } from '@weasel-js/geom';
-import { AUTO_POSE_DESCRIPTOR, createScene, placeSkeleton, toolIdsOf, type PoseDescriptor } from '@weasel-js/core';
+import { AUTO_POSE_DESCRIPTOR, createScene, placeSkeleton, type PoseDescriptor } from '@weasel-js/core';
+import { toolIdsOf } from '@weasel-js/routing';
 import { RIG_TOOLS } from './toolSets';
-import type { NodeId, RectPose, RenderLayer, Tool } from '@weasel-js/core';
+import type { RectPose, RenderLayer, Tool } from '@weasel-js/core';
 import { createRigEditState } from './bone/rigEditState';
 import { rigOfSelection, useRigTools, type UseRigToolsOptions } from './useRigTools';
 

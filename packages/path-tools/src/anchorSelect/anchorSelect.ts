@@ -10,7 +10,8 @@ import {
   anchorCount, cornerAnchors, everyNthAnchor, growAnchorSelection, invertAnchorSelection, pathToAnchors,
   shrinkAnchorSelection, smoothAnchors, type AnchorSet, type PolygonPath,
 } from '@weasel-js/geom';
-import { pathOperationTags, type EditAnchorsDep, type KeySpec } from '@weasel-js/core';
+import { pathOperationTags, type EditAnchorsDep } from '@weasel-js/core';
+import type { KeySpec } from '@weasel-js/gestures';
 import { openPathEditOf } from '../pathEdit/anchorEditing';
 import { icon, type PathToolsIconName } from '../icons.gen';
 import { pref, type PrefGroup } from '@weasel-js/prefs-schema';

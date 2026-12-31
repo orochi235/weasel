@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import type { DerivedDep, Path, RectPose } from '@weasel-js/core';
+import type { DerivedDep, RectPose } from '@weasel-js/core';
+import type { Path } from '@weasel-js/geom';
 import { linkPath, linkPose } from './link';
 
 const end = (pose: RectPose) => ({ node: {}, pose }) as unknown as DerivedDep<RectPose>;

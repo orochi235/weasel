@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pathFromD } from '@weasel-js/core';
+import { pathFromD } from '@weasel-js/geom';
 import { DIAGRAM_THEMES, dataNodeStyle, type DiagramData } from '@weasel-js/diagram';
 import type { DiagramDocument } from '../document';
 import { DIAGRAM_DRAW_XML } from './format';

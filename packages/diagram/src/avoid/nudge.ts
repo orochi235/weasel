@@ -4,8 +4,7 @@
  * where each comes from and goes so they do not cross. A run meeting a port or
  * an authored waypoint stays put; the runs beside it stretch instead.
  */
-import type { Vec2 } from '@weasel-js/core/math';
-import { maxOf, minOf } from '@weasel-js/geom';
+import { maxOf, minOf, type Point as Vec2 } from '@weasel-js/geom';
 import { simplifyStops } from '../polyline';
 import type { ObstacleIndex } from './obstacles';
 import { blocks, type AvoidObstacle, type BlockedEdge } from './types';

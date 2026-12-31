@@ -1,7 +1,8 @@
 /** Inserting and deleting a whole node at its slot among its siblings: what a command that replaces a node with
  *  new ones writes. */
-import type { Node, NodeId, Scene } from 'core/scene/types';
-import type { Op } from './types';
+import type { Node, Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import { createInsertOp } from './create';
 import { createDeleteOp } from './delete';
 

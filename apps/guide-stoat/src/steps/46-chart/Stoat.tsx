@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, isPageStructure,
-  key, pagesBounds, useAction, useDepSource, useEnteredGroup, useYoke,
-  type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion,
-  type SceneCanvasSelectTool, type View,
+  HOME_VIEW, SceneCanvas, isPageStructure, pagesBounds, useEnteredGroup, type PasteOmission, type RectPose,
+  type SceneCanvasApi, type SceneCanvasIngestion, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
+import { BETWEEN_GESTURES, createToolOptionValues, defineAction } from '@weasel-js/routing';
+import { key } from '@weasel-js/gestures';
+import type { View } from '@weasel-js/geom';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import {
@@ -13,7 +14,7 @@ import {
 import { createGridPreset, createSpacingHintsPreset } from '@weasel-js/guides';
 import { IconRegistryProvider } from '@weasel-js/icons/react';
 import { usePref, usePrefGroup } from '@weasel-js/prefs/react';
-import { useElementSize } from '@weasel-js/routing/react';
+import { useElementSize, useAction, useDepSource, useYoke } from '@weasel-js/routing/react';
 import { ThemeProvider } from '@weasel-js/theme/react';
 import { Button } from '@weasel-js/ui/components/Button';
 import { KeymapHint } from '@weasel-js/ui/components/KeymapHint';

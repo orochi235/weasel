@@ -1,4 +1,4 @@
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { pageCommandsFor, pageMenuFor, usePages, type DocPages, type MenuRuns } from '@weasel-js/editor';
 import type { ChartScene } from '../chartDocument';
 

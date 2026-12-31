@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ActionDisabledReason, createScene, type ActionDeps, type InvocationCtx, type Scene } from '@weasel-js/core';
+import { createScene, type Scene } from '@weasel-js/core';
+import { ActionDisabledReason, type ActionDeps, type InvocationCtx } from '@weasel-js/routing';
 import { labelMoveOf } from './diagramEditing';
 import { EDGE_DERIVE_PATH } from './edge';
 import { END_LABEL_PLACEMENT, edgeLabelSpec, endLabelIdOf } from './edgeLabel';

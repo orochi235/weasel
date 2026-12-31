@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { shareToolOptions } from '@weasel-js/routing';
+import { shareToolOptions, defineTool } from '@weasel-js/routing';
 import { DEFAULT_TEXT_FILL } from '@weasel-js/text';
 import { icon } from '../../icons.gen';
-import { defineTool, type Tool } from '@weasel-js/core';
+import { type Tool } from '@weasel-js/core';
 import { insertBindingBehaviors, shapeToolOptions, type InsertToolOptions, INSERT_DRAG_MODS, INSERT_REPOSITION_BINDING } from '@weasel-js/editing';
 
 const PRESENTATION = {

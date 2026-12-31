@@ -10,7 +10,7 @@ import type { AimHeldViewProps, CameraHeldViewProps, CanvasViewCommonProps } fro
 import type { CanvasViewCamera } from '../extension/canvasExtension';
 import { ViewRegistryProvider, useOptionalViewRegistry, type ViewRegistry } from './viewRegistry';
 import { rectAim } from 'domains/viewports/aim';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 
 /** What a test sets on the view the harness mounts: either side, the common props optional. */
 type HarnessProps = Partial<CanvasViewCommonProps> & (CameraHeldViewProps | AimHeldViewProps);

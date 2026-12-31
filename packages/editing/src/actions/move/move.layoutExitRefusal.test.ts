@@ -4,8 +4,8 @@
  * that refuses it with a reason, and placed by the page rule's overlap otherwise.
  */
 import { describe, expect, it, vi } from 'vitest';
-import type { BindingOptions, InvocationCtx } from '@weasel-js/routing';
-import { asNodeId, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
+import type { BindingOptions, InvocationCtx, NodeId } from '@weasel-js/routing';
+import { asNodeId, type RectPose, type Scene } from '@weasel-js/core';
 import { createScene, RIGID_POSE_COMPOSITION, scenePoseFrame, type DropVerdict, type LayoutStrategy } from '@weasel-js/core/engine';
 import { PAGE_AForTests as PAGE_A, PAGE_BForTests as PAGE_B, pagedSceneForTests as pagedScene } from '@weasel-js/core/test-seams';
 import { moveAction } from './action';

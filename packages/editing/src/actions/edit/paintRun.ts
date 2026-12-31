@@ -1,4 +1,6 @@
-import type { NodeId, Op, Scene } from '@weasel-js/core';
+import type { Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import { paintInheritors } from '@weasel-js/core/engine';
 import * as coreOps from '@weasel-js/core/ops';
 import { deepEqual } from '@weasel-js/registry';

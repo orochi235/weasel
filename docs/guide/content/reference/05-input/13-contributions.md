@@ -17,12 +17,11 @@ unit a feature ships as: installing it installs every role it declares, and remo
 `@weasel-js/routing/react` subpath carries `useContributions`, `useOffhandAction`, and `alwaysOn`; React is
 routing's optional peer (`>=18`).
 
-`@weasel-js/core` re-exports the types, `liveScope`, `assembleEntries`, `scopeBindings`, and the mode-shortcut
-builders from its root, with `Contribution` and `ContributionChrome` bound to `RenderLayer<unknown>` overlays.
-It adds `SurfaceContribution`, `ContributionDepReader`, `ContributionFrameCtx`, its own `mergeContributions`, the
+`@weasel-js/core`'s root carries `Contribution` and `ContributionChrome` bound to `RenderLayer<unknown>` overlays,
+`SurfaceContribution`, `ContributionDepReader`, `ContributionFrameCtx`, its own `mergeContributions`, the
 version check (`KIT_VERSIONS`, `checkRequirements`, `satisfiesRange`, `VersionCheck`), the `<SceneCanvas ambient>`
-prop, and `AmbientContributionsProvider`, `AmbientContributionsBoundary`, and `useProvidedAmbient`. It does not
-re-export `useContributions` or `alwaysOn`. React is a required peer of core.
+prop, and `AmbientContributionsProvider`, `AmbientContributionsBoundary`, and `useProvidedAmbient`. React is a
+required peer of core.
 
 Bindings and their tiers are [§5.5](05-bindings.md); actions, [§5.3](03-actions.md); deps and dep sources,
 [§5.4](04-deps-dependencies.md); the dispatcher that walks the tiers, [§5.6](06-the-dispatcher.md); input scopes,

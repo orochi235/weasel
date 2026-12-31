@@ -1,4 +1,4 @@
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import type { Node } from 'core/scene/types';
 import type { Path, Rect } from '@weasel-js/geom';
 

@@ -13,7 +13,8 @@ import { Suspense, createElement, startTransition, useState } from 'react';
 import { Hang } from '@weasel-js/react/testing/abandonRender';
 import { useSceneTextEdit } from './useSceneTextEdit';
 import { openAt } from '../testing/openAt';
-import { asNodeId, useScene, type View } from '@weasel-js/core';
+import { asNodeId, useScene } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { registerMountedCanvas } from 'canvas/backend/mountedCanvases';
 
 interface TextItem {

@@ -4,10 +4,10 @@
  */
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { render, act } from '@testing-library/react';
-import { CanvasView, SceneCanvas, asNodeId, type NodeId } from '@weasel-js/core';
+import { CanvasView, SceneCanvas, asNodeId } from '@weasel-js/core';
 import { useDepRegistry } from '@weasel-js/routing/react';
 import { createScene } from '@weasel-js/core/engine';
-import type { SelectionApi } from '@weasel-js/routing';
+import type { SelectionApi, NodeId } from '@weasel-js/routing';
 import type { SelectRangeDep } from '@weasel-js/core/engine';
 import { useSelection } from '@weasel-js/editing';
 import { pickPreset } from '../../presets/composites';

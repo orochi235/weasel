@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { LIST_END, fixedWidth, measureRowList, type RowListCutsFace } from '@weasel-js/ui-logic';
-import type { TextDrawCommand } from '@weasel-js/core/renderer';
+import type { TextDrawCommand } from '@weasel-js/renderer';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import { createList, type ListOptions } from './list';
 import { createHud } from '../../hud';

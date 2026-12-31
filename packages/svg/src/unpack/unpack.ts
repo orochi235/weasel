@@ -14,7 +14,8 @@ import type { ParseResult, SvgAnimatedFrom, SvgGroupNode, SvgNode } from '../typ
 import { withTransformsBaked } from '../geometry/bakeTransforms';
 import type { SvgKitLeafData } from '../export/fromKit';
 import { NO_TAKES } from './draftTakes';
-import type { BooleanShapeOp, NodeClip, Path, PathEffect } from '@weasel-js/core';
+import type { BooleanShapeOp, NodeClip, PathEffect } from '@weasel-js/core';
+import type { Path } from '@weasel-js/geom';
 import type { SvgDraftPose } from './draftPose';
 import { createFadeWalk, type DraftFade } from './draftFades';
 import { leafPusher } from './draftLeaf';

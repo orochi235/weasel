@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { type InvocationCtx } from '@weasel-js/core';
+import type { InvocationCtx } from '@weasel-js/routing';
 import { moveAction } from '@weasel-js/editing';
 import { rowSlots } from './arrangements';
 import { slots } from './slots';

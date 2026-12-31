@@ -1,7 +1,9 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { useState } from 'react';
-import { ActionsProvider, createScene, type Action } from '@weasel-js/core';
+import { createScene } from '@weasel-js/core';
+import { ActionsProvider } from '@weasel-js/routing/react';
+import type { Action } from '@weasel-js/routing';
 import { FILLET_CONTROLS_PROMPT } from '@weasel-js/path-tools';
 import { RegisterActions } from '@weasel-js/routing/testing/registerAction';
 import { CommandBar } from '../CommandBar';

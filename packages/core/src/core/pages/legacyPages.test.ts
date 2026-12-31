@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createScene } from '../scene/scene';
-import type { AddNodeSpec, NodeId } from '../scene/types';
+import type { AddNodeSpec } from '../scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { adoptLegacyPages } from './legacyPages';
 import { addPage, setPages } from './pageEdits';
 import { composeWorldPose } from '../scene/posing/composePose';

@@ -6,7 +6,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createScene } from '../scene';
 import { SceneArrivalRefused } from './arrivals';
-import { asNodeId, type NodeId, type SceneArrivalHandler } from '../types';
+import { asNodeId, type SceneArrivalHandler } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 import { createInsertOp } from 'core/ops/create';
 import { createReparentOp } from 'core/ops/reparent';
 

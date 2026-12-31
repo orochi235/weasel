@@ -6,7 +6,7 @@
  */
 import type { UnitScope } from '@weasel-js/quantity';
 import type { PageInfo, PageRunInfo } from '../../pages/pageNodes';
-import { dwarn } from 'debug/flag';
+import { dwarn, type NodeId } from '@weasel-js/routing';
 import type { LayoutStrategy } from '../../../layout/types';
 import { registerLayerOps } from '../layers/layerOps';
 import { restoreFn, type FnBearingNode, type NodeFnField, type RecordedFn } from '../nodeFields/nodeFnFields';
@@ -17,9 +17,7 @@ import { statedFields } from '../nodeFields/statedFields';
 import type { createNodeStore } from '../nodeState/nodeStore';
 import type { MutableNode } from '../nodeTypes';
 import type { MutableLayerRecord } from '../layers/layerTypes';
-import type {
-  Node, NodeClip, NodeId, RegisteredOp,
-} from '../types';
+import type { Node, NodeClip, RegisteredOp } from '../types';
 
 /**
  * Snapshot of every node a removal deletes, so revert restores it exactly.

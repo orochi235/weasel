@@ -1,4 +1,6 @@
-import { RIGID_POSE_COMPOSITION, createScene, worldPoses, type ActionDeps, type InvocationCtx, type OngoingHandle, type RectPose, type Vec2 } from '@weasel-js/core';
+import { RIGID_POSE_COMPOSITION, createScene, worldPoses, type RectPose } from '@weasel-js/core';
+import type { ActionDeps, InvocationCtx, OngoingHandle, Action } from '@weasel-js/routing';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { describe, expect, it, vi } from 'vitest';
 import { withDiagramRegistry } from '../edge';
 import { createAddMarkAction, createAddNoteAction, createAddParticipantAction } from './authorActions';
@@ -13,7 +15,6 @@ import { createSequenceDeleteAction, selectSequencePartAction } from './select';
 import { sequenceSpecs } from './specs';
 import { sequenceRootOf } from './trait';
 import type { SequenceData } from './types';
-import type { Action } from '@weasel-js/core';
 import { DIAGRAM_THEMES } from '../theme/themes';
 import { DIAGRAM_THEME_KEY } from '../theme/types';
 

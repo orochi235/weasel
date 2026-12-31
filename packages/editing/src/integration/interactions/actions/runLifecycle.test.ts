@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { IDENTITY_POSE_COMPOSITION, createScene, asNodeId } from '@weasel-js/core/engine';
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { moveGestureAdapter } from '../../../actions/move/gestureAdapter';
 import {
   closeRun,

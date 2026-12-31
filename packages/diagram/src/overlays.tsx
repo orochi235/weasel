@@ -4,21 +4,14 @@
  * paint, so it follows a pan, a zoom, a resize and a layout run's every frame.
  */
 import {
-  drawnAabbOf,
-  drawnBoundsScene,
-  localToWorld,
-  targetTransformOf,
-  pointAlongPath,
-  worldPoseOf,
-  type Bounds,
-  type NodeId,
-  type RectPose,
-  type Scene,
+  drawnAabbOf, drawnBoundsScene, localToWorld, targetTransformOf, worldPoseOf, type RectPose, type Scene,
   type SceneCanvasApi,
-  viewRectToScreen,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { useLatest, watchResize } from '@weasel-js/react';
-import { clampRectWithin, placeRect, type Placement } from '@weasel-js/geom';
+import {
+  clampRectWithin, placeRect, type Placement, pointAlongPath, viewRectToScreen, type FramedRect as Bounds,
+} from '@weasel-js/geom';
 import { useCallback, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { diagramEdgeOf } from './edgeTrait';
 import type { DiagramSceneData } from './dataTypes';

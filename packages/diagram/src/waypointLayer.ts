@@ -8,19 +8,12 @@
  */
 import { handleLookIn } from './chromeColors';
 import {
-  composeAffordanceLayer,
-  ellipsePath,
-  viewToTransform,
-  type Affordance,
-  type AffordanceRegion,
-  type CustomRegionPaint,
-  type ChromeState,
-  type CommandFill,
-  type CommandStroke,
-  type CursorSpec,
-  type RenderLayer,
+  composeAffordanceLayer, viewToTransform, type Affordance, type AffordanceRegion, type CustomRegionPaint,
+  type ChromeState, type RenderLayer,
 } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import { ellipsePath, type Point as Vec2 } from '@weasel-js/geom';
+import type { CommandFill, CommandStroke } from '@weasel-js/paint';
+import type { CursorSpec } from '@weasel-js/cursor';
 import { routerOf, type Router } from './edge';
 import { createEdgeEnds, type EdgeEndOptions, type EdgeEnds } from './edgeEndLayer';
 import { offersPorts, type ParticipantSource } from './portAffordance';

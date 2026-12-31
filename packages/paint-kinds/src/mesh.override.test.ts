@@ -1,15 +1,15 @@
 /**
- * An app that overrides the `mesh-gradient` kind and only afterward imports `@weasel-js/core/mesh` (a mesh editor
+ * An app that overrides the `mesh-gradient` kind and only afterward imports `@weasel-js/paint-kinds/mesh` (a mesh editor
  * loaded on demand, say) keeps its override live: the import's built-in registration is a fallback, which goes
  * beneath it. A fresh module graph, so the mesh module has not been imported before the override.
  */
 import { describe, expect, it, vi } from 'vitest';
 import type { Paint } from '@weasel-js/paint';
 
-describe('importing @weasel-js/core/mesh after an override of its kind', () => {
+describe('importing @weasel-js/paint-kinds/mesh after an override of its kind', () => {
   it('leaves the override live in both registries, and each disposer removes only its own entry', async () => {
     vi.resetModules();
-    const kinds = await import('@weasel-js/paint-kinds');
+    const kinds = await import('./index');
     const draw = await import('@weasel-js/renderer');
     const custom = {
       id: 'mesh-gradient',
@@ -25,7 +25,7 @@ describe('importing @weasel-js/core/mesh after an override of its kind', () => {
     const builtIn = kinds.getPaintKind('mesh-gradient');
     expect(builtIn).toBeDefined();
     expect(builtIn).not.toBe(custom);
-    expect(builtIn?.id).toBe(mesh.MESH_GRADIENT_KIND);
+    expect(builtIn?.id).toBe(mesh.meshGradientKind.id);
     expect(draw.getPaintDrawKind('mesh-gradient')).toBe(builtIn);
     // Loading a fresh module graph is most of the test: 4 to 5 s on an idle machine.
   }, 30_000);

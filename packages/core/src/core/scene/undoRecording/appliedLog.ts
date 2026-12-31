@@ -4,9 +4,10 @@
  * it already did.
  */
 import { appendAll, type Reflection } from '@weasel-js/registry';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import type { OpMemory } from '../undo/opMemory';
-import type { NodeId, RegisteredOp } from '../types';
+import type { RegisteredOp } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** What the log needs from the scene it reverts. */
 export interface AppliedLogEnv {

@@ -7,7 +7,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { createScene, type NodeId } from '@weasel-js/core';
+import { createScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { add, aabbAround, intersectRayAabb, len, sub, type Aabb, type Vec3 } from '@weasel-js/geom/3d';
 import { rectsCross } from '@weasel-js/geom';
 import { cameraEye, dollyToward, orbitBy, panBy } from '../orbit/camera';

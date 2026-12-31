@@ -5,11 +5,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import { PathBuilder, boundsOfPath, type PolygonPath } from '@weasel-js/geom';
-import type { ActionDeps, ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
-import { createHistory } from '@weasel-js/history';
+import type { ActionDeps, ImmediateInvoker, InvocationCtx, OngoingInvoker, NodeId } from '@weasel-js/routing';
+import { createHistory, type Op } from '@weasel-js/history';
 import {
-  createScene, defaultCommitAdapter, IDENTITY_POSE_COMPOSITION, pathNodesOf, type AnyScene, type NodeId, type Op,
-  type RectPose,
+  createScene, defaultCommitAdapter, IDENTITY_POSE_COMPOSITION, pathNodesOf, type AnyScene, type RectPose,
 } from '@weasel-js/core';
 import { joinPathsAction, snipAtCrossingsAction } from './cutJoin';
 import { offsetPathAction } from './simplifyOffset';

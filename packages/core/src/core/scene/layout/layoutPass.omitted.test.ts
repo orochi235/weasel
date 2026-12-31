@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { createScene } from '../scene';
 import { RIGID_POSE_COMPOSITION, composeWorldPose, type PoseAdapter } from '../posing/composePose';
 import { scenePoseAdapter } from '../store/scenePoseAdapter';
-import { asNodeId, type NodeId, type RectPose } from '../types';
+import { asNodeId, type RectPose } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 import type { ContainerBounds, LayoutStrategy } from '../../../layout/types';
 
 /** Places each arrival at the container's corner and moves the container to `to(bounds)`, placing no other child. */

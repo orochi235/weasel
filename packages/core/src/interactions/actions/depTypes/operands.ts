@@ -4,7 +4,7 @@
  * selection by default, or any other list. It holds ids, not geometry, so a 3D
  * host supplies it the same way.
  */
-import type { NodeId } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { createEmitter } from '@weasel-js/registry';
 
 /** The ids an edit acts on, and where it hands back the ids it leaves to act on next. */

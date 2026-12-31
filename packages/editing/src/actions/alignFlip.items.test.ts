@@ -1,10 +1,10 @@
 /** Align and flip act on a selection's independent items, whatever order it was made in: a node selected with a
  *  derived node or group that moves it is part of that one item. */
 import { describe, expect, it } from 'vitest';
-import type { Action, ImmediateInvoker } from '@weasel-js/routing';
+import type { Action, ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import { createScene, unionOfChildren } from '@weasel-js/core/engine';
-import { effectivePose, type DerivedDep, type NodeId, type RectPose } from '@weasel-js/core';
+import { effectivePose, type DerivedDep, type RectPose } from '@weasel-js/core';
 import { alignLeftAction } from './align/action';
 import { flipAction } from './flip/action';
 

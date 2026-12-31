@@ -1,9 +1,9 @@
 import {
-  type AnyScene, deriveParallaxView, type LayerHit, planeMap, type RenderLayer, sceneLayerPaintedFrom, shownLookup, toPlane, type View,
-  viewToTransform, worldToScreen,
+  type AnyScene, deriveParallaxView, type LayerHit, planeMap, type RenderLayer, sceneLayerPaintedFrom, shownLookup,
+  toPlane, viewToTransform, worldToScreen,
 } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/renderer';
-import { rectPath } from '@weasel-js/geom';
+import { rectPath, type View } from '@weasel-js/geom';
 import { MEASURE_COLOR, measureDrawCommands } from './measurePainter';
 import { measureEndsOf, type MeasurePoint } from './measurement';
 import type { Measurements } from './measurements';

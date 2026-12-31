@@ -117,7 +117,8 @@ A tuning applies to whichever descriptor holds the id, whether a preset or a too
 
 ```tsx
 import { useMemo, useRef } from 'react';
-import { SceneCanvas, type ActionTunings } from '@weasel-js/core';
+import { SceneCanvas } from '@weasel-js/core';
+import type { ActionTunings } from '@weasel-js/routing';
 import * as pathTools from '@weasel-js/path-tools/presets';
 
 const radius = useRef(8);
@@ -173,21 +174,21 @@ An action does its work through `invoker`, not a bare callback. `{ timing: 'imme
 Text is rendered via MSDF atlases. Register fonts before the first paint:
 
 ```tsx
-import { registerFont } from '@weasel-js/core';
+import { registerFont } from '@weasel-js/font';
 
 await registerFont('Inter', { weight: 400 }, '/fonts/Inter-400.json', '/fonts/Inter-400.png');
 ```
 
 Core doesn't ship a prebuilt atlas — bake one from a weasel checkout with `npm run gen:font -- <font.ttf> --name Inter-400 --out public/fonts` (see [`packages/font/scripts/gen-font.ts`](https://github.com/orochi235/weasel/blob/main/packages/font/scripts/gen-font.ts)) and serve the resulting `.json`/`.png` pair. `@weasel-js/hud` bundles its own Inter atlas for its widgets.
 
-`registerFont` lives in `@weasel-js/font` and is re-exported from core. An unregistered family renders in the default family with a one-time warning — see that package's README for `setFontFallbackPolicy`.
+An unregistered family renders in the default family with a one-time warning — see `@weasel-js/font`'s README for `setFontFallbackPolicy`.
 
 ## Custom shaders
 
 A render layer can draw with its own fragment shader. Register the program once, then return a `kind: 'shader'` draw command with its uniforms and bounds:
 
 ```tsx
-import { registerProgram } from '@weasel-js/core/renderer';
+import { registerProgram } from '@weasel-js/renderer';
 import * as presets from '@weasel-js/editing/presets';
 
 const stripes = registerProgram('stripes', { glsl: { frag: `#version 300 es
@@ -218,13 +219,22 @@ Regions of a scene written to PNG, SVG or PDF live in
 
 ## Subpath imports
 
-Core's main entry carries the everyday surface. A few narrower ones have their own:
+Core's main entry carries core's own surface, and a name another package owns is imported from that package:
+`defineTool` from `@weasel-js/routing`, `rectPath` from `@weasel-js/geom`, `registerProgram` from
+`@weasel-js/renderer`. Narrower parts of core have their own entries:
 
 | Import | Holds |
 |---|---|
-| `@weasel-js/core/renderer` | the renderer, `registerProgram`, `registerTexture`, draw commands |
-| `@weasel-js/core/patterns-builtin` | the built-in fill patterns |
-| `@weasel-js/core/routing` | route grammar and introspection: parsing, the route registry, conflict checks |
+| `@weasel-js/core/engine` | the part of core a host of any dimension binds, without the 2D drawing stack |
+| `@weasel-js/core/presets` | core's two feature presets, `view` and `viewTools` |
+| `@weasel-js/core/ops` | the op factories under short names, for `import * as ops` |
+| `@weasel-js/core/groups` | the action group names, for gathering actions into a bar or a menu |
+| `@weasel-js/core/json` | the snapshot codec and `stableStringify`, with no React and no DOM |
+| `@weasel-js/core/math` | pose-descriptor and pixel-size helpers, with no React and no DOM |
+| `@weasel-js/core/render-worker` | what a render worker's module imports |
+| `@weasel-js/core/icons` | core's glyph table |
+| `@weasel-js/core/test-seams` | fixtures and reset hooks for tests |
+| `@weasel-js/core/style.css` | the stylesheet |
 
 ## Packages
 

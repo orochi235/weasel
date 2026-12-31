@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { boundsOfPath, PathBuilder, type PolygonPath } from '@weasel-js/geom';
 import type { InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { asNodeId } from '@weasel-js/core';
 import { OFFSET_PATH_PARAMS, offsetPathAction, SIMPLIFY_PATH_PARAMS, simplifyPathAction } from './simplifyOffset';
 

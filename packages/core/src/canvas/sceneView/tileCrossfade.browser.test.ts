@@ -7,7 +7,7 @@ import { afterEach, expect, it } from 'vitest';
 import { WeaselRenderer, viewToMat3, type DrawCommand } from '@weasel-js/renderer';
 import { createTileHost } from 'core/layers/tileHost';
 import { drawLayers, type RenderLayer } from 'core/layers/render';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { CANVAS_CONTEXT_ATTRIBUTES } from '../backend/contextAttributes';
 
 const W = 160, H = 120;

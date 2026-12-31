@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { commitOps, createScene, type ActionDeps, type NodeId, type RectPose } from '@weasel-js/core';
+import { commitOps, createScene, type RectPose } from '@weasel-js/core';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
 import { withDiagramRegistry } from '../edge';
 import { CONTAINER_STENCILS, containerBuild, lanesOf } from './containerStencils';
 import { regionHeaderAt } from './containerTitle';

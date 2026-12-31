@@ -2,7 +2,7 @@
  * The params this package's actions read, merged into routing's
  * `ActionParamSchema` so their bindings, triggers, and tunings are typed.
  */
-import type { ImmediateParams } from '@weasel-js/core';
+import type { ImmediateParams } from '@weasel-js/routing';
 import type { SeqParticipantKind } from './sequence/author';
 import type { SeqArrow, SeqArrowName } from './sequence/authorSteps';
 import type { SeqFragment, SeqMark } from './sequence/types';

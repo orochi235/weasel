@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
-import { BETWEEN_GESTURES, key, useCommand } from '@weasel-js/core';
+import { BETWEEN_GESTURES } from '@weasel-js/routing';
+import { key } from '@weasel-js/gestures';
 import { usePublishEditorTools } from '@weasel-js/editor';
-import { useScopedTools } from '@weasel-js/routing/react';
+import { useScopedTools, useCommand } from '@weasel-js/routing/react';
 import { CommandPalette } from '@weasel-js/ui/components/CommandPalette';
 import { STOAT_TOOLS } from './tools';
 

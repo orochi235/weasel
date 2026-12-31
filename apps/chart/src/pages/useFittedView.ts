@@ -1,4 +1,5 @@
-import { HOME_VIEW, fitViewToBounds, placedPagesOf, usePlacedPages, type View } from '@weasel-js/core';
+import { HOME_VIEW, fitViewToBounds, placedPagesOf, usePlacedPages } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { pageAtPlace, type PageLocation } from '@weasel-js/editor';
 import { useCallback, useMemo, useState } from 'react';
 import { CHART_PAGE, type ChartScene } from '../chartDocument';

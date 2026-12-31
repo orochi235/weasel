@@ -2,7 +2,7 @@
  * Bringing each end of an ELK route onto the port the diagram will draw it from, at the box the node will really
  * stand at once the plan is applied, so a plan's `routes` is the line its ports and waypoints draw.
  */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import type { Bounds, Port } from '@weasel-js/diagram/layout';
 import { dedupe } from './fromElk';
 

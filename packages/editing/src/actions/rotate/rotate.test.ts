@@ -2,8 +2,8 @@ import { IDENTITY_POSE_COMPOSITION, createPoseOverrides } from '@weasel-js/core/
 import { describe, it, expect, vi } from 'vitest';
 import { stubDepsForTests as stubDeps, heldPoseForTests as heldPose } from '@weasel-js/core/test-seams';
 import { rotateAction } from './action';
-import type { InvocationCtx } from '@weasel-js/routing';
-import type { NodeId, PoseOverrides } from '@weasel-js/core';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
+import type { PoseOverrides } from '@weasel-js/core';
 
 // ---------------------------------------------------------------------------
 // Stub scene (mirrors move.test.ts pattern)

@@ -1,7 +1,7 @@
-import {
-  commandFill, commandStroke, roundRectPath, textCommand,
-  type DrawCommand, type Fill, type NodeShapeEntry, type RectPose, type Stroke,
-} from '@weasel-js/core';
+import { type NodeShapeEntry, type RectPose } from '@weasel-js/core';
+import { commandFill, commandStroke, textCommand, type DrawCommand } from '@weasel-js/renderer';
+import { roundRectPath } from '@weasel-js/geom';
+import type { Fill, Stroke } from '@weasel-js/paint';
 
 /** What a box holds: its label, and the paint it is drawn in. */
 export interface BoxData {

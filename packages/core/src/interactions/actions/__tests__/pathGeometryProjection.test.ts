@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Affine } from '@weasel-js/geom';
-import { rectPath, transformPath } from 'domains/paths';
+import { rectPath, transformPath } from '@weasel-js/geom';
 import { PATH_GEOMETRY_PROJECTION } from '../transforms/geometryProjection';
 
 const FLIP_X: Affine = [-1, 0, 0, 1, 20, 0];

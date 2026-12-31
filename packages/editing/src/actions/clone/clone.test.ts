@@ -1,8 +1,9 @@
 import { IDENTITY_POSE_COMPOSITION, createPoseOverrides } from '@weasel-js/core/engine';
 import { describe, it, expect, vi } from 'vitest';
 import { cloneAction } from './action';
-import type { InvocationCtx } from '@weasel-js/routing';
-import type { NodeId, AddNodeSpec, Op } from '@weasel-js/core';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
+import type { AddNodeSpec } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 
 // ---------------------------------------------------------------------------
 // Stub scene

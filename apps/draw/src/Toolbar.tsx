@@ -1,4 +1,8 @@
-import { asNodeId, type ClipboardDep, type ClipboardSnapshot, type NodeId, type PlacedPage, useDepSource, useOptionalDepRegistry, useSceneAdapter, type SelectionApi, snapshotReplacer } from '@weasel-js/core';
+import {
+  asNodeId, type ClipboardDep, type ClipboardSnapshot, type PlacedPage, useSceneAdapter, snapshotReplacer,
+} from '@weasel-js/core';
+import type { NodeId, SelectionApi } from '@weasel-js/routing';
+import { useDepSource, useOptionalDepRegistry } from '@weasel-js/routing/react';
 import {
   type ReactElement,
   type ReactNode,

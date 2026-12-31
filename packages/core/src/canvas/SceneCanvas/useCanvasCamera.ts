@@ -1,11 +1,11 @@
 import { useCallback, useInsertionEffect, useMemo, useReducer, useRef } from 'react';
 import { useAnimator } from '@weasel-js/animator/react';
 import { useViewAnimationOn, type ViewAnimationApi } from 'core/viewport/useViewAnimation';
-import { sameView, type View } from 'core/viewport/view';
+import { sameView } from 'core/viewport/view';
+import type { View, FramedRect as Bounds } from '@weasel-js/geom';
 import type { Dims } from 'core/layers/render';
 import type { SceneCanvasApi } from '../extension/canvasExtension';
 import { useCanvasView, type CanvasViewState } from '../viewWiring/useCanvasView';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { sceneViewBounds, type SceneCameraProps } from './sceneViewBounds';
 
 /**

@@ -4,9 +4,10 @@
  * compared as it draws, to the places `trimNumber` writes, so a part an editor has changed in any way the
  * draft would not keep leaves the group the group it now is.
  */
-import { boundsOfPath, poseFrameOf, transformPath, type Path } from '@weasel-js/core';
 import { getOwn } from '@weasel-js/registry';
-import { asPolygonPath, invert, uniformScaleOf, worldCoords } from '@weasel-js/geom';
+import {
+  asPolygonPath, invert, uniformScaleOf, worldCoords, boundsOfPath, poseFrameOf, transformPath, type Path,
+} from '@weasel-js/geom';
 import { boxesAlike, withFrame } from './framedPath';
 import { writtenSlack, type AxisSlack } from './writtenSlack';
 import type { Matrix, SvgGroupNode, SvgNode, SvgPathNode } from '../types';

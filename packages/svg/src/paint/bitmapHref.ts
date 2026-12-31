@@ -2,7 +2,7 @@
  * A `bitmapSrc` names a bitmap made at runtime, which no other document can
  * load, so an exported image or image pattern carries its pixels instead.
  */
-import { getImageBitmap, imageStatus, isBitmapSrc } from '@weasel-js/core';
+import { getImageBitmap, imageStatus, isBitmapSrc } from '@weasel-js/renderer';
 
 /** `href` as an exported document can load it: a held `bitmapSrc` bitmap as a
  *  PNG data URL, anything else as it is. Where no 2D canvas can draw the

@@ -1,15 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { solid } from '@weasel-js/paint';
+import { solid, type Stroke } from '@weasel-js/paint';
 import {
-  boundsOfPath,
-  pathFromD,
-  type Path,
+  transformPoint, curveSpan, lengthAtCurve, multiply, pathLengthTable, pathToD, pointAtLength, polygonFromPoints,
+  polylineFromPoints, poseFrameOf, resolveCorners, transformPath, type Affine, boundsOfPath, pathFromD, type Path,
   type PolygonPath,
-  type Stroke,
-} from '@weasel-js/core';
-import {
-  transformPoint, curveSpan, lengthAtCurve, multiply, pathLengthTable, pathToD, pointAtLength, polygonFromPoints, polylineFromPoints, poseFrameOf,
-  resolveCorners, transformPath, type Affine,
 } from '@weasel-js/geom';
 import { parseTransform } from '../geometry/transform';
 import { trimSpan } from '@weasel-js/stroke';

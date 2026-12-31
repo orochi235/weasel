@@ -1,12 +1,6 @@
-import type {
-  CanvasDebugSink,
-  DebugFlags,
-  DebugSnapshot,
-  HandleKind,
-  HitShape,
-} from './types';
+import type { CanvasDebugSink, DebugFlags, DebugSnapshot } from './types';
 import { getOwn, setOwn } from '@weasel-js/registry';
-import type { SnapDebugCandidate, SnapDebugWriter, View } from '@weasel-js/routing';
+import type { SnapDebugCandidate, SnapDebugWriter, View, HandleKind, HitShape } from '@weasel-js/routing';
 import { debugViews, registerDebugViews, type ManagedDebugSink } from './debugViews';
 import { stampPaint } from './frameStats';
 

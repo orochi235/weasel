@@ -4,12 +4,11 @@
  */
 import { heldPoseForTests as heldPose } from '@weasel-js/core/test-seams';
 import { describe, it, expect } from 'vitest';
-import { polygonFromPoints, type Path } from '@weasel-js/geom';
+import { polygonFromPoints, type Path, type FramedRect as Bounds } from '@weasel-js/geom';
 import { IDENTITY_POSE_COMPOSITION, createScene, pathPoseDescriptor } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, type Scene } from '@weasel-js/core';
-import type { InvocationCtx } from '@weasel-js/routing';
+import { asNodeId, type Scene } from '@weasel-js/core';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import type { ResizeGestureContext, SnapDep } from '@weasel-js/core/engine';
-import type { Bounds } from '@weasel-js/core';
 import { resizeAction } from './action';
 
 const ID = asNodeId('tri');

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { bindClip } from '@weasel-js/animator';
 import type { Animator, EventBookingHandle, TimelineHandle } from '@weasel-js/animator';
 import { createAudioEngine, createPatternPlayer } from '@weasel-js/audio';

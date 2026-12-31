@@ -16,9 +16,7 @@ Everything on this page is React and comes from `@weasel-js/routing/react`: `<In
 `actionScopeOf`, with the types `InputScopeProps`, `YokeProps`, `ActionScope`, `ScopeNode`, `ScopeTree`,
 `ActionsNode`, `DepNode`, and `ToolNode`. React is routing's optional peer (`>=18`); its root entry,
 `@weasel-js/routing`, has `createDepRegistry` and `rankedDepRegistry`, which need no React. `@weasel-js/core`
-re-exports from its root `InputScope`, `useYoke`, `Yoke`, `ActionsProvider`, and the active-tool and dep
-providers, but not `actionScopeOf` or the node types; it adds `WeaselProvider`. React is a required peer of
-core.
+adds `WeaselProvider`. React is a required peer of core.
 
 What an actions registry holds and runs is [§5.3](03-actions.md); a dep registry's stacking, ranks, and `below`
 are [§5.4](04-deps-dependencies.md); the dispatcher that activates a scope is [§5.6](06-the-dispatcher.md); which

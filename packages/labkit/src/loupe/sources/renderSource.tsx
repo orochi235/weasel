@@ -1,5 +1,5 @@
-import { contentBoxOf } from '@weasel-js/core';
 import { createEmitter, createPart } from '@weasel-js/registry';
+import { contentBoxOf } from '@weasel-js/routing';
 import { type CSSProperties, type ReactNode, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { labZoomAt } from '../../canvas/camera';

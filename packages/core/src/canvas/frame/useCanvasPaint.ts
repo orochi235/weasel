@@ -2,7 +2,7 @@ import { useCallback, useEffect, useInsertionEffect, useRef } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { viewToMat3 } from '@weasel-js/renderer';
 import type { IdReaders } from '../surface/useCanvasHandle';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import {
   DEFAULT_LAYER_RETAIN, drawLayers, type LayerCommandCache, type LayerRetainPolicy, type RenderLayer,
 } from 'core/layers/render';

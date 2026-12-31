@@ -1,4 +1,4 @@
-import type { NodeId } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { asFollower, followerLandings } from 'core/pages/pagePlacement';
 import { pageIdOf } from 'core/pages/pageNodes';
 import type { DropVerdict } from '../previews/dropVerdict';

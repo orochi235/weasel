@@ -5,7 +5,7 @@ import { changedDiagramIds } from '../editSummary';
  * line-jump setting is on.
  */
 import type { Scene, SceneEditSummary, TransformFollower } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import type { EdgeRouteOptions } from '../edge';
 import { DIAGRAM_PASS_ORDER } from '../passOrder';
 import { samePoints } from '../edgeTrait';

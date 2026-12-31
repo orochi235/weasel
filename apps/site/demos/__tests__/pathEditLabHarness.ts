@@ -1,5 +1,5 @@
 import { act } from '@testing-library/react';
-import { pathInWorld, pathToAnchors, type Path, type PenAnchor } from '@weasel-js/core';
+import { pathInWorld, pathToAnchors, type Path, type PenAnchor } from '@weasel-js/geom';
 
 /** windease lays a lab's tiles out only once something measures them, and
  *  jsdom ships no ResizeObserver. */

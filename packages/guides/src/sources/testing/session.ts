@@ -1,19 +1,11 @@
 import { expect } from 'vitest';
 import {
-  createScene,
-  type Bounds,
-  type OriginProjection,
-  type PlaneMap,
-  type ResizeAnchor,
-  type SnapGesture,
-  type SnapMods,
-  type SnapOutcome,
-  type SnapSource,
-  type AnyScene,
-  type LodDrawn,
+  createScene, type OriginProjection, type PlaneMap, type SnapGesture, type SnapMods, type SnapOutcome,
+  type SnapSource, type AnyScene, type LodDrawn,
 } from '@weasel-js/core';
+import type { ResizeAnchor } from '@weasel-js/routing';
 import { createSnapSession2dForTests } from '@weasel-js/core/test-seams';
-import type { Point } from '@weasel-js/geom';
+import type { Point, FramedRect as Bounds } from '@weasel-js/geom';
 
 export const FREE: SnapMods = { suspend: false, constrain: false };
 

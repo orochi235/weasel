@@ -1,4 +1,4 @@
-import { registerFont, registerFontOutlines } from '@weasel-js/core/renderer';
+import { registerFont, registerFontOutlines } from '@weasel-js/renderer';
 import { FIGURE_FACE, renderFigure } from './renderFigure';
 
 /** The page scripts/guide-figures.mjs drives: it waits for `ready`, then calls `renderFigure` once per figure. */

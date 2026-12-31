@@ -1,5 +1,5 @@
 /** The paint a node has of its own under a color an animation paints it, for the animation to give back. */
-import type { Paint } from '@weasel-js/core';
+import type { Paint } from '@weasel-js/paint';
 
 type Data = Record<string, unknown>;
 type Field = 'fill' | 'stroke';

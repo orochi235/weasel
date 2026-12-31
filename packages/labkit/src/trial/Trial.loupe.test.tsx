@@ -1,7 +1,8 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { type Action, useActionsRegistry } from '@weasel-js/core';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
+import type { Action } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { useEffect, useRef } from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';

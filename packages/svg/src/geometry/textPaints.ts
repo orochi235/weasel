@@ -1,5 +1,5 @@
 /** The paints a text node holds, its fill, its stroke, and each run's, put through one map. */
-import type { Paint, Stroke } from '@weasel-js/core';
+import type { Paint, Stroke } from '@weasel-js/paint';
 import { mapFillPaint } from '../paint/fillPaint';
 import { carryLateBox } from '../text/lateBox';
 import type { SvgTextNode } from '../types';

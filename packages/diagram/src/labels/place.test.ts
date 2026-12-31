@@ -1,4 +1,4 @@
-import { polylineFromPoints } from '@weasel-js/core/math';
+import { polylineFromPoints } from '@weasel-js/geom';
 import { describe, expect, it } from 'vitest';
 import type { DiagramLabel } from '../labelTrait';
 import { placeLabels, type PlaceLabel, type PlaceLabelsInput } from './place';

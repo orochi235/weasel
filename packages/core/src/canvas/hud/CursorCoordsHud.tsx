@@ -15,7 +15,7 @@ import { decimal, qty } from '@weasel-js/quantity';
 import { useVisibleRaf } from '@weasel-js/react';
 import s from './hud.module.css';
 import { useHostAnchor } from './useHostAnchor';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { CanvasExtensionApi } from '../extension/canvasExtension';
 import { useHudPointer, type HudPointer } from './useHudPointer';
 

@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest';
-import {
-  createBareSnapSession, createScene, type InvocationCtx, type NodeId, type SnapBegin, type SnapSession,
-} from '@weasel-js/core';
+import { createBareSnapSession, createScene, type SnapBegin, type SnapSession } from '@weasel-js/core';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { connectAction, grabHandleAction } from './connect';
 import { ID, STOAT_SCENE } from '../27-clipboard/document';
 import type { StoatData, StoatLayer } from '../27-clipboard/model';

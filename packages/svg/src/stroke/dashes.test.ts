@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pathFromD } from '@weasel-js/core';
+import { pathFromD } from '@weasel-js/geom';
 import { serializeSvg } from '../write/serialize';
 import { parseSvg } from '../read/parse';
 import { withDashesResolved } from './resolvedDashes';

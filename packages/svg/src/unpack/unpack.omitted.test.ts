@@ -1,6 +1,6 @@
 /** What `svgNodesToKitDrafts` leaves with the children of a `<g>` it drafts as nothing. */
 import { describe, expect, it } from 'vitest';
-import { INHERIT } from '@weasel-js/core';
+import { INHERIT } from '@weasel-js/paint';
 import { parseSvg } from '../read/parse';
 import { svgNodesToKitDrafts, type SvgNodesToKitDraftsOptions } from './unpack';
 

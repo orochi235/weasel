@@ -1,5 +1,9 @@
-import { resolveScreenLength, type CommandStroke, type DrawCommand, type View } from '@weasel-js/core';
-import { PATH_L, PATH_M, pxExtent, pxExtentInFrame, type Affine, type PolygonPath, maxOf, minOf, type Point, type Rect } from '@weasel-js/geom';
+import { resolveScreenLength, type CommandStroke } from '@weasel-js/paint';
+import type { DrawCommand } from '@weasel-js/renderer';
+import {
+  PATH_L, PATH_M, pxExtent, pxExtentInFrame, type Affine, type PolygonPath, maxOf, minOf, type Point, type Rect,
+  type View,
+} from '@weasel-js/geom';
 import { linesIn, type AxisLines, type GridLines } from './axes';
 
 /** The strokes of a lattice's three line families. */

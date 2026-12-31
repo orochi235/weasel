@@ -41,8 +41,7 @@ import { markSpecs } from './marks';
 import { authoredOver } from './route';
 import { diagramThemeFrom, themeFont, themeLabelFont, themeLabelStyle } from './theme/resolve';
 import { offPageTagLook } from './offPage/tag';
-import type { Vec2 } from '@weasel-js/core/math';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, Point as Vec2 } from '@weasel-js/geom';
 
 export type { DiagramTextStyle };
 export { DEFAULT_NODE_STYLE };

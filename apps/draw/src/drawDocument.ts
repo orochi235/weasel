@@ -1,6 +1,7 @@
-import type {
-  BooleanShapeOp, ImageNodeData, Path, Stroke, Fill, Inherit, PathEffect, Scene, SceneRegistry, ShapeGenerator, MinSize,
-} from '@weasel-js/core';
+import type { BooleanShapeOp, PathEffect, Scene, SceneRegistry, ShapeGenerator, MinSize } from '@weasel-js/core';
+import type { ImageNodeData } from '@weasel-js/renderer';
+import type { Path } from '@weasel-js/geom';
+import type { Stroke, Fill, Inherit } from '@weasel-js/paint';
 import type { StyledRun, TextStyle, TextVerticalAlign, TextFit } from '@weasel-js/text';
 import { TEXT_PAINTER, type TextNodeData } from '@weasel-js/text-tools';
 import { registerNodeShape, UNION_OF_CHILDREN, unionOfChildren, withPathEffectsRegistry } from '@weasel-js/core';

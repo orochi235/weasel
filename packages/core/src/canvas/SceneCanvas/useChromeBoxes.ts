@@ -4,7 +4,7 @@ import { createLayerPlaneLookup } from 'canvas/picking/pickWalk';
 import { drawnBoundsOf, ownDrawnBoundsOf, type ReaderOptions, type DrawnBoundsScene, type PaintsOwn } from 'canvas/bounds/drawnBounds';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { asNodeId, type Scene } from 'core/scene/types';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import { rectFromPlane, type PlaneMap } from 'core/viewport/parallax';
 import { drawnBoundsScene } from '../nodeDraw/derivedPath';
 import type { SceneCanvasAdapter } from '../sceneAdapter/sceneAdapter';

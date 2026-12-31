@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useElementSize } from '@weasel-js/routing/react';
 import {
-  HOME_VIEW, SceneCanvas, asNodeId, createPagesLayer, fitViewToPage, nodeShapesOf, useScene, zoomAt,
-  type AddNodeSpec, type NodeId, type Paint, type SceneCanvasApi,
+  HOME_VIEW, SceneCanvas, asNodeId, createPagesLayer, fitViewToPage, nodeShapesOf, useScene, zoomAt, type AddNodeSpec,
+  type SceneCanvasApi,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { Paint } from '@weasel-js/paint';
 import { createGridLayer } from '@weasel-js/guides';
 import { IconRegistryProvider } from '@weasel-js/icons/react';
 import { Bar } from '@weasel-js/ui/components/Bar';

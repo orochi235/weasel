@@ -8,10 +8,10 @@ import {
 import { buildSceneViewCommands } from '../sceneView/sceneViewRender';
 import { planPixelRender } from '../headless/renderSceneToPixels';
 import { createScene } from 'core/scene/scene';
-import { asNodeId, type DerivedDep, type Node, type NodeId, type RectPose } from 'core/scene/types';
-import { type Path, linePath } from '@weasel-js/geom';
+import { asNodeId, type DerivedDep, type Node, type RectPose } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
+import { type Path, linePath, type View } from '@weasel-js/geom';
 import type { Paint, Fill } from '@weasel-js/paint';
-import type { View } from 'core/viewport/view';
 import type { DrawCommand } from '@weasel-js/renderer';
 
 /** No node in these fixtures uses `dependsOn: 'children'`. */

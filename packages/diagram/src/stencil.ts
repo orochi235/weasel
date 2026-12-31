@@ -2,9 +2,8 @@
  * Stencils: the shapes a palette offers, as data, and what one becomes when it
  * is drawn — a `buildBody` body whose rows are ordinary text nodes.
  */
-import {
-  RIGID_POSE_COMPOSITION, type InsertExtrasCommon, type Op, type PoseComposition, type RectPose,
-} from '@weasel-js/core';
+import { RIGID_POSE_COMPOSITION, type InsertExtrasCommon, type PoseComposition, type RectPose } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import type { BodySpec, MeasureRowText, Row } from './body';
 import { buildBody } from './buildBody';
 import { growToFit } from './bodyFit';

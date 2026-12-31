@@ -1,4 +1,5 @@
-import { SceneCanvas, useLatest, WeaselProvider } from '@weasel-js/core';
+import { SceneCanvas, WeaselProvider } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import {
   type CSSProperties,
   useCallback,

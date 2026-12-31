@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
-import {
-  useDepRegistry, useDepSource, useSceneAdapter, type ClipboardDep, type PasteOmission, type Scene,
-} from '@weasel-js/core';
+import { useSceneAdapter, type ClipboardDep, type PasteOmission, type Scene } from '@weasel-js/core';
+import { useDepRegistry, useDepSource } from '@weasel-js/routing/react';
 import { useClipboardOps } from '@weasel-js/editing';
 import { reportEachPaste } from '../27-clipboard/clipboard';
 import type { StoatData, StoatLayer } from './model';

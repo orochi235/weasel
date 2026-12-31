@@ -1,4 +1,4 @@
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { createEmitter } from '@weasel-js/registry';
 import {
   useContext,

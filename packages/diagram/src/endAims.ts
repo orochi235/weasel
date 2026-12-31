@@ -1,5 +1,5 @@
 /** Where an edge's ends aim as they resolve, apart from the scene, so a layout can ask the rule an edge is drawn by. */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 
 /**
  * Where each end of an edge aims as it resolves: the nearest bend of its

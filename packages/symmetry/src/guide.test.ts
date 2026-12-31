@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { View } from '@weasel-js/core';
-import { boundsOfPath } from '@weasel-js/geom';
+import { boundsOfPath, type View } from '@weasel-js/geom';
 import { guideHandles, createSymmetryGuideLayer, type SymmetryHandlePress } from './guide';
 import { symmetryHandleChange } from './handleDrag';
 import { DEFAULT_SYMMETRY, HORIZONTAL_AXIS, type SymmetrySpec } from './kinds';

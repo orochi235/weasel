@@ -1,7 +1,8 @@
 import { fireEvent, render } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { page as browserPage } from 'vitest/browser';
-import type { PlacedPage, SceneCanvasApi, View } from '@weasel-js/core';
+import type { PlacedPage, SceneCanvasApi } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { PageCaption } from '../30-kit/PageCaption';
 import { atHome, eachOnCleanPage } from './Stoat.fixture';
 

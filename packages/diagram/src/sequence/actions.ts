@@ -4,7 +4,9 @@
  * parts it carries and, on release, hands one edit of the root's data to
  * `commit`, which by default replaces it in the scene as one undo entry.
  */
-import type { Action, InvocationCtx, OngoingHandle, RectPose, SurfaceContribution, Vec2, AnyScene } from '@weasel-js/core';
+import type { RectPose, SurfaceContribution, AnyScene } from '@weasel-js/core';
+import type { Action, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { findStep, hasId, isInside, moveParticipant, moveStep, placeOf, reconnectMessage } from './edit';
 import { intoSlot, nearestIndex, sequenceHitOf, slotNear } from './authorPlace';
 import { flatSteps } from './columns';

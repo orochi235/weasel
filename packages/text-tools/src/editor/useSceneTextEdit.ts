@@ -20,13 +20,16 @@ import { editedData, sceneTextDrafts } from './sceneTextDrafts';
 import { dropIfEmpty, type DropEmpty } from './dropEmpty';
 import type { Stroke, Fill, Inherit } from '@weasel-js/paint';
 import { contentBoxOf, layoutBoxOf, type Point2 } from '@weasel-js/routing';
-import { meanScale } from '@weasel-js/geom';
+import { meanScale, type View } from '@weasel-js/geom';
 import { isTextData, type StyledRun, type TextFit, type TextPaint, type TextStyle, type TextVerticalAlign } from '@weasel-js/text';
 import type { TextOverflow } from '../node/textPainter';
 import { layerView, overlayClipOf } from './overlayClip';
 import { screenPoseOf } from './textEditScreenPose';
 import { useTextEdit, type TextEditClipRect, type UseTextEditReturn } from '@weasel-js/text-dom';
-import { asNodeId, findMountedCanvas, inheritedPaintIn, scenePaintedPoseOf, shownLookup, withInheritedPaint, type RectPose, type Scene, type View } from '@weasel-js/core';
+import {
+  asNodeId, findMountedCanvas, inheritedPaintIn, scenePaintedPoseOf, shownLookup, withInheritedPaint, type RectPose,
+  type Scene,
+} from '@weasel-js/core';
 
 /** Shape the default projections expect `data` to satisfy. All fields
  *  optional so any object satisfies the constraint — projections fill in

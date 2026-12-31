@@ -30,21 +30,11 @@ import {
   type PolygonPath,
 } from '@weasel-js/geom';
 import {
-  registerNodeShape,
-  toPlane,
-  pathEditPathOf,
-  type PathEditExtension,
-  shownNodeOf,
-  nodeShapesOf,
-  type AddNodeSpec,
-  type NodeId,
-  type NodeShapeEntry,
-  type PathEditFinishCtx,
-  type PathEditOther,
-  type PathTransformFinishCtx,
-  type RectPose,
+  registerNodeShape, toPlane, pathEditPathOf, type PathEditExtension, shownNodeOf, nodeShapesOf, type AddNodeSpec,
+  type NodeShapeEntry, type PathEditFinishCtx, type PathEditOther, type PathTransformFinishCtx, type RectPose,
   type AnyScene,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { deepEqual } from '@weasel-js/registry';
 import { segmentsOf } from './constraintMarkLayout';
 import { constraintAxisOf, constraintsOf } from './pathConstraints';

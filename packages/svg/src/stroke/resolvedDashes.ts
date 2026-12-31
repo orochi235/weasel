@@ -1,5 +1,5 @@
 /** Every stroke's dash as `dashPattern` reads it, the rule the canvas and pdf follow. */
-import { dashPattern, type Stroke } from '@weasel-js/core';
+import { dashPattern, type Stroke } from '@weasel-js/paint';
 import { dashShaftLength } from '@weasel-js/stroke';
 import type { SvgInherits, SvgNode, SvgPathNode, SvgStroke, SvgTextNode } from '../types';
 

@@ -1,8 +1,7 @@
 /** What `svgNodesFromKit` writes of a container its `include` answers `'children'` for: what is under it, in its place. */
 import { describe, expect, it } from 'vitest';
-import { INHERIT } from '@weasel-js/core';
 import { translate, type Affine, type Path } from '@weasel-js/geom';
-import { solidFill } from '@weasel-js/paint';
+import { solidFill, INHERIT } from '@weasel-js/paint';
 import { svgNodesFromKit, type SvgKitTree, type SvgKitTreeNode } from './fromKit';
 import type { SvgGroupNode, SvgNode, SvgPathNode } from '../types';
 

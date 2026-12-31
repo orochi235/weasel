@@ -1,4 +1,4 @@
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { LoupeMode } from '@weasel-js/loupe';
 import { solidFill } from '@weasel-js/paint';
 import type { HudDrawCtx, HudPointerEvent, Widget } from '../widget';

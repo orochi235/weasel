@@ -9,9 +9,8 @@ import {
   alignCenterXAction,
   alignCenterYAction,
 } from './action';
-import type { NodeId } from '@weasel-js/core';
 import { ActionDisabledReason } from '@weasel-js/routing';
-import type { ImmediateInvoker } from '@weasel-js/routing';
+import type { ImmediateInvoker, NodeId } from '@weasel-js/routing';
 
 interface Pose { x: number; y: number; width: number; height: number; rotation?: number }
 

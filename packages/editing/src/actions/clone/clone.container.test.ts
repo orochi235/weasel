@@ -1,8 +1,8 @@
 /** An Alt-drag clone running a move's container behaviors through their `clone` parts. */
 import { describe, it, expect } from 'vitest';
-import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { createScene, scenePoseFrame } from '@weasel-js/core/engine';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import type { MoveBehavior } from '@weasel-js/core/engine';
 import { snapToContainer } from '../move/behaviors/snapToContainer';
 import { snapBackOrDelete } from '../move/behaviors/snapBackOrDelete';

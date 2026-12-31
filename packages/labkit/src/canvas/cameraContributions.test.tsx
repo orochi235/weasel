@@ -1,5 +1,6 @@
 import { renderHook } from '@testing-library/react';
-import type { ActionsRegistry, SurfaceContribution, ViewApi } from '@weasel-js/core';
+import type { SurfaceContribution, ViewApi } from '@weasel-js/core';
+import type { ActionsRegistry } from '@weasel-js/routing';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CameraContributionsContext, useCameraContributions } from './cameraContributions';

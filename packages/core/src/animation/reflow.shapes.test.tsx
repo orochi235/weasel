@@ -6,7 +6,8 @@ import type { Animator } from '@weasel-js/animator';
 import { pathPoseDescriptor } from '../core/geometry/pathPoseDescriptor';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '../core/geometry/poseDescriptor';
 import { createPoseOverrides } from '../core/scene/poseOverrides/poseOverrides';
-import type { NodeId, RectPose } from '../core/scene/types';
+import type { RectPose } from '../core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { createReflowTransition, type ReflowScene, type ReflowTransitionOptions } from './reflow';
 
 const A = 'a' as NodeId;

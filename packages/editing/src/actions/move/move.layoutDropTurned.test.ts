@@ -4,11 +4,11 @@
  * container's axes in the preview and in the commit.
  */
 import { describe, expect, it } from 'vitest';
-import type { InvocationCtx, OngoingHandle } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingHandle, NodeId } from '@weasel-js/routing';
 import { moveAction } from './action';
 import { createScene, RIGID_POSE_COMPOSITION, scenePoseFrame } from '@weasel-js/core/engine';
 import { expectSamePoseForTests as expectSamePose } from '@weasel-js/core/test-seams';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import type { ContainerBounds, LayoutChild, LayoutStrategy } from '@weasel-js/core/engine';
 import * as ops from '@weasel-js/core/ops';
 

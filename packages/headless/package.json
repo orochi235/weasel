@@ -55,5 +55,8 @@
   "publishConfig": {
     "access": "public",
     "provenance": true
+  },
+  "devDependencies": {
+    "@weasel-js/renderer": "2.1.0"
   }
 }

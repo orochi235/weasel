@@ -13,8 +13,7 @@
  * unset. Edges and `direction` are ignored; pins and `tolerance` behave as in
  * every other layout.
  */
-import type { Vec2 } from '@weasel-js/core/math';
-import { maxOf, minOf } from '@weasel-js/geom';
+import { maxOf, minOf, type Point as Vec2 } from '@weasel-js/geom';
 import { getOwn } from '@weasel-js/registry';
 import type { Graph, GraphCluster } from './graph';
 import { DEFAULT_NODE_GAP, graphOrder, pinnedSet, movesFrom, type LayoutFn } from './layout';

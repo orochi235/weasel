@@ -1,5 +1,7 @@
-import { createScene, pathFromD } from '@weasel-js/core';
-import type { Path, RectPose, Scene, Stroke } from '@weasel-js/core';
+import { createScene } from '@weasel-js/core';
+import { pathFromD, type Path } from '@weasel-js/geom';
+import type { RectPose, Scene } from '@weasel-js/core';
+import type { Stroke } from '@weasel-js/paint';
 import { defineInstrument, f, type RenderContext } from '@weasel-js/labkit';
 import { useEffect, useRef } from 'react';
 import { SceneFrame } from './SceneHost';

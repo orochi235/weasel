@@ -1,4 +1,4 @@
-import { registerFont, registerFontOutlines } from '@weasel-js/core/renderer';
+import { registerFont, registerFontOutlines } from '@weasel-js/renderer';
 
 /**
  * Register the bundled Inter as the default `sans-serif` family, from the

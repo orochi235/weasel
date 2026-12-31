@@ -1,4 +1,4 @@
-import type { WorldPoint } from '@weasel-js/core';
+import type { WorldPoint } from '@weasel-js/routing';
 import { invert, transformPoint } from '@weasel-js/geom';
 import { type RefObject, useEffect } from 'react';
 import { editableAt, type SplineEditorInput } from './splineActions';

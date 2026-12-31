@@ -5,8 +5,8 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { createScene } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
-import type { BindingOptions, InvocationCtx } from '@weasel-js/routing';
+import { asNodeId, type RectPose, type Scene } from '@weasel-js/core';
+import type { BindingOptions, InvocationCtx, NodeId } from '@weasel-js/routing';
 import type { NodeAtPointDep } from '@weasel-js/core/engine';
 import { moveAction } from './action';
 

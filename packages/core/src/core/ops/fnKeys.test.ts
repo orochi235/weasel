@@ -8,10 +8,10 @@ import { asNodeId } from 'core/scene/types';
 import { createDeleteOp } from './delete';
 import { createInsertOp } from './create';
 import { defaultOpRegistry } from './registry';
-import type { Op } from './types';
+import type { Op } from '@weasel-js/history';
 
 const warn = vi.hoisted(() => vi.fn<(channel: string, message: string) => void>());
-vi.mock('debug/flag', async (actual) => ({ ...(await actual<typeof import('debug/flag')>()), dwarn: warn }));
+vi.mock('@weasel-js/routing', async (actual) => ({ ...(await actual<typeof import('@weasel-js/routing')>()), dwarn: warn }));
 beforeEach(() => warn.mockClear());
 
 const layout = {

@@ -4,9 +4,9 @@
  */
 import { describe, it, expect } from 'vitest';
 import { createScene, defaultCommitAdapter } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
+import { asNodeId, type RectPose, type Scene } from '@weasel-js/core';
 import { expectSamePoseForTests as expectSamePose } from '@weasel-js/core/test-seams';
-import type { InvocationCtx, ResizeAnchor } from '@weasel-js/routing';
+import type { InvocationCtx, ResizeAnchor, NodeId } from '@weasel-js/routing';
 import { resizeAction } from './action';
 import { resizeSelectionOps } from './replay';
 import { clampMinSize } from './behaviors/clampMinSize';

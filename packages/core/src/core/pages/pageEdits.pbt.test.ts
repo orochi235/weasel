@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 import { createScene } from '../scene/scene';
-import type { NodeId } from '../scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { addPage, movePage, nextPageId, pagesOf, placedPagesOf, removePage, renamePage, resizePage } from './pageEdits';
 import { createPageRun, pageNodeOf, pageIdOf } from './pageNodes';
 import { layoutPages, type Page, type PageLayoutOptions } from './pages';

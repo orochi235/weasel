@@ -4,7 +4,8 @@
  */
 import { isNodeHidden, isNodeLocked, reachableIds } from '../nodeState/nodeGates';
 import { documentScene } from './editingSession';
-import type { Node, NodeId } from '../types';
+import type { Node } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** What the guard reads of a scene's state. */
 export interface LockGuardState<TData, TLayer extends string, TPose> {

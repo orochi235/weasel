@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useMemo, useReducer, useState } from 'react';
 import { useKitSetting, useKitSettings, useLatest } from '@weasel-js/react';
-import { defineTool, pointSnap } from '@weasel-js/core';
+import { pointSnap } from '@weasel-js/core';
+import { defineTool } from '@weasel-js/routing';
 import type { Tool } from '@weasel-js/core';
 import type { ToolOptionShare } from '@weasel-js/routing';
 import type { PolygonPath } from '@weasel-js/geom';

@@ -5,7 +5,7 @@
  * each box goes beside it, for the host to grow it by at each tile's level.
  */
 import { COARSEST_TILE_LEVEL, type TileBox } from '@weasel-js/tiles';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { Node, Scene } from 'core/scene/types';
 import type { TileDamage } from 'core/layers/tiles';
 import type { PaintBoundsFn } from '../nodeDraw/paintCull';

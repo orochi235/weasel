@@ -2,9 +2,9 @@ import { describe, it, expect, vi } from 'vitest';
 import { createTiledLayer } from './createTiledLayer';
 import { createParallaxLayer } from './createParallaxLayer';
 import { drawOneLayer } from '@weasel-js/core';
-import type { DrawCommand } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { RenderLayer } from '@weasel-js/core';
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 
 const dims = { width: 400, height: 300, dpr: 1 };
 const unit = { kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 1, height: 1 } } as DrawCommand;

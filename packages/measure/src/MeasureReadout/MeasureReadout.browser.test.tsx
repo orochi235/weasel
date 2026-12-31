@@ -1,10 +1,9 @@
 import '@weasel-js/theme/tokens.css';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
-import {
-  IDENTITY_POSE_COMPOSITION, ActionsProvider, createScene, DepRegistryProvider, useDepSource,
-  type DepName, type NodeId, type Scene,
-} from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createScene, type Scene } from '@weasel-js/core';
+import { ActionsProvider, DepRegistryProvider, useDepSource } from '@weasel-js/routing/react';
+import type { DepName, NodeId } from '@weasel-js/routing';
 import { RegisterActions } from '@weasel-js/routing/testing/registerAction';
 import { measureNode } from '../measurement';
 import { createMeasurements } from '../measurements';

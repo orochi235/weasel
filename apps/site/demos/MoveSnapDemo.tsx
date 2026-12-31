@@ -1,4 +1,5 @@
-import { asNodeId, SceneCanvas, useDepSource, useScene, type RectPose } from '@weasel-js/core';
+import { asNodeId, SceneCanvas, useScene, type RectPose } from '@weasel-js/core';
+import { useDepSource } from '@weasel-js/routing/react';
 import { snapBackOrDelete, snapToContainer } from '@weasel-js/editing';
 import { move, pick } from '@weasel-js/editing/presets';
 import { rectContainsPoint } from '@weasel-js/geom';

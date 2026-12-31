@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useViewDepSource, type DecayApi } from './view';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 
 const V: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 

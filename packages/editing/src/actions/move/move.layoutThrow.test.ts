@@ -4,10 +4,9 @@
  * resolved deciding the commit: that drop is no longer where the pointer is.
  */
 import { describe, expect, it } from 'vitest';
-import type { BindingOptions, InvocationCtx } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, NodeId } from '@weasel-js/routing';
 import { moveAction } from './action';
 import { createScene } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
 import type { LayoutStrategy } from '@weasel-js/core/engine';
 import * as ops from '@weasel-js/core/ops';
 

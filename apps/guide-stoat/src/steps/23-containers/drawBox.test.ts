@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { createScene, nodeShapesOf, shapeCoversPoint, type NodeId, type RectPose } from '@weasel-js/core';
+import { createScene, nodeShapesOf, shapeCoversPoint, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { ID, STOAT_SCENE } from './document';
 import { BOX_PAINTER, LANE_PAINTER } from './drawBox';
 import type { StoatData, StoatLayer } from './model';

@@ -49,7 +49,8 @@
     "@weasel-js/core": "2.1.0"
   },
   "devDependencies": {
-    "@weasel-js/paint": "2.1.0"
+    "@weasel-js/paint": "2.1.0",
+    "@weasel-js/routing": "2.1.0"
   },
   "publishConfig": {
     "access": "public",

@@ -1,6 +1,6 @@
 /** Dragging a tile out of a grid that had grown shows the outline give the line back, and the drop lands it. */
 import { expect, it } from 'vitest';
-import type { InvocationCtx, NodeId, OngoingInvoker } from '@weasel-js/core';
+import type { InvocationCtx, NodeId, OngoingInvoker } from '@weasel-js/routing';
 import { createScene, scenePoseFrame } from '@weasel-js/core/engine';
 import { moveAction } from '@weasel-js/editing';
 import { tileGrid } from './tileGrid';

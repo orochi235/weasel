@@ -23,7 +23,7 @@ import {
 } from '@weasel-js/core';
 import { resolvePaintPattern } from '@weasel-js/renderer';
 import { meshFromStops } from '@weasel-js/renderer/mesh';
-import '@weasel-js/core/mesh';
+import '@weasel-js/paint-kinds/mesh';
 import { registerEffect } from '@weasel-js/renderer';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { OUTLINE_MIN_SCREEN_PX } from '@weasel-js/renderer';

@@ -7,7 +7,7 @@
  * caller names can collide across ELK's one id space for nodes, ports, edges
  * and labels. `ElkIndex` maps them back.
  */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import {
   DEFAULT_PORTS,
   portSitesOf,

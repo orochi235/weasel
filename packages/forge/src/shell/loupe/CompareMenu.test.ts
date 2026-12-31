@@ -1,5 +1,6 @@
 import { act, render } from '@testing-library/react';
-import { type ActionsRegistry, ActionsProvider, type MenuHost, useActionsRegistry, useMenuHost } from '@weasel-js/core';
+import type { ActionsRegistry, MenuHost } from '@weasel-js/routing';
+import { ActionsProvider, useActionsRegistry, useMenuHost } from '@weasel-js/routing/react';
 import { f } from '@weasel-js/labkit/config';
 import { createLensScene, type LensSource, settingsOf } from '@weasel-js/labkit/loupe';
 import { createElement } from 'react';

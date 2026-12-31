@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { coord, point, runs, tally, timeoutFor } from './pbt.fixture';
 import { simplifyStops } from './polyline';
 

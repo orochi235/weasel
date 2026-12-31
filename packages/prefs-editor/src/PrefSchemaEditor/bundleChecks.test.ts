@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { describePresets, type PresetDescription } from '@weasel-js/core';
+import { describePresets } from '@weasel-js/core';
+import type { PresetDescription } from '@weasel-js/prefs-schema';
 import * as corePresets from '@weasel-js/core/presets';
 import { FEATURE_PRESETS } from '@weasel-js/editing';
 import { addNode, aliasNodes, BUNDLE_LINKS, bundleLoads, bundleProblems, bundleTree, copyNodes, nodeAt, removeNodes, renameBundle } from '@weasel-js/prefs/edit';

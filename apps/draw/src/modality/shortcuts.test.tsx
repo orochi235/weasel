@@ -5,7 +5,10 @@
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { act, cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
-import { ActionsProvider, DepRegistryProvider, SceneCanvas, asNodeId, createScene, pathFromD, useDepRegistry, type DepRegistry, type PolygonPath } from '@weasel-js/core';
+import { SceneCanvas, asNodeId, createScene } from '@weasel-js/core';
+import { ActionsProvider, DepRegistryProvider, useDepRegistry } from '@weasel-js/routing/react';
+import { pathFromD, type PolygonPath } from '@weasel-js/geom';
+import type { DepRegistry } from '@weasel-js/routing';
 import { useSliceTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
 import { useMemo } from 'react';

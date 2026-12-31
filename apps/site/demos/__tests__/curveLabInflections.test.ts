@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CurveRepresentation } from '@weasel-js/geom/curves';
-import type { DrawCommand } from '@weasel-js/core/renderer';
-import type { View } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
+import type { View } from '@weasel-js/geom';
 import { createInflectionsLayer } from '../curveLab/overlays';
 
 const VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };

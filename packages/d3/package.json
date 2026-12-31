@@ -23,7 +23,8 @@
     "@weasel-js/core": "2.1.0"
   },
   "dependencies": {
-    "@weasel-js/registry": "2.1.0"
+    "@weasel-js/registry": "2.1.0",
+    "@weasel-js/routing": "2.1.0"
   },
   "author": "orochi235",
   "homepage": "https://orochi235.github.io/weasel/",

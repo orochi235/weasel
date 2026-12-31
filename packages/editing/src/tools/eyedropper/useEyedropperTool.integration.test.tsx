@@ -13,7 +13,8 @@ import { useRef } from 'react';
 import { ActionsProvider, useActionsRegistry, DepRegistryProvider, useDepRegistry, ActiveToolContextProvider, useActiveToolContext, type ActiveToolContextValue, useGestureDispatcher } from '@weasel-js/routing/react';
 import '@weasel-js/core';
 import { useEyedropperTool, type UseEyedropperToolOptions } from './useEyedropperTool';
-import type { Tool, NodeId } from '@weasel-js/core';
+import type { Tool } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 
 beforeAll(() => {
   const proto = HTMLCanvasElement.prototype as unknown as {

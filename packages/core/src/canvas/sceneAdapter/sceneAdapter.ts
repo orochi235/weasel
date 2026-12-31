@@ -15,7 +15,7 @@ import type {
   MoveAdapter,
 } from 'core/adapters/types';
 import type { LayoutStrategy } from '../../layout/types';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import type { Node, Scene } from 'core/scene/types';
 import { definesFrame, effectivePose } from 'core/scene/posing/effectivePose';
 import { sceneMutators } from 'core/scene/store/sceneMutators';
@@ -38,11 +38,10 @@ import { scrolledFrames } from 'core/scene/layout/scrollOffsets';
 import { insertSite } from '../deps/insertSite';
 import type { CanDropIntoDep } from 'interactions/actions/depTypes/layoutDeps';
 import { scenePickIds } from '../pixelReads/scenePickIds';
-import type { Bounds } from '../../core/viewport/fitViewToBounds';
 import { scenePoseTarget } from '../../animation/poseTarget';
 import { pasteSceneSnapshot, snapshotSceneSelection, type SceneClipboardEnv } from './sceneClipboard';
 import { DUPLICATE_OFFSET } from '../../interactions/actions/params/duplicateOffset';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, FramedRect as Bounds } from '@weasel-js/geom';
 
 /** A scene adapter's pose reads: the stored pose, the world pose, and the fold between them. */
 function scenePoseReads<TData, TLayer extends string, TPose>(scene: Scene<TData, TLayer, TPose>) {

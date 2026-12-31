@@ -1,5 +1,5 @@
 import type { LayoutPassSource } from './layoutPass';
-import type { NodeId } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 interface ProjectedFields {
   pose?: unknown;

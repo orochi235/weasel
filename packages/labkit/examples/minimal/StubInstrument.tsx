@@ -1,6 +1,7 @@
-import { solid } from '@weasel-js/paint';
+import { solid, type Fill } from '@weasel-js/paint';
 import { createScene } from '@weasel-js/core';
-import type { AddNodeSpec, Fill, RectPose, UnitSystem } from '@weasel-js/core';
+import type { AddNodeSpec, RectPose } from '@weasel-js/core';
+import type { UnitSystem } from '@weasel-js/quantity';
 import { createGridLayer } from '@weasel-js/guides';
 import { useMemo } from 'react';
 import {

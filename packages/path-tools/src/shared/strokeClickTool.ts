@@ -1,8 +1,11 @@
 import { useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { IconSpec } from '@weasel-js/icons';
-import { dynamicActionId, bindingOptionsOf, resolveParams, type Action, type BindingOptions, type GestureBinding, type ToolKeybinding } from '@weasel-js/routing';
-import { defineTool, type RenderLayer, type Tool } from '@weasel-js/core';
+import {
+  dynamicActionId, bindingOptionsOf, resolveParams, type Action, type BindingOptions, type GestureBinding,
+  type ToolKeybinding, defineTool,
+} from '@weasel-js/routing';
+import { type RenderLayer, type Tool } from '@weasel-js/core';
 import * as groups from '@weasel-js/core/groups';
 
 /** Options for a tool that acts on the stroke under a click. */

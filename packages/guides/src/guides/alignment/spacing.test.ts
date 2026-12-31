@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { equalGaps, matchSpacing, measureGapSpans, measureGaps, referenceGaps } from './spacing';
 import type { SpacingEdge } from './types';
-import type { Bounds } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 
 const tol = (n: number) => ({ x: n, y: n });
 const bx = (x: number, width: number, y = 0, height = 10): Bounds => ({ x, y, width, height });

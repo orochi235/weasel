@@ -1,4 +1,7 @@
-import { type Action, ActionDisabledReason, ANY_MODS, defineAction, type ImmediateParams, type WorldPoint } from '@weasel-js/core';
+import {
+  ActionDisabledReason, defineAction, type Action, type ImmediateParams, type WorldPoint,
+} from '@weasel-js/routing';
+import { ANY_MODS } from '@weasel-js/gestures';
 import { OCTANT_SPLINE_MAX_ANCHORS, OCTANT_SPLINE_MIN_ANCHORS } from '@weasel-js/ui/components/Badge/geometry';
 import type { SplineAnchor, SplineMode } from './splineAnchors';
 import {

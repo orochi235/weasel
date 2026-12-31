@@ -1,5 +1,6 @@
 /** A text node as the glyph outlines it draws: one path per paint, placed as the canvas places them. */
-import { isSolidPaint, poseFrameOf, type Paint } from '@weasel-js/core';
+import { isSolidPaint, type Paint } from '@weasel-js/paint';
+import { poseFrameOf } from '@weasel-js/geom';
 import { textToPathsByPaint } from '@weasel-js/text';
 import { svgPaintFromKit, svgStrokeFromKit } from '../export/kitPaint';
 import { heldIn, heldStrokeIn, holdsStill, paintThroughMatrix, strokeThroughMatrix } from '../geometry/paintThroughMatrix';

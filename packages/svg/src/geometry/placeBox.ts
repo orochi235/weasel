@@ -5,8 +5,9 @@
  */
 import type { SvgDraftPose } from '../unpack/draftPose';
 import { IDENTITY_MATRIX, type Matrix } from '../types';
-import { RAD_TO_DEG, invert, multiply, rotate, transformPoint, type Rect } from '@weasel-js/geom';
-import { poseFrameOf, poseLinearOf, type PoseLinear } from '@weasel-js/core';
+import {
+  RAD_TO_DEG, invert, multiply, rotate, transformPoint, type Rect, poseFrameOf, poseLinearOf, type PoseLinear,
+} from '@weasel-js/geom';
 import { applyMatrix, decomposeRotation, formatMatrix, isIdentity, rotatesOnly, trimNumber } from './transform';
 
 export interface BoxPlacement extends Rect {

@@ -7,7 +7,7 @@ import { useEnteredGroup, type EnteredGroupApi } from '../deps/enteredGroup';
 import { createEnteredGroupScope } from 'domains/selection/enteredGroupScope';
 import type { SelectionApi } from '@weasel-js/routing';
 import type { CanvasExtensionApi } from '../extension/canvasExtension';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { composeAlphaFor } from '../sceneSlot/sceneSlotWiring';
 import { useSceneAdapter } from '../sceneAdapter/useSceneAdapter';

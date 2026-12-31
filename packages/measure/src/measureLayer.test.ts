@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { type AnyScene, createScene, type NodeId, type RectPose } from '@weasel-js/core';
+import { type AnyScene, createScene, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { createMeasurements } from './measurements';
 import { measureNode } from './measurement';

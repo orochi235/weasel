@@ -1,10 +1,9 @@
 // Checked by the typecheck, never run: what `ActionParamSchema` types once an extension merges an entry in, read
 // through the published entries alone.
-import {
-  bindAction, createPresentationContribution, defineAction, defineTool, dynamicActionId, resolveParams, useCommand, useOngoingAction,
-  type ActionsRegistry, type ActionTunings, type GestureBinding,
-} from '@weasel-js/core';
-import type { Action } from '@weasel-js/routing';
+import { createPresentationContribution } from '@weasel-js/core';
+import { bindAction, defineAction, defineTool, dynamicActionId, resolveParams } from '@weasel-js/routing';
+import { useCommand, useOngoingAction } from '@weasel-js/routing/react';
+import type { Action, ActionsRegistry, ActionTunings, GestureBinding } from '@weasel-js/routing';
 import { STAMP_ID, stampAction } from './actionParams.extension.fixture';
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;

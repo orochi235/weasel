@@ -1,5 +1,4 @@
-import { watchDevicePixelRatio } from '@weasel-js/core/engine';
-import { useLatest, useVisibleRaf } from '@weasel-js/react';
+import { useLatest, useVisibleRaf, watchDevicePixelRatio } from '@weasel-js/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SurfaceScope } from './measureTiles';
 import type { Box } from './rect';

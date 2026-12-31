@@ -17,7 +17,7 @@ import { createScene } from 'core/scene/scene';
 import { createSnapOutcomeStore } from 'domains/snap/outcomeStore';
 import type { SnapSource } from 'domains/snap/types';
 import type { DrawnBoxes } from 'interactions/actions/targets/drawnBoxes';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { useSnapDepSource } from '../deps/snap';
 
 const PANEL = { x: 100, y: 0, width: 100, height: 100 };

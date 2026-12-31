@@ -6,16 +6,11 @@ import { changedDiagramIds } from '../editSummary';
  * frame.
  */
 import {
-  AUTO_POSE_DESCRIPTOR,
-  type Op,
-  type PoseDescriptor,
-  type Scene,
-  type SceneEditSummary,
-  type TransformFollower,
-  type TransformPreviewNode,
-  type AnyScene,
+  AUTO_POSE_DESCRIPTOR, type PoseDescriptor, type Scene, type SceneEditSummary, type TransformFollower,
+  type TransformPreviewNode, type AnyScene,
 } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Op } from '@weasel-js/history';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { diagramEdgeOf, samePoints, type DiagramEdge } from '../edgeTrait';
 import { afterHistoryStep } from '../historySteps';
 import { DIAGRAM_PASS_ORDER } from '../passOrder';

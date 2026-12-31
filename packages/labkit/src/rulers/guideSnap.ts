@@ -3,8 +3,8 @@ import {
   type SnapDep,
   type SnapMods,
   type SnapSource,
-  type View,
 } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 
 /** Snapping with no mode held. */
 export const FREE_SNAP: SnapMods = { suspend: false, constrain: false };

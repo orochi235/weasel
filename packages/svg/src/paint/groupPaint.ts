@@ -10,7 +10,7 @@ import { readPaint, readStroke, setsOwnFill, setsOwnStroke } from './readPaint';
 import { withNonFiniteDash } from '../stroke/strokeOutlineSvg';
 import type { GradientTable } from './readGradients';
 import { deepEqual } from '@weasel-js/registry';
-import type { Paint } from '@weasel-js/core';
+import type { Paint } from '@weasel-js/paint';
 import type { Matrix, SvgGroupNode, SvgInherits, SvgPaint, SvgStroke } from '../types';
 
 /** Whether the fill and the stroke in effect were set by an enclosing `<g>`. */

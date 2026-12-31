@@ -5,9 +5,11 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
-import { paintAlpha, solid } from '@weasel-js/paint';
-import { ActionsProvider, SceneCanvas, asNodeId, toolGaps, useScene, type View, type Fill, type Stroke, type Tool } from '@weasel-js/core';
-import { WHEEL_BURST_MS, WHEEL_STEP_PX } from '@weasel-js/routing';
+import { paintAlpha, solid, type Fill, type Stroke } from '@weasel-js/paint';
+import { SceneCanvas, asNodeId, useScene, type Tool } from '@weasel-js/core';
+import { ActionsProvider } from '@weasel-js/routing/react';
+import type { View } from '@weasel-js/geom';
+import { WHEEL_BURST_MS, WHEEL_STEP_PX, toolGaps } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
 import { OPACITY_SCRUB_NUDGE, useOpacityScrubTool } from './useOpacityScrubTool';
 import { useSelection } from '../../selection/useSelection';

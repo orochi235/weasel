@@ -1,4 +1,4 @@
-import { viewScreenToWorld, viewWorldToScreen } from '@weasel-js/core';
+import { viewScreenToWorld, viewWorldToScreen } from '@weasel-js/geom';
 import type { Point, ViewTransform2D } from '../instrument/types';
 import { frameLocalToWorld, toCameraView } from './cameraView';
 import { DEFAULT_FRAME, type WorldFrame } from './worldSpec';

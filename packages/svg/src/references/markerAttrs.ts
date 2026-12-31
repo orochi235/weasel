@@ -1,7 +1,7 @@
 /** Reading a `<marker>`'s own attributes and its parts' paint into what a `MarkerEntry` holds. */
 
 import { solid } from '@weasel-js/paint';
-import type { MarkerPaint } from '@weasel-js/core';
+import type { MarkerPaint } from '@weasel-js/stroke';
 import { DEG_TO_RAD } from '@weasel-js/geom';
 import type { GradientTable } from '../paint/readGradients';
 import { styleValue, type StyleContext } from '../cascade/cascade';

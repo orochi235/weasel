@@ -1,9 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { matchSpec, type InputEvent } from '@weasel-js/gestures';
 import { createViewportZoomAction, viewportZoomAction } from './viewportZoom';
-import type { View } from 'core/viewport/view';
+import type { View, FramedRect as Bounds } from '@weasel-js/geom';
 import type { ViewApi } from '../depTypes/depSchema';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { HOME_VIEW } from 'core/viewport/homeView';
 
 const HOST = { width: 400, height: 200 };

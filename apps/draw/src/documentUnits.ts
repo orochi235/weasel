@@ -1,5 +1,4 @@
-import type { UnitScope } from '@weasel-js/core';
-import { CSS_LENGTH_UNITS, type UnitValue } from '@weasel-js/quantity';
+import { CSS_LENGTH_UNITS, type UnitValue, type UnitScope } from '@weasel-js/quantity';
 
 /** The scope the rulers read the document in: points and inches. Metric is left out so the
  *  labeled step stays in one system at every zoom. */

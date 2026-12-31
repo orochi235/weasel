@@ -5,11 +5,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { transformPoint, poseFrameOf } from '@weasel-js/geom';
+import { transformPoint, poseFrameOf, type FramedRect as Bounds } from '@weasel-js/geom';
 import { close, coord, positive, runs, tally, timeoutFor } from '../pbt.fixture';
 import { axisAlignedBounds, positiveBox, unionAabb, unionBounds } from './unionBounds';
 import { RECT_POSE_DESCRIPTOR, remapRotatedLeaf, translatePoseViaDescriptor, visualBoundsViaDescriptor, type RotatedPose } from './poseDescriptor';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 
 const N = 300;
 const T = timeoutFor(N, 1);

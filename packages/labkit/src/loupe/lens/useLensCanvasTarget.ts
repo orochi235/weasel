@@ -1,4 +1,4 @@
-import { watchDevicePixelRatio } from '@weasel-js/core';
+import { watchDevicePixelRatio } from '@weasel-js/react';
 import { useLayoutEffect, useState } from 'react';
 import { useSurfaceOptional } from '../../surface/useSurfaceTile';
 

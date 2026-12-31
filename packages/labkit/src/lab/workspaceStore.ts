@@ -1,4 +1,4 @@
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { asNodeId, createNode, type NodeId, Store } from 'windease';

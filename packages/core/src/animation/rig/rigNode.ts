@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { boxFrameOf, invert, mat3, multiply, transformPoint, translate, type Affine } from '@weasel-js/geom';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { framedBounds, type PoseDescriptor } from '../../core/geometry/poseDescriptor';
-import type { NodeId } from '../../core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { samePoseValue } from '../../core/scene/poseWrites/poseSnapshot';
 import type { BindRigOptions, Rig, RigScene } from './bindRig';
 import type { Skin } from '@weasel-js/animator';

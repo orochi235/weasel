@@ -4,7 +4,7 @@ import { useAnimator } from '@weasel-js/animator/react';
 import { momentum } from './momentum';
 import type { GestureContext } from 'interactions/gestures/types';
 import { moveEnd } from 'interactions/actions/testUtils';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { circle, CIRCLE_POSE_DESCRIPTOR, type CirclePose } from 'core/geometry/circlePose.fixture';
 

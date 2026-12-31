@@ -1,5 +1,6 @@
-import { getImageBitmap, imageStatus, isBitmapSrc, releaseImage, subscribeImageReady } from '@weasel-js/core';
-import { releaseImageSource } from '@weasel-js/core/renderer';
+import {
+  getImageBitmap, imageStatus, isBitmapSrc, releaseImage, subscribeImageReady, releaseImageSource,
+} from '@weasel-js/renderer';
 import { useEffect, useMemo, useRef } from 'react';
 import { useReleaseOnUnmount } from './releaseOnUnmount';
 

@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { ActionsProvider, AmbientContributionsProvider, DepRegistryProvider, SelectionContextProvider } from '@weasel-js/core';
+import { AmbientContributionsProvider } from '@weasel-js/core';
+import { ActionsProvider, DepRegistryProvider, SelectionContextProvider } from '@weasel-js/routing/react';
 import { devtools } from '@weasel-js/devtools/hook';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ToolkitBuilder } from './ToolkitBuilder';

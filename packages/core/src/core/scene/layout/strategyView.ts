@@ -1,7 +1,8 @@
 import type { ContainerBounds, LayoutChild, LayoutContainer } from '../../../layout/types';
 import type { PoseComposition } from '../posing/composeFrame';
 import { samePoseValue } from '../poseWrites/poseSnapshot';
-import type { Node, NodeId } from '../types';
+import type { Node } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** A container as a layout strategy sees it. */
 export interface StrategyView<TPose> {

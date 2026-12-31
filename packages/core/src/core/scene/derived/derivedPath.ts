@@ -16,7 +16,8 @@ import { createPart } from '@weasel-js/registry';
 import { dependencyIdsOf } from './dependents';
 import { dropPoseKeyedMemoSlots, nodeMemo, type NodeMemoScope } from '../nodeState/nodeMemo';
 import { deriveRecorded, emptyDepRecord, sameDeps, type DepRecord } from './depMemo';
-import type { DerivedDep, DerivePathFn, NodeId } from '../types';
+import type { DerivedDep, DerivePathFn } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 const SLOT = 'kit:derivedPath';
 

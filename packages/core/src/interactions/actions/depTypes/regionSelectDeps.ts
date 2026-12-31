@@ -1,7 +1,6 @@
 /** What the region selects and point picks ask of the canvas. */
-import type { NodeId } from 'core/scene/types';
 import type { PickingView } from 'core/adapters/types';
-import type { WorldPoint } from '@weasel-js/routing';
+import type { WorldPoint, NodeId } from '@weasel-js/routing';
 import type { Rect } from '@weasel-js/geom';
 
 /**

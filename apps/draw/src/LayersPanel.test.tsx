@@ -1,9 +1,11 @@
 import { describe, expect, it, beforeAll, beforeEach } from 'vitest';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { solid } from '@weasel-js/paint';
-import { ActionsProvider, asNodeId, createScene, rectPath, type Action, type SelectionApi } from '@weasel-js/core';
+import { asNodeId, createScene } from '@weasel-js/core';
+import { rectPath } from '@weasel-js/geom';
+import type { Action, SelectionApi } from '@weasel-js/routing';
 import { createMeasurements, MEASURE_ACTION_IDS, measureNode, type Measurements } from '@weasel-js/measure';
-import { useMenus } from '@weasel-js/routing/react';
+import { useMenus, ActionsProvider } from '@weasel-js/routing/react';
 import { RegisterActions } from '@weasel-js/routing/testing/registerAction';
 import { ContextMenuHost } from '@weasel-js/ui/components/Menu';
 import { DRAW_MENUS } from './menus';

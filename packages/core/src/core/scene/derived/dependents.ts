@@ -2,7 +2,8 @@
  * Which nodes must recompute when a given node's pose changes — the reverse
  * index, plus {@link dependencyIdsOf}, the forward read it is built from.
  */
-import type { NodeId, Scene } from '../types';
+import type { Scene } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 import { sameList } from '@weasel-js/registry';
 
 const NONE: readonly NodeId[] = Object.freeze([]);

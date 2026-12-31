@@ -5,10 +5,11 @@
  * `diagramLayoutOf` reads the same report off a `diagramScene` build.
  */
 import { isBodyOrRegion, isDiagramBody } from './bodyNode';
-import { reconcileSpecs, useLatest, type PoseComposition, type RectPose, type Scene } from '@weasel-js/core';
+import { reconcileSpecs, type PoseComposition, type RectPose, type Scene } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { specWorldPoses } from './specWorld';
 import { worldWith } from './worldWith';
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { diagramContainerOf } from './containers/trait';
 import { diagramEdgeOf, layoutOwnsPort, layoutOwnsRoute, samePoints, type DiagramEdge, type EdgeEnd } from './edgeTrait';

@@ -10,7 +10,8 @@ import { runs, tally, timeoutFor } from '../../pbt.fixture';
 import { createScene, loadScene } from '../scene';
 import { isSerializedScene } from './serialization';
 import { replaceDoc } from './docValues';
-import type { NodeId, Scene } from '../types';
+import type { Scene } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 import { createPageRun } from '../../pages/pageNodes';
 
 type Pose = { x: number; y: number; width: number; height: number };

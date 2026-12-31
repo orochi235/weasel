@@ -1,8 +1,8 @@
 import {
-  asNodeId, createScene, nodeAsShown, pathInWorld, pathNode, type RectPose, type RenderLayer, type Scene, shownNodeOf,
+  asNodeId, createScene, nodeAsShown, pathNode, type RectPose, type RenderLayer, type Scene, shownNodeOf,
 } from '@weasel-js/core';
 import { draw } from '@weasel-js/editing/presets';
-import { DEG_TO_RAD, type Path, PathBuilder } from '@weasel-js/geom';
+import { DEG_TO_RAD, type Path, PathBuilder, pathInWorld } from '@weasel-js/geom';
 import { type ConfigOf, f, TrialSceneCanvas, useTrialConfigChange, useTrialScene } from '@weasel-js/labkit';
 import { solid, type Stroke } from '@weasel-js/paint';
 import { useGirthTool } from '@weasel-js/path-tools';

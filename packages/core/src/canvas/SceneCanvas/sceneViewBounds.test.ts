@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { contentReach, sceneViewBounds, DEFAULT_CONTENT_MARGIN } from './sceneViewBounds';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 
 const DIMS = { width: 100, height: 100 };
 const at = (x: number, y: number, scale = 1): View => ({ x, y, scale: { x: scale, y: scale } });

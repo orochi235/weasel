@@ -12,7 +12,8 @@
  */
 import { holderOf } from '@weasel-js/select';
 import type { ClipboardSnapshot, PasteCtx, PasteOmission } from 'core/adapters/types';
-import type { Node, NodeId, Scene } from 'core/scene/types';
+import type { Node, Scene } from 'core/scene/types';
+import { dwarn, type NodeId } from '@weasel-js/routing';
 import { asNodeId } from 'core/scene/types';
 import { hasChildren } from 'core/scene/hierarchy/treeShape';
 import { detach } from 'core/scene/store/owned';
@@ -24,14 +25,13 @@ import {
   NODE_FN_FIELDS, createNodeFnFields, fnFieldsOfNode, fnKeysOf, type FnBearingNode,
 } from 'core/scene/nodeFields/nodeFnFields';
 import { statedFields } from 'core/scene/nodeFields/statedFields';
-import type { Bounds } from '../../core/viewport/fitViewToBounds';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import type { LayoutStrategy } from '../../layout/types';
 import type { InsertSite } from '../deps/insertSite';
 import { isFollower } from 'core/pages/pagePlacement';
 import type { CanDropIntoDep } from 'interactions/actions/depTypes/layoutDeps';
 import { pasteOnPages, type PageLanding } from './pasteOnPages';
 import { getOwn } from '@weasel-js/registry';
-import { dwarn } from '../../debug/flag';
 import { clipboardFault } from './pasteShape';
 
 /** What the seam needs from the adapter it serves. */

@@ -3,7 +3,8 @@
  * `svgNodesToKitDrafts` reopens it as the scene it was: every node carries its scene id as its element id,
  * each page's content is a group clipped to the page, and what SVG has no word for rides on the elements.
  */
-import { documentOf, type NodeId, type NodeShapeEntry, type RectPose } from '@weasel-js/core';
+import { documentOf, type NodeShapeEntry, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { ExportScene } from '@weasel-js/export';
 import { sceneSvgNodes, type SceneNode, type SceneSvgWalk } from './sceneSvgWalk';
 import { SCENE_ROLES, withSceneMeta } from '../meta/sceneMeta';

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { RIGID_POSE_COMPOSITION, INHERIT, type IngestCtx, type Op } from '@weasel-js/core';
-import { solid } from '@weasel-js/paint';
+import { RIGID_POSE_COMPOSITION, type IngestCtx } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
+import { solid, INHERIT } from '@weasel-js/paint';
 import { unpackSvgFiles } from './unpackFiles';
 import { svgLeafFromKit } from '../export/fromKit';
 import { serializeSvg } from '../write/serialize';

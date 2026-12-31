@@ -1,5 +1,5 @@
 /** What a draw-style XML style name means in a diagram, read and written from the one table each. */
-import type { MarkerRef } from '@weasel-js/core';
+import type { MarkerRef } from '@weasel-js/paint';
 import type { Outline } from '@weasel-js/diagram';
 import { getOwn } from '@weasel-js/registry';
 

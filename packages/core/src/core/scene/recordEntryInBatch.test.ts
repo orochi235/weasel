@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import { createScene } from './scene';
 
 const POSE = { x: 0, y: 0, width: 10, height: 10 };

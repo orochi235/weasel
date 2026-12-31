@@ -1,9 +1,8 @@
 /** A group and its own child, both selected, dropped into a layout container: the child rides inside the group. */
 import { describe, expect, it } from 'vitest';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { moveAction } from './action';
 import { createScene } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
 import type { LayoutStrategy } from '@weasel-js/core/engine';
 import * as ops from '@weasel-js/core/ops';
 

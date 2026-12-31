@@ -1,6 +1,5 @@
 /** Writing 2D `Bounds` and `Rect`s into a reach tree's box layout, `[minX, minY, maxX, maxY]`. */
-import type { Affine } from '@weasel-js/geom';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import type { Affine, FramedRect as Bounds } from '@weasel-js/geom';
 import { BOX_ALL, BOX_SOME, type BoxImage, type BoxKind } from './reachTypes';
 
 /** Write `b`, carried through `frame` when there is one, as a box at `out[at…]`. */

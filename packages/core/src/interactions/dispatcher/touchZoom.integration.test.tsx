@@ -9,7 +9,7 @@ import '../actions/depTypes/depSchema';
 import { ActiveToolContextProvider } from '@weasel-js/routing/react';
 import { useGestureDispatcher } from '@weasel-js/routing/react';
 import { touchZoomAction } from '../actions/defaults/touchZoom';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { ViewApi } from '../actions/depTypes/depSchema';
 
 beforeAll(() => {

@@ -9,7 +9,8 @@ import { derivedPose, documentPose, type PosedNode, type PoseSource } from '../p
 import { createScene } from '../scene';
 import { resolveDerivedPath } from './derivedPath';
 import { deriveRecorded, emptyDepRecord, sameDeps } from './depMemo';
-import type { DerivedDep, NodeId, RectPose } from '../types';
+import type { DerivedDep, RectPose } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 const box = (x: number, y: number): RectPose => ({ x, y, width: 10, height: 10 });
 const id = (s: string) => s as NodeId;

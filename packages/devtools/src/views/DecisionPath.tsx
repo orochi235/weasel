@@ -1,7 +1,7 @@
 /** The path one input took, as a powerline: the input, the owner and action of each binding that fired (several, where
  *  a hover broadcasts) or what settled it with none asked, and whether it was handled. */
 import type { ReactElement } from 'react';
-import type { DispatchRecord } from '@weasel-js/core/routing';
+import type { DispatchRecord } from '@weasel-js/routing';
 import { Badge } from '@weasel-js/ui/components/Badge';
 import { Powerline } from '@weasel-js/ui/components/Powerline';
 import { inputChord } from './inputChord';

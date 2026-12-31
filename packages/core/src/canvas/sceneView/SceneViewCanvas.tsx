@@ -19,7 +19,7 @@ import {
 } from 'react';
 import type { Ref } from 'react';
 import { prefersReducedMotion, relayRef } from '@weasel-js/react';
-import { viewToMat3 } from '@weasel-js/geom';
+import { viewToMat3, type View } from '@weasel-js/geom';
 import { useCanvasSurface } from '../backend/useCanvasSurface';
 import { cachedCanvasRenderer, type CanvasBackend, type CanvasRendererLease } from '../backend/canvasRenderer';
 import { SurfaceCanvas } from '../surface/SurfaceCanvas';
@@ -36,7 +36,7 @@ import type { TileBudgetOptions, TileOptions, WorkerTileOptions } from '../../co
 import { subscribeToSources, type RedrawSource } from '../../core/layers/render';
 import type { RenderSceneToCanvasArgs, SceneViewDrawOne, SceneViewLayers } from './sceneViewRender';
 import type { DrawCommand } from '@weasel-js/renderer';
-import { normalizeView, type View } from '../../core/viewport/view';
+import { normalizeView } from '../../core/viewport/view';
 import type { Scene } from '../../core/scene/types';
 import type { Animator } from '@weasel-js/animator';
 import { WorkerSceneView, type WorkerCanvasHandle } from '../renderWorker/stack/WorkerSceneView';

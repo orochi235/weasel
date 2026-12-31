@@ -1,4 +1,4 @@
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { useCallback, useRef } from 'react';
 import type { ImportOf, Imports } from './storyFileLoads';
 

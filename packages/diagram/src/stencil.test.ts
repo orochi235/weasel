@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createElement, type ReactNode } from 'react';
 import { renderHook } from '@testing-library/react';
-import { commitOps, createPageRun, createScene, DepRegistryProvider, IDENTITY_POSE_COMPOSITION, scenePoseFrame, type NodeId, type PoseComposition, useDepRegistry, useDepSource, type ActionDeps, type InsertDep, type RectPose } from '@weasel-js/core';
+import {
+  commitOps, createPageRun, createScene, IDENTITY_POSE_COMPOSITION, scenePoseFrame, type PoseComposition,
+  type InsertDep, type RectPose,
+} from '@weasel-js/core';
+import { DepRegistryProvider, useDepRegistry, useDepSource } from '@weasel-js/routing/react';
+import type { NodeId, ActionDeps } from '@weasel-js/routing';
 import { relayoutBodies, type RelayoutScene } from './bodyRelayout';
 import { withDiagramRegistry } from './edge';
 import { FLOWCHART_STENCILS, stencilInsertOps, stencilKind, type DiagramStencil } from './stencil';

@@ -13,7 +13,11 @@ import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { cpus, hostname, loadavg, release } from 'node:os';
 import { dirname, join } from 'node:path';
-import { asNodeId, buildSceneViewCommands, createScene, defaultDrawOne, defaultPaintBounds, streamScene, type AddNodeSpec, type NodeId, type SceneCell } from '@weasel-js/core';
+import {
+  asNodeId, buildSceneViewCommands, createScene, defaultDrawOne, defaultPaintBounds, streamScene, type AddNodeSpec,
+  type SceneCell,
+} from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 
 type Pose = { x: number; y: number; width: number; height: number };
 const OUT = process.env.WEASEL_PERF_OUT ?? 'tests/perf/results';

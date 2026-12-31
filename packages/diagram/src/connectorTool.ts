@@ -6,7 +6,8 @@
  * rather than to a port on each and picks its sides as they move.
  */
 import { useMemo } from 'react';
-import { defineTool, type Tool } from '@weasel-js/core';
+import { type Tool } from '@weasel-js/core';
+import { defineTool } from '@weasel-js/routing';
 import { createConnectAction, type ConnectActionOptions } from './connect';
 import { icon } from './icons.gen';
 

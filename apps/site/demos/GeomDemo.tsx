@@ -1,7 +1,7 @@
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import { asNodeId, SceneCanvas, useScene, worldPoses } from '@weasel-js/core';
 import type { Scene } from '@weasel-js/core';
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { move, pick } from '@weasel-js/editing/presets';
 import {
   boundsOfCoords,

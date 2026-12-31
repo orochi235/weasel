@@ -21,13 +21,14 @@
  * `outlinedStroke.ts`, which decides which strokes are outlined.
  */
 import {
-  dashPattern, isSolidPaint, paintToLocalUnits, strokeToPath, vertexHalfWidths, type Paint, type Stroke, type VertexWidth,
-} from '@weasel-js/core';
+  dashPattern, isSolidPaint, vertexHalfWidths, type Paint, type Stroke, type VertexWidth,
+} from '@weasel-js/paint';
+import { paintToLocalUnits } from '@weasel-js/renderer';
 import { boundsOfPath, pathToD, type Path } from '@weasel-js/geom';
 import { WEASEL_NS_PREFIX, weaselAttr } from '../read/svgTag';
 import { setsOwn } from '../cascade/cascade';
 import { corePaint } from '../paint/readPaint';
-import { headParts, withoutHeadsApart, type HeadPart, type StrokeToPathOptions } from '@weasel-js/stroke';
+import { headParts, withoutHeadsApart, type HeadPart, type StrokeToPathOptions, strokeToPath } from '@weasel-js/stroke';
 import { formatMatrix, trimNumber } from '../geometry/transform';
 import { instanceParentOf } from '../cascade/useInstances';
 import type { Matrix, SvgGroupNode, SvgInherits, SvgNode, SvgPaint, SvgStroke } from '../types';

@@ -1,7 +1,8 @@
 import { act, cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { clampView, type View } from '@weasel-js/core';
+import { clampView } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { createRef } from 'react';
 import { DiagramView, fitDiagram, type DiagramViewApi } from './DiagramView';
 import { DEFAULT_FIT_PADDING, diagramViewBounds } from './diagramFit';

@@ -7,7 +7,7 @@ import { createScene } from 'core/scene/scene';
 import { createPageRun, placedPagesOf } from 'core/pages/pageNodes';
 import { fitViewToPage } from 'core/pages/fitViewToPage';
 import type { RectPose } from 'core/scene/types';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { Contribution } from 'tools/overlayBinding';
 import { createPresentationContribution, type PresentationOptions } from './presentationContribution';
 

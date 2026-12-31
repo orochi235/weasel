@@ -1,15 +1,17 @@
 /** The actions a 2D camera registers for the gestures it takes: pan, zoom, pinch, tap, and home. */
 import {
-  type Action,
-  type ActionsRegistry,
   contextMenuAction,
   createTouchZoomAction,
   createViewportZoomAction,
-  defineAction,
-  type OngoingInvoker,
-  useLatest,
   viewportDragPanAction,
 } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
+import {
+  type Action,
+  type ActionsRegistry,
+  defineAction,
+  type OngoingInvoker,
+} from '@weasel-js/routing';
 import { useEffect, useMemo } from 'react';
 import type {} from '../actionParamSchema';
 import type { Point } from '../instrument/types';

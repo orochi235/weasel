@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { serializeSvg } from '@weasel-js/svg';
-import type { Stroke } from '@weasel-js/core';
+import type { Stroke } from '@weasel-js/paint';
 import type { SvgTextNode } from '../types';
 
 const W = 240;

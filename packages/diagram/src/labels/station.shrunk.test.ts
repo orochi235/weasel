@@ -1,6 +1,6 @@
 /** Counterexamples `station.pbt.test.ts` shrank to, kept as plain examples. */
 import { describe, expect, it } from 'vitest';
-import { polylineFromPoints } from '@weasel-js/core/math';
+import { polylineFromPoints } from '@weasel-js/geom';
 import { labelCenter, labelSpotAt } from './station';
 
 describe('labelSpotAt, shrunk', () => {

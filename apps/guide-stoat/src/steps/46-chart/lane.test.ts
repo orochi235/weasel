@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { asNodeId, type ActionDeps, type NodeId, type RectPose } from '@weasel-js/core';
+import { asNodeId, type RectPose } from '@weasel-js/core';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
 import { duplicateSelection, groupAction, ungroupAction } from '@weasel-js/editing';
 import { ID, createFirstScene } from './document';
 import { addBox } from './edits';

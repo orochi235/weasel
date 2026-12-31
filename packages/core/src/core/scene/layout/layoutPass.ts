@@ -37,7 +37,8 @@ import { asRectPose } from '../nodeFields/kitRegistry';
 import { projectLayoutSource } from './projectLayoutSource';
 import { samePoseValue } from '../poseWrites/poseSnapshot';
 import { strategyView, viewedContainer, type StrategyView } from './strategyView';
-import type { LayoutFrame, Node, NodeId, Scene } from '../types';
+import type { LayoutFrame, Node, Scene } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** What the pass reads a scene through. */
 export interface LayoutPassSource<TPose> extends PoseSource<TPose> {

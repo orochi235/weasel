@@ -1,4 +1,6 @@
-import { asNodeId, pathFromD, pathNode, type NodeId, type Path } from '@weasel-js/core';
+import { asNodeId, pathNode } from '@weasel-js/core';
+import { pathFromD, type Path } from '@weasel-js/geom';
+import type { NodeId } from '@weasel-js/routing';
 import { solid } from '@weasel-js/paint';
 
 /** The node a single-path lab opens on, selected and in path edit. */

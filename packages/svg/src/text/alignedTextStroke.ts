@@ -11,7 +11,6 @@
  * holding the node's frame and opacity, so the clip and mask share its space
  * and the parts composite as one layer.
  */
-import type { Stroke } from '@weasel-js/core';
 import type { StyledRun, TextPoseLayout } from '@weasel-js/text';
 import { alignedMaskBox } from '../stroke/alignedMaskBox';
 import type { PaintServerRegistry } from '../paint/paintServers';
@@ -21,7 +20,7 @@ import { textXml } from './serializeText';
 import type { Warn } from '../write/strokeAttrs';
 import { trimNumber } from '../geometry/transform';
 import type { SvgTextNode } from '../types';
-import { solidFill } from '@weasel-js/paint';
+import { solidFill, type Stroke } from '@weasel-js/paint';
 
 type Align = 'inner' | 'outer';
 const ROLE = `${WEASEL_NS_PREFIX}:role`;

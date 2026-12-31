@@ -6,8 +6,9 @@ import { describe, it, expect } from 'vitest';
 import type { Action, DragSample, InvocationCtx, OngoingInvoker, OngoingOverlay } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
 import {
-  asNodeId, insertPreviewExtent, resolveOverlays, type RectPose, type Scene, type View, inPlane, selectionLayer,
+  asNodeId, insertPreviewExtent, resolveOverlays, type RectPose, type Scene, inPlane, selectionLayer,
 } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import type { SelectionApi } from '@weasel-js/routing';
 import type { ViewApi } from '@weasel-js/core/engine';
 

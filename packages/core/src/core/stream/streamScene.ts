@@ -7,8 +7,9 @@
 import { createEmitter } from '@weasel-js/registry';
 import { TileStream, type PlaneTileKey } from '@weasel-js/tiles';
 import type { Dims } from 'core/layers/dims';
-import type { View } from 'core/viewport/view';
-import type { AddNodeSpec, NodeId, Scene } from 'core/scene/types';
+import type { View } from '@weasel-js/geom';
+import type { AddNodeSpec, Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { observeStreamHistory } from './streamHistory';
 import { createSceneCellScheme, type SceneCellView } from './sceneCellScheme';
 import { planStreamCells, type StreamPayload } from './streamCellPlan';

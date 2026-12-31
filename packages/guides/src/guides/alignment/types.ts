@@ -1,4 +1,5 @@
-import type { Bounds, PlaneMap, PoseDescriptor } from '@weasel-js/core';
+import type { PlaneMap, PoseDescriptor } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import type { SpacingGap } from '../types';
 
 /** Which edges of a box move on one axis during a spacing match: `'both'`

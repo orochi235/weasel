@@ -5,9 +5,11 @@
  */
 import { describe, it, expect } from 'vitest';
 import { moveAction } from './action';
-import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker, SelectionApi } from '@weasel-js/routing';
+import type {
+  BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker, SelectionApi, NodeId,
+} from '@weasel-js/routing';
 import { createScene, effectivePose } from '@weasel-js/core/engine';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import type { BehaviorResult, MoveBehavior, LayoutStrategy } from '@weasel-js/core/engine';
 
 const box = (x: number, y: number, w = 10, h = 10): RectPose => ({ x, y, width: w, height: h });

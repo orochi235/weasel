@@ -1,4 +1,5 @@
-import { asNodeId, defineAction, type ActionsProp, type ImmediateParams } from '@weasel-js/core';
+import { asNodeId } from '@weasel-js/core';
+import { defineAction, type ActionsProp, type ImmediateParams } from '@weasel-js/routing';
 import { clearSelectionAction } from '@weasel-js/editing';
 
 /** Selects the node under a click, by the selection's click policy, so the modifiers held mean what they mean in

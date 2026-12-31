@@ -9,7 +9,8 @@ import { resolve } from 'node:path';
 import { loadFontOutlines, registerFontOutlines } from '@weasel-js/font';
 import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { type Path } from '@weasel-js/geom';
-import { asNodeId, createScene, defaultCommitAdapter, type NodeId } from '@weasel-js/core';
+import { asNodeId, createScene, defaultCommitAdapter } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { type TextOutlineSource } from '@weasel-js/text';
 import { createSceneOutlinesAdapter } from '../../outlines/sceneOutlinesAdapter';
 

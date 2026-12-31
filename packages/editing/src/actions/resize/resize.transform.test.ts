@@ -6,9 +6,9 @@
  */
 import { describe, it, expect } from 'vitest';
 import { transformPoint, poseFrameOf } from '@weasel-js/geom';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
+import { asNodeId, type RectPose, type Scene } from '@weasel-js/core';
 import type { SnapDep } from '@weasel-js/core/engine';
 import { resizeAction } from './action';
 

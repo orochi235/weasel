@@ -2,12 +2,14 @@
  * Commands on spiro curves (`spiroShape`): set the kind of the points
  * selected in path edit, and convert a spiro curve to an ordinary path.
  */
-import { ActionDisabledReason, defineAction, type Action, type ActionDeps, type ImmediateInvoker } from '@weasel-js/routing';
+import {
+  ActionDisabledReason, defineAction, type Action, type ActionDeps, type ImmediateInvoker, type NodeId,
+} from '@weasel-js/routing';
 import { SPIRO_KINDS, isSpiroKind, type SpiroKind } from '@weasel-js/geom';
 import {
-  commitOps, nodeShapesOf, pathOperationTags, reshapeTo, resolveEditablePathOf, storeEditablePath,
-  type AnyNode, type NodeId, type Op,
+  commitOps, nodeShapesOf, pathOperationTags, reshapeTo, resolveEditablePathOf, storeEditablePath, type AnyNode,
 } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { respiroWithKind, spiroOf, withoutSpiro } from './spiroShape';
 import { icon, type PathToolsIconName } from '../icons.gen';
 import type {} from '../actionParamSchema';

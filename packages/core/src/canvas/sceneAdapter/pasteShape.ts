@@ -1,6 +1,6 @@
 /** The shape a paste needs of clipboard items, which arrive as text any app can write. */
 import { nodeShapeFault } from 'core/scene/saving/snapshotShape';
-import type { Bounds } from '../../core/viewport/fitViewToBounds';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 
 const finite = (b: Bounds): boolean =>
   Number.isFinite(b.x) && Number.isFinite(b.y) && Number.isFinite(b.width) && Number.isFinite(b.height);

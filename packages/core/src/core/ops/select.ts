@@ -1,4 +1,4 @@
-import type { Op } from './types';
+import type { Op } from '@weasel-js/history';
 import { sameList } from '@weasel-js/registry';
 
 interface SelectionAdapter {

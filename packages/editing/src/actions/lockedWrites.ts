@@ -1,6 +1,7 @@
-import type { NodeId, Op, Scene } from '@weasel-js/core';
+import type { Scene } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { commitOps, finishTransformOps, rootsAmong, subtreeIds, writesLocked } from '@weasel-js/core';
-import { ActionDisabledReason, type ActionDeps } from '@weasel-js/routing';
+import { ActionDisabledReason, type ActionDeps, type NodeId } from '@weasel-js/routing';
 
 /** Whether any of `ids` is locked: by its own flag, a group holding it, or its layer. */
 export function anyLocked(scene: Pick<Scene<unknown, string, unknown>, 'isLocked'>, ids: readonly NodeId[]): boolean {

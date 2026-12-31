@@ -4,8 +4,7 @@
  * reads as one in any stroke; a subprocess is a task with a boxed plus
  * at its foot.
  */
-import { trimNumber } from '@weasel-js/geom';
-import { PathBuilder, type Path } from '@weasel-js/core/math';
+import { trimNumber, PathBuilder, type Path } from '@weasel-js/geom';
 import { FIGURE_OUTLINES, figureOver } from './figures';
 import { FLOWCHART_OUTLINES, KAPPA } from './flowchart';
 import { outlineFromD, ringD } from './fromD';

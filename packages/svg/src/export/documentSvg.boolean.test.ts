@@ -1,6 +1,8 @@
 /** A boolean group in a saved document and in a region export: its result drawn where the canvas draws it, its operands hidden under it. */
 import { describe, expect, it } from 'vitest';
-import { booleanGroupFields, pathContainsPoint, rectPath, type NodeId, type Path, type RectPose } from '@weasel-js/core';
+import { booleanGroupFields, type RectPose } from '@weasel-js/core';
+import { pathContainsPoint, rectPath, type Path } from '@weasel-js/geom';
+import type { NodeId } from '@weasel-js/routing';
 import { solidFill } from '@weasel-js/paint';
 import { parseSvg } from '../read/parse';
 import { exportRegionSvg } from './regionSvg';

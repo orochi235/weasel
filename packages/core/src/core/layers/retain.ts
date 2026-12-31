@@ -1,6 +1,6 @@
 import { createPart } from '@weasel-js/registry';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { LayerCommandCache, RenderLayer } from './render';
 
 /**

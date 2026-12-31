@@ -1,22 +1,20 @@
-import {
-  ActionsProvider,
-  ActiveToolContextProvider,
-  DepRegistryProvider,
-  type Tool,
-  useActionsRegistry,
-  useDepSource,
-  useGestureDispatcher,
-  useLatest,
-  type View,
-  type ViewApi,
-  viewScreenToWorld,
-} from '@weasel-js/core';
+import type { Tool, ViewApi } from '@weasel-js/core';
+import { type View, viewScreenToWorld } from '@weasel-js/geom';
 import {
   createMinimapCenterAction,
   createMinimapPanAction,
   MINIMAP_CENTER_ACTION_ID,
   MINIMAP_PAN_ACTION_ID,
 } from '@weasel-js/minimap';
+import { useLatest } from '@weasel-js/react';
+import {
+  ActionsProvider,
+  ActiveToolContextProvider,
+  DepRegistryProvider,
+  useActionsRegistry,
+  useDepSource,
+  useGestureDispatcher,
+} from '@weasel-js/routing/react';
 import { type RefObject, useEffect, useMemo } from 'react';
 import { type CameraContextValue, usePublishPointer } from '../canvas/CameraInput';
 import { clientToHost, hostBox } from '../canvas/hostBox';

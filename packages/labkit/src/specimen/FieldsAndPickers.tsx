@@ -1,4 +1,4 @@
-import type { Paint } from '@weasel-js/core';
+import type { Paint } from '@weasel-js/paint';
 import { ColorField } from '@weasel-js/ui/components/ColorField';
 import { ComboBox } from '@weasel-js/ui/components/ComboBox';
 import { GradientEditor } from '@weasel-js/ui/components/GradientEditor';

@@ -11,7 +11,7 @@
  * Text measurement is a seam rather than an import: measuring needs a 2D
  * context, which a geometry module has no business owning.
  */
-import type { Path } from '@weasel-js/core/math';
+import type { Path } from '@weasel-js/geom';
 import { DEFAULT_BODY_GAP, headerBand, labelSize, measureRow, portSlots } from './bodyMeasure';
 import { DEFAULT_BODY_PADDING, rowSlot, splitHeader, stackRows } from './bodyStack';
 export { headerBandBox } from './bodyStack';

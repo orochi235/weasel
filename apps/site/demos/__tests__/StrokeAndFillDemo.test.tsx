@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import type { Stroke, Fill } from '@weasel-js/core';
+import type { Stroke, Fill } from '@weasel-js/paint';
 import { PATH_Z } from '@weasel-js/geom';
 import { StrokeAndFillDemo } from '../StrokeAndFillDemo';
 import { renderWithIcons } from '../../testIcons';

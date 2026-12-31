@@ -1,8 +1,7 @@
 /** A release whose last frame throws still closes every behavior, and nothing the drag left pending repaints it. */
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { createScene, asNodeId, type RectPose, type MoveBehavior } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
 import { moveAction } from './action';
 import { commitMove } from './commit';
 

@@ -1,5 +1,5 @@
-import { type Action, ActionDisabledReason } from '@weasel-js/core';
 import { deepEqual } from '@weasel-js/registry';
+import { type Action, ActionDisabledReason } from '@weasel-js/routing';
 import type { LensActionApi, LensActionId } from './lensActionDefs';
 import { setLensOps, settingsOf } from './lensScene';
 import type { LensSettings } from './lensTypes';

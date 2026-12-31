@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  type CanvasSize, fitViewToBounds, HOME_VIEW, SceneCanvas, useScene, ZOOM_FLOOR,
-} from '@weasel-js/core';
+import { type CanvasSize, fitViewToBounds, HOME_VIEW, SceneCanvas, useScene } from '@weasel-js/core';
+import { ZOOM_FLOOR } from '@weasel-js/geom';
 import { move, pick, transform } from '@weasel-js/editing/presets';
 import type { Rect } from '@weasel-js/geom';
 import {

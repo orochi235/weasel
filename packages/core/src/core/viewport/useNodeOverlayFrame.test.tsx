@@ -3,9 +3,10 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { useRef } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { createScene } from '../scene';
-import { asNodeId, type NodeId, type RectPose } from '../scene/types';
+import { asNodeId, type RectPose } from '../scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { unionOfChildren } from '../scene/nodeFields/kitRegistry';
-import type { View } from './view';
+import type { View } from '@weasel-js/geom';
 import { useNodeOverlayFrame, type NodeOverlayFrame } from './useNodeOverlayFrame';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 

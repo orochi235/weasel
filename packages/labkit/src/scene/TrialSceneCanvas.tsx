@@ -3,8 +3,8 @@ import {
   SceneCanvas,
   type SceneCanvasApi,
   type SceneCanvasProps,
-  type View,
 } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { relayRef, useLatest } from '@weasel-js/react';
 import {
   type ForwardedRef,

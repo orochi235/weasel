@@ -1,4 +1,5 @@
-import type { NodeId, Op } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import type { GestureContext, MoveBehavior, MoveEnd, MovedNode } from '@weasel-js/core/engine';
 import { commitRunOps, reduceBehaviorEnd } from '@weasel-js/core';
 import { draggedStoredPose } from '../delta';

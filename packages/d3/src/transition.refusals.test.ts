@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act } from '@testing-library/react';
-import { RECT_POSE_DESCRIPTOR, linear } from '@weasel-js/core';
+import { RECT_POSE_DESCRIPTOR } from '@weasel-js/core';
+import { linear } from '@weasel-js/geom';
 import type { PoseDescriptor } from '@weasel-js/core';
 import { createTransitionRig, type Pose } from './transitionRig.fixture';
 

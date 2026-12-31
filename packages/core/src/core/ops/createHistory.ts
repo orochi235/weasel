@@ -5,7 +5,7 @@ import {
   type HistoryLogger,
 } from '@weasel-js/history';
 import { defaultOpRegistry, type OpRegistry } from './registry';
-import { dlog, dwarn } from '../../debug/flag';
+import { dlog, dwarn } from '@weasel-js/routing';
 
 /** Routes the engine's diagnostics into the kit's `history` debug namespace,
  *  so `localStorage.setItem('weasel.debug', '1')` still surfaces them. */

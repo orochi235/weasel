@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FALLBACK_ACCENT, IDENTITY_POSE_COMPOSITION, createScene } from '@weasel-js/core';
 import type { Scene } from '@weasel-js/core';
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from '@weasel-js/core';
 import {
   computeFitView,

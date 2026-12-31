@@ -28,7 +28,7 @@ Reading a pose's box and rewriting it under a move or a resize is the pose descr
 envelope's pose is derived is [§3.7](07-derived-nodes.md); clipping, copies, units, and scroll
 are [§3.8](08-what-a-container-does-for-its-children.md); layout is
 [§3.9](09-layout.md). Ops are [§3.12](12-changing-a-scene.md), overrides are
-[§3.15](15-overrides.md), and the adapter is [§3.18](18-the-adapter.md). Matrices, `Bounds`, and `Path` as
+[§3.15](15-overrides.md), and the adapter is [§3.18](18-the-adapter.md). Matrices, `FramedRect`, and `Path` as
 geometry are [§2.1](../02-foundations/01-geometry.md). The guide teaches poses in
 [Chapter 3](../../03-where-things-are.md) and frames in [Chapter 5](../../05-the-scene-tree.md).
 
@@ -54,12 +54,12 @@ the kit's behalf: the scene's composition, which folds it through the frames abo
 | Shape | Fields | From | What it is |
 |---|---|---|---|
 | `RectPose` | `x`, `y`, `width`, `height`, and optional `rotation` and `transform` | `@weasel-js/core` | An axis-aligned box, with the turn and the skew or stretch it is drawn in. The default `TPose`. |
-| `RotatedPose` | `Bounds` with `rotation` required | `@weasel-js/core` | The same box where a caller needs the angle present. |
+| `RotatedPose` | geom's `FramedRect` with `rotation` required | `@weasel-js/core` | The same box where a caller needs the angle present. |
 | `Path` | `{ kind: 'rect', x, y, width, height }`, or `{ kind: 'polygon', commands, coords, fillRule, … }` | `@weasel-js/geom` | The node's outline as its pose ([§2.1](../02-foundations/01-geometry.md#paths)). It has no `rotation` and no `transform`. |
 | `TextPose` | `x`, `y`, `width`, `height`, `text`, and optional `runs`, `style`, `fill`, `stroke`, `verticalAlign`, `fit` | `@weasel-js/text` | A text node's box with the text and its style ([§7.2](../07-text/02-layout-and-paint.md)). |
 | `Pose3` | `position: Vec3`, `rotation: Quat`, `scale: Vec3` | `@weasel-js/kernel3d` | A 3D node's placement ([§10.1](../10-other-spaces/01-3d.md)). |
 
-- **`Bounds` has `RectPose`'s fields.** It is geom's `FramedRect`, the type the descriptor answers a box in.
+- **geom's `FramedRect` has `RectPose`'s fields.** It is the type the descriptor answers a box in.
 - **Which shapes the default composition folds.** `RIGID_POSE_COMPOSITION` reads `x`, `y`, `width`, `height`,
   `rotation`, and `transform`, and carries every other field of the child through, so `RectPose`,
   `RotatedPose`, and `TextPose` nest under it. A pose that is not a rect does not: see

@@ -5,7 +5,7 @@
  * hands them back in scope order — so it leaves the element type open. What a
  * weasel canvas draws is a `RenderLayer`, and every kit call site should see
  * that rather than `unknown`, so core binds the parameter once, here, and
- * re-exports these names under the ones they have always had.
+ * exports the bound types under routing's names.
  */
 import type { RenderLayer } from 'core/layers/render';
 import { useTools as routingUseTools, useContributions as routingUseContributions } from '@weasel-js/routing/react';
@@ -44,9 +44,6 @@ export type UseToolsOptions = RoutingUseToolsOptions<Overlay>;
 export type ContributionsApi = RoutingContributionsApi<Overlay>;
 export type UseContributionsOptions = RoutingUseContributionsOptions<Overlay>;
 
-// Routing's own authoring functions: the `OverlaySchema` merge above makes
-// their overlay default `Overlay`, so there is one `defineTool`, not a wrapper.
-export { defineTool } from '@weasel-js/routing';
 /** Routing's `useTools`, typed for `RenderLayer` overlays. */
 export const useTools: (opts: UseToolsOptions) => ToolsApi = routingUseTools;
 export const useContributions: (opts: UseContributionsOptions) => ContributionsApi =

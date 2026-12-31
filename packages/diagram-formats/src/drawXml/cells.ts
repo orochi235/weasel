@@ -1,5 +1,5 @@
 /** The cells of a draw-style graph model, read off its XML as they are, before they mean anything to a diagram. */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { freshId } from '@weasel-js/registry';
 import { cellLines } from './cellText';
 import { parseStyle, styleFlag, type CellStyle, type ParsedStyle } from './style';

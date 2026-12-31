@@ -1,5 +1,5 @@
 import { writeWithRollback } from './writeWithRollback';
-import type { Op } from './types';
+import type { Op } from '@weasel-js/history';
 import { priorFor } from './alreadyHolds';
 import { sameValue } from '../scene/posing/sameValue';
 

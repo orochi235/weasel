@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
 import type { ToolKeybinding } from '@weasel-js/routing';
-import { ANY_MODS, createPathOverlay, defineTool, type Tool } from '@weasel-js/core';
+import { createPathOverlay, type Tool } from '@weasel-js/core';
+import { ANY_MODS } from '@weasel-js/gestures';
+import { defineTool } from '@weasel-js/routing';
 import { icon } from '../icons.gen';
 import type { ShapeBuilderMode } from './shapeBuilder';
 import { createShapeBuilderActions } from './shapeBuilderActions';

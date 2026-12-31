@@ -4,7 +4,7 @@
  * since; once the journal no longer reaches back that far, the answer is that
  * it does not know, and the reader starts over.
  */
-import type { NodeId } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** How a journal entry touched its id. */
 export const TOUCH_CONTENT = 1;

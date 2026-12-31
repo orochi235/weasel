@@ -3,11 +3,9 @@ import type { WorkerCanvasHandle } from '../renderWorker/stack/WorkerSceneView';
 import type { LayerHit } from '../../affordances/types';
 import type { Dims, LayerDims, RenderLayer } from '../../core/layers/render';
 import type { LayerStack } from '../../core/layers/layerStack';
-import type { View } from '../../core/viewport/view';
 import type { InputEvent } from '@weasel-js/gestures';
 import type { IngestItem, ResolveAllOptions, ResolvedCandidate } from '@weasel-js/routing';
 import type { AnimateToBoundsOptions, ViewAnimationOptions } from '../../core/viewport/useViewAnimation';
-import type { Bounds } from '../../core/viewport/fitViewToBounds';
 import type { CursorSink, PaintedCursorState } from '@weasel-js/cursor';
 import type { DrawCommand, IdBuffer } from '@weasel-js/renderer';
 import type { CanvasViewProps } from '../subviews/CanvasView';
@@ -16,7 +14,7 @@ import type { ViewAim } from '../../domains/viewports/aim';
 import type { ViewRect } from '../../domains/viewports/viewResolver';
 import type { Target } from '@weasel-js/animator';
 import type { Animator } from '@weasel-js/animator';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, View, FramedRect as Bounds } from '@weasel-js/geom';
 import type { PathEditOpening } from '../SceneCanvas/pathEditHost';
 
 /**

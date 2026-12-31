@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  commitOps, createActionDeps, createDispatcher, createScene, type Action, type ActionsRegistry, type DispatcherContext, type InputEvent, scenePoseFrame, type ActionDeps, type ImmediateInvoker, type InvocationCtx, type NodeId, type OngoingHandle,
-  type OngoingInvoker, type RectPose, boundsOfPath, hitAffordanceRegions, previewLayoutEdit, RECT_POSE_COMPOSITION, RIGID_POSE_COMPOSITION, IDENTITY_POSE_COMPOSITION, rotatedRectCorners, type PoseComposition,
+  commitOps, createScene, scenePoseFrame, type RectPose, hitAffordanceRegions, previewLayoutEdit,
+  RECT_POSE_COMPOSITION, RIGID_POSE_COMPOSITION, IDENTITY_POSE_COMPOSITION, rotatedRectCorners, type PoseComposition,
 } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
-import { polygonFromPoints } from '@weasel-js/geom';
+import {
+  createActionDeps, createDispatcher, type Action, type ActionsRegistry, type DispatcherContext, type InputEvent,
+  type ActionDeps, type ImmediateInvoker, type InvocationCtx, type NodeId, type OngoingHandle, type OngoingInvoker,
+} from '@weasel-js/routing';
+import { polygonFromPoints, boundsOfPath, type Point as Vec2 } from '@weasel-js/geom';
 import { withDiagramRegistry } from '../edge';
 import { DIAGRAM_THEME_KEY } from '../theme/types';
 import { CONTAINER_STENCILS, addLane, canReleaseMembers, containerBuild, lanesOf, releaseMembers } from './containerStencils';

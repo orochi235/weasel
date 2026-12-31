@@ -1,7 +1,7 @@
 /** Reading `<text>` and its `<tspan>` runs. */
 
 import type { Matrix, SvgNode, SvgTextNode } from '../types';
-import { resolveScreenLength } from '@weasel-js/core';
+import { resolveScreenLength } from '@weasel-js/paint';
 import {
   DEFAULT_TEXT_STYLE, type StyledRun, type TextStyle, type TextPaint, layoutRuns, resolveRuns, resolveTextStyle,
 } from '@weasel-js/text';

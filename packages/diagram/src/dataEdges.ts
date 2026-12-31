@@ -1,5 +1,5 @@
 /** The scene specs `diagramScene` makes for edges and their labels. */
-import { polylineFromPoints } from '@weasel-js/core';
+import { polylineFromPoints } from '@weasel-js/geom';
 import { getOwn } from '@weasel-js/registry';
 import type { WireLabel } from './dataClusters';
 import { EDGE_DERIVE_PATH } from './edge';

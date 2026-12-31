@@ -3,7 +3,8 @@ import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { act, render, cleanup } from '@testing-library/react';
 import { useEffect, useRef } from 'react';
 import type { RenderLayer, SceneCanvasApi } from '@weasel-js/core';
-import { SceneCanvas, useScene, defineTool } from '@weasel-js/core';
+import { SceneCanvas, useScene } from '@weasel-js/core';
+import { defineTool } from '@weasel-js/routing';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { drawPreset } from '../../presets/composites';
 

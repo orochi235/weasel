@@ -3,8 +3,9 @@
  * a keymap and its leader, say. Their bindings route on the lab's dispatcher,
  * and their actions register on the lab's registry.
  */
-import { useActionsRegistry } from '@weasel-js/core';
+
 import type { Contribution } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { registerActions } from './registerActions';
 

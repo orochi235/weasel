@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PATH_L, PATH_M, PATH_Z, PathBuilder, boundsOfPath, countPathAnchors, pathToAnchors, rectPath, type PolygonPath } from '@weasel-js/geom';
-import type { ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
+import type { ImmediateInvoker, InvocationCtx, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { tryParseColor } from '@weasel-js/paint';
 import { ActionDisabledReason } from '@weasel-js/routing';
-import type { Op } from '@weasel-js/core';
-import { asNodeId, createScene, defaultCommitAdapter, type NodeId } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
+import { asNodeId, createScene, defaultCommitAdapter } from '@weasel-js/core';
 import { simplifyPathAction, offsetPathAction } from './simplifyOffset';
 import { createJoinPathsAction, joinPathsAction, snipAtCrossingsAction } from './cutJoin';
 

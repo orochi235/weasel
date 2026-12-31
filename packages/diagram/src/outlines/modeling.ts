@@ -2,7 +2,7 @@
  * Modeling figures: a UML component, and the double-bordered rect an ERD's
  * weak entity wears.
  */
-import { PathBuilder, rectPath } from '@weasel-js/core/math';
+import { PathBuilder, rectPath } from '@weasel-js/geom';
 import type { Bounds, OutlineDef } from './types';
 
 /** The component glyph's body, its tabs, and its margin from the box's corner. */

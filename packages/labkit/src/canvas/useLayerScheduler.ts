@@ -1,4 +1,4 @@
-import { useLatest, useVisibleRaf } from '@weasel-js/core';
+import { useLatest, useVisibleRaf } from '@weasel-js/react';
 import { type RefObject, useEffect, useRef } from 'react';
 import type { ViewTransform2D } from '../instrument/types';
 import { DEFAULT_FRAME, type WorldFrame } from './worldSpec';

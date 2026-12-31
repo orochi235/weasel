@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DrawCommand, TextDrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand, TextDrawCommand } from '@weasel-js/renderer';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
 import { solidFill } from '@weasel-js/paint';
 import { exactly, fixedWidth } from '@weasel-js/ui-logic';

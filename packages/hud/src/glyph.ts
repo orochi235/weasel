@@ -1,4 +1,4 @@
-import type { DrawCommand, GroupDrawCommand, PathDrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand, GroupDrawCommand, PathDrawCommand } from '@weasel-js/renderer';
 import { mat3, rectPath, type Affine } from '@weasel-js/geom';
 import { ICON_FRAME, iconParts, layerMarkup, type IconGlyph, type IconRegistry, type IconSpec } from '@weasel-js/icons';
 import { glyphNodes, markLayers, type GlyphChild, type GlyphNode } from '@weasel-js/icons/mark';

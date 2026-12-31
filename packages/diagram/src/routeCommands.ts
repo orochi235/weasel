@@ -2,8 +2,11 @@
  * The route edits that are not drags: a double-click on a route handle, and
  * the Reset route command.
  */
-import { ActionDisabledReason, defineAction, hitAffordanceRegions, type Action, type ActionDeps, type InvocationCtx } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import { hitAffordanceRegions } from '@weasel-js/core';
+import {
+  ActionDisabledReason, defineAction, type Action, type ActionDeps, type InvocationCtx,
+} from '@weasel-js/routing';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { createEdgeEnds } from './edgeEndLayer';
 import { diagramEdgeOf } from './edgeTrait';
 import { commitRouteToScene, type RouteEdit, type RouteEditOptions } from './waypointAction';

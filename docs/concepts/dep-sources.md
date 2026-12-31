@@ -44,7 +44,7 @@ A side-effect import of this file in your app's entrypoint makes `useDepSource('
 Mount a thin bridge component **inside** `<DepRegistryProvider>` (which `<SceneCanvas>` provides) that calls `useDepSource`:
 
 ```tsx
-import { useDepSource } from '@weasel-js/core';
+import { useDepSource } from '@weasel-js/routing/react';
 import { useColorContext } from './ColorContext';
 
 function ColorDepBridge() {
@@ -59,7 +59,7 @@ The thunk passed to `useDepSource` is called at action-dispatch time — return 
 ### 3. Wire an action that requires the dep
 
 ```ts
-import { type Action } from '@weasel-js/core';
+import type { Action } from '@weasel-js/routing';
 
 export const setFillFromSwatchAction: Action = {
   id: 'color.setFillFromSwatch',

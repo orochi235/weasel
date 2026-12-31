@@ -1,5 +1,6 @@
 import type { ConfigSchema } from '@weasel-js/labkit/config';
-import { isPlainObject, layoutBoxOf } from '@weasel-js/core';
+import { isPlainObject } from '@weasel-js/registry';
+import { layoutBoxOf } from '@weasel-js/routing';
 import type { StoryGlobals, StoryLayout } from '../../protocol/messages';
 import { captureBoxFits, clampCaptureDpr, type CapturePayload } from '../../vite/capture/payload';
 import { type CssOverrides, inForce } from '../cssVars/overrides';

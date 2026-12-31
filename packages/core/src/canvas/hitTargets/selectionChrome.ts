@@ -4,10 +4,10 @@
  * nothing and a press grabs no handle.
  */
 import type { CommandFill, CommandStroke } from '@weasel-js/paint';
-import type { NodeId } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { RenderLayer } from 'core/layers/render';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import type { Affordance } from 'affordances/types';
 import type { ResizeHandleLayout } from 'interactions/gestures/resizeHandles';
 import type { DrawnBoundsScene } from '../bounds/drawnBounds';

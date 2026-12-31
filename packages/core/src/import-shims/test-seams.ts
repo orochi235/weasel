@@ -15,7 +15,6 @@
  * @packageDocumentation
  */
 
-export { _resetMarkersForTests } from '@weasel-js/stroke/test-seams';
 export { makeEditAnchorsDep as createEditAnchorsDepForTests, stubDeps as stubDepsForTests } from 'interactions/actions/testUtils';
 export {
   useEditAnchorsDepSource as useEditAnchorsDepSourceForTests, type EditAnchorsStateRef,

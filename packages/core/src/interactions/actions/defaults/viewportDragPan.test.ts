@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { viewportDragPanAction } from './viewportDragPan';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { ViewApi } from '../depTypes/depSchema';
 import type { InvocationCtx } from '@weasel-js/routing';
 import type { DecayLoopOptions } from 'core/viewport/useDecayLoop';

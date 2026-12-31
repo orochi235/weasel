@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { polylineFromPoints } from '@weasel-js/core';
+import { polylineFromPoints } from '@weasel-js/geom';
 import { DIVIDER_HEIGHT } from './body';
 import { diagramScene, type DiagramData } from './fromData';
 import { diagramShape } from './shape';

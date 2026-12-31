@@ -9,11 +9,12 @@
  * arrangement that was already decided.
  */
 import { appendAll, createEmitter } from '@weasel-js/registry';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import { createArrangeOp, type ArrangedPose } from 'core/ops/arrange';
 import { SceneArrivalRefused } from './arrivals';
 import { samePoseValue } from '../poseWrites/poseSnapshot';
-import type { LayoutMove, Node, NodeId, SceneArrivalHandler } from '../types';
+import type { LayoutMove, Node, SceneArrivalHandler } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** What the window needs from the scene it serves. */
 export interface ArrivalWindowEnv<TData, TLayer extends string, TPose> {

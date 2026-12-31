@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { solid } from '@weasel-js/paint';
-import { ActionsProvider, defaultNodeProperties, type Action } from '@weasel-js/core';
+import { defaultNodeProperties } from '@weasel-js/core';
+import { ActionsProvider } from '@weasel-js/routing/react';
+import type { Action } from '@weasel-js/routing';
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { namedPrefType, type PrefGroup, type PrefObject } from '@weasel-js/prefs';
 import { PrefSchemaEditor, type PrefSchemaEditorProps } from '@weasel-js/prefs-editor';

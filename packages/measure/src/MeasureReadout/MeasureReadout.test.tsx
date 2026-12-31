@@ -1,15 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { IDENTITY_POSE_COMPOSITION,
-  ActionsProvider,
-  createScene,
-  DepRegistryProvider,
-  useDepSource,
-  type Action,
-  type DepName,
-  type NodeId,
-  type Scene,
-} from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createScene, type Scene } from '@weasel-js/core';
+import { ActionsProvider, DepRegistryProvider, useDepSource } from '@weasel-js/routing/react';
+import type { Action, DepName, NodeId } from '@weasel-js/routing';
 import { measureNode, type MeasureFrames } from '../measurement';
 import { createMeasurements, measureIds } from '../measurements';
 import { createMeasurementsContribution } from '../measureContribution';

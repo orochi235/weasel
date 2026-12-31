@@ -1,4 +1,3 @@
-import { useLatest } from '@weasel-js/core';
 import { LabBoundary, TrialIdContext } from '@weasel-js/labkit';
 import { OverlayPortalProvider } from '@weasel-js/ui/portal-host';
 import {
@@ -18,7 +17,7 @@ import { afterPaint } from '../frame/afterPaint';
 import { type CssVarsWatch, watchCssVars } from '../frame/cssVarsWatch';
 import { THEME_TOKENS } from '../frame/themeTokens';
 import type { FrameSetup } from '../frame/FrameController';
-import { useNearViewport } from '@weasel-js/react';
+import { useNearViewport, useLatest } from '@weasel-js/react';
 import { IN_VIEW_MARGIN } from './inViewMargin';
 import type { A11yOutcome, StoryGlobals, StoryLayout, ToFrame } from '../protocol/messages';
 import { useCssOverrides } from './cssVars/useCssOverrides';

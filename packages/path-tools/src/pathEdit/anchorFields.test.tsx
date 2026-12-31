@@ -4,11 +4,13 @@ import { createElement, type ReactNode } from 'react';
 import {
   editAnchorSetTracked, PathBuilder, pathInWorld, pathToAnchors, polygonFromPoints, setSubpathStart, type PolygonPath,
 } from '@weasel-js/geom';
-import { ActionDisabledReason, type ActionDeps, type ImmediateInvoker } from '@weasel-js/routing';
+import {
+  ActionDisabledReason, type ActionDeps, type ImmediateInvoker, type NodeId, type SelectionApi,
+} from '@weasel-js/routing';
 import { DepRegistryProvider, useDepRegistry } from '@weasel-js/routing/react';
 import type { Skin } from '@weasel-js/animator';
 import { anchorFieldsOf, createScene, defaultCommitAdapter } from '@weasel-js/core';
-import type { EditAnchorsDep, NodeId, RectPose, Scene, SelectionApi } from '@weasel-js/core';
+import type { EditAnchorsDep, RectPose, Scene } from '@weasel-js/core';
 import { useEditAnchorsDepSourceForTests as useEditAnchorsDepSource, type EditAnchorsStateRef } from '@weasel-js/core/test-seams';
 import { setAnchorFieldAction } from './anchorFields';
 

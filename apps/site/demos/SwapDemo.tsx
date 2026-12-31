@@ -1,4 +1,5 @@
-import { asNodeId, SceneCanvas, useScene, WeaselProvider, type ActionTunings } from '@weasel-js/core';
+import { asNodeId, SceneCanvas, useScene, WeaselProvider } from '@weasel-js/core';
+import type { ActionTunings } from '@weasel-js/routing';
 import * as groups from '@weasel-js/editing/groups';
 import { move, pick, swap } from '@weasel-js/editing/presets';
 import { solid, type Fill } from '@weasel-js/paint';

@@ -1,7 +1,8 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { useSyncExternalStore, type ReactNode } from 'react';
-import { ActionsProvider, actionItems, useActionsRegistry } from '@weasel-js/core';
+import { ActionsProvider, useActionsRegistry } from '@weasel-js/routing/react';
+import { actionItems } from '@weasel-js/routing';
 import { useActionStates } from '@weasel-js/ui/components/ActionBar';
 import { ContextMenuHost } from '@weasel-js/ui/components/Menu';
 import type { LoupeEvents, LoupeSettings } from '@weasel-js/hud/react';

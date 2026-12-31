@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
-import { defineAction, useAction, useMenus, type Action, type MenuDef } from '@weasel-js/core';
+import { defineAction, type Action, type MenuDef } from '@weasel-js/routing';
+import { useAction, useMenus } from '@weasel-js/routing/react';
 import { pref, type PrefAction, type PrefGroup } from '@weasel-js/prefs';
 import { MenuButton } from '@weasel-js/ui/components/MenuButton';
 import { usePref } from '../prefs';

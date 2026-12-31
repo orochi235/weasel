@@ -5,7 +5,7 @@
 import { commandsBox, viewToMat3, type DrawCommand } from '@weasel-js/renderer';
 import type { TileBox } from '@weasel-js/tiles';
 import type { LayerDims } from 'core/layers/dims';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { WiredSceneSlot } from '../sceneSlot/buildSceneLayer';
 import { buildSceneTree } from '../sceneSlot/buildSceneTree';
 import { slotTreeGeometry, type SceneSlotWalk } from '../sceneSlot/sceneSlotWalk';

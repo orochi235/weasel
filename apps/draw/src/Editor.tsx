@@ -1,4 +1,6 @@
-import { type SceneCanvasApi, type SelectionApi, VIEW_TOOLS, type ToolsApi, useCanvasSize, type View, withoutTools } from '@weasel-js/core';
+import { type SceneCanvasApi, VIEW_TOOLS, type ToolsApi, useCanvasSize } from '@weasel-js/core';
+import { withoutTools, type SelectionApi } from '@weasel-js/routing';
+import type { View } from '@weasel-js/geom';
 import { createMeasurements } from '@weasel-js/measure';
 import type { ReadonlyModeRegistry } from '@weasel-js/modes';
 import {

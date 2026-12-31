@@ -11,7 +11,7 @@ import { createScene } from 'core/scene/scene';
 import { useOptionalViewRegistry, type ViewRegistry } from '../subviews/viewRegistry';
 import { mergeContributions, type SurfaceContribution } from '../extension/surfaceContribution';
 import type { RenderLayer } from 'core/layers/render';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { SnapDep } from 'interactions/actions/depTypes/depSchema';
 
 type D = { kind: 'rect' };

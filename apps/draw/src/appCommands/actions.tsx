@@ -7,7 +7,7 @@
 // Side-effect import: augments DepSchema with `appCommands`.
 import './depSchemaAugmentation';
 
-import type { Action, ActionDeps } from '@weasel-js/core';
+import type { Action, ActionDeps } from '@weasel-js/routing';
 import { SNAPPING_KEY, type EditorCommandOptions } from '@weasel-js/editor';
 import { icon } from '../icons.gen';
 import { CHROME_ITEMS, chromeActionId } from '../surfaces/chrome';

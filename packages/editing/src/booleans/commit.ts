@@ -1,6 +1,7 @@
 import type { Path } from '@weasel-js/geom';
 import { locateChild, dispatchApplyBatch } from '@weasel-js/core';
-import type { Op, NodeId } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
+import type { NodeId } from '@weasel-js/routing';
 import type { BooleanEntry, BooleanOp, BooleansAdapter, BooleanZOrder } from './booleans';
 import { placementOps } from './placement';
 import * as coreOps from '@weasel-js/core/ops';

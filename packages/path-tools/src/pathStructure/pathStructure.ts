@@ -8,7 +8,8 @@ import {
   editAnchorSetTracked, flatIndexesAfterReverse, locateAnchor, reverseSubpaths, setSubpathStart, subpathsOfAnchors,
   type AnchorSet, type PolygonPath,
 } from '@weasel-js/geom';
-import { commitOps, pathOperationTags, type Op } from '@weasel-js/core';
+import { commitOps, pathOperationTags } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { anchorEditWouldChange, commitAnchorEdit, openPathEditOf } from '../pathEdit/anchorEditing';
 import { icon } from '../icons.gen';
 import * as groups from '@weasel-js/core/groups';

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { HOME_VIEW, pageName, useScene, type RectPose, type View } from '@weasel-js/core';
+import { HOME_VIEW, pageName, useScene, type RectPose } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { EditorShell } from './EditorShell';
 import { PAGE_COMMANDS, pageMenuFor } from './pageCommands';

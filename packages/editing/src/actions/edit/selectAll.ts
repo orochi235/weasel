@@ -1,5 +1,4 @@
-import type { NodeId } from '@weasel-js/core';
-import type { Action } from '@weasel-js/routing';
+import type { Action, NodeId } from '@weasel-js/routing';
 import { BETWEEN_GESTURES } from '@weasel-js/routing';
 import { isAnnotationLayer, paintsGroupBox } from '@weasel-js/core';
 import { asNodeId, DRAWS_CHILDREN, DRAWS_SELF, nodeGates, type AnyNode, type AnyScene, type NodeGates, pressTarget, reachableInGroup } from '@weasel-js/core/engine';

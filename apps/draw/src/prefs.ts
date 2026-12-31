@@ -1,7 +1,7 @@
 // WeaselDraw's per-user preferences: the schema, and the store over
 // localStorage that holds them, one record per leaf.
 
-import { toolOptionsPrefs, type OptionedTool } from '@weasel-js/core';
+import { toolOptionsPrefs, type OptionedTool } from '@weasel-js/routing';
 import { PEN_TOOL_OPTIONS, PENCIL_TOOL_OPTIONS } from '@weasel-js/path-tools';
 import { STICKY_TOOL_OPTIONS, TEXT_TOOL_OPTIONS } from '@weasel-js/text-tools';
 import { SAND_TOOL_OPTIONS, KNEAD_TOOL_OPTIONS } from '@weasel-js/path-tools';

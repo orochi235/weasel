@@ -11,7 +11,7 @@ import { CanvasView } from './CanvasView';
 import { createScene } from 'core/scene/scene';
 import { usePointerContext, type PointerContextValue } from '@weasel-js/routing/react';
 import { useOptionalViewRegistry, type ViewRegistry } from './viewRegistry';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 
 type D = { kind: 'rect' };
 type P = { x: number; y: number; width: number; height: number };

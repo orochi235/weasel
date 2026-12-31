@@ -1,7 +1,8 @@
 import { createEmitter } from '@weasel-js/registry';
 import { effectivePose } from '../posing/effectivePose';
 import { samePoseValue, snapshotPose } from '../poseWrites/poseSnapshot';
-import type { Node, NodeId, Scene } from '../types';
+import type { Node, Scene } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** A node and the pose a renderer should draw it at. `node.pose` beside it is
  *  still the committed pose, so a host has both without a second channel. */

@@ -9,7 +9,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { drawOneLayer, type View } from '@weasel-js/core';
+import { drawOneLayer } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { createTiledLayer, type TilePeriod } from './createTiledLayer';
 import { createParallaxLayer } from './createParallaxLayer';
 import { createParallaxPlane } from './createParallaxPlane';

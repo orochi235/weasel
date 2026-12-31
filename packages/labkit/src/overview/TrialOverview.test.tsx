@@ -8,8 +8,8 @@
  */
 
 import { act } from '@testing-library/react';
-import type { PointerContextValue } from '@weasel-js/core';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
+import type { PointerContextValue } from '@weasel-js/routing/react';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { STAGE_VIEW_ID } from '../canvas/CameraInput';

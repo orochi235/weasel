@@ -5,8 +5,10 @@
  */
 import { describe, it, expect } from 'vitest';
 import { createScene, effectivePose } from '@weasel-js/core/engine';
-import type { ImmediateInvoker, InvocationCtx, OngoingHandle, OngoingInvoker, SelectionApi } from '@weasel-js/routing';
-import type { DerivedDep, NodeId, RectPose } from '@weasel-js/core';
+import type {
+  ImmediateInvoker, InvocationCtx, OngoingHandle, OngoingInvoker, SelectionApi, NodeId,
+} from '@weasel-js/routing';
+import type { DerivedDep, RectPose } from '@weasel-js/core';
 import { nudgeRightAction } from '@weasel-js/editing';
 import { moveAction } from '../../../../actions/move/action';
 

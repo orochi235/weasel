@@ -4,7 +4,8 @@
  * picked.
  */
 import { describe, expect, it } from 'vitest';
-import { asNodeId, createScene, RIGID_POSE_COMPOSITION, type InvocationCtx, type LayoutDep, type NodeId, type OngoingHandle, type OngoingInvoker, type RectPose } from '@weasel-js/core';
+import { asNodeId, createScene, RIGID_POSE_COMPOSITION, type LayoutDep, type RectPose } from '@weasel-js/core';
+import type { InvocationCtx, NodeId, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
 import { tileGrid } from './tileGrid';
 import { moveAction } from '@weasel-js/editing';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { polylineFromPoints } from '@weasel-js/core/math';
+import { polylineFromPoints } from '@weasel-js/geom';
 import { labelCenter } from '../labels/station';
 import { edgeBetween, entersBox, rectShape } from './avoidFixture';
 import { createAvoidRouter, type AvoidRoutes } from './router';

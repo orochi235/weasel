@@ -1,6 +1,8 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Paint, Scene, SelectionApi } from '@weasel-js/core';
+import type { Scene } from '@weasel-js/core';
+import type { Paint } from '@weasel-js/paint';
+import type { SelectionApi } from '@weasel-js/routing';
 import type { StoatData, StoatLayer } from '../18-picking/model';
 import { StylePanel as StylePanel22 } from './StylePanel';
 import { StylePanel as StylePanel23 } from '../23-containers/StylePanel';

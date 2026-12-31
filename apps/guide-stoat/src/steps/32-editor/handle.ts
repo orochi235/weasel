@@ -1,9 +1,10 @@
 import {
   HANDLE_BASE_PX, angleOf, chromeColorFrom, composeAffordanceLayer, localToWorld, normalToWorld, targetTransformOf,
-  type Affordance, type AffordanceRegion, type ChromeColorRole, type ChromeState, type CursorSpec, type NodeId,
-  type Scene, type View,
+  type Affordance, type AffordanceRegion, type ChromeColorRole, type ChromeState, type Scene,
 } from '@weasel-js/core';
-import { standoff } from '@weasel-js/geom';
+import type { CursorSpec } from '@weasel-js/cursor';
+import type { NodeId } from '@weasel-js/routing';
+import { standoff, type View } from '@weasel-js/geom';
 
 /** The connection handles' id: their layer's, their affordance's, and so their chrome id. A press on one reports
  *  the hit kind `layer:stoat.connect-handle` and the owner `stoat.connect-handle`. */

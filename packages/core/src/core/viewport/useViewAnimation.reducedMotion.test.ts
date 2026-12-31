@@ -5,7 +5,7 @@ import { KitSettingsProvider } from '@weasel-js/react';
 import { stubReducedMotion } from '@weasel-js/react/testing/stubMatchMedia';
 import { useAnimator } from '@weasel-js/animator/react';
 import { DEFAULT_VIEW_ANIMATION_MS, useViewAnimation, type ViewChannel } from './useViewAnimation';
-import type { View } from './view';
+import type { View } from '@weasel-js/geom';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 

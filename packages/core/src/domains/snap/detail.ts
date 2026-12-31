@@ -1,5 +1,5 @@
 /** What of a scene a gesture's view shows at its zoom, as a snap source asks it. */
-import type { NodeId } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { AnyScene } from 'core/scene/anyScene';
 import { drawnAsIn } from 'core/scene/nodeFields/drawnAs';
 import type { DrawnRungs } from 'core/scene/nodeState/nodeLod';

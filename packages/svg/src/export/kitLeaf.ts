@@ -4,10 +4,11 @@
  * draw it — the pose baked into the geometry, box-relative paints resolved
  * into that box — so `serializeSvg` over the result shows what the canvas shows.
  */
+import { shapePathOf, type MinSize, type ShapeGenerator } from '@weasel-js/core';
+import { paintToLocalUnits, type ImageNodeData } from '@weasel-js/renderer';
 import {
-  asPolygonPath, boundsOfPath, paintToLocalUnits, pathInPoseBox, pathThroughPoseFrame, poseFrameOf, poseLinearOf, resolveFill, resolveStroke, shapePathOf, type ImageNodeData, type MinSize, type Path, type ShapeGenerator, type Stroke, type Fill, type Inherit, type Paint,
-} from '@weasel-js/core';
-import { solidFill } from '@weasel-js/paint';
+  solidFill, resolveFill, resolveStroke, type Stroke, type Fill, type Inherit, type Paint,
+} from '@weasel-js/paint';
 import { type StyledRun, type TextStyle, type TextVerticalAlign, type TextFit } from '@weasel-js/text';
 import { textBoxOf, textFrameOf, type TextEdge, type TextShadow } from '@weasel-js/text-tools';
 import { svgPaintFromKit, svgStrokeFromKit, type SvgKitPose } from './kitPaint';
@@ -20,7 +21,10 @@ import { textPaintsThrough } from '../geometry/heldStill';
 import { mapTextPaints } from '../geometry/textPaints';
 import { carryUserScale } from '../geometry/userScale';
 import { needsFrame, runKept, withFrame } from '../geometry/framedPath';
-import { invert, poseFrameInverseOf } from '@weasel-js/geom';
+import {
+  invert, poseFrameInverseOf, asPolygonPath, boundsOfPath, pathInPoseBox, pathThroughPoseFrame, poseFrameOf,
+  poseLinearOf, type Path,
+} from '@weasel-js/geom';
 
 /** The leaf data the kit's path, text and image painters read — what
  *  `svgNodesToKitDrafts` writes. */

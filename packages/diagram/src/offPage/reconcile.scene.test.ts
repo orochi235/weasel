@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { derivedPose, renamePage, sceneToAdapter, type NodeId } from '@weasel-js/core';
+import { derivedPose, renamePage, sceneToAdapter } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { reparent } from '@weasel-js/core/ops';
 import { EDGE_DERIVE_PATH } from '../edge';
 import { diagramScene } from '../fromData';

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useLatest } from '@weasel-js/react';
-import type { NodeId } from '../../core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** Options for `useHoverTracking`. */
 export interface UseHoverTrackingArgs {

@@ -9,7 +9,8 @@ import { render, act, fireEvent } from '@testing-library/react';
 import { useRef, useEffect } from 'react';
 import type React from 'react';
 import { SceneCanvas, never } from '@weasel-js/core';
-import type { SceneCanvasProps, CanvasHelpers, Scene, NodeId, VisibilityRules } from '@weasel-js/core';
+import type { SceneCanvasProps, CanvasHelpers, Scene, VisibilityRules } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
 import { drawPreset } from '../../presets/composites';
 

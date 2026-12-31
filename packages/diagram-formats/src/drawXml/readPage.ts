@@ -1,5 +1,4 @@
 /** One draw-style graph model as a {@link DocumentPage}. */
-import type { Vec2 } from '@weasel-js/core/math';
 import { freshId, type Warnings } from '@weasel-js/registry';
 import type { DataContainer, DataEdge, DataCluster, DataLane, DataNode, DiagramData } from '@weasel-js/diagram';
 import type { DocumentPage } from '../document';
@@ -13,7 +12,7 @@ import { EDGE_KEYS, EDGE_LABEL_KEYS, END_LABEL_KEYS, GROUP_KEYS, REGION_KEYS, VE
 import {
   colorOf, edgeColorsOf, labelPlacementOf, nodeColorsOf, outlineOf, regionColorsOf, portAt, routerOf, textOf, valueLines, verticalAlignOf, type Warn,
 } from './readStyle';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, Point as Vec2 } from '@weasel-js/geom';
 
 /** The ids a document has handed out, so a cell id an earlier page used is renamed rather than shared. */
 export type IdSpace = Set<string>;

@@ -1,12 +1,11 @@
 import { expect, it } from 'vitest';
 import { act, fireEvent, render, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { createScene, IDENTITY_POSE_COMPOSITION, type Scene } from '@weasel-js/core';
+import type { ActionsRegistry, DepName, NodeId } from '@weasel-js/routing';
 import {
-  ActionsProvider, createScene, DepRegistryProvider, IDENTITY_POSE_COMPOSITION, useDepSource,
-  type DepName, type NodeId, type Scene,
-} from '@weasel-js/core';
-import type { ActionsRegistry } from '@weasel-js/routing';
-import { InputScope, useActionsRegistry, useYoke, Yoke } from '@weasel-js/routing/react';
+  InputScope, useActionsRegistry, useYoke, Yoke, ActionsProvider, DepRegistryProvider, useDepSource,
+} from '@weasel-js/routing/react';
 import { RegisterActions } from '@weasel-js/routing/testing/registerAction';
 import { measureNode } from '../measurement';
 import { createMeasurements, measureIds } from '../measurements';

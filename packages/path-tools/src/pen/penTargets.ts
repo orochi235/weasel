@@ -1,11 +1,14 @@
 /** What a pen press lands on: the first anchor's close zone, an open path's end, or a snapped point. */
 import {
-  deriveParallaxView, planeMap, planeMatrix, planeToPlane, toPlane,
-  type ModifierState, type ParallaxOptions, type PlaneMap, type SnapBegin, type SnapDep, type View,
+  deriveParallaxView, planeMap, planeMatrix, planeToPlane, toPlane, type ParallaxOptions, type PlaneMap,
+  type SnapBegin, type SnapDep,
 } from '@weasel-js/core';
-import type { ActionDeps } from '@weasel-js/routing';
+import type { ActionDeps, ModifierState } from '@weasel-js/routing';
 import { createPart } from '@weasel-js/registry';
-import { nearestPathAnchor, pxExtent, transformPath, withinPxRadius, type PathAnchorHit, type Point, type PolygonPath } from '@weasel-js/geom';
+import {
+  nearestPathAnchor, pxExtent, transformPath, withinPxRadius, type PathAnchorHit, type Point, type PolygonPath,
+  type View,
+} from '@weasel-js/geom';
 import type { PenScratch } from './usePenTool';
 
 /** The world a pen draft is held in: the one `layer`'s nodes are stored in,

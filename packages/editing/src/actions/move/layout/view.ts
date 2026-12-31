@@ -1,6 +1,8 @@
 import { translatePoseViaDescriptor, childFrameAt, composeWorldPose, type PoseAdapter, type PoseDescriptor } from '@weasel-js/core/engine';
 import { pathContainsPoint, rectContainsPointHalfOpen } from '@weasel-js/geom';
-import type { ClipBearing, NodeId, Op, Scene } from '@weasel-js/core';
+import type { ClipBearing, Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import type { PoseComposition, ContainerBounds, LayoutDragged } from '@weasel-js/core/engine';
 import { ownClipOf, strategyView, type StrategyView } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';

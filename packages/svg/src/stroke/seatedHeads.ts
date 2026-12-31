@@ -6,7 +6,7 @@
  * inset ({@link ./markerDefs}) draw exactly that.
  */
 
-import type { Path } from '@weasel-js/core';
+import type { Path } from '@weasel-js/geom';
 import { drawsAsGroup, paintOnWhole } from './openSubpathFill';
 import { seatCutOf, seatFrameOf, withSeatFrames } from './seatCut';
 import type { SvgGroupNode, SvgPathNode } from '../types';

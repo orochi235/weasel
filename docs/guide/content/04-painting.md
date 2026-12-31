@@ -167,7 +167,7 @@ answers:
 Nothing paints in a hidden tab, or while the canvas is scrolled wholly out of sight. Requests made meanwhile
 are held, not dropped, and the canvas paints once it can be seen again.
 
-That gate belongs to `useVisibleRaf`, from `@weasel-js/react` and re-exported by core. It is the one way
+That gate belongs to `useVisibleRaf`, from `@weasel-js/react`. It is the one way
 weasel runs a frame loop: a `requestAnimationFrame` loop that runs only while someone can see it. An app's own
 animation runs behind it too, never on a bare `requestAnimationFrame` or `setInterval`; it asks for each
 frame with `request()`, and takes an `onResume` callback so that an hour in a background tab does not arrive

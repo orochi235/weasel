@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createScene } from 'core/scene/scene';
-import type { NodeId, RectPose } from 'core/scene/types';
+import type { RectPose } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { sceneParentsOf } from './scenePickReads';
 import type { PickCandidate } from './pickWalk';
 

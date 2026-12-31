@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createScene, type Bounds, type SnapCollect, type SnapSource, type AnyScene } from '@weasel-js/core';
+import { createScene, type SnapCollect, type SnapSource, type AnyScene } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import { alignmentSnapSource } from './alignment';
 import { gridSnapSource } from './grid';
 import { spacingSnapSource } from './spacing';

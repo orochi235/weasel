@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { ActionsProvider, DepRegistryProvider, SelectionContextProvider } from '@weasel-js/core';
+import { ActionsProvider, DepRegistryProvider, SelectionContextProvider } from '@weasel-js/routing/react';
 import '@weasel-js/theme/tokens.css';
 import { App } from './App';
 import { LS_KEY } from './sceneLoading';

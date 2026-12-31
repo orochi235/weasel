@@ -7,9 +7,9 @@ import { dragPresentation } from '../dragPresentation';
  * routes to it, and the binding that names it carries the `alt` requirement.
  */
 
-import type { Action, BindingOptions, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
+import type { Action, BindingOptions, InvocationCtx, OngoingHandle, NodeId } from '@weasel-js/routing';
 import type { OperandsDep, CloneEnd } from '@weasel-js/core/engine';
-import type { NodeId, Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { defaultCommitAdapter, operandMethods, planeToPlane, translatePoseViaDescriptor, type TranslateLead, SNAP_ROLES } from '@weasel-js/core/engine';
 import { runBehaviorCancel, runBehaviorSettled, copyOps, effectivePose, inPlane, planeOf, carryPose, selectionLayer, recordTransform, forgetTransform, quantizedShape, sameValue } from '@weasel-js/core';
 import { captureClone, landed, landedInPlane, landedWorld, poseInPlane, rootOf, translationOf, type CloneDelta, type CloneScratch } from './scratch';

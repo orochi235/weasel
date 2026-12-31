@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeScene, POSE } from 'core/scene/testing/makeScene';
 import { sceneMutators } from 'core/scene/store/sceneMutators';
-import type { Op } from './types';
+import type { Op } from '@weasel-js/history';
 import { createSetHiddenOp, createSetLockedOp } from './nodeFlags';
 import { createSetLayerOp } from './setLayer';
 import { createSetDataOp } from './setData';

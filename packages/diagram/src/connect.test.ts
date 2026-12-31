@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { overlaysOf, type InvocationCtx, type OngoingHandle, type Vec2 } from '@weasel-js/core';
+import { overlaysOf, type InvocationCtx, type OngoingHandle } from '@weasel-js/routing';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { createConnectAction, type PendingEdge } from './connect';
 import type { DiagramNodeLike } from './trait';
 import type { Port } from './types';

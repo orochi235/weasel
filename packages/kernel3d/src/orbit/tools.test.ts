@@ -1,6 +1,8 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { toolGaps, type ActionDeps, type ImmediateInvoker, type InvocationCtx, type OngoingInvoker } from '@weasel-js/core';
+import {
+  toolGaps, type ActionDeps, type ImmediateInvoker, type InvocationCtx, type OngoingInvoker,
+} from '@weasel-js/routing';
 import { createCamera, type Camera3d } from './camera';
 import type { Camera3dDep } from './cameraDep';
 import { ORBIT_RATE, cameraDollyAction, cameraHomeAction, cameraOrbitAction, cameraPanAction, cameraPinchDollyAction, useOrbitTool } from './tools';

@@ -1,10 +1,10 @@
-import type { Scale2 } from '@weasel-js/geom';
+import type { Scale2, FramedRect as Bounds } from '@weasel-js/geom';
 import { unionAabb } from 'core/geometry/unionBounds';
 import { DRAWS_CHILDREN, DRAWS_SELF, drawnParts, type DrawnParts } from 'core/scene/nodeFields/drawnParts';
 import { flagsAsShown, shownGateSource } from 'core/scene/nodeState/nodeAsShown';
 import { hiddenLayerIds, partsGate, type GateSource } from 'core/scene/nodeState/nodeGates';
-import type { Node, NodeId, Scene } from 'core/scene/types';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import type { Node, Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { PlaneMap } from 'core/viewport/parallax';
 import { carryEach, carryThrough, ContentLevels, cutEach, mayClip, type ClipLevel } from './contentLevels';
 

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { IDENTITY_POSE_COMPOSITION, createScene, type ActionDeps } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createScene } from '@weasel-js/core';
+import type { ActionDeps } from '@weasel-js/routing';
 import {
   CONNECT_ACTION_ID, GRAB_WAYPOINT_ACTION_ID, SELECT_LABEL_EDGE_ACTION_ID, createDiagramLabelsContribution, createDiagramPortsContribution, createDiagramWaypointsContribution,
 } from './contribution';

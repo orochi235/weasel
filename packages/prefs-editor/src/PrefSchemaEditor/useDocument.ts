@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { createHistory, useLatest } from '@weasel-js/core';
-import { useKitSetting } from '@weasel-js/react';
+import { createHistory } from '@weasel-js/core';
+import { useKitSetting, useLatest } from '@weasel-js/react';
 import { HISTORY_COALESCE_MS } from '@weasel-js/ui/kit-settings';
 import { SWAP, swapOp, type DocumentCodec, type DraftStorage, type OpenedDocument } from '@weasel-js/prefs/edit';
 

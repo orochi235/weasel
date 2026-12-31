@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import {
-  createScene, asNodeId, overlaysOf, PATH_L, PATH_M, type DerivedDep, type InvocationCtx, type OngoingHandle, type RectPose,
-} from '@weasel-js/core';
+import { createScene, asNodeId, type DerivedDep, type RectPose } from '@weasel-js/core';
+import { overlaysOf, type InvocationCtx, type OngoingHandle } from '@weasel-js/routing';
+import { PATH_L, PATH_M } from '@weasel-js/geom';
 import { createConnectAction } from './connect';
 import {
   DIAGRAM_EDGE,

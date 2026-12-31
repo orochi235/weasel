@@ -9,7 +9,7 @@
  * `{ near }` a layout chose, and its edge's route is one layout writes
  * (`layoutRoomsLabelOf`, the rule the graph keeps room by).
  */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { diagramEdgeOf, layoutOwnsPort, layoutWritesRoute, type DiagramEdge, type EdgeEnd } from './edgeTrait';
 import { labelFollowsLayout, labelTakingRoom, layoutRoomsLabelOf, type Graph } from './graph';
 import { diagramLabelOf, type DiagramLabel } from './labelTrait';

@@ -1,4 +1,4 @@
-import type { NodeId } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { AnyScene } from 'core/scene/anyScene';
 
 /** `nodes` in the order they paint, back to front, whatever order they were selected in. */

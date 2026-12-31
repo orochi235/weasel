@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { useTools } from './overlayBinding';
-import { defineTool } from './overlayBinding';
+import { defineTool } from '@weasel-js/routing';
 import type { RenderLayer } from 'core/layers/render';
 import { ActiveToolContextProvider, useActiveToolContext } from '@weasel-js/routing/react';
 import { createModeRegistry } from '@weasel-js/modes';

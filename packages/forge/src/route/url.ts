@@ -1,9 +1,8 @@
 import { isConfigSegment } from '../configSegment';
 import { codecOf, decodeKnob, encodeClearedLeaf, encodeLeafValue, encodeLinkValue, isListedOption, knobDefault, type KnobLeaf } from './knobCodec';
 import { type ConfigSchema, type ConfigShape, isConfigBranch, configValueAt, hasConfigPath } from '@weasel-js/labkit/config';
-import { isPlainObject } from '@weasel-js/core';
 import { isCloneBuiltin, type StoryGlobals, taggedClone } from '../protocol/messages';
-import { setOwn, getOwn } from '@weasel-js/registry';
+import { setOwn, getOwn, isPlainObject } from '@weasel-js/registry';
 import { GLOBALS_KEY, isForgePath } from '../shell/globals';
 
 /**

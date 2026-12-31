@@ -1,6 +1,7 @@
 /** Two nodes swapped across parallax layers trade the places seen, and what each holds goes with it. */
 import { describe, expect, it } from 'vitest';
-import { carryPose, defaultCommitAdapter, invertPlane, type NodeId, type RectPose } from '@weasel-js/core';
+import { carryPose, defaultCommitAdapter, invertPlane, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { createScene, RECT_POSE_DESCRIPTOR, scenePoseFrame, unionOfChildren } from '@weasel-js/core/engine';
 import { expectSamePoseForTests as expectSamePose } from '@weasel-js/core/test-seams';
 import { swapOps } from './swapOps';

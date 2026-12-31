@@ -1,6 +1,6 @@
 import { withStoryGlobals } from '../../shell/globals';
 import './capture.css';
-import { useLatest, useVisibleRaf } from '@weasel-js/core';
+import { useLatest, useVisibleRaf } from '@weasel-js/react';
 import { interstellarTheme, LabRoot } from '@weasel-js/labkit';
 import { declaredAxisChoice } from '@weasel-js/theme';
 import { ThemeProvider } from '@weasel-js/theme/react';

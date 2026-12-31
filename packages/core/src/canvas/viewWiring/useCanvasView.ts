@@ -9,10 +9,9 @@ import { HOME_VIEW } from 'core/viewport/homeView';
 import { useLatest } from '@weasel-js/react';
 import { createEmitter, type Emitter } from '@weasel-js/registry';
 import type { Dims } from 'core/layers/render';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { clampView } from 'core/viewport/clampView';
-import { normalizeView, sameView, type View } from 'core/viewport/view';
-import type { Rect } from '@weasel-js/geom';
+import { normalizeView, sameView } from 'core/viewport/view';
+import type { Rect, FramedRect as Bounds, View } from '@weasel-js/geom';
 
 /** The view props a canvas takes for its camera. */
 export interface CameraProps {

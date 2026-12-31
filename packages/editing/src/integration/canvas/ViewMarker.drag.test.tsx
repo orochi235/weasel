@@ -12,8 +12,9 @@ import { render, act } from '@testing-library/react';
 import { createRef, useEffect, type ReactNode } from 'react';
 import { SceneCanvas, CanvasView, ViewMarker, useSceneAdapter, useTools, type ToolsApi, createViewMarkerContribution } from '@weasel-js/core';
 import { createScene, WeaselProvider } from '@weasel-js/core/engine';
-import type { SelectionApi } from '@weasel-js/routing';
-import type { SceneCanvasProps, CanvasViewCamera, SceneCanvasApi, View, NodeId, ViewMarkerProps } from '@weasel-js/core';
+import type { SelectionApi, NodeId } from '@weasel-js/routing';
+import type { SceneCanvasProps, CanvasViewCamera, SceneCanvasApi, ViewMarkerProps } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { useSelectTool, useSelection } from '@weasel-js/editing';
 import { drawPreset } from '../../presets/composites';
 

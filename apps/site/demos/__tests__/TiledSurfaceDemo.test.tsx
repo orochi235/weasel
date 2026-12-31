@@ -6,6 +6,9 @@ let densityChanged: (dpr: number) => void = () => {};
 vi.mock('@weasel-js/core', async (importOriginal) => ({
   ...await importOriginal<typeof import('@weasel-js/core')>(),
   SceneCanvas: () => null,
+}));
+vi.mock('@weasel-js/react', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@weasel-js/react')>(),
   watchDevicePixelRatio: (onChange: (dpr: number) => void) => {
     densityChanged = onChange;
     return () => { densityChanged = () => {}; };

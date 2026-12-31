@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, it, expect, vi } from 'vitest';
-import { createDispatchTrace, createTraceRing } from '@weasel-js/routing';
-import { createScene, type NodeId } from '@weasel-js/core';
+import { createDispatchTrace, createTraceRing, type NodeId } from '@weasel-js/routing';
+import { createScene } from '@weasel-js/core';
 import type { CoordTraceEntry } from '@weasel-js/core';
 import { createDevtoolsHook } from './hook';
 import { DEVTOOLS_PROTOCOL, type PageMessage, type PanelMessage } from './protocol';

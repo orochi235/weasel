@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { ActionsProvider, ActionDisabledReason, BETWEEN_GESTURES, actionBindings, useActionsRegistry } from '@weasel-js/core';
+import { ActionsProvider, useActionsRegistry } from '@weasel-js/routing/react';
+import { ActionDisabledReason, BETWEEN_GESTURES, actionBindings } from '@weasel-js/routing';
 import { DOC_CLIPBOARD_ACTIONS, DOC_CLIPBOARD_KEYS, useDocClipboard, type DocClipboardOptions } from './useDocClipboard';
 
 interface Box { id: string; x: number }

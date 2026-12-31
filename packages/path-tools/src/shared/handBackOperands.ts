@@ -1,4 +1,5 @@
-import type { NodeId, OperandsDep } from '@weasel-js/core';
+import type { OperandsDep } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 
 /**
  * Hand what a replacing edit left back to `operands`, where they are not the

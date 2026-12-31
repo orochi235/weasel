@@ -1,4 +1,5 @@
-import { createScene, type InvocationCtx } from '@weasel-js/core';
+import { createScene } from '@weasel-js/core';
+import type { InvocationCtx } from '@weasel-js/routing';
 import { expect, it } from 'vitest';
 import { moveBoxesAction } from './move';
 

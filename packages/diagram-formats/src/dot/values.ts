@@ -1,7 +1,6 @@
 /** Graphviz DOT's attribute values as a diagram reads and writes them: labels, colors, shapes, and arrowheads. */
-import type { MarkerRef } from '@weasel-js/core';
 import type { Outline } from '@weasel-js/diagram';
-import { rgbaToHex } from '@weasel-js/paint';
+import { rgbaToHex, type MarkerRef } from '@weasel-js/paint';
 import { ENTITY_NAME, decodeEntities, markupLines } from '../graphRead';
 import { x11NotCss } from './x11';
 import type { DotValue } from './parse';

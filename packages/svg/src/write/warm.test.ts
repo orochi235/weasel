@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { asPaint, getPaintKind, registerPaintKindLoader } from '@weasel-js/paint-kinds';
-import { registerFont, registerMarker, type Paint } from '@weasel-js/core';
+import { registerMarker } from '@weasel-js/stroke';
+import type { Paint } from '@weasel-js/paint';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { registerFontOutlines } from '@weasel-js/font';
+import { registerFontOutlines, registerFont } from '@weasel-js/font';
 import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import type { SvgNode } from '../types';
 import { svgNeeds, warmSvg } from './warm';

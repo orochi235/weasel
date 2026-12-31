@@ -1,5 +1,6 @@
-import type { InvocationCtx } from '@weasel-js/routing';
-import type { Scene, NodeId, Op } from '@weasel-js/core';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
+import type { Scene } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { nodeDescriptors, poseDescriptorForGesture, poseDescriptorOf, translatePoseViaDescriptor, type GeometryProjection, type PoseDescriptor, type TranslateLead, scenePoseFrame, type PoseFrame } from '@weasel-js/core/engine';
 import { rootsAmong, translateTargets, carryPose, invertPlane, planeOf } from '@weasel-js/core';
 import { beginDragSnap, snapLanding, type DragSnap } from '../move/dragSnap';

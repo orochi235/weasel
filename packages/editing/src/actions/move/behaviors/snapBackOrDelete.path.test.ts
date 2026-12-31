@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { snapBackOrDelete } from './snapBackOrDelete';
-import { polygonFromPoints, pathOriginProjection, type Path } from '@weasel-js/core';
+import { pathOriginProjection } from '@weasel-js/core';
+import { polygonFromPoints, type Path } from '@weasel-js/geom';
 import type { GestureContext } from '@weasel-js/core/engine';
 import { moveEndForTests as moveEnd } from '@weasel-js/core/test-seams';
 

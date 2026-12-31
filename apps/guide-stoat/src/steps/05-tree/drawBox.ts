@@ -1,7 +1,6 @@
-import {
-  commandFill, commandStroke, roundRectPath, textCommand,
-  type DrawCommand, type NodeShapeEntry, type RectPose,
-} from '@weasel-js/core';
+import { type NodeShapeEntry, type RectPose } from '@weasel-js/core';
+import { commandFill, commandStroke, textCommand, type DrawCommand } from '@weasel-js/renderer';
+import { roundRectPath } from '@weasel-js/geom';
 import type { StoatData } from './model';
 
 /** How far a box's corners round, in world units. */

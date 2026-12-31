@@ -8,7 +8,8 @@ import { boundsOfPath, polygonFromPoints, type Path } from '@weasel-js/geom';
 import { createPoseOverrides } from './poseOverrides';
 import { foldPlies } from './posePlies';
 import { nodeAsShown } from '../nodeState/nodeAsShown';
-import { asNodeId, type NodeId, type PoseOverride } from '../types';
+import { asNodeId, type PoseOverride } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 interface Pose { x: number; y: number; width?: number; height?: number }
 type Data = Record<string, unknown>;

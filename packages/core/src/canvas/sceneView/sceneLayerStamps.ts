@@ -6,7 +6,8 @@
 import { bitmapNameGeneration } from '@weasel-js/renderer';
 import { lateContentGeneration } from '../frame/lateContent';
 import { markerGeneration } from '@weasel-js/stroke';
-import type { NodeId, Scene } from 'core/scene/types';
+import type { Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { LayerDims, RenderLayer } from 'core/layers/render';
 import { chromeStateFrom, debugRecordsNodes, lodStateOf } from '../nodeDraw/drawEnvelope';
 import type { LodState } from '../lod/lodState';

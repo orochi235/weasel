@@ -1,4 +1,4 @@
-import type { NodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { INHERIT } from '@weasel-js/paint';
 import { getOwn } from '@weasel-js/registry';
 

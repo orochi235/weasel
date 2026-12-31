@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { remapRotatedLeaf, RECT_POSE_DESCRIPTOR } from '@weasel-js/core';
-import type { Bounds } from '@weasel-js/core';
-import { transformPoint, poseFrameOf } from '@weasel-js/geom';
+import { transformPoint, poseFrameOf, type FramedRect as Bounds } from '@weasel-js/geom';
 
 const SRC: Bounds = { x: 0, y: 0, width: 100, height: 100 };
 const leaf = (over: Partial<Bounds & { rotation: number }> = {}) => ({

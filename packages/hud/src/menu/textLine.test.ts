@@ -4,7 +4,7 @@ import {
   _resetDynamicFontsForTests, _resetFallbackForTests, _resetFontRegistryForTests, __setGlyphRasterizerForTests,
 } from '@weasel-js/font/test-seams';
 import { cachedLayoutRuns, registerShaper, type ShapedGlyph, type TextShaper } from '@weasel-js/text';
-import type { TextDrawCommand } from '@weasel-js/core/renderer';
+import type { TextDrawCommand } from '@weasel-js/renderer';
 import { startEdit } from './textEdit';
 import { caretAt, caretX, typingCommands } from './valueRows';
 import { textLine } from './textWidth';

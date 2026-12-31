@@ -1,4 +1,5 @@
-import { createScene, flattenPreviews, resolvePreviews, type InvocationCtx, type NodeId, type OngoingHandle, type RectPose } from '@weasel-js/core';
+import { createScene, flattenPreviews, resolvePreviews, type RectPose } from '@weasel-js/core';
+import type { InvocationCtx, NodeId, OngoingHandle } from '@weasel-js/routing';
 import { resizeAction } from '@weasel-js/editing';
 import { describe, expect, it } from 'vitest';
 import { createPlotEditingContribution } from './editing/createPlotEditingContribution';

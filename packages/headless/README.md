@@ -67,7 +67,7 @@ back with, as one classic script, and pass its source as `pageScript`:
 
 ```ts
 // page.ts, bundled as an IIFE
-import { registerFont } from '@weasel-js/core';
+import { registerFont } from '@weasel-js/font';
 import { serveHeadlessPage } from '@weasel-js/headless/page';
 import { registry, composition, quantize } from './scene-config';
 

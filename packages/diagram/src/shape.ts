@@ -7,23 +7,10 @@
  * under the container, so the kit's own text painter draws them.
  */
 import {
-  commandFill,
-  commandStroke,
-  polylineFromPoints,
-  RECT_POSE_DESCRIPTOR,
-  refreshNodeShapes,
-  registerNodeShape,
-  resolveFill,
-  resolveStroke,
-  strokeReachAt,
-  type DrawCommand,
-  type NodePaintCtx,
-  type NodeShapeEntry,
-  type Path,
-  type Stroke,
-  type Fill,
-  type Inherit,
+  RECT_POSE_DESCRIPTOR, refreshNodeShapes, registerNodeShape, type NodePaintCtx, type NodeShapeEntry,
 } from '@weasel-js/core';
+import { commandFill, commandStroke, strokeReachAt, type DrawCommand } from '@weasel-js/renderer';
+import { resolveFill, resolveStroke, type Stroke, type Fill, type Inherit } from '@weasel-js/paint';
 import { headerBandBox } from './bodyStack';
 import { bodyRules } from './bodyRules';
 import { entryMemo } from './entryMemo';
@@ -34,7 +21,7 @@ import { diagramContainerOf, headerBox, laneOutlineOf } from './containers/trait
 import { containerLadder } from './containerLadder';
 import { diagramNodeOf, type DiagramNodeReader } from './trait';
 import { sequencePartOf } from './sequence/trait';
-import { boundsOfPath, type Rect } from '@weasel-js/geom';
+import { boundsOfPath, type Rect, polylineFromPoints, type Path } from '@weasel-js/geom';
 
 /** Options for {@link diagramShape} and {@link registerDiagramShape}. */
 export interface DiagramShapeOptions<TPose> extends FrameOptions<TPose> {

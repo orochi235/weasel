@@ -1,4 +1,7 @@
-import { isPageStructure, type SelectionApi, useActiveToolContext, type View } from '@weasel-js/core';
+import { isPageStructure } from '@weasel-js/core';
+import type { SelectionApi } from '@weasel-js/routing';
+import { useActiveToolContext } from '@weasel-js/routing/react';
+import type { View } from '@weasel-js/geom';
 import { qty, zoom } from '@weasel-js/quantity';
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { CycleButton, COLOR_MODE_OPTIONS } from '@weasel-js/ui/components/CycleButton';

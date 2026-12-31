@@ -1,4 +1,4 @@
-import type { NodeId } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 /**
  * Thrown by a scene edit — `batch`, `untracked`, or a bare scene call such

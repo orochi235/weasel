@@ -1,4 +1,4 @@
-import { useCommand } from '@weasel-js/core';
+import { useCommand } from '@weasel-js/routing/react';
 import {
   imageEvaluators, imageValueKinds, testCard, useEffectRunner,
   type EffectPipeline, type EffectRun, type EffectRunner, type RunRowOptions,

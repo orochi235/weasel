@@ -54,16 +54,6 @@ export type {
   UseDragRadialOptions,
   DragRadialController,
 } from '../interactions/gestures/dragRadial';
-export {
-  openPointerSession, DRAG_THRESHOLD_PX, pastDragThreshold, CONTROL_SELECTOR, isInControlWithin, isPrimaryPress,
-  pressedElementOf,
-} from '@weasel-js/routing';
-export type { PointerSession, PointerSessionCallbacks, PointerSessionCancelReason, PointerSessionOptions } from '@weasel-js/routing';
-export { startCarry } from '@weasel-js/routing';
-export type { Carry, CarryCallbacks, CarryOptions, CarryPayload, CarryPointer, CarryStage } from '@weasel-js/routing';
-export { createSweepAction, SWEEP_SPEC } from '@weasel-js/routing';
-export { BETWEEN_GESTURES } from '@weasel-js/routing';
-export type { SweepItem, SweepOptions, SweepPress, SweepRun } from '@weasel-js/routing';
 export { enumerateAnchors, withCoord, type PathAnchor } from '../interactions/actions/edit-anchors/geometry';
 export {
   locksOf, type EditAnchorsParams, type HandleLock, type HandleLocks,
@@ -90,15 +80,3 @@ export * from '../animation';
 export { drawnBoxes, drawnBoxesIn, poseBoxes } from '../interactions/actions/targets/drawnBoxes';
 export type { DrawnBoxes, DrawnBoxesDeps, DrawnBoxesSource } from '../interactions/actions/targets/drawnBoxes';
 
-// Types the signatures above name from sibling packages, so a consumer names them from core too.
-export type {
-  AnimationHandle, BlitsEasing, ClipBinder, ClipValue, EventBookingHandle, Interpolate, Joint, JointTransform,
-  KeyEasing, Skeleton, SkeletonPose, Skin, StaggerDelay, StaggerOptions, TimelineEvent,
-} from '@weasel-js/animator';
-export type { LengthRun, LengthTable } from '@weasel-js/geom';
-
-export type {
-  CompositorMode, HoldHandle, HoldOptions, HoldRowsOptions, Interrupt, OnTarget, RowsHoldHandle, ShownArray, TargetDecayOptions,
-  TargetPhysicsOptions, TargetSpringOptions, TargetTable, TargetTweenOptions,
-} from '@weasel-js/animator';
-export type { ActiveMode } from '@weasel-js/modes';

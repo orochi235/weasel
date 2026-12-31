@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { CanvasSize, DrawCanvasProps, TextDrawCommand } from '@weasel-js/core';
+import type { CanvasSize, DrawCanvasProps } from '@weasel-js/core';
+import type { TextDrawCommand } from '@weasel-js/renderer';
 
 let canvas: DrawCanvasProps | null = null;
 vi.mock('@weasel-js/core', async (importOriginal) => ({

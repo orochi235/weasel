@@ -1,5 +1,5 @@
-import type { ResizeAnchor } from './types';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import type { ResizeAnchor } from '@weasel-js/routing';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import type { TargetTransform } from 'core/geometry/targetFrame';
 
 /** Corner resize-handle: world-space center plus the anchor that pins the opposite corner during resize. */

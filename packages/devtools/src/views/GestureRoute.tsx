@@ -1,11 +1,6 @@
 import {
-  getGestureDescriptor,
-  parseRoute,
-  type GestureName,
-  type ModifierKey,
-  type ParsedModifiers,
-  type ParsedRoute,
-} from '@weasel-js/core/routing';
+  getGestureDescriptor, parseRoute, type GestureName, type ModifierKey, type ParsedModifiers, type ParsedRoute,
+} from '@weasel-js/routing';
 import type { ReactNode } from 'react';
 import { Badge, type BadgeVariant } from '@weasel-js/ui/components/Badge';
 import { Powerline, type EdgeCap, type PowerlineProps } from '@weasel-js/ui/components/Powerline';

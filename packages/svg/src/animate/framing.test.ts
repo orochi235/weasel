@@ -5,7 +5,7 @@ import { registerFont } from '@weasel-js/font';
 import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
 import type { Clip, ClipKey } from '@weasel-js/animator';
-import { pathFromD } from '@weasel-js/core';
+import { pathFromD } from '@weasel-js/geom';
 import { layoutTextPose, type TextPoseLayout } from '@weasel-js/text';
 import type { SvgNode, SvgPathNode, SvgTextNode } from '../types';
 import { serializeSvg } from '../write/serialize';

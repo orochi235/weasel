@@ -2,7 +2,7 @@
  *  opens to the path it took and every stage behind it. */
 import { retainedExpansion } from './retainedExpansion';
 import { useState, type ReactElement, type ReactNode } from 'react';
-import type { DispatchRecord, TraceLogEntry } from '@weasel-js/core/routing';
+import type { DispatchRecord, TraceLogEntry } from '@weasel-js/routing';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 import { FallthroughDiagram } from './FallthroughDiagram';
 import { DecisionPath } from './DecisionPath';

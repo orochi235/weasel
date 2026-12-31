@@ -1,6 +1,4 @@
-import type {
-  Path
-} from '@weasel-js/geom';
+import type { Path, FramedRect as Bounds } from '@weasel-js/geom';
 import type { Stroke, Fill, Inherit } from '@weasel-js/paint';
 import type { NodeShapeEntry } from 'canvas/shapeTrait/NodeShape';
 import { nodeMemo } from 'core/scene/nodeState/nodeMemo';
@@ -13,7 +11,6 @@ import { resolveStroke } from '@weasel-js/paint';
 import { poseBoxBounds } from './poseBox';
 import { claimsDataPath, dataPathOutline } from 'core/scene/derived/builtInOutlines';
 import { positiveBox, unionBounds } from 'core/geometry/unionBounds';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { strokedPoseBox } from './strokedBounds';
 
 type PathData = { fill?: Fill | Inherit | null; stroke?: Stroke | Inherit | null; vertexColors?: number[] };

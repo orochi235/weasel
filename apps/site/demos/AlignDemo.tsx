@@ -1,8 +1,8 @@
-import { SceneCanvas, useScene, type ActionTunings } from '@weasel-js/core';
+import { SceneCanvas, useScene } from '@weasel-js/core';
 import type { AlignParams } from '@weasel-js/editing';
 import { arrange, move, pick, transform } from '@weasel-js/editing/presets';
 import { key } from '@weasel-js/gestures';
-import type { TunedBinding } from '@weasel-js/routing';
+import type { TunedBinding, ActionTunings } from '@weasel-js/routing';
 import { DemoStage } from './DemoStage';
 
 const RECTS = [

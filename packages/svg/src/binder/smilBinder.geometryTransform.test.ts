@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { bindClip, createHostedAnimator } from '@weasel-js/animator';
-import { boundsOfPath, createScene, type NodeId, type PoseComposition, type RectPose } from '@weasel-js/core';
+import { createScene, type PoseComposition, type RectPose } from '@weasel-js/core';
+import { boundsOfPath } from '@weasel-js/geom';
+import type { NodeId } from '@weasel-js/routing';
 import { parseSvg, svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type SvgDraftPose } from '../index';
 
 /** An animation running on past the others, so a seek past them commits what they leave. */

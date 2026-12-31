@@ -22,7 +22,7 @@ text set in a face registered with the other copy lays out as nothing.
 | `@weasel-js/font/sfnt` | `isFontCollection`, `isDataForkFont`, `sfntFromCollection`, `postScriptNameOf`, `readGlyphs`, and `glyphPathData`. | Nothing from a browser, and no parser. |
 | `@weasel-js/font/test-seams` | The reset hooks and rasterizer injection under "Test seams" below. | As the root. |
 
-Nothing here needs React. `@weasel-js/core/renderer` re-exports the registration calls most apps use.
+Nothing here needs React.
 
 Runs name a face through their `fontFamily`, `fontWeight`, and `fontStyle` ([§7.1](01-runs-and-styles.md)).
 How a resolved face lays out and which tier each glyph paints from is [§7.2](02-layout-and-paint.md), and that
@@ -404,8 +404,8 @@ In `packages/font`: `package.json`, `README.md`, `scripts/gen-font.ts`, and `src
 the head of `distanceTransform.ts`), and `src/outline/` (`outlineRegistry.ts`, `OutlineFace.ts`,
 `opentypeParser.ts`, `readOutlineSource.ts`, `localFonts.ts`, `fontEmbedding.ts`, and the heads and exports of
 `sfnt.ts`, `woff.ts`, `gposKerning.ts`, and `dataFork.ts`). Beside them: `OUTLINE_MIN_SCREEN_PX` and
-`textOutlineMinScreenSize` in `packages/renderer/src/draw/text.ts` and `rendererTypes.ts`, the font re-exports in
-`packages/core/src/barrel/renderer.ts`, the renderer options in `packages/core/src/canvas/headless/renderSceneToPixels.ts`,
+`textOutlineMinScreenSize` in `packages/renderer/src/draw/text.ts` and `rendererTypes.ts`, the renderer options in
+`packages/core/src/canvas/headless/renderSceneToPixels.ts`,
 `apps/shared/defaultFont.ts`, the font lines of `apps/draw/vite.config.ts`, and the head of
 `scripts/check-fonts.ts` (2026-12-13).
 

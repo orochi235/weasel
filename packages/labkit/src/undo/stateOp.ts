@@ -1,4 +1,4 @@
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 
 /**
  * An undo entry over one value: it holds a copy of the value as it stood `before`, and

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { ViewSnap } from './viewSnap';
 
 const at = (x: number, y = 0, zoom = 1): View => ({ x, y, scale: { x: zoom, y: zoom } });

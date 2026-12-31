@@ -11,8 +11,8 @@ call that adds to it, its package, and the page that owns its subject.
 
 Most registries are built on `@weasel-js/registry`, which has no React, no DOM, and no dependency: either on
 its reflectable store (`createReflectable`) or on its extension registry (`createExtensionRegistry`).
-`@weasel-js/core` re-exports both factories and `ExtensionConflictError` from its root. React is a required
-peer of core, so anything imported from core's root needs it, although the module-level `register…`
+React is a required
+peer of `@weasel-js/core`, so anything imported from core's root needs it, although the module-level `register…`
 functions it carries (`registerNodeShape`, `registerContentHandler`, `registerOpFactory`) use no React
 themselves. The per-provider and lab registries are mounted by React providers; a canvas's per-component
 registries live in `<SceneCanvas>` and its hooks, though `createNodeRouting`, `createNodeProperties`,

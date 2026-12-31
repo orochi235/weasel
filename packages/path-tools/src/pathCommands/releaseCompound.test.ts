@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createHistory } from '@weasel-js/history';
-import { ActionDisabledReason, actionBindings, matchSpec, type ActionDeps, type ImmediateInvoker } from '@weasel-js/routing';
-import { asNodeId, createScene, defaultCommitAdapter, pathFromD, type NodeId, type Op } from '@weasel-js/core';
-import { PATH_L, PATH_M, PATH_Z } from '@weasel-js/geom';
+import { createHistory, type Op } from '@weasel-js/history';
+import {
+  ActionDisabledReason, actionBindings, matchSpec, type ActionDeps, type ImmediateInvoker, type NodeId,
+} from '@weasel-js/routing';
+import { asNodeId, createScene, defaultCommitAdapter } from '@weasel-js/core';
+import { PATH_L, PATH_M, PATH_Z, pathFromD } from '@weasel-js/geom';
 import { releaseCompoundAction } from './releaseCompound';
 
 type Data = { path?: unknown; label?: string; stroke?: unknown; constraints?: unknown; warp?: unknown };

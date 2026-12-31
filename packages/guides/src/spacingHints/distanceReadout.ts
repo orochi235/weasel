@@ -1,6 +1,14 @@
-import { ANY_MODS, defineAction, drawnBoxes, dynamicActionId, sceneMagnification, scenePoseFrame, unionAabb, type Action, type ActionDeps, type Bounds, type GestureBinding, type ModSpec, type NodeId, type SnapMark, type SnapOutcomeStore, type SnapOutcomeWriter, type SurfaceContribution } from '@weasel-js/core';
+import {
+  drawnBoxes, sceneMagnification, scenePoseFrame, unionAabb, type SnapMark, type SnapOutcomeStore,
+  type SnapOutcomeWriter, type SurfaceContribution,
+} from '@weasel-js/core';
+import { ANY_MODS, type ModSpec } from '@weasel-js/gestures';
+import {
+  defineAction, dynamicActionId, type Action, type ActionDeps, type GestureBinding, type NodeId, type ImmediateParams,
+} from '@weasel-js/routing';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import { measureDistances, type DistanceReadout } from './distance';
-import type { ImmediateParams, AnyScene } from '@weasel-js/core';
+import type { AnyScene } from '@weasel-js/core';
 import type { TargetFilter } from '../sources/targets';
 import { subtreeOf } from '../subtree';
 

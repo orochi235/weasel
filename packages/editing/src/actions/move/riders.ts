@@ -1,4 +1,6 @@
-import type { NodeId, Op, Scene } from '@weasel-js/core';
+import type { Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import { carryPose, invertPlane, planeOf, sameValue } from '@weasel-js/core';
 import {
   composesFrames, composeWorldPose, frameAtOrAbove, planeToPlane, rebaseLocalPose, sceneViewPoseAdapter,

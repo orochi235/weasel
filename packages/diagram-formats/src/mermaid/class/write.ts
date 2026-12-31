@@ -1,5 +1,5 @@
 /** One graph page as a Mermaid class diagram: boxes as classes, containers as namespaces, `note` shapes as notes. */
-import type { MarkerRef } from '@weasel-js/core';
+import type { MarkerRef } from '@weasel-js/paint';
 import type { DataEdge, DataNode, LayoutDirection } from '@weasel-js/diagram';
 import { getOwn } from '@weasel-js/registry';
 import type { DiagramDocument, ExportResult, WriteOptions } from '../../document';

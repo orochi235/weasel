@@ -4,10 +4,8 @@ import type { Dispatcher } from '@weasel-js/routing';
 import type { HeldPointerFeed } from '@weasel-js/routing/react';
 import { unionAabb } from 'core/geometry/unionBounds';
 import { clampView } from 'core/viewport/clampView';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
-import type { View } from 'core/viewport/view';
 import { viewportWorldRect } from 'core/viewport/viewportWorldRect';
-import { growRect } from '@weasel-js/geom';
+import { growRect, type FramedRect as Bounds, type View } from '@weasel-js/geom';
 
 /** `<SceneCanvas viewport={{ edgePan }}>`: how a drag near the edge scrolls the view. */
 export interface EdgePanOptions {

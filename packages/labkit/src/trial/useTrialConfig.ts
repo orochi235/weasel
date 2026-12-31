@@ -1,4 +1,4 @@
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { useMemo, useState } from 'react';
 import { honoredAutoPaths } from '../config/autoConfig';
 import { useAutoReports, withAutoReports } from '../config/autoReports';

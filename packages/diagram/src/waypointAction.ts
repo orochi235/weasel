@@ -5,8 +5,9 @@
  * the route. The drag previews the edge's own data with the new waypoints,
  * so its `derivePath` draws the preview exactly as the commit will.
  */
-import { SNAP_ROLES, snapMods, type Action, type InvocationCtx, type OngoingHandle, type SnapSession } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import { SNAP_ROLES, snapMods, type SnapSession } from '@weasel-js/core';
+import type { Action, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { deepEqual } from '@weasel-js/registry';
 import { createEdgeEnds, edgeEditEligibility, type EdgeEndOptions } from './edgeEndLayer';
 import { diagramEdgeOf, samePoints, type DiagramEdge } from './edgeTrait';

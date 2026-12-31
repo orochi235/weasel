@@ -1,14 +1,9 @@
-import {
-  createScene,
-  type DrawCommand,
-  type RectPose,
-  type SceneNode,
-  SceneViewCanvas,
-  type View,
-} from '@weasel-js/core';
+import { createScene, type RectPose, type SceneNode, SceneViewCanvas } from '@weasel-js/core';
 import type { Meta, StoryObj } from '@weasel-js/forge';
+import type { View } from '@weasel-js/geom';
 import { defineInstrument, f, Lab, type ViewTransform2D } from '@weasel-js/labkit';
 import { LensRegion } from '@weasel-js/labkit/loupe';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { useRef } from 'react';
 import { DetailCanvas, detailInstrument } from '../loupeStories.fixture';
 import '../loupe.stories.less';

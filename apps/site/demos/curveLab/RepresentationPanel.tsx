@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { ANCHOR_HIT_BASE_PX, composeAffordanceLayer, SceneCanvas } from '@weasel-js/core';
-import type { Action, AffordanceRegion, InvocationCtx, OngoingHandle } from '@weasel-js/core';
+import type { AffordanceRegion } from '@weasel-js/core';
+import type { Action, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
 import type { CurveRepresentation } from '@weasel-js/geom/curves';
 import { anchorsOf, closesOnSeam, renderLayerOf, REPS, setAnchors, withAnchorAt, type CurveScene } from './curveScene';
 import { createAnchorsLayer, createCurvatureCombLayer, createInflectionsLayer } from './overlays';

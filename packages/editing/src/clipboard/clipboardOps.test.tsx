@@ -3,7 +3,7 @@ import { renderHook, act, waitFor } from '@testing-library/react';
 import { useClipboardOps } from './clipboardOps';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 import type { InsertAdapter } from '@weasel-js/core/engine';
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { asNodeId } from '@weasel-js/core/engine';
 import { PointerContextProvider, usePointerContext } from '@weasel-js/routing/react';
 import type { ReactNode } from 'react';

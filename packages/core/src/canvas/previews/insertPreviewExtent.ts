@@ -7,11 +7,13 @@
  * where it does, that geometry is the shape: a pencil that loops back to its
  * start produces a zero-area drag rect around a trail that swept the page.
  */
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { finiteOr } from '@weasel-js/registry';
 import { planeToPlane, rectToPlane, type PlaneMap } from 'core/viewport/parallax';
 import type { OngoingOverlay } from '@weasel-js/routing';
-import { boundsOfPath, ellipsePath, linePath, polylineFromPoints, rectPath, regularPolygonPath, starPath, transformPath, type Affine, type Path, type Point, type Rect } from '@weasel-js/geom';
+import {
+  boundsOfPath, ellipsePath, linePath, polylineFromPoints, rectPath, regularPolygonPath, starPath, transformPath,
+  type Affine, type Path, type Point, type Rect, type FramedRect as Bounds,
+} from '@weasel-js/geom';
 import { SHAPE_DEFAULTS, shapeCountFor } from 'domains/paths/shapeGenerator';
 
 /** The fields of an `insertPreview` overlay this needs. `canvas/deps/insert`

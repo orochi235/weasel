@@ -1,18 +1,10 @@
+import { commitOps, snapMods, SNAP_ROLES, type AnyScene } from '@weasel-js/core';
 import {
-  commitOps,
-  defineAction,
-  snapMods,
-  SNAP_ROLES,
-  viewWorldToScreen,
-  type Action,
-  type ActionDeps,
-  type ImmediateParams,
-  type InvocationCtx,
-  type Op,
-  type OngoingHandle,
-  type UnitScope,
-  type AnyScene,
-} from '@weasel-js/core';
+  defineAction, type Action, type ActionDeps, type ImmediateParams, type InvocationCtx, type OngoingHandle,
+} from '@weasel-js/routing';
+import { viewWorldToScreen } from '@weasel-js/geom';
+import type { Op } from '@weasel-js/history';
+import type { UnitScope } from '@weasel-js/quantity';
 import { createAddGuideOp, createRemoveGuideOp, createReplaceGuideOp, type GuideStore } from '../guides/ops';
 import type { Guide } from '../guides/types';
 import { guideAxisOf, rulerPartAt, type RulerHit, type RulerPart } from './hit';

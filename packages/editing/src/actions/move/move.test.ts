@@ -2,8 +2,8 @@ import { IDENTITY_POSE_COMPOSITION, createPoseOverrides, createScene, asNodeId, 
 import { describe, it, expect } from 'vitest';
 import { stubDepsForTests as stubDeps, heldPoseForTests as heldPose } from '@weasel-js/core/test-seams';
 import { moveAction } from './action';
-import type { InvocationCtx, BindingOptions } from '@weasel-js/routing';
-import type { NodeId, PoseOverrides, Scene } from '@weasel-js/core';
+import type { InvocationCtx, BindingOptions, NodeId } from '@weasel-js/routing';
+import type { PoseOverrides, Scene } from '@weasel-js/core';
 import type { NodeAtPointDep } from '@weasel-js/core/engine';
 import { createActionDeps } from '@weasel-js/routing';
 import type { DepRegistry } from '@weasel-js/routing/react';

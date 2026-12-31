@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { areaSelectAction } from './areaSelect';
-import type { InvocationCtx } from '@weasel-js/routing';
-import type { NodeId } from '@weasel-js/core';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import type { AreaSelectDep } from '@weasel-js/core/engine';
 
 // ---------------------------------------------------------------------------

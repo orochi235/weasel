@@ -1,7 +1,7 @@
 /** What a press inside a `<CanvasView>` lands on: its chrome affordance, and the node it targets. */
 import { useMemo } from 'react';
 import type { RenderLayer } from 'core/layers/render';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { useLatest } from '@weasel-js/react';
 import { useDeviceProfile } from 'core/device/useDeviceProfile';
 import type { DepRegistry, SelectionApi } from '@weasel-js/routing';

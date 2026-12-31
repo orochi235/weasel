@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { solid } from '@weasel-js/paint';
-import { mat3, poseFrameOf, registerNodeShape, type DrawCommand, type TextureHandle } from '@weasel-js/core';
+import { solid, type TextureHandle } from '@weasel-js/paint';
+import { registerNodeShape } from '@weasel-js/core';
+import { mat3, type DrawCommand } from '@weasel-js/renderer';
+import { poseFrameOf } from '@weasel-js/geom';
 import { svgNodesFromKit, type SvgKitPose, type SvgKitTree, type SvgKitTreeNode } from './fromKit';
 import { serializeSvg } from '../write/serialize';
 import { applyMatrix } from '../geometry/transform';

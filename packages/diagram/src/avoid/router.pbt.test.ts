@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { runs, samePointsWithin, tally, timeoutFor } from '../pbt.fixture';
 import { createAvoidRouter } from './router';
 import { build, checkRoutes, checkSettledLabels, observedRouter, scene, sceneSpec, stored } from './scenes.fixture';

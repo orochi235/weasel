@@ -1,7 +1,6 @@
 import { useInsertionEffect, useMemo } from 'react';
 import { viewToMat3, type DrawCommand, type WeaselRenderer } from '@weasel-js/renderer';
-import type { Rect } from '@weasel-js/geom';
-import type { View } from 'core/viewport/view';
+import type { Rect, View } from '@weasel-js/geom';
 import type { CanvasIdReadOptions } from '../extension/canvasExtension';
 import type { IdReaders } from '../surface/useCanvasHandle';
 import { paintedIdOptions } from './paintedIdOptions';

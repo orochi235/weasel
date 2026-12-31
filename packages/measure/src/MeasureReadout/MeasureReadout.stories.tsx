@@ -1,13 +1,7 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { IDENTITY_POSE_COMPOSITION,
-  ActionsProvider,
-  createScene,
-  DepRegistryProvider,
-  useDepSource,
-  type DepName,
-  type NodeId,
-  type Scene,
-} from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createScene, type Scene } from '@weasel-js/core';
+import { ActionsProvider, DepRegistryProvider, useDepSource } from '@weasel-js/routing/react';
+import type { DepName, NodeId } from '@weasel-js/routing';
 import { measureNode } from '../measurement';
 import { createMeasurements } from '../measurements';
 import { createMeasurementsContribution } from '../measureContribution';

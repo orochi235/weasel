@@ -5,9 +5,11 @@
  * the edge resolves to whichever port faces the other end each time it is
  * routed (`resolveEnd`), so it follows the shape around as things move.
  */
-import { refusalOf, type DerivedDep, type DropVerdict, type OngoingOverlay } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
-import { invert, pathContainsPoint, rectContainsPoint, type Affine, type Rect } from '@weasel-js/geom';
+import { refusalOf, type DerivedDep, type DropVerdict } from '@weasel-js/core';
+import type { OngoingOverlay } from '@weasel-js/routing';
+import {
+  invert, pathContainsPoint, rectContainsPoint, type Affine, type Rect, type Point as Vec2,
+} from '@weasel-js/geom';
 import { edgeRouter, endAims, resolveEnd, resolveRouter, type EdgeRouteOptions } from './edge';
 import { centerOfBounds, frameFor, paintedFrameOf } from './layoutFrame';
 import { diagramEdgeOf, type DiagramEdge, type EdgeEnd } from './edgeTrait';

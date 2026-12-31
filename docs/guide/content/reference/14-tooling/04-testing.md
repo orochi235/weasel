@@ -59,15 +59,14 @@ test file in the same worker sees it. The names follow one pattern:
 | `renderer` | `__setImageLoaderForTests(fn: ImageLoader)` | Replaces the async image loader, so a test needs no DOM image. |
 | `renderer` | `_setBatchCutsForTests(renderer, on)` | Turns the batch's CPU cuts on or off, for a test that needs a stroke stenciled rather than cut. |
 | `renderer` | `getMesh`, `FLOATS_PER_VERTEX`, `RENDERER_CONTEXT_ATTRIBUTES` | Internals a test reads: the cached tessellation of a path, the floats per vertex in the batch (10), and the attributes the renderer opens a canvas's WebGL 2 context with, which core's `CANVAS_CONTEXT_ATTRIBUTES` matches. |
-| `stroke` | `_resetMarkersForTests()` | The stroke-marker registry back to the built-ins. core passes it on. |
+| `stroke` | `_resetMarkersForTests()` | The stroke-marker registry back to the built-ins. |
 | `text` | `_resetLayoutCacheForTests`, `_resetBidiWarningForTests`, `_resetShapingWarningForTests` | Empty the layout cache, and re-arm the missing-engine warnings, each of which fires once per process. |
 
 The `font`, `text`, and `stroke` seams need no React.
 
 ### core's seams
 
-`@weasel-js/core/test-seams` re-exports `_resetMarkersForTests` from `stroke` and adds core's own. Its names end in
-`ForTests`, except `EditAnchorsStateRef`, `PathEditState`, and the option and result types listed after the table.
+`@weasel-js/core/test-seams` holds core's own. Its names end in `ForTests`, except `EditAnchorsStateRef`, `PathEditState`, and the option and result types listed after the table.
 
 | Group | Names | For |
 |---|---|---|
@@ -212,7 +211,7 @@ Traps in jsdom, from `docs/traps/testing.md`:
 - **A CSS-module class proves nothing.** The proxy answers any key, so a class whose rule was deleted still reads as
   present.
 - **A clone is from another realm.** `structuredClone` hands back Node's objects, so `instanceof` and `toEqual(new
-  Set(…))` fail on it; use `isPlainObject` from core.
+  Set(…))` fail on it; use `isPlainObject` from `@weasel-js/registry`.
 - **A store that notifies on a microtask re-renders after a sync `act` ends.** Mount through `renderSettled`.
 - **A `DOMParser` document is kept for good.** A test parsing thousands of documents removes each tree when done.
 

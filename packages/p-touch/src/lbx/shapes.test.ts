@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { registerMarker } from '@weasel-js/core';
+import { registerMarker } from '@weasel-js/stroke';
 import { PathBuilder } from '@weasel-js/geom';
 import type { DrawCommand, TextDrawCommand } from '@weasel-js/renderer';
 import { registerBidi, type BidiEngine, type ResolvedRun } from '@weasel-js/text';

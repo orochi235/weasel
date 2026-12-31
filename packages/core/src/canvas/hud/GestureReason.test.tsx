@@ -2,7 +2,7 @@ import { act, render } from '@testing-library/react';
 import { createRef, useEffect } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { Dispatcher, OngoingOverlay } from '@weasel-js/routing';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { GestureReason } from './GestureReason';
 import { ViewRegistryProvider, useOptionalViewRegistry, type ViewRegistration } from '../subviews/viewRegistry';
 

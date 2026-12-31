@@ -1,4 +1,4 @@
-export { undoKeyStep } from '@weasel-js/core';
+export { undoKeyStep } from '@weasel-js/routing';
 export {
   createIndexedDbAdapter,
   createMemoryAdapter,

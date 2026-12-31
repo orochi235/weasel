@@ -4,7 +4,8 @@
  */
 import { pathContainsPoint, type PolygonPath } from '@weasel-js/geom';
 import { pathFacePieces, pathUnion } from '@weasel-js/geom/booleans';
-import { type NodeId, type PathPaint } from '@weasel-js/core';
+import { type PathPaint } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { commitBooleanPieces, resolveBooleanOperands, type BooleanCommitPiece, type BooleanOpOptions, type BooleanOpResult, type BooleansAdapter } from '@weasel-js/editing';
 
 /** What a pick of faces does: unite them into one path, or delete them. */

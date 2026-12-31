@@ -6,7 +6,7 @@
 import { paintedIdOptions } from '../../pixelReads/paintedIdOptions';
 import { holdImageBitmaps, viewToMat3, type DrawCommand, type IdBuffer, type WeaselRenderer } from '@weasel-js/renderer';
 import type { AnyNode, AnyScene } from '../../../core/scene/anyScene';
-import type { View } from '../../../core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { SceneViewDrawOne } from '../../shapeTrait/nodeShapeTypes';
 import type { PaintBoundsFn } from '../../nodeDraw/paintCull';
 import type { PaintOverrides } from '../../nodeDraw/paintOverrides';

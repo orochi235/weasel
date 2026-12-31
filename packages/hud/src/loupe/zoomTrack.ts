@@ -1,4 +1,4 @@
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { ellipsePath, polylineFromPoints, type TrackShape } from '@weasel-js/geom';
 import { nearestStopIndex } from '@weasel-js/loupe';
 import { solidFill } from '@weasel-js/paint';

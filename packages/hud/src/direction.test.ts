@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /** A HUD that reads right to left: what it draws through ui-logic's measures sits, and is hit, from the right. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { OpenMenu } from '@weasel-js/core';
-import type { DrawCommand, TextDrawCommand } from '@weasel-js/core/renderer';
+import type { OpenMenu } from '@weasel-js/routing';
+import type { DrawCommand, TextDrawCommand } from '@weasel-js/renderer';
 import type { MenuEntry } from '@weasel-js/menu';
 import type { CanvasExtensionApi, RenderLayer } from '@weasel-js/core';
 import { attachHud, type AttachHudOptions } from './attach';

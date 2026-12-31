@@ -3,8 +3,7 @@
  * binding, as a tie, or as a shadow, where the first owner is a hotkey-tier action that wins and the rest
  * fire only when it declines.
  */
-import { canonicalModifiers, type Conflict } from '@weasel-js/core/routing';
-import { conflictRoute } from '@weasel-js/routing';
+import { conflictRoute, canonicalModifiers, type Conflict } from '@weasel-js/routing';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 import { PropertyPanel } from '@weasel-js/ui/components/Properties';
 import type { ReactElement } from 'react';

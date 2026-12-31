@@ -3,7 +3,7 @@ import { movesKey, resolveSpatialReference, type SpatialReferenceSources } from 
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/geometry/rectPose';
 import type { Path } from '@weasel-js/geom';
-import type { NodeId } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 
 const src = (pointer: { x: number; y: number } | null): SpatialReferenceSources => ({
   pointer: () => pointer,

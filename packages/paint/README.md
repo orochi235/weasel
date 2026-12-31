@@ -31,7 +31,7 @@ to round-trip them: living in diagram would either make svg depend on diagram
 or lose every diagram edge's head on export.
 
 A stroke names a marker by key — a built-in such as `'arrow'`, or an entry
-registered with `registerMarker` from `@weasel-js/core` — and may give it a
+registered with `registerMarker` from `@weasel-js/stroke` — and may give it a
 size:
 
 ```ts

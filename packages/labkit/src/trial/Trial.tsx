@@ -1,4 +1,4 @@
-import { createPointerStore } from '@weasel-js/core';
+import { createPointerStore } from '@weasel-js/routing/react';
 import { memo, useContext, useRef, useState } from 'react';
 import { useStore } from 'zustand/react';
 import type { Instrument, InstrumentList } from '../instrument/types';

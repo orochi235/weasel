@@ -2,7 +2,9 @@
 import { describe, it, expect } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { createScene, RECT_POSE_DESCRIPTOR } from '@weasel-js/core';
-import type { CanvasExtensionApi, ContributionDepReader, NodeId, View } from '@weasel-js/core';
+import type { CanvasExtensionApi, ContributionDepReader } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { View } from '@weasel-js/geom';
 import { createMinimapContribution } from './createMinimapContribution';
 import { computeFitView } from './minimapMath';
 import { useFitView } from './useFitView';

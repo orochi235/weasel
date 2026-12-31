@@ -1,4 +1,4 @@
-import { isPlainObject } from '@weasel-js/core';
+import { isPlainObject } from '@weasel-js/registry';
 
 import { encodeJson } from './knobJson';
 

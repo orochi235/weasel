@@ -2,8 +2,7 @@
  * Where connectors cross, as the hops the upper one of each pair makes over
  * the lower. Arithmetic on polylines: nothing here reads a scene.
  */
-import type { Vec2 } from '@weasel-js/core/math';
-import { rectBetween, lerp } from '@weasel-js/geom';
+import { rectBetween, lerp, type Point as Vec2 } from '@weasel-js/geom';
 import { SpatialHash } from '../avoid/hash';
 import { straightRuns } from './draw';
 import type { EdgeHop } from './types';

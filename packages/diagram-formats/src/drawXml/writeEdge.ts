@@ -1,5 +1,4 @@
 /** One edge of a page as a draw-style edge cell. */
-import type { Vec2 } from '@weasel-js/core/math';
 import {
   DEFAULT_PORTS, edgeIdOf, endLabelIdOf, type DataEdge, type DataNode, type DiagramLabel, type DiagramTheme,
 } from '@weasel-js/diagram';
@@ -9,7 +8,7 @@ import type { Warn } from './readStyle';
 import { writeStyle, type StylePart } from './style';
 import { edgeLabelColor, edgeStyle } from './writeStyle';
 import { edgeXml, endLabelXml } from './writeXml';
-import { lerp, type Rect } from '@weasel-js/geom';
+import { lerp, type Rect, type Point as Vec2 } from '@weasel-js/geom';
 
 /** What an edge needs of the page it is on. */
 export interface EdgePage {

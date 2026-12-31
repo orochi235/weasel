@@ -2,7 +2,7 @@
  * Connectors' labels as obstacles: each stationed on its own connector's
  * route, the way the label node derives its pose.
  */
-import { polylineFromPoints, type Vec2 } from '@weasel-js/core/math';
+import { polylineFromPoints, type Point as Vec2 } from '@weasel-js/geom';
 import { labelCenter } from '../labels/station';
 import { sameObstacle } from './dirty';
 import type { ObstacleIndex } from './obstacles';

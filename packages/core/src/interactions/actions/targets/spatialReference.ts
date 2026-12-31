@@ -1,9 +1,9 @@
-import type { NodeId, Scene } from 'core/scene/types';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import type { Scene } from 'core/scene/types';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import type { PointerContextValue } from '@weasel-js/routing/react';
 import type { PoseFrame } from '../transforms/poseFrame';
 import type { DrawnBoxes } from './drawnBoxes';
-import type { ImmediateParams } from '@weasel-js/routing';
+import type { ImmediateParams, NodeId } from '@weasel-js/routing';
 import type { AnyScene } from 'core/scene/anyScene';
 import { reachedBy } from './selectionSubtree';
 

@@ -9,7 +9,7 @@
  * document holds, which is {@link documentReads}.
  */
 import { createPart, getOwn } from '@weasel-js/registry';
-import { dwarn } from 'debug/flag';
+import { dwarn } from '@weasel-js/routing';
 import type { LayoutStrategy } from '../../../layout/types';
 import { arrangedNoteOf, layoutWriterOf, withLayoutRestore } from '../layout/layoutWriters';
 import { requireDocumentPose } from './scenePoseAdapter';

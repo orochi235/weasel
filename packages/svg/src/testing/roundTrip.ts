@@ -12,8 +12,7 @@
  */
 
 import { parseSvg, serializeSvg, type SvgNode } from '../index';
-import { worldCoords } from '@weasel-js/geom';
-import type { Path } from '@weasel-js/core';
+import { worldCoords, type Path } from '@weasel-js/geom';
 
 export interface NormalizedPath {
   kind: 'path';

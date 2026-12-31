@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { createScene } from '@weasel-js/core/engine';
-import { sceneToAdapter, type NodeId } from '@weasel-js/core';
+import { sceneToAdapter } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { useClipboardOps } from './clipboardOps';
 
 interface Data { label: string; }

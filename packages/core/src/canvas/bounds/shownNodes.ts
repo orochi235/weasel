@@ -3,7 +3,7 @@
  * bounds each node as the scene shows it, through `nodeAsShown`.
  */
 import { nodeAsShown, type ShownDataSource } from 'core/scene/nodeState/nodeAsShown';
-import type { NodeId } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** `fn`, a painter or a cull's bounds, handed each node as it shows. */
 export function withShownNode<TNode extends { id: NodeId; data?: unknown }, A, B, C, TOut>(

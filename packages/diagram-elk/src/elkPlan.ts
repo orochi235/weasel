@@ -7,7 +7,6 @@
  * `LayoutPlanner` instead, through `elkPlanner`: a live run, and so
  * `DiagramView.layout`, asks it once and eases to its answer.
  */
-import type { Vec2 } from '@weasel-js/core/math';
 import {
   anchorOffset,
   boxAround,
@@ -29,7 +28,7 @@ import {
   type LayoutResult,
   type Port,
 } from '@weasel-js/diagram/layout';
-import { nearestOnSegment } from '@weasel-js/geom';
+import { nearestOnSegment, type Point as Vec2 } from '@weasel-js/geom';
 import type { ELK } from 'elkjs/lib/elk-api.js';
 import { fromElk, type ElkPlacement } from './fromElk';
 import { settledRoute, type Room, type RouteEnd } from './elkEnds';

@@ -1,8 +1,8 @@
 /** A small tool set and its actions, for the toolkit views' stories: a select tool, a pen, a hand held on a key, and two
  *  ambient entries that tie on a key. */
-import { hitPredicate, type Action, type Tool } from '@weasel-js/core';
-import { buildRouteRegistry } from '@weasel-js/core/routing';
-import { reportRouteConflicts, type ToolShortcuts } from '@weasel-js/routing';
+import { type Tool } from '@weasel-js/core';
+import { hitPredicate } from '@weasel-js/gestures';
+import { reportRouteConflicts, type ToolShortcuts, buildRouteRegistry, type Action } from '@weasel-js/routing';
 import type { ToolSlots } from './useToolReflection';
 
 const isAnchor = hitPredicate((hit: unknown): boolean => (hit as { kind?: string } | undefined)?.kind === 'anchor');

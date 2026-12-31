@@ -1,5 +1,6 @@
 import { useMemo, useSyncExternalStore, type ReactNode } from 'react';
-import { actionItems, useActionsRegistry, type Action } from '@weasel-js/core';
+import { actionItems, type Action } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import type { SchemaAction } from '@weasel-js/prefs/edit';
 import { actionIcon, actionShortcutText } from '@weasel-js/ui';
 

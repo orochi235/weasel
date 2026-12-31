@@ -47,7 +47,7 @@ runs actions through them, under its own select tool or a consumer's `tools`.
 | `picking` | `'pose' | 'shape' | 'pixels'` | `'shape'` | What "the pointer is on this node" means. Ignored when `pickEvery` is given. |
 | `pickTolerancePx` | `number`, screen px | the `targets.pickTolerancePx` kit setting, else 4 | Grab slop around a shape's outline. `0` is exact geometry. |
 | `pickEvery` | `(world, view?: PickingView) => string | string[] | null` | the canvas's walk | Replaces the hit test. See [Custom picking](#custom-picking). |
-| `boundsOf` | `(id) => Bounds | null` | the drawn box | A node's box in its own layer's world, for chrome. It does not change what a pick hits. |
+| `boundsOf` | `(id) => FramedRect | null` | the drawn box | A node's box in its own layer's world, for chrome. It does not change what a pick hits. |
 | `boundsIncludeStroke` | `boolean` | `true` | Whether that box includes the stroke as drawn, align, joins, and markers counted. |
 
 | `picking` | A node is hit where |

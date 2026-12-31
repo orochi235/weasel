@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pathOriginProjection } from './originProjection';
-import { boundsOfPath, polygonFromPoints, type PolygonPath } from './index';
+import { boundsOfPath, polygonFromPoints, type PolygonPath } from '@weasel-js/geom';
 
 describe('pathOriginProjection', () => {
   it('reports the AABB top-left as origin and translates every coord on write', () => {

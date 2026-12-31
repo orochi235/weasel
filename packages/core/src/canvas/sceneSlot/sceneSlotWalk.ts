@@ -1,7 +1,6 @@
 /** How a scene slot reads and paints one node, for everything that walks the slot's tree. */
-import type { Path } from '@weasel-js/geom';
+import type { Path, View } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { View } from 'core/viewport/view';
 import { adapterDerivedPathOf, type DerivingAdapter } from '../nodeDraw/adapterDerivedPath';
 import { composedReads } from '../bounds/adapterWorldPose';
 import type { SceneSlotConfig, WiredSceneSlot } from './buildSceneLayer';

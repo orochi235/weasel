@@ -1,5 +1,5 @@
 import type { ActionDeps } from '@weasel-js/routing';
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import type { AnyScene } from '@weasel-js/core/engine';
 import { ActionDisabledReason, type ActionUnavailable } from '@weasel-js/routing';
 import { moveLead, moveNodesOps, operandContent, recordTransform, withoutPageStructure, type RepeatableTransform } from '@weasel-js/core';

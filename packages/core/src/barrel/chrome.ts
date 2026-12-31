@@ -5,7 +5,6 @@
  */
 
 // ─── Selection: the contract, and the view a canvas keeps with no preset building one ──
-export type { SelectionApi, SelectionMode, SelectionExtendKey } from '@weasel-js/routing';
 export type { SelectionFactory, SelectionOptions, SelectionStore } from '../core/selection/selectionContract';
 export { useSeedSelection } from '../core/selection/useSeedSelection';
 export { viewerSelection } from '../core/selection/viewerSelection';
@@ -14,39 +13,6 @@ export { viewerSelection } from '../core/selection/viewerSelection';
 export { createEnteredGroup, useEnteredGroup } from '../canvas/deps/enteredGroup';
 export type { EnteredGroupApi } from '../canvas/deps/enteredGroup';
 export { createEnteredGroupScope } from '../domains/selection/enteredGroupScope';
-
-// --- Selection ambient context --------------------------------------------
-export {
-  SelectionContextProvider,
-  SelectionContextProviderIfRoot,
-  useSelectionContext,
-  usePublishSelection,
-} from '@weasel-js/routing/react';
-export type { SelectionContextValue } from '@weasel-js/routing/react';
-
-// ─── Units: pluggable physical-unit system ──────────────────────────────────
-export {
-  resolveUnit,
-  formatUnit,
-  unitScale,
-  ANGLE_RADIANS,
-  IMPERIAL_INCHES,
-  METRIC_MM,
-  PIXELS,
-  parseUnitExpr,
-  resolveUnitExpr,
-  axisUnits,
-  formatAxes,
-  resolveAxes,
-  formatScoped,
-  fromRoot,
-  resolveScoped,
-  scopesOf,
-  toRoot,
-} from '@weasel-js/quantity';
-export type { Unit, UnitEntry, UnitScale, UnitSystem, UnitValue } from '@weasel-js/quantity';
-export type { PerAxis, PlaneUnits, PlaneValue, UnitExpr, UnitExprContext } from '@weasel-js/quantity';
-export type { ScopeTree, UnitScope } from '@weasel-js/quantity';
 
 // ─── Affordances: cross-tool hittable chrome ────────────────────────────────
 export {
@@ -78,7 +44,6 @@ export {
   type TargetTransform,
 } from '../affordances';
 export { layerAffordance } from '../canvas/hitTargets/affordanceAt';
-export type { ClaimableGesture } from '@weasel-js/gestures';
 export type { ChromeState } from '../core/selection/chromeState';
 export { paintsLayer } from '../core/selection/chromeState';
 export { canvasKeyFrom, isVisibleFrom } from '../canvas/nodeDraw/drawEnvelope';
@@ -116,12 +81,6 @@ export {
   capabilityIn,
   capabilityAll,
   capabilityNot,
-  evaluate,
-  describeRule,
-  ALWAYS,
-  NEVER,
-  buildRuleCtx,
-  DEFAULT_ALLOWED_CAPABILITIES,
   defaultVisibilityRules,
   mergeVisibilityRules,
   resolveVisibility,
@@ -131,10 +90,6 @@ export type {
   ChromeId,
   Condition,
   VisibilityRules,
-  Rule,
-  Selector,
-  RuleCtx,
-  BuildRuleCtxArgs,
   UseHoverTrackingArgs,
   HoverTracking,
 } from '../domains/chrome-caps';
@@ -151,15 +106,3 @@ export type {
   SelectionLayerCommon,
 } from '../canvas/hitTargets/selectionChrome';
 
-// Types the signatures above name from sibling packages, so a consumer names them from core too.
-export type { AllowedCapabilities, CapabilityTag, CapabilityVerb, NodeScope } from '@weasel-js/modes';
-export type {
-  Band, Display, FormatUnitOptions, InfinityText, Quantity, Tagged, Tone, Tones,
-} from '@weasel-js/quantity';
-export type { RuleOperators } from '@weasel-js/routing';
-export type { SelectIntent } from '@weasel-js/select';
-
-export type { KitTargetSettings } from '@weasel-js/react';
-export type { SelectionStore as KeySelectionStore } from '@weasel-js/select';
-export type { PrefEnumGroup, PrefValuelessBase } from '@weasel-js/prefs-kernel';
-export type { PrefColor, PrefPaint, PrefQuantity } from '@weasel-js/prefs-schema';

@@ -4,7 +4,7 @@
  * cluster as a `DataCluster`, each in coordinates from its page's corner.
  */
 import type { RectPose } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { deepEqual } from '@weasel-js/registry';
 import {
   DEFAULT_CLUSTER_INSET, DEFAULT_PORTS, EDGE_STROKE_WIDTH, LANE_STROKE_WIDTH, NODE_STROKE_WIDTH, clusterLabelIdOf, clusterRowIdOf, dataEdgeStyle, dataNodeStyle,

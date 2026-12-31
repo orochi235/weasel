@@ -1,8 +1,9 @@
 /** A diagram scene as a {@link DiagramDocument}: what every format writes from. */
 import {
-  contentRoots, isPageStructure, pageIdOf, placedPagesOf, rectCorners, rotatedRectCorners, worldPoses,
-  type NodeId, type PlacedPage, type RectPose, type Scene,
+  contentRoots, isPageStructure, pageIdOf, placedPagesOf, rectCorners, rotatedRectCorners, worldPoses, type PlacedPage,
+  type RectPose, type Scene,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import {
   DIAGRAM_THEME_KEY, FLOWCHART_NOTATION, clusterLabelIdOf, diagramMarkOf, themeDocValue, diagramLabelOf, diagramNotationOf, diagramTypeOfNotation, endLabelIdOf, diagramThemeFrom, offPageTagOf, sequencePartOf, sequenceRootOf, regionTitleId, type DataContainer,
   type DataEdge, type DataCluster, type DataNode, type DiagramTheme, type SequenceData,

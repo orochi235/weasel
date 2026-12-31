@@ -1,4 +1,5 @@
-import { type Action, defineAction, type MenuDef, useActionsRegistry, useMenuHost, useMenus } from '@weasel-js/core';
+import { defineAction, type Action, type MenuDef } from '@weasel-js/routing';
+import { useActionsRegistry, useMenuHost, useMenus } from '@weasel-js/routing/react';
 import { type ConfigEntry, type ConfigSchema, isConfigBranch } from '@weasel-js/labkit/config';
 import { type LensActionApi, type LensSampler, type LensSettings, type LensSources, type LoupePoint, setLensOps, shownSource } from '@weasel-js/labkit/loupe';
 import { type PrefGroup, type PrefLeaf, pref } from '@weasel-js/prefs-schema';

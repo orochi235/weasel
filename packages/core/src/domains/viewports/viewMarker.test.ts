@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { polygonFromPoints } from '@weasel-js/geom';
+import { polygonFromPoints, type View } from '@weasel-js/geom';
 import type { PathDrawCommand } from '@weasel-js/renderer';
-import type { View } from 'core/viewport/view';
 import { aimSpace2d, rectAim, type ViewAim } from './aim';
 import { createViewMarkerLayer, grabViewMarker, type ViewMarkerHost, type ViewMarkerProps } from './viewMarker';
 

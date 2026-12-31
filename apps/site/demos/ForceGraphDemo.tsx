@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { SceneCanvas, asNodeId, createDragPanContribution, defineTool, useScene } from '@weasel-js/core';
+import { SceneCanvas, asNodeId, createDragPanContribution, useScene } from '@weasel-js/core';
+import { defineTool, type Action } from '@weasel-js/routing';
 import * as corePresets from '@weasel-js/core/presets';
-import type { Action, RenderLayer, Tool } from '@weasel-js/core';
+import type { RenderLayer, Tool } from '@weasel-js/core';
 import { ellipsePath, linePath } from '@weasel-js/geom';
 import { bodyPredicate } from '@weasel-js/gestures';
 import { solid } from '@weasel-js/paint';

@@ -1,8 +1,8 @@
 /** What a committed move leaves for "transform again": a translate only when it moved the selection by the drag. */
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { createScene, asNodeId, type RectPose } from '@weasel-js/core/engine';
-import { lastTransform, recordTransform, type NodeId } from '@weasel-js/core';
+import { lastTransform, recordTransform } from '@weasel-js/core';
 import { moveAction } from './action';
 import { snapBackOrDelete } from './behaviors/snapBackOrDelete';
 

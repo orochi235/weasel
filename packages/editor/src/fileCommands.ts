@@ -1,6 +1,5 @@
-import {
-  useCommand, type ActionForm, type ActionVariantOf, type BoundGesture, type CommandBaseOptions, type CommandSettings,
-} from '@weasel-js/core';
+import { useCommand, type CommandBaseOptions, type CommandSettings } from '@weasel-js/routing/react';
+import type { ActionForm, ActionVariantOf, BoundGesture } from '@weasel-js/routing';
 
 /** The keys a file command binds unless its caller names others: Alt+N, Cmd/Ctrl+O and Cmd/Ctrl+S. New is off
  *  Cmd/Ctrl+N because every browser keeps that, with Shift and with Alt, for a new window. */

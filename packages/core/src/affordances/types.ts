@@ -1,10 +1,9 @@
 import type { ChromeState } from 'core/selection/chromeState';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { View } from 'core/viewport/view';
 import type { CommandStroke, CommandFill } from '@weasel-js/paint';
 import type { CursorSpec } from '@weasel-js/cursor';
 import type { AffordanceClaim } from '@weasel-js/routing';
-import type { PolygonPath } from '@weasel-js/geom';
+import type { PolygonPath, View } from '@weasel-js/geom';
 
 /**
  * A single interactive piece of chrome. Affordances declare interactive regions in a target's

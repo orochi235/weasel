@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { affineImage, writeBounds } from './boxes2d';
 import { createReachTree } from './reachTree';
-import { asNodeId, type NodeId } from 'core/scene/types';
+import { asNodeId } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { BOX_NONE, type ReachSource } from './reachTypes';
 
 /** A container `g` at the origin holding one child, painted again through `copy`. */

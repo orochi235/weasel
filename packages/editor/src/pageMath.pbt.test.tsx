@@ -6,7 +6,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { cleanup, renderHook } from '@testing-library/react';
-import { DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM, HOME_VIEW, type View } from '@weasel-js/core';
+import { DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM, HOME_VIEW } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { usePageFit } from './usePageFit';
 import { usePageGrid } from './usePageGrid';
 import { runs, tally, timeoutFor } from './pbt.fixture';

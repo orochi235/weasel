@@ -1,4 +1,6 @@
-import { canLockAspect, type Bounds, type ResizeAnchor } from '@weasel-js/core';
+import { canLockAspect } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
+import type { ResizeAnchor } from '@weasel-js/routing';
 
 /** A corner drag's `local` delta put on the diagonal of `drawn`, scaled by
  *  whichever axis it grows the box more on relative to its size, so the

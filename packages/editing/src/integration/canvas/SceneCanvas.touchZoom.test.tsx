@@ -12,7 +12,8 @@ import { render, act } from '@testing-library/react';
 import { SceneCanvas } from '@weasel-js/core';
 import * as corePresets from '@weasel-js/core/presets';
 import { createScene } from '@weasel-js/core/engine';
-import type { View, FeaturePreset } from '@weasel-js/core';
+import type { FeaturePreset } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { drawPreset } from '../../presets/composites';
 
 type D = { kind: 'rect' };

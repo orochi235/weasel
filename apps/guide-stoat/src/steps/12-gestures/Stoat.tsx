@@ -1,9 +1,11 @@
-import { useElementSize } from '@weasel-js/routing/react';
+import { useElementSize, useAction, useDepSource } from '@weasel-js/routing/react';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
-  SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, defineAction, nodeShapesOf,
-  useAction, useDepSource, useScene, type AddNodeSpec, type NodeId, type Paint, type SceneCanvasApi,
+  SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, defaultCommitAdapter, nodeShapesOf, useScene,
+  type AddNodeSpec, type SceneCanvasApi,
 } from '@weasel-js/core';
+import { defineAction, type NodeId } from '@weasel-js/routing';
+import type { Paint } from '@weasel-js/paint';
 import { useSelection } from '@weasel-js/editing';
 import { delete as del, duplicate, group, nudge, outline } from '@weasel-js/editing/presets';
 import { createGridLayer } from '@weasel-js/guides';

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { asNodeId, easeInOutSine, momentum, SceneCanvas, WeaselProvider, useAnimatedReflow, useScene } from '@weasel-js/core';
+import { asNodeId, momentum, SceneCanvas, WeaselProvider, useAnimatedReflow, useScene } from '@weasel-js/core';
 import { useAnimator } from '@weasel-js/animator/react';
 import type { Dims, PoseTransitionSeat, RectPose } from '@weasel-js/core';
 import type { Animator } from '@weasel-js/animator';
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { Field } from '@weasel-js/ui/components/Field';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';
 import { Button } from '@weasel-js/ui/components/Button';
@@ -14,7 +14,7 @@ import { updateCardEffect, usePruneCardEffects, type CardEffect } from './animat
 import { DemoStage } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';
 import { move, pick } from '@weasel-js/editing/presets';
-import { maxOf } from '@weasel-js/geom';
+import { maxOf, easeInOutSine } from '@weasel-js/geom';
 
 interface Card extends RectPose { id: string; color: string }
 

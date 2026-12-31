@@ -9,8 +9,7 @@ import type React from 'react';
 import type { ViewApi } from 'interactions/actions/depTypes/depSchema';
 import type { ViewAnimationApi } from 'core/viewport/useViewAnimation';
 import type { DecayLoopOptions } from 'core/viewport/useDecayLoop';
-import type { View } from 'core/viewport/view';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import type { View, FramedRect as Bounds } from '@weasel-js/geom';
 import { HOME_VIEW } from 'core/viewport/homeView';
 
 interface Wiring {

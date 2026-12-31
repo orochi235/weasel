@@ -1,4 +1,6 @@
-import { type BoundGesture, type CommandOptions, type KeySpec, useActionsRegistry, useCommand, useGestureDispatcher } from '@weasel-js/core';
+import type { BoundGesture } from '@weasel-js/routing';
+import { useActionsRegistry, useCommand, useGestureDispatcher, type CommandOptions } from '@weasel-js/routing/react';
+import type { KeySpec } from '@weasel-js/gestures';
 import { SHORTCUT_SHEET_ID } from '@weasel-js/ui/components/ShortcutSheet';
 
 /** The ids of the commands `<EditorShell>` registers. */

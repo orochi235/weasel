@@ -1,5 +1,5 @@
 import { loadScene, type RasterRenderArgs, type RectPose, type SavedScene, type LoadSceneOptions } from '@weasel-js/core';
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { readPageRequest, sceneFromWire, type PageRequest } from './protocol';
 
 /** What the page reads every request's scene back with. The page draws through the 2D raster path, so its

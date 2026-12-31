@@ -5,8 +5,8 @@
  */
 
 import { act, render } from '@testing-library/react';
-import { createPointerStore, PointerContextProvider } from '@weasel-js/core';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
+import { createPointerStore, PointerContextProvider } from '@weasel-js/routing/react';
 import { useState } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ViewTransform2D } from '../instrument/types';

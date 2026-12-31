@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import type { Action, ActionDeps, InvocationCtx } from '@weasel-js/routing';
+import type { Action, ActionDeps, InvocationCtx, NodeId } from '@weasel-js/routing';
 import type { RenderLayer } from '@weasel-js/core';
 import { createScene } from '@weasel-js/core';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import { jointPositions } from '@weasel-js/animator';
 import { placeSkeleton } from '@weasel-js/core';
 import type { Skin } from '@weasel-js/animator';

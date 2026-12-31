@@ -1,8 +1,7 @@
 /** How the scene walk's level of detail, output grid and copies agree on what one node draws. */
 import { describe, expect, it } from 'vitest';
-import { translate, type Affine } from '@weasel-js/geom';
+import { translate, type Affine, type View } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { View } from 'core/viewport/view';
 import { buildSceneTree, type HierarchicalAdapter } from './buildSceneTree';
 import type { LodWalk } from '../lod/lodWalk';
 import { overChildren } from './overChildren';

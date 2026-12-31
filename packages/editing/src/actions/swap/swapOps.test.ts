@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createScene, IDENTITY_POSE_COMPOSITION, PATH_GEOMETRY_PROJECTION, RIGID_POSE_COMPOSITION, scenePoseFrame } from '@weasel-js/core/engine';
 import { expectSamePoseForTests as expectSamePose } from '@weasel-js/core/test-seams';
 import { PAGE_AForTests as PAGE_A, ON_PAGEForTests as ON_PAGE, pagedSceneForTests as pagedScene } from '@weasel-js/core/test-seams';
-import { defaultCommitAdapter, type NodeId, type RectPose } from '@weasel-js/core';
+import { defaultCommitAdapter, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { boundsOfPath, rectPath, type Path } from '@weasel-js/geom';
 import { swapOps } from './swapOps';
 

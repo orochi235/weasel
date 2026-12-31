@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import type { RenderLayer } from 'core/layers/render';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { SelectionApi } from '@weasel-js/routing';
 import { useViewNesting, type ViewNestingInputs } from './useViewNesting';
 import type { ViewRegistration, ViewRegistry } from '../subviews/viewRegistry';

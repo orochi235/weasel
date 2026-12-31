@@ -1,5 +1,8 @@
 import { useMemo } from 'react';
-import { asNodeId, RIGID_POSE_COMPOSITION, SceneCanvas, useScene, type GroupBoxData, type RectPose, type UnitScope } from '@weasel-js/core';
+import {
+  asNodeId, RIGID_POSE_COMPOSITION, SceneCanvas, useScene, type GroupBoxData, type RectPose,
+} from '@weasel-js/core';
+import type { UnitScope } from '@weasel-js/quantity';
 import { move, select, view } from '@weasel-js/editing/presets';
 import { createGridPreset, sceneGridRegions } from '@weasel-js/guides';
 import { solid, type Fill } from '@weasel-js/paint';

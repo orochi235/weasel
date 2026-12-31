@@ -5,7 +5,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SceneArrivalRefused } from './arrivals';
 import { createScene } from '../scene';
-import { asNodeId, type NodeId, type SceneArrivalHandler } from '../types';
+import { asNodeId, type SceneArrivalHandler } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 type Pose = { x: number; y: number; width: number; height: number };
 const POSE: Pose = { x: 0, y: 0, width: 10, height: 10 };

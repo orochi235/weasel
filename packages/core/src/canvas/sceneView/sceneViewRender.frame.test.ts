@@ -10,7 +10,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { buildSceneViewCommands } from './sceneViewRender';
-import { mat3 } from '@weasel-js/geom';
+import { mat3, type View } from '@weasel-js/geom';
 import {
   FRAME_FIXTURE_IDS,
   FRAME_FIXTURE_WORLD,
@@ -21,7 +21,6 @@ import {
 import { IDENTITY_POSE_COMPOSITION, type PoseComposition } from 'core/scene/posing/composePose';
 import type { RectPose } from 'core/scene/types';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { View } from 'core/viewport/view';
 
 const VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 

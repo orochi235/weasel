@@ -1,9 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { resizeAction } from './action';
 import { createScene } from '@weasel-js/core/engine';
 import { lastTransform, recordTransform } from '@weasel-js/core';
-import type { NodeId } from '@weasel-js/core';
 import type { ResizePolicy } from '@weasel-js/core/engine';
 import * as coreOps from '@weasel-js/core/ops';
 

@@ -1,4 +1,4 @@
-import { contentBoxOf } from '@weasel-js/core';
+import { contentBoxOf } from '@weasel-js/routing';
 import { imeKey } from '@weasel-js/ui-input';
 import type { Hud } from './hud';
 import { treeRootOf } from './treeRoot';

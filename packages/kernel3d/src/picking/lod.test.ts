@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { IDENTITY_POSE_COMPOSITION, createLodState, createScene, type NodeId } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createLodState, createScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { multiply, transformPoint, type Aabb, type Mat4, type Vec3 } from '@weasel-js/geom/3d';
 import { cameraView, createCamera } from '../orbit/camera';
 import { createAreaSelect3dDep, createNodeAtPoint3dDep, createPickNearest, createSnap3dDep, screenBoxOf } from '../world/deps';

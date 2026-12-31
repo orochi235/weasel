@@ -3,11 +3,12 @@ import {
   documentOf, DRAWS_CHILDREN, DRAWS_SELF, drawnAabbOf, drawnBoundsScene, drawnParts, fitViewToBounds, nodeAsShown, paintedSceneLayers,
   paintsGroupBox, sceneContentBounds, unionAabb, viewportWorldRect, worldPoses,
 } from '@weasel-js/core';
-import type { NodeId, PoseReading, Scene, SceneViewLayers } from '@weasel-js/core';
-import type { View } from '@weasel-js/core';
-import type { Bounds, ViewportDims } from '@weasel-js/core';
+import type { PoseReading, Scene, SceneViewLayers } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { View, FramedRect as Bounds } from '@weasel-js/geom';
+import type { ViewportDims } from '@weasel-js/core';
 import { FALLBACK_ACCENT, type PoseDescriptor } from '@weasel-js/core';
-import type { PathDrawCommand } from '@weasel-js/core';
+import type { PathDrawCommand } from '@weasel-js/renderer';
 
 /** Inset (CSS px) around the fit rect on each side. */
 const DEFAULT_FIT_PADDING = 8;

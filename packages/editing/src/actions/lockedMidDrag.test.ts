@@ -2,10 +2,11 @@
  *  reports that nothing was committed, whether the drag writes that node, moves it with what it writes, or
  *  only changes it through a follower. */
 import { describe, expect, it, vi } from 'vitest';
-import type { Action, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
+import type { Action, InvocationCtx, OngoingHandle, NodeId } from '@weasel-js/routing';
 import { createEditingSession, createScene, unionOfChildren } from '@weasel-js/core/engine';
 import type { InsertBehavior } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, type Op, type RectPose, type Scene } from '@weasel-js/core';
+import { asNodeId, type RectPose, type Scene } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import * as ops from '@weasel-js/core/ops';
 import { moveAction } from './move/action';
 import { rotateAction } from './rotate/action';

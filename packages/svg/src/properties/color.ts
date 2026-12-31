@@ -7,7 +7,7 @@
  * of the pipeline doesn't have to know about the encoding variants.
  */
 
-import { rgbaToHex, tryParseColor } from '@weasel-js/core';
+import { rgbaToHex, tryParseColor } from '@weasel-js/paint';
 
 /** Result of parsing a `fill=` / `stroke=` attribute value. */
 export type ParsedColor =

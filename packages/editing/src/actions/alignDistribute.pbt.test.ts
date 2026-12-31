@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
-import type { Bounds } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import { pbtRunsForTests as runs, pbtTallyForTests as tally, pbtTimeoutForTests as timeoutFor } from '@weasel-js/core/test-seams';
 import { planDistribute } from './distribute/plan';
 import { alignDeltaFor, alignTargetBounds, type AlignEdge } from './align';

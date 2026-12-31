@@ -1,4 +1,5 @@
-import { pageNodeOf, type NodeId } from '@weasel-js/core';
+import { pageNodeOf } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { useLayoutEffect, useMemo, useState } from 'react';
 import { createSymmetry, type SymmetryController } from './controller';
 import { isSymmetryGroup } from './group';

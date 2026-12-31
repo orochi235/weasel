@@ -1,8 +1,8 @@
 /** What a rotate leaves for Transform Again to repeat. */
 import { describe, it, expect } from 'vitest';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
-import { asNodeId, lastTransform, recordTransform, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
+import { asNodeId, lastTransform, recordTransform, type RectPose, type Scene } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import { rotateAction } from './action';
 

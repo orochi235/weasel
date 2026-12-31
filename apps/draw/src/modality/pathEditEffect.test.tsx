@@ -11,7 +11,12 @@ import { createScopingDim, DEFAULT_MODES } from '@weasel-js/modes';
 import { registerFontOutlines, type OutlineFace } from '@weasel-js/font';
 import { _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { loadTextOutlines, type TextOutlineSource } from '@weasel-js/text';
-import { SceneCanvas, asNodeId, createScene, hasEditablePath, PATH_EFFECT_DERIVATIONS, pathEffectNode, pathFromD, useDepSource, withPathEffectsRegistry } from '@weasel-js/core';
+import {
+  SceneCanvas, asNodeId, createScene, hasEditablePath, PATH_EFFECT_DERIVATIONS, pathEffectNode,
+  withPathEffectsRegistry,
+} from '@weasel-js/core';
+import { pathFromD } from '@weasel-js/geom';
+import { useDepSource } from '@weasel-js/routing/react';
 import type { DrawScene } from '../drawDocument';
 import { createModeMachine, type ModeMachine } from '@weasel-js/modes';
 import { modeScope } from './modeScope';

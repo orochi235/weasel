@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createScene, type NodeId, type RectPose } from '@weasel-js/core';
-import type { ImmediateInvoker } from '@weasel-js/routing';
+import { createScene, type RectPose } from '@weasel-js/core';
+import type { ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import { isBodyOrRegion, isDiagramBody } from './bodyNode';
 import { buildBody } from './buildBody';
 import { withDiagramRegistry } from './edge';

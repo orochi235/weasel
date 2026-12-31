@@ -5,7 +5,7 @@ import { useRef } from 'react';
 import {
   ActionsProvider, ActiveToolContextProvider, DepRegistryProvider, useActionsRegistry, useDepRegistry,
   useGestureDispatcher,
-} from '@weasel-js/core';
+} from '@weasel-js/routing/react';
 import { createCamera, type Camera3d } from './camera';
 import type { Camera3dDep } from './cameraDep';
 import { cameraPinchDollyAction } from './tools';

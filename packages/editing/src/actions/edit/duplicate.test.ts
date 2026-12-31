@@ -1,8 +1,8 @@
 import { RIGID_POSE_COMPOSITION, asNodeId } from '@weasel-js/core/engine';
 import { describe, it, expect, vi } from 'vitest';
 import { duplicateAction } from './duplicate';
-import type { ImmediateInvoker } from '@weasel-js/routing';
-import type { NodeId, Op } from '@weasel-js/core';
+import type { ImmediateInvoker, NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import { BETWEEN_GESTURES } from '@weasel-js/routing';
 import { lastTransform } from '@weasel-js/core';
 

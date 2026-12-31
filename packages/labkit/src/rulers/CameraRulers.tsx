@@ -1,4 +1,4 @@
-import { viewWorldToScreen } from '@weasel-js/core';
+import { viewWorldToScreen } from '@weasel-js/geom';
 import type { Guide, Rulers as RulersModel } from '@weasel-js/guides';
 import { watchResize } from '@weasel-js/react';
 import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';

@@ -1,6 +1,7 @@
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { AmbientContributionsProvider, pathInWorld, type Path } from '@weasel-js/core';
+import { AmbientContributionsProvider } from '@weasel-js/core';
+import { pathInWorld, type Path } from '@weasel-js/geom';
 import { devtools } from '@weasel-js/devtools/hook';
 import { PathAnchorEditDemo } from '../PathAnchorEditDemo';
 

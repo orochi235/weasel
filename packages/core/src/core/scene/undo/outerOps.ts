@@ -7,8 +7,7 @@
  * reload the one `setHistoryAdapter` supplies.
  */
 import { _ownJournalInternal as engineJournal } from '@weasel-js/history';
-import type { History, Journal, RebuildContext, UnresolvableOp } from '@weasel-js/history';
-import type { Op } from 'core/ops/types';
+import type { History, Journal, RebuildContext, UnresolvableOp, Op } from '@weasel-js/history';
 import { defaultOpRegistry, type OpRegistry } from 'core/ops/registry';
 import { ADAPTER_OP_PREFIX, bindOpToAdapter, bindOpToHistoryAdapter, recordedAdapterOp } from '../ops/boundOps';
 import type { Recorder } from '../undoRecording/recorder';

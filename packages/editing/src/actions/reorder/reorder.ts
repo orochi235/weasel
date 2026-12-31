@@ -1,6 +1,7 @@
 import { defaultCommitAdapter, operandMethods, reorderSiblings, requiresContent, withoutPageStructure } from '@weasel-js/core';
-import type { OperandsDep, NodeId, Scene, Op, ReorderDirection } from '@weasel-js/core';
-import type { ActionDeps } from '@weasel-js/routing';
+import type { OperandsDep, Scene, ReorderDirection } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
 import { ActionDisabledReason, defineAction, BETWEEN_GESTURES } from '@weasel-js/routing';
 import type { ReorderParams } from '../../actionParamSchema';
 import { sameList } from '@weasel-js/registry';

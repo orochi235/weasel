@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {
-  HistoryRestoreError, IDENTITY_POSE_COMPOSITION, SCENE_HISTORY_FORM, asNodeId, createCommitSelectionOps, createScene, defaultCommitAdapter, encodeSceneDocument, parseSnapshot, sceneFingerprint,
-  type AddNodeSpec, type SavedScene,
+  IDENTITY_POSE_COMPOSITION, SCENE_HISTORY_FORM, asNodeId, createCommitSelectionOps, createScene, defaultCommitAdapter,
+  encodeSceneDocument, parseSnapshot, sceneFingerprint, type AddNodeSpec, type SavedScene,
 } from '@weasel-js/core';
+import { HistoryRestoreError } from '@weasel-js/history';
 import { nodeSpecsFromSnapshot } from './snapshot';
 import { savedAtOf, useSessionPersistence, type SessionPersistenceOptions } from './useSessionPersistence';
 

@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest';
-import {
-  asNodeId, createBareSnapSession, createScene, type Action, type InvocationCtx, type NodeId, type RectPose,
-} from '@weasel-js/core';
+import { asNodeId, createBareSnapSession, createScene, type RectPose } from '@weasel-js/core';
+import type { Action, InvocationCtx, NodeId } from '@weasel-js/routing';
 import { connectAction as schemas } from '../20-schemas/connect';
 import { connectAction as containers } from '../23-containers/connect';
 import { connectAction as followers } from '../25-followers/connect';

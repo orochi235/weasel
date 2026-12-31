@@ -1,4 +1,4 @@
-import type { View } from './view';
+import type { View } from '@weasel-js/geom';
 
 /** The kit's initial view: the world origin at the canvas's top-left, at 100%. What a canvas opens
  *  on with no `defaultView`, and what Cmd-0 resets to when nothing supplies a `recenter`. */

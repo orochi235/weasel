@@ -4,8 +4,8 @@
  * own: the world's reaches it through the viewport, the dep and the aim.
  */
 import { describe, expect, it } from 'vitest';
-import { IDENTITY_POSE_COMPOSITION, createScene, type NodeId } from '@weasel-js/core';
-import type { ActionDeps, ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createScene } from '@weasel-js/core';
+import type { NodeId, ActionDeps, ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
 import { add, cross, dot, len, scale, sub, type Vec3 } from '@weasel-js/geom/3d';
 import { aimOf3d } from './aim';
 import { cameraBasis, cameraEye, createCamera, dollyToward, orbitBy, panBy, type Camera3d } from './camera';

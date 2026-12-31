@@ -6,14 +6,10 @@ import { useMemo } from 'react';
 import type { ActiveMode } from '@weasel-js/modes';
 import { useLatest } from '@weasel-js/react';
 import {
-  buildRuleCtx,
-  DEFAULT_ALLOWED_CAPABILITIES,
-  type DeviceProfile,
-  type ModifierState,
-  type RuleCtx,
+  buildRuleCtx, DEFAULT_ALLOWED_CAPABILITIES, type DeviceProfile, type ModifierState, type RuleCtx, type NodeId,
 } from '@weasel-js/routing';
-import type { NodeId } from '../../core/scene/types';
-import { viewZoom, type View } from '../../core/viewport/view';
+import { viewZoom } from '../../core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { resolveVisibility } from './resolve';
 import type { VisibilityRules } from './types';
 

@@ -1,8 +1,10 @@
 /** A paint placed in the document's space stays where the canvas samples it, under every transform an export writes. */
 import { describe, expect, it } from 'vitest';
-import { addOnPages, createPageRun, createScene, poseFrameOf, rectPath, type AddNodeSpec, type DerivePathFn, type NodeShapeEntry, type Paint, type RectPose } from '@weasel-js/core';
-import { invert, mat3, multiply } from '@weasel-js/geom';
-import { solidFill } from '@weasel-js/paint';
+import {
+  addOnPages, createPageRun, createScene, type AddNodeSpec, type DerivePathFn, type NodeShapeEntry, type RectPose,
+} from '@weasel-js/core';
+import { invert, mat3, multiply, poseFrameOf, rectPath } from '@weasel-js/geom';
+import { solidFill, type Paint } from '@weasel-js/paint';
 import { svgLeafFromKit, svgNodesFromKit, type SvgKitTree, type SvgKitTreeNode } from './fromKit';
 import { regionSvgNodes } from './regionSvgNodes';
 import { contentOf, pagedScene, reopened, saved } from '../testing/documentScene';

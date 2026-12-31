@@ -1,10 +1,10 @@
 import { createMemoryAdapter } from '@weasel-js/labkit';
-import { type Action, ActionsProvider, type BindingOverrides, resolveBindingOverrides, useAction, useActionsRegistry, type ActionsRegistry } from '@weasel-js/core';
-import { formatShortcut } from '@weasel-js/gestures';
+import { resolveBindingOverrides, type Action, type BindingOverrides, type ActionsRegistry } from '@weasel-js/routing';
+import { ActionsProvider, useAction, useActionsRegistry } from '@weasel-js/routing/react';
+import { formatShortcut, type GestureSpec } from '@weasel-js/gestures';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { GestureSpec } from '@weasel-js/core';
 import type { IndexEntry } from '../../story/types';
 import { installResizeObserver } from '../labHarness';
 import { Workshop } from '../Workshop';

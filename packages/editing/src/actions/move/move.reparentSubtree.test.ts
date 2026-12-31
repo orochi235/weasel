@@ -4,8 +4,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { createScene, unionOfChildren } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
-import type { InvocationCtx } from '@weasel-js/routing';
+import { asNodeId, type RectPose, type Scene } from '@weasel-js/core';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import type { NodeAtPointDep } from '@weasel-js/core/engine';
 import { moveAction } from './action';
 

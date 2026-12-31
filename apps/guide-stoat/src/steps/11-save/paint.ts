@@ -1,5 +1,6 @@
 import '@weasel-js/routing';
-import { ActionDisabledReason, defaultCommitAdapter, defineAction, type DepName, type NodeId, type Scene } from '@weasel-js/core';
+import { defaultCommitAdapter, type Scene } from '@weasel-js/core';
+import { ActionDisabledReason, defineAction, type DepName, type NodeId } from '@weasel-js/routing';
 import * as ops from '@weasel-js/core/ops';
 import { icon } from '../../icons.gen';
 import type { StoatData } from '../09-actions/model';

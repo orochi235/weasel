@@ -1,5 +1,4 @@
-import type { RebuildContext, RebuildOp } from '@weasel-js/history';
-import type { Op } from 'core/ops/types';
+import type { RebuildContext, RebuildOp, Op } from '@weasel-js/history';
 
 /** The history name namespace for an op recorded through an adapter. */
 export const ADAPTER_OP_PREFIX = 'adapter:';

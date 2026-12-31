@@ -155,7 +155,7 @@ the node is added, and saved by registry key. Stoat's lane clips nothing, but it
 ## Units
 
 A pose is stored in world units, whatever its container. `units` changes how a length reads. It is a `UnitScope` with
-two parts: `system`, a unit system such as `PIXELS`, `METRIC_MM`, or `IMPERIAL_INCHES` from `@weasel-js/core`, and
+two parts: `system`, a unit system such as `PIXELS`, `METRIC_MM`, or `IMPERIAL_INCHES` from `@weasel-js/quantity`, and
 `scale`, what one of the system's base units is worth in the scope around it. The lane declares
 `{ system: METRIC_MM, scale: 4 }`: inside it, a millimeter is four world units. A scope covers the container's
 children and not the container, and scopes nest.

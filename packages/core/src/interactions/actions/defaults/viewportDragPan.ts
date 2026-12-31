@@ -1,5 +1,5 @@
 import { defineAction, resolveParams, type InvocationCtx, type OngoingHandle } from '@weasel-js/routing';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { ViewApi } from '../depTypes/depSchema';
 import type { InertiaOptions } from 'core/viewport/useDecayLoop';
 import { checkInertia } from 'core/viewport/checkInertia';

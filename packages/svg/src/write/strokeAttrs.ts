@@ -1,7 +1,7 @@
 /** The paint, opacity, and stroke attributes every drawn element shares. */
 
 import { escapeAttr } from '@weasel-js/registry';
-import { dashPattern, isSolidPaint, type Paint, type Stroke, type StrokeAlign } from '@weasel-js/core';
+import { dashPattern, isSolidPaint, type Paint, type Stroke, type StrokeAlign } from '@weasel-js/paint';
 import { holdsStill } from '../geometry/paintThroughMatrix';
 import type { Matrix, ScreenLength, SvgPaint, SvgStroke } from '../types';
 import { trimNumber } from '../geometry/transform';

@@ -11,7 +11,10 @@
  */
 
 import { CHROME_COLORS, chromeColorFrom } from '@weasel-js/core';
-import { dashPattern, measuredSegmentCommands, tickedSegment, viewWorldToScreen, type DrawCommand, type RenderLayer, type CommandStroke } from '@weasel-js/core';
+import { measuredSegmentCommands, tickedSegment, type RenderLayer } from '@weasel-js/core';
+import { dashPattern, type CommandStroke } from '@weasel-js/paint';
+import { viewWorldToScreen } from '@weasel-js/geom';
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { Guide, SpacingGap } from './types';
 
 /** Options for `createGuidesLayer`. */

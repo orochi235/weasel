@@ -15,7 +15,7 @@ import type { SceneCanvasApi } from '../extension/canvasExtension';
 import type { CanvasHelpers } from '../viewWiring/useViewHelpers';
 import type { SceneCanvasLayers } from './props';
 import type { Node } from 'core/scene/types';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { rectAim } from 'domains/viewports/aim';
 import type { ViewMarkerProps } from 'domains/viewports/viewMarker';
 

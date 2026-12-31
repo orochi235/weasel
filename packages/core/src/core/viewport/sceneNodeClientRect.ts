@@ -1,7 +1,5 @@
-import type { Bounds } from './fitViewToBounds';
-import type { View } from './view';
 import { canvasToClient } from '@weasel-js/routing';
-import { poseFrameOf, viewWorldToScreen, type Rect } from '@weasel-js/geom';
+import { poseFrameOf, viewWorldToScreen, type Rect, type FramedRect as Bounds, type View } from '@weasel-js/geom';
 import { axisAlignedBounds } from 'core/geometry/unionBounds';
 
 /** Options for {@link sceneNodeClientRect}. */

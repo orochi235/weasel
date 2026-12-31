@@ -1,6 +1,6 @@
-import {
-  asNodeId, createScene, worldPoses, type Action, type ActionDeps, type ChromeState, type InvocationCtx, type OngoingHandle, type RectPose, type Vec2,
-} from '@weasel-js/core';
+import { asNodeId, createScene, worldPoses, type ChromeState, type RectPose } from '@weasel-js/core';
+import type { Action, ActionDeps, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { describe, expect, it } from 'vitest';
 import { withDiagramRegistry } from '../edge';
 import { createSequenceDragAction } from './actions';

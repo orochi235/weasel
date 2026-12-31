@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { ActionsProvider } from '@weasel-js/core';
+import { ActionsProvider } from '@weasel-js/routing/react';
 import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { CameraContext, type CameraContextValue } from '../canvas/cameraScope';

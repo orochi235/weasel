@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
-  BETWEEN_GESTURES, SceneCanvas, WeaselProvider, createPagesLayer, createToolOptionValues,
-  defaultCommitAdapter, defineAction, isPageStructure, key, pagesBounds, useAction, useDepSource,
-  useYoke, usePlacedPages, useScene,
-  type RectPose, type SceneCanvasApi, type SceneCanvasSelectTool,
+  SceneCanvas, WeaselProvider, createPagesLayer, defaultCommitAdapter, isPageStructure, pagesBounds, usePlacedPages,
+  useScene, type RectPose, type SceneCanvasApi, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
+import { BETWEEN_GESTURES, createToolOptionValues, defineAction } from '@weasel-js/routing';
+import { key } from '@weasel-js/gestures';
+import { useAction, useDepSource, useYoke } from '@weasel-js/routing/react';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import { createGridPreset, createSpacingHintsPreset } from '@weasel-js/guides';

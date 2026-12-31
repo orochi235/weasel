@@ -1,9 +1,9 @@
 /** Grouping and ungrouping leave the paint each node shows as it was. */
 import { describe, expect, it } from 'vitest';
 import { createScene, inheritedPaintIn } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, type RectPose } from '@weasel-js/core';
+import { asNodeId, type RectPose } from '@weasel-js/core';
 import { solid, solidStroke } from '@weasel-js/paint';
-import type { ImmediateInvoker } from '@weasel-js/routing';
+import type { ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import { groupAction, ungroupAction } from './group';
 
 type Data = Record<string, unknown>;

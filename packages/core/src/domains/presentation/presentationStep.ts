@@ -2,7 +2,7 @@ import { adjacentPage, type PlacedPage } from 'core/pages/pages';
 import { fitViewToPage, pageInView } from 'core/pages/fitViewToPage';
 import type { FitViewToBoundsOptions, ViewportDims } from 'core/viewport/fitViewToBounds';
 import type { ViewAnimationOptions } from 'core/viewport/useViewAnimation';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { ViewApi } from 'interactions/actions/depTypes/depSchema';
 
 /**

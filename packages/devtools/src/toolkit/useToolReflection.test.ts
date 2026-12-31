@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
-import type { Action, ResolvedBindingOverrides, Tool, ToolsApi } from '@weasel-js/core';
+import type { Tool, ToolsApi } from '@weasel-js/core';
+import type { Action, ResolvedBindingOverrides } from '@weasel-js/routing';
 import { describe, expect, it } from 'vitest';
 import { slottedTools, toolSetSignature, toolSlotOf, useToolReflection } from './useToolReflection';
 

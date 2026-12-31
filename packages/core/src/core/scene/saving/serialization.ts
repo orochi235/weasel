@@ -19,9 +19,10 @@ import { detach } from '../store/owned';
 import { statedFields } from '../nodeFields/statedFields';
 import type { SavedNode } from '../nodeFields/sceneRegistry';
 import type {
-  AddNodeSpec, LayerRecord, Node, NodeId, SavedScene, SceneRegistry, SerializedLayer, SerializedNode, SerializedNodeV1,
+  AddNodeSpec, LayerRecord, Node, SavedScene, SceneRegistry, SerializedLayer, SerializedNode, SerializedNodeV1,
   SerializedScene,
 } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 import { getOwn } from '@weasel-js/registry';
 
 /** Distinguish snapshots from live scenes by version and the nodes array.

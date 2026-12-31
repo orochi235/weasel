@@ -14,7 +14,7 @@ import { buildAffordanceAtForTests as buildAffordanceAt } from '@weasel-js/core/
 import { createRotationAffordance } from '../../chrome/affordances/rotationHandle';
 import { hitAffordanceRegions } from '@weasel-js/core';
 import type { ChromeState } from '@weasel-js/core';
-import type { NodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { SELECTION_CHROME } from '../../chrome/selectionChrome';
 
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };

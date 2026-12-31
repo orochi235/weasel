@@ -1,6 +1,7 @@
 import type { MutableGestureContext } from '../mutableGestureContext';
-import type { ActionDeps, BindingOptions, InvocationCtx } from '@weasel-js/routing';
-import type { Op, NodeId, Scene } from '@weasel-js/core';
+import type { ActionDeps, BindingOptions, InvocationCtx, NodeId } from '@weasel-js/routing';
+import type { Scene } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { childVerdict, gestureReaders, type GestureReaders, sceneGestureFrames, reduceBehaviorEnd, runBehaviorStart, pointerStateOf, boundsOffset, poseDescriptorOf } from '@weasel-js/core';
 import type { CloneDelta } from './scratch';
 import type { CloneBehavior, CloneBehaviorResult, CloneEnd, GestureContext } from '@weasel-js/core/engine';

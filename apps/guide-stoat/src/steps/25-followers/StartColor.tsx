@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { NodeId, Scene } from '@weasel-js/core';
+import type { Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { Field } from '@weasel-js/ui/components/Field';
 import { Slider } from '@weasel-js/ui/components/Slider';
 import type { StoatData, StoatLayer } from './model';

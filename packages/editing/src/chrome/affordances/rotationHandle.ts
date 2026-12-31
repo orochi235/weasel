@@ -1,6 +1,7 @@
 import { CHROME_COLORS, chromeColorFrom } from '@weasel-js/core';
 import type { Affordance, AffordanceBinding, AffordanceRegion, CommonAffordanceScratch } from '@weasel-js/core';
-import type { ChromeState, Bounds } from '@weasel-js/core';
+import type { ChromeState } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import type { CommandStroke, CommandFill } from '@weasel-js/paint';
 import { MULTI_RESIZE_TARGET_ID } from '@weasel-js/core';
 import { localToWorld, transformOf } from '@weasel-js/core';

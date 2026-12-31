@@ -1,9 +1,8 @@
 import { createRevision } from '../widget';
-import type { ClaimableGesture } from '@weasel-js/core';
+import type { ClaimableGesture } from '@weasel-js/gestures';
 import type { Widget, HudDrawCtx, HudPointerEvent, WidgetBounds } from '../widget';
-import type { DrawCommand, PathDrawCommand } from '@weasel-js/core/renderer';
-import type { RectPath } from '@weasel-js/core';
-import { rectContainsPointHalfOpen } from '@weasel-js/geom';
+import type { DrawCommand, PathDrawCommand } from '@weasel-js/renderer';
+import { rectContainsPointHalfOpen, type RectPath } from '@weasel-js/geom';
 import { solidFill } from '@weasel-js/paint';
 
 /** Options for a filled rectangle widget. */

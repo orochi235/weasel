@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createScene, type ActionDeps, type RectPose } from '@weasel-js/core';
+import { createScene, type RectPose } from '@weasel-js/core';
+import type { ActionDeps } from '@weasel-js/routing';
 import { DIAGRAM_THEMES, DIAGRAM_THEME_KEY, diagramScene, roleEdgeStyle, withDiagramRegistry } from '@weasel-js/diagram';
 import type { ChartScene } from './chartDocument';
 import { applyChartTheme } from './theme/applyChartTheme';

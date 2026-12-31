@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { createScene, pageRunOf, type InvocationCtx, type Scene } from '@weasel-js/core';
+import { createScene, pageRunOf, type Scene } from '@weasel-js/core';
+import type { InvocationCtx } from '@weasel-js/routing';
 import { commitEdgeToScene } from './connect';
 import { edgeLabelSpec } from './edgeLabel';
 import { pagedScene } from './offPage/pagedFixture';

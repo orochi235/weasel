@@ -1,6 +1,6 @@
-import { createScene, type NodeId } from '@weasel-js/core';
+import { createScene } from '@weasel-js/core';
 import { insertAction } from '@weasel-js/editing';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import type { Vec3 } from '@weasel-js/geom/3d';
 import { describe, expect, it } from 'vitest';
 import { aimSpace3d } from '../orbit/aim';

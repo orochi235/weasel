@@ -39,7 +39,7 @@ tests, length table, and mesh by the object.
 | Hit-test it | `pathContainsPoint(path, x, y)` for the fill, `strokeHitTest(path, x, y, threshold)` for the outline |
 | Fit one through sampled points | `schneiderFit(samples, tolerance)` |
 
-Core re-exports the type and all of these but `strokeHitTest` and `schneiderFit`, which come from geom itself.
+The type and all of these come from `@weasel-js/geom`.
 Lengths and points along a path are exact. Hit tests and headings work on the path **flattened** into straight
 pieces that stay within `flattenTolerance` units of the curve, 0.5 unless the call says otherwise.
 

@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { linear } from '@weasel-js/geom';
-import type { InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingHandle, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { useAnimator } from '@weasel-js/animator/react';
 import { createScene, effectivePose } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, type RectPose, createReflowTransition, bindPoseTransition, type PoseTransitionSeat, createDepartures } from '@weasel-js/core';
+import {
+  asNodeId, type RectPose, createReflowTransition, bindPoseTransition, type PoseTransitionSeat, createDepartures,
+} from '@weasel-js/core';
 import { moveAction } from '../../actions/move/action';
 import * as ops from '@weasel-js/core/ops';
 

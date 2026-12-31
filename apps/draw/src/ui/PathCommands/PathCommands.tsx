@@ -5,7 +5,7 @@
  */
 import { useCallback, useState, type ReactElement } from 'react';
 import { useToolOptionParams } from '@weasel-js/routing/react';
-import { setToolOption } from '@weasel-js/core';
+import { setToolOption } from '@weasel-js/routing';
 import { DEFAULT_SIMPLIFY_TOLERANCE, OFFSET_PATH_PARAMS, SIMPLIFY_PATH_PARAMS } from '@weasel-js/path-tools';
 import { SAND_TOOL_OPTIONS } from '@weasel-js/path-tools';
 import { decimal } from '@weasel-js/quantity';

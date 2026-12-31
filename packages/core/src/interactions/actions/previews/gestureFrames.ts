@@ -1,5 +1,5 @@
-import type { ActionDeps } from '@weasel-js/routing';
-import type { NodeId, Scene } from 'core/scene/types';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
+import type { Scene } from 'core/scene/types';
 import { drawnBoxesIn, type DrawnBoxes } from '../targets/drawnBoxes';
 import type { GestureFrames } from '../../gestures/types';
 import { carryPose, planeOf } from '../planes/planeInput';

@@ -6,7 +6,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { createScene, type NodeId } from '@weasel-js/core';
+import { createScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { multiply, quatFromAxisAngle, quatRotate, type Mat4, type Quat, type Vec3 } from '@weasel-js/geom/3d';
 import { POSE3_COMPOSITION } from './composePose3';
 import { direction, isFinite3, maxDiff3, pose, quat, runs, scale3, tally, timeoutFor, uniformScale3, v3 } from '../pbt.fixture';

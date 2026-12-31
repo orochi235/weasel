@@ -1,9 +1,10 @@
 import { useCallback } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { dispatchApplyBatch, RECT_POSE_DESCRIPTOR, type PoseDescriptor, unionAabb, poseFrame, type PoseFrame, uncarried, IDENTITY_POSE_COMPOSITION, type PoseComposition, drawnAabbOf, type DrawnBoundsOptions, type DrawnBoundsScene, settleWithinRounding, resolveSpatialReference, type SpatialReference, type SpatialReferenceSources, visualBoundsViaDescriptor, translatePoseViaDescriptor } from '@weasel-js/core';
-import type { Op, NodeId, Bounds } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
+import type { NodeId } from '@weasel-js/routing';
 import { usePointerContext } from '@weasel-js/routing/react';
-import type { Scale2 } from '@weasel-js/geom';
+import type { Scale2, FramedRect as Bounds } from '@weasel-js/geom';
 import * as coreOps from '@weasel-js/core/ops';
 
 

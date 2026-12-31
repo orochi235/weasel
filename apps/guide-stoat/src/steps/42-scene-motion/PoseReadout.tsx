@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { documentPose, effectivePose, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
+import { documentPose, effectivePose, type RectPose, type Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { decimal, qty } from '@weasel-js/quantity';
 import { StatRow } from '@weasel-js/ui/components/StatRow';
 import type { StoatLayer, StoatData } from '../36-large/model';

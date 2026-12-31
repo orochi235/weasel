@@ -2,7 +2,7 @@ import { act } from '@testing-library/react';
 import { createRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, expect, it } from 'vitest';
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { DiagramView, type DiagramViewApi, type DiagramViewProps, diagramScene, type DiagramData } from '@weasel-js/diagram';
 
 const DATA: DiagramData = {

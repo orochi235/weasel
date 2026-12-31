@@ -2,11 +2,7 @@
 const shims = [
   'icons',
   'math',
-  'mesh',
   'json',
-  'patterns-builtin',
-  'renderer',
-  'routing',
   'engine',
   'presets',
   'groups',

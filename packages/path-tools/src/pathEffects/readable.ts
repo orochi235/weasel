@@ -1,4 +1,5 @@
-import { type AnyScene, derivedDepOf, documentOf, type NodeId, readEffectSource } from '@weasel-js/core';
+import { type AnyScene, derivedDepOf, documentOf, readEffectSource } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { isTextData, laidOutSource, type TextOutlineSource } from '@weasel-js/text';
 import { measurePath } from '@weasel-js/geom';
 

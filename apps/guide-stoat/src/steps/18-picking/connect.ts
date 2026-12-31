@@ -1,7 +1,8 @@
 import {
-  ANY_MODS, ActionDisabledReason, defineAction, gesturing, not, worldPoseOf,
-  type FeaturePreset, type NodeId, type RectPose, type Scene, type SurfaceContribution,
+  gesturing, not, worldPoseOf, type FeaturePreset, type RectPose, type Scene, type SurfaceContribution,
 } from '@weasel-js/core';
+import { ANY_MODS } from '@weasel-js/gestures';
+import { ActionDisabledReason, defineAction, type NodeId } from '@weasel-js/routing';
 import { LINK_PAINTER } from './drawBox';
 import type { StoatData } from './model';
 import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from './handle';

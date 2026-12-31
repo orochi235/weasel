@@ -1,7 +1,9 @@
 import {
-  createScene, HOME_VIEW, SceneCanvas, WeaselProvider, useLatest, useScene, type CanvasSize, type Paint, type RectPose, type Scene,
-  type View,
+  createScene, HOME_VIEW, SceneCanvas, WeaselProvider, useScene, type CanvasSize, type RectPose, type Scene,
 } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
+import type { Paint } from '@weasel-js/paint';
+import type { View } from '@weasel-js/geom';
 import * as corePresets from '@weasel-js/core/presets';
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { createTextPreset } from '@weasel-js/text-tools';

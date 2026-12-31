@@ -1,4 +1,4 @@
-import { toolSet, type ToolSet } from '@weasel-js/core';
+import { toolSet, type ToolSet } from '@weasel-js/routing';
 import { useMemo } from 'react';
 import type { Tool } from '@weasel-js/core';
 import { useReachTool } from './reach/useReachTool';

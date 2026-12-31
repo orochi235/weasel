@@ -1,5 +1,7 @@
 /** A kit paint and stroke as the `SvgPaint` and `SvgStroke` an element is written with. */
-import { paintToLocalUnits, resolveStroke, type Paint, type PoseLinear, type Stroke } from '@weasel-js/core';
+import { paintToLocalUnits } from '@weasel-js/renderer';
+import { resolveStroke, type Paint, type Stroke } from '@weasel-js/paint';
+import type { PoseLinear } from '@weasel-js/geom';
 import type { Coverage } from '@weasel-js/registry';
 import type { SvgPaint, SvgStroke } from '../types';
 

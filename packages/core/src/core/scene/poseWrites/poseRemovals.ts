@@ -7,7 +7,7 @@ import { composesFrames, type PoseComposition } from '../posing/composeFrame';
 import type { PoseRemoval, PoseWrite, RemovedNode, ShownNode } from './poseWrites';
 import { carryBoxPath } from '../derived/depFrame';
 import { snapshotPose } from './poseSnapshot';
-import type { NodeId } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 export interface RemovalView<TPose, TNode> {
   shown(id: NodeId): ShownNode<TPose, TNode> | undefined;

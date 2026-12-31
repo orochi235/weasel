@@ -1,7 +1,6 @@
-import type { NodeId } from '@weasel-js/core';
 import type { BehaviorResult } from '@weasel-js/core/engine';
 import type { CursorSpec } from '@weasel-js/cursor';
-import type { OngoingOverlay } from '@weasel-js/routing';
+import type { OngoingOverlay, NodeId } from '@weasel-js/routing';
 
 export function dragPresentation() {
   return { opaque: new Set<NodeId>(), overlays: [] as OngoingOverlay[], cursor: undefined as CursorSpec | undefined };

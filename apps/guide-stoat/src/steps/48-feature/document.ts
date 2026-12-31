@@ -1,4 +1,5 @@
-import { asNodeId, type AddNodeSpec, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
+import { asNodeId, type AddNodeSpec, type RectPose, type Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { createBlankScene } from '../47-diagram/document';
 import type { BoxData, StoatData, StoatLayer } from '../47-diagram/model';
 

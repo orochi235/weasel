@@ -1,7 +1,8 @@
 /** `window.__weaselTest.getActiveToolId()` reads the live tool registry. */
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
 import { render, act, cleanup } from '@testing-library/react';
-import { SceneCanvas, useScene, defineTool, type useTools } from '@weasel-js/core';
+import { SceneCanvas, useScene, type useTools } from '@weasel-js/core';
+import { defineTool } from '@weasel-js/routing';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { drawPreset } from '../../presets/composites';
 

@@ -1,4 +1,5 @@
-import type { NodeId, Scene } from '@weasel-js/core';
+import type { Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { registerRemoval } from './pendingRemovals';
 
 /** A transition's `.remove()`: each node it deletes once the transition ends on it. */

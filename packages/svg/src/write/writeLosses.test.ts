@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createScene, type RectPose, type Stroke } from '@weasel-js/core';
+import { createScene, type RectPose } from '@weasel-js/core';
+import type { Stroke } from '@weasel-js/paint';
 import { documentSvgNodes } from '../export/documentSvgNodes';
 import { svgNodesFromKit, type SvgKitTree, type SvgKitTreeNode } from '../export/fromKit';
 import { parseSvg } from '../read/parse';

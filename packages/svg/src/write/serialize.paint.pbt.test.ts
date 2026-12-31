@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
 import { boundsOfPath, multiply, transformPath, type Affine, type Path } from '@weasel-js/geom';
-import type { Paint } from '@weasel-js/core';
+import type { Paint } from '@weasel-js/paint';
 import { parseSvg } from '../read/parse';
 import { serializeSvg } from './serialize';
 import { IDENTITY_MATRIX, type SvgNode, type SvgPaint, type SvgStroke } from '../types';

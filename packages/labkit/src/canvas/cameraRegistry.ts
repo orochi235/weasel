@@ -1,5 +1,5 @@
-import { useActionsRegistry } from '@weasel-js/core';
 import { createReflectable, type Reflection } from '@weasel-js/registry';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
 import type { CameraView } from './CameraInput';
 

@@ -4,7 +4,8 @@ import { type PolygonPath, pathFromD } from '@weasel-js/geom';
 import { pathToAnchors } from '@weasel-js/geom';
 import { useEditAnchorsDepSourceForTests as useEditAnchorsDepSource } from '@weasel-js/core/test-seams';
 import { asNodeId, createScene, defaultCommitAdapter, hitTestRect, type RectPose, resolveEditablePathOf } from '@weasel-js/core';
-import type { Scene, SelectionApi } from '@weasel-js/core';
+import type { Scene } from '@weasel-js/core';
+import type { SelectionApi } from '@weasel-js/routing';
 import { DepRegistryProvider, useDepRegistry, type DepRegistry } from '@weasel-js/routing/react';
 import { setup } from './testing/penHarness';
 

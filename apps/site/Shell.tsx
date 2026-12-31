@@ -1,5 +1,5 @@
 import { IconRegistryProvider } from '@weasel-js/icons/react';
-import { ActionsProvider, SelectionContextProvider } from '@weasel-js/core';
+import { ActionsProvider, SelectionContextProvider } from '@weasel-js/routing/react';
 import icons from 'virtual:weasel-icons';
 import { registerDefaultFont } from '@shared/defaultFont';
 import { WeaselDemos } from './WeaselDemos';

@@ -7,13 +7,9 @@ import { IDENTITY_POSE_COMPOSITION, createPoseOverrides } from '@weasel-js/core/
 import { describe, it, expect } from 'vitest';
 import { stubDepsForTests as stubDeps, heldPoseForTests as heldPose, circleForTests as circle, CIRCLE_POSE_DESCRIPTORForTests as CIRCLE_POSE_DESCRIPTOR } from '@weasel-js/core/test-seams';
 import { resizeAction } from './action';
-import type { InvocationCtx } from '@weasel-js/routing';
-import type { NodeId, Bounds } from '@weasel-js/core';
-import type {
-  ResizeAnchor,
-  BoundsConstraint,
-  RotatedPose,
-} from '@weasel-js/core';
+import type { InvocationCtx, NodeId, ResizeAnchor } from '@weasel-js/routing';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
+import type { BoundsConstraint, RotatedPose } from '@weasel-js/core';
 import type { PoseDescriptor } from '@weasel-js/core/engine';
 import { clampMinSize } from './behaviors/clampMinSize';
 

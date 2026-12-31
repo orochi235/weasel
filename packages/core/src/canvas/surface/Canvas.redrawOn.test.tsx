@@ -13,7 +13,8 @@ import { render, act, cleanup } from '@testing-library/react';
 import { Canvas } from '@weasel-js/core/testing/BareCanvas';
 import type { RenderLayer } from '../../core/layers/render';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
-import { defineTool, useTools } from '../../tools/overlayBinding';
+import { useTools } from '../../tools/overlayBinding';
+import { defineTool } from '@weasel-js/routing';
 import { WeaselProvider } from '../../WeaselProvider';
 
 beforeAll(() => {

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { SceneCanvas, defineTool, useScene } from '@weasel-js/core';
+import { SceneCanvas, useScene } from '@weasel-js/core';
+import { defineTool } from '@weasel-js/routing';
 import { CURSOR_MAX_CSS_PX, cursorCss, cursorGlyph, cursorVariants, resolveCursor, type CursorVariant } from '@weasel-js/cursor';
 import { Field } from '@weasel-js/ui/components/Field';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';

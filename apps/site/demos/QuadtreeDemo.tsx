@@ -1,7 +1,7 @@
 import { useRef } from 'react';
-import { axisAlignedBounds, SceneCanvas, useScene, type Bounds, type CanvasHelpers, type RenderLayer } from '@weasel-js/core';
+import { axisAlignedBounds, SceneCanvas, useScene, type CanvasHelpers, type RenderLayer } from '@weasel-js/core';
 import { move, pick, transform } from '@weasel-js/editing/presets';
-import { rectsOverlap } from '@weasel-js/geom';
+import { rectsOverlap, type FramedRect as Bounds } from '@weasel-js/geom';
 import { createGridLayer } from '@weasel-js/guides';
 import type { Fill } from '@weasel-js/paint';
 import type { DrawCommand } from '@weasel-js/renderer';

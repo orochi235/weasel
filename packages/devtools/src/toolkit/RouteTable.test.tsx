@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import type { Tool } from '@weasel-js/core';
-import { buildRouteRegistry } from '@weasel-js/core/routing';
+import { buildRouteRegistry } from '@weasel-js/routing';
 import { describe, expect, it } from 'vitest';
 import { RouteTable } from './RouteTable';
 

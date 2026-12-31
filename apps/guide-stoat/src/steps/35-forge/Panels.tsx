@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
-import type { FeaturePreset, PlacedPage, Scene, SelectionApi } from '@weasel-js/core';
+import type { FeaturePreset, PlacedPage, Scene } from '@weasel-js/core';
+import type { SelectionApi } from '@weasel-js/routing';
 import { usePref } from '@weasel-js/prefs/react';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Sidebar } from '@weasel-js/ui/components/Sidebar';

@@ -18,7 +18,7 @@ import type { LayoutStrategy } from '../../layout/types';
 import { createSetSelectionOp } from './select';
 import { commitAdapter } from 'core/scene/testing/commitAdapter';
 import { OUTPUT_GRID_KEY, quantizeSize } from 'core/scene/poseWrites/outputGrid';
-import type { Op } from './types';
+import type { Op } from '@weasel-js/history';
 import { writesLocked, writtenBy } from './writtenBy';
 
 type Pose = { x: number; y: number; width: number; height: number };

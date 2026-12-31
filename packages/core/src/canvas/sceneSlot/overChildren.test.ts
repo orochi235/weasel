@@ -4,7 +4,7 @@ import { buildSceneTree, type HierarchicalAdapter } from './buildSceneTree';
 import { defaultDrawOne } from '../nodeDraw/defaultDrawOne';
 import { isOverChildren, overChildren, splitOverChildren } from './overChildren';
 import { wrapNodeOutput } from './wrapNodeOutput';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { Node, RectPose } from 'core/scene/types';
 
 const VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };

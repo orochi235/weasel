@@ -4,7 +4,6 @@
  * one. Re-exported here so core's own call sites are unchanged.
  */
 import type { ModifierState } from '@weasel-js/routing';
-export type { ModifierState };
 
 /** The modifier keys held now, and when they change. */
 export interface HeldModifiers {

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createHistory } from '@weasel-js/history';
-import type { SerializedHistory } from '@weasel-js/history';
-import type { Op, SerializedScene } from '@weasel-js/core';
+import type { SerializedHistory, Op } from '@weasel-js/history';
+import type { SerializedScene } from '@weasel-js/core';
 import { measureNode, measurementOf } from '@weasel-js/measure';
 import { asNodeId, createScene, decodeSnapshot, effectivePose, isAnnotationNode, parseSnapshot, snapshotReplacer, stringifySnapshot } from '@weasel-js/core';
 import {

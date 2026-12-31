@@ -1,4 +1,4 @@
-import type { PlaneUnits } from '@weasel-js/core';
+import type { PlaneUnits } from '@weasel-js/quantity';
 import { transformPoint, invert, type Affine, type Point, type Rect } from '@weasel-js/geom';
 import { cellOf, type GridLines, type GridSpacing } from './axes';
 import { rectOutline } from './clip';

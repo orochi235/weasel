@@ -5,10 +5,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { pathFromD, rectPath } from '@weasel-js/geom';
-import type { ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
-import {
-  createScene, defaultCommitAdapter, type NodeId, type Op, type RectPose, type Scene, withPathEffectsRegistry,
-} from '@weasel-js/core';
+import type { ActionDeps, ImmediateInvoker, NodeId } from '@weasel-js/routing';
+import { createScene, defaultCommitAdapter, type RectPose, type Scene, withPathEffectsRegistry } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { tweenAction, expandPathEffectAction, textAlongAction } from './actions';
 import { releaseTweenSpineAction, setTweenSpineAction } from './spine';
 import { releasePathEffectAction, setEffectPathAction } from './retarget';

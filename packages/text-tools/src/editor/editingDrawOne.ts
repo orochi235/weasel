@@ -1,6 +1,7 @@
 import type { DrawCommand } from '@weasel-js/renderer';
 import { isGreekLines } from '../node/textLadder';
-import { defaultDrawOne, type SceneNode as Node, type NodePaintCtx, type View } from '@weasel-js/core';
+import { defaultDrawOne, type SceneNode as Node, type NodePaintCtx } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 
 /** A scene `drawOne` that leaves out one node's glyphs. */
 export type EditingDrawOne = <TNode extends Node<unknown, string, unknown>>(

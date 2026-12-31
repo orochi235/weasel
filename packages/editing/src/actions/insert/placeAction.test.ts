@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import type { ActionDeps } from '@weasel-js/routing';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
 import type { Rect } from '@weasel-js/geom';
-import type { NodeId } from '@weasel-js/core';
 import { IDENTITY_POSE_COMPOSITION, createScene, insertPreviewExtent, isInsertPreviewDrawn } from '@weasel-js/core/engine';
 import { gridSnapSourceForTests as gridSource, snapSessionDepForTests as sessionDep } from '@weasel-js/core/test-seams';
 import type { InsertDep, SnapDep } from '@weasel-js/core/engine';

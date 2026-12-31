@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useDistribute, type DistributeAdapter } from './distribute';
-import type { Op } from '@weasel-js/core';
-import { createScene, asNodeId, type NodeId, type RectPose } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
+import { createScene, asNodeId, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 
 const RED = { kind: 'solid', color: '#f00' } as const;
 

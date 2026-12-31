@@ -1,7 +1,7 @@
 import {
-  SNAP_ANGLE_STEP, SNAP_ROLES, snapMods, stepAngles, type Action, type InvocationCtx, type NodeId, type OngoingHandle, type SnapBegin,
-  type SnapMods, type SnapSource,
+  SNAP_ANGLE_STEP, SNAP_ROLES, snapMods, stepAngles, type SnapBegin, type SnapMods, type SnapSource,
 } from '@weasel-js/core';
+import type { Action, InvocationCtx, NodeId, OngoingHandle } from '@weasel-js/routing';
 import type { SymmetryChange, SymmetryController } from './controller';
 import { inverseLinearFrame } from './group';
 import { changeStillCurrent, createPreview, readDragBaseline } from './preview';

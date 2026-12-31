@@ -1,4 +1,6 @@
-import type { DrawCommand, SceneNode, View } from '@weasel-js/core';
+import type { SceneNode } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { WorldRect } from '../markModel/frac';
 import { settledMarkData } from '../markModel/markShape';
 import { isMarkStale } from '../markModel/staleness';

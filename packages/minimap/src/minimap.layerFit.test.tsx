@@ -1,7 +1,8 @@
 /** An embedded minimap frames what it paints: a scene layer its `layers` filter drops is left out of its fit. */
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import { render, act, cleanup } from '@testing-library/react';
-import { SceneCanvas, createScene, type RenderLayer, type View } from '@weasel-js/core';
+import { SceneCanvas, createScene, type RenderLayer } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { createMinimapContribution } from './createMinimapContribution';
 
 type P = { x: number; y: number; width: number; height: number };

@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, act } from '@testing-library/react';
 import { useTools } from './overlayBinding';
 import { useKeybindings } from './useKeybindings';
-import { defineTool } from './overlayBinding';
+import { defineTool } from '@weasel-js/routing';
 import { ActiveToolContextProvider, useActiveToolContext } from '@weasel-js/routing/react';
 import { ActionsProvider, useActionsRegistry } from '@weasel-js/routing/react';
 import { DepRegistryProvider, useDepSource } from '@weasel-js/routing/react';

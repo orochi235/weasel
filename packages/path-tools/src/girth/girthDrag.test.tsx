@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { countPathAnchors, polylineFromPoints, type PolygonPath } from '@weasel-js/geom';
 import type { Stroke } from '@weasel-js/paint';
 import type { InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
-import { createScene, defaultCommitAdapter, IDENTITY_POSE_COMPOSITION, type AnyScene, type Op } from '@weasel-js/core';
+import { createScene, defaultCommitAdapter, IDENTITY_POSE_COMPOSITION, type AnyScene } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { createGirthActions, GIRTH_DRAG_ID } from './girthActions';
 import { LINE, setup, VIEW } from './girthTool.fixture';
 

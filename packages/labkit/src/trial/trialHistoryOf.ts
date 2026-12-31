@@ -1,4 +1,4 @@
-import type { History, SerializedHistory } from '@weasel-js/core';
+import type { History, SerializedHistory } from '@weasel-js/history';
 import { withoutSessionSteps } from '../state/savedUndo';
 import { entryIdOf, restoringStamps, stampEdits, stampOf } from '../undo/historyStamps';
 import type { TrialHistorySource } from './trialHistory';

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { paintedLayers, type Dims, type RenderLayer } from 'core/layers/render';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { SurfaceInputHandlers } from '../surface/useSurfaceInput';
 import { NO_LAYER_VISIBILITY } from '../layers/useExtraLayers';
 

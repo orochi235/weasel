@@ -3,11 +3,10 @@
  * a `<g data-weasel-boolean="<op>" display="none">` of its children, so another
  * reader draws the result alone and `parseSvg` reads the operands back.
  */
-import {
-  booleanOpOf, boundsOfPath, derivedDepOf, documentOf, type BooleanShapeOp, type Path,
-} from '@weasel-js/core';
+import { booleanOpOf, derivedDepOf, documentOf, type BooleanShapeOp } from '@weasel-js/core';
+import { boundsOfPath } from '@weasel-js/geom';
 import type { SvgGroupNode, SvgNode } from '../types';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, Path } from '@weasel-js/geom';
 import { tagOf } from '../read/svgTag';
 
 /** The attribute naming a boolean group's operation, on the `<g>` of its operands. */

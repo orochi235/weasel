@@ -1,8 +1,7 @@
-import { isPlainObject } from '@weasel-js/core';
 import type { IconSpec } from '@weasel-js/icons';
 import type { LabMode } from '@weasel-js/labkit';
 import { type ConfigSchema, f } from '@weasel-js/labkit/config';
-import { getOwn, setOwn } from '@weasel-js/registry';
+import { getOwn, setOwn, isPlainObject } from '@weasel-js/registry';
 import type { StoryGlobals } from '../protocol/messages';
 import { FORGE_KEYS, GLOBALS_KEY, isForgePath } from '../story/forgeKeys';
 

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { ActionsProvider, useAction } from '@weasel-js/core';
+import { ActionsProvider, useAction } from '@weasel-js/routing/react';
 import type { PrefGroup } from '@weasel-js/prefs';
 import { deadActionPaths } from '@weasel-js/prefs/edit';
 import { useEditorActions } from './editorActions';

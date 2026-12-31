@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createSlopsDebugLayerForTests as createSlopsDebugLayer } from '@weasel-js/core/test-seams';
 import { chromeAffordancesForTests as chromeAffordances } from '@weasel-js/core/test-seams';
 import { targetSizesPxForTests as targetSizesPx } from '@weasel-js/core/test-seams';
-import type { Bounds } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import type { ChromeState } from '@weasel-js/core';
 import { asNodeId } from '@weasel-js/core/engine';
 import { COARSE_TARGET_SCALE } from '@weasel-js/routing';

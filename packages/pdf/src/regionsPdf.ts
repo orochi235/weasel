@@ -2,14 +2,14 @@
  * Regions of a scene as one PDF, a page each, and the `pdf` export format.
  */
 import {
-  commandRasterizer, createRasterSession, holdImageBitmaps, planPixelRender, reportCommandLosses, viewToMat3, warmRender, type RenderDiagnosticSink,
+  commandRasterizer, createRasterSession, planPixelRender, reportCommandLosses, warmRender, type RenderDiagnosticSink,
 } from '@weasel-js/core';
 import {
   captureExport, exportBackgroundOf, exportReporter, pickExportOptions, regionRenderArgs, registerExportFormat,
   type ExportBackground, type ExportDiagnostic,
   type ExportFormat, type ExportOptions, type ExportRegion, type ExportRegions, type ExportScene,
 } from '@weasel-js/export';
-import { imageReadsDuring } from '@weasel-js/renderer';
+import { imageReadsDuring, holdImageBitmaps, viewToMat3 } from '@weasel-js/renderer';
 import { registryFontSource } from './fonts/fontSource';
 import { writePdf, type PdfPage, type PdfSkip } from './writePdf';
 

@@ -5,8 +5,8 @@
  * anchor, `onPath` on the segment. The drag itself is `editAnchors`'.
  */
 import {
-  type Action, type ActionDeps, defineAction, type InvocationCtx, isAnchor, type OngoingHandle,
-  type OngoingInvoker, resolveParams,
+  type Action, type ActionDeps, defineAction, type InvocationCtx, isAnchor, type OngoingHandle, type OngoingInvoker,
+  resolveParams, type NodeId,
 } from '@weasel-js/routing';
 import {
   editAnchorSetTracked,
@@ -25,8 +25,8 @@ import {
   type Point,
 } from '@weasel-js/geom';
 import {
-  annotationLayerIds, commitOps, finiteThroughout, pathOperationTags, planeMap, planeMatrix, planeToPlane, type PlaneMap, type EditAnchorsDep, type NodeId,
-  type SceneNode, type AnyScene,
+  annotationLayerIds, commitOps, finiteThroughout, pathOperationTags, planeMap, planeMatrix, planeToPlane,
+  type PlaneMap, type EditAnchorsDep, type SceneNode, type AnyScene,
 } from '@weasel-js/core';
 import { editAnchorsAction, type LinkableAnchorDrag } from '../pathEdit/editAnchors/editAnchors';
 import { pref, PX_UNIT } from '@weasel-js/prefs-schema';

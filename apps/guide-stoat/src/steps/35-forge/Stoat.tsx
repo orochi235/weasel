@@ -1,11 +1,12 @@
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, isPageStructure,
-  key, pagesBounds, useAction, useDepSource, useYoke,
-  type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion,
-  type SceneCanvasSelectTool, type SceneCanvasViewport, type View,
+  HOME_VIEW, SceneCanvas, isPageStructure, pagesBounds, type PasteOmission, type RectPose, type SceneCanvasApi,
+  type SceneCanvasIngestion, type SceneCanvasSelectTool, type SceneCanvasViewport,
 } from '@weasel-js/core';
-import { useElementSize } from '@weasel-js/routing/react';
+import { BETWEEN_GESTURES, createToolOptionValues, defineAction } from '@weasel-js/routing';
+import { key } from '@weasel-js/gestures';
+import type { View } from '@weasel-js/geom';
+import { useElementSize, useAction, useDepSource, useYoke } from '@weasel-js/routing/react';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import {

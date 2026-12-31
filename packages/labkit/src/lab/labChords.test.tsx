@@ -1,5 +1,6 @@
 import { act, render } from '@testing-library/react';
-import { ActionsProvider, type ActionsRegistry, useActionsRegistry } from '@weasel-js/core';
+import type { ActionsRegistry } from '@weasel-js/routing';
+import { ActionsProvider, useActionsRegistry } from '@weasel-js/routing/react';
 import { useEffect } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { useLabChordActions } from './labChords';

@@ -5,11 +5,12 @@ import { createHud, type Hud } from '../hud';
 import { createLoupe } from './createLoupe';
 import { LOUPE_AIM_ID } from '@weasel-js/loupe';
 import { createHudContribution } from '../tool';
-import type { RenderLayer, View } from '@weasel-js/core';
-import { releaseImageSource } from '@weasel-js/core/renderer';
+import type { RenderLayer } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
+import { releaseImageSource } from '@weasel-js/renderer';
 
-vi.mock('@weasel-js/core/renderer', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@weasel-js/core/renderer')>()),
+vi.mock('@weasel-js/renderer', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@weasel-js/renderer')>()),
   releaseImageSource: vi.fn(),
 }));
 

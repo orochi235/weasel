@@ -1,5 +1,5 @@
 import { ownLineOf } from '../dataColors';
-import type { Stroke } from '@weasel-js/core';
+import type { Stroke } from '@weasel-js/paint';
 import { themeEdgeStroke } from '../theme/resolve';
 import type { DiagramTheme } from '../theme/types';
 import type { DiagramType } from './types';

@@ -2,7 +2,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, cleanup, createEvent, fireEvent, render, renderHook } from '@testing-library/react';
 import { createScene, RECT_POSE_DESCRIPTOR } from '@weasel-js/core';
-import type { DrawCommand, PoseDescriptor, Scene, SceneViewLayers, View } from '@weasel-js/core';
+import type { PoseDescriptor, Scene, SceneViewLayers } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
+import type { View } from '@weasel-js/geom';
 import { MinimapCanvas } from './MinimapCanvas';
 import { useFitView } from './useFitView';
 

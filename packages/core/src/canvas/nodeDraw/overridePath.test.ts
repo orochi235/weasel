@@ -3,12 +3,11 @@
  * document write. The rig's skinning is the writer; these pin each reader.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { boundsOfPath, polygonFromPoints, type Path } from '@weasel-js/geom';
+import { boundsOfPath, polygonFromPoints, type Path, type View } from '@weasel-js/geom';
 import type { Fill } from '@weasel-js/paint';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { createScene } from 'core/scene/scene';
 import type { Node, RectPose } from 'core/scene/types';
-import type { View } from 'core/viewport/view';
 import { defaultDrawOne, defaultPaintBounds } from './defaultDrawOne';
 import { sceneDepLookup, sceneDerivedPathOf, withDerivedPaths } from './derivedPath';
 import { findShapeSilhouette, shapeCoversPoint, type NodePaintCtx } from '../shapeTrait/NodeShape';

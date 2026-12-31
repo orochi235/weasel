@@ -1,8 +1,7 @@
-import type { Action, ImmediateInvoker } from '@weasel-js/routing';
+import type { Action, ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import { applyOutlineStroke, outlineStrokeDisabledReason } from './outlineStroke';
 import { settleOutlines, withOutlines } from './createOutlinesAction';
-import type { NodeId } from '@weasel-js/core';
 import { icon } from '../icons.gen';
 import * as groups from '@weasel-js/editing/groups';
 

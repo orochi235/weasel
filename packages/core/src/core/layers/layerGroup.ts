@@ -1,5 +1,5 @@
 import { isOwnComposite, readsBackdrop, type BlendFactors, type CompositeOp, type DrawCommand, type Effect } from '@weasel-js/renderer';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { LayerDims } from './dims';
 import { warnLayersOnce } from './unknownOrderIds';
 

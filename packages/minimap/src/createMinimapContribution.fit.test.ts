@@ -1,7 +1,8 @@
 /** The contribution's fit camera refits on everything the fit reads, the pose descriptor included. */
 import { describe, it, expect } from 'vitest';
 import { createScene, RECT_POSE_DESCRIPTOR } from '@weasel-js/core';
-import type { CanvasExtensionApi, ContributionDepReader, PoseDescriptor, View } from '@weasel-js/core';
+import type { CanvasExtensionApi, ContributionDepReader, PoseDescriptor } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { createMinimapContribution } from './createMinimapContribution';
 
 type P = { x: number; y: number; width: number; height: number };

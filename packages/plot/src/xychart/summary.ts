@@ -3,7 +3,7 @@
  * the category axis shows the reach of its values and their mean. Here the bins become 2D paths; `bins.ts` knows no
  * dimension.
  */
-import type { DrawCommand } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { lerp, PathBuilder, type Path } from '@weasel-js/geom';
 import type { PlotPoint } from '../marks/types';
 import type { PlotMeasure } from '../measure';

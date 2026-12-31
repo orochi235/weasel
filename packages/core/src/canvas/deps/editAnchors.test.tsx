@@ -3,8 +3,8 @@ import { render, act } from '@testing-library/react';
 import { DepRegistryProvider, useDepRegistry, useDepSource, type DepRegistry } from '@weasel-js/routing/react';
 import { createKitSettingsStore, type KitSettingsStore } from '@weasel-js/react';
 import { useEditAnchorsDepSource } from './editAnchors';
-import type { Scene, NodeId } from 'core/scene/types';
-import type { SelectionApi } from '@weasel-js/routing';
+import type { Scene } from 'core/scene/types';
+import type { SelectionApi, NodeId } from '@weasel-js/routing';
 import { createPathEditState } from 'domains/paths/pathEditState';
 import { createScene } from 'core/scene/scene';
 import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composePose';
@@ -12,7 +12,7 @@ import type { RectPose } from 'core/scene/types';
 import { viewerSelection } from 'core/selection/viewerSelection';
 import { PathBuilder, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
 import { defaultCommitAdapter } from 'interactions/actions/defaultCommitAdapter';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import { useSceneCanvasPathEdit } from '../SceneCanvas/useSceneCanvasPathEdit';
 
 function Capture({ onR }: { onR: (r: DepRegistry) => void }) {

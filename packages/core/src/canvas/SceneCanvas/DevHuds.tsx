@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { useLatest } from '@weasel-js/react';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { WorldPoint } from '@weasel-js/routing';
 import type { DebugFlags } from '../../debug/types';
 import type { CanvasExtensionApi } from '../extension/canvasExtension';

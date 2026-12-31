@@ -6,8 +6,9 @@
 import { describe, it, expect } from 'vitest';
 import { boundsOfPath, rectPath, type Path, type Rect } from '@weasel-js/geom';
 import {
-  asNodeId, createScene, defaultCommitAdapter, NodeOutlineError, type NodeId, type NodeOutline, type PaintedPath,
+  asNodeId, createScene, defaultCommitAdapter, NodeOutlineError, type NodeOutline, type PaintedPath,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { applyCreateOutlines, type CreateOutlinesAdapter } from './createOutlines';
 
 const RED = { kind: 'solid', color: '#c00' } as const;

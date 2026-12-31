@@ -5,9 +5,8 @@
  */
 import { scenePoseFrame, createScene } from '@weasel-js/core/engine';
 import { describe, expect, it } from 'vitest';
-import type { InvocationCtx, OngoingHandle } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingHandle, NodeId } from '@weasel-js/routing';
 import { moveAction } from './action';
-import type { NodeId } from '@weasel-js/core';
 import type { LayoutStrategy } from '@weasel-js/core/engine';
 import * as ops from '@weasel-js/core/ops';
 

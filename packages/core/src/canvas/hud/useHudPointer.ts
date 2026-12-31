@@ -5,7 +5,7 @@
 import { useRef } from 'react';
 import { useLatest, useVisibleRaf } from '@weasel-js/react';
 import { clientToCanvasRect, contentBoxOf } from '@weasel-js/routing';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { clientToWorld } from 'core/viewport/clientToWorld';
 import { useElementEffect } from '../../input/useElementEffect';
 

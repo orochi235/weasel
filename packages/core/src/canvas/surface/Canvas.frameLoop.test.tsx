@@ -15,7 +15,7 @@ import type React from 'react';
 import { Canvas } from '@weasel-js/core/testing/BareCanvas';
 import type { CanvasExtensionApi } from '../extension/canvasExtension';
 import type { RenderLayer } from '../../core/layers/render';
-import type { View } from '../../core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { CanvasHelpers } from '../viewWiring/useViewHelpers';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { Hang, renderThenAbandon } from '@weasel-js/react/testing/abandonRender';

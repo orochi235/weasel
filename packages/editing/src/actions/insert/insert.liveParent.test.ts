@@ -1,10 +1,10 @@
 /** An insert whose destination changes during the drag. */
 import { describe, expect, it } from 'vitest';
 import { translate } from '@weasel-js/geom';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { createScene, OUTPUT_GRID_KEY } from '@weasel-js/core/engine';
 import type { InsertDep, RectPose, SnapBegin } from '@weasel-js/core/engine';
-import { insertSite, type NodeId } from '@weasel-js/core';
+import { insertSite } from '@weasel-js/core';
 import { snapSessionDepForTests as sessionDep } from '@weasel-js/core/test-seams';
 import { insertAction } from './action';
 

@@ -1,7 +1,6 @@
 import type { Page } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
 import type { DiagramLabel } from '../labelTrait';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, Point as Vec2 } from '@weasel-js/geom';
 
 /** An effects pipeline as plain data. It says what is wired to what and
  *  nothing about how any of it is drawn. */

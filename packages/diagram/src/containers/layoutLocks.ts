@@ -1,7 +1,7 @@
 import {
-  previewLayoutEdit, reachesLocked, samePoseValue,
-  type AnyScene, type LayoutPreviewEdit, type NodeId,
+  previewLayoutEdit, reachesLocked, samePoseValue, type AnyScene, type LayoutPreviewEdit,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { boxFrameOf } from '@weasel-js/geom';
 
 function locksPose(scene: AnyScene, id: NodeId, pose: unknown): boolean {

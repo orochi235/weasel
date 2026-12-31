@@ -6,10 +6,10 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
-import {
-  ActionsProvider, DepRegistryProvider, PathBuilder, SceneCanvas, asNodeId, createScene, useActionsRegistry,
-  type ActionsRegistry, type PolygonPath, type ToolsApi,
-} from '@weasel-js/core';
+import { SceneCanvas, asNodeId, createScene, type ToolsApi } from '@weasel-js/core';
+import { ActionsProvider, DepRegistryProvider, useActionsRegistry } from '@weasel-js/routing/react';
+import { PathBuilder, type PolygonPath } from '@weasel-js/geom';
+import type { ActionsRegistry } from '@weasel-js/routing';
 import { usePathToolsTools } from '@weasel-js/path-tools';
 import { DRAW_FEATURES } from '../../drawFeatures';
 import { drawPrefs } from '../../prefs';

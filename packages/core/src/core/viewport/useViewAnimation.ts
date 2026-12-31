@@ -1,13 +1,13 @@
 import { useEffect, useId, useMemo, useRef } from 'react';
 import { useKitSetting, useLatest, usePrefersReducedMotion } from '@weasel-js/react';
 import { useAnimator } from '@weasel-js/animator/react';
-import { easeOutCubic } from '@weasel-js/geom';
+import { easeOutCubic, type FramedRect as Bounds, type View } from '@weasel-js/geom';
 import type { Animator, EasingSpec, InterpolatorFactory } from '@weasel-js/animator';
 import { checkTargetTween, createTarget, type Target, type TargetAxes } from '@weasel-js/animator';
 import { interpolateView } from './interpolateView';
 import { fitViewToBounds } from './fitViewToBounds';
-import type { Bounds, FitViewToBoundsOptions, ViewportDims } from './fitViewToBounds';
-import { normalizeView, type View } from './view';
+import type { FitViewToBoundsOptions, ViewportDims } from './fitViewToBounds';
+import { normalizeView } from './view';
 
 /** Cancel-key prefix. Each hook instance appends its own id, so two runners
  *  sharing an animator do not cancel each other. */

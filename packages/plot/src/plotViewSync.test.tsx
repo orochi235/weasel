@@ -1,4 +1,5 @@
-import { createScene, type NodeId, type RectPose } from '@weasel-js/core';
+import { createScene, type RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { act, renderHook } from '@testing-library/react';
 import { flushSync } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';

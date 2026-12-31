@@ -1,12 +1,14 @@
-import { type Action, actionBindings, type ActionItem, type GestureSpec } from '@weasel-js/core';
-import { buildRouteRegistry, getGestureDescriptor } from '@weasel-js/core/routing';
-import { keySpecShortcuts } from '@weasel-js/routing';
+import {
+  keySpecShortcuts, actionBindings, buildRouteRegistry, getGestureDescriptor, type Action, type ActionItem,
+} from '@weasel-js/routing';
 import { type ActionState, useActionStates } from '@weasel-js/ui/components/ActionBar';
 import { Code } from '@weasel-js/ui/components/Code';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 import { actionIcon } from '@weasel-js/ui/components/Icon';
 import { KeySequence } from '@weasel-js/ui/components/Keycaps';
-import { keyLegendsFromMods, keyLegendsFromShortcut, keyRouteName, type LogicalModSpec } from '@weasel-js/gestures';
+import {
+  keyLegendsFromMods, keyLegendsFromShortcut, keyRouteName, type LogicalModSpec, type GestureSpec,
+} from '@weasel-js/gestures';
 import { PropertyPanel } from '@weasel-js/ui/components/Properties';
 import { type ReactElement, type ReactNode, useMemo } from 'react';
 import { panelClassFor } from './gridCells';

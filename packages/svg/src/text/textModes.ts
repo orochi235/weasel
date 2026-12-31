@@ -3,9 +3,10 @@
  * as its glyph outlines, or as live text whose faces travel with the document
  * in `@font-face` rules.
  */
-import { type FontStyle } from '@weasel-js/core';
 import { bakeTextFit, resolveRunFace, resolveTextStyle, TextOutlinesError, toRuns } from '@weasel-js/text';
-import { cachedFontVariant, cssString, fontFamilies, isGenericFamily, outlineFace, type FaceEmbedding } from '@weasel-js/font';
+import {
+  cachedFontVariant, cssString, fontFamilies, isGenericFamily, outlineFace, type FaceEmbedding, type FontStyle,
+} from '@weasel-js/font';
 import { svgTextOutlines } from './textOutlines';
 import type { SvgNode, SvgTextMode, SvgTextNode } from '../types';
 import type { Warn } from '../write/strokeAttrs';

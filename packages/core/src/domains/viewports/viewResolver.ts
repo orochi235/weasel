@@ -1,5 +1,4 @@
-import type { View } from 'core/viewport/view';
-import { type Rect, viewScreenToWorld, rectContainsPointHalfOpen } from '@weasel-js/geom';
+import { type Rect, viewScreenToWorld, rectContainsPointHalfOpen, type View } from '@weasel-js/geom';
 
 /** A rect on the surface, in CSS pixels from the canvas top-left. */
 export type ViewRect = Rect;

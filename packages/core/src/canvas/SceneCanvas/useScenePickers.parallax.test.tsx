@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useScene } from 'core/scene/useScene';
 import { asNodeId } from 'core/scene/types';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { useSceneAdapter } from 'canvas/sceneAdapter/useSceneAdapter';
 import { useScenePickers } from './useScenePickers';
 

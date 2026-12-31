@@ -1,7 +1,7 @@
 /** Several roots dropped just above one sibling: they stack in the order they land, as appended roots do. */
 import { describe, expect, it } from 'vitest';
-import type { BindingOptions, InvocationCtx } from '@weasel-js/routing';
-import { asNodeId, type AddNodeSpec, type NodeId, type RectPose } from '@weasel-js/core';
+import type { BindingOptions, InvocationCtx, NodeId } from '@weasel-js/routing';
+import { asNodeId, type AddNodeSpec, type RectPose } from '@weasel-js/core';
 import { createScene } from '@weasel-js/core/engine';
 import { PAGE_AForTests as PAGE_A, PAGE_BForTests as PAGE_B, ON_PAGEForTests as ON_PAGE, pagedSceneForTests as pagedScene } from '@weasel-js/core/test-seams';
 import { moveAction } from './action';

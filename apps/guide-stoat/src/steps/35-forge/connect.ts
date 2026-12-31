@@ -1,8 +1,10 @@
 import '@weasel-js/routing';
 import {
-  ANY_MODS, ActionDisabledReason, SNAP_ROLES, defineAction, followerHome, gesturing, not, snapMods, worldPoseOf,
-  type DepName, type FeaturePreset, type InvocationCtx, type NodeId, type RectPose, type Scene, type SurfaceContribution,
+  SNAP_ROLES, followerHome, gesturing, not, snapMods, worldPoseOf, type FeaturePreset, type RectPose, type Scene,
+  type SurfaceContribution,
 } from '@weasel-js/core';
+import { ANY_MODS } from '@weasel-js/gestures';
+import { ActionDisabledReason, defineAction, type DepName, type InvocationCtx, type NodeId } from '@weasel-js/routing';
 import { boxCenters } from '../21-surfaces/centers';
 import { LINK_CURSOR } from '../31-themes/cursors';
 import type { StoatData } from '../27-clipboard/model';

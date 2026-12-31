@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ANY_MODS, asNodeId, composeWorldPose, createScene, findShapeSilhouette, RECT_POSE_COMPOSITION, scenePoseAdapter, loadScene, worldPoseOf, nodeAsShown, type NodeId, type RectPose, type RenderLayer,
+  asNodeId, composeWorldPose, createScene, findShapeSilhouette, RECT_POSE_COMPOSITION, scenePoseAdapter, loadScene,
+  worldPoseOf, nodeAsShown, type RectPose, type RenderLayer,
 } from '@weasel-js/core';
+import { ANY_MODS } from '@weasel-js/gestures';
+import type { NodeId } from '@weasel-js/routing';
 import { transformPoint, boundsOfPath, rectPath } from '@weasel-js/geom';
 import { createSymmetry } from './controller';
 import { reachFrom } from './frames';

@@ -9,7 +9,8 @@ import { poseDescriptorForNode, translatePoseViaDescriptor } from '../geometry/p
 import { sameValue } from '../scene/posing/sameValue';
 import { scenePoseAdapter } from '../scene/store/scenePoseAdapter';
 import { insertLayerOf, lowestLayerOf } from '../scene/hierarchy/insertLayer';
-import type { AddNodeSpec, NodeId, RectPose, Scene } from '../scene/types';
+import type { AddNodeSpec, RectPose, Scene } from '../scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { isFiniteNumber, isPlainObject } from '@weasel-js/registry';
 import type { Page, PageLayoutOptions, PlacedPage } from './pages';
 import { pageLayoutFault, pageMetadataFault, pageRunGeometry } from './pages';

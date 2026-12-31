@@ -7,7 +7,8 @@ import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { act, cleanup } from '@testing-library/react';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 import { SceneCanvas, type SceneCanvasProps, never } from '@weasel-js/core';
-import type { CanvasHelpers, Scene, NodeId } from '@weasel-js/core';
+import type { CanvasHelpers, Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
 import { drawPreset } from '../../presets/composites';
 

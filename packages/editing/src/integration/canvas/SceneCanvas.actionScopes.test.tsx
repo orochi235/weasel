@@ -13,7 +13,7 @@ import { render, act } from '@testing-library/react';
 import { SceneCanvas } from '@weasel-js/core';
 import { WeaselProvider, createScene } from '@weasel-js/core/engine';
 import { ActionsProvider, useOptionalDepRegistry } from '@weasel-js/routing/react';
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { drawPreset } from '../../presets/composites';
 
 type D = { kind: 'rect' };

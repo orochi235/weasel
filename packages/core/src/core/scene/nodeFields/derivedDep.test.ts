@@ -10,7 +10,8 @@ import { createScene } from '../scene';
 import { unionOfChildren } from './kitRegistry';
 import { derivedDepOf, documentDepOf, documentPose, effectivePose } from '../posing/effectivePose';
 import { PATH_L, PATH_M, type Path, type PolygonPath } from '@weasel-js/geom';
-import type { DerivedDep, NodeId, RectPose } from '../types';
+import type { DerivedDep, RectPose } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** An open two-point polyline, written out because the path builder lives above `core/`. */
 const segment = (from: { x: number; y: number }, to: { x: number; y: number }): PolygonPath => ({

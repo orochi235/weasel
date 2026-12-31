@@ -1,5 +1,6 @@
 import { pointSegmentDistance, type Scale2, scaleDelta } from '@weasel-js/geom';
-import { nodeGates, type NodeId, nodesAsShown, type Scene, shownLookup, type SnapSource } from '@weasel-js/core';
+import { nodeGates, nodesAsShown, type Scene, shownLookup, type SnapSource } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { measureEndsOf, type MeasureEnd, type MeasurePoint } from './measurement';
 import { shownMeasureIds, type Measurements } from './measurements';
 

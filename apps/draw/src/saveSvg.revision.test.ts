@@ -1,9 +1,9 @@
 /** A save reads one revision of the document: an edit made while a paint kind the save needs is loading is
  *  written whole, as every kit export writes it. */
 import { afterEach, describe, expect, it } from 'vitest';
-import { addOnPages, createPageRun, createScene, type Paint } from '@weasel-js/core';
+import { addOnPages, createPageRun, createScene } from '@weasel-js/core';
 import { registerPaintKindLoader } from '@weasel-js/paint-kinds';
-import { solid } from '@weasel-js/paint';
+import { solid, type Paint } from '@weasel-js/paint';
 import { DRAW_LAYERS, DRAW_REGISTRY, type WeaselDrawData, type WeaselDrawLayer, type WeaselDrawPose } from './drawDocument';
 import { documentSvgOf } from './saveSvg';
 

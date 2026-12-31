@@ -4,8 +4,7 @@
  * bounds, those whose stops changed, those it has never routed, and those
  * holding no route.
  */
-import type { Vec2 } from '@weasel-js/core/math';
-import { rectsEqual } from '@weasel-js/geom';
+import { rectsEqual, type Point as Vec2 } from '@weasel-js/geom';
 import { endAims } from '../endAims';
 import { centerOfBounds } from '../layoutFrame';
 import { facing, siteToward } from '../ports';

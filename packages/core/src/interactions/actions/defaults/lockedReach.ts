@@ -1,4 +1,5 @@
-import type { NodeId, Scene } from 'core/scene/types';
+import type { Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** Whether removing `ids` would reach a locked node: one of them, anything in their subtrees, or a dependent the
  *  removal cascades to. An action that moves or removes these is disabled while it does (ruled 2026-11-09), and

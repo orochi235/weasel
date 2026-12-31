@@ -5,7 +5,7 @@
  * path under a skew or an uneven scale that stretches its stroke, a rounded
  * corner, or a radial gradient keeps it as its `frame` (`framedPath`).
  */
-import { boundsOfPath, poseFrameOf, transformPath } from '@weasel-js/core';
+import { boundsOfPath, poseFrameOf, transformPath } from '@weasel-js/geom';
 import { poseMovedBy, poseOfBox } from './placeBox';
 import { placeBoxNode } from './placeBoxNode';
 import type { SvgDraftPose } from '../unpack/draftPose';

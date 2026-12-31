@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { OpenMenu } from '@weasel-js/core';
+import type { OpenMenu } from '@weasel-js/routing';
 import type { MenuEntry } from '@weasel-js/menu';
 import { THEME_METRICS as m, measureBy } from './menu.fixture';
 import { createMenuWidget } from './menuWidget';

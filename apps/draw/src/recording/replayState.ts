@@ -1,4 +1,5 @@
-import { encodeSnapshot, type View } from '@weasel-js/core';
+import { encodeSnapshot } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import type { RecordedGuide, RecordedMode, RecordedTransformMemory, RecordingBaseline } from '@weasel-js/replay';
 import { flushSync } from 'react-dom';
 import { DRAW_LOAD_OPTIONS } from '../persistence';

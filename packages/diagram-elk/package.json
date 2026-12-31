@@ -41,7 +41,6 @@
     "test": "node ../../scripts/package-test.mjs"
   },
   "peerDependencies": {
-    "@weasel-js/core": "2.1.0",
     "@weasel-js/diagram": "2.1.0",
     "@weasel-js/geom": "2.1.0"
   },

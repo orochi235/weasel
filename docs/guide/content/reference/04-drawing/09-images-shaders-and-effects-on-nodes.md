@@ -12,9 +12,8 @@ the built-in effects and how a group runs them, vertex colors on nodes, and the 
 
 | Import path | What it holds | React |
 |---|---|---|
-| `@weasel-js/renderer` | The image cache (`getImageBitmap` and the rest), `bitmapSrc`, `releaseImageSource`, `frameRect`, `SPRITE_STRIDE`, `registerEffect`, `blur`, `vignette`, `dilate`, `effectsReach`, `composeColorMatrix`, `applyColorMatrix`, and the composite predicates | No |
-| `@weasel-js/core` | The `kit:image` painter, and re-exports: `bitmapSrc`, `getImageBitmap`, `holdImageBitmaps`, `imageStatus`, `isBitmapSrc`, `isVectorImageSrc`, `releaseImage`, `retryImage`, `setImageCacheBudget`, `subscribeImageReady`, `subscribeTileReady`, `frameRect`, `SPRITE_STRIDE`, `blur`, `vignette`, `registerEffect`, `createPathLayer`, and the `PaintOverrides` type | The painter and the re-exports are plain functions |
-| `@weasel-js/core/renderer` | More of the renderer again, `registerProgram`, `registerTexture`, `releaseImageSource`, and `IDENTITY_COLOR_MATRIX` among them; not `dilate` | No |
+| `@weasel-js/renderer` | The image cache (`getImageBitmap` and the rest), `bitmapSrc`, `releaseImageSource`, `frameRect`, `SPRITE_STRIDE`, `registerProgram`, `registerTexture`, `registerEffect`, `blur`, `vignette`, `dilate`, `IDENTITY_COLOR_MATRIX`, `effectsReach`, `composeColorMatrix`, `applyColorMatrix`, and the composite predicates | No |
+| `@weasel-js/core` | The `kit:image` painter, `createPathLayer`, and the `PaintOverrides` type | The painter and `createPathLayer` are plain functions |
 | `@weasel-js/dither` | `ditherPixels`, `maskToRgba`, `protectMask`, `protectRects`, `dither`, `deviceGrid`, `createProtectTexture`. Depends on `@weasel-js/geom` and `@weasel-js/renderer`; no peers | No |
 
 Nothing on this page needs React. A `<SceneCanvas>` repaints when an image lands with no setup; outside
@@ -364,8 +363,8 @@ and `OUTPUT_GRID_KEY`, is [§3.12](../03-the-scene/12-changing-a-scene.md#quanti
 `packages/core/src/` (`canvas/nodeShapes/imagePainter.ts`, `canvas/nodeShapes/nodePaint.ts`,
 `canvas/nodeShapes/pathPainter.ts`, `canvas/nodeShapes/pathPosePainter.ts`, `canvas/nodeShapes/derivedPainter.ts`,
 `canvas/shapeTrait/nodeShapeTypes.ts`, `canvas/nodeDraw/paintOverrides.ts`, `canvas/frame/useLateContentRedraw.ts`, `canvas/headless/warmRender.ts`,
-`domains/paths/pathLayer.ts`, `domains/paths/anchorData.ts`, `barrel/canvas.ts`, `barrel/renderer.ts`,
-`import-shims/renderer.ts`); `packages/geom/src/outputGrid.ts`, `packages/geom/src/paths/anchors.ts`,
+`domains/paths/pathLayer.ts`, `domains/paths/anchorData.ts`, `barrel/canvas.ts`, `barrel/renderer.ts`);
+`packages/geom/src/outputGrid.ts`, `packages/geom/src/paths/anchors.ts`,
 `packages/geom/src/paths/anchorValues.ts`; and `packages/dither/` (`README.md`, `package.json`, `src/index.ts`,
 `src/types.ts`, `src/ditherPixels.ts`, `src/diffuse.ts`, `src/gray.ts`, `src/maskToRgba.ts`,
 `src/protectMask.ts`, `src/protectRects.ts`, `src/shared.ts`, `src/gpu/dither.ts`, `src/gpu/deviceGrid.ts`,

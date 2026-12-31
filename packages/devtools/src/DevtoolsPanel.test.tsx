@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { PageMessage, PanelMessage, PanelTransport } from './protocol';
-import type { DispatchRecord } from '@weasel-js/core/routing';
+import type { DispatchRecord } from '@weasel-js/routing';
 import { DevtoolsPanel } from './DevtoolsPanel';
 import { createInPagePanelTransport } from './inPageTransport';
 import { TestCanvas, rootByLabel, stubWebGL } from './testing/mountCanvas';

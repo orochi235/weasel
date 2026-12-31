@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest';
-import {
-  createBareSnapSession, type InvocationCtx, type NodeId, type SnapBegin, type SnapCollect, type SnapSession,
-} from '@weasel-js/core';
+import { createBareSnapSession, type SnapBegin, type SnapCollect, type SnapSession } from '@weasel-js/core';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { boxCenters } from '../21-surfaces/centers';
 import { connectAction } from './connect';
 import { ID, createFirstScene, loadFirstDocument } from './document';

@@ -1,6 +1,6 @@
 /** An image drawn from a bitmap made at runtime is written as its pixels, since no other document can load its name. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { bitmapSrc, releaseImage } from '@weasel-js/core';
+import { bitmapSrc, releaseImage } from '@weasel-js/renderer';
 import { parseSvg, serializeSvg, type SvgImageNode } from '../index';
 
 const PNG = 'data:image/png;base64,AAAA';

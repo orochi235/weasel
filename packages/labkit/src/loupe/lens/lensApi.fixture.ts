@@ -1,4 +1,5 @@
-import { type Op, type PoseHold, type RectPose, sceneToAdapter } from '@weasel-js/core';
+import { type PoseHold, type RectPose, sceneToAdapter } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { vi } from 'vitest';
 import { type LensActionApi, MAX_LENSES } from './lensActionDefs';
 import { addLensOps, aimAt, createLensScene, lensesOf, settingsOf } from './lensScene';

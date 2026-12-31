@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { poseFrameOf, type Paint } from '@weasel-js/core';
+import { poseFrameOf } from '@weasel-js/geom';
+import type { Paint } from '@weasel-js/paint';
 import { svgLeafFromKit } from './fromKit';
 import { applyMatrix } from '../geometry/transform';
 import type { SvgPathNode, SvgTextNode } from '../types';

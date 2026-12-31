@@ -11,7 +11,7 @@ import {
   type Scene,
   type AnyScene,
 } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { diagramContainerOf, headerBox, regionHeaderOf } from '../containers/trait';
 import { diagramEdgeOf } from '../edgeTrait';
 import { diagramClusterOf } from '../clusterBox';

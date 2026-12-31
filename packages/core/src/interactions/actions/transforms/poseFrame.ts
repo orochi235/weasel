@@ -15,7 +15,8 @@
  */
 import { boxFrameOf, type Affine } from '@weasel-js/geom';
 import { definesFrame, effectivePose, type PoseSource } from 'core/scene/posing/effectivePose';
-import { asNodeId, type NodeId, type Scene } from 'core/scene/types';
+import { asNodeId, type Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { viewPoseAdapter, type ScrollSource } from 'core/scene/layout/scrollOffsets';
 import { scenePoseAdapter } from 'core/scene/store/scenePoseAdapter';
 import { IDENTITY_POSE_COMPOSITION } from 'core/scene/posing/composeFrame';

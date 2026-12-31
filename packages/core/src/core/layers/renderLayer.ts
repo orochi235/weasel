@@ -1,5 +1,5 @@
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { LayerEffects } from './layerGroup';
 import type { RedrawSource } from './redrawSource';
 import type { Dims, LayerDims } from './dims';

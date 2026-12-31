@@ -5,7 +5,8 @@
  * fall off the end of a switch.
  */
 import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 'vitest';
-import type { Paint, PolygonPath } from '@weasel-js/core';
+import type { Paint } from '@weasel-js/paint';
+import type { PolygonPath } from '@weasel-js/geom';
 import { serializeSvg } from '@weasel-js/svg';
 import type { SvgNode } from '@weasel-js/svg';
 import {

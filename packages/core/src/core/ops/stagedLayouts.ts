@@ -2,7 +2,8 @@ import { createArrivalWindow, type ArrivalWindow } from '../scene/layout/arrival
 import { ownLayoutFrame } from '../scene/poseWrites/departedPoses';
 import { resolveLayoutFrame, resized, runLayoutPass, sceneLayoutSource } from '../scene/layout/layoutPass';
 import { hasCustomArrivals } from '../scene/layout/layoutWriters';
-import { asNodeId, type Node, type NodeId, type Scene } from '../scene/types';
+import { asNodeId, type Node, type Scene } from '../scene/types';
+import type { NodeId } from '@weasel-js/routing';
 
 type StagedNode = Node<unknown, string, unknown>;
 const defaultFrame = resolveLayoutFrame(undefined);

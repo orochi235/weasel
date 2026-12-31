@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DrawCommand, GroupDrawCommand, PathDrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand, GroupDrawCommand, PathDrawCommand } from '@weasel-js/renderer';
 import type { IconGlyph, IconRef, IconSpec } from '@weasel-js/icons';
 import { glyphCommands, iconCommands } from './glyph';
 

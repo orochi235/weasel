@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { polygonFromPoints } from '@weasel-js/core/math';
+import { polygonFromPoints } from '@weasel-js/geom';
 import { boxForContent, contentBox, outlinePath, registerOutline } from '../outline';
 import { outlinePolyline, portsOnOutline } from '../onOutline';
 import { estimatedLineHeight, estimatedWidth } from '../rowMeasure';

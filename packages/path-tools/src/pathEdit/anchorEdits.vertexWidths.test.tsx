@@ -5,10 +5,10 @@ import {
   editAnchorSetTracked, pathInWorld, polygonFromPoints, reverseSubpaths, setSubpathStart, type PolygonPath,
 } from '@weasel-js/geom';
 import type { VertexWidth } from '@weasel-js/paint';
-import type { ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
+import type { ActionDeps, ImmediateInvoker, NodeId, SelectionApi } from '@weasel-js/routing';
 import { DepRegistryProvider, useDepRegistry } from '@weasel-js/routing/react';
 import { createScene, defaultCommitAdapter } from '@weasel-js/core';
-import type { EditAnchorsDep, NodeId, RectPose, Scene, SelectionApi } from '@weasel-js/core';
+import type { EditAnchorsDep, RectPose, Scene } from '@weasel-js/core';
 import { deleteAnchorsAction } from './anchorEditing';
 import { insertPathAnchorAction } from './insertPathAnchor';
 import { useEditAnchorsDepSourceForTests as useEditAnchorsDepSource, type EditAnchorsStateRef } from '@weasel-js/core/test-seams';

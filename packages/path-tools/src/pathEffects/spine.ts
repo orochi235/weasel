@@ -5,16 +5,11 @@
  * moves the `hidden` flag with it as Set Path does where the tween hides its
  * sources.
  */
-import { type Action, type ActionDeps, ActionDisabledReason, type ImmediateInvoker } from '@weasel-js/routing';
 import {
-  commitOps,
-  type NodeId,
-  type Op,
-  pathEffectOf,
-  type AnyNode,
-  sourcesOf,
-  type AnyScene,
-} from '@weasel-js/core';
+  type Action, type ActionDeps, ActionDisabledReason, type ImmediateInvoker, type NodeId,
+} from '@weasel-js/routing';
+import { commitOps, pathEffectOf, type AnyNode, sourcesOf, type AnyScene } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { PATH_EFFECTS_GROUP } from './actions';
 import { releasedOps, takenOps } from './hiding';
 import { measuresAsPath } from './readable';

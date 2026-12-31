@@ -1,7 +1,11 @@
 /** What an opacity reaches of an imported node: each paint it draws with, faded once by every opacity over it. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bindClip, createHostedAnimator } from '@weasel-js/animator';
-import { createScene, markerOf, nodeAsShown, registerMarker, pathFromD, type Stroke, type NodeId, type PoseComposition, type RectPose } from '@weasel-js/core';
+import { createScene, nodeAsShown, type PoseComposition, type RectPose } from '@weasel-js/core';
+import { markerOf, registerMarker } from '@weasel-js/stroke';
+import { pathFromD } from '@weasel-js/geom';
+import type { Stroke } from '@weasel-js/paint';
+import type { NodeId } from '@weasel-js/routing';
 import { groupBoxLeaf, svgLeafFromKit } from '../export/kitLeaf';
 import type { SvgKitLeafData } from '../export/fromKit';
 import { parseSvg, serializeSvg, svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type SvgDraftPose, type SvgNode } from '../index';

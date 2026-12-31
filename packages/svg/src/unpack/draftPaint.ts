@@ -1,6 +1,6 @@
 /** An SVG paint and stroke lowered onto the kit data a draft carries, rebased onto the draft's own box. */
-import { hasMarker, solid } from '@weasel-js/paint';
-import { paintToBoundsUnits, type Paint, type Stroke } from '@weasel-js/core';
+import { hasMarker, solid, type Paint, type Stroke } from '@weasel-js/paint';
+import { paintToBoundsUnits } from '@weasel-js/renderer';
 import type { SvgDraftBounds } from './draftPose';
 import type { Coverage } from '@weasel-js/registry';
 import type { SvgPaint, SvgStroke } from '../types';

@@ -1,4 +1,6 @@
-import type { NodeId, Paint, Scene, SelectionApi } from '@weasel-js/core';
+import type { Scene } from '@weasel-js/core';
+import type { NodeId, SelectionApi } from '@weasel-js/routing';
+import type { Paint } from '@weasel-js/paint';
 import { deepEqual } from '@weasel-js/registry';
 import { useActionEdit } from '@weasel-js/ui/components/ActionEdit';
 import { Field } from '@weasel-js/ui/components/Field';

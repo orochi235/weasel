@@ -4,32 +4,15 @@
  * leaves out, and how it marks what it writes.
  */
 import {
-  annotationLayerIds,
-  boundsOfPath,
-  composeWorldPose,
-  derivedPartsOf,
-  documentOf,
-  drawnParts,
-  DRAWS_CHILDREN,
-  DRAWS_SELF,
-  effectivePose,
-  findNodeShape,
-  hiddenLayerIds,
-  INHERIT,
-  nodeShapesOf,
-  ownClipOf,
-  resolvePartPaint,
-  sceneDerivedPathOf,
-  scenePoseAdapter,
-  type ClipBearing,
-  type InheritedPaint,
-  type NodeShapeEntry,
-  type NodeShapes,
-  type Path,
-  type RectPose,
+  annotationLayerIds, composeWorldPose, derivedPartsOf, documentOf, drawnParts, DRAWS_CHILDREN, DRAWS_SELF,
+  effectivePose, findNodeShape, hiddenLayerIds, nodeShapesOf, ownClipOf, resolvePartPaint, sceneDerivedPathOf,
+  scenePoseAdapter, type ClipBearing, type InheritedPaint, type NodeShapeEntry, type NodeShapes, type RectPose,
 } from '@weasel-js/core';
+import { INHERIT } from '@weasel-js/paint';
 import type { ExportScene } from '@weasel-js/export';
-import { multiply, poseFrameInverseOf, poseFrameOf, transformPath, type Affine } from '@weasel-js/geom';
+import {
+  multiply, poseFrameInverseOf, poseFrameOf, transformPath, type Affine, boundsOfPath, type Path,
+} from '@weasel-js/geom';
 import {
   svgLeafFromKit,
   svgNodesFromKit,

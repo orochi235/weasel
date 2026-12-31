@@ -12,7 +12,7 @@ the presets it is handed, and an app that does not import a preset does not ship
 
 `@weasel-js/core`'s root carries the types (`FeaturePreset`, `PresetBuild`, `PresetBuildContext`,
 `CanvasPickers`, `PresetComponentProps`, `PresetNodeShape`, `FeatureBindingOptions`), the reflection functions
-(`describePresets`, `isAtom`, `PresetDescription`), the node-kind helpers (`createNodeKindPreset`,
+(`describePresets`, `isAtom`), the node-kind helpers (`createNodeKindPreset`,
 `nodeTraitsOf`), and the constants `BASELINE_ACTIONS`, `BASELINE_ACTION_IDS`, `PRESET_CHROME`, and
 `PRESET_OWNED_CHROME`. Its `@weasel-js/core/presets` subpath carries core's two presets under short names, `view`
 and `viewTools`. `@weasel-js/editing/presets` carries editing's presets under short names, with core's two beside
@@ -42,7 +42,7 @@ Every role is optional but `id`.
 | `tools` | `readonly (ToolEntry<string> | Tool)[]` | Tools it mounts: a built-in by id, a tool set, or a `Tool` of its own. |
 | `ambient` | `(options: FeatureBindingOptions) => Contribution` | Its ambient bindings: an always-live entry routing a gesture to its actions under any tool that does not claim the gesture itself. `FeatureBindingOptions` is `{ move?, rotate? }`, the `selectTool` options that configure them. |
 | `moveBehaviors` | `readonly MoveBehavior<unknown>[]` | Behaviors folded into every move the presets' ambient bindings run, after the select tool's own ([§5.8](08-behaviors.md)). |
-| `resizeBehaviors` | `readonly BoundsConstraint<Bounds>[]` | Constraints folded into every resize, after `selectTool.resize`'s own, through the `resizePolicy` dep the `resize` preset publishes ([§5.8](08-behaviors.md)). |
+| `resizeBehaviors` | `readonly BoundsConstraint[]` | Constraints folded into every resize, after `selectTool.resize`'s own, through the `resizePolicy` dep the `resize` preset publishes ([§5.8](08-behaviors.md)). |
 | `snapSources` | `readonly SnapSource[]` | Asked by every snap session on the canvas, after `<SceneCanvas snap.sources>` and the presets before it. |
 | `layers` | `Readonly<Record<string, CustomLayerEntry>>` | Layers by slot, as `<SceneCanvas layers>` takes them: `grid` fills the grid slot, any other key adds a layer ([§4.5](../04-drawing/05-render-layers-and-slots.md)). |
 | `chrome` | `readonly ChromeId[]` | Selection chrome drawn, and grabbable, only while it is on. |
@@ -195,7 +195,7 @@ gesture runs. Turning one preset on or off runs no other preset's `build` again.
 | `everyIn(world, viewId?)` | `=> string[]` | Every id under `world` a press routed to `viewId`'s view (the surface's, absent) lands on, back to front. |
 | `bestIn(world, viewId?)` | `=> string | null` | The one id a bare press there settles on. |
 | `between(from, to)` | `=> readonly string[]` | The nodes a range press from `from` to `to` covers, walking the scene as this canvas paints it. |
-| `boundsOf(id, viewId?)` | `=> Bounds | null` | `id`'s world box as the chrome draws it in the view `viewId` names (the surface's, absent). |
+| `boundsOf(id, viewId?)` | `=> FramedRect | null` | `id`'s world box as the chrome draws it in the view `viewId` names (the surface's, absent). |
 | `reachable(id)` | `=> boolean` | Whether `id` takes hits, so a region select may take it. |
 | `targetOf(id)` | `=> string` | The node a hit on `id` selects, inside the entered group, as a click picks. |
 | `alphaOf()` | `=> ((id: string) => number) | undefined` | The composed paint alpha where the canvas fades anything, so a region select passes over what paints at zero; absent, everything paints whole. |
@@ -327,7 +327,7 @@ presets sharing an id throw, as on a canvas.
 | `includes` | `readonly string[]` | The ids of the presets it includes. |
 
 `PresetDescription` is declared in `@weasel-js/prefs-schema`, so a tool that lists or rearranges presets reads it
-without core; core re-exports it. prefs-schema's other contents are [§12.1](../12-settings/01-schemas.md).
+without core. prefs-schema's other contents are [§12.1](../12-settings/01-schemas.md).
 
 Editing's root keys the kit's presets by name:
 
@@ -344,7 +344,7 @@ Editing's root keys the kit's presets by name:
 
 A preset is an exported object, and a canvas reaches only the presets it is handed, so a bundler drops every preset
 an app does not import, with the actions, tools, and components it would bring. editing's manifest declares
-`"sideEffects": false`; core's names only its CSS and its mesh entry.
+`"sideEffects": false`; core's names only its CSS.
 
 These load every kit preset, or every preset of a package, whatever the app names:
 

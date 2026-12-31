@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { PolygonPath, Stroke } from '@weasel-js/core';
-import { DEG_TO_RAD, transformPoint, type Affine } from '@weasel-js/geom';
+import type { Stroke } from '@weasel-js/paint';
+import { DEG_TO_RAD, transformPoint, type Affine, type PolygonPath } from '@weasel-js/geom';
 import { markerHeads } from '@weasel-js/stroke';
 import { framedContentOf } from '../geometry/framedPath';
 import { parseSvg } from '../read/parse';

@@ -1,4 +1,5 @@
-import type { FeaturePreset, RectPose, Scene, Stroke } from '@weasel-js/core';
+import type { FeaturePreset, RectPose, Scene } from '@weasel-js/core';
+import type { Stroke } from '@weasel-js/paint';
 import {
   commitEdgeToScene, createDiagramEdgeEndsContribution, createDiagramPortsContribution, createEditEdgeLabelAction,
   defaultCanConnect, diagramEdgeOf, editEdgeLabelBinding, sceneParticipants, useAvoidRouting, type CanConnect,

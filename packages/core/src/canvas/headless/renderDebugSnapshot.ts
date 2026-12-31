@@ -6,9 +6,8 @@ import { renderSceneToPixels, type RasterImage, type RenderSceneToPixelsArgs } f
 import { buildDebugOverlayCommands } from '../../debug/createDebugOverlayLayer';
 import { holdDebugFont } from '../../debug/overlayPanels';
 import type { DebugFlags, DebugSnapshot } from '../../debug/types';
-import type { View } from '../../core/viewport/view';
 import { viewportWorldRect } from '../../core/viewport/viewportWorldRect';
-import { mat3 } from '@weasel-js/geom';
+import { mat3, type View } from '@weasel-js/geom';
 
 /** The canvas to reproduce — its camera, its size, and what its debug overlay
  *  had recorded — plus how to rasterize the scene under it. */

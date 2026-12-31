@@ -5,22 +5,11 @@
  */
 import { ownRowFont } from './rowStyle';
 import { measureRowText } from './rowMeasure';
-import {
-  commandFill,
-  commandStroke,
-  RECT_POSE_DESCRIPTOR,
-  registerNodeShape,
-  resolveFill,
-  resolveStroke,
-  transformPath,
-  type Fill,
-  type Inherit,
-  type NodeShapeEntry,
-  type Path,
-  type Stroke,
-} from '@weasel-js/core';
+import { RECT_POSE_DESCRIPTOR, registerNodeShape, type NodeShapeEntry } from '@weasel-js/core';
+import { commandFill, commandStroke } from '@weasel-js/renderer';
+import { resolveFill, resolveStroke, type Fill, type Inherit, type Stroke } from '@weasel-js/paint';
+import { transformPath, type Path, type Point as Vec2 } from '@weasel-js/geom';
 import { parseUnitD } from './outlines/fromD';
-import type { Vec2 } from '@weasel-js/core/math';
 import type { MeasureRowText, RowTextStyle } from './body';
 import type { DiagramTextStyle } from './fromData';
 import type { DiagramSpec, NodeStyle } from './dataTypes';

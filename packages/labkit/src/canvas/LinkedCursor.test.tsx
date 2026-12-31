@@ -1,5 +1,6 @@
 import { act, render } from '@testing-library/react';
-import { createPointerStore, PointerContextProvider, type ViewApi } from '@weasel-js/core';
+import type { ViewApi } from '@weasel-js/core';
+import { createPointerStore, PointerContextProvider } from '@weasel-js/routing/react';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { ViewTransform2D } from '../instrument/types';

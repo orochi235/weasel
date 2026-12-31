@@ -2,8 +2,7 @@
  * General figures: a rounded rect, a triangle, an octagon, a cloud, a UML
  * actor, and the double ellipse BPMN's intermediate events wear.
  */
-import { PathBuilder, polygonFromPoints } from '@weasel-js/core/math';
-import { DEG_TO_RAD, boundsOfPath, ellipsePath, transformPath } from '@weasel-js/geom';
+import { DEG_TO_RAD, boundsOfPath, ellipsePath, transformPath, PathBuilder, polygonFromPoints } from '@weasel-js/geom';
 import { KAPPA } from './flowchart';
 import { insetByShorter } from './storage';
 import type { Bounds, OutlineDef } from './types';

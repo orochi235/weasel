@@ -17,13 +17,12 @@ routing's optional peer, `>=18`): `useTools`, `alwaysOn`, `ToolsScope`, `usePubl
 `useToolOptionValues`, `useToolOptionParams`, `useCanvasToolOptionValues`, `useToolOptionTunings`, and the
 active-tool context.
 
-`@weasel-js/core` re-exports from its root `defineTool`, `useTools` (typed for `RenderLayer` overlays), the
-tool-set and tool-option functions, `describeShortcuts`, and the active-tool context, and adds `useKeybindings`,
-the hand tool (`useHandTool`, `createDragPanContribution`, `createMiddleDragPanContribution`), `THROUGH_CHROME`,
-`VIEW_TOOLS`, and the `<SceneCanvas>` tool props. Core's `Tool`, `ToolDef`, `ToolsApi`, and `UseToolsOptions`
-are routing's with the overlay bound to `RenderLayer<unknown>`. Its `/routing` subpath carries the route
-reflection. React is a required peer of core. `@weasel-js/editing` ships the rect, polygon, and other shape and
-selection tools and their sets; `@weasel-js/path-tools` ships the path tools. Both take React as a required peer.
+`@weasel-js/core`'s root carries a `useTools` typed for `RenderLayer` overlays, `useKeybindings`, the hand tool
+(`useHandTool`, `createDragPanContribution`, `createMiddleDragPanContribution`), `THROUGH_CHROME`, `VIEW_TOOLS`, and
+the `<SceneCanvas>` tool props. Core's `Tool`, `ToolDef`, `ToolsApi`, and `UseToolsOptions` are routing's with the
+overlay bound to `RenderLayer<unknown>`. React is a required peer of core. `@weasel-js/editing` ships the rect,
+polygon, and other shape and selection tools and their sets; `@weasel-js/path-tools` ships the path tools. Both take
+React as a required peer.
 
 Actions are [§5.3](03-actions.md); bindings, their options, and the conflict check,
 [§5.5](05-bindings.md); the dispatcher's tiers, [§5.6](06-the-dispatcher.md); tool keys
@@ -419,8 +418,7 @@ What an inspector, a shortcut sheet, or a lint reads back from tools as data.
 | `toolGaps(tool, registered?)` | What a complete definition lacks, one line each: no `presentation.label`; unless hidden, no `icon`, `group`, or cursor; no `hookName`; no bindings; a binding with no id; a binding naming an action neither the tool owns nor `registered` holds. |
 | `describeShortcuts(actions, opts)` | A whole shortcut sheet, tools grouped by set ([§5.9](09-keys.md#showing-shortcuts)). |
 
-`buildRouteRegistry`, `routesForSpec`, `PREDICATE_TARGET`, `findConflicts`, and `reportRouteConflicts` are on
-routing's root and core's `/routing` subpath; `findScopedConflicts` and `toolGaps` are routing's only.
+`Tool.def` aside, all of these are on routing's root.
 
 ## Read from
 
@@ -438,8 +436,8 @@ and `builtin/throughChrome.ts`; `packages/core/src/interactions/actions/defaults
 `toolResetToDefault.ts`; `packages/core/src/canvas/SceneCanvas/`: `useSceneCanvasTools.ts`, `builtinToolSets.ts`,
 `toolProps.ts`, `toolRegistry.ts`, `useBuiltinTools.ts`, `useCanvasTools.ts`, `useToolKeybindings.ts`,
 `useContributionRoles.ts`, and `features.ts` (`FeaturePreset.tools`, `toolActions`, `build`);
-`packages/core/src/canvas/deps/modeDefaultTool.ts`; `packages/core/src/barrel/routing.ts` and `renderer.ts`, and
-`src/import-shims/routing.ts`; `packages/editing/src/tools/rect/useRectTool.ts`, `tools/polygon/usePolygonTool.tsx`,
+`packages/core/src/canvas/deps/modeDefaultTool.ts`; `packages/core/src/barrel/routing.ts` and `renderer.ts`;
+`packages/editing/src/tools/rect/useRectTool.ts`, `tools/polygon/usePolygonTool.tsx`,
 `tools/shared/insertToolOptions.ts`, `tools/toolSets.ts`, and `presets/tools.ts`;
 `packages/path-tools/src/toolSets.ts` (2026-12-12).
 

@@ -1,4 +1,5 @@
-import type { NodeId, PoseDescriptor, RectPose } from '@weasel-js/core';
+import type { PoseDescriptor, RectPose } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { Animator } from '@weasel-js/animator';
 
 /**

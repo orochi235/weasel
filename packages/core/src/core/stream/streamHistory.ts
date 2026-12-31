@@ -1,6 +1,7 @@
 import type { HistoryStep, Journal } from '@weasel-js/history';
 import { visitHistoryNodeIds } from '../scene/undo/historyIds';
-import { asNodeId, type NodeId, type SceneHistory } from '../scene/types';
+import { asNodeId, type SceneHistory } from '../scene/types';
+import type { NodeId } from '@weasel-js/routing';
 
 export function observeStreamHistory(history: SceneHistory, adopt: (id: NodeId) => boolean, changed: () => void): () => void {
   let adopted = false;

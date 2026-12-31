@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { translate } from '@weasel-js/geom';
+import { translate, type FramedRect as Bounds, type View } from '@weasel-js/geom';
 import { loadFontOutlines, registerFontOutlines, unregisterFontOutlines } from '@weasel-js/font';
 import { createScene } from 'core/scene/scene';
 import { effectivePose } from 'core/scene/posing/effectivePose';
 import type { RectPose } from 'core/scene/types';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
-import type { View } from 'core/viewport/view';
 import { defaultDrawOne } from '../nodeDraw/defaultDrawOne';
 import { paintsOwnIn, useContentBounds } from './useContentBounds';
 

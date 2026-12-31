@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import type { ActionDeps, ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/core';
+import type { ActionDeps, ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
 import { createCamera, dollyToward, orbitBy, panBy, sameCamera, type Camera3d } from './camera';
 import type { Camera3dDep } from './cameraDep';
 import { camera, runs, tally, timeoutFor } from '../pbt.fixture';

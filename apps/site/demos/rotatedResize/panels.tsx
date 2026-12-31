@@ -1,6 +1,6 @@
 import { SceneCanvas, cornerResizeHandles, rotatePoint, type useScene } from '@weasel-js/core';
-import type { ResizeAnchor } from '@weasel-js/core';
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import type { ResizeAnchor } from '@weasel-js/routing';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { createGridLayer } from '@weasel-js/guides';
 import num from '@weasel-js/theme/numeric.module.css';
 import { fixedCornerWorld, H, HANDLE, INITIAL_GREEN, medianPose, type Rect, W } from './math';

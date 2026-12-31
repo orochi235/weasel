@@ -4,9 +4,11 @@
  * members.
  */
 import {
-  RIGID_POSE_COMPOSITION, frameInverts, heldInFrame, localizeInScene, sameValue, poseFrame, reachesLocked, scenePoseAdapter, scenePoseFrame, type NodeId, type Op, type PoseComposition, type RectPose,
-  type AnyScene, type CanDropIntoDep,
+  RIGID_POSE_COMPOSITION, frameInverts, heldInFrame, localizeInScene, sameValue, poseFrame, reachesLocked,
+  scenePoseAdapter, scenePoseFrame, type PoseComposition, type RectPose, type AnyScene, type CanDropIntoDep,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import { diagramEdgeOf } from '../edgeTrait';
 import { diagramLabelOf } from '../labelTrait';
 import type { IconSpec } from '@weasel-js/icons';

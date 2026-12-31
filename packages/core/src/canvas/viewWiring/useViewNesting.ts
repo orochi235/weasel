@@ -5,7 +5,7 @@
  */
 import { useCallback, useRef, useMemo } from 'react';
 import { paintedLayers, type Dims, type RenderLayer } from 'core/layers/render';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { SelectionApi } from '@weasel-js/routing';
 import type { CanvasViewProps, ViewRect } from '../subviews/canvasViewProps';
 import { sceneCarrierId, sceneLayerRank, sceneLayerRanks } from '../sceneView/sceneLayerPaint';

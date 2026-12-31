@@ -1,6 +1,7 @@
 import type { Animator } from '@weasel-js/animator';
-import type { Contribution, Paint, PlacedPage, RectPose, Tool, ToolOptionValues, ToolsApi, View } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Contribution, PlacedPage, RectPose, Tool, ToolsApi } from '@weasel-js/core';
+import type { Paint } from '@weasel-js/paint';
+import type { ToolOptionValues } from '@weasel-js/routing';
 import type { CanConnect } from './connect';
 import type { CanReparent } from './containers/canDropInto';
 import type { CanDropItem, ItemDrop } from './itemDrop';
@@ -14,7 +15,7 @@ import type { ReorderChange } from './clusterReorder';
 import type { DiagramEdit } from './batchedEdits';
 import type { ContainerEdit, EdgeRoute, NodeMove } from './sceneSync';
 import type { SequenceEdit } from './sequence/commit';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, View, Point as Vec2 } from '@weasel-js/geom';
 
 /** One end of a data edge moved onto node `node`, at `port` or on its body. */
 export interface ReconnectChange {

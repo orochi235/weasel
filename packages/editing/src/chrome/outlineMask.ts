@@ -13,7 +13,8 @@ import {
 } from '@weasel-js/geom';
 import { multiPolygonToPath, pathToMultiPolygon, pathUnion } from '@weasel-js/geom/booleans';
 import type { DrawCommand } from '@weasel-js/renderer';
-import { isNodeHidden, sceneLayerPaintedFrom, sceneLayerRankFrom, type DrawnBoundsScene, type NodeId } from '@weasel-js/core';
+import { isNodeHidden, sceneLayerPaintedFrom, sceneLayerRankFrom, type DrawnBoundsScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { OutlineReach } from './outlineReach';
 import { banded, growRectBy, inkAreaOf, inkReachOf } from './inkReach';
 import { createPoseWatch } from './poseWatch';

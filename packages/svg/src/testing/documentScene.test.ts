@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addOnPages, createPageRun, pageIdOf, rectPath } from '@weasel-js/core';
+import { addOnPages, createPageRun, pageIdOf } from '@weasel-js/core';
+import { rectPath } from '@weasel-js/geom';
 import { solidFill } from '@weasel-js/paint';
 import { contentOf, docScene, id, pagedScene, reopened, saved, type DocSpec } from './documentScene';
 

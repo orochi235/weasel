@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
-import { ActionsProvider, DepRegistryProvider } from '@weasel-js/core';
+import { ActionsProvider, DepRegistryProvider } from '@weasel-js/routing/react';
 import { DIAGRAM_JSON, DIAGRAM_MERMAID, type DiagramDocument } from '@weasel-js/diagram-formats';
 import { defaultToastQueue } from '@weasel-js/ui/components/Toast';
 import { App } from './App';

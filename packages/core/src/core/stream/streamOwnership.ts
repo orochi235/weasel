@@ -1,4 +1,5 @@
-import type { NodeId, Scene } from '../scene/types';
+import type { Scene } from '../scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { untrackedWithCommit } from '../scene/layout/untrackedCommit';
 import { slotIndex } from '../scene/hierarchy/treeOrder';
 import { dependenciesOf, type StreamCellPlan, type StreamPayload, type StreamPlacement } from './streamCellPlan';

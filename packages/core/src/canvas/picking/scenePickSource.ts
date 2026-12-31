@@ -1,16 +1,16 @@
 /** The pick source over a `Scene`: its render order, painted poses and gates,
  *  and, given a descriptor, the pick index that narrows the walk. */
 import { nodeShapesOf } from '../shapeTrait/nodeShapeRegistry';
-import type { Path } from '@weasel-js/geom';
+import type { Path, View } from '@weasel-js/geom';
 import { commandsBox, type DrawCommand } from '@weasel-js/renderer';
-import type { Node, NodeId, Scene } from 'core/scene/types';
+import type { Node, Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { asNodeId } from 'core/scene/types';
 import { annotationLayerIds } from 'core/scene/layers/annotation';
 import { nodeGates } from 'core/scene/nodeState/nodeGates';
 import { composesFrames } from 'core/scene/posing/composeFrame';
 import { isDocument } from 'core/scene/saving/documentOf';
 import { planeMap, type ParallaxOptions, type PlaneMap } from 'core/viewport/parallax';
-import type { View } from 'core/viewport/view';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { derivedFramePose, resolveDerivedPath, sceneDepLookupAt, scenePaintedPoseOf } from '../nodeDraw/derivedPath';
 import { effectivePose } from 'core/scene/posing/effectivePose';

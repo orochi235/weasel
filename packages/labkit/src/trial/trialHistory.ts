@@ -1,4 +1,5 @@
-import { type History, type Op, useLatest } from '@weasel-js/core';
+import type { History, Op } from '@weasel-js/history';
+import { useLatest } from '@weasel-js/react';
 import { createClaims, createEmitter } from '@weasel-js/registry';
 import {
   createContext,

@@ -1,5 +1,4 @@
-import type { Paint } from '@weasel-js/core';
-import { INHERIT, type Inherit } from '@weasel-js/paint';
+import { INHERIT, type Inherit, type Paint } from '@weasel-js/paint';
 import { useActionEdit } from '@weasel-js/ui/components/ActionEdit';
 import { PaintInput } from '@weasel-js/ui/components/PaintInput';
 import { nestedPaintState, type LeafContext, type LeafRenderer } from '@weasel-js/ui/components/PanelCells';

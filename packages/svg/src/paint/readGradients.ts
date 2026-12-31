@@ -5,8 +5,7 @@
  * `fill` / `stroke` attribute references one as `url(#id)`.
  */
 
-import { tryParseColor, type GradStop, type Paint } from '@weasel-js/core';
-import { isColorSpace, type ColorSpace } from '@weasel-js/paint';
+import { isColorSpace, type ColorSpace, tryParseColor, type GradStop, type Paint } from '@weasel-js/paint';
 import { createPart } from '@weasel-js/registry';
 import { isValidPatch, type MeshPatch } from '@weasel-js/renderer/mesh';
 import { resolveLengthIn, viewportFrom, type LengthAxis } from '../properties/lengths';

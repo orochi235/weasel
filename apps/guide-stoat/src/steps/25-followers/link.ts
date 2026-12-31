@@ -1,4 +1,6 @@
-import { aabbCenter, linePath, type DerivedDep, type Path, type RectPose, type Stroke } from '@weasel-js/core';
+import { aabbCenter, type DerivedDep, type RectPose } from '@weasel-js/core';
+import { linePath, type Path } from '@weasel-js/geom';
+import type { Stroke } from '@weasel-js/paint';
 import { linkEnds } from '../23-containers/outline';
 import { CORNER } from './drawBox';
 

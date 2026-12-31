@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
-import { createScene, isSolidPaint, type ActionDeps, type NodeId } from '@weasel-js/core';
+import { createScene } from '@weasel-js/core';
+import { isSolidPaint } from '@weasel-js/paint';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
 import { ID, STOAT_SCENE } from './document';
 import type { StoatData, StoatLayer } from './model';
 import { paintAction } from './paint';

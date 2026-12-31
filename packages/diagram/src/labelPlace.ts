@@ -5,9 +5,11 @@
  * hit region are in world. The label drag layer and the drag both read a label through here, so the box a press lands
  * on and the label the drag moves agree.
  */
-import { composeWorldPose, documentDepOf, documentPose, sceneViewPoseAdapter, type Bounds as FramedBounds, type AnyScene } from '@weasel-js/core';
-import type { Path, Vec2 } from '@weasel-js/core/math';
-import { boxFrameOf, invert, multiply, poseLinearOf, transformPath, transformPoint, type Affine } from '@weasel-js/geom';
+import { composeWorldPose, documentDepOf, documentPose, sceneViewPoseAdapter, type AnyScene } from '@weasel-js/core';
+import {
+  boxFrameOf, invert, multiply, poseLinearOf, transformPath, transformPoint, type Affine,
+  type FramedRect as FramedBounds, type Path, type Point as Vec2,
+} from '@weasel-js/geom';
 import { labelRoute } from './labels/route';
 import { AUTO_LAYOUT_FRAME } from './layoutFrame';
 import type { Bounds } from './outline';

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Skeleton } from '@weasel-js/animator';
 import { bindRigOn, type BindRigOptions, type Rig } from './bindRig';
 import { createRigSeat, resetSeat, seatBinding, type RigSeat } from './rigSeat';
-import type { NodeId } from '../../core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 
 /**
  * A {@link Rig} bound for the component's lifetime, its overrides dropped on

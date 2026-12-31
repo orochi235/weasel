@@ -4,8 +4,8 @@
  * layout exit, and the members a landed envelope brings along.
  */
 import { describe, expect, it } from 'vitest';
-import type { BindingOptions, InvocationCtx } from '@weasel-js/routing';
-import { type NodeId, type RectPose, type Scene } from '@weasel-js/core';
+import type { BindingOptions, InvocationCtx, NodeId } from '@weasel-js/routing';
+import { type RectPose, type Scene } from '@weasel-js/core';
 import { createScene, unionOfChildren, type GeometryProjection, type LayoutStrategy } from '@weasel-js/core/engine';
 import { PAGE_BForTests as PAGE_B, PAGE_AForTests as PAGE_A, pagedSceneForTests as pagedScene } from '@weasel-js/core/test-seams';
 import { moveAction } from './action';

@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ActionDisabledReason, composeRigidPose, createScene, IDENTITY_POSE_COMPOSITION, overlaysOf, RIGID_POSE_COMPOSITION, type InvocationCtx, type OngoingHandle, type RectPose } from '@weasel-js/core';
+import {
+  composeRigidPose, createScene, IDENTITY_POSE_COMPOSITION, RIGID_POSE_COMPOSITION, type RectPose,
+} from '@weasel-js/core';
+import { ActionDisabledReason, overlaysOf, type InvocationCtx, type OngoingHandle } from '@weasel-js/routing';
 import { createReorderAction, createReorderContribution, slotsAlong, REORDER_ACTION_ID, type ReorderOptions } from './reorder';
 
 const box = (x: number, y: number, width = 100, height = 40) => ({ x, y, width, height });

@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
 import { DepRegistryProvider, useDepRegistry, type DepRegistry } from '@weasel-js/routing/react';
 import { useAreaSelectDepSource } from './areaSelect';
-import type { Scene, NodeId } from '@weasel-js/core';
-import type { SelectionApi } from '@weasel-js/routing';
+import type { Scene } from '@weasel-js/core';
+import type { SelectionApi, NodeId } from '@weasel-js/routing';
 import { IDENTITY_POSE_COMPOSITION } from '@weasel-js/core/engine';
 
 function makeScene(): Scene<unknown, string, unknown> {

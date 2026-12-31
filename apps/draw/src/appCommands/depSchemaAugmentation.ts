@@ -11,5 +11,5 @@ declare module '@weasel-js/routing' {
 export {};
 
 // An augmentation that stops merging still compiles; this says the key landed.
-const _merged: import('@weasel-js/core').DepName = 'appCommands';
+const _merged: import('@weasel-js/routing').DepName = 'appCommands';
 void _merged;

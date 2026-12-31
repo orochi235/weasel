@@ -1,5 +1,6 @@
 /** Which pages a plot or a sequence makes their own: the one rule `documentFromScene` and `scenePageKinds` both read. */
-import { contentRoots, type NodeId, type PlacedPage, type Scene } from '@weasel-js/core';
+import { contentRoots, type PlacedPage, type Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { sequenceRootOf } from '@weasel-js/diagram';
 import { plotRootOf } from '@weasel-js/plot';
 import { exportPageOf } from './exportPage';

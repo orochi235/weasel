@@ -1,6 +1,7 @@
-import type { NodeId, Scene, OperandsDep, Bounds, Op, PoseDescriptor, RectPose } from '@weasel-js/core';
+import type { Scene, OperandsDep, PoseDescriptor, RectPose } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { shapeSources, uncarried, independentItems, movesKey, withoutPageStructure, poseDescriptorOf, nodeDescriptors, unionAabb, drawnBoxes, type DrawnBoxes, isNoInkExtents, scenePoseFrame, type PoseFrame, actionReferenceSources, resolveSpatialReference, sameValue, finiteThroughout, requiresOperands, type GeometryProjection } from '@weasel-js/core';
-import { invert, multiply, translate, type Affine, type Rect } from '@weasel-js/geom';
+import { invert, multiply, translate, type Affine, type Rect, type FramedRect as Bounds } from '@weasel-js/geom';
 import {
   flipPoseAboutBounds,
   flipPoseViaDescriptor,
@@ -8,7 +9,7 @@ import {
   type FlipPivot,
 } from './helpers';
 import type { PointerContextValue } from '@weasel-js/routing/react';
-import type { ActionDeps } from '@weasel-js/routing';
+import type { ActionDeps, NodeId } from '@weasel-js/routing';
 import { ActionDisabledReason, defineAction, BETWEEN_GESTURES } from '@weasel-js/routing';
 import type { FlipParams } from '../../actionParamSchema';
 import { icon } from '../../icons.gen';

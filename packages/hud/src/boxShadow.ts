@@ -1,4 +1,6 @@
-import { dropShadowCommand, shadowReaches, shadowStackCommand, spreadRadius, type DrawCommand } from '@weasel-js/core/renderer';
+import {
+  dropShadowCommand, shadowReaches, shadowStackCommand, spreadRadius, type DrawCommand,
+} from '@weasel-js/renderer';
 import { pathFromD, roundRectPath, type Path } from '@weasel-js/geom';
 import { resolveCurrentColor, type BoxShadow } from '@weasel-js/theme';
 import type { WidgetBounds } from './widget';

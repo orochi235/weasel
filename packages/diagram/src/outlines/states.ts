@@ -4,8 +4,7 @@
  * in a strip under the figure, as an actor's does, or beside a bar standing up,
  * never inside it.
  */
-import { rectPath } from '@weasel-js/core/math';
-import { ellipsePath } from '@weasel-js/geom';
+import { ellipsePath, rectPath } from '@weasel-js/geom';
 import { figureOver } from './figures';
 import type { Bounds, OutlineDef } from './types';
 

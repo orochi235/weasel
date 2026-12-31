@@ -7,7 +7,7 @@
  * A port inside a row draws its label inside the box instead; that is a
  * `ports` row's job, not this module's.
  */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import type { ClusterInset } from './cluster';
 import type { Bounds } from './outline';
 import { portsOf } from './ports';

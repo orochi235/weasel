@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Fill, NodePaintCtx, NodeShapeEntry, RectPose, SceneNode, Stroke } from '@weasel-js/core';
+import type { NodePaintCtx, NodeShapeEntry, RectPose, SceneNode } from '@weasel-js/core';
+import type { Fill, Stroke } from '@weasel-js/paint';
 import { BOX_PAINTER, LANE_PAINTER } from './drawBox';
 import { textLineBounds } from '@weasel-js/text';
 import { STOAT_FONT } from '../26-text/fonts';

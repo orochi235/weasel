@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { createResizeAction } from './action';
 import { createScene, defaultCommitAdapter } from '@weasel-js/core/engine';
 import { resizeSelectionOps } from './replay';
-import { lastTransform, recordTransform, type NodeId } from '@weasel-js/core';
+import { lastTransform, recordTransform } from '@weasel-js/core';
 
 type Pose = { x: number; y: number; width: number; height: number };
 

@@ -6,11 +6,8 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { createElement, createRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import {
-  SceneCanvas, createScene, createRasterSession, idMask, scenePickIds,
-  type SceneCanvasApi,
-} from '@weasel-js/core';
-import { registerProgram, type DrawCommand } from '@weasel-js/renderer';
+import { SceneCanvas, createScene, createRasterSession, scenePickIds, type SceneCanvasApi } from '@weasel-js/core';
+import { registerProgram, type DrawCommand, idMask } from '@weasel-js/renderer';
 import type { RectPose } from 'core/scene/posing/composePose';
 import { renderHook } from '@testing-library/react';
 import { useSceneAdapter } from '@weasel-js/core';

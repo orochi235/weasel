@@ -3,10 +3,10 @@ import { act, cleanup, fireEvent, render, within } from '@testing-library/react'
 import { useEffect } from 'react';
 import { afterEach, beforeAll, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import {
-  HOME_VIEW, WeaselProvider, defineAction, useActionsRegistry, viewWorldToScreen, worldPoseOf, type ActionsRegistry,
-} from '@weasel-js/core';
-import { useScopedTools } from '@weasel-js/routing/react';
+import { HOME_VIEW, WeaselProvider, worldPoseOf } from '@weasel-js/core';
+import { defineAction, type ActionsRegistry } from '@weasel-js/routing';
+import { viewWorldToScreen } from '@weasel-js/geom';
+import { useScopedTools, useActionsRegistry } from '@weasel-js/routing/react';
 import { ICONS } from '../36-large/icons';
 import { ID, createFirstScene } from '../47-diagram/document';
 import { Registry, RegistryApp } from './Registry';

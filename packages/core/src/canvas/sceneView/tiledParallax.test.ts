@@ -1,11 +1,10 @@
 /** A parallax scene layer kept as tiles: in its plane's world, which the camera slides. */
 import { describe, expect, it } from 'vitest';
-import { mat3, viewToMat3 } from '@weasel-js/geom';
+import { mat3, viewToMat3, type View } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { createScene } from 'core/scene/scene';
 import { asNodeId as id, type RectPose } from 'core/scene/types';
 import { deriveParallaxView, type ParallaxOptions } from 'core/viewport/parallax';
-import type { View } from 'core/viewport/view';
 import { drawOne, paintBounds, quadsIn, SIZE, tiledView, xsIn } from './tiledView.fixture';
 import { sceneViewFrame } from './sceneViewRender';
 

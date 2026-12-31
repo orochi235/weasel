@@ -8,7 +8,7 @@ import {
   PATH_Z, fillsOpenSubpaths, pathAnchorPoints, pathContainsPoint, segmentBetween, solvePathConstraints, unsatisfiedPathConstraints, worldCoords,
   type ConstraintPoint, type PathConstraint, type PolygonPath,
 } from '@weasel-js/geom';
-import { resolveFill } from '@weasel-js/core';
+import { resolveFill } from '@weasel-js/paint';
 import type {
   EditableShape, EditAnchorsDep, FinishedPathEdit, PathEditExtension, PathEditFinishCtx, PathEditTarget,
 } from '@weasel-js/core';

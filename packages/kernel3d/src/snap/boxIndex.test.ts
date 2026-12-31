@@ -4,7 +4,8 @@
  * with the same marks, over randomized worlds.
  */
 import { describe, expect, it } from 'vitest';
-import { IDENTITY_POSE_COMPOSITION, createScene, type NodeId, type SnapCollect, type SnapSource } from '@weasel-js/core';
+import { IDENTITY_POSE_COMPOSITION, createScene, type SnapCollect, type SnapSource } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { Aabb, Vec3 } from '@weasel-js/geom/3d';
 import { createCamera } from '../orbit/camera';
 import { aabbOfPose, pose3, type Pose3 } from '../projection/pose3';

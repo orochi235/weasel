@@ -2,7 +2,7 @@ import { cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Action, InvocationCtx } from '@weasel-js/core';
+import type { Action, InvocationCtx } from '@weasel-js/routing';
 import type { DiagramViewProps } from '../DiagramView';
 
 const seen: DiagramViewProps[] = [];

@@ -1,4 +1,4 @@
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { ellipsePath, pathFromD, type Rect } from '@weasel-js/geom';
 
 /** ui's `Spinner`'s ring and arc in `r`, in `color`, held still: the HUD runs no frame loop for it. */

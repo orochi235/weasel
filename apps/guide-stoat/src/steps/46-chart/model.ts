@@ -1,4 +1,6 @@
-import type { Fill, ImageNodeData, MinSize, Stroke } from '@weasel-js/core';
+import type { MinSize } from '@weasel-js/core';
+import type { Fill, Stroke } from '@weasel-js/paint';
+import type { ImageNodeData } from '@weasel-js/renderer';
 import type { TextNodeData } from '@weasel-js/text-tools';
 import type { ChartData } from './chart';
 import type { LabelData } from '../26-text/label';

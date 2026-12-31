@@ -59,6 +59,7 @@
   },
   "devDependencies": {
     "@weasel-js/editing": "2.1.0",
+    "@weasel-js/routing": "2.1.0",
     "@weasel-js/text-tools": "2.1.0"
   }
 }

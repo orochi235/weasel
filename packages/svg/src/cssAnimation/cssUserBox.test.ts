@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { transformOriginOf, referenceBoxOf } from './cssTransformBox';
 import { userBoxOf } from './cssUserBox';
 import type { ClipSampledTrack } from '@weasel-js/animator';
-import { boundsOfPath, type Path } from '@weasel-js/core';
+import { boundsOfPath, type Path } from '@weasel-js/geom';
 import { cssTransformMatrix } from './cssTransformTrack';
 import { parseSvg } from '../index';
 

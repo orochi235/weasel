@@ -6,7 +6,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { createSetPoseOp } from '../../ops/setPose';
 import type { PoseWrite } from './poseWrites';
 import { createScene } from '../scene';
-import { asNodeId, type NodeId, type RectPose } from '../types';
+import { asNodeId, type RectPose } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 import type { LayoutStrategy } from '../../../layout/types';
 
 /** Children stacked top to bottom in child order, each 10 tall. */

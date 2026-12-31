@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
-import { ActionsProvider, createDispatcher, useActionsRegistry, type Action } from '@weasel-js/core';
+import { ActionsProvider, useActionsRegistry } from '@weasel-js/routing/react';
+import { createDispatcher, type Action } from '@weasel-js/routing';
 import type { LeafContext } from '@weasel-js/ui/components/PanelCells';
 import { loneLeafContext } from '@weasel-js/ui/components/PrefsSource';
 import { WD_RENDERERS } from '../paintRenderers';

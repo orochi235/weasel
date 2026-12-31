@@ -9,17 +9,9 @@
  * routes themselves are written once, when the run arrives (`routeWrites`).
  */
 import { useEffect, useMemo, useRef } from 'react';
-import {
-  derivedDepOf,
-  type DerivedDep,
-  type NodeId,
-  type Path,
-  type PoseOverride,
-  type PoseSource,
-  type Scene,
-} from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
-import { lerpPoint, maxOf, minOf } from '@weasel-js/geom';
+import { derivedDepOf, type DerivedDep, type PoseOverride, type PoseSource, type Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import { lerpPoint, maxOf, minOf, type Path, type Point as Vec2 } from '@weasel-js/geom';
 import { diagramEdgeOf, layoutWritesRoute, type DiagramEdge } from './edgeTrait';
 import type { Graph } from './graph';
 import { AUTO_LAYOUT_FRAME, boxCenter, type LayoutFrame } from './layoutFrame';

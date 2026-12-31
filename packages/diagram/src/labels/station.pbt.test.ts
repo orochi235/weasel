@@ -5,8 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { polylineFromPoints, type Vec2 } from '@weasel-js/core/math';
-import { measurePath } from '@weasel-js/geom';
+import { measurePath, polylineFromPoints, type Point as Vec2 } from '@weasel-js/geom';
 import type { DiagramLabel } from '../labelTrait';
 import { coord, gridCoord, nonFinite, point, runs, tally, timeoutFor } from '../pbt.fixture';
 import { labelCenter, labelSpotAt } from './station';

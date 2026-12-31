@@ -6,9 +6,8 @@
  * proposes, and the pose that data derives, so the preview stands where the
  * commit will.
  */
-import type { Action, InvocationCtx, OngoingHandle } from '@weasel-js/core';
-import type { Path, Vec2 } from '@weasel-js/core/math';
-import type { Affine } from '@weasel-js/geom';
+import type { Action, InvocationCtx, OngoingHandle } from '@weasel-js/routing';
+import type { Affine, Path, Point as Vec2 } from '@weasel-js/geom';
 import { LABEL_PLACEMENT, diagramLabelOf, draggedLabel, type DiagramLabel, type LabelDragSpot } from './labelTrait';
 import type { LabelSize } from './labels/extent';
 import { labelCenter, labelSpotAt } from './labels/station';

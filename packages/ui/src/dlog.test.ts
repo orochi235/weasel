@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import * as core from '@weasel-js/core';
+import * as routing from '@weasel-js/routing';
 import * as ui from './index';
 
 describe('the debug flag', () => {
-  it('is the one core exports, so both packages read one cache', () => {
-    expect(ui.isDebugEnabled).toBe(core.isDebugEnabled);
-    expect(ui.dlog).toBe(core.dlog);
-    expect(ui.dwarn).toBe(core.dwarn);
+  it('is the one routing defines, so both packages read one cache', () => {
+    expect(ui.isDebugEnabled).toBe(routing.isDebugEnabled);
+    expect(ui.dlog).toBe(routing.dlog);
+    expect(ui.dwarn).toBe(routing.dwarn);
   });
 });
 

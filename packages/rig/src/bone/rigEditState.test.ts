@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { NodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { activeJointIn, createRigEditState } from './rigEditState';
 
 afterEach(() => vi.restoreAllMocks());

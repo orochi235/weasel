@@ -1,7 +1,7 @@
 /** Several children let go outside a layout whose `releaseDrop` opens a slot by shifting a sibling: each release sees the ones before it. */
 import { describe, expect, it } from 'vitest';
-import type { InvocationCtx } from '@weasel-js/routing';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
+import type { RectPose } from '@weasel-js/core';
 import { createScene, type LayoutChild, type LayoutStrategy } from '@weasel-js/core/engine';
 import * as ops from '@weasel-js/core/ops';
 import { moveAction } from './action';

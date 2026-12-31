@@ -1,5 +1,6 @@
 import { messageOf } from '../../messageOf';
-import { luminanceContrast, relativeLuminance, tryParseColor, useLatest, wcagLevels } from '@weasel-js/core';
+import { luminanceContrast, relativeLuminance, tryParseColor, wcagLevels } from '@weasel-js/paint';
+import { useLatest } from '@weasel-js/react';
 import { after, createEmitter } from '@weasel-js/registry';
 import {
   type LensCapture,

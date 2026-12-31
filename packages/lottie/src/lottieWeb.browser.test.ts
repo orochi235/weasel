@@ -5,7 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import lottie from 'lottie-web/build/player/lottie_svg';
-import { defaultDrawOne, pathFromD, renderSceneToPixels } from '@weasel-js/core';
+import { defaultDrawOne, renderSceneToPixels } from '@weasel-js/core';
+import { pathFromD } from '@weasel-js/geom';
 import { serializeSvg, type SvgNode, type SvgPathNode } from '@weasel-js/svg';
 import layers from './__fixtures__/layers.json';
 import motion from './__fixtures__/motion.json';

@@ -9,8 +9,8 @@
  * (`dispatchApplyBatch` vs `IngestCtx.applyOps`) and keeping the
  * `PasteRun` this answers, which they commit only when the paste made something.
  */
-import type { Op, NodeId } from '@weasel-js/core';
-import type { WorldPoint } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
+import type { WorldPoint, NodeId } from '@weasel-js/routing';
 import type { ClipboardSnapshot, InsertAdapter, PasteCtx, PasteOmission } from '@weasel-js/core/engine';
 import * as coreOps from '@weasel-js/core/ops';
 import { nextPaste, type PasteRun } from './pasteRun';

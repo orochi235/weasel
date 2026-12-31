@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { asNodeId, nodeShapesOf, registerCanvasFont, renderSceneToPixels, SceneCanvas, useScene, warmRender } from '@weasel-js/core';
+import { asNodeId, nodeShapesOf, renderSceneToPixels, SceneCanvas, useScene, warmRender } from '@weasel-js/core';
+import { registerCanvasFont } from '@weasel-js/font';
 import { move, pick } from '@weasel-js/editing/presets';
 import { solid } from '@weasel-js/paint';
 import { createTextPreset, TEXT_PAINTER, type TextNodeData } from '@weasel-js/text-tools';

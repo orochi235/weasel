@@ -1,10 +1,10 @@
 /** Where a scene export draws a derived path under a container that moves, turns, or scales it: where the canvas does. */
 import { describe, expect, it } from 'vitest';
 import {
-  createScene, IDENTITY_POSE_COMPOSITION, rectPath,
-  type AddNodeSpec, type DerivePathFn, type NodeShapeEntry, type Path, type PoseComposition, type RectPose,
+  createScene, IDENTITY_POSE_COMPOSITION, type AddNodeSpec, type DerivePathFn, type NodeShapeEntry,
+  type PoseComposition, type RectPose,
 } from '@weasel-js/core';
-import { boundsOfPath, multiply, transformPoint, type Affine } from '@weasel-js/geom';
+import { boundsOfPath, multiply, transformPoint, type Affine, rectPath, type Path } from '@weasel-js/geom';
 import { solidFill, solidStroke } from '@weasel-js/paint';
 import { documentSvgNodes } from './documentSvgNodes';
 import { regionSvgNodes } from './regionSvgNodes';

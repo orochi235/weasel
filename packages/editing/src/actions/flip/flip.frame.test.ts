@@ -5,8 +5,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { flipAction } from './action';
 import { makeFrameFixtureForTests as makeFrameFixture, expectSamePoseForTests as expectSamePose, FRAME_FIXTURE_IDSForTests as FRAME_FIXTURE_IDS, FRAME_FIXTURE_LOCALForTests as FRAME_FIXTURE_LOCAL } from '@weasel-js/core/test-seams';
-import type { NodeId, RectPose, Scene } from '@weasel-js/core';
-import type { ImmediateInvoker } from '@weasel-js/routing';
+import type { RectPose, Scene } from '@weasel-js/core';
+import type { ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import type { Affine } from '@weasel-js/geom';
 
 const { upright, turned } = FRAME_FIXTURE_IDS;

@@ -3,12 +3,13 @@
  * that carries the control panel's settings to every effect of its kind.
  */
 import {
-  asNodeId, boundsOfPath, derivedDepOf, type NodeId, PATH_EFFECT_DERIVATIONS, type PathEffect, pathEffectNode, pathEffectOf, pathEffectParts,
+  asNodeId, derivedDepOf, PATH_EFFECT_DERIVATIONS, type PathEffect, pathEffectNode, pathEffectOf, pathEffectParts,
   type RectPose, type Scene,
 } from '@weasel-js/core';
+import { boundsOfPath } from '@weasel-js/geom';
 import { useTrialConfigChange } from '@weasel-js/labkit';
 import { useLatest } from '@weasel-js/react';
-import type { ActionParamSchema, ActionTunings } from '@weasel-js/routing';
+import type { ActionParamSchema, ActionTunings, NodeId } from '@weasel-js/routing';
 import { useActionsRegistry } from '@weasel-js/routing/react';
 import { useEffect, useMemo } from 'react';
 

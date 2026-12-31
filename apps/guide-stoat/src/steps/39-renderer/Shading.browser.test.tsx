@@ -3,9 +3,9 @@ import { useLayoutEffect, useMemo, useState } from 'react';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import {
-  SceneCanvas, WeaselProvider, parseColorBytes, placedPagesOf, viewWorldToScreen, type View,
-} from '@weasel-js/core';
+import { SceneCanvas, WeaselProvider, placedPagesOf } from '@weasel-js/core';
+import { parseColorBytes } from '@weasel-js/paint';
+import { viewWorldToScreen, type View } from '@weasel-js/geom';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { ThemeProvider } from '@weasel-js/theme/react';
 import { createFirstScene } from '../36-large/document';

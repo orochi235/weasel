@@ -1,9 +1,9 @@
 /** A group that is its members, dropped into a turned group with reparent-on-drop: its members keep the world pose the drag showed. */
 import { describe, expect, it } from 'vitest';
-import type { BindingOptions, InvocationCtx } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, NodeId } from '@weasel-js/routing';
 import { createScene, unionOfChildren, RIGID_POSE_COMPOSITION, scenePoseFrame } from '@weasel-js/core/engine';
 import { expectSamePoseForTests as expectSamePose } from '@weasel-js/core/test-seams';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import { moveAction } from './action';
 
 const MODS = { alt: false, ctrl: false, meta: false, shift: false };

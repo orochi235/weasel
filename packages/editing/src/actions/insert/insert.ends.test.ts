@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { InvocationCtx } from '@weasel-js/routing';
-import type { NodeId } from '@weasel-js/core';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import type { InsertDep, InsertEnds } from '@weasel-js/core/engine';
 import { insertAction } from './action';
 

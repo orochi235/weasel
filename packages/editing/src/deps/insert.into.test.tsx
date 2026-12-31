@@ -3,7 +3,7 @@ import { render } from '@testing-library/react';
 import { DepRegistryProvider, useDepRegistry, useDepSource, type DepRegistry } from '@weasel-js/routing/react';
 import { createScene } from '@weasel-js/core/engine';
 import type { RectPose } from '@weasel-js/core/engine';
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { useInsertDepSource } from './insert';
 
 function wire(into: () => string | null) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boundsOfPath } from '@weasel-js/core';
+import { boundsOfPath } from '@weasel-js/geom';
 import { parseSvg } from '../read/parse';
 import type { SvgGroupNode, SvgNode, SvgPathNode, SvgTextNode } from '../types';
 

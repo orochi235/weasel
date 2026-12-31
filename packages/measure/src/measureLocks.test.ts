@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { ActionDisabledReason, type OngoingInvoker } from '@weasel-js/routing';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import { ActionDisabledReason, type OngoingInvoker, type NodeId } from '@weasel-js/routing';
+import type { RectPose } from '@weasel-js/core';
 import { MEASURE_ACTION_IDS } from './actionIds';
 import { measureNode, withMeasureEnd } from './measurement';
 import { createMeasurements } from './measurements';

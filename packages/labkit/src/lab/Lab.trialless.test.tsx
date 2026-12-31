@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react';
-import { type ActionsRegistry, useActionsRegistry } from '@weasel-js/core';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
+import type { ActionsRegistry } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { useMemo, useState } from 'react';
 import { describe, expect, it } from 'vitest';

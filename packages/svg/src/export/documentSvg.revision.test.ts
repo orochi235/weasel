@@ -1,8 +1,8 @@
 /** Which revision `exportDocumentSvg` writes when the document changes while a paint kind it needs loads. */
 import { afterEach, describe, expect, it } from 'vitest';
 import { registerPaintKindLoader } from '@weasel-js/paint-kinds';
-import { rectPath, type Paint } from '@weasel-js/core';
-import { solidFill } from '@weasel-js/paint';
+import { rectPath } from '@weasel-js/geom';
+import { solidFill, type Paint } from '@weasel-js/paint';
 import { id, pagedScene, saved, type DocSpec } from '../testing/documentScene';
 
 const drops: (() => void)[] = [];

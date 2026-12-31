@@ -1,8 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import {
-  WeaselProvider, useDepRegistry, useDepSource, worldPoseOf, type CanDropIntoDep, type NodeId, type PresetComponentProps,
-} from '@weasel-js/core';
+import { WeaselProvider, worldPoseOf, type CanDropIntoDep, type PresetComponentProps } from '@weasel-js/core';
+import { useDepRegistry, useDepSource } from '@weasel-js/routing/react';
+import type { NodeId } from '@weasel-js/routing';
 import { BoxInsert } from './BoxInsert';
 import { ID, createFirstScene } from './document';
 import { STENCILS, insertStencil, stencilBoundsAt } from './stencils';

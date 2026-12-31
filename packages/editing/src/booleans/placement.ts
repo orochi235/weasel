@@ -1,4 +1,4 @@
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { maxOf } from '@weasel-js/geom';
 import type { BooleanZOrder } from './booleans';
 import * as coreOps from '@weasel-js/core/ops';

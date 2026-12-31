@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { createScene } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId } from '@weasel-js/core';
+import { asNodeId } from '@weasel-js/core';
 import { moveGestureAdapter } from './gestureAdapter';
 import { moveAction } from './action';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import type { Affine } from '@weasel-js/geom';
 import * as ops from '@weasel-js/core/ops';
 

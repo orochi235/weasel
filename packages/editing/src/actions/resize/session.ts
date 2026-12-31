@@ -1,10 +1,11 @@
 import type { MutableGestureContext } from '../mutableGestureContext';
-import type { PoseLinear } from '@weasel-js/geom';
+import type { PoseLinear, FramedRect as Bounds } from '@weasel-js/geom';
 import { operandMethods, nodeDescriptors, poseDescriptorForGesture, poseDescriptorOf, scenePoseFrame, type PoseFrame, drawnBoxesIn, createBareSnapSession } from '@weasel-js/core/engine';
 import type { CommitSelectionMethods, GeometryProjection, PoseDescriptor, InkExtents, SnapBegin, SnapSession } from '@weasel-js/core/engine';
-import type { ActionDeps, InvocationCtx } from '@weasel-js/routing';
+import type { ActionDeps, InvocationCtx, NodeId, ResizeAnchor } from '@weasel-js/routing';
 import { transformFinisher, type TransformFinisher, gestureReaders, type GestureReaders, readRunLifecycle, runBehaviorStart, type RunLifecycle, localToWorld, outsetBox } from '@weasel-js/core';
-import type { Op, NodeId, Scene, Bounds, BoundsConstraint, ResizeGestureContext, ResizeAnchor } from '@weasel-js/core';
+import type { Scene, BoundsConstraint, ResizeGestureContext } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { buildGestureContext, captureBox, captureStarts, captureTargets, resolvePolicy, type ResizeStarts } from './capture';
 import { derivedBoxOwner } from '../derivedBox';
 import { boxMinimum, type ResizeMinimum } from './minimum';

@@ -1,4 +1,5 @@
-import type { Journal, Scene, SerializedSceneHistory } from '@weasel-js/core';
+import type { Scene, SerializedSceneHistory } from '@weasel-js/core';
+import type { Journal } from '@weasel-js/history';
 import { createPart } from '@weasel-js/registry';
 import type { TrialHistorySource } from '../trial/trialHistory';
 import { entryIdOf, restoringStamps, stampEdits, stampOf } from '../undo/historyStamps';

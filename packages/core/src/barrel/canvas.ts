@@ -97,21 +97,6 @@ export { carriedBounds, sceneContentBounds, type ContentBoundsOptions } from '..
 export { paintedSceneLayers } from '../canvas/sceneView/sceneLayerPaint';
 export type { ViewLayerPaint } from '../canvas/sceneView/sceneLayerPaint';
 export type { InkExtents } from '../core/geometry/inkExtents';
-export {
-  bitmapSrc,
-  getImageBitmap,
-  holdImageBitmaps,
-  imageStatus,
-  isBitmapSrc,
-  subscribeImageReady,
-  subscribeTileReady,
-  isVectorImageSrc,
-  releaseImage,
-  setImageCacheBudget,
-  retryImage,
-  warmPrograms,
-} from '@weasel-js/renderer';
-export type { ImageNodeData, ImageRasterSize, ImageStatus } from '@weasel-js/renderer';
 export { sceneToAdapter } from '../canvas/sceneAdapter/sceneAdapter';
 export { useSceneAdapter } from '../canvas/sceneAdapter/useSceneAdapter';
 export type { SceneCanvasAdapter } from '../canvas/sceneAdapter/sceneAdapter';
@@ -176,13 +161,10 @@ export {
   openFilePicker,
 } from '../domains/ingestion';
 export type {
-  CarriedItem,
   ContentHandlerEntry,
   IngestCtx,
-  IngestItem,
   KitHandlersOption,
   OpenFilePickerOptions,
-  PendingIngestItem,
 } from '../domains/ingestion';
 
 // ─── WeaselProvider: mounts every kit-root context in one wrap ──────────────
@@ -243,21 +225,3 @@ export type { CopyBearing } from '../canvas/bounds/copiesAbove';
 export { findMountedCanvas, mountedCanvasRegistry, type MountedCanvas } from '../canvas/backend/mountedCanvases';
 export { arrivalBounds, arrivalFileIndex } from '../domains/ingestion/placement';
 
-// Types the signatures above name from sibling packages, so a consumer names them from core too.
-export type { AxisName, AxisRef, Target, VertexColorChannel } from '@weasel-js/animator';
-export type { PlacementAlign } from '@weasel-js/geom';
-export type { HalfSpace } from '@weasel-js/geom/nd';
-export type { IconRegistryProviderProps } from '@weasel-js/icons/react';
-export type { ModeDecorationPainter, ModeDecorations, ModeDrawCommand, WorkspaceVisual } from '@weasel-js/modes';
-export type {
-  PrefFunctionUnit, PrefLinearUnit, PrefNumberUnit, PrefUnitEntry, PrefUnitScale, PrefUnitText,
-} from '@weasel-js/prefs-kernel';
-export type {
-  GpuBuffer, GpuBufferUsage, GpuDevice, GpuDrawState, GpuFilter, GpuGeometry, GpuGeometryDesc, GpuImageSource,
-  GpuIndexFormat, GpuLimits, GpuPassDesc, GpuProgramOptions, GpuProgramSource, GpuRect, GpuSampling,
-  GpuStencilCompare, GpuStencilOp, GpuStencilState, GpuTarget, GpuTargetDesc, GpuTextureData, GpuTextureFormat,
-  GpuVertexAttribute, GpuVertexBufferLayout, GpuWrap, RenderIdsOptions, RenderOptions, RenderSpan, RenderSpanStats,
-  RenderStats, RendererBackend, RendererSettings, RendererTiles, RetainedStats, TileBake, WeaselRenderer,
-  WeaselRendererOptions, WebGPUSurface,
-} from '@weasel-js/renderer';
-export type { TileBox } from '@weasel-js/tiles';

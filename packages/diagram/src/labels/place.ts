@@ -4,8 +4,9 @@
  * along its own route, or flips to the other side of it, to the nearest
  * clear spot.
  */
-import { polylineFromPoints, type Path, type Vec2 } from '@weasel-js/core/math';
-import { nearestOnSegment, rectBetween, growRect } from '@weasel-js/geom';
+import {
+  nearestOnSegment, rectBetween, growRect, polylineFromPoints, type Path, type Point as Vec2,
+} from '@weasel-js/geom';
 import { SpatialHash } from '../avoid/hash';
 import type { DiagramLabel, LabelSpot } from '../labelTrait';
 import type { Bounds } from '../outline';

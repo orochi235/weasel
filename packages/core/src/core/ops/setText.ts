@@ -1,4 +1,4 @@
-import type { Op } from './types';
+import type { Op } from '@weasel-js/history';
 import { priorFor } from './alreadyHolds';
 
 interface SetTextAdapter {

@@ -2,9 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { KitSettingsOverrides } from '@weasel-js/react';
-import type { ActionDeps, ImmediateInvoker } from '@weasel-js/routing';
+import type { ActionDeps, ImmediateInvoker, ModifierState } from '@weasel-js/routing';
 import { createPointerStore } from '@weasel-js/routing/react';
-import type { ModifierState } from '@weasel-js/core';
 import { kitSettingsHost } from '../shared/testing/kitSettingsHost';
 import { useSpiroTool } from './useSpiroTool';
 

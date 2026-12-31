@@ -293,7 +293,7 @@ user-intent operations; the action↔op mapping is many-to-many:
 
 The `coalesceKey` field lets `createHistory({ coalesceWindowMs })` merge consecutive
 entries within a window when their op multiset (keyed by `coalesceKey`) matches —
-so scrubs of a property slider land as one undo step. See `packages/core/src/core/ops/types.ts`.
+so scrubs of a property slider land as one undo step. See `packages/history/src/op.ts`.
 
 ### Gesture
 
@@ -947,7 +947,7 @@ are drawn in.
 ### PoseDescriptor
 
 `PoseDescriptor<TPose>` — a small projection that bridges an arbitrary `TPose` into
-the kit's rect-driven machinery. Required methods: `getBounds(pose) → Bounds`
+the kit's rect-driven machinery. Required methods: `getBounds(pose) → FramedRect`
 (AABB), `remapBounds(pose, src, dst) → TPose` (affine remap on resize or group
 scale), `fromBounds(bounds, template) → TPose`. Optional: `translate`, `lerp`, `getRotation`. Used by
 `@weasel-js/editing`'s `resizeAction` and area select, snap, and animation helpers. Built-ins:

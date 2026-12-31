@@ -4,8 +4,8 @@
  */
 import type { ClipBinder, ClipTrack, Target } from '@weasel-js/animator';
 import { getOwn } from '@weasel-js/registry';
-import { boundsOfPath, type NodeId, type Path } from '@weasel-js/core';
-import { poseLinearOf, type Affine } from '@weasel-js/geom';
+import type { NodeId } from '@weasel-js/routing';
+import { poseLinearOf, type Affine, boundsOfPath, type Path } from '@weasel-js/geom';
 import type { ParseResult, SvgAnimatedPaint } from '../types';
 import type { SvgDraftPose } from '../unpack/draftPose';
 import type { SvgSceneDraft } from '../unpack/unpack';

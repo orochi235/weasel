@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { SelectionApi } from '@weasel-js/core';
+import type { SelectionApi } from '@weasel-js/routing';
 import type { Measurements } from '@weasel-js/measure';
 import type { FilletControlsSelection } from '@weasel-js/path-tools';
 import type { DrawScene } from '../drawDocument';

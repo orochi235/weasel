@@ -1,4 +1,4 @@
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import { createSetPoseOp } from 'core/ops/setPose';
 import { sameValue } from 'core/scene/posing/sameValue';
 import type { LayoutChild, LayoutDrop } from './types';

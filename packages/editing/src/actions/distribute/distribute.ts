@@ -1,7 +1,8 @@
 import { useCallback } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { dispatchApplyBatch, RECT_POSE_DESCRIPTOR, type PoseDescriptor, translatePoseViaDescriptor, poseFrame, type PoseFrame, uncarried, IDENTITY_POSE_COMPOSITION, type PoseComposition } from '@weasel-js/core';
-import type { Op, NodeId } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
+import type { NodeId } from '@weasel-js/routing';
 import { alignBoxReader, type UseAlignOptions } from '../align/align';
 import { planDistribute } from './plan';
 import * as coreOps from '@weasel-js/core/ops';

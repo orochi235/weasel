@@ -3,14 +3,13 @@
  * holds, and what layout sees of them. `dataContainerPlace.ts` places them and
  * builds their specs.
  */
-import type { Vec2 } from '@weasel-js/core/math';
 import type { ClusterInset } from './cluster';
 import { CONTAINER_HEADER } from './containers/layouts';
 import { MIN_LANE_SIZE } from './containers/laneStack';
 import type { ContainerRole } from './containers/trait';
 import { DEFAULT_LANE_SIZE, DEFAULT_POOL_ACROSS, type DataContainer, type NodeStyle } from './dataTypes';
 import type { GraphCluster, GraphNode } from './graph';
-import type { Rect } from '@weasel-js/geom';
+import type { Rect, Point as Vec2 } from '@weasel-js/geom';
 
 /** A container's size when it gives no box and holds nothing to fit. */
 export const EMPTY_CONTAINER = { width: 240, height: 160 };

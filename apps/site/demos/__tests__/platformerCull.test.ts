@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  createScene, defaultDrawOne, nodeShapeEntries, RIGID_POSE_COMPOSITION, sceneToAdapter,
-  type DrawCommand, type RectPose, type View,
+  createScene, defaultDrawOne, nodeShapeEntries, RIGID_POSE_COMPOSITION, sceneToAdapter, type RectPose,
 } from '@weasel-js/core';
-import { boundsOfPath, type Path } from '@weasel-js/geom';
+import type { DrawCommand } from '@weasel-js/renderer';
+import { boundsOfPath, type Path, type View } from '@weasel-js/geom';
 import { buildSceneLayer } from 'canvas/sceneSlot/buildSceneLayer';
 import { mergeLayersWithDefaults } from 'canvas/SceneCanvas/SceneCanvas';
 import { WORLD } from '../platformer/worldLevel';

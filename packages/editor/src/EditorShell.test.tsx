@@ -1,5 +1,7 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { type ActionsRegistry, createScene, type MenuHost, SceneCanvas, type ToolsApi, type ToolSet, useActionsRegistry, useCommand, useMenuHost } from '@weasel-js/core';
+import { createScene, SceneCanvas, type ToolsApi } from '@weasel-js/core';
+import type { ActionsRegistry, MenuHost, ToolSet } from '@weasel-js/routing';
+import { useActionsRegistry, useCommand, useMenuHost } from '@weasel-js/routing/react';
 import { memo, StrictMode, useState } from 'react';
 import { pref, type PrefAlias, type PrefsStore } from '@weasel-js/prefs';
 import { createMemoryAdapter } from '@weasel-js/storage';

@@ -4,7 +4,7 @@ import type { FlattenTolerance, ImageMinification, ShaderProgramHandle } from '@
 import { paintedLayers, type RenderLayer } from 'core/layers/render';
 import { annotationLayerIds } from 'core/scene/layers/annotation';
 import type { Scene } from 'core/scene/types';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { resolveDpr } from '../backend/canvasRenderer';
 import type { CanvasExtensionApi } from '../extension/canvasExtension';
 import { colorSamplingSettings, useColorAtDepSource } from '../deps/colorAt';

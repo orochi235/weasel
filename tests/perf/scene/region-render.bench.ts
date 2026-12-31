@@ -12,12 +12,12 @@ import { it, vi } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { cpus, hostname, loadavg } from 'node:os';
 import { dirname } from 'node:path';
-import {
-  buildSceneViewCommands, createScene, planPixelRender, registerFont, type DrawCommand, type NodeId, type Scene,
-} from '@weasel-js/core';
+import { buildSceneViewCommands, createScene, planPixelRender, type Scene } from '@weasel-js/core';
+import { registerFont } from '@weasel-js/font';
+import type { NodeId } from '@weasel-js/routing';
 import { exportRegionsPdf } from '@weasel-js/pdf/export';
 import { viewToMat3 } from '@weasel-js/geom';
-import { cullDrawCommands, WeaselRenderer } from '@weasel-js/renderer';
+import { cullDrawCommands, WeaselRenderer, type DrawCommand } from '@weasel-js/renderer';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { benchFontJson, plainRun } from '../bench/fixtures';
 

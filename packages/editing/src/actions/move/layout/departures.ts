@@ -1,4 +1,5 @@
-import { asNodeId, departedPoses, type NodeId, sameValue } from '@weasel-js/core';
+import { asNodeId, departedPoses, sameValue } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { LayoutStrategy } from '@weasel-js/core/engine';
 import type { MoveSession } from '../session';
 

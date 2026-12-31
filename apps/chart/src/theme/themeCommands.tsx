@@ -1,4 +1,4 @@
-import { useCommand } from '@weasel-js/core';
+import { useCommand } from '@weasel-js/routing/react';
 import {
   DIAGRAM_THEME_EXTENSION, DIAGRAM_THEMES, diagramThemeOf, forkTheme, parseDiagramTheme, rendererMeasure, themeToJson,
   type DiagramTheme,

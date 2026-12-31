@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { bindClip, createHostedAnimator } from '@weasel-js/animator';
-import { boundsOfPath, createScene, worldPoseOf, type NodeId, type PoseComposition, type RectPose } from '@weasel-js/core';
+import { createScene, worldPoseOf, type PoseComposition, type RectPose } from '@weasel-js/core';
+import { boundsOfPath } from '@weasel-js/geom';
+import type { NodeId } from '@weasel-js/routing';
 import { parseSvg, svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type SvgDraftPose } from '../index';
 
 const CLIP = '<clipPath id="c"><rect x="1" y="1" width="6" height="6"/></clipPath>';

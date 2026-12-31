@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
-import type { NodeId, PoseDescriptor, RigNodeData, Scene, Tool } from '@weasel-js/core';
+import type { PoseDescriptor, RigNodeData, Scene, Tool } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { useBoneTool } from './bone/useBoneTool';
 import { createRigEditState, type RigEditState } from './bone/rigEditState';
 import { useWeightTool } from './weight/useWeightTool';

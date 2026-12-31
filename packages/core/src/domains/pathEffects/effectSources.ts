@@ -6,7 +6,8 @@ import { findNodeShape, nodeShapesOf } from 'canvas/shapeTrait/NodeShape';
 import { pathEffectOf } from 'core/scene/pathEffects/derive';
 import { effectLaysItems } from 'core/scene/pathEffects/effects';
 import { sourcesOf } from 'core/scene/derived/dependents';
-import type { NodeId, Scene } from 'core/scene/types';
+import type { Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 
 /** Which of a path effect's sources an edit goes to. */
 export type EffectSourceRole = 'items' | 'path';

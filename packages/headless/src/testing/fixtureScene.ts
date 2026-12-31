@@ -1,4 +1,5 @@
-import { createScene, pathFromD, type RectPose, type Scene } from '@weasel-js/core';
+import { createScene, type RectPose, type Scene } from '@weasel-js/core';
+import { pathFromD } from '@weasel-js/geom';
 
 /** A scene touching the main paint paths: solid and gradient fills, strokes, a curved path, and a
  *  translucent fill over a transparent background, which the readback has to unpremultiply. */

@@ -1,8 +1,8 @@
 /** A copy of a derived node whose sources are not copied with it is stored plain, where what it showed lands. */
 import { describe, it, expect } from 'vitest';
-import type { InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingHandle, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
-import { effectivePose, type DerivedDep, type NodeId, type RectPose } from '@weasel-js/core';
+import { effectivePose, type DerivedDep, type RectPose } from '@weasel-js/core';
 import { cloneAction } from './action';
 import { duplicateSelection } from '../edit/duplicate';
 

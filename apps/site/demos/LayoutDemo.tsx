@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useAnimator } from '@weasel-js/animator/react';
-import { asNodeId, loadScene, SceneCanvas, useAnimatedReflow, useDepSource } from '@weasel-js/core';
+import { asNodeId, loadScene, SceneCanvas, useAnimatedReflow } from '@weasel-js/core';
+import { useDepSource } from '@weasel-js/routing/react';
 import type { RectPose, Scene, SerializedScene } from '@weasel-js/core';
 import { move, pick } from '@weasel-js/editing/presets';
 import { freeform, snapPoint, tileGrid } from '@weasel-js/guides';

@@ -4,9 +4,9 @@
  * or a layout exit landing on the plain container under the drop.
  */
 import { describe, it, expect } from 'vitest';
-import type { BindingOptions, InvocationCtx } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, NodeId } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, type RectPose } from '@weasel-js/core';
+import { asNodeId, type RectPose } from '@weasel-js/core';
 import type { LayoutStrategy } from '@weasel-js/core/engine';
 import { moveAction } from './action';
 import * as ops from '@weasel-js/core/ops';

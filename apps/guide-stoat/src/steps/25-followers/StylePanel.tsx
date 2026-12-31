@@ -1,5 +1,6 @@
-import type { NodeId, Paint, Scene, SelectionApi } from '@weasel-js/core';
-import { paintsEqual } from '@weasel-js/paint';
+import type { Scene } from '@weasel-js/core';
+import type { NodeId, SelectionApi } from '@weasel-js/routing';
+import { paintsEqual, type Paint } from '@weasel-js/paint';
 import { useActionEdit } from '@weasel-js/ui/components/ActionEdit';
 import { Field } from '@weasel-js/ui/components/Field';
 import { PaintField } from '@weasel-js/ui/components/PaintField';

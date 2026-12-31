@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DrawCommand, PathDrawCommand, TextDrawCommand } from '@weasel-js/core';
+import type { DrawCommand, PathDrawCommand, TextDrawCommand } from '@weasel-js/renderer';
 import { createGuidesLayer, visibleRun, type GuidesLayerOptions } from './layer';
 import type { Guide, SpacingGap } from './types';
 

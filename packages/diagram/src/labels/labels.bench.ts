@@ -4,7 +4,7 @@
  * `onto do --kind bench -in weasel -- npm run bench:labels`. Prints each case
  * as it finishes.
  */
-import type { Vec2 } from '@weasel-js/core/math';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { nearEdges, randomShapes, seeded } from '../avoid/avoidFixture';
 import { fullRoute } from '../avoid/dirty';
 import { createAvoidRouter, type AvoidRoutes } from '../avoid/router';

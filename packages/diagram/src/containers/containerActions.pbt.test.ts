@@ -7,10 +7,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import {
-  commitOps, createScene, type ActionDeps, type ImmediateInvoker, type InvocationCtx, type NodeId, type OngoingInvoker,
-  type RectPose,
-} from '@weasel-js/core';
+import { commitOps, createScene, type RectPose } from '@weasel-js/core';
+import type { ActionDeps, ImmediateInvoker, InvocationCtx, NodeId, OngoingInvoker } from '@weasel-js/routing';
 import { EDGE_DERIVE_PATH, withDiagramRegistry } from '../edge';
 import { sceneParticipants } from '../portLayer';
 import { createSetRouterAction, SET_ROUTER_ACTION_IDS } from '../routerCommands';

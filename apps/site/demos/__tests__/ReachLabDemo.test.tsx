@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { act, cleanup } from '@testing-library/react';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
-import { pathInWorld, type Path } from '@weasel-js/core';
+import { pathInWorld, type Path } from '@weasel-js/geom';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ReachLabDemo } from '../ReachLabDemo';
 import { withIcons } from '../../testIcons';

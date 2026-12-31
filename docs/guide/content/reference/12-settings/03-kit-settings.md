@@ -14,7 +14,7 @@ default.
 |---|---|---|
 | `@weasel-js/react` | `KitSettings`, `KitTargetSettings`, the store (`createKitSettingsStore`, `NO_KIT_SETTINGS`), the path types, `KitSettingsProvider`, `useKitSettings`, and `useKitSetting`. | `react` (an optional peer, `>=18`) for the provider and the hooks. |
 | `@weasel-js/routing` | `gestureKitSettingsSchema`, `GestureKitSettings`, `DEFAULT_KEYMAP_UNBOUND`, and the `gestures` area. | React, through the package. |
-| `@weasel-js/core` | `coreKitSettingsSchema`, `CoreKitTargetSettings`, `ViewKitSettings`, `GestureKitSettings`; the `targets` and `view` areas; the `kitSettings` dep. | React, a browser, and WebGL2, through the package. |
+| `@weasel-js/core` | `coreKitSettingsSchema`, `CoreKitTargetSettings`, `ViewKitSettings`; the `targets` and `view` areas; the `kitSettings` dep. | React, a browser, and WebGL2, through the package. |
 | `@weasel-js/ui`, `@weasel-js/ui/kit-settings` | `uiKitSettingsSchema` and `HISTORY_COALESCE_MS` from the root; the subpath carries the schema module alone. | React, through the package. |
 | `@weasel-js/path-tools`, `rig`, `kernel3d`, `labkit` | Each package's schema and the type of its area ([below](#each-package-adds-its-own-area)). | React, through each package. |
 | `@weasel-js/prefs` | `kitSettingsCssOptions`, the CSS naming for kit settings. | No React. |
@@ -165,7 +165,7 @@ alike.
 | `view.animationMs` | `250` (`DEFAULT_VIEW_ANIMATION_MS`) | 0 to 2000 ms | `useViewAnimation`. How long an animated camera move takes; `0` while the user prefers reduced motion. |
 
 The `gestures` area is declared in routing rather than core because the dispatcher reads it, and routing sits below
-core. core re-exports its type as `GestureKitSettings`.
+core.
 
 ## Each package adds its own area
 
@@ -182,7 +182,7 @@ core. core re-exports its type as `GestureKitSettings`.
 | Package | Types and constants it exports beside the schema |
 |---|---|
 | routing | `GestureKitSettings`, `DEFAULT_KEYMAP_UNBOUND` |
-| core | `CoreKitTargetSettings`, `ViewKitSettings`, `GestureKitSettings` |
+| core | `CoreKitTargetSettings`, `ViewKitSettings` |
 | ui | `HISTORY_COALESCE_MS` (`800`), the default of `history.coalesceMs` |
 | path-tools | `PathToolsKitTargetSettings` |
 | rig | `RigKitTargetSettings` |

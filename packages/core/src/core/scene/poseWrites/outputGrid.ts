@@ -4,15 +4,15 @@
  * over a document being built, a preview pose, and the walk's `drawn` pose.
  */
 import type { OutputGrid } from '@weasel-js/geom';
-import type { ResizeAnchor } from '@weasel-js/routing';
+import type { ResizeAnchor, NodeId } from '@weasel-js/routing';
 import { deepEqual, isDev } from '@weasel-js/registry';
 import { createSetDataOp } from 'core/ops/setData';
 import { createSetPoseOp } from 'core/ops/setPose';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import type { SceneEditPass } from '../sessions/editPass';
 import { isNodeLocked, type GatedLayer, type GatedNode } from '../nodeState/nodeGates';
 import type { ConstructionSpec } from '../hierarchy/treeEdits';
-import type { NodeId, RectPose, Scene } from '../types';
+import type { RectPose, Scene } from '../types';
 import type { QuantizeRule } from '../store/useSceneOptions';
 
 /** The `scene.doc` key holding the document's {@link OutputGrid}. Absent,

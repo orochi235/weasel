@@ -3,7 +3,7 @@
  * row, a divider, attribute rows, a divider, and method rows; namespaces as
  * containers; notes as `note` shapes; relations as edges with UML ends.
  */
-import type { MarkerRef } from '@weasel-js/core';
+import type { MarkerRef } from '@weasel-js/paint';
 import type { DataContainer, DataEdge, DataNode, EdgeStyle, LayoutDirection, Row } from '@weasel-js/diagram';
 import type { ImportResult } from '../../document';
 import { Warnings } from '@weasel-js/registry';

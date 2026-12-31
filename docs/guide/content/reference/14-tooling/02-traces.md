@@ -12,10 +12,10 @@ cursor. A ring records in a development build, and in any build while something 
 
 | Names | Import from |
 |---|---|
-| `TraceRing`, `createTraceRing`, `DispatchTrace`, `createDispatchTrace`, `TraceLogEntry`, `ModeSwitchLogEntry` | `@weasel-js/routing`, or `@weasel-js/core/routing` |
-| `DispatchRecord`, `DispatchRecordInput`, `RecordCandidate`, `DroppedCandidate`, `RankedCandidate`, `PlacedBy`, `WalkStep`, `SpecificityPart` | `@weasel-js/routing`, `@weasel-js/core`, or `@weasel-js/core/routing` |
+| `TraceRing`, `createTraceRing`, `DispatchTrace`, `createDispatchTrace`, `TraceLogEntry`, `ModeSwitchLogEntry` | `@weasel-js/routing` |
+| `DispatchRecord`, `DispatchRecordInput`, `RecordCandidate`, `DroppedCandidate`, `RankedCandidate`, `PlacedBy`, `WalkStep`, `SpecificityPart` | `@weasel-js/routing` |
 | `CoordTraceEntry`, `CanvasInspection`, `CanvasInspectionChange` | `@weasel-js/core` |
-| `HistoryStep` | `@weasel-js/history`, or `@weasel-js/core` |
+| `HistoryStep` | `@weasel-js/history` |
 | `DevtoolsHistoryRecord`, `DevtoolsHistoryOp`, `DevtoolsHistorySlice`, `DevtoolsTraceSlice` | `@weasel-js/devtools/protocol` |
 
 `@weasel-js/routing`'s root uses no React; React is its optional peer (`>=18`), needed under
@@ -294,7 +294,7 @@ every entry's `id` and `label` when asked.
 `packages/registry/src/signals/isDev.ts`, `packages/core/src/canvas/SceneCanvas/coordTrace.ts`,
 `packages/core/src/canvas/SceneCanvas/useSceneGestureDispatcher.ts`, `packages/core/src/canvas/SceneCanvas/useEdgePan.ts`,
 `packages/core/src/canvas/deps/inspection.ts`, `packages/core/src/canvas/deps/editAnchors.ts`,
-`packages/core/src/import-shims/routing.ts`, `packages/core/src/barrel/routing.ts`, `packages/core/src/barrel/canvas.ts`,
+`packages/core/src/barrel/routing.ts`, `packages/core/src/barrel/canvas.ts`,
 `packages/history/src/historyTypes.ts`, and from `packages/devtools/src/`: `views/FallthroughDiagram.tsx`,
 `views/TraceTable.tsx`, `page/attach.ts`, `page/history.ts`, `page/notices.ts`, `page/protocol.ts`, `page/root.ts`,
 `hook.ts`, `index.ts`, and `trace.ts` (2026-12-13).

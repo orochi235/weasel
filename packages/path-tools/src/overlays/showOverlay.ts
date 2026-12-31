@@ -4,7 +4,8 @@
  * `never` through the `chromeRules` dep.
  */
 import { type Action, ActionDisabledReason, type ActionDeps, ALWAYS, type ImmediateInvoker, rulesExclusive } from '@weasel-js/routing';
-import { always, never, type ChromeRulesDep, type IconRef } from '@weasel-js/core';
+import { always, never, type ChromeRulesDep } from '@weasel-js/core';
+import type { IconRef } from '@weasel-js/icons';
 import { PATH_POISE_CHROME_ID } from '../poise/poiseMarks';
 import { PATH_COMB_CHROME_ID } from '../comb/comb';
 import { PATH_FILLETS_CHROME_ID } from '../fillet/filletWidgets';

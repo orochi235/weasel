@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { translate, type Affine, type Path } from '@weasel-js/geom';
-import { INHERIT } from '@weasel-js/core';
+import { INHERIT } from '@weasel-js/paint';
 import { svgNodesFromKit, type SvgKitTree, type SvgKitTreeNode } from './fromKit';
 import { serializeSvg } from '../write/serialize';
 import type { SvgGroupNode, SvgNode } from '../types';

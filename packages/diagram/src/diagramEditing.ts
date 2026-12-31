@@ -3,7 +3,12 @@
  * action keeps its gesture and swaps its commit for one that reports a data
  * edit, so the host changes its data and the view follows through the specs.
  */
-import { createDragPanContribution, useLatest, type Action, type ActionsProp, type Contribution, type FeaturePreset, type RectPose, type SurfaceContribution, type AnyScene } from '@weasel-js/core';
+import {
+  createDragPanContribution, type Contribution, type FeaturePreset, type RectPose, type SurfaceContribution,
+  type AnyScene,
+} from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
+import type { Action, ActionsProp } from '@weasel-js/routing';
 import { useMemo } from 'react';
 import { isBodyEnd } from './connectTargets';
 import { diagramContainerOf, regionTitleId } from './containers/trait';

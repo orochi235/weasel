@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { solid } from '@weasel-js/paint';
-import { asNodeId, createScene, pagesOf, type NodeId } from '@weasel-js/core';
+import { asNodeId, createScene, pagesOf } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from './drawDocument';
 import { importSvgFile, importSvgText, openSvgFile, openSvgText, UnreadableSvgError } from './openSvg';
 import { toast } from '@weasel-js/ui/components/Toast';

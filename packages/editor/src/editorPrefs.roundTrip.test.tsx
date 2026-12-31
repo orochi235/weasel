@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { METRIC_MM } from '@weasel-js/core';
+import { METRIC_MM } from '@weasel-js/quantity';
 import { openPrefsSync, pref, type PrefKind, type PrefLeaf, type PrefsStore } from '@weasel-js/prefs';
 import { createMemoryAdapter } from '@weasel-js/storage';
 import { renderWithIcons as render } from '@weasel-js/ui/testing/withIcons';

@@ -1,8 +1,9 @@
 import { renderHook } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import {
-  DEFAULT_MIN_ZOOM, asNodeId, pagesBounds, zoomAt, type SceneCanvasApi, type SceneCanvasViewport, type View,
+  DEFAULT_MIN_ZOOM, asNodeId, pagesBounds, zoomAt, type SceneCanvasApi, type SceneCanvasViewport,
 } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { OVERVIEW } from '../31-themes/shell';
 import { PAGE_SIZE } from './document';
 import { useOverviewFit } from './overview';

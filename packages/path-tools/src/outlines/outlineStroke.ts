@@ -8,9 +8,8 @@
  */
 import { boundsOfPath, countPathAnchors, type Path, type Rect } from '@weasel-js/geom';
 import { resolveFill, resolveStroke } from '@weasel-js/paint';
-import type { NodeId } from '@weasel-js/core';
 import type { CreateOutlinesAdapter, OutlinePaint } from './createOutlines';
-import type { ActionDisabledReason } from '@weasel-js/routing';
+import type { ActionDisabledReason, NodeId } from '@weasel-js/routing';
 import { intoFrameOf, partOnItsBox, turnedPaintOnBox } from './partPaint';
 import { convertToPaths, planOutlines } from './replaceWithPaths';
 import { hasStroke, NodeOutlineError, strokePartsOfLocal, type PaintedPath, type StrokeRegionOptions } from '@weasel-js/core';

@@ -1,8 +1,7 @@
 /** A release with the pointer where the last move left it is judged against the scene and constraints as they are then. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { createScene, scenePoseFrame, type DropVerdict, type LayoutStrategy, type MoveBehavior, type RectPose } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import { moveAction } from './action';
 import { cloneAction } from '../clone/action';

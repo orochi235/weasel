@@ -6,7 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { createScene } from '../scene';
 import { effectivePose } from './effectivePose';
-import type { DerivedDep, Node, NodeId, RectPose } from '../types';
+import type { DerivedDep, Node, RectPose } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 const rect = (x: number, y: number): RectPose => ({ x, y, width: 10, height: 10 });
 type Deps = readonly (DerivedDep<RectPose> | undefined)[];

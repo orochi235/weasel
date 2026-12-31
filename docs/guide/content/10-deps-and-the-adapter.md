@@ -104,11 +104,10 @@ Stoat's color is a dep of its own. First its schema entry, merged into routing's
 The name is prefixed with the app's, `stoat.`, as Stoat's action ids are, so it cannot collide with one the kit
 adds later. The entry is optional (`?`) because only Stoat sources it.
 
-The augmentation names `'@weasel-js/routing'`, where `DepSchema` is declared, even though Stoat imports `DepName`
-from `@weasel-js/core`. An augmentation aimed at a module that only re-exports the interface merges into a copy of it,
-and the entry goes missing in some programs and not others. That failure is quiet, because an augmentation that stops
-merging still compiles. The last two lines guard against it: assigning the name to a `DepName` fails the typecheck
-when the key is gone.
+The augmentation names `'@weasel-js/routing'`, where `DepSchema` is declared. One aimed at another module, such as
+`'@weasel-js/core'`, declares an unrelated interface of the same name there, and the entry never reaches routing's.
+That failure is quiet, because an augmentation that does not merge still compiles. The last two lines guard against
+it: assigning the name to a `DepName` fails the typecheck when the key is missing.
 
 Then the source. The color is React state in `Stoat.tsx`, published under that name, with the action registered
 beside it:

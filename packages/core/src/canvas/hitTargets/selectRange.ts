@@ -1,4 +1,4 @@
-import type { NodeId } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { pressSelects, type PressTargetTree } from './pressTarget';
 
 /** The ids a range click from `from` to `to` selects. */

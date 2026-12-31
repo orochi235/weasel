@@ -1,9 +1,9 @@
 import type { MutableGestureContext } from '../mutableGestureContext';
-import { lerp, poseFrameOf, poseLinearOf } from '@weasel-js/geom';
+import { lerp, poseFrameOf, poseLinearOf, type FramedRect as Bounds } from '@weasel-js/geom';
 import { settle } from './held';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { pointerStateOf, localToWorld, worldDeltaToLocal, type TargetTransform, carryPose, planeOf, fixedCornerOf, movedEdges, remapRotatedLeaf, translatePoseViaDescriptor, type PoseDescriptor, outsetBox, quantizedPreview, framedBounds, edgeAspect } from '@weasel-js/core';
-import type { NodeId, Bounds, GestureReaders, BoundsConstraint, ResizeGestureContext, RotatedPose, MinSize } from '@weasel-js/core';
+import type { GestureReaders, BoundsConstraint, ResizeGestureContext, RotatedPose, MinSize } from '@weasel-js/core';
 import { boxFrame, isTurned } from './boxFrame';
 import { grownBox, landedBox, landedWorld, sizedAtAnchor } from './landed';
 import { shortfall, turnedLimit, type ResizeMinimum, type TurnedFloor } from './minimum';

@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as fc from 'fast-check';
 import { resolveTheme, weaselTheme } from '@weasel-js/theme';
-import type { PathDrawCommand } from '@weasel-js/core/renderer';
+import type { PathDrawCommand } from '@weasel-js/renderer';
 import { createButton, type ButtonEvent, type ButtonHandler } from './button';
 import { runs, tally, timeoutFor } from '../pbt.fixture';
 

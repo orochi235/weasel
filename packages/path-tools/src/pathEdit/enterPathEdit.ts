@@ -15,8 +15,7 @@
  * `leavePathEditAction` (Escape) clears edit mode.
  */
 
-import type { NodeId } from '@weasel-js/core';
-import { ActionDisabledReason, defineAction, isBody, type ActionDeps } from '@weasel-js/routing';
+import { ActionDisabledReason, defineAction, isBody, type ActionDeps, type NodeId } from '@weasel-js/routing';
 import { effectSourceFor } from '@weasel-js/core';
 import type {} from '../actionParamSchema';
 

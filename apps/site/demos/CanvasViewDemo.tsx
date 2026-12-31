@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import {
-  asNodeId, CanvasView, PointerContextProvider, SceneCanvas, usePointerPosition, useScene, ViewMarker, type View,
-} from '@weasel-js/core';
+import { asNodeId, CanvasView, SceneCanvas, useScene, ViewMarker } from '@weasel-js/core';
+import { PointerContextProvider, usePointerPosition } from '@weasel-js/routing/react';
+import type { View } from '@weasel-js/geom';
 import * as presets from '@weasel-js/editing/presets';
 import { solid, type Fill } from '@weasel-js/paint';
 import styles from './CanvasViewDemo.module.css';

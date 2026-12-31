@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createScene, loadScene } from '../scene';
 import { RIGID_POSE_COMPOSITION } from '../posing/composePose';
 import { localizeInScene, worldPosesOf } from './worldSave';
-import type { NodeId, RectPose, SceneRegistry, SerializedScene } from '../types';
+import type { RectPose, SceneRegistry, SerializedScene } from '../types';
+import type { NodeId } from '@weasel-js/routing';
 
 const box = (x: number): RectPose => ({ x, y: 0, width: 10, height: 10 });
 const follow = (_n: unknown, deps: readonly ({ pose: RectPose } | undefined)[]): RectPose | null => deps[0]?.pose ?? null;

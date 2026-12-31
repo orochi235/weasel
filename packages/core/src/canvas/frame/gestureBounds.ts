@@ -2,7 +2,7 @@
  * The seam `<Canvas>` reads in-flight gesture state through, kept free of the
  * dispatcher itself so `<Canvas>` stays dispatcher-agnostic.
  */
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import type { OngoingOverlay, ProposedNode } from '@weasel-js/routing';
 
 /**

@@ -1,4 +1,4 @@
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { createClaims } from '@weasel-js/registry';
 import { createContext, useCallback, useContext, useInsertionEffect, useState } from 'react';
 

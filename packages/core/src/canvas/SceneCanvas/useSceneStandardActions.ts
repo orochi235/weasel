@@ -4,8 +4,7 @@ import { useActionsRegistry, useDepRegistry, useDepSource } from '@weasel-js/rou
 import type { Scene } from 'core/scene/types';
 import { useDecayLoop } from 'core/viewport/useDecayLoop';
 import type { ViewAnimationApi } from 'core/viewport/useViewAnimation';
-import type { View } from 'core/viewport/view';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import type { View, FramedRect as Bounds } from '@weasel-js/geom';
 import type { ClipboardIngestCtx } from 'interactions/actions/depTypes/depSchema';
 import type { ContentHandlerEntry } from 'domains/ingestion/contentHandlers';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';

@@ -1,12 +1,9 @@
 import { act, fireEvent, screen } from '@testing-library/react';
-import {
-  type ActionsRegistry,
-  type BindingOverrides,
-  key,
-  type RectPose,
-  useActionsRegistry,
-} from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
+import { key } from '@weasel-js/gestures';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
+import type { ActionsRegistry, BindingOverrides } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { KeymapHint } from '@weasel-js/ui/components/KeymapHint';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';

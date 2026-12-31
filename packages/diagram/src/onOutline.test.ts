@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PATH_C, PATH_L, PATH_M, PATH_Z, PathBuilder } from '@weasel-js/core/math';
-import { boundsOfPath } from '@weasel-js/geom';
+import { boundsOfPath, PATH_C, PATH_L, PATH_M, PATH_Z, PathBuilder } from '@weasel-js/geom';
 import { outlinePath } from './outline';
 import { outlinePolyline, outlineRings, portsOnOutline, rayHit } from './onOutline';
 import { portsOf } from './ports';

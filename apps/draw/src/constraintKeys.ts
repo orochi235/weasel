@@ -1,4 +1,5 @@
-import type { ActionTunings, PathConstraintKind } from '@weasel-js/core';
+import type { ActionTunings } from '@weasel-js/routing';
+import type { PathConstraintKind } from '@weasel-js/geom';
 
 // Alt+Shift, which no major browser takes for these letters; `code` too, since with Alt held on a Mac the key
 // reads as another glyph.

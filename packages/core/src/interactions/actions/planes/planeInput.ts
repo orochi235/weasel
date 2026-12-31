@@ -32,12 +32,11 @@ import {
   deriveParallaxView, fromPlane, planeMap, planeToPlane, rectToPlane, toPlane,
   type ParallaxOptions, type PlaneMap,
 } from 'core/viewport/parallax';
-import type { View } from 'core/viewport/view';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { NodeAtPointDep, SnapDep, ViewApi } from '../depTypes/depSchema';
 import { finiteThroughout } from '../transforms/finiteFrame';
 import type { SnapBegin } from '../depTypes/snapDep';
-import type { Point } from '@weasel-js/geom';
+import type { Point, View } from '@weasel-js/geom';
 import { overlayFromPlane } from './planeOverlay';
 import type { ImmediateParams } from '@weasel-js/routing';
 

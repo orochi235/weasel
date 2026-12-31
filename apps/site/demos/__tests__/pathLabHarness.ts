@@ -1,5 +1,5 @@
 import { act } from '@testing-library/react';
-import { pathInWorld, pathToAnchors, type Path, type PenAnchor, type PolygonPath } from '@weasel-js/core';
+import { pathInWorld, pathToAnchors, type Path, type PenAnchor, type PolygonPath } from '@weasel-js/geom';
 import { LAB_PATH_ID } from '../pathEditLabScene';
 
 /** windease lays a lab's tiles out only once something measures them, and

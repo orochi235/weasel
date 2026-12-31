@@ -15,9 +15,8 @@ The recognizer, the matcher, `specificity`, the long-press store and ring, and t
 and the control tests read DOM elements they are given. `@weasel-js/routing` (root, no React) re-exports
 `matchSpec`, `matchModifiers`, `matchKey`, `matchTarget`, `matchPhase`, `specificity`, `createLongPressStore`, the drag
 threshold, and most of the control tests, and adds `openPointerSession`, `swallowClick`, `swallowNextClick`, and the
-drop and paste readers. `@weasel-js/core` re-exports `specificity`, the
-long-press feedback set, `openPointerSession`, and the control tests from its root, and adds the key-state poll:
-`createKeyState` needs no React, and `useKeyState` and `useKeyModifiers` are hooks (React is core's peer, `>=18`).
+drop and paste readers. `@weasel-js/core` has the key-state poll: `createKeyState` needs no React, and `useKeyState`
+and `useKeyModifiers` are hooks (React is core's peer, `>=18`).
 
 The spec kinds, `GestureSpec`, modifiers, targets, phases, and routes are [§5.1](01-gestures.md). Bindings are
 [§5.5](05-bindings.md); the dispatcher, which builds the key, wheel, hover, and drop events itself,

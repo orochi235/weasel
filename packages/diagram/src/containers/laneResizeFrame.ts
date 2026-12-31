@@ -1,7 +1,8 @@
 import {
-  carriedDescendants, poseFrame, sceneCarrySource, scenePoseAdapter, sameValue,
-  type AnyScene, type NodeId, type PoseComposition, type RectPose,
+  carriedDescendants, poseFrame, sceneCarrySource, scenePoseAdapter, sameValue, type AnyScene, type PoseComposition,
+  type RectPose,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { PoolLanes } from './laneBoundaryLayer';
 import { titlePose } from './titlePose';
 import { regionHeaderOf, regionTitleId } from './trait';

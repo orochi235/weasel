@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
-import { ActionsProvider, DepRegistryProvider, SceneCanvas, createScene } from '@weasel-js/core';
+import { SceneCanvas, createScene } from '@weasel-js/core';
+import { ActionsProvider, DepRegistryProvider } from '@weasel-js/routing/react';
 import type { Action, ActionDeps } from '@weasel-js/routing';
 import { createRecordingContribution, REPLAY_PLAY_ID, REPLAY_RECORD_ID } from './canvas';
 import { createInputRecorder } from './recorder';

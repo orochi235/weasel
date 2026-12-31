@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { polygonFromPoints } from '@weasel-js/geom';
 import { buildAffordanceAt } from './affordanceAt';
 import type { ChromeState } from 'core/selection/chromeState';
-import type { NodeId } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { PathEditExtension, PathEditPart } from 'domains/paths/pathEditExtension';
 
 const VIEW = { x: 0, y: 0, scale: { x: 2, y: 2 } };

@@ -1,7 +1,7 @@
 // apps/site/demos/platformer/camera.ts
-import type { Dims, View } from '@weasel-js/core';
+import type { Dims } from '@weasel-js/core';
 import type { Level, Vec2 } from './level';
-import { lerp } from '@weasel-js/geom';
+import { lerp, type View } from '@weasel-js/geom';
 
 /** World units are small (24px tiles), so the camera magnifies. */
 export const CAM_SCALE = 2;

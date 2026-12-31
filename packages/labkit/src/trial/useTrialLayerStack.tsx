@@ -1,4 +1,4 @@
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { type ReactNode, useMemo } from 'react';
 import type { TrialClock } from '../clock/trialClock';
 import type { OverAccess } from '../config/over';

@@ -5,7 +5,7 @@ import { createPageRun, pageRunOf } from 'core/pages/pageNodes';
 import { addOnPages } from 'core/pages/placeOnPages';
 import { asNodeId } from 'core/scene/types';
 import type { RectPose } from 'core/scene/posing/composePose';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { buildSceneLayer } from '../sceneSlot/buildSceneLayer';
 import { defaultDrawOne, defaultPaintBounds } from '../nodeDraw/defaultDrawOne';
 import { pickWalk, scenePickSource } from '../picking/pickWalk';

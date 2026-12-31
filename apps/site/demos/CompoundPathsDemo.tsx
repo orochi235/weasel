@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  asNodeId, effectivePose, IDENTITY_POSE_COMPOSITION, pathPoseDescriptor, SceneCanvas, textCommandFromRuns, useScene,
-  type RenderLayer, type SceneCanvasApi,
+  asNodeId, effectivePose, IDENTITY_POSE_COMPOSITION, pathPoseDescriptor, SceneCanvas, useScene, type RenderLayer,
+  type SceneCanvasApi,
 } from '@weasel-js/core';
+import { textCommandFromRuns } from '@weasel-js/renderer';
 import { move, pick, transform } from '@weasel-js/editing/presets';
 import type { Path, Rect } from '@weasel-js/geom';
 import { solid, type Fill, type Stroke } from '@weasel-js/paint';

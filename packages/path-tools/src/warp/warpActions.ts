@@ -11,9 +11,8 @@ import {
 import { createEmitter } from '@weasel-js/registry';
 import { transformPoint, invert, type Point } from '@weasel-js/geom';
 import { moveWarpControl, warpControls } from '@weasel-js/geom/warp';
-import {
-  commitOps, type Op, quantizedShape, reshapeTo, pathOperationTags, type AnyScene,
-} from '@weasel-js/core';
+import { commitOps, quantizedShape, reshapeTo, pathOperationTags, type AnyScene } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { heldPathWarpOf, resolvePathWarp, withoutPathWarp } from './pathWarp';
 import {
   freshWarp, freshWarpBox, storeWarp, WARP_LABELS, warpTargets, withWarpSettings, type WarpKind, type WarpSettings,

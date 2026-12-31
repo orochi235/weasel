@@ -1,8 +1,8 @@
 /** Two roots snapped into one container, each to its own slot: what rides the second is previewed with it, where the commit lands it. */
 import { describe, expect, it } from 'vitest';
-import type { BindingOptions, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { createScene, effectivePose, scenePoseFrame, unionOfChildren } from '@weasel-js/core/engine';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import { moveAction } from './action';
 import { snapToContainer } from './behaviors/snapToContainer';
 

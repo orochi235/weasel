@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import {
-  asNodeId, pathNode, pressureToWidth, SceneCanvas, useActionsRegistry, useScene, WeaselProvider,
-  type InsertNodeFactories, type InvokeParams, type Scene,
+  asNodeId, pathNode, pressureToWidth, SceneCanvas, useScene, WeaselProvider, type InsertNodeFactories, type Scene,
 } from '@weasel-js/core';
+import { useActionsRegistry } from '@weasel-js/routing/react';
+import type { InvokeParams } from '@weasel-js/routing';
 import { useSelection } from '@weasel-js/editing';
 import { edit, pick } from '@weasel-js/editing/presets';
 import { asPolygonPath, boundsOfPath, pathFromD, pathToAnchors, polylineFromPoints, regularPolygonPath, type Path } from '@weasel-js/geom';

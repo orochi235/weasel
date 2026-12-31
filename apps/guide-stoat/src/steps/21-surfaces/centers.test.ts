@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { asNodeId, createScene, type NodeId, type RectPose, type SnapCollect } from '@weasel-js/core';
+import { asNodeId, createScene, type RectPose, type SnapCollect } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { boxCenters } from './centers';
 import type { StoatData, StoatLayer } from '../18-picking/model';
 

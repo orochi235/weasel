@@ -1,4 +1,3 @@
-import { type Op, useLatest } from '@weasel-js/core';
 import {
   type Guide,
   type GuideStore,
@@ -6,6 +5,8 @@ import {
   type Rulers,
   useGuides,
 } from '@weasel-js/guides';
+import type { Op } from '@weasel-js/history';
+import { useLatest } from '@weasel-js/react';
 import { createClaims, createEmitter } from '@weasel-js/registry';
 import { createContext, useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { Point } from '../instrument/types';

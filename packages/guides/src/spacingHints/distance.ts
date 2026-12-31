@@ -1,4 +1,4 @@
-import type { Bounds } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import type { Guide, SpacingGap } from '../guides/types';
 
 type Axis = 'x' | 'y';

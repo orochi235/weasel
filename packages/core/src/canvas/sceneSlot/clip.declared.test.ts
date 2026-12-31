@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { boundsOfPath, pathContainsPoint, type Path } from '@weasel-js/geom';
+import { boundsOfPath, pathContainsPoint, type Path, type View } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { createScene, loadScene } from 'core/scene/scene';
 import { reconcileSpecs } from 'core/scene/hierarchy/reconcileSpecs';
 import { CLIP_NOTHING, clipNothing } from 'core/scene/nodeFields/clipNothing';
 import { asNodeId } from 'core/scene/types';
 import type { RectPose } from 'core/scene/posing/composePose';
-import type { View } from 'core/viewport/view';
 import { buildSceneTree } from './buildSceneTree';
 import { overChildren } from './overChildren';
 import { pickWalk, scenePickSource } from '../picking/pickWalk';

@@ -1,10 +1,10 @@
 import { useEffect, useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { createLatest } from '@weasel-js/registry';
-import { defineTool, THROUGH_CHROME } from '@weasel-js/core';
+import { THROUGH_CHROME } from '@weasel-js/core';
 import type { Tool } from '@weasel-js/core';
 import type { HotkeyTrigger, ToolKeybinding, ActionDeps, WorldPoint } from '@weasel-js/routing';
-import { defineAction, type Action } from '@weasel-js/routing';
+import { defineAction, type Action, defineTool } from '@weasel-js/routing';
 import { cursorFor } from '@weasel-js/cursor';
 import { icon } from '../../icons.gen';
 import { viewWorldToScreen } from '@weasel-js/geom';

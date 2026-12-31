@@ -10,18 +10,10 @@
  * painted and never hit-tested, so a port layer there would paint every port
  * and make none of them grabbable.
  */
-import {
-  ANY_MODS,
-  ActionDisabledReason,
-  defineAction,
-  roleMods,
-  SNAP_ROLES,
-  type Action,
-  type CursorSpec,
-  type NodeId,
-  type SurfaceContribution,
-  type AnyScene,
-} from '@weasel-js/core';
+import { SNAP_ROLES, type SurfaceContribution, type AnyScene } from '@weasel-js/core';
+import { ANY_MODS } from '@weasel-js/gestures';
+import { ActionDisabledReason, defineAction, roleMods, type Action, type NodeId } from '@weasel-js/routing';
+import type { CursorSpec } from '@weasel-js/cursor';
 import {
   CONNECT_ACTION_ID,
   connectBinding,

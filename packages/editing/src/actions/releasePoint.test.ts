@@ -1,8 +1,8 @@
 /** Clone, rotate, and resize land where the pointer was released, when that is past the last move. */
 import { describe, it, expect } from 'vitest';
-import type { InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
+import type { InvocationCtx, OngoingHandle, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import { cloneAction } from './clone/action';
 import { rotateAction } from './rotate/action';
 import { resizeAction } from './resize/action';

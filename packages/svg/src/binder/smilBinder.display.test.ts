@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { bindClip, createHostedAnimator } from '@weasel-js/animator';
 import {
-  buildSceneViewCommands, createScene, defaultDrawOne,
-  type DrawCommand, type NodeId, type PoseComposition, type RectPose,
+  buildSceneViewCommands, createScene, defaultDrawOne, type PoseComposition, type RectPose,
 } from '@weasel-js/core';
+import type { DrawCommand } from '@weasel-js/renderer';
+import type { NodeId } from '@weasel-js/routing';
 import { parseSvg, svgClipBinder, svgDraftSpecs, svgNodesToKitDrafts, type SvgDraftPose } from '../index';
 
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };

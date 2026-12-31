@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { actionShortcuts, dynamicActionId, useActionsRegistry, type Action, type ActionItem } from '@weasel-js/core';
+import { actionShortcuts, dynamicActionId, type Action, type ActionItem } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { formatShortcut } from '@weasel-js/gestures';
 import type { IconSpec } from '@weasel-js/icons';
 import { ActionButton as BarButton } from '@weasel-js/ui/components/ActionButton';

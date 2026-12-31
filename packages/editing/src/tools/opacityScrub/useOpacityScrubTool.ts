@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLatest } from '@weasel-js/react';
-import { defineTool } from '@weasel-js/core';
 import type { Scene, Tool } from '@weasel-js/core';
-import { ActionDisabledReason, createWheelSteps, defineAction, type HotkeyTrigger } from '@weasel-js/routing';
+import {
+  ActionDisabledReason, createWheelSteps, defineAction, type HotkeyTrigger, defineTool,
+} from '@weasel-js/routing';
 import { createScrubPaints, type ScrubSession } from './scrubPaints';
 
 /** One wheel notch's step, and a Shift notch's. */

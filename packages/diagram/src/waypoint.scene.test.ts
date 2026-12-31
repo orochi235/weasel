@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ActionDisabledReason, createScene, type ActionDeps, type ImmediateInvoker, type InvocationCtx, type OngoingHandle, type OngoingInvoker, type RectPose } from '@weasel-js/core';
-import type { Vec2 } from '@weasel-js/core/math';
+import { createScene, type RectPose } from '@weasel-js/core';
+import {
+  ActionDisabledReason, type ActionDeps, type ImmediateInvoker, type InvocationCtx, type OngoingHandle,
+  type OngoingInvoker,
+} from '@weasel-js/routing';
+import type { Point as Vec2 } from '@weasel-js/geom';
 import { EDGE_DERIVE_PATH, withDiagramRegistry } from './edge';
 import type { DiagramEdge } from './edgeTrait';
 import { diagramScene, edgeIdOf, type DiagramData } from './fromData';

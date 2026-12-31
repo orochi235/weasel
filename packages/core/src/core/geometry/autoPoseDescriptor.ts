@@ -1,7 +1,6 @@
-import { type Path, type PolygonPath, type Rect } from '@weasel-js/geom';
+import { type Path, type PolygonPath, type Rect, type FramedRect as Bounds } from '@weasel-js/geom';
 import { pathPoseDescriptor } from './pathPoseDescriptor';
 import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from './poseDescriptor';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 
 /** True for Path-shaped poses: a `{kind: 'rect'}`, or a `{kind: 'polygon'}`
  *  holding the packed `commands` and `coords` a geom polygon has, so a pose of

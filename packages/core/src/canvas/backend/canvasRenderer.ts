@@ -8,10 +8,9 @@
  * the context itself is never lost.
  */
 import { WeaselRenderer, type FlattenTolerance, type ImageMinification, type RenderOptions } from '@weasel-js/renderer';
-import { viewToMat3 } from '@weasel-js/geom';
+import { viewToMat3, type View } from '@weasel-js/geom';
 import type { ShaderProgramHandle } from '@weasel-js/renderer';
 import type { DrawCommand } from '@weasel-js/renderer';
-import type { View } from '../../core/viewport/view';
 import { createEmitter } from '@weasel-js/registry';
 import { CANVAS_CONTEXT_ATTRIBUTES } from './contextAttributes';
 import { chooseBackend, forgetLostDevice, rememberBackend, subscribeDeviceLost, type CanvasBackend } from './canvasBackend';

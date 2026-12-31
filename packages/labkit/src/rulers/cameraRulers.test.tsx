@@ -5,7 +5,7 @@
  */
 
 import { act, render } from '@testing-library/react';
-import type { Op } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { useState } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { CanvasStack } from '../canvas/CanvasStack';

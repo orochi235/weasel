@@ -1,4 +1,4 @@
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import { describe, expect, it } from 'vitest';
 import { clampZoomAbout, frameLocalToWorld, fromCameraView, toCameraView } from './cameraView';
 import { labWorldToScreen } from './canvasCoords';

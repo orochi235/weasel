@@ -11,7 +11,7 @@ import { rectRegion } from 'core/geometry/regionHit';
 import { IDENTITY_POSE_COMPOSITION, RIGID_POSE_COMPOSITION } from 'core/scene/posing/composePose';
 import { createScene } from 'core/scene/scene';
 import { asNodeId, type Scene } from 'core/scene/types';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import type { LassoHitMode } from 'core/adapters/types';
 import { pickWalk, scenePickSource, type PickQuery } from './pickWalk';
 import { pointPick, regionPick } from '../pickIndex/pickIndexFixture';

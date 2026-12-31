@@ -1,4 +1,5 @@
-import { createHistory, type Op } from '@weasel-js/core';
+import { createHistory } from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { describe, expect, it, vi } from 'vitest';
 import type { Instrument } from '../instrument/types';
 import type { TrialHistorySource } from '../trial/trialHistory';

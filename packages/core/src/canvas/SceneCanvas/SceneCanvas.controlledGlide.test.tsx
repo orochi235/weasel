@@ -10,7 +10,7 @@ import { SceneCanvas } from './SceneCanvas';
 import type { SceneCanvasApi } from '../extension/canvasExtension';
 import { createScene } from 'core/scene/scene';
 import type { Scene } from 'core/scene/types';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 
 type D = { kind: 'rect' };

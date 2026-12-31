@@ -1,4 +1,5 @@
-import { ActionDisabledReason, type Action, type SurfaceContribution, type AnyScene } from '@weasel-js/core';
+import { type SurfaceContribution, type AnyScene } from '@weasel-js/core';
+import { ActionDisabledReason, type Action } from '@weasel-js/routing';
 import type {} from '@weasel-js/text-tools';
 import { EDIT_PLOT_VALUE_ACTION_ID, createPlotDragAction, type PlotDragOptions } from './dragAction';
 import { PLOT_HANDLE_AFFORDANCE_KIND, PLOT_HANDLE_LAYER_ID, createPlotHandleLayer } from './handleLayer';

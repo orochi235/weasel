@@ -1,4 +1,4 @@
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import { textCommandFromRuns, type DrawCommand } from '@weasel-js/renderer';
 import { growRect, roundRectPath, type Rect } from '@weasel-js/geom';
 import {
   envPx, exactly, measureRowList, type HeadlessComponent, type ListMode, type RowFace, type RowListFace, type RowListLayout,
@@ -8,7 +8,6 @@ import { resolveCurrentColor } from '@weasel-js/theme';
 import { hudFace, hudMeasureEnv, startX, type HudFace } from '../../measureEnv';
 import { ellipsize } from '../../menu/textWidth';
 import type { HudDrawCtx, WidgetBounds } from '../../widget';
-import { textCommandFromRuns } from '@weasel-js/core';
 import { solidFill } from '@weasel-js/paint';
 
 /** One row of a HUD list. */

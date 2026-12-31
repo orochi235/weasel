@@ -1,8 +1,8 @@
 /** An Alt-drag clone reads one pose per copied root, where a behavior placed it or the drag left it. */
 import { describe, expect, it } from 'vitest';
-import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
+import type { BindingOptions, InvocationCtx, OngoingHandle, OngoingInvoker, NodeId } from '@weasel-js/routing';
 import { createScene, RIGID_POSE_COMPOSITION, scenePoseFrame, unionOfChildren, type CloneBehavior, type MoveBehavior } from '@weasel-js/core/engine';
-import type { NodeId, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import { clampMove } from '../move/behaviors/clampMove';
 import { snapToContainer } from '../move/behaviors/snapToContainer';
 import { cloneAction } from './action';

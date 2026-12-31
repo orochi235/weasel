@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import {
   type Asset, type AssetChanges, type AssetExport, assetOf, exportOf, formatChanges, type PrefTypes,
   type SchemaChange, shownAssets, trackOrigins, type AssetSet, assetSetChanges,

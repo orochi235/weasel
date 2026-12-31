@@ -36,7 +36,7 @@ outranks everything ambient on the same input, and a held tool outranks the acti
 the kit's move is ambient, so a drag on a box moves it under Select, and under Box the box tool's drag wins and
 draws.
 
-`defineTool(def)`, from `@weasel-js/core`, builds a tool from a `ToolDef`. Stoat's tools use these fields:
+`defineTool(def)`, from `@weasel-js/routing`, builds a tool from a `ToolDef`. Stoat's tools use these fields:
 
 | Field | Meaning | In Stoat |
 |---|---|---|

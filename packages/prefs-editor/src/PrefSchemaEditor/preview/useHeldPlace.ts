@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
-import { scrolledPlaceOf } from '@weasel-js/core';
+import { scrolledPlaceOf } from '@weasel-js/routing';
 import { useLatest, watchResize } from '@weasel-js/react';
 
 const px = (length: string): number => Number.parseFloat(length) || 0;

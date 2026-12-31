@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
-import { defineTool } from '@weasel-js/core';
 import type { Tool } from '@weasel-js/core';
 import { insertBindingBehaviors, type InsertToolOptions } from '../shared/insertToolOptions';
 import { DEFAULT_SHAPE_PAINT, shapeToolOptions } from '../shared/styleOptions';
-import { shareToolOptions } from '@weasel-js/routing';
+import { shareToolOptions, defineTool } from '@weasel-js/routing';
 import { cursorFor } from '@weasel-js/cursor';
 import { icon } from '../../icons.gen';
 import { INSERT_REPOSITION_BINDING } from '../../actions/insert/repositionAction';

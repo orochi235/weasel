@@ -1,10 +1,10 @@
+import { effectivePose } from '@weasel-js/core';
 import {
   type Action,
   type ActionDeps,
   ActionDisabledReason,
-  effectivePose,
   type InvocationCtx,
-} from '@weasel-js/core';
+} from '@weasel-js/routing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { requireValue } from '../../testing/require';
 import {

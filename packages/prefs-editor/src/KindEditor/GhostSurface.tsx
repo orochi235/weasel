@@ -1,4 +1,4 @@
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { useRef, useState } from 'react';
 import type { PrefLeaf } from '@weasel-js/prefs';
 import type { ControlDrag } from '@weasel-js/routing';

@@ -6,9 +6,13 @@
  *
  * A `{ px }` length is pinned to the screen and never scaled.
  */
-import type { MarkerDrawing, MarkerPaint, MarkerRef, PathEffect, ScreenLength, Stroke } from '@weasel-js/core';
+import type { PathEffect } from '@weasel-js/core';
+import {
+  scaledDash, scaleVertexWidth, type MarkerDrawing, type MarkerRef, type ScreenLength, type Stroke, type VertexWidth,
+} from '@weasel-js/paint';
+import type { MarkerPaint } from '@weasel-js/stroke';
 import type { StyledRun, TextStyle } from '@weasel-js/text';
-import { placedPaintThrough, scaledDash, scaleVertexWidth, type VertexWidth } from '@weasel-js/core';
+import { placedPaintThrough } from '@weasel-js/renderer';
 import { DEFAULT_BEND_TOLERANCE } from '@weasel-js/geom';
 import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import { resolveTextStyle } from '@weasel-js/text';

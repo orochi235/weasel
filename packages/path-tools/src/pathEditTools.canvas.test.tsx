@@ -5,10 +5,12 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { act, cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
-import { SceneCanvas, asNodeId, createScene, createToolOptionValues, pathFromD, pathInWorld, type PolygonPath, type ToolsApi, useActionsRegistry, type ActionsRegistry } from '@weasel-js/core';
+import { SceneCanvas, asNodeId, createScene, type ToolsApi } from '@weasel-js/core';
+import { createToolOptionValues, type ActionsRegistry } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { pathsPreset } from './pathsPreset';
 import { createModeRegistry, DEFAULT_MODES } from '@weasel-js/modes';
-import { pathToAnchors } from '@weasel-js/geom';
+import { pathToAnchors, pathFromD, pathInWorld, type PolygonPath } from '@weasel-js/geom';
 import { anchorSelectionPreset, tugPreset, sandPreset } from './featurePresets';
 import { usePathEditTools } from './toolSets';
 import * as presets from '@weasel-js/editing/presets';

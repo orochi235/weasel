@@ -1,7 +1,7 @@
 import { boundsOfPath, hasOpenSubpath, type Path, type Rect } from '@weasel-js/geom';
 import { splitPathByPolyline, snipPathByPolyline } from '@weasel-js/geom/booleans';
 import { pieceData } from 'canvas/deps/pathLeaf';
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import { createDeleteOp } from 'core/ops/delete';
 import { createInsertOp } from 'core/ops/create';
 

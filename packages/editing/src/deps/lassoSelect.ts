@@ -6,8 +6,8 @@
 import { useDepSource } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
 import type { LassoSelectDep, PickingView, PoseDescriptor } from '@weasel-js/core/engine';
-import type { Scene, NodeId, ScenePickSourceOptions } from '@weasel-js/core';
-import type { SelectionApi } from '@weasel-js/routing';
+import type { Scene, ScenePickSourceOptions } from '@weasel-js/core';
+import type { SelectionApi, NodeId } from '@weasel-js/routing';
 import { hitTestRect, hitTestLassoPolygon, regionPickOptions } from '@weasel-js/core';
 
 export function lassoSelectDep(

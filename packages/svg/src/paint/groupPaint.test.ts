@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { INHERIT, inheritedPaintOf, withInheritedPaint } from '@weasel-js/core';
+import { inheritedPaintOf, withInheritedPaint } from '@weasel-js/core';
+import { INHERIT } from '@weasel-js/paint';
 import { parseSvg } from '../read/parse';
 import { serializeSvg } from '../write/serialize';
 import { svgNodesToKitDrafts } from '../unpack/unpack';

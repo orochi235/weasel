@@ -294,7 +294,7 @@ result once. It is a render-stack bracket, not a scene `GroupNode`.
   shared buffer. An ordinary group whose members only paint can draw directly into the stack.
 - **An `effects` thunk that throws** is reported under the group's id, and the run composites without effects.
 
-The effect values core re-exports are `blur` and `vignette`; `registerEffect` adds others ([§4.2](02-the-renderer.md#effects)).
+The renderer's own effect values are `blur` and `vignette`; `registerEffect` adds others ([§4.2](02-the-renderer.md#effects)).
 
 ## Retained layers
 

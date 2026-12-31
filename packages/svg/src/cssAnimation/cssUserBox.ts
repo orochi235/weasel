@@ -1,7 +1,7 @@
 /** The box an element is drawn in, in its own user space: SVG 2's bounding box, of its fill alone or with its strokes. */
 import { boundsOfPath, boundsOfPaths, invert, multiply, rectPath, transformPath, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import { strokeToPath } from '@weasel-js/stroke';
-import type { Stroke } from '@weasel-js/core';
+import type { Stroke } from '@weasel-js/paint';
 import { conditionsHold, drawnChildren } from '../cascade/conditional';
 import { styleAt } from '../cascade/styleAt';
 import { underlyingValueOf } from '../cascade/underlyingValue';

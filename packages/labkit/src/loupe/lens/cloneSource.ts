@@ -1,4 +1,4 @@
-import { clientScaleOf, layoutBoxOf } from '@weasel-js/core';
+import { clientScaleOf, layoutBoxOf } from '@weasel-js/routing';
 import { frameViewAt } from '../frameView';
 import type { Affine } from '../placement';
 import { elementsBeneath, LENS_COPY_ATTR } from '../regions/probeUnderLens';

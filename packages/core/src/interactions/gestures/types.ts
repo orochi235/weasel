@@ -1,13 +1,12 @@
-import type { Rect } from '@weasel-js/geom';
-import type { Op } from 'core/ops/types';
+import type { Rect, FramedRect as Bounds } from '@weasel-js/geom';
+import type { Op } from '@weasel-js/history';
 import type { SnapTarget } from 'core/adapters/types';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
 
-import type { ModifierState, OngoingOverlay } from '@weasel-js/routing';
+import type { OngoingOverlay } from '@weasel-js/routing';
 import type { CursorSpec } from '@weasel-js/cursor';
 import type { GestureFrames } from './frames';
 import type { GestureContext, GestureContextBase, InsertGestureContext, LassoSelectGestureContext, ResizeGestureContext } from './contexts';
-export type { GestureFrames, ModifierState };
+export type { GestureFrames, };
 export type {
   GestureContext, GestureContextBase, InsertGestureContext, LassoSelectGestureContext, PointerState, ResizeGestureContext,
 } from './contexts';
@@ -171,7 +170,6 @@ export interface MoveBehavior<TPose> extends ActionBehavior<TPose, GroupTransfor
 
 /** Which corner/edge of the rect stays fixed during a resize. */
 import type { ResizeAnchor } from '@weasel-js/routing';
-export type { ResizeAnchor };
 
 /** Per-frame proposed resize: pose plus the anchor pinning the opposite corner. */
 export interface ResizeProposed {

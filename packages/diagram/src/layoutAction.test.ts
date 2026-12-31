@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
-  ActionDisabledReason, IDENTITY_POSE_COMPOSITION, createPageRun, createScene, pageIdOf, scenePoseFrame, type InvocationCtx, type Scene,
+  IDENTITY_POSE_COMPOSITION, createPageRun, createScene, pageIdOf, scenePoseFrame, type Scene,
 } from '@weasel-js/core';
+import { ActionDisabledReason, type InvocationCtx } from '@weasel-js/routing';
 import { withDiagramRegistry } from './edge';
 import { buildGraph } from './graph';
 import { layered } from './layered';

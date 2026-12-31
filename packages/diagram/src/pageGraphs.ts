@@ -4,7 +4,8 @@
  * are the ones off every page. An edge between pages is in none: no layout
  * places both its ends.
  */
-import { isPaged, pageIdOf, type NodeId, type Scene } from '@weasel-js/core';
+import { isPaged, pageIdOf, type Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { diagramEdgeOf } from './edgeTrait';
 import { buildGraph, graphOf, type BuildGraphOptions, type Graph, type GraphNodeLike, type GraphSource } from './graph';
 import { isPromise } from './footprint';

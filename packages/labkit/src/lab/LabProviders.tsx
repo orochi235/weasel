@@ -1,4 +1,4 @@
-import type { MenuDef } from '@weasel-js/core';
+import type { MenuDef } from '@weasel-js/routing';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useStore } from 'zustand/react';
 import { createLabMarkStores, LabMarkStoresContext } from '../annotations/records/labMarkStores';

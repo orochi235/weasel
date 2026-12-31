@@ -1,4 +1,3 @@
-import { useLatest } from '@weasel-js/core';
 import {
   isPrefSection,
   type PrefGroup,
@@ -6,6 +5,7 @@ import {
   type PrefSection,
   prefReader,
 } from '@weasel-js/prefs';
+import { useLatest } from '@weasel-js/react';
 import {
   createContext,
   createElement,

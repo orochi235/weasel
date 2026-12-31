@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { viewWorldToScreen, type PlacedPage, type SceneCanvasApi, type View } from '@weasel-js/core';
+import { type PlacedPage, type SceneCanvasApi } from '@weasel-js/core';
+import { viewWorldToScreen, type View } from '@weasel-js/geom';
 
 /** A DOM caption pinned to the page's top-left corner, moved with the view rather than by React. */
 export function PageCaption({ canvas, page }: { canvas: SceneCanvasApi | null; page: PlacedPage }) {

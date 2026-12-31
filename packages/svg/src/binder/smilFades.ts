@@ -6,7 +6,8 @@
  * two animated factors over one leaf both show.
  */
 import { createTarget, type Target } from '@weasel-js/animator';
-import { restDataField, showDataField, type DataLens, type DataTargetScene, type NodeId } from '@weasel-js/core';
+import { restDataField, showDataField, type DataLens, type DataTargetScene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { stillCovering } from './ownPaint';
 import { fadeData, type FadeStrength } from '../paint/fadePaint';
 import type { DraftFade } from '../unpack/draftFades';

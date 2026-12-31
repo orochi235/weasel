@@ -1,10 +1,9 @@
 import { createPart, getOwn } from '@weasel-js/registry';
 import { useCallback, useMemo, type RefObject } from 'react';
 import { useLatest } from '@weasel-js/react';
-import type { Dispatcher, RuleCtx } from '@weasel-js/routing';
-import type { NodeId } from 'core/scene/types';
+import type { Dispatcher, RuleCtx, NodeId } from '@weasel-js/routing';
 import type { SceneChanges } from 'core/scene/store/sceneChanges';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { mergeVisibilityRules, never, useHoverTracking, type HoverTracking, type VisibilityRules } from 'domains/chrome-caps';
 import {
   useChromeCaps,

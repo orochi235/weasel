@@ -3,8 +3,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { createScene } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
-import type { InvocationCtx } from '@weasel-js/routing';
+import { asNodeId, type RectPose, type Scene } from '@weasel-js/core';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { cloneAction } from './action';
 
 const PAGE = asNodeId('page');

@@ -1,4 +1,5 @@
-import { useLatest, type NodeId, type SelectionApi } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
+import type { NodeId, SelectionApi } from '@weasel-js/routing';
 import { useCallback, useEffect, useRef } from 'react';
 import { compositeKey } from '@weasel-js/registry';
 

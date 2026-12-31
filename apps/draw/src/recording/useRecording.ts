@@ -1,4 +1,6 @@
-import { useLatest, type SurfaceContribution, type View } from '@weasel-js/core';
+import { type SurfaceContribution } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
+import type { View } from '@weasel-js/geom';
 import { toast } from '@weasel-js/ui/components/Toast';
 import { useMemo, useReducer } from 'react';
 import { downloadBlob, pickFile } from '@weasel-js/editor';

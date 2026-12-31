@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
 import { useLatest } from '@weasel-js/react';
-import type { View, Tool } from '@weasel-js/core';
+import type { Tool } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import type { LayerEnumerableAdapter, MoveAdapter, AreaSelectAdapter, PoseDescriptor } from '@weasel-js/core/engine';
-import { defineTool, topmostOf, rangeAmong } from '@weasel-js/core';
+import { topmostOf, rangeAmong } from '@weasel-js/core';
+import { defineTool } from '@weasel-js/routing';
 import type { Action, SelectionApi, WorldPoint } from '@weasel-js/routing';
 import { holderOf } from '@weasel-js/select';
 import { ANY_MODS } from '@weasel-js/gestures';

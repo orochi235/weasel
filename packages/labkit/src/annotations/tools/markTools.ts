@@ -1,12 +1,8 @@
-import {
-  type FeaturePreset,
-  type InsertNodeFactories,
-  type InsertNodeFactory,
-  useLatest,
-} from '@weasel-js/core';
+import type { FeaturePreset, InsertNodeFactories, InsertNodeFactory } from '@weasel-js/core';
 import { KIT_TOOL_IDS, type KitToolId } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import { usePencilTool } from '@weasel-js/path-tools';
+import { useLatest } from '@weasel-js/react';
 import { setOwn } from '@weasel-js/registry';
 import type { ToolOptionValues } from '@weasel-js/routing';
 import { createTextTool } from '@weasel-js/text-tools';

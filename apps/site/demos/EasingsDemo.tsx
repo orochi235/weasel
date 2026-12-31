@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAnimator } from '@weasel-js/animator/react';
-import { asNodeId, SceneCanvas, scenePoseTarget, textCommandFromRuns, useScene } from '@weasel-js/core';
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import { asNodeId, SceneCanvas, scenePoseTarget, useScene } from '@weasel-js/core';
+import { textCommandFromRuns, type DrawCommand } from '@weasel-js/renderer';
 import { EASING_NAMES, EASINGS, lerp, linePath, polylineFromPoints, sampleEasing, type EasingName } from '@weasel-js/geom';
 import { solid, type Fill } from '@weasel-js/paint';
 import { Button } from '@weasel-js/ui/components/Button';

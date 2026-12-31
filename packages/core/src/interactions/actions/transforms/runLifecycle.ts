@@ -6,12 +6,13 @@
  * Move and rotate read it from their binding's params; resize reads it from
  * the `resizePolicy` dep, where the rest of its options already live.
  */
-import type { Op } from 'core/ops/types';
+import type { Op } from '@weasel-js/history';
 import { writesLocked } from 'core/ops/writtenBy';
 import { SceneArrivalRefused } from 'core/scene/layout/arrivals';
 import type { Scene } from 'core/scene/types';
 import type { BehaviorEnd } from 'interactions/gestures/types';
-import type { NodeId, PoseHold } from 'core/scene/types';
+import type { PoseHold } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { finishBatch, type TransformFinisher } from './transformFinish';
 
 /** The lifecycle options, as a binding's params or the resize policy carry

@@ -1,4 +1,6 @@
-import type { BoundsConstraint, ResizeAnchor, Bounds } from '@weasel-js/core';
+import type { BoundsConstraint } from '@weasel-js/core';
+import type { ResizeAnchor } from '@weasel-js/routing';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 
 /** `pose` grown to `min` on each axis `anchor` lets the drag move, holding
  *  the anchored edge: the dragged edge is pushed back rather than the node

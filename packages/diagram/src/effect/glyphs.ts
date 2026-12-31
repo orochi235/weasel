@@ -1,7 +1,6 @@
 /** The branch symbols beyond the flowchart's own: a hexagon, a step glyph, a
  *  comparator, a crossover, and a bare fork. */
-import { polygonFromPoints } from '@weasel-js/core/math';
-import { maxOf } from '@weasel-js/geom';
+import { maxOf, polygonFromPoints } from '@weasel-js/geom';
 import type { DataMark } from '../marks';
 import type { Outline } from '../outline';
 import type { PortSpec } from '../types';

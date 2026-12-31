@@ -1,4 +1,5 @@
-import { BETWEEN_GESTURES, createKeymapContribution, key } from '@weasel-js/core';
+import { BETWEEN_GESTURES, createKeymapContribution } from '@weasel-js/routing';
+import { key } from '@weasel-js/gestures';
 
 /** Stoat's Arrange keymap. A opens it, and while it is open L, R, T, and B line the selection up on its left, right,
  *  top, or bottom edge. Its keys are live only while it is open, so B aligns bottoms here and adds a box outside it.

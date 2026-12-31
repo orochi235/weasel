@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { boundsOfPath, polygonFromPoints, rectPath } from '@weasel-js/core';
+import { boundsOfPath, polygonFromPoints, rectPath } from '@weasel-js/geom';
 import { boxForContent, contentBox, outlinePath, type Bounds } from './outline';
 
 const BOX: Bounds = { x: 10, y: 20, width: 100, height: 40 };

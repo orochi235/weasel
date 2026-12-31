@@ -1,6 +1,7 @@
 import {
-  asNodeId, useDepSource, type CanDropIntoDep, type LayoutStrategy, type PresetComponentProps, type RectPose,
+  asNodeId, type CanDropIntoDep, type LayoutStrategy, type PresetComponentProps, type RectPose,
 } from '@weasel-js/core';
+import { useDepSource } from '@weasel-js/routing/react';
 import { rowSlots, slots, type Slot } from '@weasel-js/guides';
 import { LANE_TITLE_HEIGHT } from '../36-large/drawBox';
 

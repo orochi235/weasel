@@ -1,4 +1,5 @@
-import { createHistory, type History, type Op } from '@weasel-js/core';
+import { createHistory } from '@weasel-js/core';
+import type { History, Op } from '@weasel-js/history';
 import { createPart } from '@weasel-js/registry';
 import { useEffect } from 'react';
 import { useStore } from 'zustand/react';

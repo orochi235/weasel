@@ -1,6 +1,8 @@
-import type { Action, ImmediateInvoker } from '@weasel-js/routing';
+import type { Action, ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import { ActionDisabledReason, BETWEEN_GESTURES } from '@weasel-js/routing';
-import { type NodeId, type NodeOutline, type NodeOutlineError, type NoticesDep, type OperandsDep, warnOutlines, warnUser } from '@weasel-js/core';
+import {
+  type NodeOutline, type NodeOutlineError, type NoticesDep, type OperandsDep, warnOutlines, warnUser,
+} from '@weasel-js/core';
 import {
   applyCreateOutlines, outlinesDisabledReason, type CreateOutlinesAdapter, type CreateOutlinesResult,
 } from './createOutlines';

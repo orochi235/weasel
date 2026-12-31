@@ -2,7 +2,7 @@
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { Node } from 'core/scene/types';
 import type { NodeInkCtx, NodePaintCtx } from '../shapeTrait/nodeShapeTypes';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 
 import type { NodeLod, RungId } from 'core/scene/nodeState/nodeLod';
 

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { act } from '@testing-library/react';
-import { type PolygonPath, pathFromD, pathToAnchors } from '@weasel-js/geom';
-import { planeMap, toPlane, type ParallaxOptions, type View } from '@weasel-js/core';
+import { type PolygonPath, pathFromD, pathToAnchors, type View } from '@weasel-js/geom';
+import { planeMap, toPlane, type ParallaxOptions } from '@weasel-js/core';
 import { setup } from './testing/penHarness';
 
 // The real layer, recorded: the pen keeps its state to itself, and the one

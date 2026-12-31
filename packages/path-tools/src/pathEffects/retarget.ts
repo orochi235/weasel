@@ -3,8 +3,13 @@
  * let the effect go and keep its sources. Each moves the `hidden` flag with
  * it where the effect hides its sources, and undoes as one step.
  */
-import { type Action, type ActionDeps, ActionDisabledReason, type ImmediateInvoker } from '@weasel-js/routing';
-import { commitOps, hiddenSourcesTakenWith, reachesLocked, type NodeId, type Op, pathEffectOf, type AnyNode, sourcesOf, type AnyScene } from '@weasel-js/core';
+import {
+  type Action, type ActionDeps, ActionDisabledReason, type ImmediateInvoker, type NodeId,
+} from '@weasel-js/routing';
+import {
+  commitOps, hiddenSourcesTakenWith, reachesLocked, pathEffectOf, type AnyNode, sourcesOf, type AnyScene,
+} from '@weasel-js/core';
+import type { Op } from '@weasel-js/history';
 import { isTextData } from '@weasel-js/text';
 import { PATH_EFFECTS_GROUP, selectedEffects } from './actions';
 import { releasedOps, takenOps } from './hiding';

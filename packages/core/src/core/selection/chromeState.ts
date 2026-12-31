@@ -1,11 +1,8 @@
-import type { NodeId } from '../scene/types';
+import type { NodeId, ModifierState } from '@weasel-js/routing';
 import type { RungId } from '../scene/nodeState/nodeLod';
-import type { ModifierState } from '../modifierState';
-import type { Bounds } from '../viewport/fitViewToBounds';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
 import type { ChromeColorReader } from './chromeColors';
 import { unionAabb } from 'core/geometry/unionBounds';
-
-export type { Bounds };
 
 /** Nothing selected, nothing resolvable — what a caller reads before a
  *  surface has attached, or where chrome state has no owner. */

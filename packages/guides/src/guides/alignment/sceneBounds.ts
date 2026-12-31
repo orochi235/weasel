@@ -1,18 +1,9 @@
 import {
-  AUTO_POSE_DESCRIPTOR,
-  type Bounds,
-  drawnAabbOf,
-  drawnBoundsScene,
-  type NodeId,
-  nodeGates,
-  type PlaneMap,
-  type PoseDescriptor,
-  rectFromPlane,
-  scenePoseFrame,
-  type Scale2,
-  unionAabb,
-  type AnyScene,
+  AUTO_POSE_DESCRIPTOR, drawnAabbOf, drawnBoundsScene, nodeGates, type PlaneMap, type PoseDescriptor, rectFromPlane,
+  scenePoseFrame, unionAabb, type AnyScene,
 } from '@weasel-js/core';
+import type { FramedRect as Bounds, Scale2 } from '@weasel-js/geom';
+import type { NodeId } from '@weasel-js/routing';
 import { subtreeOf } from '../../subtree';
 
 

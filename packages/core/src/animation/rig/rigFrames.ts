@@ -1,4 +1,5 @@
-import type { NodeId, Scene } from '../../core/scene/types';
+import type { Scene } from '../../core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { composeWorldPose, rebaseLocalPose, type PoseAdapter, type PoseComposition } from '../../core/scene/posing/composePose';
 import { scenePoseAdapter } from '../../core/scene/store/scenePoseAdapter';
 

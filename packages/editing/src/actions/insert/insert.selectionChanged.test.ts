@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import type { CommitSelection, InsertDep } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
 import { insertAction } from './action';
 
 /** A draw with `a` selected at press, and what its insert dep was handed. */

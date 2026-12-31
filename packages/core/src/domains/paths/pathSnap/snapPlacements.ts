@@ -3,7 +3,8 @@ import { ownClipOf } from 'canvas/nodeDraw/ownClip';
 import { ownCopiesOf } from 'canvas/bounds/copiesAbove';
 import type { NodeShapes } from 'canvas/shapeTrait/NodeShape';
 import { nodeAsShown } from 'core/scene/nodeState/nodeAsShown';
-import type { Node, NodeId, Scene } from 'core/scene/types';
+import type { Node, Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 
 type SnapNode = Node<unknown, string, unknown>;
 

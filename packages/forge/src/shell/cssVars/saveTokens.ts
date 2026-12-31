@@ -1,7 +1,6 @@
-import { isPlainObject } from '@weasel-js/core';
 import { type AxisDefs, isByAxis, type AxisChoice, type ThemeDefinition, TOKEN_MANIFEST, tokenValueFromText } from '@weasel-js/theme';
 import { axisDependencies, type Lookup, mergeChain, readsToken } from '@weasel-js/theme/engine';
-import { getOwn, setOwn } from '@weasel-js/registry';
+import { getOwn, setOwn, isPlainObject } from '@weasel-js/registry';
 import { EditError, type Holder, ownAt, type ScaleEditResult, type Slot } from './saveScales';
 import { TOKEN_PREFIX } from './trialTheme';
 

@@ -1,6 +1,6 @@
 import { withConfigValueAt } from '@weasel-js/labkit/config';
 import { deepEqual } from '@weasel-js/registry';
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import { useEffect, useMemo } from 'react';
 import type { LoadedStory } from '../../story/types';
 import { Fault } from '../StoryHost';

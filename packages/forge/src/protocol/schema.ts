@@ -20,8 +20,7 @@ import {
   prefJudge, prefReader, prefSchemaHolding, type PrefCondition, type PrefGroup, type PrefSection,
 } from '@weasel-js/prefs-schema';
 import { prefIsEncoded, prefLeavesHolding } from '@weasel-js/prefs-schema/internal';
-import { isPlainObject } from '@weasel-js/core';
-import { getOwn, setOwn } from '@weasel-js/registry';
+import { getOwn, setOwn, isPlainObject } from '@weasel-js/registry';
 import { isPortSafe, portSafePart } from '../csf/portSafe';
 
 /** The section a described entry sits in, as structured-clone data. */

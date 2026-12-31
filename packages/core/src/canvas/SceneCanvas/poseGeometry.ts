@@ -3,8 +3,9 @@
  * `PoseDescriptor`, defaulting to `AUTO_POSE_DESCRIPTOR`, so a consumer-supplied descriptor
  * reaches hit-test, marquee, and bounds extraction alike.
  */
-import type { Bounds } from 'core/viewport/fitViewToBounds';
-import { transformPoint, pathContainsPoint, strokeHitTest, type Affine, growRect } from '@weasel-js/geom';
+import {
+  transformPoint, pathContainsPoint, strokeHitTest, type Affine, growRect, type FramedRect as Bounds,
+} from '@weasel-js/geom';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { framedBounds } from 'core/geometry/poseDescriptor';
 import { positiveBox } from 'core/geometry/unionBounds';

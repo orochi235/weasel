@@ -1,7 +1,7 @@
 /** A detached view of a scene drawn through a tile host on a fake baker, for tests of what its tiles show. */
 import type { DrawCommand, TileTexture } from '@weasel-js/renderer';
 import type { RectPose } from 'core/scene/types';
-import type { View } from 'core/viewport/view';
+import type { View } from '@weasel-js/geom';
 import { createTileHost, type TileBaker } from 'core/layers/tileHost';
 import type { TileOptions } from 'core/layers/tiles';
 import type { PaintOverrides } from '../nodeDraw/paintOverrides';

@@ -3,15 +3,10 @@
  * it, so the box a scene stores is the one `diagramScene` would have built.
  */
 import {
-  composeWorldPose,
-  heldInFrame,
-  rebaseLocalPose,
-  settleWithinRounding,
-  type NodeId,
-  type PoseAdapter,
-  type PoseComposition,
+  composeWorldPose, heldInFrame, rebaseLocalPose, settleWithinRounding, type PoseAdapter, type PoseComposition,
   type Scene,
 } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { maxOf, minOf } from '@weasel-js/geom';
 import { diagramContainerOf, headerBox, isFittedContainer, regionHeaderOf, regionTitleId, type DiagramContainer } from './containers/trait';
 import { grownBy } from './footprint';

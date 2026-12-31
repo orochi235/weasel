@@ -11,8 +11,7 @@ import { nodeShapesOf } from '../shapeTrait/nodeShapeRegistry';
 import { createScene } from 'core/scene/scene';
 import type { DerivedDep, Node, RectPose } from 'core/scene/types';
 import { IDENTITY_POSE_COMPOSITION, RECT_POSE_COMPOSITION, RIGID_POSE_COMPOSITION, type PoseComposition } from 'core/scene/posing/composePose';
-import { type Path, linePath } from '@weasel-js/geom';
-import type { View } from 'core/viewport/view';
+import { type Path, linePath, type View } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 
 const VIEW: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };

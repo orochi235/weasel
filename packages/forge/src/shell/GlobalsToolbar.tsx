@@ -6,8 +6,7 @@ import { Callout } from '@weasel-js/ui/components/Callout';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { icon as glyph } from '../icons.gen';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { getOwn } from '@weasel-js/registry';
-import { isPlainObject } from '@weasel-js/core';
+import { getOwn, isPlainObject } from '@weasel-js/registry';
 import type { StoryGlobals } from '../protocol/messages';
 import { followApp, type GlobalDeclaration, type GlobalDeclarations, type GlobalOption, labGlobals, labOptions } from './globals';
 

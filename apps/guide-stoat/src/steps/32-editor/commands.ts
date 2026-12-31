@@ -1,7 +1,8 @@
 import type { Dispatch, SetStateAction } from 'react';
-import {
-  HOME_VIEW, useCommand, type NodeId, type Scene, type SceneCanvasViewport, type View,
-} from '@weasel-js/core';
+import { HOME_VIEW, type Scene, type SceneCanvasViewport } from '@weasel-js/core';
+import { useCommand } from '@weasel-js/routing/react';
+import type { NodeId } from '@weasel-js/routing';
+import type { View } from '@weasel-js/geom';
 import { useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from '../27-clipboard/model';

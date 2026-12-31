@@ -2,7 +2,7 @@
  * The sequence tools' options: the same groups as their actions' params
  * (`authorParams`), so an options row and the last-operation panel are one form.
  */
-import type { ToolOptionsSpec } from '@weasel-js/core';
+import type { ToolOptionsSpec } from '@weasel-js/routing';
 import { ADD_MARK_ACTION_ID, ADD_PARTICIPANT_ACTION_ID } from './authorActions';
 import { DRAW_MESSAGE_ACTION_ID, WRAP_FRAGMENT_ACTION_ID } from './authorDrags';
 import { SEQUENCE_FRAGMENT_PARAMS, SEQUENCE_MARK_PARAMS, SEQUENCE_MESSAGE_PARAMS, SEQUENCE_PARTICIPANT_PARAMS } from './authorParams';

@@ -5,7 +5,9 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
-import { ActionsProvider, DepRegistryProvider, SceneCanvas, asNodeId, createScene, pathFromD, useActionsRegistry, type PathConstraint, type PolygonPath } from '@weasel-js/core';
+import { SceneCanvas, asNodeId, createScene } from '@weasel-js/core';
+import { ActionsProvider, DepRegistryProvider, useActionsRegistry } from '@weasel-js/routing/react';
+import { pathFromD, type PathConstraint, type PolygonPath } from '@weasel-js/geom';
 import { browserReservedChord } from '@weasel-js/routing';
 import type { KeySpec } from '@weasel-js/gestures';
 import { constrainAnchorsAction, unconstrainAnchorsAction } from '@weasel-js/path-tools';

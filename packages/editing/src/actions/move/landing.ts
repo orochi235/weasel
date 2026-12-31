@@ -1,4 +1,5 @@
-import type { NodeId, Op } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import type { Scene } from '@weasel-js/core/engine';
 import type { MoveDelta, MoveSession } from './session';
 import { rootTranslateOps } from './translate';

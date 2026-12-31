@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { createEvent, act } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
-import { SceneCanvas, useScene, useTools, defineTool } from '@weasel-js/core';
+import { SceneCanvas, useScene, useTools } from '@weasel-js/core';
+import { defineTool } from '@weasel-js/routing';
 import { asNodeId, WeaselProvider } from '@weasel-js/core/engine';
 import { KIT_TOOL_IDS } from '@weasel-js/editing';
 import { drawPreset } from '../../presets/composites';

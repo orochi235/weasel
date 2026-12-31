@@ -3,7 +3,9 @@
  * root's size compiles its marks at the new size, previewed while it runs and
  * committed in the transform's own batch.
  */
-import { writtenBy, type AnyScene, type NodeId, type Op, type TransformFollower, type ProposedNode, type TransformPreviewNode } from '@weasel-js/core';
+import { writtenBy, type AnyScene, type TransformFollower, type TransformPreviewNode } from '@weasel-js/core';
+import type { NodeId, ProposedNode } from '@weasel-js/routing';
+import type { Op } from '@weasel-js/history';
 import type { PlotMeasure } from '../measure';
 import { compilePlot } from '../plotData';
 import { plotMarkOps, plotMeasureOf, plotRootOf, plotSizeOf, redrawSpecs, type PlotRootTrait } from '../plotScene';

@@ -1,4 +1,5 @@
-import { clientToCanvas, useLatest } from '@weasel-js/core';
+import { clientToCanvas } from '@weasel-js/routing';
+import { useLatest } from '@weasel-js/react';
 import { deepEqual } from '@weasel-js/registry';
 import { as2DView, DEFAULT_VIEW, labScreenToWorld, labWorldToScreen, type RenderContext } from '@weasel-js/labkit';
 import { useControlDrags } from '@weasel-js/routing/react';

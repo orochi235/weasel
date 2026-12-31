@@ -1,6 +1,6 @@
 /** Reading the runs of a `<text>`: its text and its `<tspan>` children. */
 
-import { resolveScreenLength, type Stroke } from '@weasel-js/core';
+import { resolveScreenLength, type Stroke } from '@weasel-js/paint';
 import { DEFAULT_TEXT_STYLE, resolveRunFace, resolveTextStyle, scriptMetricsFor, type StyledRun, type TextStyle } from '@weasel-js/text';
 import { joinLines, type LineTracker, statesLines } from '../text/tspanLines';
 import { appendAll } from '../text/appendAll';

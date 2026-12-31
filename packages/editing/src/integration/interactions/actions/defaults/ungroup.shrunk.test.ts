@@ -4,9 +4,8 @@
  * from every dependent's `dependsOn`, so it deletes nothing but the group.
  */
 import { describe, expect, it } from 'vitest';
-import { ActionDisabledReason, type ImmediateInvoker } from '@weasel-js/routing';
+import { ActionDisabledReason, type ImmediateInvoker, type NodeId } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
-import type { NodeId } from '@weasel-js/core';
 import { groupAction, ungroupAction, clipboardCutAction, deleteAction } from '@weasel-js/editing';
 
 const POSE = { x: 0, y: 0, width: 5, height: 5 };

@@ -1,5 +1,6 @@
 import { RECT_POSE_DESCRIPTOR } from '@weasel-js/core';
-import type { NodeId, PoseDescriptor, Scene } from '@weasel-js/core';
+import type { PoseDescriptor, Scene } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { Animator } from '@weasel-js/animator';
 import { transitionCancelKey } from './cancelKey';
 import type { JoinPose } from './joinPoses';

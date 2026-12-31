@@ -104,7 +104,7 @@ It passes no `loupe`, so both pages get the lens overlay `<Lab loupe>` defaults 
 | labkit's `Lab`, pages, config builder, persisted state, and trial history | The scene graph: the big cell and the edit views are SVG, and the glyph grid's and Preview's small cells are 2D canvases the lab paints itself |
 | ui's `Icon`, `Select`, `EffectList` (the edits list), `ResizeHandle`, and `SegmentedBar` (`ui/components/Segmented`) | The dispatcher, tools, and actions: the views handle their own pointer events |
 | font's outline registry: `loadFontOutlines`, `glyphOutline`, `listFontOutlines`, `registerFontOutlines`, `outlineFace`, `canQueryLocalFonts`, `enableLocalFontOutlines` | Text layout: glyphs are read as outlines only |
-| paint's `cssColorLiteral`; core's `toIconRef` and the `IconTable` type | Everything else in core |
+| paint's `cssColorLiteral`; icons' `toIconRef` and the `IconTable` type | Everything core itself owns |
 
 To build something like it, read [§13.2](../13-app-frames/02-labs.md) (pages, undo, persistence, chrome, the
 loupe), [§2.1](../02-foundations/01-geometry.md), [§6.7](../06-editing/07-booleans.md),
@@ -181,7 +181,7 @@ millimeters, which the app converts itself; it uses no `@weasel-js/quantity`.
 | `src/useCanvasLayers.ts` | `layers`: a `paper` layer drawn `before: 'scene'` (the tape), `scene: { drawOne, postProcess }`, which dims content outside the printable band, and the size of the `selectionOverlay` handles. While the print preview shows, `drawOne` draws nothing. |
 | `src/labelRender.ts` | The unit math onto `renderSceneToPixels`. |
 
-`pick` mounts the select tool; every other palette tool is in the `tools` patch, the barcode tool from core's
+`pick` mounts the select tool; every other palette tool is in the `tools` patch, the barcode tool from routing's
 `defineTool` and the rest from the packages' public factories, and the patch's key order sets the palette's order. It
 leaves out `rotate` (labels do not rotate) and `ingest`, whose drop handling would compete with the app's own
 `onDrop`. Its `tools` patch also sets `lasso: false`, dropping the lasso `pick` mounts since 2.0. The chrome is ui,
@@ -271,7 +271,7 @@ Its source imports no `@weasel-js/font`, `loupe`, or `paint` directly.
 
 | File | What it sets up |
 |---|---|
-| `src/main.tsx` | Imports `@weasel-js/theme/tokens.css`, `@weasel-js/theme/fonts.css`, `@weasel-js/core/style.css`, and `@weasel-js/ui/style.css`; renders `IconRegistryProvider`, its own color-mode provider, `ThemeProvider` with `defineTheme({ name: 'skulkr-dashboard' })`, and `WeaselProvider` around the pages, once the fonts have loaded. Calls core's `warmPrograms` first, through an optional cast. |
+| `src/main.tsx` | Imports `@weasel-js/theme/tokens.css`, `@weasel-js/theme/fonts.css`, `@weasel-js/core/style.css`, and `@weasel-js/ui/style.css`; renders `IconRegistryProvider`, its own color-mode provider, `ThemeProvider` with `defineTheme({ name: 'skulkr-dashboard' })`, and `WeaselProvider` around the pages, once the fonts have loaded. Calls the renderer's `warmPrograms` first, through an optional cast. |
 | `src/map/mapScene.ts` | `createMapScene`: `createScene` with two system layers (`'map'`, `'breath'`) and `RectPose`, and one node painter (`nodeShapesOf(scene).register(MAP_PAINTER)`, from `mapPainter.ts`). `mapNodeSpecs` lists the nodes the data calls for, and `syncMapScene` makes the scene hold exactly the current specs inside `scene.untracked`, so no refresh enters history, keeping node ids so the selection survives. |
 | `src/map/Treemap.tsx` | A `SceneCanvas` with `features={[pick]}`, or `[outline, view]` while the viewer's `map.zoom` preference is on; `selection`, `layers` (`scene: { cache: true }`, and a selection outline with `follow: 'shape'` and `mask: { hidden: 0.35 }`), `backgroundFill`, `animator`, `onHover`, `layerVisibility` hiding the breath layer, and `ambient` with hud's contribution. While an area is live and the loupe is closed, a second `SceneCanvas`, no features, shows only the breath layer, faded by a CSS animation. The loupe is hud's `useLoupe`. |
 | `src/prefs/dashPrefs.ts` | `DASH_PREFS`, a `pref.group` schema, over `usePrefsStore`; `repoStorage.ts` is its storage adapter, which keeps some leaves apart for each repository. `PrefsDialog` draws it. |

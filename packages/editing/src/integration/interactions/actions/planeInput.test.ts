@@ -5,13 +5,16 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import type {
-  Action, BindingOptions, DepRegistry, DragSample, DragWatch, InvocationCtx, OngoingHandle, OngoingInvoker, OngoingOverlay,
+  Action, BindingOptions, DepRegistry, DragSample, DragWatch, InvocationCtx, OngoingHandle, OngoingInvoker,
+  OngoingOverlay, NodeId,
 } from '@weasel-js/routing';
 import { createActionDeps } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, type RectPose, type Scene, inPlane, selectionLayer, planeMap, toPlane, recordTransform } from '@weasel-js/core';
+import {
+  asNodeId, type RectPose, type Scene, inPlane, selectionLayer, planeMap, toPlane, recordTransform,
+} from '@weasel-js/core';
 import type { SelectionApi } from '@weasel-js/routing';
-import type { View } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 import type { InsertDep, SnapDep, ViewApi, SnapBegin } from '@weasel-js/core/engine';
 import { nudgeRightAction, transformAgainAction, duplicateAction } from '@weasel-js/editing';
 import { moveAction } from '../../../actions/move/action';

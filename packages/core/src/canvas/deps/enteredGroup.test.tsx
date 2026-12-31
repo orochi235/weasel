@@ -2,7 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, renderHook } from '@testing-library/react';
 import { DepRegistryProvider, useDepRegistry, type DepRegistry } from '@weasel-js/routing/react';
 import { createScene } from 'core/scene/scene';
-import type { NodeId, RectPose } from 'core/scene/types';
+import type { RectPose } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { createEnteredGroup, useEnteredGroup, useEnteredGroupApiSource } from './enteredGroup';
 
 const POSE: RectPose = { x: 0, y: 0, width: 10, height: 10 };

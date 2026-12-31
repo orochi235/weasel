@@ -3,8 +3,8 @@
  * leaves whose data has no opacity of its own. Where a fill and a stroke
  * overlap this is not SVG's group compositing, which flattens first.
  */
-import { markerOf, type MarkerRef, type Paint, type Stroke } from '@weasel-js/core';
-import { headDrawnApart } from '@weasel-js/stroke';
+import type { MarkerRef, Paint, Stroke } from '@weasel-js/paint';
+import { headDrawnApart, markerOf } from '@weasel-js/stroke';
 import type { StyledRun } from '@weasel-js/text';
 import type { SvgKitLeafData } from '../export/fromKit';
 

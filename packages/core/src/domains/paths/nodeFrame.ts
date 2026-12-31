@@ -4,7 +4,8 @@
  * editable path or outline, read from the stored pose alone, is not where it
  * draws.
  */
-import type { NodeId, Scene } from 'core/scene/types';
+import type { Scene } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import { scenePoseAdapter } from 'core/scene/store/scenePoseAdapter';
 import { viewPoseAdapter } from 'core/scene/layout/scrollOffsets';
 import { poseFrame, scenePoseFrame, type PoseReading } from 'interactions/actions/transforms/poseFrame';

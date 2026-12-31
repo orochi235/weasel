@@ -1,4 +1,6 @@
-import { isNoInkExtents, type Bounds, type InkExtents, type ResizeAnchor } from '@weasel-js/core';
+import { isNoInkExtents, type InkExtents } from '@weasel-js/core';
+import type { FramedRect as Bounds } from '@weasel-js/geom';
+import type { ResizeAnchor } from '@weasel-js/routing';
 
 /** The pose box whose ink fills `ink`, the side `anchor` holds staying where
  *  `ink` has it. An `ink` too narrow to hold its own extents, as one dragged

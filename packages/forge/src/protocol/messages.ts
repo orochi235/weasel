@@ -1,5 +1,5 @@
-import { isPlainObject, stableStringify as coreStableStringify } from '@weasel-js/core';
-import { getOwn, isMap, isSet, setOwn } from '@weasel-js/registry';
+import { stableStringify as coreStableStringify } from '@weasel-js/core';
+import { getOwn, isMap, isSet, setOwn, isPlainObject } from '@weasel-js/registry';
 import type { SchemaDescription } from './schema.ts';
 
 export { isMap, isSet };

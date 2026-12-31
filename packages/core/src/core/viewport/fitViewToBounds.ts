@@ -1,10 +1,8 @@
-import type { View } from './view';
 import { clampZoom, DEFAULT_MIN_ZOOM, DEFAULT_MAX_ZOOM } from './zoomBounds';
 
-import type { FramedRect as Bounds } from '@weasel-js/geom';
+import type { FramedRect as Bounds, View } from '@weasel-js/geom';
 import { createWarnOnce } from '@weasel-js/registry';
 import { axisAlignedBounds } from 'core/geometry/unionBounds';
-export type { Bounds };
 
 const warnOnce = createWarnOnce();
 

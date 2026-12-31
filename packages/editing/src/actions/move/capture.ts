@@ -1,9 +1,9 @@
 import type { MutableGestureContext } from '../mutableGestureContext';
-import type { InvocationCtx } from '@weasel-js/routing';
+import type { InvocationCtx, NodeId } from '@weasel-js/routing';
 import { pointerStateOf, composeChildFrame, composeWorldPose, frameAtOrAbove, invertPlane, planeOf, sceneGestureFrames, boundsOffset, poseDescriptorOf, translateTargets, followerOpsFor, documentOf, nodeDescriptors, translatePoseViaDescriptor, childVerdict, type CarriedWorld } from '@weasel-js/core';
 import type { PoseDescriptor, ReflowTransition, GestureContext } from '@weasel-js/core/engine';
 import { effectivePose, toPlane, sceneViewPoseAdapter, scenePoseFrame, poseDescriptorForNode, pageIdOf } from '@weasel-js/core/engine';
-import type { NodeId, Scene, GestureReaders } from '@weasel-js/core';
+import type { Scene, GestureReaders } from '@weasel-js/core';
 import type { MoveGestureAdapter } from './gestureAdapter';
 import { catchGliding } from './layout/glide';
 import { outermost } from '@weasel-js/select';

@@ -5,7 +5,8 @@
  * the right one.
  */
 import { useState } from 'react';
-import { asNodeId, rotatedRectContainsPoint, rotatePoint, useScene, type ResizeAnchor } from '@weasel-js/core';
+import { asNodeId, rotatedRectContainsPoint, rotatePoint, useScene } from '@weasel-js/core';
+import type { ResizeAnchor } from '@weasel-js/routing';
 import { useHandleDrag, type HandleDragPoint } from '@weasel-js/routing/react';
 import {
   fixedCornerWorld, hitCornerAnchor, INITIAL_GREEN, INITIAL_ORANGE, INITIAL_PURPLE, INITIAL_TEAL,

@@ -1,5 +1,5 @@
 import { writeWithRollback } from './writeWithRollback';
-import type { Op } from './types';
+import type { Op } from '@weasel-js/history';
 import { createDeleteOp } from './delete';
 import type { NodeFnKeys } from '../scene/nodeFields/nodeFnFields';
 import { placeOf, removalIds, removeKeeping, type CascadeAdapter, type PlacedNode } from './cascade';

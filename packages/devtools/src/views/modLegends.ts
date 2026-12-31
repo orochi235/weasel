@@ -1,5 +1,5 @@
 /** How the panel draws a modifier chord, in the one order a route strip and an input line share. */
-import type { ModifierKey } from '@weasel-js/core/routing';
+import type { ModifierKey } from '@weasel-js/routing';
 import { isApplePlatform, keyLegendsFromMods, modKey, type LogicalModSpec } from '@weasel-js/gestures';
 import type { KeyLegend } from '@weasel-js/ui/components/Keycaps';
 

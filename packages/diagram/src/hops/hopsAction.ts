@@ -1,4 +1,4 @@
-import type { Action } from '@weasel-js/core';
+import type { Action } from '@weasel-js/routing';
 import { icon } from '../icons.gen';
 import { DEFAULT_HOP_SIZE, HOPS_DOC_KEY } from './types';
 

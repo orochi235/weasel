@@ -1,8 +1,9 @@
 import {
-  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertSite, minSizeOf, useDepRegistry, useDepSource,
-  type InsertDep, type InsertEnds, type InsertExtras, type InsertExtrasCommon, type PresetComponentProps, type Rect,
-  type RectPose,
+  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertSite, minSizeOf, type InsertDep, type InsertEnds,
+  type InsertExtras, type InsertExtrasCommon, type PresetComponentProps, type RectPose,
 } from '@weasel-js/core';
+import { useDepRegistry, useDepSource } from '@weasel-js/routing/react';
+import type { Rect } from '@weasel-js/geom';
 import * as ops from '@weasel-js/core/ops';
 import type { InsertStyle } from '@weasel-js/editing';
 import { onBoxes, paintOf } from '../27-clipboard/BoxInsert';

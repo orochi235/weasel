@@ -1,5 +1,5 @@
 /** What an animated element reaches among the drafts of one import, and where each draft now lies in the scene. */
-import type { NodeId } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import type { Affine } from '@weasel-js/geom';
 import type { SvgSceneDraft } from '../unpack/unpack';
 import { scaleBetween, type SvgClipScene } from './smilGeometry';

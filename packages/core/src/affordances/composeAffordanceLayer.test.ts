@@ -4,13 +4,13 @@ import type {
   Affordance, AffordanceBinding, AffordanceRegion, AffordanceRegionBase, AnnulusRegionPaint, AnnulusRegionShape,
   PointRegionPaint, PointRegionShape,
 } from './types';
-import type { ChromeState, Bounds } from 'core/selection/chromeState';
+import type { ChromeState } from 'core/selection/chromeState';
 import { asNodeId } from 'core/scene/types';
 import { layerAffordance } from 'canvas/hitTargets/affordanceAt';
 import type { RenderLayer } from 'core/layers/render';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { AffordanceClaim } from '@weasel-js/routing';
-import { PATH_L, PATH_M, pathContainsPoint } from '@weasel-js/geom';
+import { PATH_L, PATH_M, pathContainsPoint, type FramedRect as Bounds } from '@weasel-js/geom';
 
 const NO_MOD = { alt: false, shift: false, meta: false, ctrl: false };
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };

@@ -1,8 +1,9 @@
 import {
-  HOME_VIEW, asNodeId, fitViewToBounds, quantizeSize,
-  type Fill, type QuantizeRule, type RectPose, type SceneNode, type View, type ViewportDims,
+  HOME_VIEW, asNodeId, fitViewToBounds, quantizeSize, type QuantizeRule, type RectPose, type SceneNode,
+  type ViewportDims,
 } from '@weasel-js/core';
-import { alignToGrid, pathFromD, snapToPitch, type OutputGrid, type Path, type Rect } from '@weasel-js/geom';
+import type { Fill } from '@weasel-js/paint';
+import { alignToGrid, pathFromD, snapToPitch, type OutputGrid, type Path, type Rect, type View } from '@weasel-js/geom';
 
 /** A label, in points. */
 export const PAGE = { width: 288, height: 108 } as const;

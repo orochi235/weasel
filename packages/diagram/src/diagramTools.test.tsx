@@ -6,9 +6,9 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { act, cleanup } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
-import {
-  SceneCanvas, createScene, toolGaps, toolIdsOf, useActionsRegistry, type ActionsRegistry, type RectPose, type ToolsApi,
-} from '@weasel-js/core';
+import { SceneCanvas, createScene, type RectPose, type ToolsApi } from '@weasel-js/core';
+import { toolGaps, toolIdsOf, type ActionsRegistry } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import * as presets from '@weasel-js/editing/presets';
 import { withDiagramRegistry } from './edge';
 import { diagramEdgeOf } from './edgeTrait';

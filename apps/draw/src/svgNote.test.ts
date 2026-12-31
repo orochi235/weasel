@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { solid } from '@weasel-js/paint';
-import { asNodeId, contentRoots, type NodeId } from '@weasel-js/core';
+import { asNodeId, contentRoots } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { stickyData } from '@weasel-js/text-tools';
 import { openSvgText } from './openSvg';
 import { documentSvgOf } from './saveSvg';

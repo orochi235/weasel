@@ -1,8 +1,9 @@
 import { useRef } from 'react';
 import {
-  createCanvasCamera, fitViewToPage, pageShown, stepPresentation,
-  type CanvasSize, type PlacedPage, type SceneCanvasApi, type View,
+  createCanvasCamera, fitViewToPage, pageShown, stepPresentation, type CanvasSize, type PlacedPage,
+  type SceneCanvasApi,
 } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
 
 /** Whether two views are the same camera to within half a screen pixel. */
 function fitted(a: View, b: View): boolean {

@@ -4,10 +4,10 @@
  * leaving the scene and its history as they were; a transform leaves a node stored there where it is.
  */
 import { describe, expect, it, vi } from 'vitest';
-import type { ImmediateInvoker } from '@weasel-js/routing';
+import type { ImmediateInvoker, NodeId } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
+import { asNodeId, type RectPose, type Scene } from '@weasel-js/core';
 import { childVerdict } from '@weasel-js/core';
 import { insertParent } from '@weasel-js/core';
 import { followerMove } from '@weasel-js/core';

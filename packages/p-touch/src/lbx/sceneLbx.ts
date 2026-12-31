@@ -2,14 +2,9 @@
  * A label's scene as an `.lbx` file.
  */
 import {
-  commandRasterizer,
-  createRasterSession,
-  holdImageBitmaps,
-  planPixelRender,
-  viewToMat3,
-  warmRender,
-  type RenderSceneToPixelsArgs,
+  commandRasterizer, createRasterSession, planPixelRender, warmRender, type RenderSceneToPixelsArgs,
 } from '@weasel-js/core';
+import { holdImageBitmaps, viewToMat3 } from '@weasel-js/renderer';
 import type { Tape } from '../tape';
 import { writeLbx, type LbxResult, type WriteLbxOptions } from './writeLbx';
 

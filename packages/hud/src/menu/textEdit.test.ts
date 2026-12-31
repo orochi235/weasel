@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { DrawCommand } from '@weasel-js/core/renderer';
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { HudDrawCtx } from '../widget';
 import type { MenuTextEntry } from '@weasel-js/menu';
 import { panelCommands, OPENED_VALUES } from './panelCommands';

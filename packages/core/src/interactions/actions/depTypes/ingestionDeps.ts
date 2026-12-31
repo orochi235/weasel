@@ -1,7 +1,7 @@
 /** The deps external-content ingestion reads: the `ingest` action's dep and
  *  the SVG and clipboard seams it carries. */
 import type { InsertAdapter, PasteOmission } from 'core/adapters/types';
-import type { NodeId } from 'core/scene/types';
+import type { NodeId } from '@weasel-js/routing';
 import type { Rect } from '@weasel-js/geom';
 
 /**

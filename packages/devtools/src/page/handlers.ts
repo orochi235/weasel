@@ -1,5 +1,6 @@
 /** The answer to each devtools request, for one root. The session owns the override a steering request changes. */
-import { DEBUG_FEATURES, type AnyNode, type AnyScene, type DebugFlags, type NodeId } from '@weasel-js/core';
+import { DEBUG_FEATURES, type AnyNode, type AnyScene, type DebugFlags } from '@weasel-js/core';
+import type { NodeId } from '@weasel-js/routing';
 import { setOwn } from '@weasel-js/registry';
 import type { DevtoolsRoot } from './root';
 import { NO_NODE } from './protocol';

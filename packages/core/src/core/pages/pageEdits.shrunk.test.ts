@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { createScene } from '../scene/scene';
 import { addPage, pagesOf, setPages } from './pageEdits';
 import { createPageRun, pageNodeOf } from './pageNodes';
-import type { NodeId, RectPose } from '../scene/types';
+import type { RectPose } from '../scene/types';
+import type { NodeId } from '@weasel-js/routing';
 
 describe('page edits, shrunk counterexamples', () => {
   it('addPage holds a negative index to the front, as movePage does', () => {

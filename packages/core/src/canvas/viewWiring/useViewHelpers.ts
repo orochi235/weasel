@@ -3,13 +3,10 @@ import { framedBounds } from 'core/geometry/poseDescriptor';
 import { useLatest } from '@weasel-js/react';
 import type { GestureSource, GesturePreviewSource } from '../frame/gestureBounds';
 import { gestureBoundsOf, useInFlightBounds } from '../frame/useInFlightBounds';
-import type { OngoingOverlay } from '@weasel-js/routing';
+import type { OngoingOverlay, NodeId, DebugSink } from '@weasel-js/routing';
 import { buildChromeState, type ChromeState } from 'core/selection/chromeState';
 import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
-import type { NodeId } from 'core/scene/types';
-import type { DebugSink } from '../../debug/types';
-import type { Bounds } from 'core/viewport/fitViewToBounds';
-import type { Scale2 } from '@weasel-js/geom';
+import type { Scale2, FramedRect as Bounds } from '@weasel-js/geom';
 import { drawnBoundsOf, type DrawnBoundsScene } from '../bounds/drawnBounds';
 
 const noOpUnsubscribe = (): void => {};

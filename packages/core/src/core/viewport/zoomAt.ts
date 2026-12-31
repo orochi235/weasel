@@ -1,5 +1,5 @@
-import { viewScreenToWorld } from '@weasel-js/geom';
-import { normalizeView, type View, type ZoomFactor, type ZoomBound } from './view';
+import { viewScreenToWorld, type View } from '@weasel-js/geom';
+import { normalizeView, type ZoomFactor, type ZoomBound } from './view';
 import { clampZoom, DEFAULT_MIN_ZOOM, DEFAULT_MAX_ZOOM } from './zoomBounds';
 
 /** Optional clamp bounds for `zoomAt`. Defaults: {@link DEFAULT_MIN_ZOOM} /

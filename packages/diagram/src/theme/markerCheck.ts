@@ -1,5 +1,8 @@
 /** Whether a value read from a file is a marker a connector can be drawn with. */
-import { isPaint, tryParseColor, type MarkerDrawing, type MarkerRef, type Paint, type GradStop, type ColorSpace, type PaintUnits } from '@weasel-js/core';
+import {
+  isPaint, tryParseColor, type MarkerDrawing, type MarkerRef, type Paint, type GradStop, type ColorSpace,
+  type PaintUnits,
+} from '@weasel-js/paint';
 import { pathFromD } from '@weasel-js/geom';
 import { getOwn, isPlainObject } from '@weasel-js/registry';
 
