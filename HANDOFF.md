@@ -4,13 +4,6 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Left from landing the eleven refused fix runs (2026-12-30, msb account)
-
-All eleven are on `main` and recorded, and skulkr's single mode now tests a branch again when `main` moved during its narrow run (skulkr `05b66fbd`). One thing remains:
-
-- **`prefs-looks` waits for a batch** (the prefs form, "build the prefs form as mocked up"): finished, committed on its branch, and reported to him with pictures. It sits on
-  `batch/2026-12-29-prefs`, another session's, and goes to `main` in a batch after that one. `SidebarPanes.seams.test.tsx` failed in its fleet run and was not rerun.
-
 ## Single-branch landing (2026-12-29, msb account)
 
 Mike, word for word, 2026-12-29: "switch it" (to skulkr landing weasel's fixes one branch at a time), then "i'm ok with auto pushing in weasel on the
@@ -25,8 +18,8 @@ the rows that say `landing`.
   only what passed. Told to Mike 2026-12-29; he has not answered.
 
 **Done since:** the one-pass batch is on `main`, `push-stable` made its first push by itself (2026-12-29 21:26), and the fix drain runs on the new config (22:43).
-Run 2504 (`core.canvas.renderWorker`, `core.canvas.deps_2`) ended 22:57 with its branch left out over `paintedFrame.ts`: **its fixes are only on
-`scour2504-group-b1`**, not on `main`. Its last landing held its push, which `push-stable` covers.
+Run 2504 (`core.canvas.renderWorker`, `core.canvas.deps_2`) ended 22:57 with its branch left out over `paintedFrame.ts`: its fixes are
+carried by run 2599's branch, which skulkr lands. Its last landing held its push, which `push-stable` covers.
 
 **Not yet seen:** a branch landing this way, the unnameable half with a package in it, and a promotion that reverts a commit. Watch the first fix run
 begun after 22:43 (2524 `labkit.lab.page`, 2525 `ui.components.Segmented`) to `main merged <sha>`, then settle kouhai t-1626 and cut this section.
@@ -43,8 +36,7 @@ written after the drain took an area from it puts that area back, so it is delve
 
 ## Preference layers and the prefs form (2026-12-30, msb account)
 
-Preference layers and option parents merged from `batch/2026-12-29-prefs`; `packages/prefs/README.md` says how they behave. The form's looks, as Mike's
-mockup had them, are on branch `prefs-looks`, cut from that batch.
+Preference layers, option parents, and the form's looks from Mike's mockup are on `main`; `packages/prefs/README.md` says how they behave.
 
 Converting skulkr, kouhai, and transom to preference layers is a change of its own in each, after a release.
 
