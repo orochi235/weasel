@@ -1,84 +1,53 @@
-import { type ActionTunings, PathBuilder } from '@weasel-js/core';
+import { pathNode } from '@weasel-js/core';
+import { draw } from '@weasel-js/editing/presets';
+import { PathBuilder } from '@weasel-js/geom';
+import { f, TrialSceneCanvas, useTrialScene } from '@weasel-js/labkit';
+import { solid, solidStroke } from '@weasel-js/paint';
+import * as pathToolsGroups from '@weasel-js/path-tools/groups';
 import * as pathTools from '@weasel-js/path-tools/presets';
-import {
-  type ConfigOf,
-  defineInstrument,
-  f,
-  Lab,
-  type RenderContext,
-  TrialSceneCanvas,
-} from '@weasel-js/labkit';
 import { ActionBar } from '@weasel-js/ui/components/ActionBar';
 import { useMemo } from 'react';
-import { type PathLabState, usePathEditTrial } from './pathEditLabScene';
-import { OpeningSteps, PathLabStage } from './pathLab/pathLab';
-import '@weasel-js/labkit/styles.css';
-import 'windease/styles.css';
-import { icon } from '../icons.gen';
-import { draw } from '@weasel-js/editing/presets';
-import * as pathToolsGroups from '@weasel-js/path-tools/groups';
+import { LabPanel, labScene, pathLab, type PathTrial } from './pathLab/pathLab';
 
 const config = f.schema({
   n: f.number(4).range(2, 8).step(1).label('Every Nth: N'),
 });
-type Config = ConfigOf<typeof config>;
 
-/** A closed flower: smooth petal tips between corner notches, 16 anchors. */
+/** A closed flower: smooth petal tips between corner notches. */
 function flower() {
-  const b = new PathBuilder();
-  const cx = 300, cy = 220, inner = 70, outer = 170, petals = 8;
-  const at = (r: number, a: number) => ({ x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) });
-  const step = (Math.PI * 2) / petals;
-  const start = at(inner, 0);
-  b.moveTo(start.x, start.y);
+  const petals = 8, step = (Math.PI * 2) / petals;
+  const at = (r: number, a: number) => ({ x: 300 + r * Math.cos(a), y: 220 + r * Math.sin(a) });
+  const b = new PathBuilder().moveTo(at(70, 0).x, at(70, 0).y);
   for (let k = 0; k < petals; k++) {
-    const tipAngle = (k + 0.5) * step;
-    const tip = at(outer, tipAngle);
+    const angle = (k + 0.5) * step;
+    const from = at(70, k * step), tip = at(170, angle), to = at(70, (k + 1) * step);
     // The tip's handles run along the rim, so it is smooth.
-    const h = 45;
-    const tx = -Math.sin(tipAngle) * h, ty = Math.cos(tipAngle) * h;
-    const notch = at(inner, (k + 1) * step);
-    const from = at(inner, k * step);
-    b.curveTo(from.x, from.y, tip.x - tx, tip.y - ty, tip.x, tip.y);
-    b.curveTo(tip.x + tx, tip.y + ty, notch.x, notch.y, notch.x, notch.y);
+    const h = { x: -Math.sin(angle) * 45, y: Math.cos(angle) * 45 };
+    b.curveTo(from.x, from.y, tip.x - h.x, tip.y - h.y, tip.x, tip.y)
+      .curveTo(tip.x + h.x, tip.y + h.y, to.x, to.y, to.x, to.y);
   }
   return b.close().build();
 }
 
-const FLOWER = flower();
-const features = [draw, pathTools.paths, pathTools.anchorSelection] as const;
+const FEATURES = [draw, pathTools.paths, pathTools.anchorSelection];
+/** Every fourth anchor, as Every Nth would pick them at the panel's default. */
+const OPENING = { id: 'path', anchors: [0, 4, 8, 12] };
 
-function AnchorSelectTrial({ ctx }: { ctx: RenderContext<PathLabState, Config> }) {
-  const { scene, selection, pathEdit } = usePathEditTrial(ctx, FLOWER, { fill: '#f2c6de' });
+const createLabScene = () =>
+  labScene([pathNode('path', flower(), { fill: { paint: solid('#f2c6de') }, stroke: solidStroke('#3b4252', 2) })], ['path']);
+
+function AnchorSelectTrial({ ctx }: PathTrial<typeof config>) {
+  const scene = useTrialScene(ctx, createLabScene);
   const { n } = ctx.config;
-  const tune = useMemo<ActionTunings>(() => ({ selectEveryNthAnchor: { params: { n } } }), [n]);
+  const tune = useMemo(() => ({ selectEveryNthAnchor: { params: { n } } }), [n]);
   return (
-    <PathLabStage bar={<ActionBar group={pathToolsGroups.anchorSelection} />}>
-      <TrialSceneCanvas
-        features={features}
-        scene={scene}
-        trial={ctx.trial}
-        selection={selection}
-        pathEdit={pathEdit}
-        tune={tune}
-      />
-      <OpeningSteps scene={scene} steps={[['selectEveryNthAnchor']]} />
-    </PathLabStage>
+    <>
+      <TrialSceneCanvas features={FEATURES} scene={scene} trial={ctx.trial} defaultPathEdit={OPENING} tune={tune} />
+      <LabPanel>
+        <ActionBar group={pathToolsGroups.anchorSelection} />
+      </LabPanel>
+    </>
   );
 }
 
-const instrument = defineInstrument<PathLabState, Config>({
-  name: 'Anchor selection',
-  config,
-  initialState: () => ({ scene: null }),
-  tools: { tools: [{ id: 'select', label: 'Select', icon: icon('editing:select') }] },
-  render: (ctx) => <AnchorSelectTrial ctx={ctx} />,
-});
-
-export function AnchorSelectLabDemo() {
-  return (
-    <div className="ckd-lab-frame">
-      <Lab title="Anchor selection along a path" instruments={[instrument]} />
-    </div>
-  );
-}
+export const AnchorSelectLabDemo = pathLab({ title: 'Anchor selection along a path', config, Trial: AnchorSelectTrial });

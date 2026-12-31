@@ -1,49 +1,28 @@
-import { defineInstrument, Lab, type RenderContext, TrialSceneCanvas } from '@weasel-js/labkit';
-import { pref } from '@weasel-js/prefs';
-import { PrefsBar } from '@weasel-js/ui/components/PrefsBar';
-import s from './HandleLockLabDemo.module.css';
-import { BLOB, type PathLabState, usePathEditTrial } from './pathEditLabScene';
-import '@weasel-js/labkit/styles.css';
-import 'windease/styles.css';
-import { icon } from '../icons.gen';
-import * as pathTools from '@weasel-js/path-tools/presets';
+import { pathNode } from '@weasel-js/core';
+import * as groups from '@weasel-js/editing/groups';
 import { move, pick } from '@weasel-js/editing/presets';
+import { TrialSceneCanvas, useTrialScene } from '@weasel-js/labkit';
+import { solidStroke } from '@weasel-js/paint';
+import * as pathTools from '@weasel-js/path-tools/presets';
+import { ActionBar } from '@weasel-js/ui/components/ActionBar';
+import { LabPanel, labScene, pathLab, type PathTrial } from './pathLab/pathLab';
 
-const FEATURES = [pick, move, pathTools.paths, pathTools.handleLocks] as const;
+const FEATURES = [pick, move, pathTools.paths, pathTools.handleLocks];
 
-/** The two handle-lock toggles, drawn from the actions registry. */
-const LOCK_BAR = pref.group('', {
-  angle: pref.action('handleLock.angle'),
-  length: pref.action('handleLock.length'),
-});
+const BLOB = 'M240 80 C320 80 380 140 380 200 C380 260 330 300 240 320 C200 300 100 260 100 200 C100 140 160 80 240 80 Z';
 
-function HandleLockTrial({ ctx }: { ctx: RenderContext<PathLabState, Record<string, never>> }) {
-  const { scene, selection, pathEdit } = usePathEditTrial(ctx, BLOB, { color: '#a48bd4' });
+const createLabScene = () => labScene([pathNode('path', BLOB, { stroke: solidStroke('#a48bd4', 2) })], ['path']);
+
+function HandleLockTrial({ ctx }: PathTrial) {
+  const scene = useTrialScene(ctx, createLabScene);
   return (
-    <div className={s.trial}>
-      <TrialSceneCanvas
-        features={FEATURES}
-        scene={scene}
-        selection={selection}
-        pathEdit={pathEdit}
-        trial={ctx.trial}
-      />
-      <PrefsBar schema={LOCK_BAR} label="Handle locks" className={s.locks} />
-    </div>
+    <>
+      <TrialSceneCanvas features={FEATURES} scene={scene} trial={ctx.trial} defaultPathEdit={{ id: 'path' }} />
+      <LabPanel>
+        <ActionBar group={groups.anchors} only={['handleLock.angle', 'handleLock.length']} />
+      </LabPanel>
+    </>
   );
 }
 
-const lockInstrument = defineInstrument<PathLabState, Record<string, never>>({
-  name: 'Handle locks',
-  initialState: () => ({ scene: null }),
-  tools: { tools: [{ id: 'select', label: 'Select', icon: icon('editing:select') }] },
-  render: (ctx) => <HandleLockTrial ctx={ctx} />,
-});
-
-export function HandleLockLabDemo() {
-  return (
-    <div className="ckd-lab-frame">
-      <Lab title="Handle locks" instruments={[lockInstrument]} />
-    </div>
-  );
-}
+export const HandleLockLabDemo = pathLab({ title: 'Handle locks', Trial: HandleLockTrial });
