@@ -37,7 +37,7 @@ export interface TrialHistorySource {
   /** When the step `redo` would make again was first recorded. */
   redoStamp?(): number | undefined;
   /** Changes whenever the serialized history may have changed. */
-  getVersion?(): number;
+  getVersion?(): number | undefined;
   /** What names the step `undo` would take back, apart from when it was recorded: an entry id. A step folded into
    *  keeps its name. With this and `redoId`, the trial tells a new step from an undo or a redo by name; without,
    *  by stamp alone, so two of its steps recorded in one millisecond cannot be told apart. */
@@ -130,9 +130,7 @@ export function useTrialHistory(source: TrialHistorySource | null): void {
     redo: () => latest.current?.redo(),
     record: (op, label) => latest.current?.record(op, label),
     subscribe: changes.subscribe,
-    get getVersion() {
-      return latest.current?.getVersion?.bind(latest.current);
-    },
+    getVersion: () => latest.current?.getVersion?.(),
     get undoStamp() {
       return latest.current?.undoStamp?.bind(latest.current);
     },

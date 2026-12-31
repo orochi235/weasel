@@ -166,7 +166,6 @@ function legacyEntries(
       if (
         (record?.kind === 'trial' || record?.kind === 'save') &&
         isPlainObject(value) &&
-        getOwn(value, 'id') === record.id &&
         typeof getOwn(value, 'instrumentName') === 'string'
       )
         continue;

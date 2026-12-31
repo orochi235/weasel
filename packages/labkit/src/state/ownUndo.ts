@@ -51,8 +51,8 @@ function stepKey(source: TrialHistorySource): string | number {
  *  that can be saved has only its saved form to tell a second step from the first, so it is serialized and compared
  *  with a copy of the last. */
 function stepWatch(source: TrialHistorySource): () => boolean {
-  const byForm = () =>
-    source.getVersion === undefined &&
+  const byForm = (key: string | number) =>
+    typeof key !== 'number' &&
     source.serialize !== undefined &&
     source.undoStamp === undefined &&
     source.redoStamp === undefined;
@@ -65,10 +65,10 @@ function stepWatch(source: TrialHistorySource): () => boolean {
     }
   };
   let key = stepKey(source);
-  let form = byForm() ? formOf() : undefined;
+  let form = byForm(key) ? formOf() : undefined;
   return () => {
     const nextKey = stepKey(source);
-    const nextForm = byForm() ? formOf() : undefined;
+    const nextForm = byForm(nextKey) ? formOf() : undefined;
     const stepped = nextKey !== key || !cloneEqualNow(nextForm, form);
     key = nextKey;
     form = nextForm;

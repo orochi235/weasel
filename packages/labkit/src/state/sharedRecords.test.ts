@@ -174,10 +174,12 @@ it('keeps an incoming record intact when its first subscriber consumes the value
   const b = await holdRecords(storage, 'p:');
   const expected = [1, 2];
   a.subscribe(([change]) => Array.isArray(change?.value) && change.value.splice(0));
-  b.subscribe(([change]) => expect(change?.value).toEqual(expected));
+  const received = vi.fn();
+  b.subscribe(([change]) => received(change?.value));
   await createMemoryAdapter(backing).set('p:x', expected);
   await tick();
   expect(a.get('x')).toEqual(expected);
+  expect(received).toHaveBeenCalledWith(expected);
   await a.close();
   await b.close();
 });
