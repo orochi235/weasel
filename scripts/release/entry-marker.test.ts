@@ -59,22 +59,22 @@ const errorsOf = (text: string) => lintChangeset(text).errors;
 
 describe('lintChangeset', () => {
   it('passes a short tagged fix', () => {
-    expect(lintChangeset(changeset('The pencil draws over a shape.\n\n<!-- entry: fix -->'))).toEqual({ errors: [], warnings: [] });
+    expect(lintChangeset(changeset('The pencil draws over a shape.\n\n<!-- entry: fix visual -->'))).toEqual({ errors: [], warnings: [] });
   });
 
   it('warns of a long title without refusing it', () => {
-    expect(lintChangeset(changeset(`${'word '.repeat(40)}end.\n\n<!-- entry: fix -->`))).toEqual({
+    expect(lintChangeset(changeset(`${'word '.repeat(40)}end.\n\n<!-- entry: fix visual -->`))).toEqual({
       errors: [],
       warnings: ['the title runs 204 characters; keep it under 140'],
     });
   });
 
   it('refuses a grab bag, a bodiless breaking change and a long fix', () => {
-    expect(errorsOf(changeset('Fixes to A and B.\n\n<!-- entry: fix -->'))).toEqual([
+    expect(errorsOf(changeset('Fixes to A and B.\n\n<!-- entry: fix visual -->'))).toEqual([
       'the title lists several changes; write one changeset per change',
     ]);
     expect(errorsOf(changeset('Removes `foo`.\n\n<!-- entry: breaking -->'))[0]).toMatch(/needs a body/);
-    expect(errorsOf(changeset(`Short.\n\n${'x '.repeat(400)}\n\n<!-- entry: fix -->`))[0]).toMatch(/a fix runs/);
+    expect(errorsOf(changeset(`Short.\n\n${'x '.repeat(400)}\n\n<!-- entry: fix visual -->`))[0]).toMatch(/a fix runs/);
   });
 
   it('refuses a level below what its tags make the change', () => {
@@ -86,15 +86,20 @@ describe('lintChangeset', () => {
     expect(at('minor', 'breaking api')[0]).toMatch(/a `major` change, but it says `minor`/);
     expect(at('minor', 'new')).toEqual([]);
     expect(at('major', 'breaking')).toEqual([]);
-    expect(at('minor', 'fix')).toEqual([]);
+    expect(at('minor', 'fix visual')).toEqual([]);
   });
 
   it('reads the highest level a changeset releases any package at', () => {
     expect(errorsOf('---\n"a": patch\n"b": minor\n---\n\nA thing.\n\n<!-- entry: api -->\n')).toEqual([]);
   });
 
+  it('refuses a plain fix, which its commit notes, unless it is picked', () => {
+    expect(errorsOf(changeset('A thing holds.\n\n<!-- entry: rank=2 fix -->'))[0]).toMatch(/takes no changeset/);
+    expect(errorsOf(changeset('A thing holds.\n\n<!-- entry: fix pick -->'))).toEqual([]);
+  });
+
   it('refuses a marker that opens the body', () => {
-    expect(errorsOf(changeset('<!-- entry: fix -->\n\nProse.'))).toContain(
+    expect(errorsOf(changeset('<!-- entry: fix visual -->\n\nProse.'))).toContain(
       'the entry marker opens the body; move it to the end',
     );
   });

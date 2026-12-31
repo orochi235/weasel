@@ -2,6 +2,7 @@ import type { PluginOption, ViteDevServer } from 'vite';
 import { isOlderRelease } from '../../apps/shared/releaseMajor.ts';
 import { summarize, type Release } from '../../apps/shared/releases.ts';
 import { readReleases } from './changelogs.ts';
+import { FIXES_DIR } from './fixes.ts';
 
 /**
  * Virtual modules exposing every package CHANGELOG as one release history, newest version first.
@@ -18,7 +19,7 @@ import { readReleases } from './changelogs.ts';
  * All packages ship as one changesets `fixed` group, so the per-package CHANGELOG files are views
  * of the same release. Entries are keyed by their changeset hash and merged across packages — one
  * entry naming the packages it touched. Pending `.changeset/*.md` files lead the list as
- * "Unreleased": the site deploys from `main` on every push but publishes to npm only on a release.
+ * "Unreleased", with the plain fixes of `fixes.ts`: the site deploys from `main` on every push but publishes to npm only on a release.
  *
  * Markdown is rendered to HTML here, at build time, so the client bundle carries no markdown parser.
  */
@@ -48,7 +49,7 @@ export function changelogs(opts: { root?: string } = {}): PluginOption {
     },
     configureServer(server: ViteDevServer) {
       server.watcher.on('change', (file) => {
-        if (!file.endsWith('CHANGELOG.md') && !file.includes('.changeset') && !file.endsWith('history-meta.json')) return;
+        if (!file.endsWith('CHANGELOG.md') && !file.includes('.changeset') && !file.endsWith('history-meta.json') && !file.includes(FIXES_DIR)) return;
         cache = null;
         for (const mod of server.moduleGraph.idToModuleMap.values()) {
           if (mod.id?.startsWith(`\0${INDEX_ID}`)) server.moduleGraph.invalidateModule(mod);

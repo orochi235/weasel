@@ -673,15 +673,6 @@ these entries are what is left of them.
   Closes when the maintainer has decided whether to report it upstream to vite and has done so, or has ruled it
   not worth reporting.
 
-- **(P2) [maintainer] Make the changelogs something a reader can use** (2026-11-21). The audit rounds write
-  a changeset per fix, so 3,827 were pending before 2.0.0 and `packages/core/CHANGELOG.md` was already
-  13,131 lines: a reader deciding whether to upgrade gets thousands of one-line fixes with a few real
-  changes buried in them, in every package's `CHANGELOG.md`. The site's Releases page lists fixes only when asked
-  (2026-12-01: 203 of the 2,677 pending entries are listed). Needs
-  a design for what a release's notes are (grouping, rollups of fixes by area, what gets its own entry,
-  what the per-package files hold) and the maintainer's ruling on it. Closes when the ruled design ships
-  in `scripts/release/` and the next release's notes are written that way.
-
 - **(P3) forge's axe sweep skips `ClockFrames.stories.tsx`, and knows `Field`'s unnamed slider thumbs** (2026-11-20,
   `apps/forge/a11y.known.ts`). Both failed every full run from 2026-11-19 on. ClockFrames throws "usePlayhead: this
   story declares no timeline" in the browser sweep though it declares one, and renders under `runStory` in jsdom, so

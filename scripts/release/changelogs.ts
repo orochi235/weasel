@@ -6,6 +6,7 @@ import { marked } from 'marked';
 import { type ChangelogEntry, compareEntries, type Release, type Tag, UNRELEASED } from '../../apps/shared/releases.ts';
 import { readMarker } from './entry-marker.ts';
 import { isChangesetFile } from './bumps.mjs';
+import { type FixNote, readPendingFixes, readReleasedFixes } from './fixes.ts';
 import { splitSummary } from './summary.ts';
 
 /** One package's changelog, as the pure parser wants it. */
@@ -44,8 +45,21 @@ export function readReleases(root: string): Release[] {
     release.date = dates.get(source.pkg)?.get(release.version);
   }
 
-  const pending = readPendingChangesets(root);
-  return pending ? [pending, ...releases] : releases;
+  const fixes = readReleasedFixes(root);
+  for (const release of releases) release.entries = withFixes(release.entries, fixes.get(release.version));
+
+  const pending = withFixes(readPendingChangesets(root)?.entries, readPendingFixes(root));
+  return pending.length ? [{ version: UNRELEASED, entries: pending }, ...releases] : releases;
+}
+
+/** `entries` with the plain fixes its changelogs only count, in order. */
+export function withFixes(entries: readonly ChangelogEntry[] = [], notes: readonly FixNote[] = []): ChangelogEntry[] {
+  if (notes.length === 0) return [...entries];
+  const fixes = notes.map(({ id, packages, text, rank = 0 }): ChangelogEntry => {
+    const [title, rest] = splitSummary(text);
+    return { id, packages, titleHtml: renderInline(title), bodyHtml: renderBlock(rest), tags: ['fix'], rank, pick: false };
+  });
+  return [...entries, ...fixes].sort(compareEntries);
 }
 
 /**

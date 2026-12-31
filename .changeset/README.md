@@ -1,5 +1,3 @@
 # Changesets
 
-This folder is used by [changesets](https://github.com/changesets/changesets) to track package versioning.
-
-To add a changeset: `npx changeset`. The CLI prompts for bump kind and a summary; the result lands as a Markdown file in this folder. On merge to `main`, the release workflow opens (or fast-forwards) a "Version Packages" PR.
+One Markdown file per pending change that a reader of the release must know about, consumed by `npm run version-packages`. A plain fix has none: it is a `Fix-note:` line in its commit. How to write either: [`docs/releasing.md`](../docs/releasing.md).

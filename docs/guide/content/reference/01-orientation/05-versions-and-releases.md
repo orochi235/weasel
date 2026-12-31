@@ -27,9 +27,12 @@ throws. Core carries no build date: an app pairs `VERSION` with its own.
 
 A change ships with a changeset: a Markdown file in `.changeset/` naming the
 packages and a level, with prose that becomes the entry on the Releases page and in each `CHANGELOG.md`.
+A plain fix, one that corrects a defect and does nothing else, has no changeset: a `Fix-note:` line in its
+commit's message says what now happens. It is listed on the Releases page only, and each `CHANGELOG.md`
+gives its number of fixes and a link.
 
-- **One change per changeset.** Three fixes found in one pass are three changesets.
-- **The level is the one semver gives the change**: `patch` for a fix, `minor` for new API, `major` for a
+- **One change per changeset.** Three changes made in one pass are three changesets.
+- **The level is the one semver gives the change**: `patch` for a correction, `minor` for new API, `major` for a
   breaking change. It is never lowered to keep a release small.
 - **The title says what a consumer sees change**, in their words. The body is for code a reader writes
   differently: a new option and its default, a migration, a before and after.
@@ -57,7 +60,7 @@ An entry takes every tag that holds. `rank=N` suggests how far up its release th
 higher sorts first, negative sinks. `pick` in a marker makes the entry one of its release's highlights;
 `npm run release:pick` writes it when the release is cut.
 
-`npm run check:changesets` holds every pending changeset to these rules. It refuses a level below what the
+`npm run check:changesets` holds every pending changeset to these rules. It refuses one tagged only `fix`, and a level below what the
 tags imply: `breaking` is `major`, and `api` or `new` is `minor`.
 
 ## The release level

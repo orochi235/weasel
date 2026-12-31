@@ -6,7 +6,8 @@ them all to the same number whether or not they changed.
 
 ## The normal path
 
-1. **Write a changeset with the change.** `npx changeset`, pick the packages,
+1. **Write a changeset with the change**, or for a plain fix a `Fix-note:` line in its commit ("Plain fixes"
+   below) and no changeset. `npx changeset`, pick the packages,
    pick the level semver gives the change (`patch` for a fix, `minor` for new
    API, `major` for a breaking change), and write it as "Writing a changeset"
    below says. The level a changeset names does not decide the release's.
@@ -21,7 +22,8 @@ them all to the same number whether or not they changed.
    every manifest to the next `patch`, `minor` or `major` version (`patch`
    without the flag), consumes the changesets and rewrites the `CHANGELOG.md`s.
    Each entry stays under its own changeset's level in the `CHANGELOG.md`s;
-   only the version number follows `--bump`. It refuses while
+   only the version number follows `--bump`. Plain fixes go to
+   `scripts/release/fixes/<version>.json`, and each `CHANGELOG.md` counts its own. It refuses while
    no pending changeset is picked (`-- --no-picks` overrides). Read the
    changelog diff, commit it as `chore: version packages`, and push.
 4. **Dispatch the release.** `gh workflow run release.yml -R orochi235/weasel`.
@@ -31,6 +33,30 @@ them all to the same number whether or not they changed.
 
 Versioning moved off the workflow on 2026-11-08: it used to open a
 "chore: version packages" PR, and every changeset push started a run to refresh it.
+
+## Plain fixes
+
+A **plain fix** corrects a defect and does nothing else a reader must act on: its only tag would be `fix`. It takes
+no changeset. Say what now happens as a trailer of the commit that fixes it, with the other trailers:
+
+```
+keep a stroke that starts over a shape
+
+Fix-note: The pencil draws a stroke that starts over a shape.
+Co-Authored-By: …
+```
+
+- One sentence, by the rules for a changeset's title below. A commit with two fixes has two `Fix-note:` lines; a long
+  one wraps onto lines that begin with a space.
+- Its packages are the ones whose shipped source the commit changes.
+- Reverting the commit takes the note back.
+- A fix that also moves pixels, changes saved data, or carries any other tag is a changeset.
+
+The notes are listed on the site's Releases page alone, under Fixes. Each package's `CHANGELOG.md` gives its count of
+them and a link. `version-packages` reads the notes from `git log` since the commit that last set the version, so
+rewording one that is already on `main` means editing the release's file in `scripts/release/fixes/`, afterwards.
+`fixes/unreleased.json` there holds the fixes that were written as changesets; `npm run release:fold-fixes` moves any
+that arrive from an older branch into it, and `check:changesets` and `version-packages` refuse them until it has.
 
 ## Writing a changeset
 
@@ -46,8 +72,8 @@ entry's title; everything after it folds away until clicked.
   characters (the check warns past that): "The pencil draws a stroke that starts over a shape", not "Fix
   the pencil binding's hit gate". Name the API only when the API is the change.
 - **Leave out how it used to fail.** "Before, …" belongs in the commit
-  message. A fix needs one sentence of what now happens, and a second only when
-  a reader has to do something; the check caps a fix at 700 characters.
+  message. A `fix visual` needs one sentence of what now happens, and a second only when
+  a reader has to do something; the check caps it at 700 characters.
 - **A body is for code a reader writes differently**: a new option and its
   default, a migration, a before/after snippet. A `breaking` entry must have
   one.
@@ -68,7 +94,7 @@ The body ends with an entry marker naming what kind of change it is:
 | `data` | changes serialized output or how saved documents load |
 | `visual` | changes rendered pixels |
 | `perf` | makes something measurably faster or leaner |
-| `fix` | corrects a defect |
+| `fix` | corrects a defect; a change with no other tag takes no changeset ("Plain fixes") |
 | `internal` | does nothing a consumer can observe (and takes no other tag) |
 
 Give every tag that holds: a fix that moves pixels is `fix visual`. The page

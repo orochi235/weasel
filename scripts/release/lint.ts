@@ -1,5 +1,6 @@
 import { parseChangesetFile } from '@changesets/parse';
 import { readMarker, type Tag } from './entry-marker.ts';
+import { isPlainFix } from './fixes.ts';
 import { splitSummary } from './summary.ts';
 
 /** Longest a title may run, as plain text. */
@@ -44,6 +45,9 @@ function changesetErrors(text: string, warnings: string[]): string[] {
   }
   if (!marker.ok) return problems;
 
+  if (isPlainFix(marker.meta)) {
+    problems.push('a plain fix takes no changeset: say it in its commit as a `Fix-note:` line, or run npm run release:fold-fixes');
+  }
   const tags: Tag[] = marker.meta.tags;
   if (tags.includes('breaking') && !rest) {
     problems.push('a `breaking` entry needs a body saying what to change');
