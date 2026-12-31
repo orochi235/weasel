@@ -236,8 +236,7 @@ function TransportRow({ transport, playhead, duration, hold, graph, onGraphChang
         aria-checked={graph}
         aria-label="Graph mode"
         className={s.transportButton}
-        {...hold.button(false)}
-        disabled={hold.disabled || !onGraphChange}
+        {...(onGraphChange ? hold.button(false) : { disabled: true })}
         onClick={() => { if (!hold.disabled) onGraphChange?.(!graph); }}
       >
         Graph

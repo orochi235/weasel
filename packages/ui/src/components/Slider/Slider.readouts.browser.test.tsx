@@ -126,3 +126,18 @@ test.each(['ltr', 'rtl'])('a wrapping readout near the end keeps its measured he
   expect(box.right).toBeLessThanOrEqual(track.right + 0.5);
   expect(item.parentElement!.offsetHeight).toBe(item.offsetHeight);
 });
+
+test('straight slider readouts align with the thumbs in vertical writing', () => {
+  const { container } = render(
+    <div style={{ width: 300, height: 160, writingMode: 'vertical-rl' }}>
+      <Slider min={0} max={100} thumbs={[{ value: 25 }, { value: 75 }]} readoutPlacement="below-thumb" onInput={() => {}} />
+    </div>,
+  );
+  const track = container.querySelector('[data-slider-track]')!.getBoundingClientRect();
+  expect(track.width).toBeCloseTo(300, 0);
+  const thumbs = container.querySelectorAll('[role="slider"]');
+  const items = container.querySelectorAll('[data-readout="below"]');
+  for (const i of [0, 1]) {
+    expect(middle(items[i]!.getBoundingClientRect())).toBeCloseTo(middle(thumbs[i]!.getBoundingClientRect()), 0);
+  }
+});

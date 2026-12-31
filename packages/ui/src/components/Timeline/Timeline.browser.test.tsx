@@ -15,10 +15,12 @@ const tracks = [
 test('marks before the window start leave the label column to its labels', () => {
   const { getAllByTestId, getByTestId } = render(
     <div style={{ width: 600 }}>
-      <Timeline tracks={tracks} duration={2000} playhead={0} window={{ from: 1000, to: 2000 }} onChange={() => {}} onSeek={() => {}} />
+      <Timeline tracks={tracks} duration={2000} playhead={0} window={{ from: 910, to: 2000 }} onChange={() => {}} onSeek={() => {}} />
     </div>,
   );
-  const early = getAllByTestId('timeline-key')[1]!.getBoundingClientRect();
+  const key = getAllByTestId('timeline-key')[1]!;
+  expect(getComputedStyle(key).opacity).toBe('0');
+  const early = key.getBoundingClientRect();
   const track = getAllByTestId('timeline-lane-track')[0]!.getBoundingClientRect();
   expect(early.right).toBeLessThan(track.left);
   const atKey = document.elementFromPoint(early.left + early.width / 2, early.top + early.height / 2);
