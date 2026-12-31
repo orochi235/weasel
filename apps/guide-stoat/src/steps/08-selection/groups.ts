@@ -37,7 +37,7 @@ export function groupSelection(scene: StoatScene, selection: SelectionApi): void
     for (const node of nodes) {
       // The group is a frame: each member's pose is re-expressed in it, so nothing moves on screen.
       const local = scene.composition.decompose(box, node.pose);
-      if (local === null) throw new Error(`Boxes: ${node.id} cannot keep its place in the group`);
+      if (local === null) throw new Error(`Stoat: ${node.id} cannot keep its place in the group`);
       scene.move(node.id, id);
       scene.setPose(node.id, local);
     }

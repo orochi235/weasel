@@ -83,7 +83,7 @@ export function useCommands({
   // one toast listing what the file was written without, or why nothing was written.
   const download = (format: StoatFormat, chosen: readonly PlacedPage[]) => void downloadExport(
     (warn) => exportBoxes(scene, format, chosen, warn),
-    { warningsId: 'stoat.export', failure: 'Boxes could not export' },
+    { warningsId: 'stoat.export', failure: 'Stoat could not export' },
   );
   // The page in view. With the view off every page, `shown` is still the last one that was.
   const inView = pages.current === null ? null : pages.shown;

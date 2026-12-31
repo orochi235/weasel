@@ -1,8 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { useState } from 'react';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import {
-  HOME_VIEW, WeaselProvider, dynamicActionId, fitViewToPage, pageRunOf, placedPagesOf, useActionsRegistry, type View,
+  HOME_VIEW, WeaselProvider, dynamicActionId, fitViewToPage, pageRunOf, placedPagesOf, useActionsRegistry,
+  useEnteredGroup, type View,
 } from '@weasel-js/core';
 import { usePages } from '@weasel-js/editor';
 import { plotRootOf } from '@weasel-js/plot';
@@ -17,18 +18,20 @@ type StoatScene = ReturnType<typeof createFirstScene>;
 /** Stoat's commands with its real pages, over `scene` as the home view shows it. */
 function paged(scene: StoatScene = createFirstScene(), measured: { width: number; height: number } = CANVAS) {
   const reports: string[] = [];
+  const clearGuides = vi.fn();
   const { result, rerender } = renderHook(() => {
     const [view, onView] = useState<View>(HOME_VIEW);
     const pages = usePages(scene, view, CANVAS, onView, FIT);
     useCommands({
       scene, pages, measureCanvas: () => measured, group: ID.group, report: (line) => reports.push(line),
-      onDocument: () => {}, view, onView,
+      onDocument: () => {}, clearGuides, view, onView,
     });
     return { actions: useActionsRegistry()!, view, onView };
   }, { wrapper: WeaselProvider });
   return {
     scene,
     reports,
+    clearGuides,
     view: () => result.current.view,
     setView: (view: View) => act(() => result.current.onView(view)),
     enabled: (id: string) => {
@@ -67,6 +70,18 @@ it('adds one chart, as one entry, to an unlocked page', () => {
   expect(run('stoat.addChart')).toBe(true);
   expect(chartsIn(scene)).toHaveLength(1);
   expect(scene.historyEntries()).toHaveLength(entries + 1);
+});
+
+it('leaves nothing selected or entered when New replaces the document, and drops the guides', () => {
+  const { scene, run, clearGuides } = paged();
+  act(() => {
+    useEnteredGroup(scene).enter(ID.group);
+    scene.setSelection([ID.start]);
+  });
+  expect(run('stoat.new')).toBe(true);
+  expect(useEnteredGroup(scene).get()).toBeNull();
+  expect(scene.getSelection()).toEqual([]);
+  expect(clearGuides).toHaveBeenCalledTimes(1);
 });
 
 it('replaces a refused Auto layout on the status line with what the next run moved', () => {

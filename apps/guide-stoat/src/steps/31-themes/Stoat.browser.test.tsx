@@ -229,7 +229,7 @@ it("paints the connection handle from the theme, and leaves the document's color
   await expect.poll(() => colorAt(canvas, ON_HANDLE)).toBe(chrome('dark'));
 });
 
-it("draws the box tool's button with Boxes' own glyph", async () => {
+it("draws the box tool's button with Stoat's own glyph", async () => {
   const { button } = await atHome();
   const drawn = button('Box');
   // The table's body for the name, as the browser writes that markup back.
@@ -240,7 +240,7 @@ it("draws the box tool's button with Boxes' own glyph", async () => {
   expect(drawn.querySelector('svg rect[rx]')).not.toBeNull();
 });
 
-it("shows Boxes' own cursor while a link is dragged, and the kit's marked crosshair under the box tool", async () => {
+it("shows Stoat's own cursor while a link is dragged, and the kit's marked crosshair under the box tool", async () => {
   // Every path's paint, the white halo included, is inside the glyph's box, so the baked image clips none of it.
   expect(haloFitsInBox(LINK_GLYPH)).toBe(true);
   const { canvas, button, entries, selectStart } = await atHome();

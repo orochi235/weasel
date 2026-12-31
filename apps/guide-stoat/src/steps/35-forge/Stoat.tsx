@@ -37,7 +37,7 @@ import { paintAction } from '../27-clipboard/paint';
 import { useShownPages } from '../23-containers/paper';
 import { Panels } from './Panels';
 import { useStoatPrefs, useShellPrefs } from './prefs';
-import { stoatPreset } from './preset';
+import { stoatPresetFor } from './preset';
 import { useRulers } from './rulers';
 import { listedOf } from '../27-clipboard/SelectionList';
 import { DOCKS, OVERVIEW } from '../31-themes/shell';
@@ -62,7 +62,7 @@ const SESSION_OPTIONS = {
   ...SESSION,
   onSaved: sessionSaveReporter({
     id: 'stoat.session',
-    title: 'Boxes could not keep your work',
+    title: 'Stoat could not keep your work',
     description: "This browser's storage refused the document. Save writes it to a file.",
   }),
 };
@@ -165,9 +165,9 @@ function StoatEditor() {
   const { min: zoomMin, max: zoomMax } = zoomLimitsOf(pages.placed, canvasSize);
   const zoom = useMemo(() => ({ min: zoomMin, max: zoomMax }), [zoomMin, zoomMax]);
   const viewport = useMemo<SceneCanvasViewport>(() => ({ zoom, touchZoom: zoom }), [zoom]);
-  const panLimit = useMemo(() => ({
-    x: run.x - PAN_MARGIN, y: run.y - PAN_MARGIN, width: run.width + 2 * PAN_MARGIN, height: run.height + 2 * PAN_MARGIN,
-  }), [run]);
+  // Where the main view may go: around what the scene draws and the pages, with what the view already shows, so a box
+  // off every page can still be reached and a view a command wrote is never pulled back.
+  const panLimit = useMemo(() => ({ content: { margin: PAN_MARGIN, include: [run] } }), [run]);
   // Stoat's own action: declared once for this scene, refusing with a reason.
   const addBoxAction = useMemo(() => defineAction({
     id: 'stoat.addBox',
@@ -181,22 +181,24 @@ function StoatEditor() {
   // Registered at the root. The frame runs its key ahead of every canvas, except where a keymap open on the canvas
   // holding the keys binds it: B inside the Arrange keymap is Align Bottom.
   useAction(addBoxAction);
+  const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
   // What each canvas does beyond drawing: every kit behavior, Stoat's own, the spacing hints, snapping to the other
   // boxes where the preferences ask for it, and the grid, drawn across the pages and snapped to, a darker line every
-  // `accentEvery`. The main canvas adds its rulers while the preferences show them. Stoat's preset includes the kit's
-  // text preset, so each canvas paints the labels and has an editor of its own for them.
+  // `accentEvery`. Both take the document's guides, drawn and snapped to. The main canvas adds its rulers while the
+  // preferences show them. Stoat's preset includes the kit's text preset, so each canvas paints the labels and has an
+  // editor of its own for them.
+  // The box tool reads the "New boxes" colors from `prefs` as each box is drawn.
+  const boxes = useMemo(() => stoatPresetFor(prefs), [prefs]);
   const features = useMemo(
     () => [
-      presets.draw, stoatPreset, snap.toBoxes ? ALIGNMENT : MEASURE_ONLY,
-      createGridPreset({ spacing, accentEvery, bounds: () => run }),
+      presets.draw, boxes, snap.toBoxes ? ALIGNMENT : MEASURE_ONLY,
+      createGridPreset({ spacing, accentEvery, bounds: () => run }), guides,
     ],
-    [spacing, accentEvery, snap.toBoxes, run],
+    [boxes, spacing, accentEvery, snap.toBoxes, run, guides],
   );
-  const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
-  // The guides stay, drawn and snapped to, while the rulers are hidden.
   const mainFeatures = useMemo(
-    () => [...features, guides, ...(showRulers ? [rulersPreset] : [])],
-    [features, guides, rulersPreset, showRulers],
+    () => [...features, ...(showRulers ? [rulersPreset] : [])],
+    [features, rulersPreset, showRulers],
   );
   // Where the tools' options are kept: one store both canvases tune their actions from and the options bar writes.
   const [toolOptions] = useState(createToolOptionValues);

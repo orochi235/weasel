@@ -69,7 +69,7 @@ type Mover = 'own' | 'kit';
 /** The "Drag with" select's choices. */
 const MOVERS: { value: Mover; label: string }[] = [
   { value: 'kit', label: "the kit's move and resize" },
-  { value: 'own', label: "Boxes' own move" },
+  { value: 'own', label: "Stoat's own move" },
 ];
 /** Stoat's own move, registered beside Chapter 13's bindings. */
 const OWN_ACTIONS: ActionsProp = { ...ACTIONS, 'stoat.move': moveBoxesAction };

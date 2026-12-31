@@ -70,7 +70,7 @@ export function useStoatPrefs(): StoatPrefs {
  *  caller says which one it is. */
 export function useShellPrefs(): StoatPrefs {
   const prefs = useEditorPrefs<typeof STOAT_PREFS>();
-  if (!prefs) throw new Error('Boxes reads its preferences inside the <EditorShell> that holds them');
+  if (!prefs) throw new Error('Stoat reads its preferences inside the <EditorShell> that holds them');
   return prefs;
 }
 // --8<-- [end:prefs-store]

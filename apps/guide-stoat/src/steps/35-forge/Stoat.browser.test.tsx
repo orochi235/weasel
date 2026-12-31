@@ -44,7 +44,7 @@ it.each(['NothingSelected', 'OneBox', 'MixedSelection'])(
   },
 );
 
-it("shows the same inspector in Boxes' sidebar, over the scene's selection", async () => {
+it("shows the same inspector in Stoat's sidebar, over the scene's selection", async () => {
   const view = render(<Stoat />);
   const tabs = within(await view.findByRole('tablist', { name: 'Panels' }));
   const inspector = () => within(view.getByRole('tabpanel', { name: 'Inspector' }));

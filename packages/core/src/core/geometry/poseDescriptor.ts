@@ -313,7 +313,7 @@ export function remapRotatedLeaf<TPose extends RotatedPose>(
 
 /** The pose's visual bounds: its box expanded to cover the box as drawn
  *  under its rotation and `transform`, so a turned or skewed shape reports
- *  the extent of its ink. */
+ *  how far that box reaches. A stroke past the box is not counted. */
 export function visualBoundsViaDescriptor<TPose>(
   pose: TPose,
   geometry: PoseDescriptor<TPose>,
