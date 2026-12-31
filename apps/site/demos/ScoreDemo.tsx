@@ -12,7 +12,6 @@ import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import s from './ScoreDemo.module.css';
 import { DemoStage } from './DemoStage';
 
-const ROLL = { width: 560, height: 230 };
 /** The bar the roll shows while nothing plays: late enough into a cue that
  *  every layer it builds up to is in. */
 const BUILT_BAR = 8;
@@ -151,7 +150,7 @@ export function ScoreDemo() {
       </div>
       <div className="ckd-row">
         <div className={s.stage}>
-          <DemoStage width={ROLL.width} height={ROLL.height}>
+          <DemoStage width={560} height={230}>
             <DrawCanvas
               className="ckd-canvas"
               background={{ kind: 'solid', color: '#2a2622' }}
