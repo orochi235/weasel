@@ -49,6 +49,17 @@ interface CachedSlots {
 const slotsOf = new WeakMap<readonly ShapedGlyph[], CachedSlots>();
 const atlasSlotsOf = new WeakMap<readonly ShapedGlyph[], CachedSlots>();
 
+const shaperIDs = new WeakMap<TextShaper, number>();
+let lastShaperID = 0;
+
+function shaperID(shaper: TextShaper): number {
+  const held = shaperIDs.get(shaper);
+  if (held !== undefined) return held;
+  const id = ++lastShaperID;
+  shaperIDs.set(shaper, id);
+  return id;
+}
+
 const fmt = (v: number): string => String(Math.round(v * 1e5) / 1e5);
 
 /**
@@ -146,13 +157,13 @@ function clusterSlot(
   const placed: ShapedCluster['glyphs'][number][] = [];
   let pen = shift;
   let d = '';
-  let key = '';
+  let key = String(shaperID(shaper));
   for (let k = from; k < to; k++) {
     const g = glyphs[k];
     const x = pen + g.dx, y = g.dy;
     placed.push({ gid: g.gid, x, y, advance: g.advance });
     d += shaper.glyphD(face, g.gid, x, y) ?? '';
-    key += `${k === from ? '' : ';'}${g.gid}${x === 0 && y === 0 ? '' : `@${fmt(x)},${fmt(y)}`}`;
+    key += `${k === from ? ':' : ';'}${g.gid}${x === 0 && y === 0 ? '' : `@${fmt(x)},${fmt(y)}`}`;
     pen += g.advance;
   }
   return { cluster: { d: d.length > 0 ? d : null, key, glyphs: placed, rtl: glyphs[from].rtl, text }, advance };
