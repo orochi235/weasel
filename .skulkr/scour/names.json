@@ -275,7 +275,6 @@
  "renderer.part1_6": "renderer.meshPaint",
  "renderer.part2_1": "renderer.paints",
  "renderer.part2_2": "renderer.patterns",
- "renderer.part2_3": "renderer.retain",
  "renderer.part2_4": "renderer.text",
  "renderer.shaders_1": "renderer.shaders.programs",
  "renderer.shaders_2": "renderer.shaders.glsl",
