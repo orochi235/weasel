@@ -96,6 +96,14 @@ says "Nothing under the reticle", which is right for that point.
 
 A promotion can turn red over this test if it is placed on teitou.
 
+## The rack demo's visual baseline (2026-12-31, msb account)
+
+GitHub's visual check has been red since 2026-12-30. `fix/visual-red` fixes the panel stances spec and the rack bypass's
+route. Left: `tests/visual/baselines/effect-chart-rack.png` still shows the arc from before `6b31809a4f`, so
+`effect-chart-rack` fails until it is replaced. Baselines are CI's Linux captures, so it has to wait for the branch to be
+on origin: take `effect-chart-rack-actual.png` from the artifact of the first Visual Regression run that has it
+(`gh run download`), look at it, and commit it as the baseline. Then delete this section.
+
 ## Single-branch landing (2026-12-29, msb account)
 
 Mike, word for word, 2026-12-29: "switch it" (to skulkr landing weasel's fixes one branch at a time), then "i'm ok with auto pushing in weasel on the
