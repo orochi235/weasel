@@ -62,7 +62,11 @@ function stretchInVerticalFlow(track: HTMLElement): () => void {
     root.toggleAttribute('data-vertical-host', !!mode && mode !== 'horizontal-tb');
   };
   sync();
-  return watchStyled(track, sync);
+  const stop = watchStyled(track, sync);
+  return () => {
+    stop();
+    root.removeAttribute('data-vertical-host');
+  };
 }
 
 /** The slider proper, in track values: {@link Slider} maps an endless end's
