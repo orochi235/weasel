@@ -1,4 +1,6 @@
 import { useRef, useState, type CSSProperties, type ReactElement } from 'react';
+import { useListenOn } from '@weasel-js/react';
+import { watchStyled } from '../../watchStyled';
 import { useRun } from '../Run';
 import { useInlineDirection } from '../Along/useRowRun';
 import { screenDirection } from '../Along/rowRun';
@@ -50,6 +52,16 @@ function rootVarsOf({ trackHeight, thumbSize }: Pick<SliderProps, 'trackHeight' 
   if (stopLabelsH !== null) vars['--rp-stop-labels-h'] = `${stopLabelsH}px`;
   if (stopLabelsH === 0) vars['--_rp-stop-gap'] = '0px';
   return Object.keys(vars).length > 0 ? (vars as CSSProperties) : undefined;
+}
+
+function stretchInVerticalFlow(track: HTMLElement): () => void {
+  const root = track.closest(`.${s.root}`)!;
+  const sync = (): void => {
+    const parent = root.parentElement;
+    root.toggleAttribute('data-vertical-host', !!parent && getComputedStyle(parent).writingMode !== 'horizontal-tb');
+  };
+  sync();
+  return watchStyled(track, sync);
 }
 
 /** The slider proper, in track values: {@link Slider} maps an endless end's
@@ -105,6 +117,7 @@ export function SliderBody<T extends Thumb = Thumb>(
 
   const labeled = labeledStopsOf(stopList, props.stopLabels ?? 'all');
   const curved = geometry.curved && shape !== undefined;
+  useListenOn(trackRef, curved ? null : stretchInVerticalFlow);
   const dots = thumbs.some((t) => thumbBoxOf(t.shape ?? props.thumbShape) === 'dot');
   const rootClass = [s.root, props.thumbFit === 'overhang' && s.overhang, labeled.length > 0 && s.withStopLabels, dots && s.dotThumbs, strict && s.strict, !trackTakesPress(props, refuses) && s.inertTrack, curved && s.curved, className].filter(Boolean).join(' ');
   const painted = props.renderTrack?.(trackCtxOf(run, boxes[0], boxes[2], boxes[1], valueToFraction, direction));

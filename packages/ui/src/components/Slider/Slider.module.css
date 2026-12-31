@@ -20,7 +20,7 @@
   touch-action: none;
 }
 
-.root:not(.curved) {
+.root[data-vertical-host] {
   width: -webkit-fill-available;
   width: stretch;
 }

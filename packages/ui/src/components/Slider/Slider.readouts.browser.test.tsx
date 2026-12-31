@@ -141,3 +141,13 @@ test('straight slider readouts align with the thumbs in vertical writing', () =>
     expect(middle(items[i]!.getBoundingClientRect())).toBeCloseTo(middle(thumbs[i]!.getBoundingClientRect()), 0);
   }
 });
+
+test('a straight slider retains its intrinsic width in a horizontal flex row', () => {
+  const { container } = render(
+    <div style={{ display: 'flex', width: 300 }}>
+      <Slider min={0} max={100} thumbs={[{ value: 50 }]} onInput={() => {}} />
+      <button type="button">Next</button>
+    </div>,
+  );
+  expect(container.querySelector('[data-slider-track]')!.getBoundingClientRect().width).toBeLessThan(200);
+});
