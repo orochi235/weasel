@@ -1,13 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { solid } from '@weasel-js/paint';
-import { PathBuilder, SceneCanvas, WeaselProvider, asNodeId, createScene, watchDevicePixelRatio } from '@weasel-js/core';
-import type { Path, RectPose, SceneCanvasApi, View, Fill } from '@weasel-js/core';
+import { asNodeId, pathNode, SceneCanvas, useScene, watchDevicePixelRatio, type SceneCanvasApi, type View } from '@weasel-js/core';
+import { move, pick } from '@weasel-js/editing/presets';
+import { PathBuilder } from '@weasel-js/geom';
 import { createLoupe } from '@weasel-js/hud';
 import { useHud, useHudContribution } from '@weasel-js/hud/react';
-import { useSelection } from '@weasel-js/editing';
-import { move, pick } from '@weasel-js/editing/presets';
-
-interface NodeData { fill: Fill; path?: Path }
+import { solid, type Fill } from '@weasel-js/paint';
 
 const SURFACE_W = 820;
 const SURFACE_H = 400;
@@ -25,7 +22,7 @@ const PANES = [
  *  probes the lens here. */
 const LOUPE_BOUNDS = { x: 10, y: 180, width: 140, height: 170 };
 
-/** A pixel-mode loupe over one pane. `region` is what keeps its readback on
+/** A pixel-mode loupe over one pane. Given the pane's api as `views`, it reads back
  *  this pane's pixels rather than the shared canvas's at the same offset. */
 function PaneLoupe({ api, onColor }: {
   api: RefObject<SceneCanvasApi | null>; onColor: (hex: string | null) => void;
@@ -33,17 +30,14 @@ function PaneLoupe({ api, onColor }: {
   const hud = useHud(api);
   useEffect(() => {
     const a = api.current;
-    if (!a?.surface) return;
+    if (!a?.surface || !a.element) return;
     const loupe = createLoupe({
       hud,
       canvas: a.surface,
-      ...(a.element ? { input: a.element } : {}),
-      region: a.getSurfaceRect,
-      source: [],
+      input: a.element,
+      views: a,
       requestRedraw: () => a.requestRedraw(),
-      contentVersion: () => a.getPaintedVersion(),
       mode: 'pixel',
-      titlebar: false,
       bounds: LOUPE_BOUNDS,
       onColorChange: onColor,
     });
@@ -53,32 +47,12 @@ function PaneLoupe({ api, onColor }: {
   return null;
 }
 
-/** A rect with a rect-shaped hole, filled even-odd — so it goes through
- *  `drawPathFillStencil`, which uses stencil bit 0. The hole is what the guard
- *  test probes: it is only a hole while this pane's stencil state is its own. */
-function ring(pose: RectPose): Path {
-  const b = new PathBuilder().setFillRule('evenodd');
-  const { x, y, width: w, height: h } = pose;
-  b.moveTo(x, y); b.lineTo(x + w, y); b.lineTo(x + w, y + h); b.lineTo(x, y + h); b.close();
-  const i = Math.min(w, h) / 4;
-  b.moveTo(x + i, y + i); b.lineTo(x + w - i, y + i);
-  b.lineTo(x + w - i, y + h - i); b.lineTo(x + i, y + h - i); b.close();
-  return b.build();
-}
-
-const RING = { x: 40, y: 180, width: 100, height: 100 };
-
-const paneScene = (fill: string) => createScene<NodeData, 'default', RectPose>({
-  systemLayers: [{ id: 'default' }],
-  initial: [
-    { id: asNodeId('box'), kind: 'mark', layer: 'default',
-      pose: { x: 40, y: 40, width: 100, height: 80 }, data: { fill: { paint: solid(fill) } } },
-    { id: asNodeId('mark'), kind: 'mark', layer: 'default',
-      pose: { x: 180, y: 150, width: 60, height: 60 }, data: { fill: { paint: solid('#c0392b') } } },
-    { id: asNodeId('ring'), kind: 'mark', layer: 'default',
-      pose: RING, data: { fill: { paint: solid('#6b4c9a') }, path: ring(RING) } },
-  ],
-});
+/** A square with a square hole, filled even-odd, which the renderer draws through the stencil buffer. The hole
+ *  stays open only while this pane's stencil state is its own. */
+const RING = new PathBuilder().setFillRule('evenodd')
+  .moveTo(40, 180).lineTo(140, 180).lineTo(140, 280).lineTo(40, 280).close()
+  .moveTo(65, 205).lineTo(115, 205).lineTo(115, 255).lineTo(65, 255).close()
+  .build();
 
 function Pane({
   id, x, y, view, fill, bg, loupe, surface, onLoupeColor,
@@ -88,39 +62,43 @@ function Pane({
 }) {
   const apiRef = useRef<SceneCanvasApi | null>(null);
   const hudTool = useHudContribution();
-  const boxRef = useRef<HTMLDivElement | null>(null);
   const [input, setInput] = useState<HTMLDivElement | null>(null);
-  const [scene] = useState(() => paneScene(fill));
-  const selection = useSelection({ scene });
-
-  useLayoutEffect(() => { setInput(boxRef.current); }, []);
+  const scene = useScene<{ fill: Fill }, 'default'>({
+    systemLayers: [{ id: 'default' }],
+    initial: [
+      { id: asNodeId('box'), kind: 'mark', layer: 'default',
+        pose: { x: 40, y: 40, width: 100, height: 80 }, data: { fill: { paint: solid(fill) } } },
+      { id: asNodeId('mark'), kind: 'mark', layer: 'default',
+        pose: { x: 180, y: 150, width: 60, height: 60 }, data: { fill: { paint: solid('#c0392b') } } },
+      pathNode('ring', RING, { fill: { paint: solid('#6b4c9a') } }),
+    ],
+  });
 
   return (
     <>
       <div
-        ref={boxRef}
+        ref={setInput}
         tabIndex={0}
         data-pane={id}
         className="ckd-tile-pane"
         style={{ left: x, top: y, width: PANE_W, height: PANE_H }}
       />
       {surface && input && (
-        // Isolated so each pane keeps its own selection.
-        <WeaselProvider isolate>
-          <SceneCanvas features={[pick, move]}
+        <>
+          <SceneCanvas
             ref={apiRef}
+            features={[pick, move]}
             width={PANE_W}
             height={PANE_H}
             scene={scene}
-            selection={selection}
             view={view}
             paintInto={{ canvas: surface, x, y }}
             inputElement={input}
             backgroundFill={{ color: bg }}
-            {...(loupe ? { ambient: [hudTool] } : {})}
+            ambient={loupe ? [hudTool] : []}
           />
           {loupe && <PaneLoupe api={apiRef} onColor={onLoupeColor} />}
-        </WeaselProvider>
+        </>
       )}
     </>
   );
