@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { countPathAnchors, lerp, pathFromD, pathToAnchors, type PolygonPath } from '@weasel-js/geom';
 import type { InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
-import { asNodeId, type NodeId, type Op } from '@weasel-js/core';
+import { asNodeId, IDENTITY_POSE_COMPOSITION, type NodeId, type Op } from '@weasel-js/core';
 import { brushRing } from '@weasel-js/cursor';
 import { DEFAULT_KNEAD_RADIUS_PX, kneadAction } from './knead';
 
@@ -124,9 +124,11 @@ describe('kneadAction', () => {
   it('pushes a path once when both it and a group holding it are selected', () => {
     const run = (operands: string[]) => {
       const leaf = { id: asNodeId('a'), kind: 'mark', layer: 'main', pose: pathFromD('M0 0 H100 V100 H0 Z'), data: {}, parent: asNodeId('g') };
+      const group = { id: asNodeId('g'), kind: 'group', layer: 'main', pose: leaf.pose, data: {}, parent: null };
       const scene = {
+        composition: IDENTITY_POSE_COMPOSITION,
         overrides: { read: () => undefined },
-        get: (id: NodeId) => (id === leaf.id ? leaf : undefined),
+        get: (id: NodeId) => [group, leaf].find((n) => n.id === id),
         childrenOf: (id: NodeId) => (id === 'g' ? [leaf.id] : []),
       };
       const batches: Array<{ ops: Op[] }> = [];
