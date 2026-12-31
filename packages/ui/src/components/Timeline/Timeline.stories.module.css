@@ -1,5 +1,6 @@
 .frame {
-  width: 640px;
+  width: 100%;
+  max-width: 640px;
   height: 240px;
   display: flex;
   flex-direction: column;
