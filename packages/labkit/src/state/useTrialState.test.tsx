@@ -211,3 +211,37 @@ describe('auto paths', () => {
     expect(store.getState().trials[0]).toBe(first);
   });
 });
+
+it('pins a partial auto object from the resolved trial config without trial writers', () => {
+  const instrument = defineInstrument({
+    name: 'Asked',
+    config: f.schema({
+      at: f
+        .object({ x: f.number(1), y: f.number(1) })
+        .auto((_config, asker) => ({ x: 1, y: asker?.trialId === 't' ? 9 : 2 }))
+        .initial(AUTO),
+    }),
+    initialState: () => ({}),
+    render: () => null,
+  });
+  const store = createLabStore({ instruments: [instrument as Instrument] });
+  store.getState().addTrial({
+    id: 't',
+    instrumentName: 'Asked',
+    config: defaultConfigOf(instrument),
+    auto: ['at'],
+    state: {},
+    view: null,
+  });
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <LabStoreProvider store={store}>
+      <TrialIdProvider trialId="t">{children}</TrialIdProvider>
+    </LabStoreProvider>
+  );
+  const { result } = renderHook(() => useTrialState<unknown, { at: { x: number; y: number } }>(), {
+    wrapper,
+  });
+  expect(result.current.config.at).toEqual({ x: 1, y: 9 });
+  act(() => result.current.setConfig('at.x', 12));
+  expect(result.current.raw.at).toEqual({ x: 12, y: 9 });
+});
