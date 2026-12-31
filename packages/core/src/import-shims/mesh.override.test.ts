@@ -27,5 +27,6 @@ describe('importing @weasel-js/core/mesh after an override of its kind', () => {
     expect(builtIn).not.toBe(custom);
     expect(builtIn?.id).toBe(mesh.MESH_GRADIENT_KIND);
     expect(draw.getPaintDrawKind('mesh-gradient')).toBe(builtIn);
-  });
+    // Loading a fresh module graph is most of the test: 4 to 5 s on an idle machine.
+  }, 30_000);
 });
