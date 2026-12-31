@@ -111,7 +111,7 @@ function keepVars(host: HTMLElement, stand: HTMLElement, copies: ReadonlyMap<Ele
   const { parentElement } = host;
   if (parentElement) write(parentElement, stand, []);
   for (const [el, out] of copies) {
-    let above = parentElement;
+    let above: Element | null = parentElement;
     for (let parent = out.parentElement; parent; parent = parent.parentElement) {
       const source = sources.get(parent);
       if (source) {
