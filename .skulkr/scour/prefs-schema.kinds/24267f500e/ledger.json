@@ -178,7 +178,7 @@
    },
    "firstOccasion": 1,
    "movedTo": {
-    "area": "prefs-kernel_2",
+    "area": "prefs-kernel.groups-host",
     "id": "D1"
    }
   },
@@ -221,7 +221,7 @@
    },
    "firstOccasion": 1,
    "movedTo": {
-    "area": "prefs-kernel_2",
+    "area": "prefs-kernel.groups-host",
     "id": "D2"
    }
   },
@@ -246,7 +246,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_2",
+    "area": "prefs-kernel.groups-host",
     "id": "D3"
    }
   },
@@ -276,7 +276,7 @@
     "packages/prefs-schema/src/judge.ts"
    ],
    "movedTo": {
-    "area": "prefs-kernel_2",
+    "area": "prefs-kernel.groups-host",
     "id": "D4"
    }
   },
@@ -305,7 +305,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_3",
+    "area": "prefs-kernel.judge-kinds",
     "id": "D1"
    }
   },
@@ -328,7 +328,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_2",
+    "area": "prefs-kernel.groups-host",
     "id": "D5"
    }
   },
@@ -355,7 +355,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_2",
+    "area": "prefs-kernel.groups-host",
     "id": "D6"
    }
   },
@@ -391,7 +391,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_2",
+    "area": "prefs-kernel.groups-host",
     "id": "D7"
    }
   },
@@ -416,7 +416,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_3",
+    "area": "prefs-kernel.judge-kinds",
     "id": "D2"
    }
   },
@@ -446,7 +446,7 @@
     "packages/prefs-schema/src/schema.ts"
    ],
    "movedTo": {
-    "area": "prefs-kernel_3",
+    "area": "prefs-kernel.judge-kinds",
     "id": "D3"
    }
   },
@@ -475,7 +475,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_2",
+    "area": "prefs-kernel.groups-host",
     "id": "D8"
    }
   },
@@ -498,7 +498,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_3",
+    "area": "prefs-kernel.judge-kinds",
     "id": "D4"
    }
   },
@@ -521,7 +521,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_2",
+    "area": "prefs-kernel.groups-host",
     "id": "D9"
    }
   },
@@ -547,7 +547,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_2",
+    "area": "prefs-kernel.groups-host",
     "id": "D10"
    }
   },
@@ -575,7 +575,7 @@
     "packages/prefs-schema/src/repair.ts"
    ],
    "movedTo": {
-    "area": "prefs-kernel_2",
+    "area": "prefs-kernel.groups-host",
     "id": "D11"
    }
   },
@@ -602,7 +602,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_3",
+    "area": "prefs-kernel.judge-kinds",
     "id": "D5"
    }
   },
@@ -625,7 +625,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_3",
+    "area": "prefs-kernel.judge-kinds",
     "id": "D6"
    }
   },
@@ -652,7 +652,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_3",
+    "area": "prefs-kernel.judge-kinds",
     "id": "D7"
    }
   },
@@ -675,7 +675,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_2",
+    "area": "prefs-kernel.groups-host",
     "id": "D12"
    }
   },
@@ -698,7 +698,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_2",
+    "area": "prefs-kernel.groups-host",
     "id": "D13"
    }
   },
@@ -724,7 +724,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_2",
+    "area": "prefs-kernel.groups-host",
     "id": "D14"
    }
   },
@@ -749,7 +749,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_3",
+    "area": "prefs-kernel.judge-kinds",
     "id": "D8"
    }
   },
@@ -775,7 +775,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_2",
+    "area": "prefs-kernel.groups-host",
     "id": "D15"
    }
   },
@@ -798,7 +798,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_2",
+    "area": "prefs-kernel.groups-host",
     "id": "D16"
    }
   },
@@ -821,7 +821,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_3",
+    "area": "prefs-kernel.judge-kinds",
     "id": "D9"
    }
   },
@@ -847,7 +847,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_2",
+    "area": "prefs-kernel.groups-host",
     "id": "D17"
    }
   },
@@ -878,7 +878,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_2",
+    "area": "prefs-kernel.groups-host",
     "id": "D18"
    }
   },
@@ -906,7 +906,7 @@
     "packages/prefs-schema/src/order.ts"
    ],
    "movedTo": {
-    "area": "prefs-kernel_3",
+    "area": "prefs-kernel.judge-kinds",
     "id": "D10"
    }
   },
@@ -935,7 +935,7 @@
     "packages/prefs-schema/src/paths.ts"
    ],
    "movedTo": {
-    "area": "prefs-kernel_3",
+    "area": "prefs-kernel.judge-kinds",
     "id": "D11"
    }
   },
@@ -964,7 +964,7 @@
     "packages/prefs-schema/src/object.ts"
    ],
    "movedTo": {
-    "area": "prefs-kernel_3",
+    "area": "prefs-kernel.judge-kinds",
     "id": "D12"
    }
   },
@@ -993,7 +993,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_2",
+    "area": "prefs-kernel.groups-host",
     "id": "D19"
    }
   },
@@ -1016,7 +1016,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_2",
+    "area": "prefs-kernel.groups-host",
     "id": "D20"
    }
   },
@@ -1042,7 +1042,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_2",
+    "area": "prefs-kernel.groups-host",
     "id": "D21"
    }
   },
@@ -1070,7 +1070,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_3",
+    "area": "prefs-kernel.judge-kinds",
     "id": "D13"
    }
   },
@@ -1097,7 +1097,7 @@
     ]
    },
    "movedTo": {
-    "area": "prefs-kernel_3",
+    "area": "prefs-kernel.judge-kinds",
     "id": "D14"
    }
   },

@@ -1,16 +1,15 @@
 import type { Dispatch, SetStateAction } from 'react';
 import {
-  HOME_VIEW, clampView, fitViewToPage, useCommand, useEnteredGroup, type ClampBounds, type NodeId, type Scene,
-  type View,
+  HOME_VIEW, fitViewToPage, useCommand, useEnteredGroup, type NodeId, type Scene, type View,
 } from '@weasel-js/core';
 import { useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from './model';
-import { loadFirstDocument } from './document';
+import { PAGE_SIZE, loadFirstDocument } from './document';
 import { canRecolor, recolor } from './edits';
 import { dropOpens, openFromFile, saveToFile } from './file';
 import { LEAST_ZOOM, loadLargeDocument } from './large';
-import { MOVE_STEP, canMoveDown } from '../05-tree/reach';
+import { MOVE_STEP, canMoveDown, reachOfPages } from '../05-tree/reach';
 import { zoomWithin } from '../03-view/zoomWithin';
 
 /** How far the main canvas zooms, by its wheel, keys, and pinch and by the zoom commands alike: from 2% to the kit's
@@ -29,8 +28,6 @@ interface CommandsOf {
   /** The main canvas's size in CSS pixels, read from layout when called, so a command run straight after a resize
    *  sees the new size. */
   measureCanvas: () => { width: number; height: number };
-  /** The world box the main canvas's view is held to, its `viewBounds`: a zoom command stops there too. */
-  panLimit: ClampBounds;
   /** The scene's pages, from the frame. Fit page fits the one the view is on. */
   pages: DocPages;
   /** The group "Move group" and "Turn group" write to. */
@@ -47,7 +44,7 @@ interface CommandsOf {
  *  name them by id, and neither holds a click handler. One with a glyph is drawn by it on a toolbar. A command reads
  *  its callback afresh each time it runs, so it acts on the pages as they are then. */
 export function useCommands({
-  scene, onView, measureCanvas, panLimit, pages, group, report, onDocument, clearGuides,
+  scene, onView, measureCanvas, pages, group, report, onDocument, clearGuides,
 }: CommandsOf): void {
   // What putting another document in the scene's place does, run by New, Open, and Open large document once the load
   // has happened, and by nothing that loads nothing. A load keeps the selected ids the new document has too, and every
@@ -84,13 +81,10 @@ export function useCommands({
   });
   // --8<-- [end:open-large]
   useSaveCommand('stoat.save', 'Save', () => saveToFile(scene), { icon: icon('ui:save') });
-  // The zoom commands zoom about the canvas's center, and stop at the pan limit, as the canvas's own zooms do. The view
-  // is Stoat's state, so this write does not pass through the canvas's clamp.
+  // The zoom commands zoom about the canvas's center, as it is laid out now.
   const zoomBy = (factor: number) => {
-    const size = measureCanvas();
-    onView((view) => clampView(
-      zoomWithin(view, { x: size.width / 2, y: size.height / 2 }, factor, ZOOM_LIMITS), panLimit, size,
-    ));
+    const { width, height } = measureCanvas();
+    onView((view) => zoomWithin(view, { x: width / 2, y: height / 2 }, factor, ZOOM_LIMITS));
   };
   useCommand('stoat.zoomIn', 'Zoom in', () => zoomBy(1.25), { icon: icon('ui:zoomIn') });
   useCommand('stoat.zoomOut', 'Zoom out', () => zoomBy(1 / 1.25), { icon: icon('ui:zoomOut') });
@@ -120,7 +114,8 @@ export function useCommands({
   const canMoveGroup = () => {
     const posable = canPoseGroup();
     if (posable !== true) return posable;
-    return canMoveDown(scene, group, panLimit) || 'Moving the group further would take it out of view';
+    const reach = reachOfPages(pages.placed, { x: 0, y: 0, ...PAGE_SIZE });
+    return canMoveDown(scene, group, reach) || 'Moving the group further would take it out of view';
   };
   useCommand(
     'stoat.moveGroup', 'Move group',

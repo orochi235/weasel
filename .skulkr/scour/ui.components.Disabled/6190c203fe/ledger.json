@@ -183,7 +183,7 @@
     "id": "D33",
     "sightings": [],
     "from": {
-     "area": "ui.components.part2_3",
+     "area": "ui.components.dialog-disclosure-details",
      "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
      "id": "D22",
      "sightings": [

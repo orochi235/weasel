@@ -275,7 +275,7 @@ it('leaves B to the Arrange keymap while it is open, and adds a box with it othe
   await expect.poll(entries).toEqual([...before, 'Align', 'Add box']);
 });
 
-it('keeps the session: an edit is stored a moment later, and a second Boxes opens on it and can undo it', async () => {
+it('keeps the session: an edit is stored a moment later, and a second Stoat opens on it and can undo it', async () => {
   const first = await mounted();
   // The first save follows the mount: the document as it opened, stamped with when it was stored.
   await expect.poll(storedNodes, SOON).toBeGreaterThan(0);

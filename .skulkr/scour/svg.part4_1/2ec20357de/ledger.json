@@ -73,7 +73,7 @@
     ]
    },
    "carried": {
-    "area": "svg.smil",
+    "area": "svg.part3",
     "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
     "id": "D78",
     "sightings": [
@@ -795,7 +795,7 @@
  "target": 1000,
  "parent": "svg.part4",
  "carried": {
-  "area": "svg.smil",
+  "area": "svg.part3",
   "commit": "5b3525567b6e4139329653e2fd28697547e90a88",
   "occasions": [
    {

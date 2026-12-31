@@ -30,7 +30,7 @@ export type GestureName =
 /**
  * Gesture kinds an affordance claim can bar, in the spec vocabulary bindings
  * are written in. `'pointer'` is one token because `pointerDown` / `click` /
- * `drag` are a single press protocol — at the event level the first two are
+ * `drag` are a single press protocol: a press and the drag it opens arrive as
  * the same `kind: 'pointerdown'`, told apart only by `stage`.
  */
 export type ClaimableGesture =

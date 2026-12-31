@@ -16,7 +16,7 @@
  * stack inside it. The ring is cut to the viewport before snapping, so the
  * stencil rasterizer never has to generate and snap its own crossings.
  * On multisampled targets, supported slanted convex clips
- * cut batched geometry on the CPU. Other draws and clips that cannot use
+ * cut batched geometry on the CPU (`batchClip.ts`). Other draws and clips that cannot use
  * that cut use the stencil when a scissor cannot represent the clip.
  *
  * The tie rule and the sample grid were read in a browser, headless Chromium

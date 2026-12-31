@@ -7,7 +7,12 @@ For the session picking this up: what is in flight and what has no other home. O
 ## Triage and open questions, ruled by hand (2026-12-31, msb account)
 
 Mike, word for word, 2026-12-31, about 14:35: "can we process the skulkr triage queue and open questions?" The number it moves: what `skulkr triage ls` and
-`skulkr question ls` list for weasel. Both were empty when this was written; the rulings are on local `main`, in `.skulkr/scour/rulings.jsonl`.
+`skulkr question ls` list for weasel. Both were empty at about 14:55; the rulings are on local `main`, in `.skulkr/scour/rulings.jsonl`.
+
+**Both lists filled again when 162 areas were named at 15:24** (`5ca26f6dd0`): 39 design-sized defects await a ruling and 221 are unread. Only two of the unread are ones
+read here. Most of the 260 were already open at about 14:50, but not listed as waiting. No ruling was found for any of the 39 under its ids or the ids it was carried from.
+**Not settled:** whether they were never ruled, or were and the rename lost the link. Test it on `svg.meta` D4 (`svg.readers` D27), the subject of the form's q23, which Mike
+answered "a" on 2026-12-07. Settle that before triaging them: if links were lost, the fix is in skulkr's rename or carry, and ruling them again would only hide it.
 
 **Waiting on Mike**, on the rulings form (https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd; its `answers` collection holds what he picks):
 - q113, `ui.components.ToolbarDock` D67: what a torn-off toolbar shows when brought back over a dock. Pick b (it stays under the pointer).
@@ -23,7 +28,7 @@ Mike, word for word, 2026-12-31, about 14:35: "can we process the skulkr triage 
 
 blits has questions of its own (`skulkr question ls --tenant blits`), left alone: he asked in weasel, and was told.
 
-No fix run was queued and no queue resumed. The queues' pause has a reason: see "Do not resume them as they are" in the next section.
+No fix run was queued and no queue resumed: skulkr work is on hiatus, and the next section lists what has to happen before the queues resume.
 
 ## Topic folders and skulkr's areas (2026-12-30, msb account)
 
@@ -38,24 +43,22 @@ it, update the skulkr documentation with our findings/decisions". The number it 
   `sim2.mjs` (the cut a commit would give), and `names.txt` (a name for every numbered area of the new cut).
 - **Decided here:** no folder takes an id an earlier area had unless it holds most of that area's files (hence `subviews`, `viewWiring`, `hierarchy`, `undo`), since rulings and
   `Defect:` trailers resolve by id. `ui.components.part<N>` stays cut in path order: it packs whole small component folders, so it gets names, not moves.
-- **In flight:** other branches edit files moved here (`hand/2026-12-30-scour-2`, `hand/scour2578-ops`, `hand/scour2598`, and skulkr's fix branches). git follows the renames, but a file they *add*
-  to a moved directory lands at its old place: check for new files directly under each `splitDirs` directory after merging.
 
 He added, 2026-12-31: "make sure defects and ledgers and stats also get divided up and carried along".
 
-He agreed on 2026-12-31 to pause the delve, triage, and fix queues "once their current work finishes", and all three are paused.
+**Done, 2026-12-31:** every ledger is carried, `text.layout`'s included (56 of its 58 defects moved; D10 and D39 stay, as their files do), and all 162 numbered
+areas have names from `names.txt`. The copies from before are in `~/.local/state/weasel-batch-1231/`, whose `scour-before-names/` is the whole scour state.
 
-**Do not resume them as they are.** Their drains (`skulkr <queue> drain`, up since the evening of 2026-12-30) run skulkr code from before `splitDirs`, so they cut areas the old way. The delve drain
-did so at 06:07 UTC while pausing, and carried 37 ledgers into areas that no longer exist. Stop each drain and start it again on the current code first. He has not yet been asked to agree to that.
+**skulkr work is on hiatus** (Mike, 2026-12-31: "for a day or two"). The delve, triage, and fix queues are paused, and weasel's three drains are stopped.
 
-**The carry ran** (2026-12-31, 06:12 UTC) and put those right: no defect is lost or in two places, and every new area has inherited passes. Seven had lost theirs to the extra hop and were given their
-donors' again. `scour-before-carry/`, beside the maps, is the state from before, and `verify-carry.mjs` there compares. `text.layout`, held by a fix run then, has since been carried: its defects are in `text.layout.<topic>` (seen 2026-12-31, about 14:45).
+**Before the queues resume, in order:**
+1. Merge skulkr's `origin/main` into its `main` (conflicts in `docs/TODO.md`, `docs/record.md`, and `src/verify.test.ts`). Without it, a landing commits
+   raw reviews again, which `4b756f12d7` took out of this repository.
+2. `skulkr area cut --force` and commit `.skulkr/partition.json`, which dates from 2026-12-26.
+3. Start the drains on the current code, then resume the queues.
 
-**Next, in order:**
-1. `text.layout` is carried; run `verify-carry.mjs` once over the result, which this session did not.
-2. Stop the three drains. The names also wait for guided fixes 1752, 1804, 1810, and 1811, which are his.
-3. `skulkr area unname` each clash `skulkr area migrate --dry` lists whose area is gone, `skulkr area name --file names.txt`, and `skulkr area ls` to see that no id ends in a number.
-4. `skulkr area cut --force`, commit `partition.json`, start the drains on the current code, and resume the queues. Pushing is his call.
+**A skulkr bug, not filed there yet:** `skulkr ledger carry` leaves a defect behind, and exits 0, when a fix run has already put renamed paths in its ledger's file
+list but the defect's `where` still has the old one (`carryPlanOf`, `src/scourCarry.mjs`). It moved 8 of `text.layout`'s 58 at first.
 
 ## The live-lens test that fails on teitou (2026-12-30)
 
@@ -279,21 +282,12 @@ scrolling twice; and Stoat's Box glyph, which could be read as a "remove" badge.
   needs a wait before the drag. labkit redraws a row's label when an auto lever pins, so query it again.
 
 **Open, found while writing it and filed nowhere else:**
-- ui's `dlog` module re-exports `dlog` and `isDebugEnabled` but not `dwarn`; core exports `mergeVisibilityRules` from
-  `domains/chrome-caps/index.ts` but not from its barrel; `TextClusterRule.stroke` in text is deprecated and never set.
-- `ActionsProvider`'s menu host has no `values` or `onChange`, so top-level value leaves are dropped and `showIf`, `enableIf`, and `activeIf`
-  go unchecked there. Read from source, not run.
-- `core/persistence/codec.ts` decodes a legacy path's `null` as `0`, though `null` is how JSON wrote a NaN; whether it should decode to NaN is
-  undecided. `gateLayer.ts`'s header argues for chrome-caps because they gate the hit-test as well as the paint, but `gateLayer` gates
-  `hitTest` too. `packages/guides/src/layout/strategies/freeform.ts` says `snap` needs "an external drop-target source" that nobody found.
-- The README's marks, which feed §1.2's map, say `menu` needs a browser, though its own code reads no `document`, `window`, or `navigator`,
-  and `dither` needs a browser and WebGL2, though `ditherPixels` runs anywhere.
 - No ontology section lists the properties trait (`createNodeProperties`), the flag ops (`createSetHiddenOp`, `createSetLockedOp`), or the
   color and trim override registries. No script measures a viewer's whole bundle.
 - In step 29, a node selected when connect mode is entered keeps its selection outline, since the kit's chrome rule hides the outline only
   in a mode that allows editing anchors. A devtools `click` on the page's chapter picker once chose the list's first chapter; not checked
   with a real pointer.
-- In other repos: lbx-editor's `CLAUDE.md` says weasel is pinned at 1.11.0 (it is 2.1.0); skulkr's `dashboard/README.md` and `main.tsx` call
+- In other repos: skulkr's `dashboard/README.md` and `main.tsx` call
   features unreleased that 2.1.0 carries; segmento imports pin warps from `@weasel-js/geom/warp`, which `main` moved to
   `/warp/pins` (breaking, 2026-12-27), so it changes when it upgrades.
 

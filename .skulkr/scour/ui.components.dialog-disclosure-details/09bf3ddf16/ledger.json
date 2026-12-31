@@ -1,0 +1,2348 @@
+{
+ "area": "ui.components.dialog-disclosure-details",
+ "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+ "files": [
+  "packages/ui/src/components/DataGrid/index.ts",
+  "packages/ui/src/components/DataGrid/rowSort.ts",
+  "packages/ui/src/components/DetailList/DetailList.module.css",
+  "packages/ui/src/components/DetailList/DetailList.stories.module.css",
+  "packages/ui/src/components/DetailList/DetailList.stories.tsx",
+  "packages/ui/src/components/DetailList/DetailList.tsx",
+  "packages/ui/src/components/DetailList/index.ts",
+  "packages/ui/src/components/DetailList/useTwoUp.ts",
+  "packages/ui/src/components/Dialog/ContainedModal.tsx",
+  "packages/ui/src/components/Dialog/Dialog.module.css",
+  "packages/ui/src/components/Dialog/Dialog.stories.tsx",
+  "packages/ui/src/components/Dialog/Dialog.tsx",
+  "packages/ui/src/components/Dialog/index.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/01-claude.md",
+   "costUsd": 0.8264710000000002,
+   "minutes": 2.6869833333333335,
+   "at": "2026-12-04T04:39:25.222Z",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/02-claude.md",
+   "costUsd": 1.0026724,
+   "minutes": 2.745716666666667,
+   "at": "2026-12-04T04:42:22.467Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/03-claude.md",
+   "costUsd": 0.9024104000000002,
+   "minutes": 2.4957666666666665,
+   "at": "2026-12-04T04:44:58.348Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/04-claude.md",
+   "costUsd": 0.7591788000000002,
+   "minutes": 2.62455,
+   "at": "2026-12-04T04:47:37.923Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/05-claude.md",
+   "costUsd": 0.6852812,
+   "minutes": 2.629966666666667,
+   "at": "2026-12-04T04:50:21.769Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/06-claude.md",
+   "costUsd": 0.5704594000000001,
+   "minutes": 2.353483333333333,
+   "at": "2026-12-04T04:52:53.377Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "claude",
+   "kind": "review",
+   "file": "reviews/07-claude.md",
+   "costUsd": 0.6302478,
+   "minutes": 6.651833333333333,
+   "at": "2026-12-04T04:59:35.707Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.0093288,
+   "minutes": 0.12643333333333334,
+   "at": "2026-12-05T17:50:31.814Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.1748576,
+   "minutes": 1.52335,
+   "at": "2026-12-05T17:52:05.161Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2730164,
+   "minutes": 2.0460166666666666,
+   "at": "2026-12-05T17:54:08.339Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.1963212,
+   "minutes": 1.7844833333333334,
+   "at": "2026-12-05T17:55:57.244Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.2820969,
+   "minutes": 1.2359166666666668,
+   "at": "2026-12-22T15:26:22.333Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.2974067,
+   "minutes": 1.2537666666666667,
+   "at": "2026-12-22T15:27:40.317Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.30780339999999995,
+   "minutes": 1.3508166666666668,
+   "at": "2026-12-22T15:29:02.246Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.2750062,
+   "minutes": 1.5412333333333335,
+   "at": "2026-12-22T15:30:45.784Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.2783439,
+   "minutes": 1.1065166666666666,
+   "at": "2026-12-22T15:31:58.061Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.4353483,
+   "minutes": 3.227883333333333,
+   "at": "2026-12-27T23:24:02.743Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.3823305,
+   "minutes": 2.2996166666666666,
+   "at": "2026-12-27T23:27:17.814Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.5030922999999999,
+   "minutes": 3.731633333333333,
+   "at": "2026-12-27T23:31:56.679Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.3874709,
+   "minutes": 2.2931166666666667,
+   "at": "2026-12-27T23:34:51.755Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.40223590000000004,
+   "minutes": 2.25395,
+   "at": "2026-12-27T23:37:54.407Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A contained Dialog focuses its first button on open, where the portaled Dialog focuses the dialog itself",
+   "where": "packages/ui/src/components/Dialog/ContainedModal.tsx:133 (ContainedModal)",
+   "severity": "medium",
+   "scenario": "open a `<Dialog onOpenChange>` inside a contained portal root. `<FocusScope contain restoreFocus autoFocus>` focuses the first tabbable element in a layout effect, which is the built-in Close button (or the first footer button), before `useDialog`'s effect checks whether focus is already inside. The same Dialog outside a contained root goes through React Aria's `ModalOverlay`/`Overlay`, whose FocusScope has no `autoFocus`, so `useDialog` focuses the dialog element instead. The open dialog therefore starts on a different element depending on where it is portaled. In the contained case an Enter or Space keypress that immediately follows closes it through the focused Close button, and a screen reader announces the button instead of the dialog. The fix is to drop `autoFocus` and let `RACDialog` place focus, as the portaled path does.",
+   "fix": [
+    "packages/ui/src/components/Dialog/ContainedModal.tsx"
+   ],
+   "size": "line",
+   "cause": "extra autoFocus on the contained FocusScope",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "claude": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A contained Dialog drops `isEntering`/`isExiting` without warning: the CSS pins its opacity at 1",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:24 (.overlay[data-contained])",
+   "severity": "medium",
+   "scenario": "`<Dialog isEntering>` in a contained root. ContainedModal sets `data-entering` on the overlay. `.overlay[data-entering]` (opacity 0) and `.overlay[data-contained]` (opacity 1) have equal specificity, and the contained rule comes later, so the scrim never starts at 0 and never fades in or out. The portaled path does fade, through `[data-rac]:not([data-entering])`. Dialog.tsx:96 warns about the props a contained overlay cannot honor (`CONTAINED_UNHELD_OVERLAY_PROPS`), but `isEntering`/`isExiting` are passed through as if they were honored, so they are silently dropped on this path. The fix is either to scope the contained `opacity: 1` to `:not([data-entering]):not([data-exiting])`, or to add both props to the warning list.",
+   "fix": [
+    "packages/ui/src/components/Dialog/Dialog.module.css",
+    "packages/ui/src/overlays/portalHost.tsx",
+    "packages/ui/src/components/Dialog/Dialog.tsx"
+   ],
+   "size": "function",
+   "cause": "selector order at equal specificity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    6,
+    7,
+    19
+   ],
+   "sources": {
+    "claude": [
+     1,
+     2,
+     3,
+     6,
+     7
+    ],
+    "codex": [
+     19
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part3",
+    "id": "D79"
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "`columns=\"auto\"` collapses the list to zero width inside any shrink-to-fit parent",
+   "where": "packages/ui/src/components/DetailList/DetailList.module.css:15 (.frame)",
+   "severity": "medium",
+   "scenario": "`<DetailList columns=\"auto\">` inside a box sized by its content: a popover or tooltip, an `inline-block`, a flex item with `flex: none`, or an `auto` grid track. `container-type: inline-size` makes the frame's inline size ignore its content, so the frame shrinks to 0 width, the `@container (min-width: 20rem)` query never matches, and the rows are squeezed or overflow. With `columns={1}` (no frame) the same list sizes itself to its content. The component's docs present `auto` as a drop-in choice and never mention that its parent must have a definite width.",
+   "fix": [
+    "packages/ui/src/components/DetailList/DetailList.tsx"
+   ],
+   "size": "design",
+   "cause": "size containment on a content-sized wrapper",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "claude": [
+     1,
+     3
+    ],
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A contained modal traps focus for the whole document but inerts only its root, so controls outside the root can be clicked but can never keep focus",
+   "where": "packages/ui/src/components/Dialog/ContainedModal.tsx:134 (ContainedModal)",
+   "severity": "medium",
+   "scenario": "a `Dialog` opens in a contained portal (an `OverlayPortalProvider contained` around one panel). `inertOutside` makes inert only what `root` holds, which leaves the rest of the page live on purpose. But `<FocusScope contain>` has no scope: React Aria's containment listens for focus on the document and moves focus back into the modal whenever it lands anywhere outside the scope. So a text field elsewhere on the page takes the click and then loses focus straight away, and typing into it is impossible while the modal is open. Buttons outside still fire their clicks. Pointer input and keyboard focus end up disagreeing about where the modal's reach ends. Containment should stop at `root`: drop `contain` and keep Tab cycling inside the modal with a key handler, or bring focus back only when it leaves for somewhere inside `root`.",
+   "size": "function",
+   "cause": "focus containment scoped to the document, not to the root",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "claude": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "DetailRow treats a false or empty-string child as a value, so a conditional value renders a blank row instead of the placeholder",
+   "where": "packages/ui/src/components/DetailList/DetailList.tsx:96 (DetailRow)",
+   "severity": "low",
+   "scenario": "`<DetailRow label=\"Cursor\">{hasCursor && formatCursor(c)}</DetailRow>` with `hasCursor` false. The child is `false`, so `children == null` is false: `data-empty` is not set and React renders nothing. The row shows an empty value cell where it should show the en-dash placeholder, and the muted empty color never applies. The same happens for `''` from `{label ?? ''}`, and for `[]` from mapping an empty list (`{deps.map(...)}`, the pattern the stories use for the \"requires\" row). The `cond && x` idiom is the everyday way to write \"a value that comes and goes\", which is the case the prop docs say the placeholder exists for.",
+   "fix": [
+    "packages/ui/src/components/DetailList/DetailList.tsx"
+   ],
+   "size": "line",
+   "cause": "emptiness tested as `== null` rather than \"renders nothing\" (null, undefined, boolean, '', empty array)",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "claude": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Text cells holding decimals or negative numbers sort in the wrong order under the text collator",
+   "where": "packages/ui/src/components/DataGrid/rowSort.ts:16 (compareCells)",
+   "severity": "medium",
+   "scenario": "a column whose accessor returns formatted strings such as `\"1.5\"`, `\"1.25\"`, `\"$1.50\"`, `\"-5\"` and `\"-10\"` is sorted ascending. `Intl.Collator({ numeric: true })` reads each digit run as a separate whole number, so after the equal `1.` prefix it compares 5 with 25 and puts `\"1.5\"` before `\"1.25\"`. It ignores the minus sign, so it puts `\"-5\"` before `\"-10\"`. Both orders are wrong for the values the strings stand for. Display-formatted numbers (prices, percentages, signed deltas) are an everyday input for a grid column.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/rowSort.ts"
+   ],
+   "size": "function",
+   "cause": "the numeric collation reads digit runs, not numbers",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "claude": [
+     5
+    ],
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "An empty-string cell sorts first, while a null cell always sorts last",
+   "where": "packages/ui/src/components/DataGrid/rowSort.ts:13 (unplaced)",
+   "severity": "low",
+   "scenario": "rows where a missing value is `''`, as with CSV or form-sourced data, beside rows where it is `null`. `unplaced` counts only nullish and NaN values as missing, so `''` reaches the collator and sorts ahead of all text in ascending order and behind it in descending. A `null` goes last in both directions. The grid gives two answers to \"where does a missing value go\", depending on how the row stores it.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/rowSort.ts"
+   ],
+   "size": "line",
+   "cause": "`unplaced` doesn't treat an empty string as missing",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A graded row with no value still draws its grade dot, leaving color as the only signal",
+   "where": "packages/ui/src/components/DetailList/DetailList.tsx:103 (DetailRow)",
+   "severity": "low",
+   "scenario": "`<DetailRow label=\"Lock\" grade=\"danger\">{value}</DetailRow>` while `value` is `null`, which the docs invite (\"a list whose values come and go\"). The row shows a red dot beside the placeholder en dash. The `grade` doc says color is never the only signal and the value must say the same thing, but there is no value. So the dot claims a state that only color expresses, and assistive technology gets no hint of it (the dot is aria-hidden). The dot should be drawn only when there is a value.",
+   "size": "line",
+   "cause": "the dot is gated on `grade` alone, not on `!empty`",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "claude": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A dismissable contained Dialog closes on a press anywhere outside its root, and that press still reaches the live page underneath",
+   "where": "packages/ui/src/components/Dialog/ContainedModal.tsx:112 (ContainedModal, useOverlay)",
+   "severity": "medium",
+   "scenario": "Dialog under `<OverlayPortalProvider contained>` with `dismissable`. The user clicks a control in the page outside the container (the workshop's sidebar, a toolbar). Nothing covers it, since the scrim covers only the root, so the click both activates that control and, through useOverlay's interact-outside, closes the dialog. With React Aria's modal the underlay takes that press. The container is meant to stand in for the viewport, so a press outside it should leave the dialog alone (or be judged by `shouldCloseOnInteractOutside` defaulting to \"inside root only\").",
+   "fix": [
+    "packages/ui/src/components/Dialog/ContainedModal.tsx"
+   ],
+   "size": "line",
+   "cause": "interact-outside not scoped to `root`",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "claude": [
+     7
+    ],
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "`--wzl-dialog-left` is applied as `inset-inline-start`, so on a right-to-left page it offsets the box from the right edge",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:34 (.overlay > .modal)",
+   "severity": "low",
+   "scenario": "a consumer sets `--wzl-dialog-left: 120px` (named and documented in the commit as the left edge) in a `dir=\"rtl\"` document → the modal sits 120px from the right edge instead. Either the property should be `left` or the variable should be named for the inline start.",
+   "size": "line",
+   "cause": "physical name, logical property",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    20
+   ],
+   "sources": {
+    "claude": [
+     7
+    ],
+    "codex": [
+     20
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part3",
+    "id": "D80"
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The default DataGrid column accessor skips inherited getters.",
+   "where": "packages/ui/src/components/DataGrid/rowSort.ts:10 (valueOf)",
+   "severity": "medium",
+   "scenario": "Pass class instances with an own `id` and a prototype getter `score`, then declare a column with `id: 'score'` and no accessor. The default cells are blank and sorting preserves input order. The documented property lookup would read and sort by each score.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/DataGrid.tsx"
+   ],
+   "size": "function",
+   "cause": "own-key lookup is narrower than the documented property lookup",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "DetailList’s automatic figures layout can overflow an inspector rail.",
+   "where": "packages/ui/src/components/DetailList/DetailList.module.css:21 (.list)",
+   "severity": "medium",
+   "scenario": "Give a 20rem-wide inspector `--wzl-params-label-width: 8em`, then set a DetailList to `columns=\"auto\" values=\"figures\"`. At the breakpoint it forces two label tracks, two figure tracks with an 8ch minimum each, and three column gaps. When their sum exceeds the inspector width, the grid extends past the rail instead of keeping one pair per line until both fit.",
+   "size": "design",
+   "cause": "breakpoint ignores the configurable track minima and gaps",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Two contained dialogs opened in the same render make each other inert.",
+   "where": "packages/ui/src/components/Dialog/ContainedModal.tsx:76 (inertOutside)",
+   "severity": "medium",
+   "scenario": "Set two dialogs under the same contained provider open in a single state update. React inserts both overlays before either effect runs. Each effect takes an inert hold on the other overlay, leaving even the top dialog's controls unfocusable. Only the lower overlay should become inert.",
+   "size": "design",
+   "cause": "sibling DOM presence is treated as prior overlay activation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An open contained dialog retains removed background elements and leaves them inert after reparenting.",
+   "where": "packages/ui/src/components/Dialog/ContainedModal.tsx:81 (inertOutside)",
+   "severity": "medium",
+   "scenario": "While a contained dialog is open, move a held toolbar from the portal root into the surrounding page chrome. The observer only handles additions and the toolbar remains inert outside the modal's viewport until it closes. Cycling background children during a long-lived modal also retains all removed nodes and repeat holds in `made` until close.",
+   "size": "function",
+   "cause": "holds are recorded per addition and released only at teardown",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An inline Dialog can render a close button that does nothing.",
+   "where": "packages/ui/src/components/Dialog/Dialog.tsx:117 (Dialog)",
+   "severity": "low",
+   "scenario": "Render `<Dialog inline title=\"Preview\" showCloseButton />`. The enabled, focusable close control calls a missing callback and leaves the preview unchanged. An inline preview with no available close action should omit the control or present it as disabled.",
+   "size": "line",
+   "cause": "the close button override applies even when inline mode has no close action",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part3",
+    "id": "D34"
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A short dialog viewport can make footer actions unreachable by scrolling.",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:254 (.header, .footer)",
+   "severity": "medium",
+   "scenario": "Open a confirmation with a heading and footer in a shallow contained viewport, or zoom until both chrome rows together are taller than the modal's height cap. The body can shrink to zero, but the header and footer cannot shrink and only the body scrolls. The footer can end up outside the visible viewport with no way to scroll to it.",
+   "size": "design",
+   "cause": "the only scroll container excludes the fixed-height header and footer",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part3",
+    "id": "D81"
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A long unbroken dialog title can push the close button outside the modal.",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:263 (.title)",
+   "severity": "medium",
+   "scenario": "Use an unbroken generated filename as the title of a dialog with a close button in a narrow viewport. The title is a flex item with its automatic min-content width and no fallback word breaking. The modal width is capped, but the heading can still push the close button beyond that cap and offscreen. The heading should wrap or truncate while the close button stays reachable.",
+   "size": "line",
+   "cause": "the title's flex minimum is its longest unbreakable content",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part3",
+    "id": "D82"
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Explicitly centering a dialog removes its maximum width and height constraints.",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:46 (modal max-width and max-height)",
+   "severity": "medium",
+   "scenario": "Set the placement hooks to their documented default value of auto to recenter a dialog whose ancestor sets a placement. The insets center the dialog but auto inside calc makes the size caps invalid. A long dialog can now extend outside the overlay instead of scrolling within it.",
+   "size": "function",
+   "cause": "placement keyword substituted into size arithmetic",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "packages/theme/src/hooks/panels.ts"
+   ],
+   "movedTo": {
+    "area": "ui.components.part3",
+    "id": "D83"
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The DetailList story displays stale action metadata.",
+   "where": "packages/ui/src/components/DetailList/DetailList.stories.tsx:25 (rows)",
+   "severity": "low",
+   "scenario": "Inspect the default story for select.collapseDeferred. It lists scene and poseDescriptor as dependencies even though the action only requires selection. The source button does nothing when activated and points to a path that has moved to packages/editing/src/tools/select/collapseDeferred.ts.",
+   "size": "line",
+   "cause": "stale example metadata and missing source destination",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The DetailList story's source button does nothing when pressed.",
+   "where": "packages/ui/src/components/DetailList/DetailList.stories.tsx:25 (rows)",
+   "severity": "low",
+   "scenario": "Inspect the default story for select.collapseDeferred. It lists scene and poseDescriptor as dependencies even though the action only requires selection. The source button does nothing when activated and points to a path that has moved to packages/editing/src/tools/select/collapseDeferred.ts.",
+   "size": "line",
+   "cause": "stale example metadata and missing source destination",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The dialog's documented custom header scrolls away with the body.",
+   "where": "packages/ui/src/components/Dialog/Dialog.tsx:99 (Dialog)",
+   "severity": "low",
+   "scenario": "Follow the title prop documentation by omitting title and passing a custom header as a child. All children go inside the scrolling body, so the header scrolls away with long content, while wiring onOpenChange can still create a separate default header with the close button.",
+   "size": "function",
+   "cause": "documented header slot has no render path",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part3",
+    "id": "D35"
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Pressing the read-only story's action button has no observable effect.",
+   "where": "packages/ui/src/components/Disabled/Disabled.stories.tsx:25 (Controls)",
+   "severity": "low",
+   "scenario": "Open the read-only story and activate Export to verify its claim that action buttons still work. The button has neither a handler nor a default form action, so activation has no effect in any of the three story variants.",
+   "size": "function",
+   "cause": "example action is unwired",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part3",
+    "id": "D33"
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A figure row can overflow a text list even when its label can give it room.",
+   "where": "packages/ui/src/components/DetailList/DetailList.module.css:3 (.list)",
+   "severity": "medium",
+   "scenario": "A narrow inline list uses the default text mode and one row opts into figures. With a long single-word label and a value like 12.345, the auto label track can grow at the expense of the value track because its minimum is zero. The figure cell then protrudes past its track or into the neighboring pair in auto columns. Its minimum figure width should participate in sizing the track, as it does when the whole list uses figures mode.",
+   "fix": [
+    "packages/ui/src/components/DetailList/DetailList.tsx"
+   ],
+   "size": "design",
+   "cause": "the grid's track minimum follows list mode only",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A wide footer can push dialog actions beyond the viewport.",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:287 (.footer)",
+   "severity": "medium",
+   "scenario": "Open a confirm dialog on a phone-sized viewport with three localized action buttons whose minimum widths total more than the capped dialog width. The footer stays on one flex line, and end alignment sends the first actions beyond the inline-start edge. Users should be able to reach the actions when they cannot fit on one line.",
+   "size": "line",
+   "cause": "the action row neither wraps nor provides its own scroll area",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part3",
+    "id": "D84"
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Mounting an inline dialog preview can steal keyboard focus.",
+   "where": "packages/ui/src/components/Dialog/Dialog.tsx:116 (Dialog)",
+   "severity": "medium",
+   "scenario": "Editing a form reveals a newly mounted inline dialog preview alongside the focused input. The React Aria dialog primitive moves focus into its dialog element on mount when focus is outside it. The preview should leave focus in the form so the user can continue typing.",
+   "size": "function",
+   "cause": "the inline preview uses the modal dialog's focus-managing primitive",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part3",
+    "id": "D36"
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The grade dot shifts a detail row's baseline away from its value text.",
+   "where": "packages/ui/src/components/DetailList/DetailList.module.css:54 (.value)",
+   "severity": "low",
+   "scenario": "Compare an ordinary detail row with a graded row that has the same single-line text. The value flex box uses its first item's synthesized baseline when its children are center-aligned. In the graded row that item is the empty dot, so the label aligns with the bottom of the dot instead of the text baseline.",
+   "size": "function",
+   "cause": "the decorative dot is the first item in a flex box without baseline-aligned children",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A dialog's accessible description never reaches the dialog element.",
+   "where": "packages/ui/src/components/Dialog/Dialog.tsx:162 (Dialog)",
+   "severity": "medium",
+   "scenario": "Open an alertdialog with title=\"Delete this layer?\" and aria-describedby pointing to a paragraph explaining the irreversible action. The component passes the description prop toward the overlay, while each branch gives the element with the dialog role only aria-label. Assistive technology querying the alertdialog has no explicit association with the warning.",
+   "size": "function",
+   "cause": "accessible naming props are split between the overlay and the dialog role",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part3",
+    "id": "D37"
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Mixing formatted-number strings and plain strings makes the text comparison intransitive, so sorting can hit a cycle",
+   "where": "packages/ui/src/components/DataGrid/rowSort.ts:41 (compareText)",
+   "severity": "medium",
+   "scenario": "A version column containing \"1.10\", \"1.9\", and \"1.9.0\" compares \"1.10\" before \"1.9\" numerically, then \"1.9\" before \"1.9.0\" and \"1.9.0\" before \"1.10\" by numeric collation. Ascending sort can leave 1.9 before 1.10 depending on input order.",
+   "size": "design",
+   "cause": "pair-dependent comparator selection",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/DataGrid/rowSort.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "Localized decimal strings are not recognized as formatted numbers, so they sort by their digits instead of their value",
+   "where": "packages/ui/src/components/DataGrid/rowSort.ts:28 (formattedNumber)",
+   "severity": "medium",
+   "scenario": "An accessor returning German-formatted decimal strings gives \"1,9\" and \"1,10\". Neither matches the fraction or grouping syntax, so numeric collation compares 9 with 10 and puts 1.9 before 1.1 in ascending order.",
+   "size": "design",
+   "cause": "fixed punctuation rules for locale-formatted numbers",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/DataGrid/rowSort.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "Two-up sizing stops tracking the list after a title is added or removed",
+   "where": "packages/ui/src/components/DetailList/useTwoUp.ts:29 (useTwoUp)",
+   "severity": "medium",
+   "scenario": "Render an auto-column list, then add a title and resize the panel. Adding the section replaces the dl, but the observer remains attached to the detached dl because the ref object and enabled flag stay the same. The new list never responds to subsequent panel resizes.",
+   "fix": [
+    "packages/ui/src/components/DetailList/DetailList.tsx",
+    "packages/ui/src/components/DetailList/useTwoUp.ts"
+   ],
+   "size": "function",
+   "cause": "effect keyed by ref identity instead of element identity",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The two-up fit test is not rerun when labels change while the list's width and height stay the same",
+   "where": "packages/ui/src/components/DetailList/useTwoUp.ts:42 (useTwoUp)",
+   "severity": "medium",
+   "scenario": "In a fixed-width auto-column list with several short labels, replace one with a longer single word while keeping the same row height. The word expands its label track, but the list's observed box stays the same. Two-up remains enabled even when two pairs no longer fit the advertised threshold.",
+   "size": "function",
+   "cause": "observing the outer box without observing changes in track sizes",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/DetailList/DetailList.tsx"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "The two-up fit test ignores unbreakable figure content wider than the minimum width, so two-up can be chosen where it does not fit",
+   "where": "packages/ui/src/components/DetailList/useTwoUp.ts:16 (twoPairWidth)",
+   "severity": "medium",
+   "scenario": "Put two long formatted measurements in the first row of a 360px auto-column figures list with short labels. The test budgets 8ch per value, although the figures CSS uses preformatted text and min-content tracks. It can enable two-up even when the two measurements and their labels overflow the list.",
+   "fix": [
+    "packages/ui/src/components/DetailList/useTwoUp.ts",
+    "packages/ui/src/components/DetailList/DetailList.module.css"
+   ],
+   "size": "function",
+   "cause": "measured floor differs from the grid's intrinsic minimum",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "An element inserted before the contained modal after it opens can leave an underlying overlay interactive instead of inert",
+   "where": "packages/ui/src/components/Dialog/ContainedModal.tsx:93 (inertOutside)",
+   "severity": "medium",
+   "scenario": "While a contained dialog is open, mount a marked overlay in a portal host before the dialog's branch under the same observed parent, where it would be made inert if it already existed. The mutation path exempts it based on its marker alone, so its focusable controls remain active under the modal.",
+   "size": "function",
+   "cause": "mutation path drops the sibling order check",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The contained modal's Tab cycling moves focus even when a control inside it has already handled the Tab key",
+   "where": "packages/ui/src/components/Dialog/ContainedModal.tsx:108 (CyclingBox)",
+   "severity": "medium",
+   "scenario": "Use an editor input in a contained dialog that inserts indentation and calls preventDefault on Tab. The event bubbles, and the modal still moves focus to the next control after the editor has handled it.",
+   "size": "line",
+   "cause": "key handler ignores defaultPrevented",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Block figures can overflow a narrow detail list",
+   "where": "packages/ui/src/components/DetailList/DetailList.module.css:79 (.figures)",
+   "severity": "medium",
+   "scenario": "Put a long formatted measurement such as `−123,456,789.123 kg` in a block figures list in a narrow sidebar. The single track can shrink to the sidebar width, but the value's anonymous flex item preserves the full unbroken line, so a right-aligned value can extend beyond the list and lose digits in a clipped sidebar.",
+   "size": "function",
+   "cause": "preserved nonwrapping figure text has no overflow handling in block layout",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Content added to the frame after a contained modal opens is left active instead of inert",
+   "where": "packages/ui/src/components/Dialog/ContainedModal.tsx:93 (inertOutside)",
+   "severity": "low",
+   "scenario": "Use a same-origin iframe element as the portal root's host document, then insert a toolbar into that root while a dialog is open. The initial sibling scan can inert frame elements, but the observer rejects new frame elements because their Element constructor belongs to the iframe. The toolbar remains focusable inside the modal's own root.",
+   "size": "line",
+   "cause": "mutation handling checks the ambient realm's Element constructor",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Sorting a default boolean column throws",
+   "where": "packages/ui/src/components/DataGrid/rowSort.ts:13 (propertyOf)",
+   "severity": "medium",
+   "scenario": "Pass rows with string ids and an ordinary boolean active field, then define a column with id \"active\" and no accessor. The rows and column typecheck, and the default renderer displays the booleans as strings. Clicking the header passes the booleans through the asserted CellValue type to formattedNumber, which calls trim and throws.",
+   "size": "function",
+   "cause": "unchecked cast from a default property lookup to a sortable value",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The DetailList story's copy example can reject without giving any feedback",
+   "where": "packages/ui/src/components/DetailList/DetailList.stories.tsx:31 (rows)",
+   "severity": "low",
+   "scenario": "Open the story in a preview iframe whose clipboard-write permission is denied, then press the source button. Its advertised copy action leaves the clipboard unchanged and the write rejection goes unhandled, with no indication that copying failed.",
+   "size": "function",
+   "cause": "clipboard promise discarded without handling failure",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "The dialog body can collapse out of reach in a shallow dialog",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:319 (.body)",
+   "severity": "medium",
+   "scenario": "Resize a contained dialog's viewport until its nonshrinking header and wrapped footer together exceed the available height. The body flex item shrinks to zero content height and retains its own overflow scroller. The outer dialog can scroll the header and footer into view, but scrolling it cannot expose the form inside the collapsed inner scrollport.",
+   "size": "design",
+   "cause": "independently scrolling body has no minimum visible content height",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part3",
+    "id": "D85"
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Disclosure inside a ReadOnly scope describes itself with the read-only reason, though read-only does not hold it",
+   "where": "packages/ui/src/components/Disclosure/Disclosure.tsx:86 (Disclosure)",
+   "severity": "low",
+   "scenario": "`<ReadOnly reason=\"Shared document\"><DisclosureRow …/></ReadOnly>`. `useNativeHold` calls `useControlAccess`, which reads the ReadOnly context too, so `access.state` is `readOnly` with reason \"Shared document\". `useHoldReason(access.reason)` then adds `aria-describedby` and a hover/focus tooltip saying \"Shared document\" to a twisty that still folds normally. Every twisty in a read-only property panel pops a tooltip and is announced with a reason for a hold it does not have. It should take only the disabled hold, as `ReorderHandle` does through `useDisabled`.",
+   "fix": [
+    "packages/ui/src/components/Disclosure/Disclosure.tsx",
+    "packages/ui/src/components/Disabled/nativeHold.ts"
+   ],
+   "size": "function",
+   "cause": "hold hook reads read-only scope for a control that read-only does not hold",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D5",
+    "sightings": [
+     2,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part3",
+    "id": "D103"
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "DisclosureRow's disabled prop leaves its child controls enabled",
+   "where": "packages/ui/src/components/Disclosure/Disclosure.tsx:120 (DisclosureRow)",
+   "severity": "medium",
+   "scenario": "Render the facet-tree pattern with disabled on DisclosureRow and a Checkbox as its child → the twisty refuses presses while the checkbox still changes. DisableableProps documents that a container disables everything inside it.",
+   "size": "function",
+   "cause": "row forwards the hold only to its twisty",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D10",
+    "sightings": [
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part3",
+    "id": "D104"
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "In the FacetTree story, closed disclosures point aria-controls at panels that are not rendered",
+   "where": "packages/ui/src/components/Disclosure/Disclosure.stories.tsx:57 (FacetTree)",
+   "severity": "low",
+   "scenario": "Open the story with Plates shut, or close Brackets → the button exposes an aria-controls ID whose element is absent. The relationship should continue to identify its hidden panel.",
+   "size": "line",
+   "cause": "controlled element unmounted on collapse",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D26",
+    "sightings": [
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part3",
+    "id": "D105"
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "An inline Dialog can render a close button that does nothing.",
+   "where": "packages/ui/src/components/Dialog/Dialog.tsx:117 (Dialog)",
+   "severity": "low",
+   "scenario": "Render `<Dialog inline title=\"Preview\" showCloseButton />`. The enabled, focusable close control calls a missing callback and leaves the preview unchanged. An inline preview with no available close action should omit the control or present it as disabled.",
+   "size": "line",
+   "cause": "the close button override applies even when inline mode has no close action",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D34",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.dialog-disclosure-details",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D15",
+     "sightings": [
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "The dialog's documented custom header scrolls away with the body.",
+   "where": "packages/ui/src/components/Dialog/Dialog.tsx:99 (Dialog)",
+   "severity": "low",
+   "scenario": "Follow the title prop documentation by omitting title and passing a custom header as a child. All children go inside the scrolling body, so the header scrolls away with long content, while wiring onOpenChange can still create a separate default header with the close button.",
+   "size": "function",
+   "cause": "documented header slot has no render path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D35",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.dialog-disclosure-details",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D21",
+     "sightings": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Mounting an inline dialog preview can steal keyboard focus.",
+   "where": "packages/ui/src/components/Dialog/Dialog.tsx:116 (Dialog)",
+   "severity": "medium",
+   "scenario": "Editing a form reveals a newly mounted inline dialog preview alongside the focused input. The React Aria dialog primitive moves focus into its dialog element on mount when focus is outside it. The preview should leave focus in the form so the user can continue typing.",
+   "size": "function",
+   "cause": "the inline preview uses the modal dialog's focus-managing primitive",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D36",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.dialog-disclosure-details",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D25",
+     "sightings": [
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A dialog's accessible description never reaches the dialog element.",
+   "where": "packages/ui/src/components/Dialog/Dialog.tsx:162 (Dialog)",
+   "severity": "medium",
+   "scenario": "Open an alertdialog with title=\"Delete this layer?\" and aria-describedby pointing to a paragraph explaining the irreversible action. The component passes the description prop toward the overlay, while each branch gives the element with the dialog role only aria-label. Assistive technology querying the alertdialog has no explicit association with the warning.",
+   "size": "function",
+   "cause": "accessible naming props are split between the overlay and the dialog role",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.dialog-disclosure-details",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D27",
+     "sightings": [
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Reusing a facet tree story creates duplicate control targets",
+   "where": "packages/ui/src/components/Disclosure/Disclosure.stories.tsx:56 (FacetTree)",
+   "severity": "low",
+   "scenario": "Render two FacetTree examples in one document → both Brackets buttons reference the same ID and both Brackets panels declare it. The second button's aria-controls can resolve to the first tree's panel.",
+   "size": "function",
+   "cause": "panel IDs lack an instance prefix",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D76",
+    "sightings": [
+     13
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part3",
+    "id": "D106"
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A contained Dialog drops `isEntering`/`isExiting` without warning: the CSS pins its opacity at 1",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:24 (.overlay[data-contained])",
+   "severity": "medium",
+   "scenario": "`<Dialog isEntering>` in a contained root. ContainedModal sets `data-entering` on the overlay. `.overlay[data-entering]` (opacity 0) and `.overlay[data-contained]` (opacity 1) have equal specificity, and the contained rule comes later, so the scrim never starts at 0 and never fades in or out. The portaled path does fade, through `[data-rac]:not([data-entering])`. Dialog.tsx:96 warns about the props a contained overlay cannot honor (`CONTAINED_UNHELD_OVERLAY_PROPS`), but `isEntering`/`isExiting` are passed through as if they were honored, so they are silently dropped on this path. The fix is either to scope the contained `opacity: 1` to `:not([data-entering]):not([data-exiting])`, or to add both props to the warning list.",
+   "fix": [
+    "packages/ui/src/components/Dialog/Dialog.module.css",
+    "packages/ui/src/overlays/portalHost.tsx",
+    "packages/ui/src/components/Dialog/Dialog.tsx"
+   ],
+   "size": "function",
+   "cause": "selector order at equal specificity",
+   "confidence": "sure",
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   },
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D79",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.dialog-disclosure-details",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3,
+      6,
+      7
+     ]
+    }
+   },
+   "firstOccasion": 19
+  },
+  {
+   "id": "D49",
+   "claim": "`--wzl-dialog-left` is applied as `inset-inline-start`, so on a right-to-left page it offsets the box from the right edge",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:34 (.overlay > .modal)",
+   "severity": "low",
+   "scenario": "a consumer sets `--wzl-dialog-left: 120px` (named and documented in the commit as the left edge) in a `dir=\"rtl\"` document → the modal sits 120px from the right edge instead. Either the property should be `left` or the variable should be named for the inline start.",
+   "size": "line",
+   "cause": "physical name, logical property",
+   "confidence": "sure",
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   },
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D80",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.dialog-disclosure-details",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D10",
+     "sightings": [
+      7
+     ]
+    }
+   },
+   "firstOccasion": 20
+  },
+  {
+   "id": "D50",
+   "claim": "A short dialog viewport can make footer actions unreachable by scrolling.",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:254 (.header, .footer)",
+   "severity": "medium",
+   "scenario": "Open a confirmation with a heading and footer in a shallow contained viewport, or zoom until both chrome rows together are taller than the modal's height cap. The body can shrink to zero, but the header and footer cannot shrink and only the body scrolls. The footer can end up outside the visible viewport with no way to scroll to it.",
+   "size": "design",
+   "cause": "the only scroll container excludes the fixed-height header and footer",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D81",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.dialog-disclosure-details",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D16",
+     "sightings": [
+      9,
+      10,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A long unbroken dialog title can push the close button outside the modal.",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:263 (.title)",
+   "severity": "medium",
+   "scenario": "Use an unbroken generated filename as the title of a dialog with a close button in a narrow viewport. The title is a flex item with its automatic min-content width and no fallback word breaking. The modal width is capped, but the heading can still push the close button beyond that cap and offscreen. The heading should wrap or truncate while the close button stays reachable.",
+   "size": "line",
+   "cause": "the title's flex minimum is its longest unbreakable content",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D82",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.dialog-disclosure-details",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D17",
+     "sightings": [
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Explicitly centering a dialog removes its maximum width and height constraints.",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:46 (modal max-width and max-height)",
+   "severity": "medium",
+   "scenario": "Set the placement hooks to their documented default value of auto to recenter a dialog whose ancestor sets a placement. The insets center the dialog but auto inside calc makes the size caps invalid. A long dialog can now extend outside the overlay instead of scrolling within it.",
+   "size": "function",
+   "cause": "placement keyword substituted into size arithmetic",
+   "confidence": "sure",
+   "fix": [
+    "packages/theme/src/hooks/panels.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D83",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.dialog-disclosure-details",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D18",
+     "sightings": [
+      10,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A wide footer can push dialog actions beyond the viewport.",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:287 (.footer)",
+   "severity": "medium",
+   "scenario": "Open a confirm dialog on a phone-sized viewport with three localized action buttons whose minimum widths total more than the capped dialog width. The footer stays on one flex line, and end alignment sends the first actions beyond the inline-start edge. Users should be able to reach the actions when they cannot fit on one line.",
+   "size": "line",
+   "cause": "the action row neither wraps nor provides its own scroll area",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D84",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.dialog-disclosure-details",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D24",
+     "sightings": [
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "The dialog body can collapse out of reach in a shallow dialog",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:319 (.body)",
+   "severity": "medium",
+   "scenario": "Resize a contained dialog's viewport until its nonshrinking header and wrapped footer together exceed the available height. The body flex item shrinks to zero content height and retains its own overflow scroller. The outer dialog can scroll the header and footer into view, but scrolling it cannot expose the form inside the collapsed inner scrollport.",
+   "size": "design",
+   "cause": "independently scrolling body has no minimum visible content height",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D85",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.dialog-disclosure-details",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D39",
+     "sightings": [
+      16
+     ]
+    }
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Natural sorting reverses the numbers in hyphenated identifiers",
+   "where": "packages/ui/src/components/DataGrid/rowSort.ts:48 (textKey)",
+   "severity": "medium",
+   "scenario": "Sort an English name column containing \"item-2\" and \"item-10\" ascending. The separator becomes a minus sign, so item-10 comes first. Hyphenated identifiers should preserve the separator and sort digit runs as 2 then 10.",
+   "size": "function",
+   "cause": "sign detection conflates identifier separators with numeric signs",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Compact numeric strings sort by their mantissa alone",
+   "where": "packages/ui/src/components/DataGrid/rowSort.ts:53 (textKey)",
+   "severity": "medium",
+   "scenario": "An English grid accessor returns the quantity package's compact display strings \"1.2K\" and \"950\". Ascending sort shows 1.2K first because only \"1.2\" reaches parseNumber, even though the parser understands the complete value as 1200.",
+   "size": "function",
+   "cause": "digit-run extraction strips the magnitude suffix before parsing",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Auto layout ignores the intrinsic width of text controls",
+   "where": "packages/ui/src/components/DetailList/DetailList.module.css:119 (.list[data-measuring])",
+   "severity": "medium",
+   "scenario": "A 360px auto list has two short labels and each text value contains a nonshrinking 200px image, such as a preview. The measurement suppresses both images' inline contributions and selects two-up. Each value's image overflows its track, while a single pair per line has room for it.",
+   "size": "function",
+   "cause": "measurement forces all text values' intrinsic inline size to zero",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/DetailList/useTwoUp.ts"
+   ]
+  },
+  {
+   "id": "D58",
+   "claim": "An ancestor label rail change can leave auto columns in the old layout",
+   "where": "packages/ui/src/components/DetailList/useTwoUp.ts:36 (observeContent)",
+   "severity": "medium",
+   "scenario": "Render a fixed-width auto list with four short plain-text rows and an inherited 5em label rail. Change the ancestor rail to 14em without changing the list box size. The rail now requires a one-pair layout, but the list still displays two pairs and can overflow. The observer watches the list box and elements inside its cells, and there are no such elements or mutations inside the list in this case.",
+   "size": "function",
+   "cause": "the observed boxes exclude label and value tracks",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Auto layout measures the wrong axis in vertical writing modes",
+   "where": "packages/ui/src/components/DetailList/useTwoUp.ts:23 (useTwoUp)",
+   "severity": "low",
+   "scenario": "Give a vertical Japanese list a 400px inline size and a 200px block size, with short labels and values. The grid's column tracks run down the inline axis, so there is room for two pairs. The hook compares the 200px physical width to the cutoff and keeps a single pair per line, both on mount and after observer delivery.",
+   "size": "function",
+   "cause": "physical width compared with logical grid track sizes",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "The DetailList story shows a shortcut that cannot invoke its example action",
+   "where": "packages/ui/src/components/DetailList/DetailList.stories.tsx:48 (rows)",
+   "severity": "low",
+   "scenario": "The action record links to the real select.collapseDeferred source and displays Command+Shift+G as its shortcut. That action's declared route is a click on a node after a deferred press. A developer following the example and typing the displayed shortcut does not invoke it.",
+   "size": "line",
+   "cause": "sample shortcut does not match the action binding",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Inline dialogs discard the ID needed for fragment links",
+   "where": "packages/ui/src/components/Dialog/Dialog.tsx:120 (Dialog)",
+   "severity": "low",
+   "scenario": "Render an inline preview with id=\"preferences-preview\" and link to it from a page index. The declared overlay DOM prop type accepts the ID and the modal paths forward it, but the inline path discards it and the link has no target.",
+   "size": "function",
+   "cause": "inline branch forwards only selected named props",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "An inline dialog can exceed its host width by its borders",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:271 (.inline)",
+   "severity": "low",
+   "scenario": "In a consumer page with default CSS box sizing, an inline dialog in a 300px host reaches its 100% max-width with a wide form. That cap applies to the content box and the default borders add 2px beyond the host, causing horizontal overflow in a tight scroll container.",
+   "size": "line",
+   "cause": "content-box cap excludes the modal border",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Locale fallback treats a decimal point as a label in numbers without a leading zero, so they are not sorted by their value",
+   "where": "packages/ui/src/components/DataGrid/rowSort.ts:43 (textKey)",
+   "severity": "low",
+   "scenario": "In a German-locale grid, sort the text values \".5\" and \"1\" from an English-formatted import. The quantity parser accepts \".5\" as 0.5 through its English fallback, but the grid only recognizes a leading comma and instead gives \".5\" the prefix \".\" and numeric key 5. The two values are sorted by different prefixes instead of as 0.5 and 1.",
+   "size": "function",
+   "cause": "leading decimal detection ignores the parser's fallback format",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A conditional null title creates an empty dialog heading and a label reference to it",
+   "where": "packages/ui/src/components/Dialog/Dialog.tsx:106 (Dialog)",
+   "severity": "low",
+   "scenario": "Render an inline dialog with title={showHeading ? 'Preferences' : null} and no close button. Turning showHeading off should remove the heading and its header, but leaves an empty heading, a padded header, and aria-labelledby pointing at the empty heading. The modal paths also render the empty header.",
+   "size": "line",
+   "cause": "optional ReactNode title presence is tested only against undefined",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "One long label can prevent two-up even when the two independent rails fit",
+   "where": "packages/ui/src/components/DetailList/useTwoUp.ts:12 (twoPairWidth)",
+   "severity": "low",
+   "scenario": "Put a roughly 200px label on the first row and a roughly 30px label on the second, with short values in a 360px-wide auto list. The two label tracks in the actual two-up grid can fit their respective labels plus values and gaps. The probe instead measures the wider label across both rows and doubles it to 400px before gaps, leaving both rows on separate lines.",
+   "fix": [
+    "packages/ui/src/components/DetailList/DetailList.module.css"
+   ],
+   "size": "function",
+   "cause": "doubles the maximum from one shared rail instead of measuring both alternating tracks",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A renderable iterable containing only empty values suppresses the DetailRow placeholder",
+   "where": "packages/ui/src/components/DetailList/DetailList.tsx:104 (DetailRow)",
+   "severity": "low",
+   "scenario": "Give a DetailRow a `Set` containing only an empty string and null as its children. React accepts this iterable and draws nothing. The component treats the Set itself as visible and omits the documented placeholder for a list of empty values.",
+   "fix": [
+    "packages/ui/src/components/Field/fieldSemantics.tsx"
+   ],
+   "size": "function",
+   "cause": "slot visibility check traverses arrays and fragments only",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Escape in one contained root depends on whether a separate root opened a dialog afterward",
+   "where": "packages/ui/src/components/Dialog/ContainedModal.tsx:60 (ContainedModal)",
+   "severity": "medium",
+   "scenario": "Open a dialog in each of two independent contained previews. The first preview remains interactive because the second makes only its own root inert. Click a field in the first dialog and press Escape. React Aria's useOverlay dismissal is gated on its shared visible-overlay stack, so the first stays open while the second is on that stack. Escape should dismiss the active dialog within its own root.",
+   "size": "design",
+   "cause": "document-wide dismissal stack used for root-scoped modal behavior",
+   "confidence": "likely",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "An explicitly requested close button can be inert in a controlled dialog",
+   "where": "packages/ui/src/components/Dialog/Dialog.tsx:95 (Dialog)",
+   "severity": "low",
+   "scenario": "Render a controlled Dialog with `open` and `showCloseButton`, and omit `onOpenChange`. This combination typechecks and renders a working-looking Close dialog button in either modal path. The controlled state cannot change and has no callback, so activating the button leaves the dialog open. The API should reject this combination or withhold the unusable button.",
+   "size": "design",
+   "cause": "close-button eligibility ignores ownership of controlled open state",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "The Dialog top placement hook moves the box sideways in vertical writing mode",
+   "where": "packages/ui/src/components/Dialog/Dialog.module.css:36 (modal placement)",
+   "severity": "low",
+   "scenario": "Place a Dialog in a Japanese vertical-rl overlay with `--wzl-dialog-top: 10%`. The hook is documented as positioning the physical top edge using the overlay height. The block-start inset instead positions the right edge using the overlay width, while the height cap still subtracts the percentage of height.",
+   "size": "line",
+   "cause": "physical top placement hook applied as a logical block inset",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Contained dialogs make unmarked child popovers inert",
+   "where": "packages/ui/src/components/Dialog/ContainedModal.tsx:70 (ContainedModal)",
+   "severity": "medium",
+   "scenario": "Put a React Aria Components DialogTrigger with a plain React Aria Popover and a button inside a contained Dialog. The inherited portal provider mounts the popover as a sibling under the contained root. Opening it makes that sibling inert because only the dialog's overlay is kept and the React Aria popover lacks Weasel's overlay mark. Its button cannot be used.",
+   "fix": [
+    "packages/react/src/inertOutside.ts"
+   ],
+   "size": "design",
+   "cause": "inert exemption depends on the portal carrying a Weasel-specific attribute",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A nested contained dialog can inherit the outer dialog's open state as its trigger",
+   "where": "packages/ui/src/components/Dialog/ContainedModal.tsx:89 (ContainedModal)",
+   "severity": "medium",
+   "scenario": "Open a controlled contained preferences dialog whose body mounts a second Dialog for a confirmation, with an onOpenChange handler and no open, defaultOpen or DialogTrigger. The inner useOpenState sees the outer ContainedModal's state in OverlayTriggerStateContext, immediately renders the confirmation, and routes its close to the preferences dialog. The contained path needs to expose a close action to the outer RACDialog without making the outer modal's state the trigger for descendants.",
+   "fix": [
+    "packages/ui/src/components/Dialog/Dialog.tsx"
+   ],
+   "size": "design",
+   "cause": "modal state is published through the descendant trigger context",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A padded DragGhost renders wider than the row width it is given",
+   "where": "packages/ui/src/components/DragGhost/DragGhost.module.css:7 (ghost)",
+   "severity": "low",
+   "scenario": "Pass a dragged row's 160px client rect width in a host with default content-box sizing → the ghost sets width to 160px and adds 2px of horizontal padding, so its visible edges do not match the grabbed row.",
+   "size": "line",
+   "cause": "content-box sizing on a ghost with padding",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D16",
+    "sightings": [
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "ui.components.part3",
+    "id": "D138"
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Disclosure inside a ReadOnly scope describes itself with the read-only reason, though read-only does not hold it",
+   "where": "packages/ui/src/components/Disclosure/Disclosure.tsx:86 (Disclosure)",
+   "severity": "low",
+   "scenario": "`<ReadOnly reason=\"Shared document\"><DisclosureRow …/></ReadOnly>`. `useNativeHold` calls `useControlAccess`, which reads the ReadOnly context too, so `access.state` is `readOnly` with reason \"Shared document\". `useHoldReason(access.reason)` then adds `aria-describedby` and a hover/focus tooltip saying \"Shared document\" to a twisty that still folds normally. Every twisty in a read-only property panel pops a tooltip and is announced with a reason for a hold it does not have. It should take only the disabled hold, as `ReorderHandle` does through `useDisabled`.",
+   "fix": [
+    "packages/ui/src/components/Disclosure/Disclosure.tsx",
+    "packages/ui/src/components/Disabled/nativeHold.ts"
+   ],
+   "size": "function",
+   "cause": "hold hook reads read-only scope for a control that read-only does not hold",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D103",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.dialog-disclosure-details",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D40",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part3",
+      "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+      "id": "D5",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "DisclosureRow's disabled prop leaves its child controls enabled",
+   "where": "packages/ui/src/components/Disclosure/Disclosure.tsx:120 (DisclosureRow)",
+   "severity": "medium",
+   "scenario": "Render the facet-tree pattern with disabled on DisclosureRow and a Checkbox as its child → the twisty refuses presses while the checkbox still changes. DisableableProps documents that a container disables everything inside it.",
+   "size": "function",
+   "cause": "row forwards the hold only to its twisty",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D104",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.dialog-disclosure-details",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D41",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part3",
+      "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+      "id": "D10",
+      "sightings": [
+       7
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "In the FacetTree story, closed disclosures point aria-controls at panels that are not rendered",
+   "where": "packages/ui/src/components/Disclosure/Disclosure.stories.tsx:57 (FacetTree)",
+   "severity": "low",
+   "scenario": "Open the story with Plates shut, or close Brackets → the button exposes an aria-controls ID whose element is absent. The relationship should continue to identify its hidden panel.",
+   "size": "line",
+   "cause": "controlled element unmounted on collapse",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D105",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.dialog-disclosure-details",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D42",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part3",
+      "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+      "id": "D26",
+      "sightings": [
+       8
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Reusing a facet tree story creates duplicate control targets",
+   "where": "packages/ui/src/components/Disclosure/Disclosure.stories.tsx:56 (FacetTree)",
+   "severity": "low",
+   "scenario": "Render two FacetTree examples in one document → both Brackets buttons reference the same ID and both Brackets panels declare it. The second button's aria-controls can resolve to the first tree's panel.",
+   "size": "function",
+   "cause": "panel IDs lack an instance prefix",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D106",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.dialog-disclosure-details",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D47",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part3",
+      "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+      "id": "D76",
+      "sightings": [
+       13
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A trigger-owned contained dialog drops its own open-change callback",
+   "where": "packages/ui/src/components/Dialog/useOpenState.ts:33 (useOpenState)",
+   "severity": "medium",
+   "scenario": "Render a contained Dialog under a DialogTrigger with onOpenChange for cleanup and leave open and defaultOpen unset. Escape and the built-in close button close the trigger, but the dialog callback never receives false. The callback should report the dismissal even when the trigger owns the state.",
+   "size": "function",
+   "cause": "trigger fallback bypasses the callback",
+   "confidence": "sure",
+   "fix": [
+    "packages/ui/src/components/Dialog/ContainedModal.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D108",
+    "sightings": [
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "A padded DragGhost renders wider than the row width it is given",
+   "where": "packages/ui/src/components/DragGhost/DragGhost.module.css:7 (ghost)",
+   "severity": "low",
+   "scenario": "Pass a dragged row's 160px client rect width in a host with default content-box sizing → the ghost sets width to 160px and adds 2px of horizontal padding, so its visible edges do not match the grabbed row.",
+   "size": "line",
+   "cause": "content-box sizing on a ghost with padding",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "ui.components.part3",
+    "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+    "id": "D138",
+    "sightings": [],
+    "from": {
+     "area": "ui.components.dialog-disclosure-details",
+     "commit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+     "id": "D72",
+     "sightings": [],
+     "from": {
+      "area": "ui.components.part3",
+      "commit": "e30a802c50384569827af522dc0e74a87a50acd9",
+      "id": "D16",
+      "sightings": [
+       7
+      ]
+     }
+    }
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "ui.components.part2",
+ "lines": 1085,
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "to": "3962fda25ec8b4b4c89d9d06712d4ff674d79e1c",
+   "changed": true
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "3962fda25ec8b4b4c89d9d06712d4ff674d79e1c",
+   "to": "01f95dc05b6634a40f1701f96a5373b8131d9618",
+   "changed": true
+  },
+  {
+   "id": "D28",
+   "run": null,
+   "verdict": "fixed",
+   "after": 16,
+   "from": "17caf3cdad65820d57d73ac9e4bae1776831271a",
+   "to": "17caf3cdad65820d57d73ac9e4bae1776831271a",
+   "changed": false
+  },
+  {
+   "id": "D30",
+   "run": null,
+   "verdict": "fixed",
+   "after": 16,
+   "from": "17caf3cdad65820d57d73ac9e4bae1776831271a",
+   "to": "17caf3cdad65820d57d73ac9e4bae1776831271a",
+   "changed": false
+  },
+  {
+   "id": "D31",
+   "run": null,
+   "verdict": "fixed",
+   "after": 16,
+   "from": "17caf3cdad65820d57d73ac9e4bae1776831271a",
+   "to": "17caf3cdad65820d57d73ac9e4bae1776831271a",
+   "changed": false
+  },
+  {
+   "id": "D33",
+   "run": null,
+   "verdict": "fixed",
+   "after": 16,
+   "from": "17caf3cdad65820d57d73ac9e4bae1776831271a",
+   "to": "17caf3cdad65820d57d73ac9e4bae1776831271a",
+   "changed": false
+  },
+  {
+   "id": "D55",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "559c4ed58b95f4afbd33d23776fbf396efd9b96e",
+   "to": "a4c55f8196f66291efcef73826a6ff4b08375436",
+   "changed": true
+  },
+  {
+   "id": "D57",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "a4c55f8196f66291efcef73826a6ff4b08375436",
+   "to": "a4c55f8196f66291efcef73826a6ff4b08375436",
+   "changed": false
+  },
+  {
+   "id": "D58",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "a4c55f8196f66291efcef73826a6ff4b08375436",
+   "to": "a4c55f8196f66291efcef73826a6ff4b08375436",
+   "changed": false
+  },
+  {
+   "id": "D57",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "a4c55f8196f66291efcef73826a6ff4b08375436",
+   "to": "a4c55f8196f66291efcef73826a6ff4b08375436",
+   "changed": false
+  }
+ ],
+ "reviewAt": "a4c55f8196f66291efcef73826a6ff4b08375436",
+ "fixMoves": [
+  {
+   "run": 538,
+   "after": 11,
+   "from": "01f95dc05b6634a40f1701f96a5373b8131d9618",
+   "to": "ca69a86e2d1f43fa0c37c05e00ab66e7aa6a0f85",
+   "changed": true
+  },
+  {
+   "run": 963,
+   "after": 16,
+   "from": "c82dd1cabbd05d74751aa3bb04f5fd94c9860f4b",
+   "to": "17caf3cdad65820d57d73ac9e4bae1776831271a",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 11,
+   "from": "ca69a86e2d1f43fa0c37c05e00ab66e7aa6a0f85",
+   "to": "c82dd1cabbd05d74751aa3bb04f5fd94c9860f4b",
+   "kept": 0.985,
+   "gained": 1,
+   "lost": 4
+  },
+  {
+   "after": 16,
+   "from": "17caf3cdad65820d57d73ac9e4bae1776831271a",
+   "to": "559c4ed58b95f4afbd33d23776fbf396efd9b96e",
+   "kept": 0.983,
+   "gained": 3
+  }
+ ],
+ "firstArea": "ui.components.part2_3"
+}

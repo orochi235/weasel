@@ -56,7 +56,7 @@ def _embed(body: str, page: str) -> str:
         f'<figure class="guide-embed" data-width="{width}" data-height="{height}">'
         f'<div class="guide-embed__slot"><div class="guide-embed__stage"><div class="guide-embed__box">'
         f'<div class="guide-embed__frame">'
-        f'<iframe data-embed="{query}" width="{width}" height="{height}" loading="lazy" allow="clipboard-write" title="Boxes, chapter {opts["chapter"]}"></iframe>'
+        f'<iframe data-embed="{query}" width="{width}" height="{height}" loading="lazy" allow="clipboard-write" title="Stoat, chapter {opts["chapter"]}"></iframe>'
         f"</div>"
         f'<button class="guide-embed__toggle" type="button" aria-expanded="false" hidden>Full size</button>'
         f"</div></div></div>"

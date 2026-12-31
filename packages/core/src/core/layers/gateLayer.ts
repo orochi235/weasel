@@ -2,8 +2,9 @@
  * `RenderLayer` wrapper that conditionally emits draw commands based on a
  * predicate.
  *
- * A rule that chrome-caps can express belongs there, since it gates the
- * hit-test as well as the paint. This is for layers outside its vocabulary.
+ * A rule that chrome-caps can express belongs there, where `chromeVisibility`
+ * and a tool's `hides` can reach it by id. This is for layers outside its
+ * vocabulary.
  */
 import type { RenderLayer } from './render';
 

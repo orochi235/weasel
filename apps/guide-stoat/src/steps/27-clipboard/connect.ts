@@ -62,13 +62,16 @@ export const connectAction = defineAction({
       const origin = scene && from ? centerOf(scene, from) : null;
       if (!scene || !nodeAtPoint || !from || pressed === undefined || !origin) return {};
       // The source's center as it is now, or `null` once an undo, a delete, or an opened file has taken the box
-      // pressed: `incarnation` tells it from another box that has its id.
-      const sourceCenter = () => (scene.incarnation(from) === pressed ? centerOf(scene, from) : null);
+      // pressed (`incarnation` tells it from another box that has its id), or it is hidden or locked, itself or
+      // through a group, a page, or its layer.
+      const sourceCenter = () => (
+        scene.incarnation(from) === pressed && !scene.isHidden(from) && !scene.isLocked(from) ? centerOf(scene, from) : null
+      );
       // The box a release at a point links, or `null`: the topmost box there, the source left out, while the source
       // is the box pressed and the link would have a line to draw. A pick, so it lands on what is drawn there, in the
       // entered group's scope. It passes through anything else, so a link or a picture over a box does not hide it.
       const boxAt = (at: At): NodeId | null => {
-        if (scene.incarnation(from) !== pressed) return null;
+        if (!sourceCenter()) return null;
         const passed = [from];
         let id = nodeAtPoint(at, passed);
         while (id && scene.get(id)?.data?.role !== 'box') {

@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import {
-  HOME_VIEW, fitViewToPage, pageAt, pageInView, useCommand, type NodeId, type PlacedPage, type Scene, type View,
+  HOME_VIEW, fitViewToPage, pageAt, pageInView, useCommand, useEnteredGroup,
+  type NodeId, type PlacedPage, type Scene, type View,
 } from '@weasel-js/core';
 import { downloadExport, useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
@@ -41,12 +42,27 @@ interface CommandsOf {
   report: (status: string) => void;
   /** Told that the scene holds another document: a new one, or a file's. */
   onDocument: () => void;
+  /** Drops the guides, which live outside the document, so another document starts with none. */
+  clearGuides: () => void;
 }
 
 /** Stoat's own commands, each an action registered at the app's root: the menu bar's rows and the toolbars' buttons
  *  name them by id, and neither holds a click handler. One with a glyph is drawn by it on a toolbar. A command reads
  *  its callback afresh each time it runs, so it acts on the pages as they are then. */
-export function useCommands({ scene, view, onView, measureCanvas, pages, group, report, onDocument }: CommandsOf): void {
+export function useCommands({
+  scene, view, onView, measureCanvas, pages, group, report, onDocument, clearGuides,
+}: CommandsOf): void {
+  // What putting another document in the scene's place does, run by New, Open, and Open large document once the load
+  // has happened, and by nothing that loads nothing. A load keeps the selected ids the new document has too, and every
+  // Stoat document starts from the same ones; each is another node now, so nothing stays selected, and no group stays
+  // entered. The guides were placed over the last document.
+  const entered = useEnteredGroup(scene);
+  const replaced = () => {
+    scene.setSelection([]);
+    entered.leaveAll();
+    clearGuides();
+    onDocument();
+  };
   // The frame's file hooks are `useCommand` with the usual key bound: Alt+N, Mod+O, and Mod+S. What each command
   // does is still Stoat's: the frame knows nothing of the file's format, or of where it is kept.
   useNewCommand('stoat.new', 'New', () => {
@@ -54,27 +70,27 @@ export function useCommands({ scene, view, onView, measureCanvas, pages, group, 
     dropOpens(scene);
     loadFirstDocument(scene);
     report('New document');
-    onDocument();
+    replaced();
   }, { icon: icon('ui:page') });
   useOpenCommand('stoat.open', 'Open', () => void openFromFile(scene).then((opened) => {
     // Another document has been asked for since, and it reports for itself.
     if (!opened) return;
     report(opened.status);
-    if (opened.loaded) onDocument();
+    if (opened.loaded) replaced();
   }), { icon: icon('ui:open') });
   // A document built from a seed rather than read from a file, so the same 50,000 boxes open every time.
   useCommand('stoat.openLarge', 'Open large document', () => {
     dropOpens(scene);
     loadLargeDocument(scene);
     report('Opened 50,000 boxes');
-    onDocument();
+    replaced();
   });
   useSaveCommand('stoat.save', 'Save', () => saveToFile(scene), { icon: icon('ui:save') });
   // Export writes the pages through the format registry. The frame's `downloadExport` saves what it wrote and raises
   // one toast listing what the file was written without, or why nothing was written.
   const download = (format: StoatFormat, chosen: readonly PlacedPage[]) => void downloadExport(
     (warn) => exportBoxes(scene, format, chosen, warn),
-    { warningsId: 'stoat.export', failure: 'Boxes could not export' },
+    { warningsId: 'stoat.export', failure: 'Stoat could not export' },
   );
   // The page in view: the one the canvas shows most of, and none while it shows only the pasteboard. `pages.shown` is
   // a page to go back to, the last one seen, so only Fit page, which goes back to it, reads it.

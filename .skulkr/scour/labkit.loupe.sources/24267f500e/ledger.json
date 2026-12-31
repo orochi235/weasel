@@ -155,7 +155,7 @@
    "size": "line",
    "confidence": "sure",
    "movedTo": {
-    "area": "labkit.loupe_2",
+    "area": "labkit.loupe.source-lens",
     "id": "D1"
    }
   },
@@ -537,7 +537,7 @@
     ]
    },
    "movedTo": {
-    "area": "labkit.loupe_2",
+    "area": "labkit.loupe.source-lens",
     "id": "D2"
    }
   },
@@ -611,7 +611,7 @@
     ]
    },
    "movedTo": {
-    "area": "labkit.loupe_2",
+    "area": "labkit.loupe.source-lens",
     "id": "D3"
    }
   },

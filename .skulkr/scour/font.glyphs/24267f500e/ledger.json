@@ -277,7 +277,7 @@
     "packages/font/src/dynamic/sharpColor.ts"
    ],
    "movedTo": {
-    "area": "font.dynamic_2",
+    "area": "font.dynamic.rasterizer-pages",
     "id": "D1"
    }
   },
@@ -469,7 +469,7 @@
     ]
    },
    "movedTo": {
-    "area": "font.dynamic_2",
+    "area": "font.dynamic.rasterizer-pages",
     "id": "D2"
    }
   },
@@ -495,7 +495,7 @@
     ]
    },
    "movedTo": {
-    "area": "font.dynamic_2",
+    "area": "font.dynamic.rasterizer-pages",
     "id": "D3"
    }
   },
@@ -540,7 +540,7 @@
     ]
    },
    "movedTo": {
-    "area": "font.dynamic_2",
+    "area": "font.dynamic.rasterizer-pages",
     "id": "D4"
    }
   },
@@ -582,7 +582,7 @@
     ]
    },
    "movedTo": {
-    "area": "font.dynamic_2",
+    "area": "font.dynamic.rasterizer-pages",
     "id": "D5"
    }
   },
@@ -611,7 +611,7 @@
     ]
    },
    "movedTo": {
-    "area": "font.dynamic_2",
+    "area": "font.dynamic.rasterizer-pages",
     "id": "D6"
    }
   },
@@ -753,7 +753,7 @@
     ]
    },
    "movedTo": {
-    "area": "font.dynamic_2",
+    "area": "font.dynamic.rasterizer-pages",
     "id": "D7"
    }
   },
@@ -879,7 +879,7 @@
     ]
    },
    "movedTo": {
-    "area": "font.dynamic_2",
+    "area": "font.dynamic.rasterizer-pages",
     "id": "D8"
    }
   },
@@ -946,7 +946,7 @@
     ]
    },
    "movedTo": {
-    "area": "font.dynamic_2",
+    "area": "font.dynamic.rasterizer-pages",
     "id": "D9"
    }
   },
@@ -969,7 +969,7 @@
     ]
    },
    "movedTo": {
-    "area": "font.dynamic_2",
+    "area": "font.dynamic.rasterizer-pages",
     "id": "D10"
    }
   },

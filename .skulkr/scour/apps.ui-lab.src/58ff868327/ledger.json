@@ -463,7 +463,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "ui.components.part7",
+    "area": "ui.components.ruler-sequence-sidebar",
     "commit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
     "id": "D26",
     "sightings": [

@@ -1,3 +1,16 @@
 {
- "svg.animate": "svg.part1"
+ "apps.draw.src_2": "apps.draw.src.commands-persistence",
+ "apps.site.demos_1": "apps.site.demos.animation-to-clip",
+ "apps.site.demos_10": "apps.site.demos.rig-routing",
+ "apps.site.demos_12": "apps.site.demos.score-select",
+ "apps.site.demos_13": "apps.site.demos.shape-labs",
+ "apps.site.demos_17": "apps.site.demos.trial-ui-input",
+ "apps.site.demos_18": "apps.site.demos.curve-lab-dither",
+ "apps.site.demos_19": "apps.site.demos.path-force-labs",
+ "apps.site.demos_3": "apps.site.demos.dither-to-force-graph",
+ "apps.site.demos_4": "apps.site.demos.geom-to-kernel3d",
+ "apps.site.demos_5": "apps.site.demos.knead-to-measure",
+ "apps.site.demos_6": "apps.site.demos.menu-to-path-snap",
+ "apps.site.demos_9": "apps.site.demos.quantity-to-resample",
+ "geom_3": "geom.intersect-hit"
 }

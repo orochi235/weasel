@@ -1,4 +1,6 @@
+import { IconRegistryScope, useIconRegistry } from '@weasel-js/icons/react';
 import { ThemeProvider, useResolvedColorMode, useThemeOptional } from '@weasel-js/theme/react';
+import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import type { ReactNode, Ref } from 'react';
 import type { LabMode } from '../state/types';
 import { interstellarTheme } from '../theme/interstellar';
@@ -17,8 +19,8 @@ export interface LabRootProps {
 
 /** The element every labkit component expects above it: `.lk-root`, which
  *  carries the design tokens, the font stack, the box-sizing reset and the
- *  element defaults a lab's bare markup is styled by, plus a theme when the
- *  app has not already applied one.
+ *  element defaults a lab's bare markup is styled by, plus a theme and the
+ *  kit's icons where the app has not already mounted its own.
  *
  *  `<LabShell>` and `<Lab>` render this themselves. Mount it by hand around a
  *  labkit piece used on its own — a bare `<Workspace>` or `<ControlPanel>` —
@@ -28,6 +30,7 @@ export interface LabRootProps {
 export function LabRoot({ children, mode = 'auto', className, ref }: LabRootProps) {
   const resolved = useResolvedColorMode(mode);
   const outer = useThemeOptional();
+  const appIcons = useIconRegistry();
 
   // Overlays portal here rather than to the themed wrapper above: `.lk-root`
   // carries the element defaults a lab's bare markup is styled by.
@@ -37,7 +40,7 @@ export function LabRoot({ children, mode = 'auto', className, ref }: LabRootProp
       className={className ? `lk-root ${className}` : 'lk-root'}
       data-wzl-portal-host=""
     >
-      {children}
+      <IconRegistryScope icons={appIcons ? undefined : kitIcons}>{children}</IconRegistryScope>
     </div>
   );
 

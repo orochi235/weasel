@@ -35,7 +35,7 @@ if (failed > 0) {
 [changesets] ${failed} of ${files.length} changeset(s) need fixing. Each one ends with a marker
 naming its tags, for example:
 
-    <!-- entry: fix -->
+    <!-- entry: fix visual -->
     <!-- entry: rank=5 new api -->
 
 Tags: breaking, deprecates, api, new, behavior, data, visual, perf, fix, internal.

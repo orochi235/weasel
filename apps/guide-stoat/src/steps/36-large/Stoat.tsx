@@ -38,7 +38,7 @@ import { OVERVIEW, useOverviewFit } from './overview';
 import { useShownPages } from '../23-containers/paper';
 import { Panels } from './Panels';
 import { COLLAPSE_BELOW_PX, useStoatPrefs, useShellPrefs } from './prefs';
-import { stoatPreset } from './preset';
+import { stoatPresetFor } from './preset';
 import { useRulers } from '../35-forge/rulers';
 import { listedOf } from './SelectionList';
 import { listSelectable } from './listReach';
@@ -66,7 +66,7 @@ const SESSION_OPTIONS = {
   ...SESSION,
   onSaved: sessionSaveReporter({
     id: 'stoat.session',
-    title: 'Boxes could not keep your work',
+    title: 'Stoat could not keep your work',
     description: "This browser's storage refused the document. Save writes it to a file.",
   }),
 };
@@ -78,7 +78,7 @@ const LARGE_SESSION_OPTIONS = {
   debounceMs: Infinity,
   onSaved: sessionSaveReporter({
     id: 'stoat.session',
-    title: 'Boxes did not keep this document',
+    title: 'Stoat did not keep this document',
     description: "It is too large for this browser's storage. Save writes it to a file.",
   }),
 };
@@ -187,9 +187,9 @@ function StoatEditor() {
   // The box is a new object only when its numbers change, so renaming a page does not fit the overview again.
   const { x, y, width, height } = pagesBounds(pages.placed) ?? NO_PAGES;
   const run = useMemo(() => ({ x, y, width, height }), [x, y, width, height]);
-  const panLimit = useMemo(() => ({
-    x: run.x - PAN_MARGIN, y: run.y - PAN_MARGIN, width: run.width + 2 * PAN_MARGIN, height: run.height + 2 * PAN_MARGIN,
-  }), [run]);
+  // Where the main view may go: around what the scene draws and the pages, with what the view already shows, so a box
+  // off every page can still be reached and a view a command wrote is never pulled back.
+  const panLimit = useMemo(() => ({ content: { margin: PAN_MARGIN, include: [run] } }), [run]);
   // Stoat's own action: declared once for this scene, refusing with a reason.
   const addBoxAction = useMemo(() => defineAction({
     id: 'stoat.addBox',
@@ -209,12 +209,14 @@ function StoatEditor() {
   // `accentEvery`. Both take the document's guides, drawn and snapped to. The main canvas adds its rulers while the
   // preferences show them. Stoat's preset includes the kit's text preset, so each canvas paints the labels and has an
   // editor of its own for them.
+  // The box tool reads the "New boxes" colors from `prefs` as each box is drawn.
+  const boxes = useMemo(() => stoatPresetFor(prefs), [prefs]);
   const features = useMemo(
     () => [
-      presets.draw, stoatPreset, snap.toBoxes ? ALIGNMENT : MEASURE_ONLY,
+      presets.draw, boxes, snap.toBoxes ? ALIGNMENT : MEASURE_ONLY,
       createGridPreset({ spacing, accentEvery, bounds: () => run }), guides,
     ],
-    [spacing, accentEvery, snap.toBoxes, run, guides],
+    [boxes, spacing, accentEvery, snap.toBoxes, run, guides],
   );
   const mainFeatures = useMemo(
     () => [...features, ...(showRulers ? [rulersPreset] : [])],
@@ -260,7 +262,7 @@ function StoatEditor() {
   // action. New and Open report what they did to the status line, and a document put in the scene's place counts,
   // so the view goes to its first page, nothing stays selected, and the last one's guides go.
   useCommands({
-    scene, onView: setView, measureCanvas, panLimit, pages, group: ID.group, report: setFileStatus,
+    scene, onView: setView, measureCanvas, pages, group: ID.group, report: setFileStatus,
     onDocument: () => setDocuments((count) => count + 1), clearGuides,
   });
   // Where each toolbar sits is this person's, so it is a preference: the dock reports a move, and keeps nothing.

@@ -203,7 +203,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom.part2_2",
+    "area": "geom.screen-pose",
     "id": "D1"
    }
   },
@@ -265,7 +265,7 @@
     "packages/geom/src/portCurve.ts"
    ],
    "movedTo": {
-    "area": "geom.part2_2",
+    "area": "geom.screen-pose",
     "id": "D2"
    }
   },
@@ -297,7 +297,7 @@
     "packages/geom/src/portCurve.ts"
    ],
    "movedTo": {
-    "area": "geom.part2_2",
+    "area": "geom.screen-pose",
     "id": "D3"
    }
   },
@@ -350,7 +350,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom.part2_2",
+    "area": "geom.screen-pose",
     "id": "D4"
    }
   },
@@ -490,7 +490,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom.part2_2",
+    "area": "geom.screen-pose",
     "id": "D5"
    }
   },
@@ -517,7 +517,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom.part2_2",
+    "area": "geom.screen-pose",
     "id": "D6"
    }
   },
@@ -549,7 +549,7 @@
     "packages/geom/src/pxExtent.ts"
    ],
    "movedTo": {
-    "area": "geom.part2_2",
+    "area": "geom.screen-pose",
     "id": "D7"
    }
   },
@@ -607,7 +607,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom.part2_2",
+    "area": "geom.screen-pose",
     "id": "D8"
    }
   },
@@ -637,7 +637,7 @@
     "packages/geom/src/portCurve.ts"
    ],
    "movedTo": {
-    "area": "geom.part2_2",
+    "area": "geom.screen-pose",
     "id": "D9"
    }
   },
@@ -663,7 +663,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom.part2_2",
+    "area": "geom.screen-pose",
     "id": "D10"
    }
   },
@@ -693,7 +693,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom.part2_2",
+    "area": "geom.screen-pose",
     "id": "D11"
    }
   },
@@ -977,7 +977,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom.part2_2",
+    "area": "geom.screen-pose",
     "id": "D12"
    }
   },
@@ -1117,7 +1117,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom.part2_2",
+    "area": "geom.screen-pose",
     "id": "D13"
    }
   },
@@ -1180,7 +1180,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom.part2_2",
+    "area": "geom.screen-pose",
     "id": "D14"
    }
   },
@@ -1313,7 +1313,7 @@
     ]
    },
    "movedTo": {
-    "area": "geom.part2_2",
+    "area": "geom.screen-pose",
     "id": "D15"
    }
   },

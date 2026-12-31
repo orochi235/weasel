@@ -47,6 +47,8 @@ jobs:
       # Every store notifies through registry's createEmitter, which keeps a
       # throwing listener from stopping the rest; a hand-rolled listener set does not.
       - run: npm run check:listener-sets
+      # A computed delay past 2^31 - 1 ms fires at once; registry's `after` waits it out.
+      - run: npm run check:timers
       # fast-check's assert and sample answer promises; a dropped one passes its test unrun.
       - run: npm run check:property-awaits
       # A part each owner gets once goes through registry's createPart, not a hand-rolled WeakMap.

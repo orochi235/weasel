@@ -17,7 +17,7 @@ import { splitSummary } from './summary.ts';
 
 export const DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '.changeset');
 
-interface Pending {
+export interface Pending {
   file: string;
   text: string;
   summary: string;

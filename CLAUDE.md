@@ -124,7 +124,7 @@ confident description of a codebase that no longer exists. Never leave a merged
 plan on disk: its unchecked boxes read as open work, and nothing recomputes them.
 
 Don't write completion notes (`*-done.md`). "What landed" belongs in the commit
-message and the changeset.
+message, and the changeset if it has one.
 
 A lesson worth keeping past the merge goes in this file or a design doc, and only
 if it clears the bar in "Comment sparingly" below: not derivable from the code,
@@ -133,7 +133,11 @@ it down — most such lessons cite paths that have since moved.
 
 ## Releases: honest changeset levels, the release level set when versioning
 
-**Write each changeset at the level semver gives the change**: `patch` for a fix,
+**A plain fix takes no changeset**: one that corrects a defect and does nothing else a reader must act on says what
+now happens in its commit's trailers, `Fix-note: <one sentence>`, and is listed on the site's Releases page only
+("Plain fixes" in `docs/releasing.md`). Everything else takes a changeset.
+
+**Write each changeset at the level semver gives the change**: `patch` for a fix that moves pixels or data,
 `minor` for new API, `major` for a breaking change. Never write a lower level to
 keep a release small (2026-11-11).
 
@@ -155,8 +159,8 @@ Whether a publish really landed, and how to check: `docs/releasing.md` ("Checkin
 **Read "Writing a changeset" in `docs/releasing.md` before writing one.** One change per changeset,
 a title saying what a consumer sees, and a closing `<!-- entry: … -->` marker naming its tags;
 `npm run check:changesets` checks them by hand (no gate or CI runs it, 2026-12-25), and
-`version-packages` refuses a changeset with no marker. An audit or TODO pass that fixes five things writes
-five changesets. Leave `pick` alone: highlights are chosen at release time with `release:pick`.
+`version-packages` refuses a changeset with no marker. An audit or TODO pass that fixes five things makes
+five commits, each with its own `Fix-note:` or changeset. Leave `pick` alone: highlights are chosen at release time with `release:pick`.
 
 
 ## Package manager

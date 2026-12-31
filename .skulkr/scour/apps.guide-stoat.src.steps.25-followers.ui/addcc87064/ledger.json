@@ -1,0 +1,588 @@
+{
+ "area": "apps.guide-stoat.src.steps.25-followers.ui",
+ "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "files": [
+  "apps/guide-stoat/src/steps/25-followers/BoxInsert.tsx",
+  "apps/guide-stoat/src/steps/25-followers/SelectionList.tsx",
+  "apps/guide-stoat/src/steps/25-followers/StartColor.tsx",
+  "apps/guide-stoat/src/steps/25-followers/Stoat.css",
+  "apps/guide-stoat/src/steps/25-followers/Stoat.tsx",
+  "apps/guide-stoat/src/steps/25-followers/StylePanel.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.220264,
+   "minutes": 1.5726333333333333,
+   "at": "2026-12-24T09:16:06.892Z",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4065531,
+   "minutes": 1.7101833333333334,
+   "at": "2026-12-24T09:17:50.802Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4392887,
+   "minutes": 1.9209166666666668,
+   "at": "2026-12-24T09:19:48.944Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5966831,
+   "minutes": 2.81475,
+   "at": "2026-12-26T08:19:39.603Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5957951,
+   "minutes": 2.59835,
+   "at": "2026-12-26T08:22:17.918Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5973978,
+   "minutes": 2.8775333333333335,
+   "at": "2026-12-26T08:25:18.349Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5570225,
+   "minutes": 2.634116666666667,
+   "at": "2026-12-26T08:27:59.707Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The Start color slider reports a swatch that the box does not have",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.tsx:212 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Select Start and give it a custom fill using the Style panel → colorIndexOf returns -1 and the slider announces the first preset swatch as the current value. The control should indicate that the fill is outside its palette.",
+   "size": "function",
+   "cause": "unknown palette index clamped to first swatch",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/edits.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Deleting Start leaves an enabled color slider that cannot edit anything",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.tsx:209 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Select Start and delete it → the Start color slider remains enabled, reports the first swatch and accepts input, while setBoxColor returns immediately because the node is gone. The control should be unavailable while it has no target.",
+   "size": "line",
+   "cause": "missing target availability check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Canceling a Start color drag keeps the preview and leaves its history entry open",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.tsx:213 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Move the Start color thumb and press Escape → onInput has already written the new fill into history. Slider calls onCancel without onChange, so the fill stays changed and the next color drag can fold into the canceled drag's unsealed entry. Cancel should restore the pre-drag fill and leave no history entry.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/edits.ts"
+   ],
+   "size": "design",
+   "cause": "durable writes during preview without cancellation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Clicking a hidden or locked box row clears the current selection",
+   "where": "apps/guide-stoat/src/steps/25-followers/SelectionList.tsx:70 (SelectionList)",
+   "severity": "medium",
+   "scenario": "Hide Work in Paint order, select Start, then click Work in Boxes → the row submits a replacement selection containing only Work. The scene rejects hidden nodes and ends up with an empty selection. An unavailable row should leave Start selected.",
+   "size": "function",
+   "cause": "unavailable nodes are passed to the replacement click policy",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Switching canvases leaves dispatches from the previous scope in the active log",
+   "where": "apps/guide-stoat/src/steps/25-followers/DispatchLog.tsx:75 (DispatchLog)",
+   "severity": "low",
+   "scenario": "Trigger a binding on the main canvas, then activate the overview and trigger a binding there → the effect switches to the overview's trace but retains the main canvas's rows. The log presents both without a scope label, including keymap candidates from a scope that is no longer active. The active trace's rows should be shown together.",
+   "size": "function",
+   "cause": "rows outlive the trace that produced them",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The dispatch log collapses to zero height in a short window",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.css:94",
+   "severity": "medium",
+   "scenario": "Shorten the window until the toolbar, palette and 320px canvas consume the app's available height → the log shrinks to zero because it has flex growth with a zero minimum. The outer step can scroll to the canvas overflow, but there is still no log viewport to scroll through the recorded rows.",
+   "size": "function",
+   "cause": "scroll viewport can shrink to zero",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Paint order moves same-layer descendants ahead of earlier painted nodes",
+   "where": "apps/guide-stoat/src/steps/25-followers/TreePanel.tsx:35 (layerRow)",
+   "severity": "low",
+   "scenario": "Open a valid scene with a boxes-layer group whose first child is a backdrop-layer group containing box A and whose second child is box B on the boxes layer → the scene's boxes layer paints A before B in tree preorder. The panel puts B under the first group and A after the whole group as a separate layer root, showing B before A.",
+   "size": "function",
+   "cause": "hierarchy cut at every immediate layer mismatch",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Overview resize omits the main canvas's minimum box size",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.tsx:264 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Select Start and resize it below 60 by 40 using the overview's selection handles. The overview writes the shared scene with the default resize behavior, while the same edit in the main canvas is clamped by DRAG_OPTIONS. The same box should have the same resize floor on both canvases.",
+   "size": "line",
+   "cause": "selectTool options supplied to only one editable canvas",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The Start color slider throws when Start is locked",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.tsx:213 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Lock Start, its page, or the boxes layer in Paint order, then move the Start color thumb. It stays enabled and calls setBoxColor, which calls scene.update. The scene's field edit rejects the inherited or direct lock by throwing. The control should refuse the interaction without throwing.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/edits.ts"
+   ],
+   "size": "line",
+   "cause": "direct slider mutation skips the scene lock check",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Hiding a page leaves its paper and caption visible",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.tsx:108 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Turn off visibility for Page 1 in Paint order. Its scene contents disappear, but the app still paints its white sheet in both canvases and shows its caption in the main canvas. The visibility toggle should also govern these visual representations of the page. The same mismatch applies when hiding the page run.",
+   "size": "function",
+   "cause": "placed pages feed paper and captions without checking scene visibility",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The dispatch log can skip the first input after switching canvases",
+   "where": "apps/guide-stoat/src/steps/25-followers/DispatchLog.tsx:79 (DispatchLog)",
+   "severity": "low",
+   "scenario": "Scroll to zoom on the overview while the main canvas is active, or return to the main canvas with a wheel gesture. The wheel event activates the other scope and dispatches before the effect subscribes to its trace. If the trace already recorded that event, since(0).cursor skips it. If the trace was unwatched and recording was disabled, the event never enters it. The log should include the input that changed the active canvas.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "trace subscriptions follow active scope after dispatch and discard buffered entries",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Add box remains enabled for a locked lane",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.tsx:141 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "With a slot free, lock the Lane in Paint order, then click Add box or press B. The action's enabled predicate still accepts because it checks only lane existence and capacity. The scene rejects adding a child under the locked lane with an exception instead of the action reporting a disabled reason.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/edits.ts"
+   ],
+   "size": "line",
+   "cause": "action eligibility omits effective lane lock",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A straight horizontal or vertical Box drag commits a box with no area",
+   "where": "apps/guide-stoat/src/steps/25-followers/BoxInsert.tsx:28 (BoxInsert commit)",
+   "severity": "medium",
+   "scenario": "With Box active and snapping off, drag horizontally across the page without changing y and release. The insert overlay suppresses the zero-height preview, but this commit still creates a box and label, selects the box, and records Draw box. A drag whose box has no area should leave the scene and selection as they were.",
+   "size": "line",
+   "cause": "missing drawable-extent check at commit",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Boxes drawn while a group is entered are inserted outside that group",
+   "where": "apps/guide-stoat/src/steps/25-followers/BoxInsert.tsx:37 (BoxInsert commit)",
+   "severity": "medium",
+   "scenario": "Double-click Work to enter its group, switch to Box, and drag inside the group. The insert action resolves the entered group as its container, but the custom commit resolves the page from the press point alone. The box becomes a sibling of the group and cannot be picked while the group remains entered.",
+   "size": "function",
+   "cause": "custom insert omits the current insert container",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The permitted sidebar width clips the overview",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.tsx:164 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "On a desktop viewport, drag Resize panels down to its permitted 200 px minimum. The sidebar stays 200 px wide while the overview remains 240 px wide even before panel padding. The right edge overflows the sidebar's visible area, so the full overview cannot be seen at once.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/Stoat.css"
+   ],
+   "size": "function",
+   "cause": "sidebar minimum ignores fixed overview width",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The overview stops fitting all pages after a few Add page commands",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.tsx:161 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Add three pages to the opening two-page document. Five 600-unit pages in a horizontal run already span at least 3,000 units. Even at the fit helper's minimum zoom of 0.1, the run occupies at least 300 px in the 240 px overview, so its outer pages are cut off instead of being shown together.",
+   "size": "line",
+   "cause": "overview fit uses the editing zoom floor",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Start's color slider thumb stays at the old swatch throughout a drag",
+   "where": "apps/guide-stoat/src/steps/25-followers/StartColor.tsx:22 (StartColor)",
+   "severity": "medium",
+   "scenario": "Drag Start’s color from its initial blue toward green. The box previews the crossed swatches, but the controlled thumb and its value text still read the stored blue until release. The slider expects the owner to feed each preview back through its thumb props when onInput is supplied.",
+   "size": "function",
+   "cause": "controlled thumb is derived only from committed data",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A long box label clips its page name out of the list",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.css:164 (stoat-list-row)",
+   "severity": "low",
+   "scenario": "Draw a box with a long label through the Label tool option, then look at that box's row in the sidebar. ItemList gives the row nowrap and clips overflow, and the flex name child keeps its automatic minimum width, so it pushes the page name past the clipped edge. The name should truncate inside its own space so that the page stays visible.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/Stoat.css",
+    "apps/guide-stoat/src/steps/25-followers/SelectionList.tsx"
+   ],
+   "size": "function",
+   "cause": "flex name retains its intrinsic minimum width",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Narrow guide frames force the canvas and sidebar into a horizontal scroller",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.css:91 (.stoat-main)",
+   "severity": "medium",
+   "scenario": "Open the Followers step in a 420px frame. The main canvas is 560px wide and the sidebar starts at 260px with shrinking disabled. The panels sit beyond the visible frame and require horizontal scrolling. The preceding Containers step adapts to the frame and stacks the panels below the canvas at this width.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/Stoat.tsx",
+    "apps/guide-stoat/src/steps/25-followers/commands.ts"
+   ],
+   "size": "design",
+   "cause": "fixed canvas sizing and removal of the stacked layout",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Editing the last box's label can also recolor the box",
+   "where": "apps/guide-stoat/src/steps/25-followers/BoxInsert.tsx:41 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Draw a box, open Preferences, change New boxes → Fill, and close Preferences. Edit only Label in the last-operation panel. The replay calls the insert dep again, which now reads the new fill preference and recolors the existing box. Only the label should change, and the new fill preference should affect future boxes.",
+   "size": "design",
+   "cause": "replay reads live preferences instead of the original insert colors",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/Stoat.tsx"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Next page and Fit page can target a hidden page's paper",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.tsx:157 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Hide a page in Paint order, then cycle with Next page. Paper, content, and caption for that page are hidden, but the view still stops at its empty location. Fit page can then fit the same hidden page. These commands should choose from the visible pages.",
+   "size": "line",
+   "cause": "navigation receives all placed pages while rendering uses shown pages",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "apps.guide-stoat.src.steps.25-followers",
+ "lines": 1005,
+ "reviewAt": "71811ad044cb7c52d3445ce800b9eb5fccfd788a",
+ "fixMoves": [
+  {
+   "run": 1657,
+   "after": 3,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "71811ad044cb7c52d3445ce800b9eb5fccfd788a",
+   "changed": true
+  }
+ ],
+ "firstArea": "apps.guide-stoat.src.steps.25-followers_1"
+}

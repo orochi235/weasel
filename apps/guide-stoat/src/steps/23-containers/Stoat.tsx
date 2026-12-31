@@ -40,7 +40,7 @@ import { paintAction } from './paint';
 import { useShownPages } from './paper';
 import { OVERVIEW, useStoatPrefs, useSideWidth } from '../22-editing/prefs';
 import { PREFS_ID, Preferences } from '../22-editing/Preferences';
-import { stoatPreset } from './preset';
+import { stoatPresetFor } from './preset';
 import { DOCUMENT_UNITS, useRulers } from './rulers';
 import { SelectionList, listedOf } from './SelectionList';
 import { StylePanel } from './StylePanel';
@@ -123,12 +123,14 @@ function StoatEditor() {
   // boxes where the preferences ask for it, and the grid, drawn across the pages and snapped to, a darker line every
   // `accentEvery`. Both take the document's guides, drawn and snapped to. The main canvas adds its rulers while the
   // preferences show them.
+  // The box tool reads the "New boxes" colors from `prefs` as each box is drawn.
+  const boxes = useMemo(() => stoatPresetFor(prefs), [prefs]);
   const features = useMemo(
     () => [
-      presets.draw, stoatPreset, snap.toBoxes ? ALIGNMENT : MEASURE_ONLY,
+      presets.draw, boxes, snap.toBoxes ? ALIGNMENT : MEASURE_ONLY,
       createGridPreset({ spacing, accentEvery, bounds: () => run }), guides,
     ],
-    [spacing, accentEvery, snap.toBoxes, run, guides],
+    [boxes, spacing, accentEvery, snap.toBoxes, run, guides],
   );
   const mainFeatures = useMemo(
     () => [...features, ...(showRulers ? [rulersPreset] : [])],
