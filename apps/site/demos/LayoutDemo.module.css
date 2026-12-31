@@ -2,5 +2,5 @@
 .names {
   display: grid;
   grid-template-columns: repeat(3, 200px);
-  padding-inline-start: 10px;
+  padding-inline-start: var(--wzl-space-5);
 }

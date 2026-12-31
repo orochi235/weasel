@@ -602,7 +602,7 @@ const DEMO_META: DemoMeta[] = [
   {
     id: 'text',
     title: 'Text',
-    package: 'text',
+    package: 'text-tools',
     description: 'Text edited where it stands. `textTools.text` draws the nodes and can open an editor by itself; this canvas mounts its own with `useSceneTextEdit`, so the strip above can read and restyle the selected range. The editor wraps and sizes the text as the canvas does, and what it commits is one undo step.',
     hint: 'Double-click a line, select a few words, and style them from the strip that appears. <kbd>Enter</kbd> commits, <kbd>Shift+Enter</kbd> adds a line, and <kbd>Escape</kbd> cancels. Drag a handle on the first block to re-wrap it.',
     load: () => import('./demos/TextDemo').then((m) => m.TextDemo),
