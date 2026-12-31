@@ -1,5 +1,5 @@
 import { shownLayoutOf } from '@weasel-js/gestures';
-import { borderBoxOf, watchResize, useLatest, watchDevicePixelRatio } from '@weasel-js/react';
+import { borderBoxOf, useLatest, watchDevicePixelRatio, watchResize } from '@weasel-js/react';
 import { type RefObject, useContext, useEffect, useRef, useState } from 'react';
 import { bordersOf, embedScale } from './hostBox';
 import { TransformChangesContext } from './transformChanges';

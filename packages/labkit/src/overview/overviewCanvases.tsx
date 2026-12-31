@@ -1,8 +1,8 @@
 import { FALLBACK_ACCENT, useDeviceProfile } from '@weasel-js/core';
-import { usePointerPosition } from '@weasel-js/routing/react';
 import type { View } from '@weasel-js/geom';
 import { crosshairRects } from '@weasel-js/minimap';
 import { watchResize } from '@weasel-js/react';
+import { usePointerPosition } from '@weasel-js/routing/react';
 import {
   useCallback,
   useContext,

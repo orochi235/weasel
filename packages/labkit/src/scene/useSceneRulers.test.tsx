@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { assertSnapSourceIds } from '@weasel-js/core';
-import type { Op } from '@weasel-js/history';
 import { createGuidesLayer, guideSnapSource } from '@weasel-js/guides';
+import type { Op } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { TrialGuidesContext, useTrialGuides } from '../rulers/trialGuides';
 import { requireValue } from '../testing/require';

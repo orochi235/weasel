@@ -1,5 +1,5 @@
-import type { BindingOptions } from '@weasel-js/routing';
 import type { KeyHeldSpec, KeySpec } from '@weasel-js/gestures';
+import type { BindingOptions } from '@weasel-js/routing';
 import type { ReactNode } from 'react';
 import type { LabContextValue } from '../lab/LabContext';
 import type {

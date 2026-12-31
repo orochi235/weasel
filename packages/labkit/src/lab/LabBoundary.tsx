@@ -1,9 +1,9 @@
 import { AmbientContributionsBoundary } from '@weasel-js/core';
 import {
-  PointerBoundary,
   ActionsProvider,
   ActiveToolContextProvider,
   DepRegistryProvider,
+  PointerBoundary,
 } from '@weasel-js/routing/react';
 import { ThemeContext } from '@weasel-js/theme/react';
 import { type Context, createElement, type ReactNode } from 'react';

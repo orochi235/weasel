@@ -1,15 +1,15 @@
 import { createViewportZoomAction, type ViewApi } from '@weasel-js/core';
+import { formatShortcut } from '@weasel-js/gestures';
+import { percent, present } from '@weasel-js/quantity';
+import { useLatest } from '@weasel-js/react';
 import {
-  ActionDisabledReason,
-  actionShortcuts,
   type Action,
+  ActionDisabledReason,
   type ActionsRegistry,
+  actionShortcuts,
   type ImmediateInvoker,
 } from '@weasel-js/routing';
 import { useActionsRegistry } from '@weasel-js/routing/react';
-import { useLatest } from '@weasel-js/react';
-import { formatShortcut } from '@weasel-js/gestures';
-import { percent, present } from '@weasel-js/quantity';
 import { ActionButton } from '@weasel-js/ui/components/ActionButton';
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { Icon } from '@weasel-js/ui/components/Icon';

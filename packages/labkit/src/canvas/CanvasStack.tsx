@@ -1,7 +1,7 @@
 import type { SurfaceContribution } from '@weasel-js/core';
-import type { Yoke } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
 import { createEmitter } from '@weasel-js/registry';
+import type { Yoke } from '@weasel-js/routing/react';
 import {
   type CSSProperties,
   type ReactNode,

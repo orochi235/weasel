@@ -1,6 +1,6 @@
 import { sceneToAdapter } from '@weasel-js/core';
-import type { Op } from '@weasel-js/history';
 import * as coreOps from '@weasel-js/core/ops';
+import type { Op } from '@weasel-js/history';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SEAM_MAX, SEAM_MIN } from './compare';
 import { boxContains, HANDLE_SLOP, hitBoxesOf, lensStack } from './lensHitBoxes';

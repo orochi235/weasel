@@ -4,8 +4,8 @@ import { render } from '@testing-library/react';
 import {
   PointerContextProvider,
   PointerScope,
-  usePointerContext,
   useActionsRegistry,
+  usePointerContext,
 } from '@weasel-js/routing/react';
 import type { RecordCache } from '@weasel-js/storage';
 import { ThemeProvider, useThemeOptional } from '@weasel-js/theme/react';

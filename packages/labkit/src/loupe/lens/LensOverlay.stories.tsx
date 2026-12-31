@@ -1,5 +1,4 @@
 import { sceneToAdapter } from '@weasel-js/core';
-import { ActionsProvider, useActionsRegistry } from '@weasel-js/routing/react';
 import type { Meta, StoryObj } from '@weasel-js/forge';
 import { defineInstrument, f, Lab } from '@weasel-js/labkit';
 import {
@@ -14,6 +13,7 @@ import {
   type LensSources,
   useFrameSchedule,
 } from '@weasel-js/labkit/loupe';
+import { ActionsProvider, useActionsRegistry } from '@weasel-js/routing/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DetailCanvas, detailInstrument } from '../loupeStories.fixture';
 import { createLensActions } from './lensActionDefs';

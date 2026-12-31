@@ -4,8 +4,8 @@ import {
   type SceneCanvasApi,
   type SceneCanvasViewport,
 } from '@weasel-js/core';
-import { useLatest } from '@weasel-js/react';
 import type { View } from '@weasel-js/geom';
+import { useLatest } from '@weasel-js/react';
 import { type RefObject, useMemo } from 'react';
 import type { CameraView, ZoomRange } from '../canvas/CameraInput';
 import { useRangeChanges } from '../canvas/cameraRange';

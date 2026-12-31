@@ -4,10 +4,10 @@
  * and `loupe.seam`, the drag that moves it.
  */
 import { effectivePose, type LayerHit, type RenderLayer } from '@weasel-js/core';
-import type { Action } from '@weasel-js/routing';
-import { clamp, viewRectToScreen, viewWorldToScreen, type View } from '@weasel-js/geom';
+import { clamp, type View, viewRectToScreen, viewWorldToScreen } from '@weasel-js/geom';
 import type { LoupeRect } from '@weasel-js/loupe';
 import { createEmitter } from '@weasel-js/registry';
+import type { Action } from '@weasel-js/routing';
 import type { LensActionApi } from './lensActionDefs';
 import { boxContains, hitBoxesOf, type LensPressing, pressableLensBoxes } from './lensHitBoxes';
 import { setLensOps, settingsOf } from './lensScene';

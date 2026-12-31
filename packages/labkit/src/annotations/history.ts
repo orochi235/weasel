@@ -1,6 +1,6 @@
 import type { Scene } from '@weasel-js/core';
-import type { SerializedHistory } from '@weasel-js/history';
 import { maxOf } from '@weasel-js/geom';
+import type { SerializedHistory } from '@weasel-js/history';
 import { isRecord, ownAt, setOwn } from '../config/path';
 import { editStamp, seedEditStamp } from '../undo/editStamp';
 

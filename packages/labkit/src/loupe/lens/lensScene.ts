@@ -8,9 +8,9 @@ import {
   type RectPose,
   sceneToAdapter,
 } from '@weasel-js/core';
-import type { Op } from '@weasel-js/history';
 import * as coreOps from '@weasel-js/core/ops';
 import { linePath } from '@weasel-js/geom';
+import type { Op } from '@weasel-js/history';
 import { centerOf as center, leaderBetween, patchAt } from '@weasel-js/loupe';
 import {
   BODY_SIZE,

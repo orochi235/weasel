@@ -1,6 +1,6 @@
 import { effectivePose, type PoseHold, type RectPose } from '@weasel-js/core';
-import type { NodeId } from '@weasel-js/routing';
 import { centerOf, patchAt } from '@weasel-js/loupe';
+import type { NodeId } from '@weasel-js/routing';
 import { applyLensOps, lensIdsOf, setLensOps, settingsOf, shownSettingsOf } from './lensScene';
 import type { LensNodeData, LensScene } from './lensTypes';
 

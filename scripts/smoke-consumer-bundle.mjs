@@ -156,7 +156,9 @@ for (const file of srcFiles) {
   }
 }
 
-const inlined = [...declared].filter((d) => runtimeDeps.has(d) && !seenJs.has(d));
+// Core reaches some packages through a subpath alone, as `@weasel-js/icons/react`.
+const externalJs = new Set([...seenJs].map(packageOf));
+const inlined = [...declared].filter((d) => runtimeDeps.has(d) && !externalJs.has(d));
 if (inlined.length) {
   fail(
     'core imports these @weasel-js packages at runtime, but its dist JS contains no\n' +

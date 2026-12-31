@@ -1,8 +1,8 @@
-import { ActionDisabledReason } from '@weasel-js/routing';
-import { useCommand } from '@weasel-js/routing/react';
 import { formatShortcut } from '@weasel-js/gestures';
 import { type MenuItemEntry, withLinks } from '@weasel-js/menu';
 import type { PrefIcon } from '@weasel-js/prefs-schema';
+import { ActionDisabledReason } from '@weasel-js/routing';
+import { useCommand } from '@weasel-js/routing/react';
 import { navigateMenuLink } from '@weasel-js/ui/components/Menu';
 import { useMemo } from 'react';
 import { MARKS_COMMAND, takesMarks } from '../annotations/labMarks';

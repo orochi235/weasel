@@ -1,6 +1,6 @@
-import { actionShortcuts, type Action } from '@weasel-js/routing';
-import { useActionsRegistry } from '@weasel-js/routing/react';
 import { setOwn } from '@weasel-js/registry';
+import { type Action, actionShortcuts } from '@weasel-js/routing';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { useCallback, useContext, useMemo, useSyncExternalStore } from 'react';
 import { useStore } from 'zustand/react';
 import { useLabContext } from '../lab/LabContext';

@@ -1,7 +1,7 @@
-import { type ViewApi } from '@weasel-js/core';
-import { usePointerPosition } from '@weasel-js/routing/react';
-import { viewWorldToScreen, type View } from '@weasel-js/geom';
+import type { ViewApi } from '@weasel-js/core';
+import { type View, viewWorldToScreen } from '@weasel-js/geom';
 import { crosshairRects } from '@weasel-js/minimap';
+import { usePointerPosition } from '@weasel-js/routing/react';
 import { useContext, useLayoutEffect, useReducer } from 'react';
 import { CameraContext, pointerElsewhere, STAGE_VIEW_ID } from './CameraInput';
 

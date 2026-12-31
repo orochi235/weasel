@@ -1,4 +1,4 @@
-import { type NodeShapeEntry, type RectPose } from '@weasel-js/core';
+import type { NodeShapeEntry, RectPose } from '@weasel-js/core';
 import { ellipsePath, rectPath } from '@weasel-js/geom';
 import { lensShapeOf, settingsOf } from './lensScene';
 import type { LensNodeData, LensScene, LensSettings } from './lensTypes';

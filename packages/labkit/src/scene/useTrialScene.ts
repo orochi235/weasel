@@ -1,4 +1,4 @@
-import { type Scene, type SerializedScene } from '@weasel-js/core';
+import type { Scene, SerializedScene } from '@weasel-js/core';
 import { useLatest } from '@weasel-js/react';
 import { useEffect, useRef, useState } from 'react';
 import type { RenderContext } from '../instrument/types';

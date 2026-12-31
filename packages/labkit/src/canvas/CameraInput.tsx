@@ -11,16 +11,16 @@ import {
   viewToTransform,
   worldToScreen,
 } from '@weasel-js/core';
+import type { View } from '@weasel-js/geom';
+import { useLatest } from '@weasel-js/react';
+import { createEmitter } from '@weasel-js/registry';
 import type { ActionsRegistry } from '@weasel-js/routing';
 import {
+  type PointerWorldPos,
   useActionsRegistry,
   useDepSource,
   useGestureDispatcher,
-  type PointerWorldPos,
 } from '@weasel-js/routing/react';
-import { useLatest } from '@weasel-js/react';
-import type { View } from '@weasel-js/geom';
-import { createEmitter } from '@weasel-js/registry';
 import {
   type RefObject,
   useContext,

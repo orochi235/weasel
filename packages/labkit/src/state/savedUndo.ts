@@ -1,9 +1,9 @@
 import {
-  withoutSerializedOps,
   type History,
   type SerializedHistory,
   type SerializedHistoryEntry,
   type SerializedOp,
+  withoutSerializedOps,
 } from '@weasel-js/history';
 import { getOwn, isPlainObject } from '@weasel-js/registry';
 import type { TrialSettings } from '../trial/trialEdit';

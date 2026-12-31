@@ -1,5 +1,4 @@
 import { createScene, type RectPose } from '@weasel-js/core';
-import type { Op } from '@weasel-js/history';
 import {
   createAddGuideOp,
   createRemoveGuideOp,
@@ -7,6 +6,7 @@ import {
   type Guide,
   type GuideStore,
 } from '@weasel-js/guides';
+import type { Op } from '@weasel-js/history';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TRIAL_EDIT_OP, TRIAL_GUIDES_OP } from '../trial/trialEditOp';
 import type { TrialHistorySource } from '../trial/trialHistory';

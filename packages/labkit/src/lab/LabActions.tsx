@@ -1,3 +1,4 @@
+import type { ActionsRegistry, MenuDef } from '@weasel-js/routing';
 import {
   ActionsProvider,
   ActiveToolContextProvider,
@@ -7,7 +8,6 @@ import {
   useMenuHost,
   useMenus,
 } from '@weasel-js/routing/react';
-import type { ActionsRegistry, MenuDef } from '@weasel-js/routing';
 import { ContextMenuHost } from '@weasel-js/ui/components/Menu';
 import { createContext, type ReactNode, useContext, useLayoutEffect } from 'react';
 import { TransportKeysProvider, useLabTransportKeys } from '../clock/useTransportKeys';

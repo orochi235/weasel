@@ -1,6 +1,6 @@
 import type { SurfaceContribution } from '@weasel-js/core';
+import { useLatest, watchResize } from '@weasel-js/react';
 import type { Yoke } from '@weasel-js/routing/react';
-import { watchResize, useLatest } from '@weasel-js/react';
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef } from 'react';
 import type { ViewTransform2D } from '../instrument/types';
 import { normalize2DView } from '../state/view';

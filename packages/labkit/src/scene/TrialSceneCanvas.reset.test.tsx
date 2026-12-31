@@ -7,8 +7,8 @@ import {
   type PathEditOpening,
   type SceneCanvasApi,
 } from '@weasel-js/core';
-import type { View } from '@weasel-js/geom';
 import * as presets from '@weasel-js/editing/presets';
+import type { View } from '@weasel-js/geom';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { type ComponentProps, useState } from 'react';

@@ -8,7 +8,8 @@
  * keymap stack as the `keymaps` dep, and under the lab's it would answer for
  * the lab's, so the Loupe leader would open a keymap nothing routes through.
  */
-import { type Tool } from '@weasel-js/core';
+import type { Tool } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import type { ActionsRegistry } from '@weasel-js/routing';
 import {
   ActiveToolContextProvider,
@@ -16,7 +17,6 @@ import {
   useActionsRegistry,
   useGestureDispatcher,
 } from '@weasel-js/routing/react';
-import { useLatest } from '@weasel-js/react';
 import { type RefObject, useEffect, useMemo } from 'react';
 import { useLabAmbient } from '../../lab/labAmbient';
 import { watchLabPointers } from './labPointers';

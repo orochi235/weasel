@@ -6,18 +6,18 @@
  * Free of React so the actions can be tested without a DOM.
  */
 
-import { type RectPose } from '@weasel-js/core';
-import { held, key, type KeySpec } from '@weasel-js/gestures';
-import type { Op } from '@weasel-js/history';
+import type { RectPose } from '@weasel-js/core';
 import * as coreOps from '@weasel-js/core/ops';
+import { held, type KeySpec, key } from '@weasel-js/gestures';
+import type { Op } from '@weasel-js/history';
 import { LOUPE_FACTOR_MAX, LOUPE_FACTOR_MIN, LOUPE_FACTOR_STOPS, patchAt } from '@weasel-js/loupe';
 import { sameList } from '@weasel-js/registry';
-import type { Contribution, GestureBinding, Action, NodeId } from '@weasel-js/routing';
+import type { Action, Contribution, GestureBinding, NodeId } from '@weasel-js/routing';
 import {
-  ANY_MODS,
-  defineAction,
   ActionDisabledReason,
+  ANY_MODS,
   createKeymapContribution,
+  defineAction,
 } from '@weasel-js/routing';
 import type {} from '../../actionParamSchema';
 import { lensActionFactory, type Patch } from './lensActionFactory';

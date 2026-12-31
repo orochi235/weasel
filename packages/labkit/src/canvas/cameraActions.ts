@@ -5,13 +5,13 @@ import {
   createViewportZoomAction,
   viewportDragPanAction,
 } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import {
-  defineAction,
   type Action,
   type ActionsRegistry,
+  defineAction,
   type OngoingInvoker,
 } from '@weasel-js/routing';
-import { useLatest } from '@weasel-js/react';
 import { useEffect, useMemo } from 'react';
 import type {} from '../actionParamSchema';
 import type { Point } from '../instrument/types';
