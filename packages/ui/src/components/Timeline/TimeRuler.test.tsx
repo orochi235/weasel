@@ -35,6 +35,18 @@ describe('TimeRuler', () => {
     expect(onSeek).not.toHaveBeenCalled();
   });
 
+  it('bounds a press, drag, and End to the current duration when the window extends past it', () => {
+    const onSeek = vi.fn();
+    render(<TimeRuler {...props} window={{ from: 500, to: 1500 }} onSeek={onSeek} />);
+    fireEvent.pointerDown(ruler(), { clientX: 450, clientY: 5, button: 0 });
+    expect(onSeek).toHaveBeenLastCalledWith(1000);
+    fireEvent.pointerMove(document, { clientX: 500, clientY: 5 });
+    expect(onSeek).toHaveBeenLastCalledWith(1000);
+    fireEvent.pointerUp(document, { clientX: 500, clientY: 5 });
+    fireEvent.keyDown(ruler(), { key: 'End' });
+    expect(onSeek).toHaveBeenLastCalledWith(1000);
+  });
+
   it('draws the playhead at its start in an empty window, where a lane draws a key at that time', () => {
     render(<TimeRuler {...props} window={{ from: 0, to: 0 }} bounds={{ from: 0, to: 0 }} playhead={0} />);
     expect(screen.getByTestId('timeline-playhead').style.left).toBe('0%');

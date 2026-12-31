@@ -1,4 +1,6 @@
 import { useRef, useState, type CSSProperties, type ReactElement } from 'react';
+import { useListenOn } from '@weasel-js/react';
+import { watchStyled } from '../../watchStyled';
 import { useRun } from '../Run';
 import { useInlineDirection } from '../Along/useRowRun';
 import { screenDirection } from '../Along/rowRun';
@@ -52,19 +54,34 @@ function rootVarsOf({ trackHeight, thumbSize }: Pick<SliderProps, 'trackHeight' 
   return Object.keys(vars).length > 0 ? (vars as CSSProperties) : undefined;
 }
 
+function stretchInVerticalFlow(track: HTMLElement): () => void {
+  const root = track.closest(`.${s.root}`)!;
+  const sync = (): void => {
+    const parent = root.parentElement;
+    const mode = parent && getComputedStyle(parent).writingMode;
+    root.toggleAttribute('data-vertical-host', !!mode && mode !== 'horizontal-tb');
+  };
+  sync();
+  const stop = watchStyled(track, sync);
+  return () => {
+    stop();
+    root.removeAttribute('data-vertical-host');
+  };
+}
+
+type SliderBodyProps<T extends Thumb> = PlainSliderProps<T> & {
+  spokenAt?: (v: number, thumb: T) => string | undefined;
+  /** A thumb's value in the terms the caller gave them, for `valueText`. */
+  valueOut?: (thumb: T) => unknown;
+  /** The finite range, where the track runs past its end to an endless stop. */
+  range?: readonly [number, number];
+  /** How a `bounds` function sees the thumbs, in the caller's own type. */
+  boundsView?: BoundsView;
+};
+
 /** The slider proper, in track values: {@link Slider} maps an endless end's
  *  ±Infinity onto the end stop and back, and speaks it through `spokenAt`. */
-export function SliderBody<T extends Thumb = Thumb>(
-  given: PlainSliderProps<T> & {
-    spokenAt?: (v: number, thumb: T) => string | undefined;
-    /** A thumb's value in the terms the caller gave it, for a `valueText` function. Default: its track value. */
-    valueOut?: (thumb: T) => unknown;
-    /** The finite range, where the track runs past it to an endless end's stop. */
-    range?: readonly [number, number];
-    /** How a `bounds` function sees the thumbs: as the consumer gave them, an endless end's at ±Infinity. */
-    boundsView?: BoundsView;
-  },
-): ReactElement {
+export function SliderBody<T extends Thumb = Thumb>(given: SliderBodyProps<T>): ReactElement {
   const { props, hold, refuses, edits } = useSliderEdits<T, typeof given>(given);
   const { thumbs, step, className, renderReadout, display } = props;
   const span = useSpan(props);
@@ -105,6 +122,7 @@ export function SliderBody<T extends Thumb = Thumb>(
 
   const labeled = labeledStopsOf(stopList, props.stopLabels ?? 'all');
   const curved = geometry.curved && shape !== undefined;
+  useListenOn(trackRef, curved ? null : stretchInVerticalFlow);
   const dots = thumbs.some((t) => thumbBoxOf(t.shape ?? props.thumbShape) === 'dot');
   const rootClass = [s.root, props.thumbFit === 'overhang' && s.overhang, labeled.length > 0 && s.withStopLabels, dots && s.dotThumbs, strict && s.strict, !trackTakesPress(props, refuses) && s.inertTrack, curved && s.curved, className].filter(Boolean).join(' ');
   const painted = props.renderTrack?.(trackCtxOf(run, boxes[0], boxes[2], boxes[1], valueToFraction, direction));

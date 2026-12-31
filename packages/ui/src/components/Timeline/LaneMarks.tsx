@@ -49,7 +49,7 @@ export function SegmentMarks({ times, label, map, win, mark, selectedSegment, on
 }
 
 /** One focusable mark per key or event on a row, at its time. One outside the window takes no presses and leaves the tab
- *  order: the part the track's clip margin still draws hangs over the label column or past the track's end. */
+ *  order and is hidden without unmounting it. */
 export function KeyMarks({ row, times, map, win, pct, mark, selection, draggedIndex, onKeyPointerDown, onKeyDown, onSelect }: {
   row: LaneRow;
   times: readonly number[];

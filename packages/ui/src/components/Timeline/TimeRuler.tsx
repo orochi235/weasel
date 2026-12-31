@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactElement } from 'react';
+import { clamp } from '@weasel-js/geom';
 import type { ControlDrag } from '@weasel-js/routing';
 import { useControlDrags } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
@@ -95,7 +96,7 @@ export function TimeRuler(props: TimeRulerProps): ReactElement {
   };
 
   // A time with no place on the ruler is never sought.
-  const seekTo = (t: number): void => { if (Number.isFinite(t)) onSeek?.(t); };
+  const seekTo = (t: number): void => { if (Number.isFinite(t)) onSeek?.(clamp(t, bounds.from, bounds.to)); };
   // Read as the pointer moves: the window may change under a scrub.
   const latest = useLatest<RulerNow>({ playhead, seeks: onSeek !== undefined, seekTo, scrubTo: (clientX) => { seekTo(msAt(clientX)); } });
   const [drags] = useState(() => [scrubDrag(() => latest.current)]);

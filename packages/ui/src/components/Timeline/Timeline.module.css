@@ -6,8 +6,9 @@
   user-select: none;
   overflow: hidden;
   /* A scrub runs across: the page keeps vertical panning, and a horizontal swipe is never taken for one. */
-  touch-action: pan-y;
 }
+
+.root:not([data-held]) .ruler { touch-action: pan-y; }
 
 .ruler:focus-visible { outline: 2px solid var(--wzl-focus-ring); outline-offset: -2px; }
 
@@ -27,10 +28,10 @@
   gap: var(--wzl-space-2);
   --timeline-label-end: var(--wzl-space-3);
   padding-inline-end: var(--timeline-label-end);
-  /* Capped so padding never outgrows the column, which would widen it past `.gutter` at depth. */
+  --timeline-label-content: calc(13px + var(--wzl-space-2) + 3ch);
   padding-inline-start: min(
     calc(var(--wzl-space-3) + var(--depth, 0) * var(--wzl-space-6)),
-    calc(var(--wzl-timeline-label-w, 120px) - var(--timeline-label-end))
+    max(0px, calc(var(--wzl-timeline-label-w, 120px) - var(--timeline-label-end) - var(--timeline-label-content)))
   );
   font-size: var(--wzl-font-size);
   color: var(--wzl-fg);
@@ -78,7 +79,7 @@
 
 .key { transform: translateY(-50%) rotate(45deg); }
 /* A key drag is the finger's own, so the browser never takes it for a pan and cancels it. */
-.key, .eventMark, .graphHost :is([data-keyframe-index], [data-handle-index]) { touch-action: none; }
+.root:not([data-held]) :is(.key, .eventMark, .graphHost :is([data-keyframe-index], [data-handle-index])) { touch-action: none; }
 .eventMark { transform: translateY(-50%); border-radius: 50%; }
 
 .key[aria-current='true'], .eventMark[aria-current='true'] { background: var(--wzl-accent-strong); }
@@ -100,10 +101,11 @@
   pointer-events: none;
 }
 .key[data-past='true'], .eventMark[data-past='true'] { opacity: 0.4; }
-.key[data-off-window='true'], .eventMark[data-off-window='true'] { pointer-events: none; }
+.key[data-off-window='true'], .eventMark[data-off-window='true'] { opacity: 0; pointer-events: none; }
 
 .keyGhost, .eventGhost {
   position: absolute;
+  box-sizing: border-box;
   top: 50%;
   width: var(--wzl-handle-size);
   height: var(--wzl-handle-size);
@@ -126,6 +128,8 @@
 
 /* Out-specifies the editor's own defaults: the lane keeps the track's ground
    and the timeline's accent line rather than a plot's. */
+.root[data-held] .graphHost .graph { touch-action: auto; }
+
 .graphHost .graph {
   --plot-bg: transparent;
   --curve-line: var(--wzl-accent-strong);
@@ -134,16 +138,26 @@
 
 /* A graph lane's value labels hang off the track's start edge into the label
    column, so the lane's own label ellipsizes before it reaches them. */
-.lane[data-graph='true'] .laneLabel {
+.lane:has(> .laneTrack > [data-value-labels-outside]) .laneLabel {
   --timeline-label-end: calc(var(--wzl-space-3) + var(--wzl-timeline-value-axis-w, 32px));
 }
 
-.lane[data-graph='true'] .laneTrack {
+.valueAxisProbe {
+  position: absolute;
+  visibility: hidden;
+  box-sizing: content-box;
+  width: var(--wzl-timeline-value-axis-w, 32px);
+  padding-inline-end: var(--wzl-space-3);
+  pointer-events: none;
+}
+
+.laneTrack:has(> [data-value-labels-outside]) {
   --timeline-clip-margin: max(var(--timeline-edge), var(--wzl-timeline-value-axis-w, 32px));
 }
 
 .nestedBar {
   position: absolute;
+  box-sizing: border-box;
   top: 4px;
   bottom: 4px;
   background: var(--wzl-surface-sunken);
@@ -171,7 +185,7 @@
 
 .root {
   /* How far a key centered on a track's edge, focus ring included, reaches past it. */
-  --timeline-edge: calc(var(--wzl-handle-size) * 0.75 + 3px);
+  --timeline-edge: calc((var(--wzl-handle-size) / 2 + 3px) * 1.414214);
   display: flex;
   flex-direction: column;
   min-height: 0;

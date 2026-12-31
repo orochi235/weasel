@@ -8,7 +8,7 @@ let updateArgs: (patch: { thumbCount: number }) => void = () => {};
 vi.mock('@weasel-js/forge/preview-api', () => ({ useArgs: () => [{}, (patch: { thumbCount: number }) => updateArgs(patch)] }));
 
 const stories = await import('./Slider.stories');
-const { default: meta, ActiveRangeHatch, EndlessEnd, EvenMagneticStops, EvenStrictStops, Pair, Playground, RegionsOnALogScale, Single, StrictStopsLinearSpacing } = stories;
+const { default: meta, ActiveRangeHatch, EndlessEnd, EvenMagneticStops, EvenStrictStops, Pair, Playground, RegionsOnALogScale, Single, StrictStopsLinearSpacing, ThumbFit } = stories;
 
 /** The Playground with its thumb count held as forge would hold the arg, and other args as its controls set them. */
 function PlaygroundHost(controls: Record<string, unknown> = {}) {
@@ -24,6 +24,12 @@ const values = () => screen.getAllByRole('slider').map((el) => Number(el.getAttr
 const drawn = (story: typeof Single, controls: Record<string, unknown> = {}) => <>{story.render!({ ...meta.args, ...story.args, ...controls } as never, {} as never)}</>;
 
 describe('Slider stories, their controls edited', () => {
+  it('keeps the comparison thumbs at both ends of a changed domain', () => {
+    const { rerender } = render(drawn(ThumbFit));
+    rerender(drawn(ThumbFit, { max: 2 }));
+    expect(values()).toEqual([0, 1, 2, 0, 1, 2]);
+  });
+
   it('keeps both ends reachable when Min crosses Max', () => {
     render(drawn(Single, { min: 2, max: 1 }));
     const thumb = screen.getByRole('slider');
@@ -52,6 +58,24 @@ describe('Slider stories, their controls edited', () => {
     expect(values()).toEqual([1.3]);
     rerender(drawn(EvenMagneticStops, { snap: 'strict' }));
     expect(values()).toEqual([1]);
+  });
+
+  it('chooses the nearest strict stop by log-track distance', () => {
+    const stops = [1, 25, 100, 1000].map((value) => ({ value }));
+    const { rerender } = render(drawn(RegionsOnALogScale, { stops }));
+    expect(values()).toEqual([10, 100]);
+    rerender(drawn(RegionsOnALogScale, { stops, snap: 'strict' }));
+    expect(values()).toEqual([25, 100]);
+  });
+
+  it('adds a thumb to a gap inside the effective stop span', () => {
+    const stops = [0.4, 0.5, 0.6].map((value) => ({ value }));
+    render(<PlaygroundHost stops={stops} spacing="even" />);
+    fireEvent.click(screen.getByRole('button', { name: '+ Add' }));
+    const next = values();
+    expect(new Set(next).size).toBe(4);
+    expect(Math.min(...next)).toBe(0.4);
+    expect(Math.max(...next)).toBe(0.6);
   });
 
   it('keeps the thumb inside the even span when Min cuts off the stops below it', () => {

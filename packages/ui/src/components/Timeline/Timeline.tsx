@@ -64,7 +64,7 @@ export interface TimelineProps extends HoldProps {
 
   /** The playback controls. Omitted, the row holds the time readout and the
    *  Graph switch alone; `false` hides the row. */
-  transport?: Omit<TransportProps, 'playhead' | 'duration'> | false;
+  transport?: Omit<TransportProps, 'playhead' | 'duration' | 'start'> | false;
   selection?: KeySelection | null;
   onSelectionChange?: (sel: KeySelection | null) => void;
   renderKeyEditor?: (ctx: KeyEditorCtx) => ReactNode;
@@ -107,7 +107,7 @@ export function Timeline(given: TimelineProps): ReactElement {
   const [mode, setMode] = useHeld<'dope' | 'graph'>(props.mode, 'dope', props.onModeChange);
   const { onInput, onChange, onCancel, seedKey: seed } = props;
   const root = useRef<HTMLDivElement | null>(null);
-  const { editing, lane, apply } = useTrackEdits(root, tracks, { onInput, onChange, onCancel, refuses: hold.refuses, seed, send, selectKey, endEdit });
+  const { editing, lane, apply } = useTrackEdits(root, tracks, { onInput, onChange, onCancel, refuses: hold.refuses, seed, send, selectKey, endEdit }, mode);
 
   const { rows, snapTimes } = useRows(tracks, expanded, folds, duration);
   // A selection on a row folded away edits nothing, as Delete deletes nothing for it.
@@ -151,7 +151,8 @@ export function Timeline(given: TimelineProps): ReactElement {
       {props.transport === false ? null : (
         <TransportRow
           transport={props.transport} playhead={playhead} duration={duration} hold={hold}
-          graph={mode === 'graph'} onGraphChange={(on) => setMode(on ? 'graph' : 'dope')}
+          graph={mode === 'graph'}
+          onGraphChange={given.mode === undefined || given.onModeChange ? (on) => setMode(on ? 'graph' : 'dope') : undefined}
         />
       )}
 
@@ -218,12 +219,12 @@ function TransportRow({ transport, playhead, duration, hold, graph, onGraphChang
   duration: number;
   hold: ControlHold;
   graph: boolean;
-  onGraphChange: (on: boolean) => void;
+  onGraphChange?: (on: boolean) => void;
 }): ReactElement {
   return (
     <div className={s.transportRow}>
       {transport ? (
-        <Transport {...transport} playhead={playhead} duration={duration} />
+        <Transport {...transport} playhead={playhead} duration={duration} start={0} />
       ) : (
         <div className={s.transport}>
           <PlayheadReadout playhead={playhead} duration={duration} />
@@ -235,8 +236,8 @@ function TransportRow({ transport, playhead, duration, hold, graph, onGraphChang
         aria-checked={graph}
         aria-label="Graph mode"
         className={s.transportButton}
-        {...hold.button(false)}
-        onClick={() => { if (!hold.disabled) onGraphChange(!graph); }}
+        {...(hold.disabled || onGraphChange ? hold.button(false) : { disabled: true })}
+        onClick={() => { if (!hold.disabled) onGraphChange?.(!graph); }}
       >
         Graph
       </button>
