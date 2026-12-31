@@ -122,14 +122,16 @@ test(`${DEMO_ID} — the crosshair follows the pointer into every other view`, a
 });
 
 test(`${DEMO_ID} — pressing the inset recenters the main view on that point`, async ({ page }) => {
+  await seedRandom(page, 1);
   await page.goto(`/#${DEMO_ID}`);
   await page.waitForSelector('canvas');
-  await page.waitForTimeout(600);
-  const label = page.locator('[class*="viewLabel"]');
-  const before = await label.textContent();
+  // Read with the pointer off every view, so the crosshair is in neither picture.
+  await page.mouse.move(2, 2);
+  const before = await settled(page, 0, MAIN_ONLY);
   const box = (await page.locator('canvas').nth(0).boundingBox())!;
   await page.mouse.click(box.x + INSET.x + 20, box.y + INSET.y + 20);
+  await page.mouse.move(2, 2);
   await page.waitForTimeout(150);
   await shoot(page, '4-after-press');
-  expect(await label.textContent()).not.toBe(before);
+  expect(changed(before, await settled(page, 0, MAIN_ONLY))).toBeGreaterThan(0);
 });

@@ -1,6 +1,6 @@
 import { type CaptureResult, defineInstrument, f, Lab, useAnnotations } from '@weasel-js/labkit';
 import '@weasel-js/labkit/styles.css';
-import { createRef, useEffect, useRef, useState } from 'react';
+import { createRef, useLayoutEffect, useRef, useState } from 'react';
 import 'windease/styles.css';
 import { Button } from '@weasel-js/ui/components/Button';
 
@@ -27,7 +27,7 @@ function CapturePanel() {
   const [shot, setShot] = useState<CaptureResult | null>(null);
   const image = useRef<HTMLImageElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!shot || !image.current) return;
     const url = URL.createObjectURL(shot.blob);
     image.current.src = url;
