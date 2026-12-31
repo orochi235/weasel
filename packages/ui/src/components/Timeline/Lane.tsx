@@ -4,7 +4,7 @@ import { activeNear, focusIsNowhere } from '../../focusNear';
 import { DisclosureMark } from '../Disclosure';
 import type { FocusHoldAttrs } from '../Disabled/controlHold';
 import s from './Timeline.module.css';
-import { toPercent, windowRun, type TimeWindow } from './timeScale';
+import { inWindow, toPercent, windowRun, type TimeWindow } from './timeScale';
 import { arrowMove } from '@weasel-js/quantity';
 import { steppedWithin } from '../CurveEditor/keyframeEdits';
 import { LaneGraph } from './LaneGraph';
@@ -212,10 +212,13 @@ function LaneLabel({ row, mark, expanded, toggleExpanded }: {
 }
 
 /** A nested timeline's run on the ruler, cut where its window and the timelines around it stop playing it; an
- *  endless one runs off the window's end. */
+ *  endless one runs off the window's end, and an empty one is drawn as a mark at its time. */
 function NestedBar({ row, win }: { row: LaneRow; win: TimeWindow }) {
   const span = nestedSpan(row);
-  if (!span || Math.max(span[0], win.from) >= Math.min(span[1], win.to)) return null;
+  if (!span) return null;
+  const [from, to] = span;
+  const shows = from === to ? inWindow(win, from) : Math.max(from, win.from) < Math.min(to, win.to);
+  if (!shows) return null;
   return <div className={s.nestedBar} data-testid="timeline-nested" style={windowRun(win, ...span)} />;
 }
 

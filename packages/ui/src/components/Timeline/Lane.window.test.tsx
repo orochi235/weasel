@@ -55,6 +55,12 @@ describe('Lane marks at the window edges', () => {
     expect(screen.queryByTestId('timeline-nested')).toBeNull();
   });
 
+  it.each([[500, 0], [1500, 1], [2100, 0]])('draws an empty nested run at %d only inside the window', (at, bars) => {
+    const nested = { kind: 'timeline', label: 'n', at, timeline: { duration: 0, tracks: [] } } as unknown as Track;
+    render(<LaneUnderTest {...base} row={buildLanes([nested], new Set())[0]!} />);
+    expect(screen.queryAllByTestId('timeline-nested')).toHaveLength(bars);
+  });
+
   it('cuts a nested bar that starts before the window at its start', () => {
     const nested = { kind: 'timeline', label: 'n', at: 800, timeline: { duration: 400, tracks: [] } } as unknown as Track;
     render(<LaneUnderTest {...base} row={buildLanes([nested], new Set())[0]!} />);
