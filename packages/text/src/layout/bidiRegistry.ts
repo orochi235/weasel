@@ -112,11 +112,11 @@ export function readsRtlWithoutEngine(text: string): boolean {
 const RTL_MARKS = new Set([0x200f, 0x202b, 0x202e, 0x2067]);
 
 /** Whether `text` holds anything a bidi engine could read right to left: a right-to-left letter by the blocks
- *  above, or a mark that turns the text after it. Text with none reads left to right whatever the engine. */
+ *  above, a directional mark, or a number group that can reorder with its neighbors. */
 export function holdsRtl(text: string): boolean {
   for (const ch of text) {
     const cp = ch.codePointAt(0)!;
-    if (isRtlLetter(cp) || RTL_MARKS.has(cp)) return true;
+    if (within(RTL_BLOCKS, cp) && !within(RTL_BLOCK_NEUTRALS, cp) || RTL_MARKS.has(cp)) return true;
   }
   return false;
 }
