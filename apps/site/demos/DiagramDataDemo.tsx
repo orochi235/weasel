@@ -1,19 +1,19 @@
 import { useMemo, useState } from 'react';
 import { DiagramView, diagramScene, type DiagramData } from '@weasel-js/diagram';
+import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { useDiagramTheme } from './diagram/shared';
 import { DemoStage } from './DemoStage';
 
-/** Sinks listed out of order on purpose: the barycenter pass is what keeps
- *  these edges down to the one crossing K2,2 cannot avoid. */
+/** `scale` is listed ahead of `color` on purpose: the layout reorders each rank to cross fewer edges. */
 const DATA: DiagramData = {
   nodes: [
     { id: 'mix', lines: ['level mix', '0–1'] },
     { id: 'inv', lines: ['1 − mix'] },
-    { id: 'warm', lines: ['warm', 'keys · 1000 ms'] },
-    { id: 'cool', lines: ['cool', 'keys · 1000 ms'] },
+    { id: 'warm', lines: ['warm', '1000 ms loop'] },
+    { id: 'cool', lines: ['cool', '1000 ms loop'] },
     { id: 'scale', lines: ['scale', 'mul'] },
     { id: 'color', lines: ['color', 'hex'] },
-    { id: 'pose', lines: ['pose', '× 32 dots'] },
+    { id: 'pose', lines: ['pose', '32 dots'] },
   ],
   edges: [
     { from: 'mix', to: 'inv' },
@@ -27,14 +27,22 @@ const DATA: DiagramData = {
     { from: 'scale', to: 'pose' },
   ],
 };
+const WITH_BLUR: DiagramData = {
+  nodes: [...DATA.nodes, { id: 'blur', lines: ['blur', '4 px'] }],
+  edges: [...DATA.edges, { from: 'warm', to: 'blur' }, { from: 'blur', to: 'pose' }],
+};
 
 export function DiagramDataDemo() {
   const theme = useDiagramTheme();
-  const specs = useMemo(() => diagramScene(DATA, theme), [theme]);
+  const [blur, setBlur] = useState(false);
+  const specs = useMemo(() => diagramScene(blur ? WITH_BLUR : DATA, theme), [blur, theme]);
   const [picked, setPicked] = useState<string | null>(null);
   return (
     <div className="ckd-demo">
-      <div className="ckd-row">picked: {picked ?? 'none'}</div>
+      <div className="ckd-row">
+        <Checkbox isSelected={blur} onChange={setBlur}>blur</Checkbox>
+        <span>picked: {picked ?? 'none'}</span>
+      </div>
       <DemoStage width={640} height={420}>
         <DiagramView specs={specs} selection={picked} onSelectionChange={setPicked} className="ckd-canvas" />
       </DemoStage>
