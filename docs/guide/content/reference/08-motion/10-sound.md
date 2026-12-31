@@ -44,7 +44,7 @@ bad option leaks no worker and no context.
 | `steal` | `'oldest'` | `StealPolicy`: `'oldest'` or `'quietest'`. |
 | `lookahead` | `100` | Scheduling window, ms. Finite, 0 or more, and longer than `tickInterval`. |
 | `tickInterval` | `25` | Time between scheduler passes, ms. Above 0, at most 2^31 − 1, and shorter than `lookahead`. |
-| `setTimer`, `clearTimer` | `createTickTimer()` | The one-shot timer that wakes each pass. Giving either replaces the worker timer; a missing half falls back to `setTimeout`'s. |
+| `setTimer`, `clearTimer` | `createTickTimer()` | The one-shot timer that wakes each pass. Given together, they replace the worker timer; one without the other throws a `TypeError`. |
 | `onLate` | none | `(lateMs, when) => void`: a voice or `schedule` callback came due `lateMs` after `when`. See "Late passes". |
 | `insertFadeMs` | `15` | Crossfade for every insert edit and bypass, and every graph edit, ms. Finite, 0 or more. |
 | `synthVoices` | `'nodes'` | Where `playNote` and `playNoise` make samples: `'nodes'` or `'worklet'`. See "Synth voices". |
@@ -223,7 +223,7 @@ engine's are.
 |---|---|
 | `start()`, `stop()` | Run and halt the timer. The queue survives a stop. |
 | `schedule(when, fire, key?, opts?)` | Books `fire(when)`; `opts.reportLate: false` keeps it from `onLate`. Throws a `RangeError` on a `when` that is not finite. Returns a cancel for this event alone. |
-| `cancelKey(key)` | Drops queued events with the key. A pass takes its whole batch out first, so a callback cannot cancel a sibling due with it. |
+| `cancelKey(key)` | Drops queued events with the key, and those of the batch being fired that have not run yet, so a callback can cancel a sibling due with it. |
 | `clear()` | Drops every queued event, so a stop and start does not fire a backlog. |
 | `pending()` | Events queued. |
 

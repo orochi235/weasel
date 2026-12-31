@@ -197,7 +197,7 @@ connector between two boxes.
 
 ### Dispatch record
 
-What the dispatcher writes for each input: every candidate binding and why it won or lost. The dispatch trace is a
+What the dispatcher writes for each input it resolves: every binding that matched, and why it won or lost. The dispatch trace is a
 rolling buffer of them.
 
 [§5.6](ontology.md#56-the-dispatcher), [§14.2](ontology.md#142-traces) · Chapters [13](13-bindings-and-the-dispatcher.md), [50](50-devtools-debugging-and-tests.md)
@@ -213,13 +213,13 @@ runs. It mounts on any element, not only a canvas.
 
 Two meanings. In talk about the UI, the [page](#page): the paper drawn on the canvas. In sessions, what is saved
 and undone (nodes, layers, document values, history), as against an [editing session](#editing-session)'s selection
-and view.
+and previews.
 
 [§1.3](ontology.md#13-words-with-fixed-meanings), [§3.17](ontology.md#317-editing-sessions) · Chapters [3](03-where-things-are.md), [38](38-documents-and-editing-sessions.md)
 
 ### Document value
 
-A value that belongs to the document and is not a node (`doc`): ruler guides, a grid setting.
+A named value that belongs to the document and is not a node (`scene.doc`): a grid's spacing, a diagram's theme.
 
 [§3.11](ontology.md#311-document-values) · Chapter [11](11-saving-and-loading.md)
 
@@ -247,8 +247,8 @@ A function the scene runs after an edit to keep a relation true, inside that edi
 
 ### Editing session
 
-What one editor is doing with a [document](#document): its selection, view, tool, and previews. Several sessions
-can share one document.
+What one editor is doing with a [document](#document): its selection, previews, and scroll offsets. Several
+sessions can share one document. The [view](#view) and the [active tool](#active-tool) belong to the canvas.
 
 [§3.17](ontology.md#317-editing-sessions) · Chapter [38](38-documents-and-editing-sessions.md)
 

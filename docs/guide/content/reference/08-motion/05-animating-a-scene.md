@@ -309,6 +309,7 @@ A canvas's camera runs on an animator of its own, never the `<SceneCanvas animat
 | Member | Meaning |
 |---|---|
 | `animateView(to, opts?)` | Glides to a `View`, or to a function of the pending target when one is in flight, so steps compound. Any other view write cancels it. |
+| `animateViewToBounds(bounds, opts?)` | Glides to fit world `bounds`, as `fitViewToBounds` fits them. `AnimateToBoundsOptions` is its options with the ones below. `false`, moving nothing, when there is nothing to fit. |
 | `stopViewAnimation()` | Cancels; the view stays where it is. |
 | `isViewAnimating()`, `viewAnimationTarget()` | Whether one is in flight, and where it is heading (`null` when none is). |
 | `camera` | `{ target: Target<View>, animator }`: the view as a target, and the animator that moves it. |

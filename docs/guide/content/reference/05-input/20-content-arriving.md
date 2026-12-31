@@ -33,7 +33,7 @@ parsing SVG into nodes is [§9.3](../09-data-in-and-out/03-svg.md); the plain-te
 
 | Path | Gesture or call | Items made by | Point |
 |---|---|---|---|
-| OS drop | `drop` on the canvas element | `itemsFromDataTransfer`, during the `drop` event | The world point under the drop |
+| OS drop | `drop` on the canvas element | The dispatcher, synchronously, during the `drop` event | The world point under the drop |
 | Paste | `paste` on the window, taken by the dispatcher holding the keys | `itemsFromClipboardData`, synchronously | None |
 | File picker or code | `SceneCanvasApi.ingest(input, point?)` | `itemsFromFiles` for each `File`; an `IngestItem` passes as is | `point`, in world units, or none |
 | Carry | `carry` over the canvas, from `startCarry` | No items: the payload rides as `{ type, value }` | The world point under the pointer |
@@ -77,9 +77,9 @@ handles no paste of its own; `carry` off makes it no carry surface.
   binding would win (`resolveOnly`), with the action's `enabled` consulted. With no winner the drag stays the page's: no copy cursor, and no `drop` to
   swallow. With one, it calls `preventDefault`, sets `dropEffect` to `'copy'`, puts the class
   `weasel-dropover` on the element, and shows the winner's `Action.preview`.
-- **A drop materializes, then dispatches.** `itemsFromDataTransfer` runs inside the `drop` event and resolves
-  later; the event dispatches in the view the drop landed in. A drop with no items, or whose view closed
-  meanwhile, runs nothing.
+- **A drop is read and dispatched inside the `drop` event.** The channel captures the files and string flavors
+  synchronously, by the rules of `itemsFromDataTransfer`, and dispatches in the view the drop landed in before
+  the event returns. A drop with no items, or one no binding takes, runs nothing.
 - **A paste goes to the dispatcher holding the keys**, and only when it is not already default-prevented, not
   typed into an editable field, and not inside a modal over the canvas. The channel calls `preventDefault` only
   when a binding handled it, so an unwanted paste stays the page's.
@@ -129,7 +129,7 @@ A `ContentHandlerEntry`:
 | Field | Type | Default | Rule |
 |---|---|---|---|
 | `id` | `string` | required | Unique among registered handlers. The kit's start `kit:`. |
-| `match` | `string | string[] | ((item: IngestItem) => boolean)` | required | MIME globs, or a predicate. A predicate that throws counts as no match, with a `console.warn`. |
+| `match` | `string | string[] | ((item: IngestItem, ctx?: IngestCtx) => boolean)` | required | MIME globs without parameters, or a predicate, handed the arrival's `ctx`, or none when `couldClaim` asks. A predicate that throws counts as no match, with a `console.warn`. |
 | `types` | `readonly string[]` | none | For a predicate `match`: the globs it could say yes to, asked of a drag in flight. |
 | `priority` | `number` | `0` | Higher runs first. |
 | `handle` | `(items: IngestItem[], ctx: IngestCtx) => void | Promise<void>` | required | Inserts what it claimed. |
@@ -166,6 +166,7 @@ any predicate handler declares no `types`: that handler might take anything.
 |---|---|---|
 | `point` | `{ x, y } | null` | The world arrival point; `null` for a paste or a point-less `ingest()`. |
 | `items` | `readonly IngestItem[]` | Every item the arrival carried, other handlers' included. Absent reads as the handler's own. |
+| `claimed` | `readonly IngestItem[]` | The items some handler took, set by `runIngest` before any handler runs. Absent reads as `items`. |
 | `viewportWorldRect()` | `() => Rect` | The visible canvas area in world units. |
 | `worldPerPx()` | `() => { x, y }` | World distance per CSS px along each screen axis, signed so positive runs right and down. Absent reads as `{ x: 1, y: 1 }`. |
 | `insert` | `InsertDep` | The canonical way to make a node: `insert.commit(bounds, { kind, ... })`. |
@@ -194,7 +195,7 @@ literals rebuild them every render.
 | `resolveSrc` | `(file: File) => Promise<string>` | `data:` URI | Replaces the image handler's embed, for an upload that returns a URL. |
 | `svg` | `SvgIngestOptions` | none | `{ unpack }` parses SVG files into nodes instead of one image node each. Pass `unpackSvgFiles` from `@weasel-js/svg`. |
 | `clipboard.reviver` | `(key, value) => unknown` | none | JSON reviver for values the copying side encoded. |
-| `clipboard.enabled` | `boolean` | `true` | `false` removes the paste seam. The weasel-JSON handler still consumes its items and declines them, rather than letting them fall through. |
+| `clipboard.enabled` | `boolean` | `true` | `false` removes the paste seam. The weasel-JSON handler still consumes the raw JSON flavors and declines them, rather than letting them fall through; an SVG carrying a copy goes to `kit:svg` as a picture. |
 | `clipboard.onOmitted` | `(omitted: PasteOmission[]) => void` | none | Told which copied nodes a paste left out and why. Not called when it left out none. |
 | `clipboard.onPaste` | `(newIds: NodeId[], omitted: PasteOmission[]) => void` | none | Told after a paste what it made and what it left out, an empty list when that is nothing. Not called for a paste that made nothing. |
 
@@ -239,20 +240,21 @@ active scope beats ambient ([§5.6](06-the-dispatcher.md#precedence)).
 
 | Handler | Priority | Claims | Makes |
 |---|---|---|---|
-| `kit:weasel-json` | -50 | Strings of `application/x-weasel-clipboard+json` (and its `web ` spelling), and `text/plain` that is that wire format or an SVG carrying it in `<metadata>`. | The copied nodes, pasted through the canvas adapter's `commitPaste` as one `'Paste'` batch, and made the operands. |
-| `kit:svg` | -90 | SVG files by MIME, or by `.svg` name when the type was empty; `text/plain` whose text opens with `<svg` (after an XML declaration, comments, or a doctype). | One image node per file with the SVG as a `data:image/svg+xml` URI, or, with `ingestion.svg.unpack`, the parsed nodes. |
+| `kit:weasel-json` | -50 | Strings of `application/x-weasel-clipboard+json` (and its `web ` spelling); `text/plain` that is that wire format; and, on a canvas that can paste, an SVG string (`image/svg+xml`, its `web ` spelling, or `text/plain`) carrying it in `<metadata>`. | The copied nodes, pasted through the canvas adapter's `commitPaste` as one `'Paste'` batch, and made the operands. |
+| `kit:svg` | -90 | SVG files by MIME, or by `.svg` name when the type was empty; strings of `image/svg+xml` (and its `web ` spelling); `text/plain` whose text opens with `<svg` (after an XML declaration, comments, or a doctype). | One image node per file, or one for the arrival's strings, with the SVG as a `data:image/svg+xml` URI, or, with `ingestion.svg.unpack`, the parsed nodes. |
 | `kit:image` | -100 | Files whose MIME starts `image/`. | One image node per file, `src` from `resolveSrc` or a `data:` URI. |
 | `text-tools:text` | -110 | `text/plain` strings. Brought by `@weasel-js/text-tools`' `text` preset, not by `ingest`. | One text node per non-blank string, sized to its laid-out text. |
 
 `KIT_CONTENT_HANDLERS` lists the first three. A consumer handler at the default priority, 0, runs before all
 of them.
 
-- **The weasel-JSON handler owns a copy even when it cannot paste it.** Without `ctx.clipboard`, or with a
-  payload that fails to parse, it declines with a debug warning; its items were consumed at match time. When
-  the canvas can paste, it sets `consumedWeaselPayload` before any `await`, and `kit:svg` then declines the same
-  copy's SVG flavor so it is not pasted twice.
-- **Strings beside a file describe the file.** `kit:svg` and `text-tools:text` skip their string items when the
-  arrival carries any file.
+- **The weasel-JSON handler owns a copy even when it cannot paste it.** Without `ctx.clipboard`, or with a payload
+  that fails to parse, it declines with a debug warning; its items were consumed at match time. The exception is an
+  SVG carrying a copy, which it does not match on a canvas that cannot paste. When the canvas can paste, it sets
+  `consumedWeaselPayload` before any `await`, and `kit:svg` then declines the same copy's SVG flavor so it is not
+  pasted twice.
+- **Strings beside a file describe the file.** `text-tools:text` skips its string items when the arrival carries
+  any file, and `kit:svg` when some handler took one.
 - **A file that fails to measure or resolve is skipped** with a `console.warn`; the rest of the arrival goes on.
   The image handler measures with `createImageBitmap`; the SVG handler with an `Image` element, falling back to
   300 × 150 when the SVG has no intrinsic size.

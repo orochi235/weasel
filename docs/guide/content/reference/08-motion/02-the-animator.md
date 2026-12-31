@@ -16,7 +16,7 @@ kernel, plays each tween and spring as voices and sums them.
 | `@weasel-js/animator/react` | `useAnimator` and `UseAnimatorOptions`. | React (`>=18`), an optional peer the root entry does not need. |
 
 The package depends on `@weasel-js/clock`, `@weasel-js/geom`, `@weasel-js/paint`, `@weasel-js/react`, and
-`@weasel-js/registry`, and takes `@msb235/blits` (`^1.11.0`) as a required peer. Its manifest's `weasel.tier` is
+`@weasel-js/registry`, and takes `@msb235/blits` (`^3.1.0`) as a required peer. Its manifest's `weasel.tier` is
 `base`.
 
 `createLoop`, `createTweenLoop`, `createStagger`, and `createTimeline` are not exported: they take seams only an

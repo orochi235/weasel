@@ -43,7 +43,7 @@ Read in roughly this order:
 - [blits-seam.md](./blits-seam.md) — which parts of animation timing and motion
   blits answers and which weasel keeps, file by file.
 
-[guide/](./guide/) is the start of a book-length guide (an outline and the first chapters). Its running
+[guide/](./guide/) is a book-length guide, with a reference section behind it. Its running
 example, Stoat, is `apps/guide-stoat` (linked as `guide/stoat`): `npm run dev:stoat` serves it, one step per chapter. Its site builds with
 ProperDocs through `uv`, only by hand: `npm run dev:guide` serves it, `npm run build:guide` renders it.
 

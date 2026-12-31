@@ -48,13 +48,15 @@ Storage adapters and record caches are [§2.6](../02-foundations/06-storage.md).
 ## Saving: `useSessionPersistence` { .react }
 
 ```ts
-function useSessionPersistence<D, L extends string, P>(scene: Scene<D, L, P>, opts: SessionPersistenceOptions): void
+function useSessionPersistence<D, L extends string, P>(scene: Scene<D, L, P>, opts: SessionPersistenceOptions): AutosaveHandle
 ```
 
-Restores the undo stack once per scene and history slot when the scene has no undo or redo entries, then saves the scene and its stack through `useAutosave` after every
-render. It does not read the scene: the app reads the `sceneKey` entry and builds the scene from it before calling
-the hook. `scene` may be an `EditingSession` ([§3.17](../03-the-scene/17-editing-sessions.md)): restored entries'
-recorded selection changes replay into the one passed.
+Restores the undo stack once per scene and history slot when the scene has no undo or redo entries, then saves the
+scene and its stack, as `useAutosave` does, whenever the scene's content or its history changes, and once on mount. A
+render alone saves nothing. It returns `useAutosave`'s handle. It does not read the scene: the app reads the
+`sceneKey` entry and builds the scene from it before calling the hook. `scene` may be an `EditingSession`
+([§3.17](../03-the-scene/17-editing-sessions.md)): restored entries' recorded selection changes replay into the one
+passed.
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -104,8 +106,9 @@ removes that dependent.
 ## `useAutosave` { .react }
 
 ```ts
-function useAutosave(write: () => SessionWrite | null, opts?: AutosaveOptions): void
+function useAutosave(write: () => SessionWrite | null, opts?: AutosaveOptions): AutosaveHandle
 interface SessionWrite { primary: SessionEntry; dependents?: readonly SessionEntry[] }
+interface AutosaveHandle { hold(): () => void }
 ```
 
 Runs `write` a delay after each change and writes what it returns through `writeSession`'s order. It also saves at
@@ -116,9 +119,12 @@ once on unmount, and when the page goes away or turns hidden (`onLeave`, [§2.6]
 |---|---|---|
 | `debounceMs` | `300` | The delay. An infinite delay saves only on unmount, or when the page goes away or turns hidden. |
 | `revision` | Every render schedules a save | Given, a save is scheduled on mount and then only when it changes. |
+| `target` | None | An array naming the document and store. When an element changes, the old target's pending save is written before the new one is scheduled. |
 | `onSaved(ok, error?)` | Errors logged with `console.error` | Hears each save that lands or fails: whether the primary entry was written, and the error when `write` threw or the save did. |
 | `records` | `localStorage`, under the keys themselves | Where the entries are kept, the keys the records' names. |
 
+- **`hold()`** writes a pending save, then keeps anything from being written until the release it returns is called.
+  The last release schedules a save. Hold before replacing a document's contents in place.
 - **`write` returning null** skips that save; `useSessionPersistence` returns null until its restore has run.
 - **A save already written on leave** is not written again when its timer runs.
 - **Capture order is per document.** During ordinary autosave, only the newest capture waits behind a write in

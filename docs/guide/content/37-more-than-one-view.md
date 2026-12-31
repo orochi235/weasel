@@ -1,10 +1,11 @@
 # 37. More than one view
 
-Stoat has drawn one document in two canvases since Chapter 15: the main canvas, and the overview in the sidebar. This
-chapter says what two canvases on one scene keep apart and what they share, whether they share a selection, how one
-canvas holds several views of its own, what a minimap is made of, and how parallax and DOM work across views. Its
-example leaves Stoat for a small app of its own: two full, editable views of Stoat's first document side by side,
-and a minimap in the corner of the left one. Chapter 40 picks Stoat up again where Chapter 36 left it.
+Stoat has drawn one document in two canvases since Chapter 15, the main canvas and the overview in the sidebar, and
+Chapter 36 had both to keep fast. This chapter says what two canvases on one scene keep apart and what they share,
+whether they share a selection, how one canvas holds several views of its own, what a minimap is made of, and how
+parallax and DOM work across views. Its example leaves Stoat for a small app of its own: two full, editable views of
+Stoat's first document side by side, and a minimap in the corner of the left one. Chapter 40 picks Stoat up again where
+Chapter 36 left it.
 
 ```weasel-embed
 chapter: 37
@@ -19,22 +20,22 @@ view's and it goes with it, or press anywhere else to center the left. Press R i
 
 ## Two canvases, one scene
 
-Step 36's overview is a second `<SceneCanvas>` on the same scene, handed the same selection, presets, and yoke as the
-main canvas. The example does the same with two canvases of equal standing:
+Stoat's overview is a second `<SceneCanvas>` on the same scene, handed the same selection and yoke as the main canvas.
+The example does the same with two canvases of equal standing:
 
 ```tsx
 --8<-- "stoat/src/steps/37-views/Views.tsx:views-editor"
 ```
 
-Each pane is a canvas with every kit behavior and Stoat's own preset. It has a height and no width, so it fills its
-pane and measures it again when the seam moves. Its view is uncontrolled: `defaultView` is where it opens, and the
-canvas holds the camera from then on (Chapter 3).
+Each pane holds a canvas with every kit behavior and Stoat's own preset. The canvas has a height and no width, so it
+fills its pane and measures it again when the seam moves. Its view is uncontrolled: `defaultView` is where it opens,
+and the canvas holds the camera from then on (Chapter 3).
 
 ```tsx
 --8<-- "stoat/src/steps/37-views/Pane.tsx:pane"
 ```
 
-What a canvas keeps for itself, and what it shares because it is the scene's:
+So each canvas has some things to itself, and shares others because they are the scene's:
 
 | Kept by each canvas | So |
 |---|---|
@@ -51,8 +52,8 @@ What a canvas keeps for itself, and what it shares because it is the scene's:
 | The painters a preset installs | A preset's `shapes` go in the scene's own registry while any canvas runs it, so every canvas on the scene draws Stoat's boxes and labels, one that runs no preset included. |
 | The selection, when each canvas is handed the scene's | The next section. |
 
-A yoke shares input on purpose: one active tool for every member, and a change of tool cancels any gesture a member
-has in flight (Chapter 15). The palette is inside `<Yoke value={yoke}>`, so it shows and sets the yoke's tool
+The yoke shares what the scene does not: one active tool for every member, and a change of tool cancels any gesture a
+member has in flight (Chapter 15). The palette is inside `<Yoke value={yoke}>`, so it shows and sets the yoke's tool
 whichever view was used last. [Input scopes](reference/05-input/10-input-scopes.md) has the rest of what a yoke
 carries.
 
@@ -65,21 +66,22 @@ overrides change, and attaches no listeners, so it has no dispatcher, scope, too
 ## Selection across views
 
 Two canvases can be handed one `SelectionApi` or one each. `useSelection({ scene })` keeps the selection on the
-scene, where every reader of that scene sees it and undo restores it; without `scene`, the hook keeps one that no
-one else sees, and undo does not bring it back. The example hands both views the scene's, so a box selected in one
-shows its handles in both. That is the choice an app with one document in several panes usually wants: the selection
-is part of what the person is editing, not of where they are looking.
+scene, where every reader of that scene sees it and undo restores it. Without `scene`, the hook keeps one that no one
+else sees, and undo does not bring it back (Chapter 8). The example hands both views the scene's, so a box selected in
+one shows its handles in both. An app with one document in several panes usually wants that: the selection is part of
+what the person is editing, not of where they are looking.
 
 Views inside one canvas, the next section's, have no choice: they act on their canvas's selection. Chapter 38's
 editing sessions make the choice explicit.
 
 ## Views inside a canvas
 
-A canvas can hold more than one camera. A **`<CanvasView>`** is a camera over a rect of its canvas, drawn through
-the same GL context and clipped to the rect, and input inside the rect goes through its camera. It renders nothing;
-it can be a child of `<SceneCanvas>`, an entry in its `views` prop, a contribution's `views`, or a call to the
-handle's `addView`. The site's `CanvasViewDemo` puts a picture-in-picture in one corner of its canvas, a closer view
-nested inside that, and an overview in another corner.
+A second canvas is one way to get a second camera. The other is a second camera on one canvas. A **`<CanvasView>`** is
+a camera over a rect of its canvas, drawn through the same GL context and clipped to the rect, and input inside the
+rect goes through its camera. The component renders nothing itself. The same view can be declared as an entry in
+`<SceneCanvas>`'s `views` prop, in a contribution's `views`, or by a call to the handle's `addView`. The site's
+`CanvasViewDemo` puts a picture-in-picture in one corner of its canvas, a closer view nested inside that, and an
+overview in another corner.
 
 | Prop | Says |
 |---|---|
@@ -93,14 +95,14 @@ nested inside that, and an overview in another corner.
 | `cameraRef` | A handle with `getView`, `setView`, and `subscribeView`. |
 
 A press that lands in a view stays with it: a drag that leaves the rect keeps measuring in the view it began in.
-Inside a view, the **`view` dep** answers that view's camera, so every action runs there unchanged: a marquee
-measures in the view's world, and a drag pan pans the view the drag landed in. The **`rootView`** dep is still the
-canvas's own camera, for an action that must steer it from inside a view.
+Inside a view, the **`view` dep** answers that view's camera, so every action runs there unchanged. A marquee measures
+in the view's world, and a drag pan pans the view the drag landed in. The **`rootView`** dep is still the canvas's own
+camera, for an action that must steer it from inside a view.
 
 **Bindings scoped to a view.** Chapter 13 left one binding option for this chapter. `views` on a binding's options
-lists the view ids it is live in, `null` naming the canvas's own camera, and a binding that names the view an input
-landed in outranks every binding that does not, whatever their tiers. Without that rule, a drag inside a minimap view
-would lose to the active tool's marquee. The routed view reaches the action as `InvocationCtx.viewId`.
+lists the view ids it is live in, `null` naming the canvas's own camera. A binding that names the view an input landed
+in outranks every binding that does not, whatever their tiers; without that rule, a drag inside a minimap view would
+lose to the active tool's marquee. The action reads the view as `InvocationCtx.viewId`.
 
 The example leaves views inside a canvas out. Its views are canvases of their own, so each sits in a pane the seam
 in the DOM can size, and each keeps its own keys. [Views within a canvas, and
@@ -109,17 +111,17 @@ resolver, and aims.
 
 ## The minimap
 
-A **minimap** is a view whose camera frames the document and whose input moves another view. The minimap package
+A **minimap** is a view whose camera frames the document and whose input moves another view. `@weasel-js/minimap`
 ships it in two forms that share one set of actions:
 
 | Form | Where it paints | How it goes in |
 |---|---|---|
-| `createMinimapContribution({ rect })` | A view on the main canvas's own surface. | One `ambient` entry, built once. It uses every role a `SurfaceContribution` has: a view, its actions, bindings scoped to that view, an overlay with the indicator, and an `attach`. |
+| `createMinimapContribution({ rect })` | A view on the main canvas's own surface. | One `ambient` entry, built once: a `SurfaceContribution` (Chapter 17) holding a view, its actions, bindings scoped to that view, an overlay with the indicator, and an `attach`. |
 | `<MinimapCanvas>` | A canvas of its own beside the main one, on `<SceneViewCanvas>`. | A component, given `scene`, `mainView`, `mainViewDims`, and `onMainViewChange`. |
 
-In either, a press centers the main camera on the point pressed, a drag keeps it centered on the pointer, and, with
-`zoom` on, the wheel or a pinch zooms it. Every one of those actions moves `rootView`, the camera of one canvas, whose
-extent the minimap's indicator shows. The example has two views, each the camera of a canvas of its own, so the other
+In either, a press centers the main camera on the point pressed, a drag keeps it centered on the pointer, and, unless
+`zoom` is `false`, the wheel or a pinch zooms it. Every one of those actions moves `rootView`, the camera of one
+canvas, whose extent the minimap's indicator shows. The example has a second canvas with a camera of its own, and that
 one goes in the minimap's `markers`: an outline for each further view, which a drag moves.
 
 That outline is a **view marker**: one view's **aim**, what it shows as a world rect, drawn inside another view's
@@ -131,12 +133,12 @@ and left for here.
 | `id` | Unique among the markers on one canvas. |
 | `source` | Whose aim: a view id on this canvas, `null` for the canvas's own camera, or an **aim source** handed in by value. |
 | `target` | The view whose frame it is drawn in, or `null` for the canvas's own. |
-| `style` | `stroke`, `width`, and `dash`, in screen pixels: a white dashed line unless it says otherwise. |
+| `style` | `stroke`, `width`, and `dash`, in screen pixels: by default a thin dashed line in the theme's `canvas-view-marker` color. |
 | `interactive` | Whether dragging it moves its source. On unless `false`. |
 
 A drag on a marker runs `view-marker.drag`, which every `<SceneCanvas>` installs, and it moves the source's aim with
-the pointer. A press grabs a marker inside its outline or within 4 pixels of it, or only near its rim when it covers
-more than three quarters of its frame, so the frame keeps its presses.
+the pointer. A press grabs a marker inside its outline or within 4 pixels of it. A marker that covers more than three
+quarters of its frame is grabbed only near its rim, so the frame keeps its presses.
 
 The right view lives on another canvas, so its marker's source is an aim source. The canvas handle answers
 `aimOf(null)` with what its own camera shows, and `setAim(null, aim)` moves the camera to show it, through the
@@ -146,17 +148,15 @@ canvas's own camera writer. A subscription repaints the marker after each frame 
 --8<-- "stoat/src/steps/37-views/minimap.ts:create-aim-source"
 ```
 
-The minimap sits in the left canvas's bottom right corner, 8 pixels in. The seam can leave that canvas narrower than
-the minimap's 180 pixels and their insets, since a row too narrow for both views is split in half, so the rect
-narrows to keep inside the canvas rather than run past its left edge:
+The minimap itself is one entry on the left view. Its `rect` is a function of the canvas's size, read every frame, so
+it stays in the bottom right corner as the seam moves, and narrows where the canvas has too little room for it:
 
 ```ts
 --8<-- "stoat/src/steps/37-views/minimap.ts:minimap-rect"
 ```
 
-The minimap itself is one entry on the left view. Its rect follows the canvas's corner as the seam moves, its `fit`
-frames the pages in the rect it is handed, so a narrowed minimap still shows every page, and each outline takes its
-color from the theme, read as a value by `useColorHex` (Chapter 31) since a canvas paints plain colors:
+Its `fit` frames the pages in the rect it is handed, so a narrowed minimap still shows every page. Each outline takes
+its color from the theme. A canvas has no cascade to read one from (Chapter 31), so `useColorHex` gives it as a value:
 
 ```ts
 --8<-- "stoat/src/steps/37-views/minimap.ts:minimap"
@@ -172,11 +172,12 @@ minimap](reference/04-drawing/08-views-within-a-canvas-and-parallax.md#the-minim
 
 ## Parallax
 
-**Parallax** draws some layers through a view derived from the camera, so a background moves less than the scene
-and a foreground more. `deriveParallaxView(outer, { pan, zoom, anchor })` is that view: `pan` is the share of the
-camera's movement the plane follows (1 moves with the scene, 0 holds still), `zoom` is an exponent on the camera's
-zoom, and `anchor` is the camera position at which every plane lines up. A plane at `pan: 1, zoom: 1` draws exactly
-as no parallax at all.
+A view need not belong to a rect or a canvas of its own. **Parallax** draws some layers through a view derived from
+the camera, so a background moves less than the scene and a foreground more.
+`deriveParallaxView(outer, { pan, zoom, anchor })` is that view: `pan` is the share of the camera's movement the
+plane follows (1 moves with the scene, 0 holds still), `zoom` is an exponent on the camera's zoom, and `anchor` is
+the camera position at which every plane lines up. A plane at `pan: 1, zoom: 1` draws exactly as no parallax at
+all.
 
 | | Paint plane | Scene-layer plane |
 |---|---|---|
@@ -202,33 +203,17 @@ through as its `view` option; hand it each canvas's `getView`. The example pins 
 
 ## The example
 
-The example is Stoat's first document in a small app of its own, with no session: a reload starts it afresh.
-
-| File | Holds |
-|---|---|
-| `Views.tsx` | The theme and the kit's providers, the scene, its selection, the yoke, the palette, the seam, and the two views. |
-| `Pane.tsx` | One view: a header naming it, and a canvas that fills its pane. |
-| `split.ts` | How far the seam may go in the row the views share, and the width it settled on and the one being dragged. |
-| `minimap.ts` | The minimap's camera and place, the aim source for a view on another canvas, and the entry the left view carries. |
-| `Views.css` | The layout, in the theme's tokens. The left pane's width is the seam's, carried in a custom property. |
-
-From step 36 it imports, unchanged, `createFirstScene` from `document.ts`, Stoat's preset with its painters, box
-tool, and labels from `preset.ts`, the palette's tool set from `tools.ts`, the glyphs from `icons.ts`, and the theme
-from `theme.ts`. Each view opens at a fixed camera, so the test knows where every box is drawn:
+What is left is the app around the two views. It takes Stoat's document, preset, glyphs, and theme from Chapter 36's
+step unchanged, and keeps no session, so a reload starts it afresh. Each view opens at a camera of its own, and the
+theme and the kit's providers sit above both:
 
 ```tsx
 --8<-- "stoat/src/steps/37-views/Views.tsx:view-starts"
 ```
 
-The seam's range assumes a row wide enough for both views, so `useSplit` measures the row and narrows it. It holds
-two widths: the live one while the seam is dragged, and the one the last drag settled on. A narrow row clamps only
-what is drawn, so a wider frame gives the settled width back. A drag starts from the width drawn, and one given up,
-by Escape or a release where it began, hands that start back, which `useSplit` takes as clearing the live width
-rather than as a new width to keep. The caller says whether the sized pane leads the row or trails it, and the hook
-answers the seam's `invert`: set for a trailing pane, the one after the seam. `ResizeHandle` reads the row's
-direction itself, so a drag or an arrow moves the seam the way it goes in a right-to-left layout too, where the
-panes trade sides. The hook hands the `ResizeHandle` all three callbacks with its bounds and direction, and an owner
-that must outlive the row, as Chapter 38's tabs do, can hold the settled width instead. How far the seam may go:
+The seam between the views is the kit's `ResizeHandle`, and `useSplit`, in `split.ts`, holds the width it sets, much as
+Stoat has held its sidebar's since Chapter 5. The seam's range assumes a row wide enough for both views, so the hook
+measures the row and narrows the range to it:
 
 ```tsx
 --8<-- "stoat/src/steps/37-views/split.ts:pane-bounds"
@@ -240,13 +225,7 @@ that must outlive the row, as Chapter 38's tabs do, can hold the settled width i
 --8<-- "stoat/src/steps/37-views/Views.browser.test.tsx"
 ```
 
-Each test waits for both views to paint, then reads pixels with `pixelAt` at points worked out from each view's
-opening camera. The first drags Work in the left view and waits for the right view to paint it where it landed. The
-second pans the left view with the wheel and finds four points of the right view unchanged. The third grabs the
-right view's outline in the minimap and drags it 13 pixels left, which moves the right view by that distance over
-the minimap's scale, and waits for Start to appear where Work was. The fourth mounts the example in a frame 375
-pixels wide and sends the seam to each end: both views keep a width inside the frame. The fifth drags the seam and
-arrows it in a left-to-right layout, then a right-to-left one, then the first again, and finds it follows each way.
-The sixth sends the seam to each end in the 375-pixel frame and finds the minimap's rect inside the left canvas at
-each. They run in a real browser
-because the canvases need WebGL and the dispatcher measures real pointer events against each canvas's rect.
+Both cameras are fixed at the start, so the tests know where every box is drawn and read pixels there. A drag in the
+left view moves the box in the right one. A pan of the left view leaves the right view's pixels as they were. A drag
+of the right view's outline in the minimap moves the right view, by the distance dragged over the minimap's scale, and
+leaves the left one still. The rest keep both views, and the minimap, inside a narrow frame wherever the seam goes.

@@ -173,7 +173,7 @@ function connectContribution(sceneOf: () => Scene<unknown, string, unknown>): Su
     id: CONNECT_HANDLE,
     // Live at the ambient tier, and only for input that hit this entry's own layer.
     eligibility: { claimed: true },
-    // In `layers`, which are hit-tested. A layer passed as an `overlay`, or to `<SceneCanvas layers>`, is only drawn.
+    // In `layers`, which are hit-tested. A layer passed as an `overlay` is only drawn.
     layers: [createConnectLayer(sceneOf)],
     actions: [connectAction, grabHandleAction],
     bindings: [

@@ -1,217 +1,187 @@
 # 58. skulkr's dashboard: live data with no document
 
-skulkr runs nightly code audits over a git repository: pairs of reviewers read an area of the code blind, and the
-overlap of their findings estimates how many defects the area still holds. Its dashboard is a live page of that work:
-a treemap of the areas shaded by what is estimated left, a lane for each area a running round holds, the rounds
-chart, the jobs coming back, the queue, and what failed when a round's fixes were tested together. This chapter
-reads skulkr at 6909233 (2026-12-13), only its `dashboard/` package, for three decisions: a scene that is a view of
-a server's data and never a document, settings kept in three places behind one dialog, and a page that stays quiet
-while the data keeps arriving. Modules and functions are named in prose, not quoted, and each claim is from the source unless it
-cites the app's README.
+skulkr finds bugs in a git repository with AI reviewers that can't see each other's work, and estimates how many are left
+from how much their findings overlap. The work goes on for hours in processes of its own, and the dashboard is the page
+that shows it: a treemap of the code's areas shaded by what is estimated left, a card for each run under way, the queues of
+work to come, and every defect found.
 
-The package installs 22 `@weasel-js` packages from npm, each at exactly `2.1.0`, and `@msb235/blits` at `^1.11.0`.
-Its source imports nothing from `font`, `loupe`, or `paint`, which the packages it does import depend on.
-[Outside it](reference/16-apps/02-outside-it.md#skulkrs-dashboard) lists the manifest and how a weasel checkout can
-stand in for the published packages. The app's parts, and the chapters that taught what each is built on:
+An editor's scene holds a person's work. Here the work is a server's, and the page only watches it. Three
+decisions follow from that: the scene is a view of the server's data and never a document, each setting is kept by
+whoever owns it, and the page stays quiet while data keeps arriving.
+
+The chapter reads skulkr at 0c8fb52 (2026-12-30), and only its `dashboard/` package, on weasel 2.1.0. Modules and functions
+are named in prose, not quoted, and each claim is from the source unless it cites the app's README. The package's parts,
+and the chapters that taught what each is built on:
 
 | Part | Where | Built on | Chapter |
 |---|---|---|---|
 | Entry | `main.tsx`, `colorMode.tsx` | `IconRegistryProvider`, `ThemeProvider` with `defineTheme`, `WeaselProvider`; a color mode kept per viewer | [9](09-actions.md), [31](31-themes-icons-and-cursors.md) |
-| Frame | `Shell.tsx`, `Pages.tsx`, `pageView.tsx` | A header and a body of its own; ui's `SegmentedBar` switches between the Scour and Audits pages by the URL hash | [30](30-the-ui-kit.md) |
-| Data | `dataSource.ts`, `useSkulkrMap.ts`, `mapEvents.ts`, `useSaturation.ts` | `fetch`, an `EventSource`, and registry's `after` between polls | None |
-| The map | `auditScene.ts`, `auditPainter.ts`, `mapLayout.ts`, `Treemap.tsx` | `createScene` with two system layers, a registered painter, untracked writes, and a `SceneCanvas` with the `pick` preset | [2](02-a-scene-and-a-canvas.md), [4](04-painting.md), [5](05-the-scene-tree.md), [6](06-ops.md), [17](17-presets-and-contributions.md) |
-| Picking | `AuditsPage.tsx`, `useQueueSelection.ts` | `useSelection` on the map; `select` and `intentOf` for the queue's rows | [8](08-selection-and-groups.md), [18](18-picking-affordances-and-cursors.md) |
-| Lanes | `LiveRuns.tsx`, `clock.ts`, `stepsLane.ts`, `clockLane.ts` | ui's `SpanStrips` | [30](30-the-ui-kit.md) |
-| Charts | `RoundsChart.tsx`, `CalibrationChart.tsx`, `saturation/DelveChart.tsx`, `saturation/GateChart.tsx` | SVG of its own, with `niceDomain`, `stepTicks`, `tickStep`, and `warpScale` from scale | [46](46-scales-charts-and-simulations.md) |
-| Running times | `liveTime.ts`, `runData.ts` | clock's `Reading`, ui's `LiveQuantity` and `QuantityText`, quantity's displays | [41](41-time-and-the-animator.md) |
-| Settings | `dashPrefs.ts`, `laneStorage.ts`, `viewerPref.ts`, `PrefsButton.tsx` | A prefs schema, `usePrefsStore` over a storage adapter of its own, `PrefsDialog` | [20](20-schemas-and-stores.md), [21](21-one-schema-every-surface.md) |
-| Panes | `AuditsPage.tsx`, `saturation/SaturationPage.tsx` | `ResizeHandle`, `SidebarPanel`, `Tabs`, `Tree`, `DataGrid`, `ItemList`, `Tooltip`, `Popover` | [30](30-the-ui-kit.md) |
-| Loupe | `Treemap.tsx` | hud's `useHud`, `useHudContribution`, and `useLoupe` | [30](30-the-ui-kit.md) |
+| Frame | `Shell.tsx`, `Pages.tsx`, `pageView.tsx` | A header and a body of its own; the URL hash names the page, and ui's `SegmentedBar` switches it | [30](30-the-ui-kit.md) |
+| Data | `dataSource.ts`, `live.ts`, `map/useSkulkrMap.ts`, `saturation/useSaturation.ts` | `fetch`, a `WebSocket`, and registry's `after` between asks | |
+| The map | `mapScene.ts`, `mapPainter.ts`, `mapLayout.ts`, and `Treemap.tsx` in `map/` | `createScene` with two system layers, a registered painter, untracked writes, and a `SceneCanvas` with the `pick` preset | [2](02-a-scene-and-a-canvas.md), [4](04-painting.md), [5](05-the-scene-tree.md), [6](06-ops.md), [17](17-presets-and-contributions.md) |
+| Picking | `saturation/SaturationMap.tsx`, `areaSelection.tsx`, `useQueueSelection.ts` | `useSelection` on the map; `select` and `intentOf` for the queues' rows | [8](08-selection-and-groups.md), [18](18-picking-affordances-and-cursors.md) |
+| Charts | `saturation/DelveChart.tsx`, `saturation/GateChart.tsx`, `dredge/`, `overview/` | SVG of its own | [46](46-scales-charts-and-simulations.md), by contrast |
+| Running times | `liveTime.ts` | clock's `Reading`, ui's `LiveQuantity`, quantity's displays | [41](41-time-and-the-animator.md) |
+| Settings | `prefs/` | A prefs schema, `usePrefsStore` over a storage adapter of its own, `PrefsDialog` | [20](20-schemas-and-stores.md), [21](21-one-schema-every-surface.md) |
+| Panes | `saturation/SaturationPage.tsx` | `ResizeHandle`, `Tree`, `DataGrid`, `ItemList`, `Tooltip`, `Popover` | [30](30-the-ui-kit.md) |
 
-What it leaves out shapes it as much. There is no frame from the engine: neither `EditorShell`
-([Chapter 32](32-the-editor-frame.md)) nor labkit ([Chapter 33](33-instruments-and-trials.md)). There is no
-`useScene`, no history, no saving, no tool, and no action of the app's own. Its keys are `keydown` listeners on the
-page, not bindings ([Chapter 15](15-keys-scopes-and-keymaps.md)): F2 toggles the loupe, Cmd+comma opens the
-preferences, `[` and `]` step back and forward through the areas picked (`usePickHistory`), and Escape clears the
-pick. [Shapes of app](reference/16-apps/03-shapes-of-app.md#dashboard) names this shape a dashboard.
+What it leaves out shapes it as much. There is no frame from the engine, neither `EditorShell`
+([Chapter 32](32-the-editor-frame.md)) nor labkit ([Chapter 33](33-instruments-and-trials.md)), and no `useScene`, no
+history, and no saving. Its few page-wide keys, such as F2 for the loupe, are `keydown` listeners, not bindings
+([Chapter 15](15-keys-scopes-and-keymaps.md)). [Shapes of app](reference/16-apps/03-shapes-of-app.md#dashboard) names
+this shape a dashboard, and [Outside it](reference/16-apps/02-outside-it.md#skulkrs-dashboard) lists its manifest.
 
 ## The UI kit, and a scene that is no document
 
-**The data is the server's.** The page's only server is its own Vite server, in development or previewing a build: a
-Vite plugin (`server/plugin.ts`) runs the skulkr CLI on each request and answers routes under `api/t/<tenant>/`, the
-map at `map`, an area's defects at `area`, and the Scour page's ledgers at `saturation`. `api/t/<tenant>/events` is a
-server-sent event stream that pushes the whole map as JSON after each build that changed it. `dataSource.ts` holds
-every route in one place, and answers each with a static file instead when the page is built as a snapshot
-(`SNAPSHOT`), or with null for what a snapshot cannot do, such as pinning an area; each feature turns itself off on a
-null. Every change the page asks for, such as pinning an area, bumping it in a queue, or setting its priority, is a
-POST that the server carries out, and none of them touches the scene: the server builds the map again, and the new
-map arrives like any other.
+**The data is the server's.** The page's only server is its own Vite server, in development or previewing a build. A plugin,
+`server/plugin.ts`, runs the skulkr CLI and answers with what it prints, under `api/t/<tenant>/`, where a tenant is one
+repository. Two answers make the map: `map` lists the areas, and `saturation` lists what the reviews of each have found.
+
+The areas move only as the repository's main branch does, so the page asks for them every 15 seconds. The findings move
+whenever a reviewer finishes, so the server also says when they changed. It says so over one WebSocket per page rather than
+a stream of server-sent events, because a browser allows six HTTP/1.1 connections to a host across all its tabs, and a
+stream per tab would leave too few for the data.
 
 ```mermaid
 flowchart LR
-  cli["skulkr CLI"] --> plugin["Vite plugin:<br/>api/t/&lt;tenant&gt;/map,<br/>events"]
-  plugin -- "SSE: map" --> hook["useSkulkrMap"]
-  plugin -- "GET while the<br/>stream is down" --> hook
-  kept["localStorage:<br/>the last map"] --> hook
-  hook --> layout["layoutMap:<br/>squarified treemap"]
-  layout --> specs["auditNodeSpecs"]
-  specs --> sync["syncAuditScene,<br/>inside scene.untracked"]
+  cli["skulkr CLI"] --> plugin["Vite plugin"]
+  plugin -- "GET map" --> areas["useSkulkrMap"]
+  plugin -- "GET saturation" --> found["useSaturation"]
+  plugin -. "WebSocket:<br/>changed" .-> found
+  areas --> layout["layoutMap:<br/>squarified treemap"]
+  found --> specs["mapNodeSpecs"]
+  layout --> specs
+  specs --> sync["syncMapScene,<br/>inside scene.untracked"]
   sync --> scene["The scene:<br/>map and breath layers"]
   scene --> map["SceneCanvas:<br/>map layer, pick"]
   scene --> breath["SceneCanvas:<br/>breath layer only"]
 ```
 
-`useSkulkrMap` starts from the map this browser drew last, kept in `localStorage` under the route, so a reload draws
-at once and the first answer replaces it. While the stream is open the page asks for nothing; while it is down, the
-page asks every 15 seconds, never while the tab is hidden, and once more when it becomes visible. A failed ask keeps
-the last map and says why above it.
+**A change is a request.** Moving an area up a queue, pausing a stage, or setting an area's priority is a POST the server
+carries out, and none of them writes to the scene. The page shows the change at once by laying it over the last listing,
+and drops it when a listing read since the write arrives. By then the server's own answer says the same thing.
 
-**The map is a scene, rebuilt as a view.** `createAuditScene` calls `createScene`, the form of
-[Chapter 2](02-a-scene-and-a-canvas.md)'s scene that needs no React, and the page holds the result in `useState`. It
-declares two system layers, `map` and `breath` ([Chapter 5](05-the-scene-tree.md)), and registers one painter with
-`nodeShapesOf(scene).register(AUDIT_PAINTER)` ([Chapter 4](04-painting.md)). The treemap's geometry is the app's:
-`squarify` in `mapLayout.ts` is the squarified algorithm, which keeps each cell near square, applied to the areas
-nested by their paths and sized by their source files. weasel has no treemap layout. `auditNodeSpecs` turns that
-layout and the areas into a list of node specs, each with an id, a parent, a pose, and data the painter reads, and
-`syncAuditScene` makes the scene hold exactly that list.
+**The map is a scene, rebuilt as a view.** `createMapScene` calls `createScene`, the form of
+[Chapter 2](02-a-scene-and-a-canvas.md)'s scene that needs no React. It declares two system layers, `map` and `breath`
+([Chapter 5](05-the-scene-tree.md)), and registers one painter for that scene alone ([Chapter 4](04-painting.md)). weasel
+has no treemap layout, so the geometry is the app's: `squarify` in `mapLayout.ts` keeps each cell near square, applied to
+the areas nested by their paths. `mapNodeSpecs` turns that layout into a list of node specs, each with an id, a parent, a
+pose, and the data the painter reads, and `syncMapScene` makes the scene hold exactly that list.
 
 | | A document ([Chapters 6](06-ops.md), [7](07-history-and-undo.md), [11](11-saving-and-loading.md)) | The dashboard's scene |
 |---|---|---|
-| Changed by | The person, through actions that write ops | A server push, through `syncAuditScene` |
+| Changed by | The person, through actions that write ops | A new answer from the server, through `syncMapScene` |
 | Writes | Recorded in batches, so undo restores them | Inside one `scene.untracked` call per refresh, so nothing is recorded |
-| Kept | Saved with `toJSON` and its history | Never: the server's JSON is the record, and the browser keeps the last one |
-| Identity | Ids minted on insert | Ids from the data: an area's id is its node's id, a package's frame is `package:<name>` |
+| Kept | Saved with `toJSON` and its history | Never: the server's answer is the record, and the browser keeps the last map so a reload draws at once |
+| Identity | Ids minted on insert | Ids from the data: an area's id is its node's id, and a package's frame is `package:<name>` |
 | Selection after a change | Restored by undo | Kept, because the node it names keeps its id |
 
-[Chapter 6](06-ops.md) introduced `untracked` for writes that are not edits, such as a file streaming in. Here every
-write is one. `syncAuditScene` adds a node it lacks, moves one whose parent changed, sets a pose only where it
-differs, updates data only where `deepEqual` says it differs, removes what the specs no longer name with
-`removeMany`, and reorders siblings only where their order changed, since a raised map paints back to front.
+[Chapter 6](06-ops.md) introduced `untracked` for writes that are not edits, such as a file streaming in. Here every write
+is one. `syncMapScene` compares each spec with the node it has and writes only the difference, so a refresh that changed
+one area updates one node.
 
-**Frames are marks that hold children, not groups.** A package is a frame whose cells are its children, posed in its
-frame. By the comment on `AuditNodeSpec`, a group would not do: a press on a group's child selects the group until
-it is entered ([Chapter 8](08-selection-and-groups.md)), and a click here has to land on the area. The painter's
-`silhouette` makes the rest of the rule ([Chapter 18](18-picking-affordances-and-cursors.md)): a cell picks by its
-box, or by its prism when raised, and a frame only by its title band, and only where the page sets `framesPickable`.
+**Frames are marks that hold children, not groups.** A package is a frame whose cells are its children. By the comment on
+`MapNodeSpec`, a group would not do: a press on a group's child selects the group until it is entered
+([Chapter 8](08-selection-and-groups.md)), and a click here has to land on the area. The painter's `silhouette` makes the
+rest of the rule ([Chapter 18](18-picking-affordances-and-cursors.md)). A cell picks by its box, or by its prism when the
+map raises it, and a frame only by its title band, so a click on the title picks the whole package.
 
 **One preset, and a click rule of its own.** The map's canvas takes `features={[presets.pick]}` and nothing else
-([Chapter 17](17-presets-and-contributions.md)). Its selection is `useSelection({ scene, mode: 'single' })`, whose
-click always replaces. The app wants a second click on the picked area to unpick it, which no option in
-[Chapter 8](08-selection-and-groups.md)'s click policy gives, so the treemap's host notes the selection on
-`pointerdown` in the capture phase and clears it on `click` if the press left the same single area picked. The
-selection outline follows each cell's shape and shows faintly where cells drawn later cover it
-(`outline: { follow: 'shape', mask: { hidden: 0.35 } }`). Hover reaches the page through the canvas's `onHover`,
-and the side panel shows the hovered area before the picked one.
+([Chapter 17](17-presets-and-contributions.md)). A click there replaces the selection, and the app also wants a second
+click on the picked area to unpick it. No option in [Chapter 8](08-selection-and-groups.md)'s click policy gives that, so
+the element around the canvas notes the selection on `pointerdown`, in the capture phase, and clears it on `click` if the
+press left the same area picked.
 
-**The same treemap on both pages.** The Scour page's `SaturationMap` creates its own scene and selection and renders
-the same `Treemap` with `bare` (no audit history marks), `rises` (each area raised as a prism by a metric, drawn back
-to front by `backToFront`), and `framesPickable`, so a click on a package's title band picks the whole group.
+A preference lets the map zoom and pan, and then any drag pans it. `pick` selects on the press, which is also how a pan
+starts, so the canvas trades it for the outline and the `view` preset, and the same `click` handler does the picking.
 
-**Colors read from the page's CSS.** `palette.module.css` defines the map's colors once, as `--audit-*` custom
-properties over the theme's tokens, and the DOM reads them there. `useAuditPalette` renders hidden probe elements in
-those classes, reads each one's computed color and font, and reads them again whenever core's `watchThemeOf` reports
-a theme change. [Chapter 31](31-themes-icons-and-cursors.md) has a canvas read the theme's resolved record instead,
-and [Reaching the canvas](reference/11-app-chrome/03-themes.md#reaching-the-canvas) says a canvas never reads
-`getComputedStyle`. The probes are how the app gives the canvas colors that exist only in its own stylesheet, mixed
-with `color-mix` and rewritten by a preference.
+**The page owns the selection.** The map, the queues, the ledger list, and the history all show which areas are picked. So
+none of them keeps its own: the page holds one pick, the map's `useSelection` follows it, and a click on any of them
+changes it. Cmd-click adds an area from any panel. On the map, the element around the canvas takes that press before the
+canvas sees it and hands the area to the page.
 
-**Lanes are the kit's.** Each running round's areas are rows of ui's `SpanStrips`, one span per step, either as a
-grid of steps or on the round's clock, chosen by a preference. The clock view's ruler comes from `clockRuler`, which
-ticks on round minutes of the viewer's clock; its playhead is the map's `generated` time, so the lanes advance
-when a map arrives, not on a timer. A span's caption is React content, so a running step's node name pulses through
-CSS.
+**Colors read from the page's CSS.** `palette.module.css` defines the map's colors once, as custom properties over the
+theme's tokens, and the page's own elements read them there. A canvas can't, so `useMapPalette` renders hidden probe
+elements in those classes, reads each one's computed color and font, and reads them again when core's `watchThemeOf`
+reports a theme change. [Chapter 31](31-themes-icons-and-cursors.md) has a canvas read the theme's resolved record
+instead, and [Reaching the canvas](reference/11-app-chrome/03-themes.md#reaching-the-canvas) says a canvas never reads
+`getComputedStyle`. The probes are how the app gives its canvas colors that exist only in its own stylesheet, some of them
+mixed there with `color-mix`.
 
-**Charts are SVG of its own.** The rounds, calibration, delve, and gate charts are `<svg>` elements written in React
-at the size `useElementSize` measures, with ticks from scale's `niceDomain`, `stepTicks`, and `tickStep`. The heat
-scale that shades the map and the legend is a `warpScale`, linear or over `Math.log1p`. The charts are not chart nodes
-on a scene ([Chapter 46](46-scales-charts-and-simulations.md)): nothing in them is picked through a canvas or edited.
-When the gate that tests a round's branches together fails, the round's shared "all areas" lane holds a "what
-failed?" button that opens ui's `Popover`, listing the failed tests by file with the first line of each error.
+**Charts are SVG of its own.** The chart of an area's reviews, the chart of when to stop, and the charts of defects
+and dollars over time are `<svg>` elements written in React. None is a chart node on a scene
+([Chapter 46](46-scales-charts-and-simulations.md)), because nothing in them is edited, or picked through a canvas.
+The one piece of `@weasel-js/scale` in the app is the `warpScale` that places an area's value on the map's color
+ramp.
 
 ## Preferences and resizable panels
 
-**Three places to keep a setting.** The dashboard sorts what it remembers by whose it is:
+**A setting is kept by whoever owns it.** A color ramp is the viewer's, a pane's width is this window's, and how many
+reviews may run at once is the repository's, whoever is looking.
 
 | Setting | Kept by | Examples | Changed in |
 |---|---|---|---|
-| A dashboard preference | One prefs store over `DASH_PREFS`, under the prefix `skulkr.dashboard.prefs.` | The heat ramps, what each map is colored by, the loupe, the lanes' view | `PrefsDialog` in its `rail` layout, and the controls beside the map, which write the same leaf through `useDashPref` |
-| A view of this browser | `useViewerPref`: one `localStorage` key each, `skulkr.dashboard.<key>` | Every pane's size, the color mode, the queue shown | The control itself |
-| The tenant's | The server, through `skulkr lane` and `skulkr gate` | How many delves run at once, the stop gates and their thresholds | The dialog's Runs and Stop gates tabs |
+| A dashboard preference | One prefs store over `DASH_PREFS`, in this browser | The heat ramps, what the map is colored by, the loupe | `PrefsDialog` in its `rail` layout, and the controls beside the map, which write the same leaf through `useDashPref` |
+| A view of this browser | `useViewerPref`: one `localStorage` key each | Every pane's size, the color mode, the queue shown | The control itself |
+| The server's | Tables the skulkr CLI reads and writes | Which model runs each stage, how many run at once, when a review stops | The dialog's Agents and Stop gates tabs |
 
-**One schema draws the dialog.** `DASH_PREFS` is a `pref.group` of groups ([Chapter 20](20-schemas-and-stores.md)):
-numbers with sliders and units, booleans, enums, colors, and `pref.ramp` leaves. `PrefsButton` hands the store's form
-to `PrefsDialog` ([Chapter 21](21-one-schema-every-surface.md)), with a Reset all button in its footer. When the app
-reorganized its tabs, `DASH_MIGRATIONS` moved each stored path to its new place or dropped it, so a viewer's earlier
-choices survived the move.
+**Some preferences are kept per repository.** `DASH_PREFS` is a `pref.group` of groups
+([Chapter 20](20-schemas-and-stores.md)), and it holds one leaf for what the map is colored by, though each
+repository keeps its own choice. The store knows nothing of that. [Chapter 20](20-schemas-and-stores.md) put a
+store on a storage adapter so that it never talks to `localStorage` itself, and the app uses that seam.
+`repoStorage` spreads `localStorageAdapter` and keeps the records of those leaves under the name of the repository
+shown. When the page shows another repository, the adapter tells the store which values differ, as if they had been
+changed, and the open dialog and the map follow.
 
-**The tenant's settings go through a storage adapter.** [Chapter 20](20-schemas-and-stores.md) put a store on a
-storage adapter so that it never talks to `localStorage` itself. `createTenantStorage` uses that seam: it spreads
-`localStorageAdapter` and overrides three methods.
+**The server's tables are drawn by the app.** The Agents and Stop gates tabs are each one leaf of the schema, of a kind the
+app names itself, and `PrefsDialog` takes a renderer for each kind in its `renderers` prop. The renderer reads its table
+from the server and writes it back there, so nothing of it is kept in the browser. An earlier version did keep these
+settings as records in the store. By the comments on `DASH_MIGRATIONS`, every repository shown had shared the browser's one
+copy of the stop gates, and a migration now deletes the records it left behind.
 
-| Method | What it adds |
-|---|---|
-| `set` | After writing locally, a key among the Runs or Stop gates prefs is POSTed to the tenant shown. A refusal reads the tenant's values back and throws, so the dialog shows what the tenant holds. |
-| `delete` | A reset deletes the record, then sends the schema's default for that leaf (`prefStoredReset(prefLeafAt(...))`), so the tenant does not keep a value the dialog no longer shows. |
-| `subscribe` | Also hears `bindLanes` and `bindGates`, which read a tenant's values into storage when the Scour page shows a tenant, so the open dialog follows. |
-
-The dialog, the store, and the schema know nothing of the server: a schema-drawn form edits settings that live in
-another process, and the only new code is an adapter.
-
-**Panes are resizable, and their sizes are the viewer's.** Every seam between the Audits page's panes is a
-`ResizeHandle` with `min`, `max`, and `invert` for a trailing pane
-([Panels are resizable](reference/11-app-chrome/01-the-ui-kit.md#panels-are-resizable)). `onInput` sets the size for
-now and `onChange` stores it, so a drag stores once, where it ends. The sizes reach the layout as CSS custom properties
-set on the page's root, such as `--audit-aside-width`, and the Scour page's seams work the same way.
-[Chapter 30](30-the-ui-kit.md) kept Stoat's sidebar width in its preferences store as a hidden leaf; the dashboard
-keeps sizes outside its store, so Reset all leaves the layout as it is.
-
-**The color mode is a viewer setting.** `ColorModeProvider` keeps `light`, `dark`, or `auto` with `useViewerPref`,
-resolves it with theme's `useResolvedColorMode`, and hands the mode to `ThemeProvider`'s `selection`
-([Chapter 31](31-themes-icons-and-cursors.md)). ui's `ColorModeControl` in the header changes it.
+**Panes are resizable, and their sizes are the viewer's.** Every seam between the page's panes is a `ResizeHandle`
+([Panels are resizable](reference/11-app-chrome/01-the-ui-kit.md#panels-are-resizable)). Its `onInput` sets the size for
+now and its `onChange` stores it, so a drag stores once, where it ends. [Chapter 30](30-the-ui-kit.md) kept Stoat's sidebar
+width in its preferences store as a hidden leaf. The dashboard keeps sizes outside its store, so the dialog's Reset all
+leaves the layout as it is.
 
 ## Keeping the frame rate steady while data streams in
 
-The app's source has no frame loop of its own: it calls neither `requestAnimationFrame` nor `useVisibleRaf`
-([Chapter 41](41-time-and-the-animator.md)). What moves on the page moves because data arrived, because a kit
-component scheduled its own redraw, or because the browser's compositor runs a CSS animation. Each stage of a
-refresh does as little as it can:
+The page is meant to be left open, and while reviews run its data changes every few seconds. The app has no frame loop of its
+own: its source calls neither `requestAnimationFrame` nor `useVisibleRaf` ([Chapter 41](41-time-and-the-animator.md)). What
+moves on the page moves because data arrived, because a kit component scheduled its own redraw, or because the browser runs
+a CSS animation. Each stage of a refresh does as little as it can:
 
 | Stage | What could cost | What the dashboard does |
 |---|---|---|
-| The server's builds | A build takes a core for a second or more, by the comment in `server/feed.ts` | A change waits 300 ms for more, builds start at least 2 seconds apart and one at a time, and a map is pushed only when the build changed it |
-| Requests | Asking while nothing changed | No polling while the stream is open or the tab is hidden; the Scour listing asks every 30 seconds, every 5 while a scour runs, and at once on a `changed` push |
-| Parsing and React | Re-rendering every row for an identical answer | `useSaturation` drops an answer byte-for-byte the same as the last; `keepUnchanged` gives each ledger whose JSON did not change its previous object; `useRowCache` returns a row's element while its inputs are the same objects |
-| Scene writes | A refresh that rewrites every node | `syncAuditScene` writes only what differs, all inside one `untracked` call, which subscribers hear once ([Chapter 6](06-ops.md)); the palette is replaced only when `deepEqual` says it changed |
+| The server's builds | Building the listing for each file a run writes | A change waits 300 ms for more, one build runs at a time, and the page is told only when the listing's text changed |
+| Requests | Asks piling up, since a listing is megabytes | One ask for the listing is out at a time: every 30 seconds, every 5 while a review runs, and at once when told of a change |
+| Parsing and React | Rendering every row again for an answer that changed one | `useSaturation` drops an answer the same to the byte as the last; `keepUnchanged` gives each ledger that reads the same its previous object; `useRowCache` returns a row's element while its inputs are the same |
+| Scene writes | A refresh that rewrites every node | `syncMapScene` writes only what differs, in one `untracked` call, which subscribers hear once ([Chapter 6](06-ops.md)) |
 | Painting the map | Walking every node each frame | `layers={{ scene: { cache: true } }}`: a scene layer whose nodes did not change is not walked again ([Command caching](reference/04-drawing/05-render-layers-and-slots.md#command-caching)), which holds because the painter reads nothing but its node |
-| Live cells | A pulse on every frame | The breath layer, below |
-| Running times | A readout that renders every frame | `LiveQuantity`, below |
 | The first frame | Compiling shaders when the first map arrives | `main.tsx` calls core's `warmPrograms` before React renders ([The renderer](reference/04-drawing/02-the-renderer.md#warmprograms)) |
 
-The comments in `useSaturation` and `rowCache.ts` record why the last two React measures exist: with runs live,
-refreshes every 5 seconds re-rendered every row and kept a tab's core busy.
+The React row was learned the hard way. By the comments in `useSaturation.ts` and `rowCache.ts`, a refresh every 5 seconds
+rendered every row again while runs were live, and kept a tab's core busy without a break.
 
-**The breath layer.** A cell an area's running round holds breathes toward its phase's color. `auditNodeSpecs` gives
-each live cell a copy on the `breath` layer, unpickable so a press lands on the cell beneath, drawn at full breath.
-The treemap mounts a second `SceneCanvas` over the first, on the same scene, with no features and
-`layerVisibility` showing only `scene:breath`, while the main canvas shows only `scene:map`
-([Chapter 37](37-more-than-one-view.md)). Both cache their scene layers, so a layer is walked again only after a
-refresh changed its nodes. The breathing is
-the CSS animation `breathe` on the second canvas's container, fading it out and in every 1.6 seconds, so the
-compositor does the work and no script runs a frame. `useSharedBreath` sets every such animation's `startTime` to 0
-after each render, so the map and the fix shelf breathe in step even when React remakes an element. A copy of any
-raised cell standing in front is added to the breath layer as well, so the breath stays hidden behind it. The second
-canvas unmounts while the loupe is open and when no area is live, and `prefers-reduced-motion` stops the animation.
+**The breath layer.** An area under review breathes: its cell fades toward its run's color and back. Done in the painter,
+that would walk the map's layer again on every frame. So `mapNodeSpecs` gives each live cell a copy on the `breath` layer,
+drawn at full breath and unpickable, so that a press lands on the cell beneath. The treemap mounts a second `SceneCanvas`
+over the first, on the same scene, with no features ([Chapter 37](37-more-than-one-view.md)). `layerVisibility` has the first
+show only the map and the second only the breath. A CSS animation on the second canvas's container then fades it out and in,
+and neither canvas draws anything new.
 
-The one animation the dashboard runs on a frame loop is the recut flash, an outline on the areas a round made or
-split. `animator.tween` fades it over 1.8 seconds, and each tick writes the cell's data inside `untracked`, not
-through the overrides of [Chapter 42](42-animating-a-scene.md), so the cached map layer is walked again on every
-frame of the fade.
+Two details keep that honest. The fade goes in steps, 15 a second, because each change redraws the middle of the page, and
+a smooth fade would do so at the display's full rate. And where a raised cell stands in front of a live one, the breath
+layer holds a cut in that cell's shape, which erases what is under it, so the breath stays behind.
 
-**Running times that do not redraw the page.** A round's elapsed time, a job's age, and a scour's clock run on between
-maps. `liveTime.ts` turns each into clock's `Reading`: a value, the host time it holds at, and a rate
-([Readings](reference/08-motion/01-clocks.md#readings)). The time comes from the snapshot's own `asOf`, stamped with
-the `performance.now()` at which it reached the page, so no clock skew between the server, the fleet, and the browser
-shows; a repeated snapshot keeps its earlier stamp, so a running clock never jumps back. ui's `LiveQuantity` draws a
-reading. Between readings it sleeps until its text would next change, and wakes through its own `useVisibleRaf`, so
-it does not tick while the tab is hidden or it is scrolled out of view. Only the readout re-renders, and its box never
-shrinks, so a digit gained shifts what follows it once.
+**Running times that do not redraw the page.** How long a run has been going changes every second, while its data comes every
+few. `liveTime.ts` turns each such time into clock's `Reading`: a value, the host time it holds at, and a rate
+([Readings](reference/08-motion/01-clocks.md#readings)). The value comes from the server's own clock when it built the
+listing, and the host time is when that listing reached the page, so a server and a browser whose clocks disagree still
+show the right time.
+
+ui's `LiveQuantity` draws a reading. It sleeps until its text would next change, and then only the readout renders again,
+not the row or the card it sits in. It does nothing while the tab is hidden or it is scrolled out of view, and the page
+stops asking for the map then too. When the tab comes back, the page asks for the map at once, and each running time is
+already right, because a reading is worked out from the clock and never counted up.

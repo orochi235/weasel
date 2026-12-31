@@ -156,9 +156,11 @@ draw; something that cannot join it closes it, and the run is drawn then.
   a run uses it, holds the last. A texture past that starts a new run. The same bitmap at two `sampling`s in one
   run takes two flushes.
 - **A run holds 8 color-matrix and alpha pairs**; a vertex names its own.
-- **A clip the batch can carry does not break the run.** A rect clip that stays axis-aligned is cut on the CPU,
-  and a convex clip is tested per fragment on a target with one sample a pixel. Any other clip is drawn into the
-  stencil, and what is inside it cannot share a draw with what is outside.
+- **A clip the batch can carry does not break the run.** A rect clip that stays axis-aligned is cut on the CPU. A
+  convex clip of at most 8 straight edges is tested per fragment when drawing to a canvas with one sample a pixel, and
+  cut on the CPU on every other target: a multisampled canvas, a retained surface, or an effect's buffer. Any other
+  clip is drawn into the stencil, and what is inside it cannot share a draw with what is outside. So is a convex clip
+  nested past what a run holds: 8 edges tested per fragment, or 16 cut on the CPU, over all the clips it is inside.
 - **These draw alone:** an even-odd fill too costly to resolve (it draws through the stencil itself), a mesh of more than 96 vertices with
   no run open or 1024 with one open, a shader quad, a registered paint kind, a text layer, and a group drawing
   into a buffer of its own (effects, `isolate`, a `composite`, `retain`).

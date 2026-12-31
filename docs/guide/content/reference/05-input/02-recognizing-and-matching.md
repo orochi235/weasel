@@ -89,7 +89,7 @@ DOM event. `@weasel-js/routing` builds them:
 
 | Function | Does |
 |---|---|
-| `itemsFromDataTransfer(dt)` | A drop's items, as a `Promise`. Call it during the `drop` event; it starts every string read at once. Files first in source order, then strings. |
+| `itemsFromDataTransfer(dt)` | A drop's items, as a `Promise`. Call it during the `drop` event; it reads every string before it returns. Files first in source order, then strings. |
 | `itemsFromClipboardData(cd)` | A paste's items, synchronously. A flavor the clipboard lists is kept even when its text is empty. |
 | `itemsFromFiles(files)` | `File`s from a picker. |
 | `itemTypesFromDataTransfer(dt)` | What a drag still in flight carries, kind and MIME only (`PendingIngestItem`), for asking a spec about it. A file whose type the browser withholds is `UNKNOWN_MIME`. |
