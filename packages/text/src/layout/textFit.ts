@@ -67,20 +67,23 @@ export function scaledStroke<S extends NonNullable<ResolvedRun['stroke']>>(strok
   return out;
 }
 
-/** `run` set at `k` times its size: its glyphs, tracking, rise, strut and stroke. */
+/** `run` measured at `k` times its size: its glyphs, tracking, rise, and strut. */
 function scaledRun(run: ResolvedRun, k: number): ResolvedRun {
   const out: ResolvedRun = {
     ...run, fontSize: run.fontSize * k, letterSpacing: run.letterSpacing * k, baselineShift: run.baselineShift * k,
   };
   if (run.sizeMap) out.sizeMap = run.sizeMap.map((s) => s * k);
   if (run.strutSize !== undefined) out.strutSize = run.strutSize * k;
-  if (run.stroke) out.stroke = scaledStroke(run.stroke, k);
   return out;
 }
 
 /** `runs` set at `k` times their size. */
 export function scaleRuns(runs: readonly ResolvedRun[], k: number): ResolvedRun[] {
-  return runs.map((r) => scaledRun(r, k));
+  return runs.map((run) => {
+    const out = scaledRun(run, k);
+    if (run.stroke) out.stroke = scaledStroke(run.stroke, k);
+    return out;
+  });
 }
 
 /** `style` at `k` times its size, tracking and stroke. */
@@ -92,7 +95,7 @@ export function scaleStyle(style: ResolvedTextStyle, k: number): ResolvedTextSty
 
 /** The bounds of `runs` set at `k` times their size, laid out uncached, their arrays given straight back. */
 function boundsAt(runs: readonly ResolvedRun[], opts: LayoutRunsOptions, k: number): { width: number; height: number } {
-  const laid = layoutRuns(k === 1 ? runs : scaleRuns(runs, k), opts);
+  const laid = layoutRuns(k === 1 ? runs : runs.map((run) => scaledRun(run, k)), opts);
   const bounds = { ...laid.bounds };
   const cols = laid.lines.length > 0 ? LineBox.columns(laid.lines[0]!) : null;
   cols?.recycle();
