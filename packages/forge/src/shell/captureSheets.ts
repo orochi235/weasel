@@ -207,7 +207,8 @@ function markShadowCopies(root: ShadowRoot, copies: ReadonlyMap<Element, Element
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(`*, :host{${reset}}
 ${selectors.join('\n')}`);
-  const adopted = root.adoptedStyleSheets;
+  // The property is one live array: held uncopied, it would hold the probe too.
+  const adopted = [...root.adoptedStyleSheets];
   root.adoptedStyleSheets = [...adopted, sheet];
   try {
     for (const [el, out] of copies) {
