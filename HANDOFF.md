@@ -161,11 +161,18 @@ API reference), docs-site work that fits one lane; and t-1448 (split `text.layou
 **`fix/stroke-tiny-dash`** (2026-12-26, msb account) is ready but unmerged: reapply the stroke half of 1917df7704 (the dash merge, taken out in f830f5d50e) on a
 new branch and land it. Not started.
 
-**A pass over the `[agent]` P2s is open on `todo/2026-12-31`** (worktree `.worktrees/todo-backlog`, 2026-12-31, msb account), asked for as "work through
-some of our todo backlog". At its start `docs/TODO.md` held 178 entries (41 of them `[agent]` P2s) and `docs/PERF.md` 10 (2). Done so far: `foundHidden` by
-node id (a9185be158), and lengths apart from positions under a unit scope. Next, each chosen as contained: the HUD wheel (hud.widgets.list D36),
-`History.batch` (labkit.trial.history D33), and commit and revert hooks on `scene.batch` (d3 D26). Nothing from it is merged, so it still needs a batch of its own, after `batch/2026-12-31b` lands.
+**A pass over the `[agent]` P2s is open on `todo/2026-12-31`** (worktree `.worktrees/todo-backlog`, msb account). The maintainer, 2026-12-31, about 16:50: "also
+spawn a new tab to work through some of our todo backlog". Starting at the `[agent]` P2s was a session's choice, from the 2026-12-14 order above. The number it
+moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (`[agent]` P2s: 41 and 2). Skulkr is on hiatus: no queues, rounds, or fix runs.
 
+- Done and committed: `foundHidden` by node id (a9185be158), and a scope's offset for positions only (18697bead0). Both are breaking and have changesets.
+  `batch/2026-12-31b` is merged in. Nothing here has reached `main`: when a set is ready it goes through a batch of its own (`npm run test:batch`).
+- Next, chosen as contained: the HUD wheel (hud.widgets.list D36), `History.batch` (labkit.trial.history D33), then commit and revert hooks on
+  `scene.batch` (d3 D26).
+- The fleet ran each entry's tests, typechecks, and lint. After entry one's run, `replaceNodes.ts` was fixed, and only its own test file reran, then all of path-tools with entry two.
+  `RoutingLab.browser.test.tsx` ("adds a scene trial…") timed out once in entry two's run and passed three times alone; watch it in the batch.
+- Send an entry's tests and its typecheck and lint as two `onto do` jobs at once. Never edit a shell script while it runs: sh reads on from the new file,
+  and on 2026-12-31 that ran a typecheck and a whole-tree eslint on this machine.
 - The HUD wheel, from reading: `run` returning `'pass'` already hands on to the next match, but `matchSortedWithBarred` (`routing/.../routes/matcher.ts`)
   drops the bindings an exclusive claim bars, and collects them only while recording. They have to be walked after every admitted match has passed, never before.
 
