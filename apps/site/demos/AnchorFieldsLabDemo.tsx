@@ -1,23 +1,16 @@
-import { solid } from '@weasel-js/paint';
-import { asNodeId, createScene, type RectPose, pathNode } from '@weasel-js/core';
-import * as pathTools from '@weasel-js/path-tools/presets';
+import { asNodeId, createScene, pathNode, type RectPose } from '@weasel-js/core';
+import { move, pick } from '@weasel-js/editing/presets';
 import {
-  type ConfigOf,
-  defineInstrument,
-  f,
-  Lab,
-  type RenderContext,
-  type SceneTrialState,
-  TrialSceneCanvas,
-  useTrialScene,
+  defineInstrument, f, Lab, TrialSceneCanvas, useTrialScene,
+  type ConfigOf, type RenderContext, type SceneTrialState,
 } from '@weasel-js/labkit';
+import { solid } from '@weasel-js/paint';
+import { paths } from '@weasel-js/path-tools/presets';
 import { FloatingPanel } from '@weasel-js/ui/components/FloatingPanel';
 import { AnchorFields } from '@weasel-js/ui-canvas/components/inspector/AnchorFields';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import { useSelection } from '@weasel-js/editing';
-import { move, pick } from '@weasel-js/editing/presets';
 
 /** Document units: points, 72 to the inch. */
 const UNITS = { pt: 1, in: 72, mm: 72 / 25.4 };
@@ -39,7 +32,7 @@ const createLabScene = () => {
     systemLayers: [{ id: 'default' }],
     initial: [pathNode('leaf', LEAF, { fill: { paint: solid('#a8d5a2') }, stroke: { paint: solid('#3f7a3a'), width: 2 } })],
   });
-  // Selected here, not seeded by the hook, so a Reset selects the leaf that path edit reopens.
+  // Selected here, not seeded by the canvas, so a Reset selects the leaf that path edit reopens.
   scene.setSelection([asNodeId('leaf')]);
   return scene;
 };
@@ -49,13 +42,12 @@ const OPENING = { id: 'leaf', anchors: [0, 1] };
 
 function FieldsTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene);
-  const selection = useSelection({ mode: 'multiple', scene });
   return (
     <>
       <TrialSceneCanvas
-        features={[pick, move, pathTools.paths]}
+        features={[pick, move, paths]}
         scene={scene}
-        selection={selection}
+        selection={{ mode: 'multiple' }}
         trial={ctx.trial}
         defaultPathEdit={OPENING}
       />

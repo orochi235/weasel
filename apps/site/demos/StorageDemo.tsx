@@ -33,8 +33,8 @@ export function StorageDemo() {
   const [, bump] = useReducer((n: number) => n + 1, 0);
   useVisiblePoll(bump, 200);
   if (!cache) return null;
-  const count = typeof cache.get('count') === 'number' ? (cache.get('count') as number) : 0;
-  const note = typeof cache.get('note') === 'string' ? (cache.get('note') as string) : '';
+  const count = Number(cache.get('count') ?? 0);
+  const note = String(cache.get('note') ?? '');
 
   return (
     <div className={s.demo}>

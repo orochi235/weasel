@@ -1,19 +1,15 @@
-import { useCallback } from 'react';
-import type { MouseEvent } from 'react';
-import { solid } from '@weasel-js/paint';
-import { ActionsProvider, SceneCanvas, asNodeId, rectPath, useMenus, useScene } from '@weasel-js/core';
-import type { Fill, MenuDef, NodeId, Path, RectPose } from '@weasel-js/core';
-import { pref } from '@weasel-js/prefs';
-import { ContextMenuHost, useContextMenu } from '@weasel-js/ui/components/Menu';
-import { DemoStage } from './DemoStage';
+import { asNodeId, SceneCanvas, useScene, type RectPose } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
 import { arrange, edit, move, pick } from '@weasel-js/editing/presets';
-
-interface NodeData { path: Path; fill: Fill }
+import { solid, type Fill } from '@weasel-js/paint';
+import { pref } from '@weasel-js/prefs';
+import type { MenuDef } from '@weasel-js/routing';
+import { ActionsProvider, useMenus } from '@weasel-js/routing/react';
+import { ContextMenuHost, useContextMenu } from '@weasel-js/ui/components/Menu';
+import { DemoStage } from './DemoStage';
 
 const rect = (id: string, pose: RectPose, color: string) => ({
-  id: asNodeId(id), kind: 'mark' as const, layer: 'default' as const, pose,
-  data: { path: rectPath(0, 0, pose.width, pose.height), fill: { paint: solid(color) } },
+  id: asNodeId(id), kind: 'mark' as const, layer: 'default' as const, pose, data: { fill: { paint: solid(color) } },
 });
 
 const SELECTION = pref.group('', {
@@ -32,7 +28,7 @@ const MENUS: MenuDef[] = [
 ];
 
 function Demo() {
-  const scene = useScene<NodeData, 'default', RectPose>({
+  const scene = useScene<{ fill: Fill }, 'default'>({
     systemLayers: [{ id: 'default' }],
     initial: [
       rect('Green', { x: 30, y: 50, width: 90, height: 70 }, '#7fb069'),
@@ -40,14 +36,9 @@ function Demo() {
       rect('Violet', { x: 270, y: 40, width: 90, height: 60 }, '#a48bd4'),
     ],
   });
-  const selection = useSelection({ scene, mode: 'single' });
+  const selection = useSelection({ scene });
   useMenus(MENUS);
-
-  const { ref, onContextMenu: openRowMenu } = useContextMenu('demo.row');
-  const onRowMenu = useCallback((id: NodeId, e: MouseEvent) => {
-    selection.set([id]);
-    openRowMenu(e);
-  }, [selection, openRowMenu]);
+  const row = useContextMenu('demo.row');
 
   return (
     <div className="ckd-demo">
@@ -61,9 +52,9 @@ function Demo() {
           selection={selection}
         />
       </DemoStage>
-      <ul ref={ref}>
+      <ul ref={row.ref}>
         {[...scene.nodes.keys()].map((id) => (
-          <li key={id} onContextMenu={(e) => onRowMenu(id, e)}>{id}</li>
+          <li key={id} onContextMenu={(e) => { selection.set([id]); row.onContextMenu(e); }}>{id}</li>
         ))}
       </ul>
     </div>

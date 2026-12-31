@@ -15,7 +15,6 @@ import { useMemo } from 'react';
 import { icon } from '../icons.gen';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
-import { useSelection } from '@weasel-js/editing';
 import { draw } from '@weasel-js/editing/presets';
 
 const config = f.schema({
@@ -28,7 +27,6 @@ const config = f.schema({
 type Config = ConfigOf<typeof config>;
 type State = SceneTrialState<unknown, 'default', RectPose>;
 
-const HINT_COLOR = '#e0397f';
 /** The box off the row, selected when a trial opens. */
 export const STRAY_ID = asNodeId('stray');
 
@@ -58,10 +56,9 @@ const createLabScene = () => {
 
 function SpacingTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene);
-  const selection = useSelection({ scene, mode: 'multiple' });
   const { spacing, align, tolerance, readout, modifier } = ctx.config;
   const spacingHints = useMemo(
-    () => createSpacingHintsPreset({ spacing, align, reachPx: tolerance, readout: readout && { modifier }, color: HINT_COLOR }),
+    () => createSpacingHintsPreset({ spacing, align, reachPx: tolerance, readout: readout && { modifier }, color: '#e0397f' }),
     [spacing, align, tolerance, readout, modifier],
   );
 
@@ -70,7 +67,7 @@ function SpacingTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
       features={[draw, spacingHints]}
       defaultTools={['rect']}
       scene={scene}
-      selection={selection}
+      selection={{ mode: 'multiple' }}
       trial={ctx.trial}
     />
   );

@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
-import { autoSkin } from '@weasel-js/animator';
-import type { Skeleton, Skin } from '@weasel-js/animator';
-import { solid } from '@weasel-js/paint';
-import { asNodeId, dataRestPath, polygonFromPoints, SceneCanvas, useRigNode, WeaselProvider, useScene } from '@weasel-js/core';
+import { useEffect, useState } from 'react';
+import { autoSkin, type Skeleton, type Skin } from '@weasel-js/animator';
+import { solid, type Fill, type Stroke } from '@weasel-js/paint';
+import { polygonFromPoints, type Path } from '@weasel-js/geom';
+import { asNodeId, dataRestPath, pathNode, SceneCanvas, useRigNode, WeaselProvider, useScene } from '@weasel-js/core';
 import * as pathTools from '@weasel-js/path-tools/presets';
-import type { NodeId, Path, RectPose, Stroke, Fill } from '@weasel-js/core';
 import { createRigEditState, useRigTools } from '@weasel-js/rig';
 import { ActionBar } from '@weasel-js/ui/components/ActionBar';
 import { Field } from '@weasel-js/ui/components/Field';
@@ -14,53 +13,38 @@ import { DemoStage } from './DemoStage';
 import { pick } from '@weasel-js/editing/presets';
 import * as groups from '@weasel-js/editing/groups';
 
-const W = 600, H = 320;
-const BOX: RectPose = { x: 80, y: 180, width: 440, height: 100 };
-const BONE = 180, HALF = 18, MID = 50;
-
 type Data = { skeleton?: Skeleton; skin?: Skin; path?: Path; fill?: Fill | null; stroke?: Stroke };
-interface NodeSpec {
-  id: NodeId; kind: 'mark' | 'group'; layer: 'main'; parent?: NodeId; pose: RectPose; data: Data;
-}
 
-const RIG = asNodeId('arm'), SLEEVE = asNodeId('sleeve');
+const RIG = asNodeId('arm');
 const bone = (name: string, parent: string | null, x: number, y: number) => (
   { name, parent, bind: { x, y, rotation: 0, scaleX: 1, scaleY: 1 } }
 );
-/** Relative to the rig node's box: shoulder 40 in, then two bones along +x. */
-const ARM: Skeleton = { joints: [bone('shoulder', null, 40, MID), bone('elbow', 'shoulder', BONE, 0), bone('wrist', 'elbow', BONE, 0)] };
-
-// The sleeve is stored in the rig node's frame, the one its skeleton is kept in.
-const X0 = 40, Y0 = MID;
+// The skeleton and the sleeve are both kept in the rig node's frame: two 180-long bones along +x.
+const ARM: Skeleton = { joints: [bone('shoulder', null, 40, 50), bone('elbow', 'shoulder', 180, 0), bone('wrist', 'elbow', 180, 0)] };
 const SLEEVE_PATH = polygonFromPoints([
-  ...Array.from({ length: 19 }, (_, i) => ({ x: X0 + i * 20, y: Y0 - HALF })),
-  ...Array.from({ length: 19 }, (_, i) => ({ x: X0 + 360 - i * 20, y: Y0 + HALF })),
+  ...Array.from({ length: 19 }, (_, i) => ({ x: 40 + i * 20, y: 32 })),
+  ...Array.from({ length: 19 }, (_, i) => ({ x: 400 - i * 20, y: 68 })),
 ]);
-
-const INITIAL: NodeSpec[] = [
-  { id: RIG, kind: 'group', layer: 'main', pose: BOX, data: { skeleton: ARM, fill: null } },
-  {
-    id: SLEEVE, kind: 'mark', layer: 'main', parent: RIG,
-    pose: { x: X0, y: Y0 - HALF, width: 360, height: 2 * HALF },
-    data: {
-      path: SLEEVE_PATH, fill: { paint: solid('#d4a574') },
-      stroke: { paint: { color: '#2b2118' }, width: 3, join: 'round' },
-      skin: autoSkin(SLEEVE_PATH, ARM),
-    },
-  },
-];
+const SLEEVE = pathNode<Data>('sleeve', SLEEVE_PATH, {
+  fill: { paint: solid('#d4a574') },
+  stroke: { paint: solid('#2b2118'), width: 3, join: 'round' },
+  skin: autoSkin(SLEEVE_PATH, ARM),
+}, { parent: RIG });
 
 export function RigToolsDemo() {
   return <WeaselProvider><RigTools /></WeaselProvider>;
 }
 
 function RigTools() {
-  const scene = useScene<Data, 'main', RectPose>({
-    systemLayers: [{ id: 'main' }],
-    initial: useMemo(() => INITIAL, []),
+  const scene = useScene<Data, 'default'>({
+    systemLayers: [{ id: 'default' }],
+    initial: [
+      { id: RIG, kind: 'group', layer: 'default', pose: { x: 80, y: 180, width: 440, height: 100 }, data: { skeleton: ARM, fill: null } },
+      SLEEVE,
+    ],
   });
   const [bend, setBend] = useState(0);
-  const state = useMemo(() => createRigEditState(), []);
+  const [state] = useState(createRigEditState);
   // The tools edit the one arm whatever is selected, and share their joint and the
   // stroke being painted with `useRigNode`, which shows the stroke as it goes.
   const tools = useRigTools({ scene, rig: () => RIG, state });
@@ -73,9 +57,9 @@ function RigTools() {
   }, [rig, bend]);
 
   const reweigh = () => {
-    const arm = scene.get(RIG)!, sleeve = scene.get(SLEEVE)!;
+    const arm = scene.get(RIG)!, sleeve = scene.get(SLEEVE.id)!;
     const skin = autoSkin(dataRestPath(sleeve)!, arm.data.skeleton!);
-    scene.update(SLEEVE, { data: { ...sleeve.data, skin } });
+    scene.update(sleeve.id, { data: { ...sleeve.data, skin } });
   };
 
   return (
@@ -90,7 +74,7 @@ function RigTools() {
         <Button onClick={reweigh}>weigh from bones</Button>
         <ActionBar group={groups.history} />
       </div>
-      <DemoStage width={W} height={H}>
+      <DemoStage width={600} height={320}>
         <SceneCanvas
           className="ckd-canvas"
           scene={scene}

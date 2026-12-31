@@ -23,6 +23,16 @@ describe('MenuDemo', () => {
     expect(screen.getByText('chose SVG')).toBeTruthy();
   });
 
+  it('leaves the menu open under the repeats of the held Enter that opened it', () => {
+    render(<MenuDemo />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    const menu = screen.getByRole('menu');
+    fireEvent.keyDown(menu, { key: 'Enter', repeat: true });
+    expect(screen.getByRole('menu')).toBe(menu);
+    fireEvent.keyDown(menu, { key: 'Enter' });
+    expect(screen.getByText('chose New')).toBeTruthy();
+  });
+
   it('exposes each open level as a menu, its submenu owned by the row that opened it, and the highlight as the active row', () => {
     render(<MenuDemo />);
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));

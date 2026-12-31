@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { RIGID_POSE_COMPOSITION, SceneCanvas, WeaselProvider, blur, defaultDrawOne, rectPath, useScene, textCommandFromRuns } from '@weasel-js/core';
+import { RIGID_POSE_COMPOSITION, SceneCanvas, WeaselProvider, useScene } from '@weasel-js/core';
 import { createSlew } from '@weasel-js/animator';
 import { useAnimator } from '@weasel-js/animator/react';
 import { createParallaxLayer } from '@weasel-js/parallax';
 import { createTextPreset } from '@weasel-js/text-tools';
-import type { Dims, DrawCommand, Effect, LayerGroup, RectPose, RenderLayer, SceneCanvasApi } from '@weasel-js/core';
+import { rectPath } from '@weasel-js/geom';
+import { solid } from '@weasel-js/paint';
+import { blur, textCommandFromRuns, type DrawCommand, type Effect } from '@weasel-js/renderer';
+import type { Dims, LayerGroup, RenderLayer, SceneCanvasApi } from '@weasel-js/core';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
-import { useVisibleRaf } from '@weasel-js/react';
+import { useLatest, useVisibleRaf } from '@weasel-js/react';
 import { useVisiblePoll } from '../useVisiblePoll';
 import { CAM_SCALE, cameraView, followCamera } from './platformer/camera';
 import { WORLD } from './platformer/worldLevel';
@@ -67,7 +70,7 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
   const [initialGame] = useState(freshGame);
   const game = useRef<GameRefs>(initialGame);
 
-  const scene = useScene<WorldData, WorldLayer, RectPose>({
+  const scene = useScene<WorldData, WorldLayer>({
     systemLayers: [{ id: 'tiles' }, { id: 'entities' }, { id: 'player' }],
     // The player's eleven bones are a parented chain, so a bone's pose is
     // local to the bone it hangs off. Everything else in this scene is a
@@ -122,13 +125,9 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
     },
   }], [blurRadius]);
 
-  // The debug layer's `draw` runs outside React, so the checkbox mirrors its
-  // state into a ref rather than closing over `showBoxes` directly.
+  // The debug layer is built once, so its `draw` reads the checkbox through a ref.
   const [showBoxes, setShowBoxes] = useState(false);
-  const showBoxesRef = useRef(false);
-  useEffect(() => {
-    showBoxesRef.current = showBoxes;
-  }, [showBoxes]);
+  const showBoxesRef = useLatest(showBoxes);
 
   const frameMs = useRef(0);
   const [stats, setStats] = useState({ frame: 0, nodes: 0, writes: 0, voices: 0, steps: 0, spread: 0 });
@@ -210,11 +209,11 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
       draw: (): DrawCommand[] => {
         const g = game.current;
         const style = { fontFamily: 'sans-serif', fontSize: 14 };
-        const paint = { kind: 'solid' as const, color: COLORS.hud };
+        const fill = { paint: solid(COLORS.hud) };
         return [
-          textCommandFromRuns(12, 22, [{ text: `♥ ${Math.max(g.lives, 0)}`, fill: { paint: paint } }], style),
-          textCommandFromRuns(72, 22, [{ text: `◆ ${g.score} / ${g.coins.length}`, fill: { paint: paint } }], style),
-          textCommandFromRuns(190, 22, [{ text: `${g.elapsed.toFixed(1)}s`, fill: { paint: paint } }], style),
+          textCommandFromRuns(12, 22, [{ text: `♥ ${Math.max(g.lives, 0)}`, fill }], style),
+          textCommandFromRuns(72, 22, [{ text: `◆ ${g.score} / ${g.coins.length}`, fill }], style),
+          textCommandFromRuns(190, 22, [{ text: `${g.elapsed.toFixed(1)}s`, fill }], style),
         ];
       },
     };
@@ -230,7 +229,7 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
         const box = (x: number, y: number, w: number, h: number, color: string): DrawCommand => ({
           kind: 'path',
           path: rectPath(x - w / 2, y - h / 2, w, h),
-          stroke: { width: 1 / CAM_SCALE, paint: { kind: 'solid', color } },
+          stroke: { width: 1 / CAM_SCALE, paint: solid(color) },
         });
         return [
           box(g.player.body.x, g.player.body.y, g.player.body.width, g.player.body.height, COLORS.debugPlayer),
@@ -257,7 +256,7 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
     };
 
     return { sky, far: band('far', 0.2), mid: band('mid', 0.45), near: band('near', 0.7), debug, hud, callouts, ending };
-  }, []);
+  }, [showBoxesRef]);
 
   /** Insert up to forty enemies mid-run (none over a pit or partly inside a wall) — the retained-tree counterpart to the load
    *  test's swarm, exercising node insertion rather than a longer array. */
@@ -312,14 +311,12 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
           {sound.musicOn ? 'music off' : 'music on'}
         </Button>
         <Button onClick={onRestart}>restart</Button>
-        <span className={`ckd-readout ${num.numeric}`}>zoom {CAM_SCALE}x</span>
       </div>
       <DemoStage width={W} height={H}>
         <div ref={stage} className={css.game}>
           <SceneCanvas
             className="ckd-canvas"
             scene={scene}
-            selectable={false}
             features={[TEXT]}
             animator={animator}
             ref={canvas}
@@ -327,7 +324,7 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
             defaultView={initialView}
             layerGroups={layerGroups}
             layers={{
-              scene: { drawOne: defaultDrawOne, cull: true },
+              scene: { cull: true },
               sky: { layer: layers.sky, before: 'scene' },
               far: { layer: layers.far, before: 'scene' },
               mid: { layer: layers.mid, before: 'scene' },
@@ -336,7 +333,6 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
               hud: { layer: layers.hud, after: 'debug' },
               callouts: { layer: layers.callouts, after: 'hud' },
               ending: { layer: layers.ending, after: 'callouts' },
-              selectionOverlay: null,
             }}
           />
         </div>
@@ -350,14 +346,6 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
         <Stat label="voices" value={stats.voices} />
         <Stat label="footsteps" value={stats.steps} />
         <Stat label="steady-state jitter" value={stats.spread.toFixed(1)} unit="ms" />
-      </div>
-      <div className="ckd-hint">
-        A platformer built as a load test for the animation timeline, the audio
-        engine, and the scene graph: every tile, coin, enemy, and bone is a scene
-        node, and the camera is the canvas view. Move with the left and right
-        arrows, or with the keys where A and D sit on a US keyboard (Q and D on a
-        French one). Jump with Space, the up arrow, or the key where W sits (Z on
-        a French one).
       </div>
     </div>
   );

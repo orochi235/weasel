@@ -1,19 +1,14 @@
 import { SceneCanvas } from '@weasel-js/core';
+import { move, pick, transform } from '@weasel-js/editing/presets';
 import { createGridPreset } from '@weasel-js/guides';
-import type { UnitSystem } from '@weasel-js/core';
 import sceneJson from './data/transform.scene.json';
 import { DemoStage } from './DemoStage';
-import { move, pick, transform } from '@weasel-js/editing/presets';
 
-const W = 400, H = 300;
-// Demo unit system: base is the pixel, but the demo speaks in "tiles" worth 20px.
-const UNITS: UnitSystem = { base: 'px', units: { px: 1, tile: 20 } };
-const CELL = { value: 1, unit: 'tile' } as const;
-const GRID = createGridPreset({ spacing: CELL, unitSystem: UNITS, accentEvery: 5 });
+const GRID = createGridPreset({ spacing: 20, accentEvery: 5 });
 
 export function TransformDemo() {
   return (
-    <DemoStage width={W} height={H}>
+    <DemoStage width={400} height={300}>
       <SceneCanvas
         className="ckd-canvas"
         scene={sceneJson}

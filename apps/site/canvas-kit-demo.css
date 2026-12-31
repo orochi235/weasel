@@ -323,11 +323,6 @@ a:hover { text-decoration: underline; }
   font-style: italic;
 }
 .ckd-hint kbd { font-style: normal; }
-/* A hint long enough to wrap, held to a readable line. */
-.ckd-prose {
-  max-width: 64ch;
-  margin: 0;
-}
 
 /* A row of inline controls under a canvas (EffectsDemo's blur slider). */
 .ckd-controls {

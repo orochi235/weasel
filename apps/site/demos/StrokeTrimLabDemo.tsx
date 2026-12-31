@@ -1,38 +1,16 @@
-import {
-  asNodeId,
-  createScene,
-  pathFromD,
-  pathNode,
-  rectPath,
-  type Path,
-  type RectPose,
-  type Stroke,
-  type StrokeAlign,
-} from '@weasel-js/core';
+import { asNodeId, createScene, pathNode, type RectPose } from '@weasel-js/core';
 import { pick, view } from '@weasel-js/editing/presets';
-import type { ExportScene } from '@weasel-js/export';
-import { asPolygonPath } from '@weasel-js/geom';
+import { asPolygonPath, pathFromD, rectPath, type Path } from '@weasel-js/geom';
 import {
-  type ConfigOf,
-  defineInstrument,
-  f,
-  Lab,
-  type RenderContext,
-  type SceneTrialState,
-  TrialSceneCanvas,
-  useTrialConfigChange,
-  useTrialScene,
+  defineInstrument, f, Lab, TrialSceneCanvas, useTrialConfigChange, useTrialScene,
+  type ConfigOf, type RenderContext, type SceneTrialState,
 } from '@weasel-js/labkit';
-import { dashForStrokeStyle, solid } from '@weasel-js/paint';
-import { exportRegionsPdf } from '@weasel-js/pdf/export';
-import { exportRegionSvg } from '@weasel-js/svg';
-import { useLatestOnly } from '@weasel-js/react';
-import { Button } from '@weasel-js/ui/components/Button';
-import { useEffect, useRef, useState } from 'react';
-import s from './StrokeTrimLabDemo.module.css';
+import { dashForStrokeStyle, solid, type Fill, type Stroke, type StrokeAlign } from '@weasel-js/paint';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
+import { PdfExport, SvgExport } from './StrokeTrimLabDemo.exports';
+import s from './StrokeTrimLabDemo.module.css';
 
 const config = f.schema({
   start: f.number(0.1).range(0, 1).step(0.01).label('Start'),
@@ -42,14 +20,11 @@ const config = f.schema({
   markers: f.boolean(true).label('Markers on the open curve'),
 });
 type Config = ConfigOf<typeof config>;
-type Data = { path: Path; fill?: { paint: ReturnType<typeof solid> }; stroke: Stroke };
+type Data = { path: Path; fill?: Fill; stroke: Stroke };
 type State = SceneTrialState<Data, 'default', RectPose>;
 
 /** The wheel zooms, so a cut can be looked at closely; the hand tool pans. */
 const WHEEL_ZOOM = { pan: false, zoom: { wheel: 'plain' } } as const;
-
-/** The world rect both exports write, the same one the canvas opens on. */
-const PAGE = { x: 0, y: 0, width: 760, height: 380 };
 
 const rounded = (x: number, y: number, width: number, height: number, radius: number): Path => ({
   ...asPolygonPath(rectPath(x, y, width, height)),
@@ -73,22 +48,18 @@ const SHAPES: Shape[] = [
   { id: 'rounded', path: rounded(500, 40, 110, 110, 26), width: 4, color: '#a48bd4' },
   { id: 'stretched', path: rounded(640, 40, 50, 110, 18), pose: { x: 640, y: 40, width: 100, height: 110 }, width: 4, color: '#d4a574' },
   { id: 'inner', path: rectPath(60, 220, 120, 120), width: 14, align: 'inner', color: '#7fb069', fill: '#7fb06933' },
-  { id: 'center', path: rectPath(320, 220, 120, 120), width: 14, align: 'center', color: '#7fb069', fill: '#7fb06933' },
+  { id: 'center', path: rectPath(320, 220, 120, 120), width: 14, color: '#7fb069', fill: '#7fb06933' },
   { id: 'outer', path: rectPath(580, 220, 120, 120), width: 14, align: 'outer', color: '#7fb069', fill: '#7fb06933' },
 ];
 
-function strokeOf(shape: Shape, cfg: Config): Stroke {
-  const dash = cfg.dash === 'solid' ? undefined : dashForStrokeStyle(cfg.dash, shape.width);
-  const heads = shape.open && cfg.markers ? { markerStart: 'dot', markerEnd: 'arrow' } : {};
-  return {
-    paint: solid(shape.color),
-    width: shape.width,
-    ...(shape.align ? { align: shape.align } : {}),
-    ...(dash ? { dash } : {}),
-    ...heads,
-    trim: { start: cfg.start, end: cfg.end, pace: cfg.pace },
-  };
-}
+const strokeOf = ({ color, width, align = 'center', open }: Shape, cfg: Config): Stroke => ({
+  paint: solid(color),
+  width,
+  align,
+  dash: dashForStrokeStyle(cfg.dash, width),
+  trim: { start: cfg.start, end: cfg.end, pace: cfg.pace },
+  ...(open && cfg.markers ? { markerStart: 'dot', markerEnd: 'arrow' } : {}),
+});
 
 const dataOf = (shape: Shape, cfg: Config): Data => ({
   path: shape.path,
@@ -99,62 +70,8 @@ const dataOf = (shape: Shape, cfg: Config): Data => ({
 const createLabScene = (cfg: Config) => () =>
   createScene<Data, 'default', RectPose>({
     systemLayers: [{ id: 'default' }],
-    initial: SHAPES.map((shape) => pathNode(shape.id, shape.path, dataOf(shape, cfg), shape.pose ? { pose: shape.pose } : {})),
+    initial: SHAPES.map((shape) => pathNode(shape.id, shape.path, dataOf(shape, cfg), { pose: shape.pose })),
   });
-
-/** The scene as the SVG export writes it, drawn by the browser's own SVG renderer. */
-function SvgExport({ scene, version }: { scene: ExportScene; version: string }) {
-  const [svg, setSvg] = useState<{ text: string } | { error: string } | null>(null);
-  useEffect(() => {
-    let live = true;
-    exportRegionSvg(scene, PAGE, { background: '#ffffff' }).then(
-      (text) => { if (live) setSvg({ text }); },
-      (err: unknown) => { if (live) setSvg({ error: String(err) }); },
-    );
-    return () => { live = false; };
-  }, [scene, version]);
-  if (svg === null) return null;
-  if ('error' in svg) return <p role="alert" className={s.error}>{svg.error}</p>;
-  return (
-    <img className={s.svg} alt="The scene as exported SVG" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.text)}`} />
-  );
-}
-
-/** Writes the scene as a PDF and opens it in the browser's viewer. */
-function PdfExport({ scene }: { scene: ExportScene }) {
-  const [url, setUrl] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  // Only the latest write publishes, and `held` owns the one object URL it made until it is replaced or unmounted.
-  const writes = useLatestOnly();
-  const held = useRef<string | null>(null);
-  const show = (next: string | null) => {
-    if (held.current) URL.revokeObjectURL(held.current);
-    held.current = next;
-    setUrl(next);
-  };
-  useEffect(() => () => {
-    if (held.current) URL.revokeObjectURL(held.current);
-    held.current = null;
-  }, []);
-  const write = async () => {
-    const mine = writes.take();
-    setError(null);
-    show(null);
-    try {
-      const blob = await exportRegionsPdf(scene, [PAGE], { background: '#ffffff', title: 'Stroke trim' });
-      if (mine()) show(URL.createObjectURL(blob));
-    } catch (err) {
-      if (mine()) setError(String(err));
-    }
-  };
-  return (
-    <div className={s.buttons}>
-      <Button onClick={() => void write()}>Write PDF</Button>
-      {url && <a href={url} target="_blank" rel="noreferrer">Open the PDF</a>}
-      {error && <span role="alert" className={s.error}>{error}</span>}
-    </div>
-  );
-}
 
 // The palette offers the hand and the select tool; each comes from a preset here.
 const FEATURES = [view, pick] as const;

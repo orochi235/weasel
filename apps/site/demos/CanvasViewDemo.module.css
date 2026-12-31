@@ -4,12 +4,6 @@
   gap: var(--wzl-space-4);
 }
 
-.header {
-  display: flex;
-  gap: var(--wzl-space-6);
-  align-items: center;
-}
-
 .readout {
   composes: numeric from '@weasel-js/theme/numeric.module.css';
   color: var(--wzl-fg-muted);

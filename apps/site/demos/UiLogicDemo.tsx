@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { expandVars } from '@weasel-js/theme';
 import { useTints } from '@weasel-js/theme/react';
 import { measureButton, UNBOUNDED, type ButtonSize, type FontSpec, type MeasureEnv } from '@weasel-js/ui-logic';
@@ -12,37 +12,28 @@ import { Slider } from '@weasel-js/ui/components/Slider';
 import { icon } from '../icons.gen';
 import s from './UiLogicDemo.module.css';
 
-const SIZES: { value: ButtonSize; label: string }[] = [
-  { value: 'xs', label: 'xs' },
-  { value: 'sm', label: 'sm' },
-  { value: 'md', label: 'md' },
-];
+const SIZES = (['xs', 'sm', 'md'] as const).map((value) => ({ value, label: value }));
 
 const STAR = icon('shape:star');
 
 const SCALE = 2;
 const PAD = 8;
 
-let context: CanvasRenderingContext2D | null | undefined;
+const context = document.createElement('canvas').getContext('2d')!;
 
 function measureText(text: string, font: FontSpec) {
-  context ??= document.createElement('canvas').getContext('2d');
-  if (!context) return { width: 0, ascent: font.size * 0.8, descent: font.size * 0.2 };
   context.font = `${font.weight ?? 400} ${font.size}px ${font.family ?? 'sans-serif'}`;
-  const m = context.measureText(text);
-  return { width: m.width, ascent: m.fontBoundingBoxAscent ?? font.size * 0.8, descent: m.fontBoundingBoxDescent ?? font.size * 0.2 };
+  const { width, fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } = context.measureText(text);
+  return { width, ascent, descent };
 }
 
 /** A target with no CSS of its own, as a canvas is: tokens from the theme's resolved record, text from a 2D context. */
 function useThemeMeasureEnv(): MeasureEnv {
-  const { resolved } = useTints();
-  return useMemo(() => {
-    const tokens = resolved as Readonly<Record<string, string>>;
-    return {
-      token: (name) => (Object.hasOwn(tokens, name) ? expandVars(tokens[name]!, tokens) : undefined),
-      text: measureText,
-    };
-  }, [resolved]);
+  const tokens: Readonly<Record<string, string>> = useTints().resolved;
+  return {
+    token: (name) => (Object.hasOwn(tokens, name) ? expandVars(tokens[name]!, tokens) : undefined),
+    text: measureText,
+  };
 }
 
 export function UiLogicDemo() {

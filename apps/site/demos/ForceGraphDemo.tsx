@@ -1,187 +1,138 @@
-import { integer, present } from '@weasel-js/quantity';
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { SceneCanvas, bodyPredicate, defineTool, createDragPanContribution, useScene, ellipsePath, linePath } from '@weasel-js/core';
+import { useMemo, useState } from 'react';
+import { SceneCanvas, asNodeId, createDragPanContribution, defineTool, useScene } from '@weasel-js/core';
 import * as corePresets from '@weasel-js/core/presets';
-import type {
-  Action,
-  Tool,
-  InvocationCtx,
-  OngoingHandle,
-  RenderLayer,
-  View,
-} from '@weasel-js/core';
+import type { Action, RenderLayer, Tool } from '@weasel-js/core';
+import { ellipsePath, linePath } from '@weasel-js/geom';
+import { bodyPredicate } from '@weasel-js/gestures';
+import { solid } from '@weasel-js/paint';
+import { integer, present } from '@weasel-js/quantity';
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { RunningSimulation } from '@weasel-js/simulation';
 import { useSimulation } from '@weasel-js/simulation/react';
-import type { DrawCommand } from '@weasel-js/renderer';
+import { Button } from '@weasel-js/ui/components/Button';
+import { Select } from '@weasel-js/ui/components/Select';
 import {
   GRAPH_SIZES, graphForces, makeGraph, type GraphLink, type GraphNode, type GraphSize,
 } from './forceGraph/graph';
-import { Button } from '@weasel-js/ui/components/Button';
-import { Select } from '@weasel-js/ui/components/Select';
-import { bakeGraphPoses, syncGraphPoses } from './forceGraph/overrides';
+import { bakeGraphPoses, graphPose, syncGraphPoses, type GraphPose } from './forceGraph/overrides';
 import s from './ForceGraphDemo.module.css';
 import { DemoStage } from './DemoStage';
-import { useSelection } from '@weasel-js/editing';
 
-const W = 600, H = 400;
-const BOUNDS = { width: W, height: H };
-
-type LayerId = 'graph';
-interface NodeData { group: number }
-interface Pose { x: number; y: number; width: number; height: number }
-
+const BOUNDS = { width: 600, height: 400 };
 const GROUP_COLORS = ['#e25c4c', '#4ca7e2', '#5cc46e', '#e2b34c', '#9c6cd4'];
-
 const PAN_ON_DRAG = [createDragPanContribution()];
 
-const leafOf = (n: GraphNode, radius: number) => ({
-  id: n.id as never,
+const graphOf = (size: GraphSize) => ({ size, ...makeGraph(size, BOUNDS) });
+
+const markOf = (n: GraphNode, radius: number) => ({
+  id: asNodeId(n.id),
   kind: 'mark' as const,
   layer: 'graph' as const,
-  pose: { x: n.x - radius, y: n.y - radius, width: radius * 2, height: radius * 2 },
+  pose: graphPose(n, radius),
   data: { group: n.group },
 });
 
-/** Edges read the sim's nodes, which the forces mutate in place; the redraw a
- *  tick's pose overrides cause is what re-runs this. */
-function paintEdges(
-  linksRef: { current: GraphLink[] },
-): RenderLayer<unknown> {
-  return {
-    id: 'force-graph-edges',
-    label: 'Edges',
-    space: 'world',
-    draw: (): DrawCommand[] => {
-      const cmds: DrawCommand[] = [];
-      for (const l of linksRef.current) {
-        const src = typeof l.source === 'object' ? (l.source as GraphNode) : null;
-        const tgt = typeof l.target === 'object' ? (l.target as GraphNode) : null;
-        if (!src || !tgt) continue;
-        cmds.push({
-          kind: 'path',
-          path: linePath({ x: src.x, y: src.y }, { x: tgt.x, y: tgt.y }),
-          stroke: { paint: { color: '#aab' }, width: { px: 1 } },
-        });
-      }
-      return cmds;
-    },
-  };
-}
+/** Every edge, drawn by one layer. It reads the simulation's nodes, which the forces mutate in
+ *  place; the repaint a tick's pose overrides cause is what runs it again. */
+const edgesLayer = (links: readonly GraphLink[]): RenderLayer<unknown> => ({
+  id: 'force-graph-edges',
+  label: 'Edges',
+  space: 'world',
+  draw: (): DrawCommand[] => links.map(({ source, target }) => ({
+    kind: 'path',
+    // `forceLink` has replaced each end's id with its node.
+    path: linePath(source as GraphNode, target as GraphNode),
+    stroke: { paint: solid('#aab'), width: { px: 1 } },
+  })),
+});
 
-/** Drag-to-pin. Pinning writes the sim node's `fx`/`fy`, not the scene pose:
- *  the sim owns positions, and its tick syncs them into the scene. */
-function usePinTool(
-  nodesRef: { current: GraphNode[] },
-  sim: RunningSimulation<GraphNode>,
-  onPin: () => void,
-): Tool {
-  const pinAction = useMemo<Action>(() => ({
-    id: 'forceGraph.pin',
-    label: 'Pin graph node',
-    requires: ['nodeAtPoint'],
-    cursor: 'grab',
-    activeCursor: 'grabbing',
-    invoker: {
-      timing: 'ongoing' as const,
-      start(ctx: InvocationCtx): OngoingHandle {
-        const nodeAtPoint = ctx.deps.nodeAtPoint;
-        const id = nodeAtPoint?.(ctx.world) ?? null;
-        const node = id === null ? undefined : nodesRef.current.find((n) => n.id === id);
-        if (!node) return {};
-        node.fx = node.x;
-        node.fy = node.y;
-        onPin();
-        sim.alphaTarget(0.3).restart();
-        return {
-          kind: 'pin',
-          onMove(move: InvocationCtx): void {
-            node.fx = move.world.x;
-            node.fy = move.world.y;
-          },
-          onEnd(): void {
-            node.fx = null;
-            node.fy = null;
-            sim.alphaTarget(0);
-          },
-        };
-      },
-    },
-  }), [nodesRef, sim, onPin]);
-
-  return useMemo(() => defineTool({
-    id: 'pin',
-    hookName: 'usePinTool',
-    cursor: 'grab',
-    presentation: { label: 'Pin', group: 'select' },
-    actions: [pinAction],
-    // Body target rather than a catch-all drag, so a drag on empty canvas
-    // falls through to the canvas's `createDragPanContribution` instead of being swallowed.
-    bindings: [{
-      spec: {
-        kind: 'drag',
-        target: {
-          kindOf: bodyPredicate((body) =>
-            body === 'selected-body' || body === 'unselected-body'),
+/** Drag-to-pin. Pinning writes the simulation node's `fx`/`fy`, not the scene pose:
+ *  the simulation owns positions, and its tick shows them. */
+function usePinTool(sim: RunningSimulation<GraphNode>): Tool {
+  return useMemo(() => {
+    const pin: Action = {
+      id: 'forceGraph.pin',
+      label: 'Pin graph node',
+      requires: ['nodeAtPoint'],
+      cursor: 'grab',
+      activeCursor: 'grabbing',
+      invoker: {
+        timing: 'ongoing',
+        start(ctx) {
+          const id = ctx.deps.nodeAtPoint?.(ctx.world);
+          const node = sim.nodes.find((n) => n.id === id);
+          if (!node) return {};
+          node.fx = node.x;
+          node.fy = node.y;
+          sim.alphaTarget(0.3).restart();
+          return {
+            kind: 'pin',
+            onMove(move) {
+              node.fx = move.world.x;
+              node.fy = move.world.y;
+            },
+            onEnd() {
+              node.fx = null;
+              node.fy = null;
+              sim.alphaTarget(0);
+            },
+          };
         },
       },
-      actionId: 'forceGraph.pin',
-    }],
-  }), [pinAction]);
+    };
+    return defineTool({
+      id: 'pin',
+      cursor: 'grab',
+      actions: [pin],
+      // A node body rather than any drag, so a drag on empty canvas falls through to PAN_ON_DRAG.
+      bindings: [{
+        spec: {
+          kind: 'drag',
+          target: { kindOf: bodyPredicate((body) => body === 'selected-body' || body === 'unselected-body') },
+        },
+        actionId: 'forceGraph.pin',
+      }],
+    });
+  }, [sim]);
 }
 
 export function ForceGraphDemo() {
-  const [size, setSize] = useState<GraphSize>(GRAPH_SIZES[0]);
-  const sizeRef = useRef(size);
-  const [initial] = useState(() => makeGraph(GRAPH_SIZES[0], BOUNDS));
-  const nodesRef = useRef<GraphNode[]>(initial.nodes);
-  const linksRef = useRef<GraphLink[]>(initial.links);
+  const [graph, setGraph] = useState(() => graphOf(GRAPH_SIZES[0]));
   const [settled, setSettled] = useState(false);
-  const [view, setView] = useState<View>({ x: 0, y: 0, scale: { x: 1, y: 1 } });
+  const { size, nodes, links } = graph;
 
-  const scene = useScene<NodeData, LayerId, Pose>({
+  const scene = useScene<{ group: number }, 'graph', GraphPose>({
     systemLayers: [{ id: 'graph' }],
-    initial: initial.nodes.map((n) => leafOf(n, GRAPH_SIZES[0].radius)),
+    initial: nodes.map((n) => markOf(n, size.radius)),
   });
-  const selection = useSelection({ scene });
 
-  const [forces] = useState(() => graphForces(GRAPH_SIZES[0], initial.links, BOUNDS));
-
+  const [forces] = useState(() => graphForces(size, links, BOUNDS));
   const sim = useSimulation<GraphNode>({
-    nodes: nodesRef.current,
+    nodes,
     forces,
     onTick: () => {
-      syncGraphPoses(scene, nodesRef.current, sizeRef.current.radius);
+      syncGraphPoses(scene, nodes, size.radius);
+      setSettled(false);
     },
     onEnd: () => {
-      bakeGraphPoses(scene, nodesRef.current, sizeRef.current.radius);
+      bakeGraphPoses(scene, nodes, size.radius);
       setSettled(true);
     },
   });
 
   /** Throw the graph away and settle a fresh one of `next` size. */
   const regenerate = (next: GraphSize): void => {
-    const fresh = makeGraph(next, BOUNDS);
-    nodesRef.current = fresh.nodes;
-    linksRef.current = fresh.links;
-    sizeRef.current = next;
-    setSize(next);
+    const fresh = graphOf(next);
+    setGraph(fresh);
     scene.overrides.clearAll();
     scene.removeMany([...scene.nodes.keys()]);
-    for (const n of fresh.nodes) scene.add(leafOf(n, next.radius));
-    sim.setNodes(fresh.nodes);
-    sim.setForces(graphForces(next, fresh.links, BOUNDS));
-    setSettled(false);
-    sim.alpha(1).restart();
+    for (const n of fresh.nodes) scene.add(markOf(n, next.radius));
+    sim.setNodes(fresh.nodes).setForces(graphForces(next, fresh.links, BOUNDS)).alpha(1).restart();
   };
 
-  const unsettle = useCallback(() => setSettled(false), []);
-  const pinTool = usePinTool(nodesRef, sim, unsettle);
-  const tools = useMemo(() => ({ pin: pinTool }), [pinTool]);
-
-  const edgesLayer = useMemo(
-    () => paintEdges(linksRef),
-    [],
-  );
+  const pin = usePinTool(sim);
+  const tools = useMemo(() => ({ pin }), [pin]);
+  const edges = useMemo(() => ({ layer: edgesLayer(links), before: 'scene' }), [links]);
 
   return (
     <div className={s.stack}>
@@ -194,35 +145,31 @@ export function ForceGraphDemo() {
           selectedKey={String(size.count)}
           onSelectionChange={(count) => regenerate(GRAPH_SIZES.find((g) => String(g.count) === count)!)}
         />
-        <Button onClick={() => { setSettled(false); sim.alpha(1).restart(); }}>Reheat</Button>
+        <Button onClick={() => sim.alpha(1).restart()}>Reheat</Button>
         <Button onClick={() => regenerate(size)}>Regenerate</Button>
-        <Button onClick={() => setView({ x: 0, y: 0, scale: { x: 1, y: 1 } })}>Reset view</Button>
         <span className={s.readout}>
-          {present(size.links, integer()).text} edges · zoom {view.scale.x.toFixed(2)}×{settled ? ' · settled' : ''}
+          {present(size.links, integer()).text} edges, {settled ? 'settled' : 'settling'}
         </span>
       </div>
       <div className={s.canvas}>
-        <DemoStage width={W} height={H}>
-          <SceneCanvas features={[corePresets.view]}
+        <DemoStage {...BOUNDS}>
+          <SceneCanvas
             className="ckd-canvas"
+            features={[corePresets.view]}
             scene={scene}
-            selection={selection}
-            selectable={false}
             tools={tools}
             defaultActiveTool="pin"
             ambient={PAN_ON_DRAG}
-            view={view}
-            onViewChange={setView}
             layers={{
               scene: {
-                drawOne: (n, p): DrawCommand[] => [{
+                drawOne: (node, pose): DrawCommand[] => [{
                   kind: 'path',
-                  path: ellipsePath(p),
-                  fill: { paint: { kind: 'solid', color: GROUP_COLORS[n.data.group] } },
-                  stroke: { paint: { color: '#fff' }, width: { px: Math.min(1.5, p.width / 8) } },
+                  path: ellipsePath(pose),
+                  fill: { paint: solid(GROUP_COLORS[node.data.group]) },
+                  stroke: { paint: solid('#fff'), width: { px: Math.min(1.5, pose.width / 8) } },
                 }],
               },
-              edges: { layer: edgesLayer, before: 'scene' },
+              edges,
             }}
           />
         </DemoStage>

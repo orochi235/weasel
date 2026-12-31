@@ -1,12 +1,9 @@
 import { useMemo, useState } from 'react';
-import { DiagramView, diagramScene, type DataEdge, type DataNode, type NodeMove } from '@weasel-js/diagram';
-import { FONT, PORTS, connected, moved, useDiagramTheme } from './diagram/shared';
+import { applyDiagramEdit, DiagramView, diagramScene, type DiagramData } from '@weasel-js/diagram';
+import { FONT, PORTS, connected, useDiagramTheme } from './diagram/shared';
 import { DemoStage } from './DemoStage';
 
-const W = 640, H = 360;
-
-/** One per outline in the vocabulary, plus the row kinds a body can carry. */
-const NODES: DataNode[] = [
+const NODES: DiagramData['nodes'] = [
   { id: 'start', at: { x: 40, y: 40 }, width: 150, height: 56, outline: 'stadium', lines: ['start'] },
   { id: 'check', at: { x: 250, y: 30 }, width: 170, height: 90, outline: 'diamond', lines: ['ready?'] },
   {
@@ -25,19 +22,17 @@ const NODES: DataNode[] = [
 
 export function DiagramNodesDemo() {
   const theme = useDiagramTheme();
-  const [nodes, setNodes] = useState(NODES);
-  const [edges, setEdges] = useState<DataEdge[]>([]);
-  // The data owns the diagram. A drag and a connect each report what they
-  // describe, and the view shows it once the data says so.
-  const specs = useMemo(() => diagramScene({ nodes, edges }, { layout: 'none', font: FONT, ...theme }), [nodes, edges, theme]);
+  const [data, setData] = useState<DiagramData>({ nodes: NODES, edges: [] });
+  const specs = useMemo(() => diagramScene(data, { layout: 'none', font: FONT, ...theme }), [data, theme]);
+  // The data owns the diagram: a drag and a connect each report a change, and the view shows it once the data holds it.
   return (
-    <DemoStage width={W} height={H}>
+    <DemoStage width={640} height={360}>
       <DiagramView
         specs={specs}
         className="ckd-canvas"
         portOptions={PORTS}
-        onMove={(moves: readonly NodeMove[]) => setNodes((ns) => moved(ns, moves))}
-        onConnect={(edge) => setEdges((es) => connected(es, edge))}
+        onEdit={(edit) => setData((d) => applyDiagramEdit(d, edit))}
+        onConnect={(edge) => setData((d) => ({ ...d, edges: connected(d.edges, edge) }))}
       />
     </DemoStage>
   );

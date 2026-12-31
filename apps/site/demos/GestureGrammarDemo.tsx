@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLatest } from '@weasel-js/core';
+import { useLatest } from '@weasel-js/react';
 import {
   describeRouteParts,
   formatPhaseAtom,
@@ -242,7 +242,7 @@ export function GestureGrammarDemo() {
             ellipse
           </div>
           <span className={s.padNote}>
-            {engaged ? 'engaged — mid-drag' : 'initial'} · mod = {IS_MAC ? 'meta' : 'ctrl'}
+            phase: {engaged ? 'engaged' : 'initial'}, mod: {IS_MAC ? 'meta' : 'ctrl'}
           </span>
         </div>
 
@@ -270,7 +270,7 @@ export function GestureGrammarDemo() {
               <span className={s.num}>{String(l.n).padStart(3, '\u2007')}</span>
               <span className={s.code}>{summarize(l.event)}</span>
               <span className={s.muted}>
-                {l.engaged ? ' · engaged' : ''} · {l.matched} matched
+                {l.engaged && 'engaged, '}{l.matched} matched
               </span>
             </li>
           ))}

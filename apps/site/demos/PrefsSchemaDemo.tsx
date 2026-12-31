@@ -20,11 +20,8 @@ const BAD: Record<string, unknown> = { size: 500, shape: 'triangle', color: 'tea
 const show = (value: unknown) => (value === undefined ? '—' : JSON.stringify(value));
 
 export function PrefsSchemaDemo() {
-  const [stored, setStored] = useState<Record<string, unknown>>({});
-  // What each leaf reads as: its stored value repaired against the leaf, or its default where nothing is stored.
-  const read = Object.fromEntries(
-    [...LEAVES].map(([path, leaf]) => [path, Object.hasOwn(stored, path) ? repairPrefValue(leaf, stored[path]) : leaf.default]),
-  );
+  const [stored, setStored] = useState(BAD);
+  const read = Object.fromEntries([...LEAVES].map(([path, leaf]) => [path, repairPrefValue(leaf, stored[path])]));
 
   return (
     <div className={s.demo}>

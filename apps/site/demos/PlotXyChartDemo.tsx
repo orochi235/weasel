@@ -20,7 +20,9 @@ export function PlotXyChartDemo() {
   const [data, setData] = useState(SALES);
   return (
     <div className="ckd-demo">
-      <div className="ckd-row">bars: {data.series[0]!.values.join(', ')}</div>
+      <div className="ckd-row">
+        {data.series.map(({ kind, values }) => <span key={kind}>{kind}: {values.join(', ')}</span>)}
+      </div>
       <DemoStage width={640} height={400}>
         <PlotView theme={theme} data={data} onChange={(next) => setData(next as XyChartData)} className="ckd-canvas" />
       </DemoStage>

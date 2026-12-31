@@ -1,37 +1,32 @@
-import { useEffect, useRef, useState } from 'react';
-import { solid } from '@weasel-js/paint';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { SceneCanvas, asNodeId, useScene } from '@weasel-js/core';
-import {
-  registerCanvasFont, registerFontOutlines, outlineStatus,
-} from '@weasel-js/font';
+import type { View } from '@weasel-js/core';
 import { OUTLINE_MIN_SCREEN_PX } from '@weasel-js/core/renderer';
-import type { RectPose, SceneCanvasApi, Stroke, View } from '@weasel-js/core';
-import type { TextStyle } from '@weasel-js/text';
+import {
+  glyphGeneration, outlineStatus, registerCanvasFont, registerFontOutlines, subscribeGlyphReady,
+} from '@weasel-js/font';
+import { solid } from '@weasel-js/paint';
+import type { Stroke } from '@weasel-js/paint';
 import { createTextPreset, type TextNodeData } from '@weasel-js/text-tools';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { Field } from '@weasel-js/ui/components/Field';
 import css from './TextOutlinesDemo.module.css';
 import { DemoStage } from './DemoStage';
-import { useVisiblePoll } from '../useVisiblePoll';
 
-const W = 600, H = 300;
 const TEXT = createTextPreset({ editor: false });
 
 /**
- * The subset Inter that ships beside the baked atlas. Loaded twice, deliberately: once as a CSS
- * `FontFace` under a name of its own, and once as outline bytes for that same name, so both tiers
- * serve the identical typeface — the dynamic canvas-SDF tier rasterizes through `fillText`, so it
- * renders whatever the browser has under that family name.
+ * Loaded twice under one family name, so both tiers draw the same typeface: as a CSS `FontFace`,
+ * which the canvas-SDF tier rasterizes through `fillText`, and as outline bytes.
  */
 const INTER_TTF = `${import.meta.env.BASE_URL}inter/inter.ttf`;
 const FAMILY = 'Weasel Outline Demo';
-const VARIANT = { weight: 400, style: 'normal' } as const;
 
 /**
- * Load the face into the document so canvas 2D — and therefore the dynamic SDF tier — can rasterize
- * it, and only then enroll the family in that tier, so nothing is baked from a stand-in face. Returns
- * the cleanup that takes both back out; a load that settles after it registers nothing.
+ * Load the face into the document, and only then enroll the family in the canvas-SDF tier, so nothing
+ * is baked from a stand-in face. Returns the cleanup that takes both back out; a load that settles
+ * after it registers nothing.
  */
 function holdDemoFace(): () => void {
   let live = true;
@@ -47,23 +42,8 @@ function holdDemoFace(): () => void {
   return () => { live = false; release?.(); };
 }
 
-type LayerId = 'default';
-
-const style = (fontSize: number): TextStyle => ({ fontSize, fontFamily: FAMILY });
-
-const TEXT_FILL = solid('#1a1a1a');
-
-/**
- * Round joins because a glyph's outline has corners sharper than any miter limit flatters. 2
- * world units is a hairline on the 96px line and a heavy slab on the 13px one: stroke width is a
- * world measure and does not scale with the type.
- */
-const DEMO_STROKE: Stroke = {
-  paint: solid('#c0392b'),
-  width: 2,
-  join: 'round',
-  cap: 'round',
-};
+/** A width in world units, which does not scale with the type: a hairline on the 96px line, a slab on the 13px one. */
+const DEMO_STROKE: Stroke = { paint: solid('#c0392b'), width: 2, join: 'round' };
 
 export const NODES = [
   { id: 'a', text: 'Ramble 96', size: 96, y: 24, h: 130 },
@@ -74,7 +54,7 @@ export const NODES = [
   kind: 'mark' as const,
   layer: 'default' as const,
   pose: { x: 20, y: n.y, width: 560, height: n.h },
-  data: { text: n.text, style: style(n.size), fill: { paint: TEXT_FILL } },
+  data: { text: n.text, style: { fontSize: n.size, fontFamily: FAMILY }, fill: { paint: solid('#1a1a1a') } },
 }));
 
 /** The zoom slider's range. */
@@ -89,16 +69,14 @@ export function outlineView(zoom: number): View {
 }
 
 export function TextOutlinesDemo() {
-  const scene = useScene<TextNodeData, LayerId, RectPose>({
+  const scene = useScene<TextNodeData, 'default'>({
     systemLayers: [{ id: 'default' }],
     initial: NODES,
   });
-  const canvasRef = useRef<SceneCanvasApi | null>(null);
   const [outlines, setOutlines] = useState(true);
   const [stroked, setStroked] = useState(false);
   const [filled, setFilled] = useState(true);
   const [zoom, setZoom] = useState(1);
-  const [status, setStatus] = useState('loading');
 
   useEffect(holdDemoFace, []);
 
@@ -112,13 +90,11 @@ export function TextOutlinesDemo() {
     });
   }, [scene, stroked, filled]);
 
-  useEffect(() => {
-    const off = outlines ? registerFontOutlines(FAMILY, VARIANT, INTER_TTF) : undefined;
-    canvasRef.current?.requestRedraw();
-    return off;
-  }, [outlines]);
-  // This poll drives only the readout, which has no other reason to re-render.
-  useVisiblePoll(() => setStatus(outlines ? outlineStatus(FAMILY, 400, 'normal') ?? 'none' : 'off (canvas SDF)'), 200);
+  useEffect(() => (outlines ? registerFontOutlines(FAMILY, { weight: 400, style: 'normal' }, INTER_TTF) : undefined), [outlines]);
+  // Fires as the face's file is read or fails to be, which is what the readout shows.
+  useSyncExternalStore(subscribeGlyphReady, glyphGeneration);
+  const loaded = outlineStatus(FAMILY);
+  const status = !outlines ? 'off' : loaded === 'ready' || loaded === 'failed' ? loaded : 'loading';
 
   return (
     <div>
@@ -133,18 +109,16 @@ export function TextOutlinesDemo() {
             max={ZOOM.max}
             step={ZOOM.step}
             value={zoom}
-            aria-label="Zoom"
             data-testid="outline-zoom"
             onChange={(e) => setZoom(Number(e.target.value))}
           />
         </Field>
         <span data-testid="outline-status" className={css.status}>
-          {status} · switches at {OUTLINE_MIN_SCREEN_PX}px on screen
+          Outlines: {status}. Used from {OUTLINE_MIN_SCREEN_PX} px on screen, and for any stroke.
         </span>
       </div>
-      <DemoStage width={W} height={H}>
+      <DemoStage width={600} height={300}>
         <SceneCanvas
-          ref={canvasRef}
           className="ckd-canvas"
           backgroundFill={{ color: '#ffffff' }}
           scene={scene}

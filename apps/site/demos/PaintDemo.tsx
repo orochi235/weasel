@@ -1,16 +1,9 @@
-import { SceneCanvas, asNodeId, pathFromD, useScene } from '@weasel-js/core';
-import type { Path } from '@weasel-js/core';
-import {
-  contrastLineColor,
-  dashForStrokeStyle,
-  oklchDegToHex,
-  type Stroke,
-  type Fill,
-} from '@weasel-js/paint';
-import styles from './PaintDemo.module.css';
+import { pathNode, SceneCanvas, useScene } from '@weasel-js/core';
+import { pathFromD, type Path } from '@weasel-js/geom';
+import { contrastLineColor, dashForStrokeStyle, oklchDegToHex, type Fill, type Stroke } from '@weasel-js/paint';
 import { DemoStage, DemoStageGroup } from './DemoStage';
+import styles from './PaintDemo.module.css';
 
-const W = 140, H = 100;
 const BOX: Path = pathFromD('M0 0 H112 V72 H0 Z');
 const ZIGZAG: Path = pathFromD('M8 62 L38 10 L68 62 L98 10');
 const TEAL = oklchDegToHex(0.7, 0.12, 190);
@@ -65,22 +58,13 @@ const SWATCHES: { id: string; label: string; path: Path; paint: SwatchPaint }[] 
 function Swatch({ path, paint }: { path: Path; paint: SwatchPaint }) {
   const scene = useScene<SwatchPaint & { path: Path }, 'default'>({
     systemLayers: [{ id: 'default' }],
-    initial: [{
-      kind: 'mark',
-      layer: 'default',
-      id: asNodeId('swatch'),
+    initial: [pathNode<SwatchPaint>('swatch', path, JSON.parse(JSON.stringify(paint)), {
       pose: { x: 14, y: 14, width: 112, height: 72 },
-      data: { path, ...(JSON.parse(JSON.stringify(paint)) as SwatchPaint) },
-    }],
+    })],
   });
   return (
-    <DemoStage width={W} height={H}>
-      <SceneCanvas
-        className="ckd-canvas"
-        backgroundFill={{ color: '#ffffff' }}
-        scene={scene}
-        selectable={false}
-      />
+    <DemoStage width={140} height={100}>
+      <SceneCanvas className="ckd-canvas" backgroundFill={{ color: '#ffffff' }} scene={scene} />
     </DemoStage>
   );
 }

@@ -18,24 +18,26 @@ afterEach(cleanup);
 
 const click = (name: string) => act(() => { fireEvent.click(screen.getByRole('button', { name })); });
 const has = (name: string) => screen.queryByRole('button', { name }) !== null;
+const reverse = () => screen.getByRole('switch', { name: 'Reverse' });
+const reversed = () => reverse().getAttribute('aria-checked') === 'true';
 
 describe('TrialClockDemo', () => {
-  // The trial's clock mounts paused.
-  it('keeps its direction across a pause', () => {
+  it('opens playing, and keeps its direction across a pause', () => {
     render(<TrialClockDemo />);
-    click('Play');
-    click('Reverse');
+    expect(has('Pause')).toBe(true);
+    act(() => { fireEvent.click(reverse()); });
     click('Pause');
-    expect(has('Forward')).toBe(true);
+    expect(reversed()).toBe(true);
     click('Play');
     expect(has('Pause')).toBe(true);
-    expect(has('Forward')).toBe(true);
+    expect(reversed()).toBe(true);
   });
 
   it('turns the direction round while paused without starting the clock', () => {
     render(<TrialClockDemo />);
-    click('Reverse');
+    click('Pause');
+    act(() => { fireEvent.click(reverse()); });
     expect(has('Play')).toBe(true);
-    expect(has('Forward')).toBe(true);
+    expect(reversed()).toBe(true);
   });
 });

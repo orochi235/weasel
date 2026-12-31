@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  type CanvasSize, fitViewToBounds, HOME_VIEW, type RectPose, SceneCanvas, WeaselProvider, useScene, ZOOM_FLOOR,
+  type CanvasSize, fitViewToBounds, HOME_VIEW, SceneCanvas, useScene, ZOOM_FLOOR,
 } from '@weasel-js/core';
+import { move, pick, transform } from '@weasel-js/editing/presets';
 import type { Rect } from '@weasel-js/geom';
 import {
   addSvgDrafts,
@@ -17,14 +18,10 @@ import { createTextPreset } from '@weasel-js/text-tools';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import s from './SvgDemo.module.css';
 import { DemoStage, DemoStageGroup } from './DemoStage';
-import { useSelection } from '@weasel-js/editing';
-import { move, pick, transform } from '@weasel-js/editing/presets';
 
 const W = 420, H = 320;
 const VIEW = { x: 0, y: 0, width: W, height: H };
 const TEXT = createTextPreset({ editor: false });
-
-type LayerId = 'default';
 
 const PRESETS: { name: string; svg: string }[] = [
   {
@@ -90,47 +87,26 @@ export function sourceViewport(parsed: Parsed): Rect {
   return parsed.viewBox ?? { x: 0, y: 0, width: parsed.width ?? VIEW.width, height: parsed.height ?? VIEW.height };
 }
 
-/** Lower a parsed source to the drafts a scene adds, with the viewport it is seen through. */
-function lower(parsed: Parsed) {
-  let seq = 0;
-  return { parsed, viewport: sourceViewport(parsed), drafts: svgNodesToKitDrafts(parsed, () => `svg-${seq++}`, { pageGroups: true }) };
+interface Imported { parsed: Parsed; viewport: Rect; drafts: ReturnType<typeof svgNodesToKitDrafts> }
+
+/** A source as the drafts a scene adds and the viewport it is seen through, or why it could not be read. */
+function importSvg(source: string): Imported | { error: string } {
+  try {
+    const parsed = parseSvg(source);
+    if (parsed.error !== undefined) return { error: parsed.error };
+    let seq = 0;
+    return { parsed, viewport: sourceViewport(parsed), drafts: svgNodesToKitDrafts(parsed, () => `svg-${seq++}`, { pageGroups: true }) };
+  } catch (err) {
+    return { error: String(err) };
+  }
 }
 
-type Imported = ReturnType<typeof lower>;
-
-/** A source's scene, or the parser's error for a source it could not read. */
-function sceneFromSvg(source: string): Imported | { error: string } {
-  const parsed = parseSvg(source);
-  return parsed.error === undefined ? lower(parsed) : { error: parsed.error };
-}
-
-/**
- * SVG in, scene nodes, SVG out.
- *
- * The source is parsed with `parseSvg`, lowered by `svgNodesToKitDrafts` into
- * leaves the kit's own painters draw, and added to an ordinary scene with
- * `addSvgDrafts`. The canvas frames the source's viewport, the select tool
- * edits the scene, and the output is `serializeSvg` over
- * `documentSvgNodes(scene)` in that viewport — so a drag shows up as changed
- * coordinates.
- */
 export function SvgDemo() {
-  return <WeaselProvider><SvgRoundTrip /></WeaselProvider>;
-}
-
-function SvgRoundTrip() {
   const [source, setSource] = useState(PRESETS[0].svg);
-  const scene = useScene<SvgKitLeafData, LayerId, RectPose>({ systemLayers: [{ id: 'default' }] });
+  const scene = useScene<SvgKitLeafData, 'default'>({ systemLayers: [{ id: 'default' }] });
   const [size, setSize] = useState<CanvasSize>({ width: W, height: H });
-  const selection = useSelection({ scene, mode: 'multiple' });
 
-  const imported = useMemo(() => {
-    try {
-      return sceneFromSvg(source);
-    } catch (err) {
-      return { error: String(err) };
-    }
-  }, [source]);
+  const imported = useMemo(() => importSvg(source), [source]);
 
   // The scene holds the last source that parsed, so the preview and export keep its viewport through a failed parse.
   const [loaded, setLoaded] = useState<Imported | null>(null);
@@ -143,13 +119,12 @@ function SvgRoundTrip() {
 
   useEffect(() => {
     if (!loaded) return;
-    selection.set([]);
     scene.loadState({ version: 3, systemLayers: [{ id: 'default' }], nodes: [] });
     // Loading a source is not an edit: undo stays within the edits made to it.
     scene.untracked(() => { addSvgDrafts(scene, loaded.drafts, { layer: 'default' }); });
-  }, [scene, selection, loaded]);
+  }, [scene, loaded]);
 
-  const version = useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
+  const version = scene.getVersion();
   const [exported, setExported] = useState<{ text: string; warnings: string[] }>({ text: '', warnings: [] });
   useEffect(() => {
     const warnings: string[] = [];
@@ -163,8 +138,7 @@ function SvgRoundTrip() {
       .then(() => {
         if (!current) return;
         const text = serializeSvg(nodes, {
-          viewBox: viewport, ...(width !== undefined ? { width } : {}), ...(height !== undefined ? { height } : {}),
-          namespaces: SCENE_META_NAMESPACES, pretty: true, onWarn: (m) => warnings.push(m),
+          viewBox: viewport, width, height, namespaces: SCENE_META_NAMESPACES, pretty: true, onWarn: (m) => warnings.push(m),
         });
         setExported({ text, warnings });
       });
@@ -197,11 +171,11 @@ function SvgRoundTrip() {
           </div>
           <DemoStage width={W} height={H} className={s.stage}>
             <SceneCanvas
-              features={[pick, move, transform, TEXT]}
               className="ckd-canvas"
+              features={[pick, move, transform, TEXT]}
               backgroundFill={{ color: '#ffffff' }}
               scene={scene}
-              selection={selection}
+              selection={{ mode: 'multiple' }}
               view={view}
               onResize={setSize}
             />

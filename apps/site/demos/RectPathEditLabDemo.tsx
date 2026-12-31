@@ -1,28 +1,25 @@
-import { solid } from '@weasel-js/paint';
-import { asNodeId, createScene, hasEditablePath, nodeShapesOf, type NodeId, type PathEditHost, rectPath, type RectPose, type Scene, useActionsRegistry } from '@weasel-js/core';
+import { useState, useSyncExternalStore } from 'react';
 import {
-  defineInstrument,
-  f,
-  Lab,
-  type RenderContext,
-  type SceneTrialState,
-  TrialSceneCanvas,
-  useTrialScene,
-  useTrialSceneReset,
+  asNodeId, createScene, hasEditablePath, nodeShapesOf, type RectPose, type Scene,
+} from '@weasel-js/core';
+import { draw } from '@weasel-js/editing/presets';
+import { rectPath } from '@weasel-js/geom';
+import {
+  defineInstrument, f, Lab, TrialSceneCanvas, useTrialScene, useTrialSceneReset,
+  type RenderContext, type SceneTrialState,
 } from '@weasel-js/labkit';
-import { createPathEditHost, usePenTool } from '@weasel-js/path-tools';
-import * as pathTools from '@weasel-js/path-tools/presets';
+import { solid } from '@weasel-js/paint';
+import { createPathEditHost, usePenTool, type PathEditStore } from '@weasel-js/path-tools';
+import { paths } from '@weasel-js/path-tools/presets';
+import { useActionsRegistry } from '@weasel-js/routing/react';
 import { Button } from '@weasel-js/ui/components/Button';
-import { useEffect, useReducer, useState } from 'react';
-import s from './RectPathEditLabDemo.module.css';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import { draw } from '@weasel-js/editing/presets';
+import s from './RectPathEditLabDemo.module.css';
 
 type Data = { path?: { kind: string }; fill?: unknown };
 type State = SceneTrialState<Data, 'default', RectPose>;
-type LabScene = Scene<Data, 'default', RectPose>;
 
 const FIRST = asNodeId('rect-1');
 
@@ -47,16 +44,10 @@ const createLabScene = () => {
   return scene;
 };
 
-/** Re-renders on every scene change, selection included. */
-function useSceneTick(scene: LabScene, host: { subscribe(l: () => void): () => void }) {
-  const [, tick] = useReducer((n: number) => n + 1, 0);
-  useEffect(() => scene.subscribe(tick), [scene]);
-  useEffect(() => host.subscribe(tick), [host]);
-}
-
-function Panel({ scene, host }: { scene: LabScene; host: PathEditHost }) {
-  const selected = scene.getSelection();
-  const open = host.editingId();
+function Panel({ scene, host }: { scene: Scene<Data, 'default', RectPose>; host: PathEditStore }) {
+  const selected = useSyncExternalStore(scene.subscribe, () => scene.getSelection());
+  useSyncExternalStore(scene.subscribe, scene.getVersion);
+  const open = useSyncExternalStore(host.subscribe, () => host.editingId());
   const editing = open && selected.includes(asNodeId(open)) ? open : null;
   const target = selected.find((id) => hasEditablePath(scene.get(id), nodeShapesOf(scene)));
   // The buttons run what a double-click and Escape run. With no point, `enterPathEdit` opens the selection's path.
@@ -73,7 +64,7 @@ function Panel({ scene, host }: { scene: LabScene; host: PathEditHost }) {
       </div>
       {selected.length === 0 && <p className={s.empty}>Nothing selected</p>}
       <dl className={s.readout} aria-label="Stored path">
-        {selected.map((id: NodeId) => (
+        {selected.map((id) => (
           <div key={id} className={s.row}>
             <dt>{id}{id === editing ? ' (editing)' : ''}</dt>
             <dd>{scene.get(id)?.data.path?.kind ?? 'none'}</dd>
@@ -93,11 +84,10 @@ function RectPathEditTrial({ ctx }: { ctx: RenderContext<State, unknown> }) {
     host.setEditingId(FIRST);
     host.setSelectedAnchors(new Set());
   });
-  useSceneTick(scene, host);
   return (
     <div className={s.trial}>
       <TrialSceneCanvas
-        features={[draw, pathTools.paths]}
+        features={[draw, paths]}
         defaultTools={['rect']}
         tools={{ pen }}
         scene={scene}

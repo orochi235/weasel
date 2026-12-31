@@ -1,25 +1,23 @@
 import { useState } from 'react';
 import { SceneCanvas, asNodeId, springPose, tweenPose, useScene, useSceneAdapter } from '@weasel-js/core';
 import { useAnimator } from '@weasel-js/animator/react';
-import type { Fill } from '@weasel-js/core';
+import { solid } from '@weasel-js/paint';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { DemoStage } from './DemoStage';
 
-interface Block { id: string; x: number; y: number; width: number; height: number; fill: Fill }
-
 const W = 400, H = 300, SIZE = 40, INSET = 30;
-const ID = asNodeId('block');
+const BLOCK = { id: 'block', x: INSET, y: INSET, width: SIZE, height: SIZE, fill: { paint: solid('#7ab8d4') } };
+const ID = asNodeId(BLOCK.id);
 const CORNERS = [
   { name: 'top left', x: INSET, y: INSET },
   { name: 'top right', x: W - INSET - SIZE, y: INSET },
   { name: 'bottom left', x: INSET, y: H - INSET - SIZE },
   { name: 'bottom right', x: W - INSET - SIZE, y: H - INSET - SIZE },
 ];
-const START: Block = { id: ID, x: INSET, y: INSET, width: SIZE, height: SIZE, fill: { paint: { color: '#7ab8d4' } } };
 
 export function PoseBlendDemo() {
-  const scene = useScene({ items: [START] });
+  const scene = useScene({ items: [BLOCK] });
   const adapter = useSceneAdapter(scene);
   const animator = useAnimator();
   const [spring, setSpring] = useState(false);

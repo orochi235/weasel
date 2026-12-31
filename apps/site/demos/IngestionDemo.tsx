@@ -1,32 +1,24 @@
-import { useRef, useState } from 'react';
-import { SceneCanvas, useScene, openFilePicker, type SceneCanvasApi, type ContentHandlerEntry } from '@weasel-js/core';
+import { useMemo, useRef, useState } from 'react';
+import { openFilePicker, SceneCanvas, useScene, type ContentHandlerEntry, type SceneCanvasApi } from '@weasel-js/core';
+import { ingest, move, pick } from '@weasel-js/editing/presets';
 import { Button } from '@weasel-js/ui/components/Button';
 import { DemoStage } from './DemoStage';
-import { useSelection } from '@weasel-js/editing';
-import { ingest } from '@weasel-js/editing/presets';
-
-const W = 600, H = 400;
-
-interface NodeData { image?: { src: string } }
-type LayerId = 'default';
-interface Pose { x: number; y: number; width: number; height: number }
 
 export function IngestionDemo() {
-  const scene = useScene<NodeData, LayerId, Pose>({ systemLayers: [{ id: 'default' }] });
-  const selection = useSelection({ scene, mode: 'multiple' });
+  const scene = useScene({ systemLayers: [{ id: 'default' }] });
   const ref = useRef<SceneCanvasApi>(null);
-  const [readout, setReadout] = useState('drop an image, paste one, or use the picker');
+  const [readout, setReadout] = useState('Nothing has arrived yet.');
 
-  // Consumer handler: dropped/pasted plain text lands in the readout —
-  // demonstrates the registered-handler path a real app extends with its own types.
-  const [textHandler] = useState<ContentHandlerEntry[]>(() => [{
+  const handlers = useMemo<ContentHandlerEntry[]>(() => [{
     id: 'demo:text',
     match: 'text/plain',
+    // After the kit's handlers: an SVG and a copied node can arrive as plain text too.
+    priority: -110,
     handle: (items) => {
       const text = items.map((i) => (i.kind === 'string' ? i.text : i.file.name)).join(' ');
-      setReadout(`text arrived: "${text.slice(0, 80)}"`);
+      setReadout(`Text arrived: "${text.slice(0, 80)}"`);
     },
-  }]);
+  }], []);
 
   return (
     <div className="ckd-demo">
@@ -39,14 +31,13 @@ export function IngestionDemo() {
         </Button>
         <span className="ckd-readout">{readout}</span>
       </div>
-      <DemoStage width={W} height={H}>
+      <DemoStage width={600} height={400}>
         <SceneCanvas
           ref={ref}
           className="ckd-canvas"
           scene={scene}
-          selection={selection}
-          features={[ingest]}
-          ingestion={{ handlers: textHandler }}
+          features={[ingest, pick, move]}
+          ingestion={{ handlers }}
         />
       </DemoStage>
     </div>
