@@ -166,3 +166,18 @@ describe('a cache reopened while its last close is still sending', () => {
     await second.close();
   });
 });
+
+it('keeps an incoming record intact when its first subscriber consumes the value', async () => {
+  const backing = new Map<string, unknown>();
+  const storage = createMemoryAdapter(backing);
+  const a = await holdRecords(storage, 'p:');
+  const b = await holdRecords(storage, 'p:');
+  const expected = [1, 2];
+  a.subscribe(([change]) => Array.isArray(change?.value) && change.value.splice(0));
+  b.subscribe(([change]) => expect(change?.value).toEqual(expected));
+  await createMemoryAdapter(backing).set('p:x', expected);
+  await tick();
+  expect(a.get('x')).toEqual(expected);
+  await a.close();
+  await b.close();
+});

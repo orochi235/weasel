@@ -76,7 +76,11 @@ export async function readLab(
 
 /** The records as this lab's own copies: another lab open on them holds the cache's. */
 function ownEntries(records: OwnedRecordCache): [string, unknown][] {
-  return records.entries().map(([name, value]) => [name, ownCopy(value)]);
+  return copyEntries(records.entries());
+}
+
+function copyEntries(entries: [string, unknown][]): [string, unknown][] {
+  return entries.map(([name, value]) => [name, ownCopy(value)]);
 }
 
 /** The lab records joined into `joined` hold, migrated; empty, with writing stopped, when they will not migrate. */
@@ -89,7 +93,9 @@ function labOfJoined(
   if (outcome.ok) {
     const doc = normalizeDocument(outcome.doc, mode);
     // Stored in the new shape and stamped with the new version, so a tab on the older labkit stops writing.
-    const rewrite = outcome.migrated ? recordsOfDocument(doc, joined.orders) : undefined;
+    const rewrite = outcome.migrated
+      ? copyEntries(recordsOfDocument(doc, joined.orders))
+      : undefined;
     return { doc, orders: joined.orders, hasStoredMode: true, ...(rewrite ? { rewrite } : {}) };
   }
   const why =
@@ -297,7 +303,7 @@ async function foldOldStorageNow(
   if (done) return done;
   const doc = normalizeDocument(outcome.doc, mode);
   const entries = recordsOfDocument(doc);
-  records.seed(entries);
+  records.seed(copyEntries(entries));
   if (await writeConfirmed(storage, records.prefix, entries)) {
     // The old layout bucket and the layout record share a key when the storage
     // key needs no encoding.
@@ -342,7 +348,7 @@ async function foldedElsewhere(
     if (since) return since;
     const joined = documentOfRecords(entries);
     if (!joined) return null;
-    records.seed(entries);
+    records.seed(copyEntries(entries));
     return labOfJoined(joined, mode, records);
   } catch {
     return null;

@@ -83,13 +83,11 @@ function seatsAt(cache: OwnedRecordCache): () => Seat {
 
   const heard = (changes: RecordChange[]): void => {
     for (const { name } of changes) untold.delete(name);
-    let first = true;
     for (const holder of [...live]) {
-      const current = changes.filter(({ name }) => !untold.has(name));
-      const own = first
-        ? current
-        : current.map((change) => ({ ...change, value: ownCopy(change.value) }));
-      first = false;
+      if (changed.size(holder) === 0) continue;
+      const own = changes
+        .filter(({ name }) => !untold.has(name))
+        .map((change) => ({ ...change, value: ownCopy(change.value) }));
       if (own.length > 0) changed.emit(holder, own);
     }
   };
