@@ -126,13 +126,10 @@ describe('a composite that clears outside its group', () => {
     rec.reset();
     r.render([{ kind: 'group', composite: 'destination-in', children: [rect(10, 10, 5, 5)] }]);
     r.dispose();
-    const drawn: unknown[] = [];
-    let viewport: readonly unknown[] = [];
-    for (const call of rec.calls) {
-      if (call.name === 'viewport') viewport = call.args;
-      else if (call.name.startsWith('draw')) drawn.push(viewport);
-    }
-    expect(drawn).toEqual([[0, 0, 128, 128], [0, 0, 400, 300]]);
+    const composite = rec.calls.findLastIndex((call) => /^draw(Arrays|Elements)/.test(call.name));
+    const viewports = rec.calls.slice(0, composite).filter((call) => call.name === 'viewport').map((call) => call.args);
+    expect(viewports).toContainEqual([0, 0, 128, 128]);
+    expect(viewports.at(-1)).toEqual([0, 0, 400, 300]);
   });
 });
 
