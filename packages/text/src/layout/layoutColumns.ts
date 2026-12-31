@@ -103,6 +103,7 @@ export class LayoutColumns {
     this.ref = EMPTY_REF;
     truncate(this.paintings, 0);
     truncate(this.boxes, BOXES_KEPT);
+    for (const box of this.boxes) box.clearViews();
     this.owners = 0;
     this.listed = false;
     this.pinned = false;
@@ -235,11 +236,13 @@ export class LineBox implements LaidOutLineBox {
     this.x0 = x0; this.y0 = y0; this.x1 = x1; this.y1 = y1;
     this.baselineY = baselineY; this.srcEnd = srcEnd; this.justified = justified;
     this.#start = start; this.#count = count;
-    if (this.#viewed) {
-      this.#viewed = false;
-      Object.defineProperties(this, LineBox.#views);
-    }
     return this;
+  }
+
+  clearViews(): void {
+    if (!this.#viewed) return;
+    this.#viewed = false;
+    Object.defineProperties(this, LineBox.#views);
   }
 
   /** The columns a line reads; null for a line built by hand. */
