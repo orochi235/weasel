@@ -1,9 +1,9 @@
-import type { ProgramLookup } from '../paintedBounds';
+import { holdsRawFragShader, type ProgramLookup } from '../paintedBounds';
 import type { DrawCommand, GroupDrawCommand } from '../DrawCommand';
 import type { EffectTarget, EffectTargets } from '../effects/EffectTargets';
 import { compositeProgramId } from '../effects/composite';
 import { blendFactorsOf, isOwnComposite, leavesUncovered } from '../effects/compositeOp';
-import { effectsReach, type Effect } from '../effects/types';
+import { effectInputReach, effectsReach, type Effect } from '../effects/types';
 import { boxWithin, contentBox } from '../retain/contentBounds';
 import type { GlMat3, Rect } from '@weasel-js/geom';
 import type { DrawContext, DrawnPrograms } from './drawContext';
@@ -42,15 +42,26 @@ const SIDE_STEP = 64;
  */
 export function effectsWindow(
   cmd: GroupDrawCommand, transform: GlMat3, window: Rect,
-  width: number, height: number, scale: DeviceScale, maxSide: number, lookup?: ProgramLookup,
+  width: number, height: number, scale: DeviceScale, maxSide: number, lookup?: ProgramLookup, programEpoch = 0,
 ): Rect | null {
   const reach = cmd.effects && cmd.effects.length > 0 ? effectsReach(cmd.effects) : 0;
   const coversWindow = isOwnComposite(cmd.composite) && !leavesUncovered(cmd.composite!);
-  if (!Number.isFinite(reach)) return { x: 0, y: 0, width, height };
+  if (!Number.isFinite(reach)) {
+    const inputReach = effectInputReach(cmd.effects!);
+    if (!Number.isFinite(inputReach) || holdsRawFragShader(cmd.children, lookup, programEpoch)) return { x: 0, y: 0, width, height };
+    const read = growRect(window, Math.ceil(inputReach));
+    const w = Math.min(maxSide, read.width), h = Math.min(maxSide, read.height);
+    return {
+      x: cappedStart(read.x, read.width, window.x, window.x + window.width, w),
+      y: cappedStart(read.y, read.height, window.y, window.y + window.height, h),
+      width: w, height: h,
+    };
+  }
   const read = growRect(window, Math.ceil(reach));
   const box = contentBox([{ ...cmd, clip: undefined }], transform, [], scale, lookup);
   const rect = boxWithin(box, read);
   if (rect.width === 0 || rect.height === 0) return coversWindow ? window : null;
+  if (holdsRawFragShader(cmd.children, lookup, programEpoch)) return { x: 0, y: 0, width, height };
   if (coversWindow) {
     const combined = unionRects([window, rect])!;
     const w = Math.min(maxSide, combined.width), h = Math.min(maxSide, combined.height);
@@ -88,6 +99,9 @@ function cappedStart(start: number, size: number, visibleStart: number, visibleE
   const before = Math.min(v0 - start, Math.max(Math.floor(spare / 2), spare - (end - v1)));
   return v0 - before;
 }
+
+const holds = (outer: Rect, inner: Rect): boolean => outer.x <= inner.x && outer.y <= inner.y
+  && outer.x + outer.width >= inner.x + inner.width && outer.y + outer.height >= inner.y + inner.height;
 
 /** The compiled program of the effect `id`, or `null`, said once, where there is none. */
 function effectProgram(ctx: Pick<DrawnPrograms, 'ensureProgram'>, id: string): ShaderProgram | null {
@@ -144,7 +158,7 @@ export function drawGroupWithEffects(
   const window = parentTarget?.window ?? { x: 0, y: 0, width, height };
   const rect = effectsWindow(
     { ...cmd, effects }, ctx.state.transform, window,
-    width, height, scale, ctx.imageCache.maxTextureSide, ctx.drawnProgramSource,
+    width, height, scale, ctx.imageCache.maxTextureSide, ctx.drawnProgramSource, ctx.drawnProgramEpoch,
   );
   if (!rect) return;
   // Anything staged belongs to the parent's buffer, not this one, and the
@@ -226,7 +240,8 @@ export function drawGroupWithEffects(
     if (composite) {
       const stencil = clipTest(ctx.clipDepth);
       const blend = isOwnComposite(cmd.composite) ? blendFactorsOf(cmd.composite!) : undefined;
-      const coverage = blend && !leavesUncovered(cmd.composite!) && !Number.isFinite(effectsReach(effects)) ? window : rect;
+      const reachesAll = blend && !leavesUncovered(cmd.composite!);
+      const coverage = reachesAll && (!Number.isFinite(effectsReach(effects)) || !holds(rect, window)) ? window : rect;
       // What the operator leaves of the parent is read from the parent as it stood before the color lands.
       backdrop = ids && own.target.ids && blend ? copyBackdrop(ctx, targets, composite, coverage) : null;
       // The color alone: the ids composite next, from the group's own.

@@ -149,6 +149,78 @@
    "at": "2026-12-29T05:02:58.638Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.466624,
+   "minutes": 2.1797666666666666,
+   "at": "2026-12-30T06:44:20.350Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5933485,
+   "minutes": 2.8575166666666667,
+   "at": "2026-12-30T06:47:15.858Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.557978,
+   "minutes": 2.75845,
+   "at": "2026-12-30T06:50:04.776Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4104382,
+   "minutes": 1.8941333333333332,
+   "at": "2026-12-30T06:52:04.674Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.5329289,
+   "minutes": 2.4781,
+   "at": "2026-12-30T06:54:37.686Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.5852827,
+   "minutes": 2.6006833333333335,
+   "at": "2026-12-30T06:57:16.325Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -270,7 +342,8 @@
    "fix": [
     "packages/core/src/affordances/hitAffordanceRegions.ts",
     "packages/core/src/affordances/composeAffordanceLayer.ts",
-    "packages/core/src/domains/paths/pathEditingOverlayLayer.ts"
+    "packages/core/src/domains/paths/pathEditingOverlayLayer.ts",
+    "packages/core/src/canvas/affordanceAt.ts"
    ],
    "size": "design",
    "cause": "extension parts inherit the anchor visibility gate",
@@ -279,13 +352,17 @@
    "sightings": [
     3,
     6,
-    10
+    10,
+    14,
+    17
    ],
    "sources": {
     "codex": [
      3,
      6,
-     10
+     10,
+     14,
+     17
     ]
    }
   },
@@ -679,6 +756,304 @@
      12
     ]
    }
+  },
+  {
+   "id": "D22",
+   "claim": "A rounded corner claims a segment hit that the bend segment action cannot start",
+   "where": "packages/core/src/affordances/pathAnchors.ts:196 (createPathAnchorAffordances)",
+   "severity": "medium",
+   "scenario": "In anchor edit at 1× zoom, round a square corner at (0, 0) with a 40 px radius and press near the middle of its visible arc at (11.7, 11.7). The outline region hits the expanded corner and reports a segment. The bend action's segmentUnder instead measures against the two straight segments meeting at the authored anchor, both more than its 8 px reach away, so it declines the visible segment. The two queries should agree on whether a bend can start there.",
+   "fix": [
+    "packages/core/src/interactions/actions/defaults/segmentUnder.ts",
+    "packages/path-tools/src/pathEdit/bendSegment.ts"
+   ],
+   "size": "design",
+   "cause": "expanded outline is picked against unexpanded editable segments",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A singular target can paint a rotation stroke that has no hit target",
+   "where": "packages/core/src/affordances/composeAffordanceLayer.ts:226 (paintRegion)",
+   "severity": "low",
+   "scenario": "Compose a stroked rotation affordance for a target whose transform is [1, 0, 0, 0], the flattened target used in transformedTarget.test.ts. Hit testing rejects the annulus because there is no inverse frame. Paint still maps the contours through that frame and emits a screen-space stroke of positive width along the collapsed ellipse. A collapsed annulus should issue no paint commands.",
+   "size": "line",
+   "cause": "paint omits the singular-frame check used by hit testing",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    18
+   ],
+   "sources": {
+    "codex": [
+     13,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The isolation documentation promises that icon registries are isolated",
+   "where": "packages/core/src/WeaselProvider.tsx:17 (WeaselProviderProps)",
+   "severity": "low",
+   "scenario": "Mount a parent WeaselProvider with icons and an isolated child without icon props. The child's icons still resolve against the parent's registry, as covered by WeaselProvider.test.tsx. The public prop documentation says isolated providers share nothing at all and the component overview says all providers mount unconditionally under isolate. Both should describe the intentional icon exception so callers know when they must supply an icon table.",
+   "size": "line",
+   "cause": "isolation documentation overstates the scope",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A segment drag can start on a different segment after the path changes between press and drag",
+   "where": "packages/core/src/affordances/pathAnchors.ts:202 (segments.regions)",
+   "severity": "medium",
+   "scenario": "Press the middle of an edited path's segment, then let another view or a keyboard action replace that path under the stationary pointer before crossing the drag threshold. The segment binding records only the target id. bendSegmentAction resolves segmentUnder against the replacement geometry when the drag starts and can bend a different segment, while the anchor binding captures the pressed path so the corresponding anchor drag can decline.",
+   "fix": [
+    "packages/path-tools/src/pathEdit/bendSegment.ts"
+   ],
+   "size": "function",
+   "cause": "segment binding omits the press-time path snapshot",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "An exclusive region claim works in a registered layer and is silently dropped by canvas chrome",
+   "where": "packages/core/src/affordances/types.ts:149 (AffordanceRegion)",
+   "severity": "medium",
+   "scenario": "Declare a custom region with strength: 'exclusive' and claimedKinds, then install it through a FeaturePreset's selectionChrome affordances. buildAffordanceAt unconditionally emits a shared hit, allowing a gesture that the region claims to reach another binding. The same region installed through composeAffordanceLayer forwards the exclusive claim and its gesture filter.",
+   "fix": [
+    "packages/core/src/canvas/affordanceAt.ts"
+   ],
+   "size": "function",
+   "cause": "canvas chrome conversion hard-codes shared strength",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The annulus inset falls short of its screen-pixel distance between the axes",
+   "where": "packages/core/src/affordances/composeAffordanceLayer.ts:230 (paintRegion)",
+   "severity": "low",
+   "scenario": "Paint a ring with screen semiaxes 100 and 20 and insetPx 10, with a cutout small enough to leave its diagonal intact. The painted semiaxes become 90 and 10. Along a 45-degree screen normal the distance between the two supporting lines is about 8.1 pixels. The documented inset pulls the outer edge in by 10 screen pixels. This affects ordinary elongated rotation bands.",
+   "fix": [
+    "packages/core/src/affordances/annulusPaint.ts"
+   ],
+   "size": "function",
+   "cause": "shrinking ellipse semiaxes instead of offsetting the screen-space boundary",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Custom outline paint gets the bounds of the transformed local box instead of the outline's own bounds",
+   "where": "packages/core/src/affordances/composeAffordanceLayer.ts:272 (worldOf)",
+   "severity": "low",
+   "scenario": "Give an outline region a diagonal path from (0, 0) to (100, 100) and a target rotated by 45 degrees at unit scale. The line becomes vertical, but a custom draw callback receives a world width of about 141 because the code transforms all four corners of the local bounding box. A callback drawing the documented world-axis box around the outline gets a wide rectangle instead of bounds of the transformed line.",
+   "fix": [
+    "packages/core/src/affordances/composeAffordanceLayer.ts"
+   ],
+   "size": "function",
+   "cause": "bounding the outline before applying the target frame",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Quadratic path controls are hit at the wrong coordinates",
+   "where": "packages/core/src/affordances/pathAnchors.ts:167 (createPathAnchorAffordances, controls.regions)",
+   "severity": "medium",
+   "scenario": "Edit M0 0 Q60 90 120 0 at unit zoom. The overlay and drag action decode the quadratic through pathToAnchors, so the visible control dots sit at (40, 60) and (80, 60). The hit regions use enumerateAnchors and both sit at (60, 90), over 36 pixels away from either dot. Pressing a visible dot misses its control, and pressing the invisible shared square takes the later control.",
+   "fix": [
+    "packages/core/src/interactions/actions/edit-anchors/geometry.ts"
+   ],
+   "size": "function",
+   "cause": "hit testing uses the raw quadratic control while paint and drag elevate to cubic",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "An overlapping control steals presses on the anchor painted above it",
+   "where": "packages/core/src/affordances/pathAnchors.ts:207 (createPathAnchorAffordances)",
+   "severity": "medium",
+   "scenario": "Edit M0 0 C4 0 80 30 100 30 at unit zoom. The overlay paints the outgoing control first and then the start anchor above it. At (0, 0) the visible anchor is centered under the pointer, but the 8-pixel control square also contains the point. The separate topmost controls affordance wins before the walk considers the anchor, so a drag there moves the tangent instead of the visible anchor.",
+   "fix": [
+    "packages/core/src/affordances/pathAnchors.ts",
+    "packages/core/src/domains/paths/anchorMarkers.ts"
+   ],
+   "size": "design",
+   "cause": "hit priority assumes controls paint above anchors",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A visible fillet widget loses its hit when a custom selection layer is hidden",
+   "where": "packages/core/src/affordances/hitAffordanceRegions.ts:93 (regionShown)",
+   "severity": "medium",
+   "scenario": "Use a custom selectionOverlay and the standard pathEditingOverlay, then hide the custom selection layer by id in one view. Keep path-edit.anchors and path-edit.fillets visible. The path editing overlay still paints the fillet widget. The hit walk passes the widget's secondary id path-edit.fillets to the same predicate that chooses the owning overlay. buildAffordanceAt treats every id except path-edit.anchors as selection chrome, so the hidden selection carrier suppresses this widget's hit. The path editing carrier itself is still visible.",
+   "fix": [
+    "packages/core/src/canvas/affordanceAt.ts"
+   ],
+   "size": "function",
+   "cause": "owning layer and secondary chrome visibility share an id-only predicate",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A stroked annulus draws a seam along a zero-width cutout that spans the ellipse",
+   "where": "packages/core/src/affordances/annulusPaint.ts:91 (ringContours)",
+   "severity": "low",
+   "scenario": "Use the public annulus paint for a stroked oval centered at (0, 0) with radii (40, 30) and a cutout from (0, -50) to (0, 50), as when chrome is laid out around a vertical guide. Each half of the ellipse closes along the cutout line, adding a stroke down the middle of a fill that has no gap. An empty-area cutout should produce only the outer stroke, as it already does when both cutout dimensions are zero.",
+   "size": "function",
+   "cause": "zero-area cutout processed as a contour boundary",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A fillet press can round a different corner when the path is edited between press and drag start",
+   "where": "packages/core/src/affordances/pathAnchors.ts:244 (extensionParts)",
+   "severity": "medium",
+   "scenario": "Press a fillet widget, then have another view edit the same path and insert an anchor before that corner while the pointer is still below the drag threshold. When the drag starts, editFilletAction reads the old fillet index against the new path and can round the corner now at that index. Extension-part hits record only the node id. The press should be rejected after the path changes, as an ordinary anchor press is.",
+   "fix": [
+    "packages/path-tools/src/fillet/editFillet.ts"
+   ],
+   "size": "design",
+   "cause": "extension part index has no press-time path snapshot or validation",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The custom resize affordance example binds a hit kind its layer never returns",
+   "where": "packages/core/src/affordances/composeAffordanceLayer.ts:94 (composeAffordanceLayer)",
+   "severity": "low",
+   "scenario": "Follow the Custom affordances example in docs/extending.md and press its top-left resize handle. The composed layer forwards the factory's kind handle:top-left. The example's predicate compares it to layer:my-tool-overlay, so the resize binding never matches. The example should match the factory's handle kinds.",
+   "fix": [
+    "docs/extending.md"
+   ],
+   "size": "line",
+   "cause": "example assumes the fallback layer kind even when the region declares a kind",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -702,7 +1077,7 @@
  },
  "lines": 1618,
  "firstArea": "core_1",
- "reviewAt": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
+ "reviewAt": "3fe220cf2698c5b0cf2724609388beeabee8c78e",
  "fixMoves": [
   {
    "run": 561,
@@ -724,6 +1099,12 @@
    "from": "466f1170caec20679dbf06d84e97b28c8753c26d",
    "to": "1488c6bf7da1bc1405ca97a6116ba7aadc3db45b",
    "kept": 0.989
+  },
+  {
+   "after": 12,
+   "from": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
+   "to": "3fe220cf2698c5b0cf2724609388beeabee8c78e",
+   "kept": 1
   }
  ],
  "spotFixes": [

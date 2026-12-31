@@ -1,7 +1,7 @@
 import type { AnimatorEventHub } from '../observe';
 import type { Codec } from './codec';
 import type { ActiveAnimation } from './context';
-import type { TargetBook } from './offsets';
+import type { TargetBook } from './targetBook';
 import { scaleOf, stillOf } from './schedule';
 import type { Table } from './table';
 import type { Emitter } from '@weasel-js/registry';
@@ -46,6 +46,7 @@ export interface FrameHost {
   afterShow?(): void;
   /** Whether time still counts while no frame runs: something needs no frames, but its clock. */
   keepsTime?(): boolean;
+  idle?(): void;
   requestFrame(): void;
   /** True once the host has unmounted; logs the first time. */
   tripwire(): boolean;
@@ -163,6 +164,7 @@ export function createFrame(host: FrameHost): Frame {
         host.requestFrame();
         return;
       }
+      host.idle?.();
       // As when the page was hidden: the time asleep is charged to nothing.
       if (!host.keepsTime?.()) clock.frameT = null;
     },

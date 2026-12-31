@@ -10,7 +10,7 @@ import type { FontStyle } from './fontStyle';
 import { glyphMetricsOf, usableGlyph, type GlyphMetrics } from './glyphMetrics';
 import { warnMissingGlyph } from './glyphWarnings';
 import type { ResolveResult } from './registerFont';
-import { resolveCanvasFallback } from './canvasFallback';
+import { resolveCanvasFallback, tryCanvasFallback } from './canvasFallback';
 
 /** A code point's glyph, and the tier that ended up serving it. */
 export interface ResolvedGlyph {
@@ -71,10 +71,10 @@ export function resolveGlyph(
 ): ResolvedGlyph | null {
   const own = glyphIn(resolved, cp, into);
   if (own) return own;
-  const fallback = resolveCanvasFallback(family, weight, style);
-  const escalated = fallback && glyphIn(fallback, cp, into);
+  const fallback = tryCanvasFallback(family, weight, style);
+  const escalated = typeof fallback === 'string' ? null : glyphIn(fallback, cp, into);
   if (escalated) return escalated;
-  if (warn) warnMissingGlyph(resolved.resolved.family, family, cp);
+  if (warn) warnMissingGlyph(resolved, family, cp, typeof fallback === 'string' ? fallback : 'missing');
   return null;
 }
 

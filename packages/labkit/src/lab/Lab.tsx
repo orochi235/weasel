@@ -1,18 +1,15 @@
 import { ShellDevtools } from '@weasel-js/devtools/mount';
 import { isDev } from '@weasel-js/react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand/react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLabMarks } from '../annotations/labMarks';
 import type { ClockCapability } from '../clock/trialClock';
 import { useLabClocks } from '../clock/useLabClocks';
 import type { InstrumentList } from '../instrument/types';
-import { LensRegionsContext } from '../loupe/regions/lensRegionContext';
-import { createLensRegions } from '../loupe/regions/lensRegions';
 import type { LabMode } from '../state/types';
 import { useCloseOnUnmount, useOpenOnce, useWarnIgnoredChange } from '../state/useOpenOnce';
 import { interstellarTheme } from '../theme/interstellar';
-import { createLabLoupeSwitch, LabLoupeSwitchContext } from '../trial/loupeSwitch';
 import { useLabFitWarning } from './fitCheck';
 import { LabCommands } from './LabCommands';
 import { trialIdsOf } from './LabContext';
@@ -80,10 +77,47 @@ function LabFallback({
  *  per record in a grid. Each trial runs one of `instruments`; with none, the
  *  lab has no trials and renders its `children` as the body. */
 export function Lab(given: LabProps) {
+  const marker = useRef<HTMLSpanElement | null>(null);
+  const [doc, setDocument] = useState<Document | null>(null);
+  const attach = useCallback((node: HTMLSpanElement | null) => {
+    marker.current = node;
+    setDocument(node?.ownerDocument ?? null);
+  }, []);
+  const search = doc
+    ? (doc.defaultView?.location.search ?? '')
+    : typeof location === 'undefined'
+      ? ''
+      : location.search;
+  useDocumentTitle(given.documentTitle, doc);
+  return (
+    <>
+      <span hidden ref={attach} />
+      <LabInDocument
+        key={doc && doc !== globalThis.document ? 'foreign' : 'local'}
+        given={given}
+        search={search}
+        doc={doc ?? globalThis.document}
+        marker={marker}
+      />
+    </>
+  );
+}
+
+function LabInDocument({
+  given,
+  search,
+  doc,
+  marker,
+}: {
+  given: LabProps;
+  search: string;
+  doc: Document | undefined;
+  marker: React.RefObject<HTMLSpanElement | null>;
+}) {
   const props = withInstruments(given);
   const { storageKey, storage, present, still, clock } = props;
   useWarnIgnoredChange('<Lab>', { storageKey, storage, present, still, clock });
-  const [start] = useState(() => presentationStart(present, still));
+  const [start] = useState(() => presentationStart(present, still, search));
   // What the store opens on, read at mount: a change while it loads reaches LabRuntime as a change.
   const [mounted] = useState<MountedProps>(() => ({ clock, mode: props.mode }));
   if (isDev() && props.seed && !start.presenting) {
@@ -100,17 +134,18 @@ export function Lab(given: LabProps) {
   const stored = useOpenOnce<OpenedLab>(
     unstored || storageKey === undefined
       ? null
-      : () =>
-          openStoredLab(
+      : () => {
+          // A foreign mount may flush this effect before replacing the provisional instance.
+          if (marker.current?.ownerDocument !== doc) return openUnstoredLab(props, seed);
+          return openStoredLab(
             props,
             start.presenting ? presentStorageKey(storageKey) : storageKey,
             storage,
             seed,
-          ),
+          );
+        },
   );
   const opened = unstored ?? stored;
-  // Above every return: a custom fallback and an embed still loading draw no shell, and the title is the lab's still.
-  useDocumentTitle(props.documentTitle);
   if (!opened) {
     if (props.fallback !== undefined) return props.fallback;
     // An embed shows nothing until its trial is ready, never the lab's shell.
@@ -235,8 +270,6 @@ function LabRuntime({
     labChrome: lone.labChrome,
     loupe,
   });
-  const [lensRegions] = useState(createLensRegions<unknown>);
-  const [loupeSwitch] = useState(createLabLoupeSwitch);
 
   const commands = useStoreCommands(store, {
     instruments,
@@ -254,7 +287,7 @@ function LabRuntime({
     <LabProviders
       store={store}
       commands={commands}
-      contextMenus={contextMenus}
+      contextMenus={presentation.active ? undefined : contextMenus}
       over={over}
       root={labBody?.closest('.lk-lab') ?? null}
     >
@@ -267,31 +300,27 @@ function LabRuntime({
         gestures={gestures ?? null}
         clocks={clocks}
       >
-        <LensRegionsContext.Provider value={lensRegions}>
-          <LabLoupeSwitchContext.Provider value={loupeSwitch}>
-            <LabPage
-              {...page}
-              mode={modeValue}
-              presentation={presentation}
-              chromeAll={chromeAll}
-              addTrial={addsTrial}
-              trialless={trialless}
-              barChildren={children}
-              bodyRef={setLabBody}
-            >
-              {trialless ? (
-                <TriallessPage lone={lone}>{children}</TriallessPage>
-              ) : (
-                <TrialWorkspace
-                  store={store}
-                  ids={trialIds}
-                  expandOnDoubleClick={expandOnDoubleClick}
-                  trialOptions={{ chrome, suppress, hide, sidebar }}
-                />
-              )}
-            </LabPage>
-          </LabLoupeSwitchContext.Provider>
-        </LensRegionsContext.Provider>
+        <LabPage
+          {...page}
+          mode={modeValue}
+          presentation={presentation}
+          chromeAll={chromeAll}
+          addTrial={addsTrial}
+          trialless={trialless}
+          barChildren={children}
+          bodyRef={setLabBody}
+        >
+          {trialless ? (
+            <TriallessPage lone={lone}>{children}</TriallessPage>
+          ) : (
+            <TrialWorkspace
+              store={store}
+              ids={trialIds}
+              expandOnDoubleClick={expandOnDoubleClick}
+              trialOptions={{ chrome, suppress, hide, sidebar }}
+            />
+          )}
+        </LabPage>
       </LabRuntimeContexts>
     </LabProviders>
   );

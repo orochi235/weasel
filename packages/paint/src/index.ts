@@ -89,6 +89,7 @@ export {
   linearSrgbToOklab,
   oklabToLinearSrgb,
   interpolateSrgb,
+  perceptualColumnBlender,
   type ColorSpace,
   type OklchDeg,
 } from './colorSpaces';

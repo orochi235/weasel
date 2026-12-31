@@ -304,7 +304,7 @@ registry it is handed. It publishes three deps: `keymaps` (its `KeymapStack`), `
 | `requestRedraw` | none | Called whenever a dispatcher notifies, so dispatcher-only overlays (marquee, lasso) follow and clear. |
 | `paintedCursor`, `cursorSink` | none; writes the element's `cursor` style | Where a hover cursor goes ([§5.17](17-cursors.md)). |
 | `longPress` | none | `LongPressOptions` ([§5.2](02-recognizing-and-matching.md#long-press-feedback)). |
-| `onClick`, `onDoubleClick` | none | Observers with the world point. `onDoubleClick` runs before the double click dispatches, `onClick` after the click does. Neither competes for the input. |
+| `onClick`, `onDoubleClick` | none | Observers with the world point and the receiving view's ID, or a null ID for the surface. `onDoubleClick` runs before the double click dispatches, `onClick` after the click does. Neither competes for the input. |
 | `heldPointer` | none | Handed a `HeldPointerFeed` (`at()`, `repeat()`) while attached, `null` after: what edge panning drives. |
 | `wheelFirst` | `false` | Per wheel: whether a wheel landing in a nested surface is this one's first. |
 | `views` | one view | `@internal`; core fills it. Several views, each with its own dispatcher. |

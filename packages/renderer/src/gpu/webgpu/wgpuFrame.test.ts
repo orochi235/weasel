@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Frame, type UniformRing } from './wgpuFrame';
 import type { PassAttachments } from './wgpuTargets';
 import type { UtilityDraws } from './wgpuUtility';
@@ -34,4 +34,17 @@ describe('a WebGPU frame', () => {
     expect(() => frame.outsidePass(() => { throw new Error('encode failed'); })).toThrow('encode failed');
     expect(() => frame.end()).not.toThrow();
   });
+});
+
+it('presents only when submitting a split pass', () => {
+  const frame = frameOnStrictDevice();
+  const finish = vi.fn();
+  const target = { ...TARGET, finish };
+  frame.begin({ target: null, viewport: { x: 0, y: 0, width: 8, height: 8 } }, target);
+  frame.outsidePass(() => {});
+  expect(finish).not.toHaveBeenCalled();
+  frame.flush();
+  expect(finish).toHaveBeenCalledTimes(1);
+  frame.end();
+  expect(finish).toHaveBeenCalledTimes(2);
 });

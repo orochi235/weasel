@@ -6,7 +6,8 @@
   "packages/renderer/src/shaders/ShaderProgram.ts",
   "packages/renderer/src/shaders/batchFill.ts",
   "packages/renderer/src/shaders/builtinPrograms.ts",
-  "packages/renderer/src/shaders/customPrelude.ts"
+  "packages/renderer/src/shaders/customPrelude.ts",
+  "packages/renderer/src/shaders/glslInteger.ts"
  ],
  "occasions": [
   {
@@ -119,6 +120,90 @@
    "at": "2026-12-22T20:55:23.462Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4437297,
+   "minutes": 2.1608833333333335,
+   "at": "2026-12-26T16:44:34.708Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.42509,
+   "minutes": 2.04825,
+   "at": "2026-12-26T16:46:41.104Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4349665,
+   "minutes": 2.1362666666666668,
+   "at": "2026-12-26T16:48:52.919Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.4184239,
+   "minutes": 2.3497166666666667,
+   "at": "2026-12-27T07:33:00.450Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.49462190000000006,
+   "minutes": 2.8255666666666666,
+   "at": "2026-12-27T07:36:22.604Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5675817,
+   "minutes": 3.1219833333333336,
+   "at": "2026-12-27T07:40:00.932Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.5262527,
+   "minutes": 3.140433333333333,
+   "at": "2026-12-27T07:43:17.634Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -554,20 +639,22 @@
     "packages/renderer/src/shaders/gradFill.ts",
     "packages/renderer/src/shaders/batchFill.test.ts"
    ],
-   "size": "line",
+   "size": "function",
    "cause": "two-argument GLSL atan receives a zero x coordinate",
    "confidence": "likely",
    "firstOccasion": 7,
    "sightings": [
     7,
     8,
-    9
+    9,
+    11
    ],
    "sources": {
     "codex": [
      7,
      8,
-     9
+     9,
+     11
     ]
    }
   },
@@ -590,12 +677,14 @@
    "firstOccasion": 8,
    "sightings": [
     8,
-    10
+    10,
+    11
    ],
    "sources": {
     "codex": [
      8,
-     10
+     10,
+     11
     ]
    }
   },
@@ -647,6 +736,239 @@
      8
     ]
    }
+  },
+  {
+   "id": "D22",
+   "claim": "A superseded WebGPU shader replacement can reject its registration promise",
+   "where": "packages/renderer/src/shaders/CustomPrograms.ts:81 (settled)",
+   "severity": "medium",
+   "scenario": "Start registerProgramAsync for an invalid WGSL replacement of a drawn program, then supersede it in the module-level registry before the GPU answers. With no intervening render or explicit renderer registration, the old promise rejects with the superseded shader's compile error. The public method promises that a replacement superseded or released while waiting resolves, including when no frame is drawn.",
+   "size": "design",
+   "cause": "settlement bypasses the current registration and pending disposal only runs on renderer activity",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     15,
+     17
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "Long GLSL preprocessor sums can overflow the JavaScript call stack",
+   "where": "packages/renderer/src/shaders/glslInteger.ts:107 (binary)",
+   "severity": "low",
+   "scenario": "Register a GLSL fragment with a generated preprocessor condition summing thousands of enabled-feature terms, such as repeated (defined(FEATURE_n) + ...) in one flat sum. The scanner can stay under its token budget and parse the flat sum, but evaluation recursively descends one left child per addition and can throw RangeError before WebGL sees the shader. A valid condition should evaluate or fall back to compiling the original source.",
+   "size": "function",
+   "cause": "recursive evaluation of a left-deep expression tree",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Readiness reports completion while a custom WebGPU draw's pipeline is still unanswered",
+   "where": "packages/renderer/src/shaders/CustomPrograms.ts:255 (programsReady)",
+   "severity": "medium",
+   "scenario": "Await the first registration of a WGSL shader on an otherwise idle renderer, then issue its first draw and immediately ask renderer.programsReady(). The draw starts a pipeline and puts its answer in WgpuProgram.unsettled, but the installed program's ready() only checks module compilation when it has no trial. The renderer can answer true before learning whether that draw's pipeline was accepted, despite its documented promise to include every started pipeline.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+   ],
+   "size": "function",
+   "cause": "regular readiness checks omit unsettled pipelines",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Releasing a WebGPU shader replacement leaves its asynchronous registration promise waiting",
+   "where": "packages/renderer/src/shaders/CustomPrograms.ts:147 (settled)",
+   "severity": "medium",
+   "scenario": "Draw a WGSL shader, replace its source through `programSourceRegistry.register` with `replace: true`, and start `registerProgramAsync({ id })`. Release the replacement while pipeline validation is outstanding and draw no more frames. The promise still waits for the discarded candidate's GPU answers, and can reject if the GPU refuses it, although `registerProgramAsync` promises to resolve for a replacement released while waiting. The same problem occurs when the global registry supersedes the candidate without another renderer registration call. `settlePending` only notices the change on refresh.",
+   "size": "design",
+   "cause": "trial cancellation depends on frame refresh",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "Registering during a WebGL context loss overwrites the last working shader source",
+   "where": "packages/renderer/src/shaders/CustomPrograms.ts:141 (register)",
+   "severity": "medium",
+   "scenario": "Draw valid GLSL A, lose the context, and hot-reload the id with invalid GLSL B. Call the renderer's documented `registerProgram` before restoration. On a lost context `GlProgram` can return a null handle and `settle()` succeeds without a link. `install` then records B as the compiled source. On restore B fails to link, and `restore` has B in both `drawn` and `src`, so it drops the program instead of rebuilding A.",
+   "size": "function",
+   "cause": "loss-time no-op compile recorded as successful",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "Registering an existing shader during context loss reports compilation success though nothing was compiled",
+   "where": "packages/renderer/src/shaders/CustomPrograms.ts:135 (register)",
+   "severity": "medium",
+   "scenario": "Compile shader A on WebGL and lose the canvas context. Call `registerProgramAsync(A)` after the loss event and before restoration. `contextLost` has cleared the handles and kept their source records. The unchanged-source shortcut returns and `settled` resolves with no shader to wait for. A successful registration promise should correspond to a compile on a usable context.",
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts"
+   ],
+   "size": "function",
+   "cause": "a saved source record is treated as proof that a live program exists",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The default GLSL prelude describes the group transform as the renderer view",
+   "where": "packages/renderer/src/shaders/customPrelude.ts:17 (CUSTOM_VERT_SRC)",
+   "severity": "low",
+   "scenario": "A shader follows the prelude's uniform contract and reads `u_view` to transform a world point into screen coordinates. Call `render` with a zoomed view matrix and draw the shader outside a transformed group. `drawShader` uploads `ctx.state.transform`, the group's transform, so the shader sees identity even though the view zoomed. The prelude should describe the transform the renderer actually supplies, as the drawing reference does.",
+   "size": "line",
+   "cause": "the prelude describes the wrong matrix",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A custom mesh paint can link its position input to a location away from the mesh buffer",
+   "where": "packages/renderer/src/shaders/CustomPrograms.ts:23 (compileCustomProgram)",
+   "severity": "medium",
+   "scenario": "Register a paint draw kind with a GLSL vertex shader that places vertices with the documented `u_proj * u_model * (a_position - u_origin)` transform and declares `layout(location = 1) in vec2 a_position;`. The explicit qualifier takes precedence over the linker's binding to location 0. Registration accepts it, but the position-only path mesh feeds location 0, so the shader reads the generic attribute at location 1 and the mesh collapses. The shared mesh location must be enforced or the incompatible shader refused when used as a mesh paint.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/GlProgram.ts",
+    "packages/renderer/src/draw/paintBind.ts",
+    "packages/renderer/src/shaders/ShaderProgram.ts"
+   ],
+   "size": "design",
+   "cause": "a fixed mesh attribute location is assumed without checking the linked program",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The documented world-space modulo can shift a pattern by several pixels",
+   "where": "packages/renderer/src/shaders/customPrelude.ts:29 (CUSTOM_VERT_SRC contract)",
+   "severity": "low",
+   "scenario": "Use the documented mod(u_worldOrigin, P) + v_worldLocal recipe with a stripe period of 0.375 at world x = 3,000,000.5 and 64× zoom, the same coordinate scale as farOrigin.browser.test.ts. With ordinary float32 division and multiplication, floor(origin / P) is 8,000,001, but multiplying it by P rounds 3,000,000.375 to 3,000,000.5. The subtraction gives 0 instead of a phase of 0.125, shifting the stripes by eight pixels even though the local coordinate is accurate.",
+   "fix": [
+    "packages/renderer/src/shaders/registerProgram.ts"
+   ],
+   "size": "design",
+   "cause": "the documented reduction subtracts a rounded float32 product at world scale",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Readiness skips pipelines started by picking with the last rendered shader, so it can report completion while they are still pending",
+   "where": "packages/renderer/src/shaders/CustomPrograms.ts:327 (programsReady)",
+   "severity": "low",
+   "scenario": "Render a custom WGSL shader, replace it, and let the candidate pass its trial. Use a tile bake or an ordinary ID frame to advance the current program before the next canvas render, then start an ID read with drawnPrograms enabled. If this is the first ID draw with the old shader, it starts a new pipeline on the presented program. A programsReady call in the same turn can return true while WebGPU still owes that pipeline's answer, despite the readiness contract including every started pipeline.",
+   "size": "line",
+   "cause": "readiness iterates current and pending programs only",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -669,7 +991,7 @@
   "lines": 2068
  },
  "firstArea": "renderer.shaders_1",
- "reviewAt": "9e0dd699ec3644ad1805daf5f9bd0d92da4f7d2a",
+ "reviewAt": "5ffca78e60362c1736a635247e0bdbd15966fc53",
  "fixMoves": [
   {
    "run": 765,
@@ -691,6 +1013,13 @@
    "from": "aedfe3bfaf7181327ad49fd485ccf08ea9da964a",
    "to": "aa9a60a9e0e85f9a053c16f37b1f6782c99fc8fd",
    "changed": true
+  },
+  {
+   "run": 1124,
+   "after": 10,
+   "from": "9e0dd699ec3644ad1805daf5f9bd0d92da4f7d2a",
+   "to": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
+   "changed": true
   }
  ],
  "drifts": [
@@ -705,6 +1034,19 @@
    "from": "aa9a60a9e0e85f9a053c16f37b1f6782c99fc8fd",
    "to": "9e0dd699ec3644ad1805daf5f9bd0d92da4f7d2a",
    "kept": 1
+  },
+  {
+   "after": 10,
+   "from": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
+   "to": "454b7a253d3be6dc340736608bbf05ca1870baec",
+   "kept": 0.853,
+   "gained": 1
+  },
+  {
+   "after": 13,
+   "from": "454b7a253d3be6dc340736608bbf05ca1870baec",
+   "to": "5ffca78e60362c1736a635247e0bdbd15966fc53",
+   "kept": 0.928
   }
  ],
  "lines": 1154,

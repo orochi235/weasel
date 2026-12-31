@@ -74,7 +74,7 @@ export const createSelection: SelectionFactory = (store, options) => {
     },
     clear() { set([]); },
     contains: (id) => get().includes(id),
-    applyClick(id, modifiers, between) {
+    applyClick(id, modifiers, between, selectable) {
       const { order: walk = paintOrderOf(store), lock } = policy();
       if (lock) return;
       const ids = get();
@@ -82,7 +82,7 @@ export const createSelection: SelectionFactory = (store, options) => {
       const from = anchor !== null && anchor.ids === ids ? anchor.id : (ids.at(-1) ?? null);
       const intent = intentOfMods(modifiers);
       const next = select({ ids, anchor: from }, id, intent, intent === 'range' ? rangeContext(between, walk) : {});
-      set([...next.ids]);
+      set(selectable ? selectable(next.ids) : next.ids);
       anchor = next.anchor === null ? null : { id: next.anchor, ids: get() };
     },
     intentOf: intentOfMods,

@@ -160,7 +160,11 @@ function seatOf(host: HTMLElement, origin: Point, measured: { x: Point; y: Point
  */
 export function fixedSeat(from: Element | null | undefined): FixedSeat {
   const doc = from?.ownerDocument ?? document;
-  const host = nearestPortalHost(from) ?? doc.body;
+  return fixedSeatIn(nearestPortalHost(from) ?? doc.body);
+}
+
+/** Measure the fixed containing block of an already chosen portal host. */
+export function fixedSeatIn(host: HTMLElement): FixedSeat {
   const [origin, alongX, alongY] = probeFixed(host, [{ x: 0, y: 0 }, { x: PROBE_SPAN, y: 0 }, { x: 0, y: PROBE_SPAN }]);
   return seatOf(host, origin, { x: axisOf(origin, alongX, UNIT_X), y: axisOf(origin, alongY, UNIT_Y) });
 }

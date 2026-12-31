@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PathBuilder, anchorSymmetry, cubicPointAt, pathToAnchors, type Affine, type AnchorSet, type PolygonPath } from '@weasel-js/geom';
+import { PathBuilder, anchorSymmetry, cubicPointAt, pathToAnchors, withCorner, type Affine, type AnchorSet, type PolygonPath } from '@weasel-js/geom';
 import type { InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import { createEditAnchorsDepForTests as makeEditAnchorsDep } from '@weasel-js/core/test-seams';
@@ -42,6 +42,23 @@ const at = (deps: InvocationCtx['deps'], x: number, y: number): InvocationCtx =>
 const ongoing = bendSegmentAction.invoker as OngoingInvoker;
 
 describe('bendSegmentAction', () => {
+  it('declines a segment press made on the previous path', () => {
+    const original = line();
+    const replacement = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).build();
+    const { deps } = setup(undefined, replacement);
+    const ctx = at(deps, 50, 2);
+    const affordance = { kind: 'segment', payload: { targetId: 'p1', pressedPath: original } };
+    expect(ongoing.start({ ...ctx, drag: { affordance } as InvocationCtx['drag'] }, {})).toEqual({});
+  });
+
+  it('bends a visible span but declines the rounded arc and the cut-away leg', () => {
+    const square = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).lineTo(0, 100).close().build();
+    const { deps } = setup(undefined, withCorner(square, 0, { shape: 'round', radius: 40 }));
+    expect(ongoing.start(at(deps, 11.7, 11.7), {})).toEqual({});
+    expect(ongoing.start(at(deps, 15, 0), {})).toEqual({});
+    expect(ongoing.start(at(deps, 55, 0), {}).onMove).toBeTypeOf('function');
+  });
+
   it('bends the mirror image of the segment under a pathSymmetry dep', () => {
     const across50: Affine = [-1, 0, 0, 1, 100, 0];
     const kite = new PathBuilder().moveTo(50, 0).lineTo(80, 40).lineTo(50, 100).lineTo(20, 40).close().build();

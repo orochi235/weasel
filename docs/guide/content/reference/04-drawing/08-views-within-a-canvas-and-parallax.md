@@ -114,7 +114,7 @@ beside `view`, `defaultView`, `onViewChange`, or `viewBounds`.
 | `label` | `id` | For debug overlays. |
 | `interactive` | `true` | `false` paints only; input passes to the canvas beneath as if the view were not there. |
 | `paint` | `true` | `false` leaves painting to a host that draws the view inside chrome of its own, through `addView`'s returned `draw`. |
-| `cameraRef` | | Receives a `CanvasViewCamera`: `getView`, `setView`, and `subscribeView`. A derived camera reads fresh but tells no subscriber when it moves. |
+| `cameraRef` | | Receives a `CanvasViewCamera`: `getView`, `setView`, and `subscribeView`. A derived camera reads fresh and notifies subscribers after a surface paint if it has changed. |
 | `deps` | | Deps of this view's own, read in front of the surface's at each event, such as a 3D host's `camera3d` and `nodeAtPoint`. They cannot replace the view's camera, `hitAt`, dispatcher, or selection. |
 
 | Camera-held prop | Meaning |

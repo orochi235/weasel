@@ -1,3 +1,4 @@
+import { isTypedArray } from '../gpu/typedArray';
 import type { ShaderDrawCommand } from '../DrawCommand';
 import { getTexture, type TextureHandle } from '../textures/registerTexture';
 import { uploadTexture } from './uploadTexture';
@@ -53,7 +54,7 @@ export function setUniform(ctx: DrawContext, program: ShaderProgram, name: strin
     program.setTexture(name, value);
     return true;
   }
-  if (value !== null && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Float32Array)
+  if (value !== null && typeof value === 'object' && !Array.isArray(value) && !(isTypedArray(value, 'Float32Array'))
       && 'id' in value && typeof (value as TextureHandle).id === 'string') {
     if (refused(program, name, 'texture')) return false;
     const handle = value as TextureHandle;
@@ -68,17 +69,17 @@ export function setUniform(ctx: DrawContext, program: ShaderProgram, name: strin
   }
 
   // A kit matrix is in doubles; the GPU wants float32.
-  if (value instanceof Float64Array) value = Float32Array.from(value);
+  if (isTypedArray(value, 'Float64Array')) value = Float32Array.from(value);
 
-  if (value instanceof Float32Array) {
+  if (isTypedArray(value, 'Float32Array')) {
     if (value.length === 9) return setDeclared(program, name, 'mat3', value);
     if (value.length === 16) return setDeclared(program, name, 'mat4', value);
     if (isDev()) throw new TypeError(`weasel setUniform: Float32Array must be length 9 (mat3) or 16 (mat4), got ${value.length}`);
     return false;
   }
 
-  if (value instanceof Int32Array || value instanceof Uint32Array) {
-    const type = INT_VECTORS[value instanceof Int32Array ? 'int' : 'uint'][value.length];
+  if (isTypedArray(value, 'Int32Array') || isTypedArray(value, 'Uint32Array')) {
+    const type = INT_VECTORS[isTypedArray(value, 'Int32Array') ? 'int' : 'uint'][value.length];
     if (type) return setDeclared(program, name, type, value);
     if (isDev()) throw new TypeError(`weasel setUniform: integer array length ${value.length} not supported`);
     return false;
@@ -134,8 +135,8 @@ function setDeclared(program: ShaderProgram, name: string, type: GpuUniformType,
 type ArrayValue = readonly number[] | Float32Array | Float64Array | Int32Array | Uint32Array;
 
 function isArrayValue(value: UniformValue): value is ArrayValue {
-  return Array.isArray(value) || value instanceof Float32Array || value instanceof Float64Array
-    || value instanceof Int32Array || value instanceof Uint32Array;
+  return Array.isArray(value) || isTypedArray(value, 'Float32Array') || isTypedArray(value, 'Float64Array')
+    || isTypedArray(value, 'Int32Array') || isTypedArray(value, 'Uint32Array');
 }
 
 /** Fill an array uniform from slot 0 with one write. Throws in dev on a value
@@ -170,7 +171,7 @@ function setUniformArray(
     value = value.slice(0, capacity);
   }
   if (value.length === capacity) {
-    program.set(name, type, value instanceof Float64Array ? Float32Array.from(value) : value);
+    program.set(name, type, isTypedArray(value, 'Float64Array') ? Float32Array.from(value) : value);
     return true;
   }
   const padded = type.startsWith('i') ? new Int32Array(n * arr.size)
@@ -188,9 +189,9 @@ const zeroByWidth = Array.from({ length: 17 }, (_, width) => Array<number>(width
 
 function zeroUniform(value: UniformValue): UniformValue | null {
   if (typeof value === 'number') return 0;
-  if (value instanceof Int32Array) return new Int32Array(value.length);
-  if (value instanceof Uint32Array) return new Uint32Array(value.length);
-  if (value instanceof Float32Array || value instanceof Float64Array) return new Float32Array(value.length);
+  if (isTypedArray(value, 'Int32Array')) return new Int32Array(value.length);
+  if (isTypedArray(value, 'Uint32Array')) return new Uint32Array(value.length);
+  if (isTypedArray(value, 'Float32Array') || isTypedArray(value, 'Float64Array')) return new Float32Array(value.length);
   if (Array.isArray(value)) return value.map(() => 0);
   return null;
 }
@@ -313,7 +314,7 @@ export function drawShader(ctx: DrawContext, cmd: ShaderDrawCommand): void {
   program.set4f('u_bounds', cmd.bounds.x, cmd.bounds.y, cmd.bounds.width, cmd.bounds.height);
   setFragmentOrigin(ctx, program);
   if (program.has('u_view')) program.set('u_view', 'mat3', mat3.toUniform(ctx.state.transform));
-  setWorldFrame(program, ctx.state.transform, cmd.bounds);
+  setWorldFrame(program, ctx.state.transform, cmd);
   setKitColor(program, ctx.state.alpha, ctx.state.colorMatrix);
 
   setUniforms(ctx, program, cmd.program.id, cmd.uniforms);
@@ -329,10 +330,11 @@ export function drawShader(ctx: DrawContext, cmd: ShaderDrawCommand): void {
  * subtracts two such numbers. A view with no inverse sends zeros, so every
  * fragment reads the world origin rather than a plausible wrong mapping.
  */
-function setWorldFrame(program: ShaderProgram, view: GlMat3, bounds: ShaderDrawCommand['bounds']): void {
+function setWorldFrame(program: ShaderProgram, view: GlMat3, { bounds, worldPeriod }: ShaderDrawCommand): void {
   const uLocal = program.has('u_screenToLocal');
   const uOrigin = program.has('u_worldOrigin');
-  if (!uLocal && !uOrigin) return;
+  const uPhase = program.has('u_worldPhase');
+  if (!uLocal && !uOrigin && !uPhase) return;
   const inverse = mat3.invert(view);
   let ox = 0;
   let oy = 0;
@@ -348,6 +350,13 @@ function setWorldFrame(program: ShaderProgram, view: GlMat3, bounds: ShaderDrawC
   }
   if (uLocal) program.set('u_screenToLocal', 'mat3', mat3.toUniform(local));
   if (uOrigin) program.set2f('u_worldOrigin', ox, oy);
+  if (uPhase) program.set2f('u_worldPhase', worldPhase(ox, worldPeriod?.[0]), worldPhase(oy, worldPeriod?.[1]));
+}
+
+function worldPhase(origin: number, period: number | undefined): number {
+  if (period === undefined || period === 0 || !Number.isFinite(period)) return origin;
+  const remainder = origin % period;
+  return remainder !== 0 && (remainder < 0) !== (period < 0) ? remainder + period : remainder;
 }
 
 /** A world point at or past this is coarser than 1/1024 of a unit as a float32. */

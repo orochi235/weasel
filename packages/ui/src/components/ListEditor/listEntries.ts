@@ -1,3 +1,4 @@
+import { ownsMenuNudge } from '../../ownsMenuNudge';
 import { useEffect, useMemo, useRef, type KeyboardEvent } from 'react';
 import { imeKey, moveItems, movedIndex, nudgeGap, nudgeOf } from '@weasel-js/ui-input';
 import { activeNear, focusIsNowhere } from '../../focusNear';
@@ -95,7 +96,7 @@ export function useEntryMoves<T>(
   });
   const move = (e: KeyboardEvent, at: number): void => {
     const by = nudgeOf(e);
-    if (!enabled || by === null || e.defaultPrevented || imeKey(e.nativeEvent)) return;
+    if (!enabled || by === null || e.defaultPrevented || imeKey(e.nativeEvent) || ownsMenuNudge(e.nativeEvent, by)) return;
     e.preventDefault();
     const gap = nudgeGap([at], by, value.length);
     if (gap === null) return;

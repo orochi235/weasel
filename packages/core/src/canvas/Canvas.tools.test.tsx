@@ -8,9 +8,10 @@ import type { RenderLayer } from 'core/layers/render';
 import type { CanvasExtensionApi } from './canvasExtension';
 import { defineTool } from '../tools/overlayBinding';
 import type { CanvasDebugSink } from '../debug/types';
-import { stubCanvasContext, waitForFrame } from './testing/stubCanvasContext';
+import { waitForFrame } from './testing/stubCanvasContext';
+import { stubPaintingContext } from './testing/stubPaintingContext';
 
-beforeAll(stubCanvasContext);
+beforeAll(stubPaintingContext);
 
 describe('Canvas tools mode', () => {
   // `<Canvas>` no longer routes pointer input: the tool-routing dispatcher it
@@ -123,7 +124,7 @@ describe('Canvas tools mode', () => {
 
       render(<WeaselProvider><Test /></WeaselProvider>);
       await waitForFrame();
-      // The recorded stack is a proxy for paint order: jsdom has no WebGL, so no layer draws.
+      // The recorded stack is a proxy for paint order: the recording context has no pixels to read.
       const ids = sinkRef.current!.snapshot().layers.map((l) => l.id);
       expect(ids).toEqual(expect.arrayContaining(['custom-tail', 'after-sel', 'tool-ov']));
       expect(ids.indexOf('tool-ov')).toBeGreaterThan(ids.indexOf('custom-tail'));

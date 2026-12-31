@@ -11,22 +11,43 @@ export interface VertexInput {
 const MATRIX_COLUMNS = /^mat([234])(?:x[234])?$/;
 const PRECISIONS = new Set(['lowp', 'mediump', 'highp']);
 
-/** The statements at global scope, each as its tokens less the `;` that ends it; braced bodies are left out. */
-function globalStatements(tokens: readonly GlslToken[]): GlslToken[][] {
+/** Global statements and names used in function bodies, excluding struct members and field selectors. */
+function shaderUsage(tokens: readonly GlslToken[]) {
   const statements: GlslToken[][] = [];
+  const referenced = new Set<string>();
   let statement: GlslToken[] = [];
   let depth = 0;
+  let functionBody = false;
+  let structDepth = 0;
+  let struct = false;
+  let previous = '';
   for (const token of tokens) {
-    if (token.text === '{') depth++;
+    const { text } = token;
+    if (text === '{') {
+      if (depth === 0) functionBody = previous === ')';
+      depth++;
+      if (struct) structDepth = depth;
+      struct = false;
+    }
     if (depth === 0) {
-      if (token.text === ';') {
+      if (text === ';') {
         statements.push(statement);
         statement = [];
-      } else if (token.text !== '}') statement.push(token);
-    } else statement = [];
-    if (token.text === '}') depth--;
+      } else statement.push(token);
+    } else {
+      statement = [];
+      if (functionBody && structDepth === 0) {
+        if (text === 'struct') struct = true;
+        else if (previous !== '.' && !struct) referenced.add(text);
+      }
+    }
+    if (text === '}') {
+      if (depth === structDepth) structDepth = 0;
+      depth--;
+    }
+    previous = text;
   }
-  return statements;
+  return { statements, referenced };
 }
 
 /** Where the `(` at `open` closes, or `-1`. */
@@ -52,7 +73,7 @@ function layoutLocation(words: readonly GlslToken[]): number | undefined | null 
 /**
  * The active inputs of `source`, a vertex shader, in the order it declares them, or `null` where they cannot be read: `scanGlsl` cannot
  * follow the source, or a declaration's location or array size is not a constant it can work out. An input is active
- * when the expanded code names it anywhere past its declaration. That counts a local that shadows it and a function
+ * when a function body names it outside a struct and as an identifier rather than a field selector. That counts a local that shadows it and a function
  * nothing calls, as GLSL ES lets a compiler that cannot rule an access out. A GLSL ES 1.00 shader's are its
  * `attribute`s.
  */
@@ -61,7 +82,8 @@ export function vertexInputs(source: string): VertexInput[] | null {
   if (!scan) return null;
   const qualifier = scan.version >= 300 ? 'in' : 'attribute';
   const inputs: VertexInput[] = [];
-  for (const words of globalStatements(scan.tokens)) {
+  const { statements, referenced } = shaderUsage(scan.tokens);
+  for (const words of statements) {
     let i = 0;
     let location: number | undefined;
     if (words[0]?.text === 'layout' && words[1]?.text === '(') {
@@ -97,7 +119,5 @@ export function vertexInputs(source: string): VertexInput[] | null {
       i++;
     }
   }
-  const named = new Map<string, number>();
-  for (const { text } of scan.tokens) named.set(text, (named.get(text) ?? 0) + 1);
-  return inputs.filter(({ name }) => named.get(name)! > 1);
+  return inputs.filter(({ name }) => referenced.has(name));
 }

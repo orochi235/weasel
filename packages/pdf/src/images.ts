@@ -174,7 +174,9 @@ function place(ctx: PageCtx, ref: PdfRef, iw: number, ih: number, p: Place): voi
   const src = p.source ?? { x: 0, y: 0, width: iw, height: ih };
   if (!(src.width > 0 && src.height > 0 && p.width !== 0 && p.height !== 0)) return;
   const { source } = p;
-  for (const piece of source ? clampedPieces({ ...p, source }, iw, ih) : [p]) placeWithin(ctx, ref, iw, ih, piece, piece.source ?? src);
+  for (const piece of source ? clampedPieces({ ...p, source }, iw, ih) : [p]) {
+    placeWithin(ctx, ref, iw, ih, { ...p, ...piece }, piece.source ?? src);
+  }
 }
 
 /** {@link place} for a source `src` the bitmap holds. */

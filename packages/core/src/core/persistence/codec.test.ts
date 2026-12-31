@@ -26,6 +26,16 @@ describe('the snapshot codec', () => {
     expect(coords).toBeInstanceOf(Float32Array);
   });
 
+  it('round-trips bigint typed arrays without losing integer precision', () => {
+    const data = {
+      signed: BigInt64Array.of(-(2n ** 63n), 2n ** 63n - 1n),
+      unsigned: BigUint64Array.of(2n ** 64n - 1n),
+      empty: new BigInt64Array(),
+      lookalike: { __ta: 'u64', data: ['42'] },
+    };
+    expect(parseSnapshot(stringifySnapshot(data))).toEqual(data);
+  });
+
   it('keeps a value shaped like its own tags as the value it was', () => {
     const data = { lookalike: { __ta: 'u8', data: [1, 2] }, wrapper: { __raw: 3 }, commands: [1, 2] };
     expect(decodeSnapshot(viaText(encodeSnapshot(data)))).toEqual(data);

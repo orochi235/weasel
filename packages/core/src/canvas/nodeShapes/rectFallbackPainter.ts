@@ -5,6 +5,8 @@ import { isPathLike } from 'core/geometry/autoPoseDescriptor';
 import { paintShape, SHAPE_PAINTER } from './shapePainter';
 import { NO_OVERFLOW } from './poseBox';
 
+const PAINT_SLOT = 'shape:paint:rect-fallback';
+
 // ─── Built-in painters ─────────────────────────────────────────────────
 /** Last-resort painter: any rect-posed mark nothing else claimed, drawn as
  *  `kit:shape` draws `shape: 'rect'`, with its `data.fill` and `data.stroke`.
@@ -13,7 +15,7 @@ import { NO_OVERFLOW } from './poseBox';
 export const RECT_FALLBACK_PAINTER: NodeShapeEntry<unknown, RectPose> = {
   id: 'kit:rect-fallback',
   matches: claimsPoseBox,
-  paint: (node, pose, ctx) => paintShape(node, pose, ctx,
+  paint: (node, pose, ctx) => paintShape(node, pose, ctx, PAINT_SLOT,
     isPathLike(node.pose) ? (node.data as { vertexColors?: number[] } | null)?.vertexColors : undefined),
   silhouette: (_node, p) => boxPath(p),
   overflowBounds: NO_OVERFLOW,

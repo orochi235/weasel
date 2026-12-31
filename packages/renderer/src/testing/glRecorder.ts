@@ -6,6 +6,8 @@
  * (createShader/Program/Buffer/etc.); reports truthy for *Parameter status
  * queries (i.e. assumes shader/program compilation succeeded). NOT a renderer
  * correctness check: it sees the call sequence, never a pixel.
+ *
+ * @packageDocumentation
  */
 
 import { getOwn } from '@weasel-js/registry';
@@ -130,6 +132,31 @@ function fixedAnswer(name: string, args: readonly unknown[], options: GLRecorder
   }
 }
 
+function recordParameters(vertices: ReturnType<typeof recordVertexState>, framebuffers: ReturnType<typeof recordFramebuffers>) {
+  const enabled = new Set<unknown>();
+  const pixelStores = new Map<unknown, unknown>();
+  return {
+    record(name: string, args: readonly unknown[]): unknown {
+      switch (name) {
+        case 'enable': enabled.add(args[0]); break;
+        case 'disable': enabled.delete(args[0]); break;
+        case 'isEnabled': return enabled.has(args[0]);
+        case 'pixelStorei': pixelStores.set(args[0], args[1]); break;
+        case 'getParameter':
+          switch (args[0]) {
+            case GL_CONSTANTS.CURRENT_PROGRAM: return vertices.currentProgram();
+            case GL_CONSTANTS.VERTEX_ARRAY_BINDING: return vertices.currentVertexArray();
+            case GL_CONSTANTS.ELEMENT_ARRAY_BUFFER_BINDING: return vertices.bufferAt(GL_CONSTANTS.ELEMENT_ARRAY_BUFFER);
+            case GL_CONSTANTS.PIXEL_PACK_BUFFER_BINDING: return vertices.bufferAt(GL_CONSTANTS.PIXEL_PACK_BUFFER);
+            default: return pixelStores.get(args[0]) ?? framebuffers.parameter(args[0]);
+          }
+      }
+      return undefined;
+    },
+    lose() { enabled.clear(); pixelStores.clear(); },
+  };
+}
+
 /** A WebGL2 stand-in that records every call and draws nothing. */
 export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   const calls: GLCall[] = [];
@@ -146,7 +173,8 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   } = options;
 
   const canvas = Object.assign(new EventTarget(), { width: drawingBufferWidth, height: drawingBufferHeight });
-  const generations = watchGenerations(canvas, [textures, framebuffers, vertices, attributes, uniforms]);
+  const parameters = recordParameters(vertices, framebuffers);
+  const generations = watchGenerations(canvas, [textures, framebuffers, vertices, attributes, uniforms, parameters]);
   // Context properties must resolve to data through the proxy.
   const DATA_PROPERTIES: Readonly<Record<string, unknown>> = {
     get drawingBufferWidth() { return canvas.width; },
@@ -175,6 +203,7 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
         break;
       case 'deleteTexture':
         textures.remove(args[0]);
+        generations.kill(args[0]);
         break;
       case 'isTexture':
         result = textures.isTexture(args[0]);
@@ -219,18 +248,22 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
         break;
       case 'deleteFramebuffer':
         framebuffers.remove(args[0]);
+        generations.kill(args[0]);
         break;
-      case 'getParameter':
-        result = args[0] === GL_CONSTANTS.CURRENT_PROGRAM ? vertices.currentProgram() : framebuffers.parameter(args[0]);
+      case 'deleteBuffer':
+      case 'deleteVertexArray':
+      case 'deleteRenderbuffer':
+        generations.kill(args[0]);
         break;
       default:
-        result = fixedAnswer(name, args, options);
+        result = parameters.record(name, args);
+        if (result === undefined) result = fixedAnswer(name, args, options);
     }
     return result;
   };
 
   const handler = (name: string) => (...args: unknown[]) => {
-    // A call on a lost context, or given a deleted program or a handle from before a loss or restore, changes nothing.
+    // A call on a lost context, or given a deleted object or a handle from before a loss or restore, changes nothing.
     const inert = generations.isInert(args);
     const result = CREATES.has(name) ? create(name, args, inert) : inert ? generations.inertAnswer(name) : apply(name, args);
     if (calls.length === 0) vertices.clearLog();

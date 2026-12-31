@@ -199,6 +199,66 @@
    "at": "2026-12-20T16:31:45.435Z",
    "matcher": "claude-opus-5-5",
    "findings": 7
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.4985052,
+   "minutes": 2.4715833333333332,
+   "at": "2026-12-27T22:17:52.889Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.5358272000000001,
+   "minutes": 2.5758833333333335,
+   "at": "2026-12-27T22:20:30.954Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.5152426000000001,
+   "minutes": 2.5444166666666668,
+   "at": "2026-12-27T22:23:07.606Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.491877,
+   "minutes": 2.5932166666666667,
+   "at": "2026-12-27T22:25:45.846Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.4984897,
+   "minutes": 2.4897666666666667,
+   "at": "2026-12-27T22:28:21.354Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -1050,22 +1110,25 @@
    "severity": "medium",
    "scenario": "On a standalone quaternion target, run a spring toward identity while its current move offset M is a nonzero X rotation. Retarget to a Y rotation Y. The shift is inverse(Y), and move prepends it to M, so the new visible value is inverse(Y) * M * Y instead of M. The axis visibly changes at the retarget.",
    "fix": [
-    "packages/animator/src/engine/springVoices.ts"
+    "packages/animator/src/engine/springVoices.ts",
+    "packages/animator/src/engine/codec.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "destination compensation composed on the wrong end",
    "confidence": "sure",
    "firstOccasion": 13,
    "sightings": [
     13,
     14,
-    16
+    16,
+    20
    ],
    "sources": {
     "codex": [
      13,
      14,
-     16
+     16,
+     20
     ]
    }
   },
@@ -1307,6 +1370,539 @@
      17
     ]
    }
+  },
+  {
+   "id": "D47",
+   "claim": "Canceling one of two overlapping rotation tweens changes the displayed orientation",
+   "where": "packages/animator/src/engine/offsets.ts:131 (commitOffset)",
+   "severity": "medium",
+   "scenario": "Start a quaternion tween, advance it partway, then start a second tween about a different axis on the same target with overlap enabled. Advance until both have nonidentity offsets A and B. Before cancellation the orientation is A ⊗ B ⊗ committed. Cancel the earlier tween with commit and advance another frame. Its cancellation writes A ⊗ committed, so the surviving voice shows B ⊗ A ⊗ committed. The visible orientation should carry on from where it was when the first tween stopped.",
+   "fix": [
+    "packages/animator/src/engine/offsetTween.ts",
+    "packages/animator/src/engine/offsetPhysics.ts",
+    "packages/animator/src/engine/targetRead.ts",
+    "packages/animator/src/engine/offsets.ts",
+    "packages/animator/src/engine/codec.ts"
+   ],
+   "size": "design",
+   "cause": "folding a rotation into the base moves it past surviving noncommuting offsets",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Scaling a rotation offset gives the wrong velocity when its axis is changing",
+   "where": "packages/animator/src/engine/offsetMath.ts:313 (scaleVelocityBy)",
+   "severity": "medium",
+   "scenario": "Run a quaternion spring under a half-weight hold, retarget it about another axis while moving, then call setTarget(null). Retargeting composes the new destination shift into the move and preserves its tangent, so the move's axis can change as it plays. For a 90-degree X offset with a tangent pointing along Y in quaternion coordinates, the derivative of the half-angle offset stays along Y and has magnitude sin(π/8)/sin(π/4) times the original. The helper instead scales body angular velocity by one half and reapplies it at the half-angle quaternion, introducing a Z component. The coast should inherit the actual derivative of the displayed motion.",
+   "size": "function",
+   "cause": "using fixed-axis angular velocity scaling for the derivative of a changing-axis rotation",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20,
+     21,
+     22
+    ]
+   },
+   "fix": [
+    "packages/animator/src/engine/springVoices.ts"
+   ]
+  },
+  {
+   "id": "D49",
+   "claim": "A rotation tween can swap places with a spring on its first frame",
+   "where": "packages/animator/src/engine/offsetTween.ts:56 (startOffsetTween)",
+   "severity": "medium",
+   "scenario": "On a quaternion target, start a default-from tween to a 90-degree X rotation, then start a spring to a 90-degree Y rotation before the first frame. Each start compensates for its commit, so the immediate read is still the original orientation. The tween's move only queues its cue, while the spring cues its move immediately. The first frame cues the tween after the spring and folds the two offsets in reverse order. Even a frame with effectively zero elapsed time can show a different orientation.",
+   "fix": [
+    "packages/animator/src/engine/tweenVoices.ts",
+    "packages/animator/src/engine/codec.ts",
+    "packages/animator/src/engine/codecVoice.ts",
+    "packages/animator/src/engine/springVoices.ts"
+   ],
+   "size": "design",
+   "cause": "immediate and deferred voice cues do not preserve start order on a rotation subject",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Interruption preview includes a write that an overwritten target will discard",
+   "where": "packages/animator/src/engine/offsets.ts:121 (stoppedAt)",
+   "severity": "medium",
+   "scenario": "Tween a scalar target from 0 to 100 under a cancel key. Halfway through, an external writer sets it to 200 and the target's documented overwritten callback reports true. Start a new tween with the same key, no from, and an interpolator factory. The preflight calls the factory with 150 by adding the old tween's remaining offset to 200. Actual cancellation leaves 200 alone, so the factory is called again with 200 after the old tween is already stopped. The factory should be built once from the actual predicted start when the overwrite status is stable.",
+   "size": "line",
+   "cause": "the stop preview bypasses the commit path's discard predicate",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Custom tween samples bypass unit-quaternion validation",
+   "where": "packages/animator/src/engine/offsetTween.ts:57 (startOffsetTween)",
+   "severity": "medium",
+   "scenario": "Supply a custom componentwise linear interpolator between [0, 0, 0, 1] and [0, 0, 0, -1] on a rotation target. Both endpoints pass axesFor, but the midpoint is the zero quaternion. The custom path checks only width and finiteness, and onTick composes its raw sample into the destination, handing the caller a zero quaternion. The invalid sample should be rejected through the same fault path as a sample with a wrong axis count.",
+   "fix": [
+    "packages/animator/src/engine/tweenPath.ts"
+   ],
+   "size": "function",
+   "cause": "path sampling uses only numeric shape validation",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A failed read after committing a destination leaves the target owned",
+   "where": "packages/animator/src/engine/offsetTween.ts:49 (startOffsetTween)",
+   "severity": "medium",
+   "scenario": "Start a tween on a target whose getter succeeds for its existing value, but throws while reading back the newly committed value. For example, a target backed by a synchronously replaced external record can become unavailable during its setter's notification. The exception escapes after attach and before registration, so no handle exists to detach the target and a different animator is refused ownership. The same gap exists in the target spring's place helper. A failed start should release its attachment.",
+   "fix": [
+    "packages/animator/src/engine/offsetPhysics.ts",
+    "packages/animator/src/engine/offsetTween.ts"
+   ],
+   "size": "function",
+   "cause": "only the setter is covered by failed-start cleanup",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A start inside show can publish a shared batch before all its targets are shown",
+   "where": "packages/animator/src/engine/offsets.ts:328 (createTargetBook.showNow)",
+   "severity": "medium",
+   "scenario": "Targets A and B share a publish callback. During a frame A is shown, then B's show starts an animation on C with the same publisher. Registration calls showNow(C), which flushes A and C before B's show returns. B is then queued and the outer frame publishes again. The documented shared publisher should run once after all three show calls have completed.",
+   "size": "function",
+   "cause": "reentrant immediate show drains the outer frame's pending publishes",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A rejected retarget can keep a settled spring running forever",
+   "where": "packages/animator/src/engine/physicsAnimation.ts:130 (startPhysics.setTarget)",
+   "severity": "medium",
+   "scenario": "Run a callback spring over two coordinates. When onTick receives its destination, have it try to retarget to a newly selected point from a number-array data source. If the point has one coordinate, the call throws and the callback catches it to keep the current animation. The failed call already incremented steered, so the landing tick skips completion. Each later landing tick repeats the same sequence and onDone never runs. A rejected write should leave the settled spring eligible to complete.",
+   "size": "line",
+   "cause": "steering is recorded before shape validation",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "The final target tween callback reports the requested destination even when the setter stores a different value",
+   "where": "packages/animator/src/engine/offsetTween.ts:76 (end)",
+   "severity": "low",
+   "scenario": "A numeric target rounds values in set. Tween to 10.4. Intermediate onTick values approach the stored destination of 10, but the final onTick reports 10.4 while the target shows 10. The corresponding target spring hands onTick its stored destination.",
+   "size": "line",
+   "cause": "final callback uses the raw option",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A spring canceled by its setter during a retarget commits against the new destination",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:266 (setTarget)",
+   "severity": "medium",
+   "scenario": "A number spring is moving from 0 to 100 and currently displays 40. Call setTarget(200) with a setter that stores the value and synchronously cancels the spring, as the setter in offsetPhysics.steer.test.ts does for the coast transition. Cancellation still reads the old remaining move of −60 and absorbs it into the newly stored 200, leaving 140. The early return after the setter cannot correct this jump.",
+   "size": "function",
+   "cause": "cancellation sees the new destination with the old voices",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A retarget setter that throws can leave the old spring aimed at a destination it no longer owns",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:266 (setTarget)",
+   "severity": "medium",
+   "scenario": "A setter writes to a store and then notifies subscribers, one of which throws. Retarget a spring from 100 to 200 through that setter. The target now stores 200 but the live spring's destination and offsets still describe 100. The target jumps by 100, its onTick and target.read disagree even at rest, and the caller receives an error. Startup and cancellation have explicit setter failure handling, while this retarget has no reconciliation if the setter has already written.",
+   "size": "function",
+   "cause": "retarget updates the committed value before synchronizing its voices",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A replacement tween can build its documented one-time interpolator twice",
+   "where": "packages/animator/src/engine/offsetTween.ts:43 (startOffsetTween)",
+   "severity": "medium",
+   "scenario": "Run a tween on a rounding numeric target and replace it under the same cancelKey when it displays 5.4. The replacement with an interpolator factory and no explicit from first builds a path from the predicted 5.4. Canceling the old tween commits 5 through the setter, so the replacement discards the path and builds the factory again from 5. The factory is documented to run once. If the second construction or its initial sample throws, the old tween has already been stopped despite the preflight.",
+   "fix": [
+    "packages/animator/src/engine/core.ts",
+    "packages/animator/src/targetTypes.ts"
+   ],
+   "size": "design",
+   "cause": "speculative factory invocation before a rounding commit",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "An empty table lane survives natural completion while the animator sits idle",
+   "where": "packages/animator/src/engine/lanes.ts:234 (createLanes.leave), packages/animator/src/engine/lanes.ts:242 (createLanes.frame)",
+   "severity": "medium",
+   "scenario": "Animate rows of several temporary target tables with tweens that finish on the same last frame. Their voices leave after the lane pass. The animator goes idle, so the departed slots in gone and the empty table lanes in lanes stay reachable, along with the grouped table state and lane column buffers. Normal completion never calls sweep, and idle retirement needs later frames that do not arrive.",
+   "fix": [
+    "packages/animator/src/engine/frame.ts",
+    "packages/animator/src/engine/codec.ts"
+   ],
+   "size": "function",
+   "cause": "lane cleanup depends on future frames",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Repeatedly requesting coast on a plain callback-only spring that is already coasting prevents it from completing",
+   "where": "packages/animator/src/engine/physicsAnimation.ts:128 (startPhysics.setTarget)",
+   "severity": "medium",
+   "scenario": "Start callback-only physics from 0 with no destination and velocity 50. Have onTick call handle.setTarget(null) while the input still has no destination, as the target-form steering test does. The codec treats null-to-null as a no-op, but setTarget increments steered every frame. The tick keeps bypassing completion after the coast has landed, so onDone never runs and the frame loop stays active.",
+   "size": "line",
+   "cause": "a no-op retarget increments the steering counter",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Switching a target spring to a coast makes it jump if the target's setter rounds",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:248 (setTarget)",
+   "severity": "medium",
+   "scenario": "Use the rounding numeric setter from the steering tests. With 10 committed and −4.4 remaining on the move, the target shows 5.6. Calling setTarget(null) absorbs the move, the setter stores 6, and settleMove drops the whole −4.4. The still-running coast immediately shows 6. It should carry the −0.4 residual so its handoff begins at 5.6.",
+   "size": "function",
+   "cause": "dropping the full move after the setter absorbed only its rounded share",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Quaternion velocity supplied in target coordinates is applied in offset coordinates",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:175 (startOffsetPhysics), packages/animator/src/engine/offsetPhysics.ts:283 (setVelocity)",
+   "severity": "medium",
+   "scenario": "Coast from a target committed at a 90-degree X rotation and supply a quaternion derivative representing a turn around world Y. The initial offset is identity. The offset derivative needed there is the requested target derivative multiplied on the right by the inverse committed rotation, but the code forwards the input unchanged. The displayed derivative is then multiplied on the right by the committed rotation again, changing the direction. The same input conversion is missing when setVelocity updates the voice.",
+   "fix": [
+    "packages/animator/src/engine/offsetMath.ts",
+    "packages/animator/src/engine/springVoices.ts"
+   ],
+   "size": "function",
+   "cause": "treating a target derivative as a derivative of its left offset",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Canceling the outer rotation leaves a spurious rotation until the next frame",
+   "where": "packages/animator/src/engine/offsets.ts:36 (bump)",
+   "severity": "medium",
+   "scenario": "Start two additive rotation tweens on one ordinary target. Let a frame read offsets A and B about different axes in that order, then cancel A. The cached lane rotation is A⊗B and the stop appends A⁻¹ to the adjustment, so the next immediate read uses A⊗B⊗A⁻¹. The remainder must be B, with the rotation committed by cancellation handled separately. For a cancellation that skips commit, this directly shows the wrong orientation.",
+   "fix": [
+    "packages/animator/src/engine/targetRead.ts",
+    "packages/animator/src/engine/tweenVoices.ts",
+    "packages/animator/src/engine/springVoices.ts",
+    "packages/animator/src/engine/lanes.ts"
+   ],
+   "size": "design",
+   "cause": "Inverse appended to a noncommutative product without tracking voice position",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    22
+   ],
+   "sources": {
+    "codex": [
+     20,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A target show callback can make frame traversal repeat indefinitely",
+   "where": "packages/animator/src/engine/offsets.ts:313 (createTargetBook.show)",
+   "severity": "high",
+   "scenario": "A target's show callback replaces its current tween by cancel key, guarded against nested calls so the replacement's immediate show is harmless. During frame traversal the cancel removes the target from showing and the replacement adds it back to the same Set. Its iterator visits the reinserted target, invoking the outer callback again and repeating within the same frame.",
+   "size": "function",
+   "cause": "Live Set iteration across callbacks that detach and reattach entries",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A coast with an explicit start under a hold subtracts the retained offset from its own value",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:107 (place)",
+   "severity": "medium",
+   "scenario": "Hold a scalar target, then cancel a spring with an explicit from that leaves a nonzero rest beside the hold. Start physics with to null, from 30 and nonzero velocity. With committed value 10 and beside offset 5, place subtracts 15, while the coast's onTick at line 202 adds only 10. It reports 25 at the start instead of the documented own starting value of 30. The beside offset still belongs to the prior animation and was never taken up by a destination commit.",
+   "size": "function",
+   "cause": "A coast uses the prospective destination-commit basis despite leaving beside in place",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "An easing failure can strand the target during tween startup",
+   "where": "packages/animator/src/engine/offsetTween.ts:56 (startOffsetTween)",
+   "severity": "medium",
+   "scenario": "Start a tween on a scalar target at 0 with from 5, to 10 and an easing callback that throws at zero. The nonzero rest causes createTweenVoices to cue a path even without a custom interpolator. joinPath evaluates moveAt(0) and throws synchronously after the tween attached the target, committed 10 and installed its behind entry. No animation registered to undo those changes, and another animator still sees the abandoned target as owned.",
+   "fix": [
+    "packages/animator/src/engine/tweenVoices.ts"
+   ],
+   "size": "function",
+   "cause": "User easing runs after target mutation and before teardown ownership is registered",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Steering a physics animation on its final reverse sample still ends it",
+   "where": "packages/animator/src/engine/physicsAnimation.ts:101 (startPhysics)",
+   "severity": "medium",
+   "scenario": "Play a physics animation backward and use its final onTick to assign a new target and switch its handle to a positive time scale. The callback successfully updates the live voice, but the reverse endpoint branch immediately stops it and completes the handle. Forward landing honors steering from onTick.",
+   "fix": [
+    "packages/animator/src/engine/physicsAnimation.ts",
+    "packages/animator/src/engine/offsetPhysics.ts"
+   ],
+   "size": "function",
+   "cause": "reverse completion bypasses the steering check",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A single-voice target spring still uses half the requested rest threshold",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:88 (startVoices)",
+   "severity": "low",
+   "scenario": "Spring from a committed scalar 0 to 0.075 with zero initial velocity and restThreshold 0.1. There is only a move voice, and the entire animation is already inside the requested displacement and speed thresholds. The voice uses a threshold of 0.05, keeping the spring alive instead of settling on its first tick. The half-threshold budget also applies to a spring that only has a rest voice.",
+   "fix": [
+    "packages/animator/src/engine/offsetPhysics.ts",
+    "packages/animator/src/engine/springVoices.ts"
+   ],
+   "size": "function",
+   "cause": "two-voice threshold budget applied to single-voice movement",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A slow rotational coast can stop before reaching its documented settling distance",
+   "where": "packages/animator/src/engine/offsetPhysics.ts:205 (startOffsetPhysics)",
+   "severity": "low",
+   "scenario": "Start a rotational coast at the identity with quaternion derivative [0.009, 0, 0, 0], mass 1, damping 0.1, and restThreshold 0.01. The initial derivative is below the threshold, but the coast would come to rest roughly 0.18 radians away. The first tick takes the speed-only shortcut and stops it immediately. The rotation-aware voice requires both low speed and proximity to its eventual resting orientation.",
+   "size": "line",
+   "cause": "scalar coast shortcut applied to rotation blocks",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1453,9 +2049,27 @@
    "from": "0103f31646c0306bfe8e6c15852217cb174c5148",
    "to": "a69d9b1cb792da82307d4694e059b7d3c1389f84",
    "changed": false
+  },
+  {
+   "id": "D32",
+   "run": null,
+   "verdict": "fixed",
+   "after": 17,
+   "from": "53394842975984acd87f099c5082de9155112010",
+   "to": "41fe058caacafa330b6283510702e6af7ca39870",
+   "changed": false
+  },
+  {
+   "id": "D47",
+   "run": null,
+   "verdict": "filed",
+   "after": 22,
+   "from": "9e1729242b212cde3eb8c8c7d192e357f9a1694b",
+   "to": "9e1729242b212cde3eb8c8c7d192e357f9a1694b",
+   "changed": false
   }
  ],
- "reviewAt": "2c53016b6ac1663471e5bd20c222fdf4106ce2fd",
+ "reviewAt": "9e1729242b212cde3eb8c8c7d192e357f9a1694b",
  "firstArea": "animator.engine_4",
  "fixMoves": [
   {
@@ -1463,6 +2077,13 @@
    "after": 12,
    "from": "45340e8228adc5b982073666be4ccd8aacd14790",
    "to": "0103f31646c0306bfe8e6c15852217cb174c5148",
+   "changed": true
+  },
+  {
+   "run": 776,
+   "after": 17,
+   "from": "2c53016b6ac1663471e5bd20c222fdf4106ce2fd",
+   "to": "53394842975984acd87f099c5082de9155112010",
    "changed": true
   }
  ],
@@ -1473,6 +2094,12 @@
    "to": "2c53016b6ac1663471e5bd20c222fdf4106ce2fd",
    "kept": 0.981,
    "gained": 2
+  },
+  {
+   "after": 17,
+   "from": "41fe058caacafa330b6283510702e6af7ca39870",
+   "to": "9e1729242b212cde3eb8c8c7d192e357f9a1694b",
+   "kept": 0.925
   }
  ]
 }

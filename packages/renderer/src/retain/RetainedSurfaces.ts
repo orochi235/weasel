@@ -97,6 +97,7 @@ export class RetainedSurfaces {
   private budget: number;
   private readonly samples: number;
   private readonly maxSide: number | undefined;
+  private readonly maxScratchSide: number;
   private readonly surfaces = new Map<string, Surface>();
   private readonly scratches: RetainScratches;
   private width = 0;
@@ -109,13 +110,14 @@ export class RetainedSurfaces {
   redrawn = 0;
   declined = 0;
 
-  constructor(gpu: GpuDevice, budget: number) {
+  constructor(gpu: GpuDevice, budget: number, private readonly shownUnder?: (id: string) => string | undefined) {
     this.gpu = gpu;
     this.budget = budget;
     const samples = gpu.limits.samples;
     this.samples = samples !== undefined && samples > 1 ? samples : 0;
     this.scratches = new RetainScratches(gpu);
-    this.maxSide = gpu.limits.maxRenderTargetSize ?? gpu.limits.maxTextureSize;
+    this.maxSide = gpu.limits.maxTextureSize ?? gpu.limits.maxRenderTargetSize;
+    this.maxScratchSide = gpu.limits.maxRenderTargetSize ?? this.maxSide ?? Infinity;
   }
 
   /** GPU memory held now, scratch buffer included. */
@@ -127,7 +129,7 @@ export class RetainedSurfaces {
    *  goes, and groups are drawn again within the new one. */
   setBudget(budget: number): void {
     this.budget = budget;
-    if (this.keptBytes() > budget) this.releaseAll();
+    if (!this.retains || this.keptBytes() > budget) this.releaseAll();
   }
 
   /** Open a frame. `stamp` holds what every surface depends on beyond its
@@ -163,7 +165,7 @@ export class RetainedSurfaces {
     const buffer = { x: 0, y: 0, width, height };
     const surface = this.surfaces.get(id);
     if (!surface?.key || surface.samples !== (multisample ? this.samples : 0) || !sameStamp(surface.stamp, this.stamp)
-      || surface.sources.stale()) {
+      || surface.sources.stale(this.shownUnder)) {
       return { kind: 'redraw', window: buffer };
     }
     const at = [key.transform[6], key.transform[7]] as const;
@@ -260,14 +262,15 @@ export class RetainedSurfaces {
     surface.frame = this.frame;
     surface.samples = samples;
     this.redrawn++;
+    const tileSide = Math.min(this.tile, this.maxScratchSide);
     const scratch = surface.target && !empty
-      ? this.scratches.targetFor(samples, Math.min(rect.width, this.tile), Math.min(rect.height, this.tile))
+      ? this.scratches.targetFor(samples, Math.min(rect.width, tileSide), Math.min(rect.height, tileSide))
       : null;
     const at = surface.rect;
     return {
       target: scratch,
       rect: at,
-      tiles: scratch ? tilesOf(at, this.tile) : [],
+      tiles: scratch ? tilesOf(at, tileSide) : [],
       resolve: (tile) => {
         if (!scratch || !surface.target) return;
         this.gpu.resolve(scratch, surface.target, tile.width, tile.height, tile.x - at.x, at.y + at.height - tile.y - tile.height);
@@ -314,11 +317,15 @@ export class RetainedSurfaces {
     this.height = height;
   }
 
+  private get retains(): boolean {
+    return this.budget > 0;
+  }
+
   /** Whether `id` can hold a surface covering `rect` within the budget,
    *  counting what freeing other groups' surfaces that are adrift would make;
    *  with `free`, freeing them, largest first, until it can. */
   private room(id: string, rect: Rect, free: boolean): boolean {
-    if (this.budget <= 0) return false;
+    if (!this.retains) return false;
     const existing = this.surfaces.get(id);
     let over = this.keptBytes() + rectBytes(rect) - (existing ? rectBytes(existing.rect) : 0) - this.budget;
     if (over <= 0) return true;

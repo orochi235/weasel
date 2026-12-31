@@ -35,7 +35,9 @@ const GENERIC_WIDTH: Record<string, number> = { monospace: 600, serif: 500, 'san
  * true for every family, as the real API does for one the FontFaceSet does not hold.
  */
 function withInstalled(
-  installed: string[] | Error, widthOf: (family: string) => number = () => 777, drawsAs: Record<string, string> = {},
+  installed: string[] | Error,
+  widthOf: (family: string, sample: string, fallback: number) => number = () => 777,
+  drawsAs: (family: string, sample: string, generic: string) => string = (family) => family,
 ): void {
   Object.defineProperty(document, 'fonts', { configurable: true, value: { check: () => true } });
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => {
@@ -43,22 +45,27 @@ function withInstalled(
     const ctx = {
       font: '10px sans-serif',
       clearRect(): void { drawn = ''; },
-      fillText(): void {
-        const first = /"([^"]+)"/.exec(ctx.font)?.[1] ?? '';
-        drawn = drawsAs[first] ?? first;
+      fillText(sample: string): void {
+        const { first, generic } = fontParts();
+        drawn = first && Array.isArray(installed) && installed.includes(first)
+          ? drawsAs(first, sample, generic) : generic;
       },
       getImageData(): { data: Uint8ClampedArray } {
         return { data: Uint8ClampedArray.from([...drawn].flatMap((c) => [0, 0, 0, c.charCodeAt(0)])) };
       },
-      measureText(): { width: number } {
+      measureText(sample: string): { width: number } {
         if (installed instanceof Error) throw installed;
-        const list = ctx.font.replace(/^\d+px /, '');
-        const first = /^"([^"]+)"/.exec(list)?.[1];
-        if (first !== undefined && installed.includes(first)) return { width: widthOf(first) };
-        const generic = list.split(',').at(-1)!.trim();
-        return { width: GENERIC_WIDTH[generic]! };
+        const { first, generic } = fontParts();
+        const fallback = GENERIC_WIDTH[generic]!;
+        return { width: first && installed.includes(first) ? widthOf(first, sample, fallback) : fallback };
       },
     };
+    function fontParts() {
+      const list = ctx.font.replace(/^\d+px /, '');
+      const first = /^"([^"]+)"/.exec(list)?.[1];
+      const generic = list.split(',').map((name) => name.trim()).find((name) => Object.hasOwn(GENERIC_WIDTH, name)) ?? 'serif';
+      return { first, generic };
+    }
     return ctx;
   }) as never);
 }
@@ -140,7 +147,7 @@ describe('registerAvailableFonts', () => {
   });
 
   it('leaves out a family the browser draws as another candidate, keeping the one it is drawn as', () => {
-    withInstalled(['Helvetica', 'Arial', 'Georgia'], undefined, { Helvetica: 'Arial' });
+    withInstalled(['Helvetica', 'Arial', 'Georgia'], undefined, (family) => family === 'Helvetica' ? 'Arial' : family);
     expect(registerAvailableFonts().families).toEqual(['Arial', 'Georgia']);
   });
 
@@ -168,6 +175,23 @@ describe('registerAvailableFonts', () => {
 });
 
 describe('installedFamiliesIn', () => {
+  it('ignores generic keywords in discovery but measures a quoted name', () => {
+    withInstalled(['monospace']);
+    expect(installedFamiliesIn(['monospace', 'Missing, monospace', '"monospace"'])).toEqual(['"monospace"']);
+  });
+
+  it('finds a Han-only font with the same advances as every fallback', () => {
+    withInstalled(['Han'], (_family, _sample, fallback) => fallback,
+      (family, sample, generic) => /\p{Script=Han}/u.test(sample) ? family : generic);
+    expect(installedFamiliesIn(['Missing', 'Han'])).toEqual(['Han']);
+  });
+
+  it('keeps two installed fonts that share Latin glyphs but differ in Han', () => {
+    withInstalled(['Japanese', 'Chinese'], undefined,
+      (family, sample) => /\p{Script=Han}/u.test(sample) ? family : 'shared');
+    expect(installedFamiliesIn(['Japanese', 'Chinese'])).toEqual(['Japanese', 'Chinese']);
+  });
+
   it('answers the installed families in the order given, enrolling none', () => {
     withInstalled(['Impact', 'Georgia']);
     expect(installedFamiliesIn(['Impact', 'Papyrus', 'Georgia'])).toEqual(['Impact', 'Georgia']);
@@ -230,7 +254,7 @@ describe('machine-font outlines', () => {
     const pending = enableMachineFontOutlines();
     disableMachineFontOutlines();
     grant({ families: ['Impact'], faces: 1 });
-    await pending;
+    await expect(pending).resolves.toEqual([]);
     expect(release).toHaveBeenCalledTimes(1);
     disableMachineFontOutlines();
     expect(release).toHaveBeenCalledTimes(1);

@@ -1,3 +1,4 @@
+import type { MutableGestureContext } from '../../../actions/mutableGestureContext';
 import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { createScene, effectivePose } from '@weasel-js/core/engine';
@@ -29,7 +30,7 @@ function flick(opts: Partial<MomentumOptions> = {}, vx = 1250, vy = 0) {
   const a = scene.add({ kind: 'mark', layer: 'main', pose: at(0), data: {} });
   const adapter = moveGestureAdapter(scene, (ops, label, self) => scene.applyBatch(ops, label, self));
   const beh = momentum<RectPose>({ animator: result.current, threshold: 0, friction: 0.5, now: clock.now, ...opts });
-  const ctxFor = (origin: RectPose, current: RectPose): GestureContext<RectPose> => ({
+  const ctxFor = (origin: RectPose, current: RectPose): MutableGestureContext<GestureContext<RectPose>> => ({
     draggedIds: [a],
     origin: new Map([[a, origin]]),
     current: new Map([[a, current]]),

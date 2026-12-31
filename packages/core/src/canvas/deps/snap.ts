@@ -3,6 +3,7 @@
  * gesture runs: a session over the snap sources `session` names, writing its
  * marks to the outcome store this hook returns.
  */
+import { debugInView } from '../../debug/debugViews';
 import { useMemo } from 'react';
 import { useDepSource } from '@weasel-js/routing/react';
 import { useKitSettings, useLatest } from '@weasel-js/react';
@@ -88,7 +89,8 @@ export function useSnapDepSource(
     begin: (req) => {
       const s = sessionRef.current;
       const sources = sourcesForRequest(withDefaults([...s.sources, ...(s.registry?.list() ?? [])], s.omit), req);
-      const debug = s.debug?.() ?? undefined;
+      const rootDebug = s.debug?.();
+      const debug = req.viewId == null ? rootDebug : debugInView(rootDebug, req.viewId);
       const reachPx = s.reachPx ?? kitSettings.get('targets.snapPx') ?? DEFAULT_SNAP_PX;
       // The view the gesture runs in, whose camera measures both the probes and the reach.
       const viewApi = (): ViewApi | undefined => (req.viewId != null ? views?.get(req.viewId)?.target.deps?.().view : undefined);

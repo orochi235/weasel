@@ -71,6 +71,16 @@ describe('a lab’s context menus', () => {
     expect(container.querySelector('.lk-lab')?.contains(screen.getByRole('menu'))).toBe(true);
   });
 
+  it('leaves context-menu gestures to the browser while presenting', async () => {
+    const { container } = await mount({ contextMenus: MENUS, present: true });
+    const host = stages(container)[0] as HTMLElement;
+    await act(async () => {
+      expect(fireEvent.contextMenu(host, { clientX: 10, clientY: 10 })).toBe(true);
+      expect(fireEvent.keyDown(host, { key: 'F10', shiftKey: true })).toBe(true);
+    });
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
   it('keeps the browser’s own menu in a lab that declares none', async () => {
     const { container } = await mount();
     const host = stages(container)[0] as HTMLElement;

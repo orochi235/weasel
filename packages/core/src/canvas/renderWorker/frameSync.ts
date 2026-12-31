@@ -7,14 +7,16 @@
  * already took, so a call whose frame landed and whose answer was lost still runs once.
  */
 import type { FrameWriter, FrameMessage } from './frameWriter';
-import type { AnimationOp, FrameTime, ToWorker, WireAnimation } from './protocol';
+import type { AnimationOp, FrameTime, ToWorker, WireAnimation, WorkerFrameTiming } from './protocol';
 import type { Requests } from './requests';
 import { foldAnimationOp } from './foldAnimationOp';
 import { cloneablePart } from './cloneable';
 
+export type FrameAck = { timing?: WorkerFrameTiming } | null;
+
 export interface FrameSync {
   /** Send the next frame, at `at`, or mark one owed while one is in flight. */
-  sync(write: () => FrameMessage, at: FrameTime): void;
+  sync(write: () => FrameMessage, at: FrameTime, onTiming?: (timing: WorkerFrameTiming) => void): void;
   /** An animator call made at `at`, to send with the next frame, folded into those not yet sent
    *  (`foldAnimationOp`): a stopped frame loop holds one call per run played and not canceled, one per distinct
    *  cancel, and between each two of those one call per state. A call already sent is never folded into. */
@@ -27,7 +29,7 @@ export interface FrameSync {
 
 export function createFrameSync(hooks: {
   frames: FrameWriter;
-  acks: Requests<boolean>;
+  acks: Requests<FrameAck>;
   post: (msg: ToWorker) => void;
   due: () => void;
   warn: (what: string, detail: unknown) => void;
@@ -45,14 +47,22 @@ export function createFrameSync(hooks: {
 
   /** The frame landed, or will not be answered: either way the next can go, and a lost one may
    *  not have arrived, so the next carries everything. */
-  const landed = (ok: boolean) => {
+  const landed = (ack: FrameAck) => {
     inFlight = false;
     if (stopped()) return;
-    if (!ok) frames.lost();
-    if (owed || !ok) { owed = false; due(); }
+    if (!ack) frames.lost();
+    if (owed || !ack) { owed = false; due(); }
   };
-  const ask = (msg: FrameMessage) => { acks.ask((id) => post({ ...msg, id }), landed); };
-  const send = (msg: FrameMessage) => {
+  const send = (msg: FrameMessage, onTiming?: (timing: WorkerFrameTiming) => void) => {
+    const ask = (frame: FrameMessage) => {
+      acks.ask((id) => post({ ...frame, id }), (ack) => {
+        try {
+          if (ack?.timing) onTiming?.(ack.timing);
+        } finally {
+          landed(ack);
+        }
+      });
+    };
     try {
       try {
         ask(msg);
@@ -77,7 +87,7 @@ export function createFrameSync(hooks: {
   };
 
   return {
-    sync(write, at) {
+    sync(write, at, onTiming) {
       if (inFlight) { owed = true; return; }
       const msg = write();
       msg.at = at;
@@ -86,7 +96,7 @@ export function createFrameSync(hooks: {
       for (const { op, at: made } of unsent) sent.push({ n: ++numbered, at: made, op });
       unsent.length = 0;
       if (sent.length > 0) msg.animations = sent.slice();
-      send(msg);
+      send(msg, onTiming);
     },
     queue: (op, at) => { foldAnimationOp(unsent, { op, at }); },
     resume: (at) => {

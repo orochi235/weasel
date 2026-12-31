@@ -17,6 +17,8 @@ export type { PressTargetTree } from '../canvas/pressTarget';
 export { rangeAmong } from '../canvas/selectRange';
 export type { RangeBetween, SelectRangeDep } from '../canvas/selectRange';
 export type { AreaSelectAdapter, ClipboardSnapshot, InsertAdapter, LassoHitMode, LassoSelectAdapter, LayerEnumerableAdapter, MoveAdapter, OrderedAdapter, PasteCtx, PasteOmission, PickingView, PoseAnimationHistory, SnapTarget } from '../core/adapters/types';
+export { applyOpsTo, dispatchApplyBatch } from '../core/applyOps';
+export type { ApplyOps } from '../core/applyOps';
 export { AUTO_POSE_DESCRIPTOR, isPathLike, isRectPose } from '../core/geometry/autoPoseDescriptor';
 export { booleanOfPaths } from '../core/geometry/booleanOfPaths';
 export type { BooleanShapeOp } from '../core/geometry/booleanOfPaths';
@@ -173,7 +175,7 @@ export type { SelectionFactory, SelectionOptions, SelectionStore } from '../core
 export { useSeedSelection } from '../core/selection/useSeedSelection';
 export { viewerSelection } from '../core/selection/viewerSelection';
 export { KIT_SHAPE_KINDS, SHAPE_KINDS, kitShapeKindsOf, shapeKindInfo, shapeKindsWhere } from '../core/shapeKinds';
-export type { BuiltinShapeToolId, KitInsertShape, ShapeKind, ShapeKindDescriptor, ShapeKindsWhere } from '../core/shapeKinds';
+export type { BuiltinShapeToolId, KitInsertShape, ShapeKind, ShapeKindDescriptor, ShapeKindFlag, ShapeKindsWhere } from '../core/shapeKinds';
 export { stableStringify } from '../core/stableStringify';
 export { fitViewToBounds, hasExtent } from '../core/viewport/fitViewToBounds';
 export type { FitViewToBoundsOptions, ViewportDims } from '../core/viewport/fitViewToBounds';
@@ -245,7 +247,7 @@ export { CORNER_ANCHORS, EDGE_HANDLE_MIN_RADII, RESIZE_HANDLE_ANCHORS, canLockAs
 export type { CornerAnchor, CornerEdge, CornerHandle, HandleEdge, ResizeHandleAnchor, ResizeHandleLayout } from '../interactions/gestures/resizeHandles';
 export { AUTO_ORIGIN_PROJECTION, RECT_ORIGIN_PROJECTION } from '../interactions/gestures/shared/originProjection';
 export type { OriginProjection } from '../interactions/gestures/shared/originProjection';
-export type { ActionBehavior, AreaSelectOverlay, BehaviorEnd, BehaviorResult, BoundsConstraint, CloneBehavior, CloneBehaviorResult, CloneEnd, GroupTransform, InsertBehavior, InsertMoveResult, InsertOverlay, InsertPoint, InsertProposed, LassoSelectBehavior, LassoSelectMoveResult, LassoSelectOverlay, LassoSelectPose, LassoSelectProposed, MoveBehavior, MoveEnd, MovedNode, ResizeMoveResult, ResizeOverlay, ResizeProposed, RotateBehavior, RotateMoveResult, RotateOverlay, RotateProposed } from '../interactions/gestures/types';
+export type { ActionBehavior, AreaSelectOverlay, BehaviorEnd, BehaviorResult, BoundsConstraint, CloneBehavior, CloneBehaviorResult, CloneEnd, GroupTransform, InsertBehavior, InsertMoveResult, InsertOverlay, InsertPoint, InsertProposed, LassoSelectBehavior, LassoSelectMoveResult, LassoSelectOverlay, LassoSelectPose, LassoSelectProposed, MoveBehavior, MoveEnd, MovedNode, ResizeMoveResult, ResizeOverlay, ResizeProposed, RotateBehavior, RotateMoveResult, RotateOverlay, RotateProposed, TransientBehavior } from '../interactions/gestures/types';
 export { sceneKeyOf } from '../layout/sceneKey';
 export type { ContainerBounds, DropRegion, DropTarget, LayoutArrival, LayoutChild, LayoutContainer, LayoutDragged, LayoutDrop, LayoutDropMember, LayoutDropTargetMode, LayoutSnap, LayoutStrategy, ReflowGlideOptions, ReflowTransition } from '../layout/types';
 export { WeaselProvider } from '../WeaselProvider';

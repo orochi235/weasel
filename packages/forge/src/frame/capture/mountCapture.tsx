@@ -1,8 +1,7 @@
-import type { Theme } from '@weasel-js/theme';
 import { Component, type ReactNode } from 'react';
 import { getOwn } from '@weasel-js/registry';
 import { createKitRoot } from '../../kitIcons';
-import type { StoryGlobals } from '../../protocol/messages';
+import type { LookConfig } from '../../shell/labLook';
 import { loadIndexBundle, type Loaded } from '../../story/indexBundle';
 import { isIndexId } from '../../story/indexPages';
 import { LibrariesContext, type Library, librariesFrom } from '../../story/library';
@@ -18,8 +17,8 @@ export interface MountCaptureOptions {
   index: readonly IndexEntry[];
   importers: FrameImporters;
   setup: FrameSetup;
-  /** The shell config's `labTheme`; only the shell's capture page has one. */
-  labTheme?: ((globals: StoryGlobals) => Theme) | undefined;
+  /** The parts of the shell config the lab takes its look from; only the shell's capture page has them. */
+  look?: LookConfig | undefined;
   /** The shell config's `libraries`, which an index page's header names and tints. */
   libraries?: readonly Library[] | undefined;
   /** The component graph an index page reads its dependencies and history from, asked for at its first capture. */
@@ -57,7 +56,7 @@ class CaptureBoundary extends Component<{ onError: (error: unknown) => void; chi
  * the index does not hold, and with whatever throws outside the story's own error boundary.
  */
 export function mountCapture(options: MountCaptureOptions): void {
-  const { index, importers, setup, labTheme } = options;
+  const { index, importers, setup, look } = options;
   const libraries = librariesFrom(options.libraries);
   const container = document.getElementById('root') ?? document.body;
   const root = createKitRoot(container, setup.icons);
@@ -126,7 +125,7 @@ export function mountCapture(options: MountCaptureOptions): void {
                     graph={deps}
                     payload={payload}
                     setup={setup}
-                    labTheme={labTheme}
+                    look={look}
                     onRendered={resolve}
                   />
                 </LibrariesContext.Provider>

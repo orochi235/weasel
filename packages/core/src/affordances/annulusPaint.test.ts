@@ -8,7 +8,7 @@ type Pt = [number, number];
 /** The fill and stroke paths of an ellipse at the origin, 100 by 80, with a cut from (l, t) to (r, b). */
 function ring(l: number, t: number, r: number, b: number) {
   const shape = { kind: 'annulus' as const, cx: 0, cy: 0, rx: 100, ry: 80, innerX: l, innerY: t, innerWidth: r - l, innerHeight: b - t };
-  const cmds = annulusCommands(shape, { rx: 100, ry: 80 }, { x: 0, y: 0 }, (x, y) => [x, y], PAINT, { ...PAINT, width: 1 });
+  const cmds = annulusCommands(shape, { rx: 100, ry: 80 }, 0, (x, y) => [x, y], PAINT, { ...PAINT, width: 1 });
   const pathOf = (key: 'fill' | 'stroke') =>
     cmds.flatMap((c) => (c.kind === 'path' && c[key] ? [c.path as PolygonPath] : []))[0];
   return { fill: pathOf('fill'), stroke: pathOf('stroke') };
@@ -45,6 +45,8 @@ describe('annulusCommands strokes the outline of what it fills', () => {
     ['a corner on the ellipse', [0, 0, cornerX, cornerY], 2],
     ['a corner past the ellipse by rounding', [0, 0, cornerX * (1 + 1e-15), cornerY * (1 + 1e-15)], 2],
     ['a cut beside the ellipse', [150, 0, 200, 20], 1],
+    ['a vertical cut with no width', [0, -200, 0, 200], 1],
+    ['a horizontal cut with no height', [-200, 0, 200, 0], 1],
     ['a cut of no size', [0, 0, 0, 0], 1],
     ['a cut over all of it', [-200, -200, 200, 200], 0],
   ])('%s', (_name, cut, count) => {
@@ -72,7 +74,7 @@ it('excludes the cutout from the fill used to align the stroke', () => {
 
 it('insets the outer ellipse and keeps paint up to the cutout', () => {
   const shape = { kind: 'annulus' as const, cx: 0, cy: 0, rx: 40, ry: 40, innerX: -20, innerY: -20, innerWidth: 40, innerHeight: 40 };
-  const [fill] = annulusCommands(shape, shape, { x: 4, y: 4 }, (x, y) => [x, y], PAINT, undefined);
+  const [fill] = annulusCommands(shape, shape, 4, (x, y) => [x, y], PAINT, undefined);
   const path = (fill as { path: PolygonPath }).path;
   expect(pathContainsPoint(path, 19, 0)).toBe(false);
   expect(pathContainsPoint(path, 22, 0)).toBe(true);
@@ -80,9 +82,19 @@ it('insets the outer ellipse and keeps paint up to the cutout', () => {
   expect(pathContainsPoint(path, 37, 0)).toBe(false);
 });
 
+it('insets an eccentric ellipse by ten pixels along a diagonal normal', () => {
+  const shape = { kind: 'annulus' as const, cx: 0, cy: 0, rx: 100, ry: 20, innerX: 0, innerY: 0, innerWidth: 0, innerHeight: 0 };
+  const support = (inset: number) => {
+    const [cmd] = annulusCommands(shape, shape, inset, (x, y) => [x, y], PAINT, undefined);
+    const path = (cmd as { path: PolygonPath }).path;
+    return Math.max(...contoursOf(path).flatMap(({ pts }) => pts.map(([x, y]) => (x + y) / Math.SQRT2)));
+  };
+  expect(support(0) - support(10)).toBeGreaterThan(9.9);
+});
+
 it('keeps a zoomed ellipse within half a screen pixel of its analytic edge', () => {
   const shape = { kind: 'annulus' as const, cx: 0, cy: 0, rx: 40, ry: 40, innerX: -20, innerY: -20, innerWidth: 40, innerHeight: 40 };
-  const [fill] = annulusCommands(shape, shape, { x: 0, y: 0 }, (x, y) => [100 * x, 100 * y], PAINT, undefined);
+  const [fill] = annulusCommands(shape, shape, 0, (x, y) => [100 * x, 100 * y], PAINT, undefined);
   const path = (fill as { path: PolygonPath }).path;
   const angle = Math.PI / 96;
   expect(pathContainsPoint(path, 3999.4 * Math.cos(angle), 3999.4 * Math.sin(angle))).toBe(true);

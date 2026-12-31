@@ -17,6 +17,7 @@
  * transiently too.
  */
 
+import type { MutableGestureContext } from '../mutableGestureContext';
 import { gestureReaders, screenTolerance, pointerStateOf, applyOpsTo, reduceBehaviorEnd, runBehaviorCancel, runBehaviorSettled, runBehaviorStart, targetsOf, selectionFromHits, finiteThroughout } from '@weasel-js/core';
 import { defineAction, resolveParams, setScratch } from '@weasel-js/routing';
 import type { InvocationCtx, OngoingHandle, OngoingOverlay, Point2 } from '@weasel-js/routing';
@@ -72,7 +73,7 @@ interface LassoScratch {
   open: boolean;
   behaviors: LassoSelectBehavior[];
   /** Built only when there are behaviors to hand it to. */
-  gesture: LassoSelectGestureContext | null;
+  gesture: MutableGestureContext<LassoSelectGestureContext> | null;
 }
 
 /**
@@ -94,7 +95,7 @@ export const lassoSelectAction = defineAction({
       const view = ctx.deps.view;
       const vertices: Point2[] = [{ x: ctx.world.x, y: ctx.world.y }];
       const behaviors = (opts?.behaviors ?? []) as LassoSelectBehavior[];
-      let gesture: LassoSelectGestureContext | null = null;
+      let gesture: MutableGestureContext<LassoSelectGestureContext> | null = null;
       const readers = gestureReaders(ctx.deps);
       const { view: readView, plane: readPlane } = readers;
       if (behaviors.length > 0) {

@@ -139,7 +139,7 @@ describe('GlProgram compiling in the background', () => {
       },
     });
   });
-  const host = () => ({ gl, completionStatus: COMPLETION_STATUS_KHR, use() {} });
+  const host = () => ({ gl, completionStatus: COMPLETION_STATUS_KHR, use() {}, preservingProgram(configure: () => void) { configure(); } });
   const named = (name: string) => recorder.calls.filter((c) => c.name === name);
 
   it('waits on nothing until a location is read', () => {

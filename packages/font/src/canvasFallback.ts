@@ -22,7 +22,14 @@ export function resolveCanvasFallback(
   weight: number,
   style: FontStyle,
 ): ResolveResult | null {
-  if (getFontFallbackPolicy() === 'none' && !isExplicitCanvasFont(family)) return null;
+  const result = tryCanvasFallback(family, weight, style);
+  return typeof result === 'string' ? null : result;
+}
+
+export function tryCanvasFallback(
+  family: string, weight: number, style: FontStyle,
+): ResolveResult | 'blocked' | 'unavailable' {
+  if (getFontFallbackPolicy() === 'none' && !isExplicitCanvasFont(family)) return 'blocked';
   const dynamicFace = tryDynamicFace(family, weight, style);
   return dynamicFace ? {
     entry: null,
@@ -32,5 +39,5 @@ export function resolveCanvasFallback(
     // nothing for the shader to fake.
     synthetic: { bold: false, italic: false },
     source: 'canvas',
-  } : null;
+  } : 'unavailable';
 }

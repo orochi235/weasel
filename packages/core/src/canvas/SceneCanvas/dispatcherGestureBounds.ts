@@ -12,8 +12,8 @@ import { overlaysOf, type Dispatcher } from '@weasel-js/routing';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { GestureSource } from '../gestureBounds';
 import type { OngoingOverlay } from '@weasel-js/routing';
-import { transformPoint, type Affine } from '@weasel-js/geom';
-import { insertPreviewExtent, isInsertPreviewDrawn } from '../insertPreviewExtent';
+import { boundsOfPath, transformPath } from '@weasel-js/geom';
+import { insertPreviewExtent, insertPreviewPath, isInsertPreviewDrawn } from '../insertPreviewExtent';
 import { previewPoseIn } from '../previewLookup';
 
 /**
@@ -55,20 +55,16 @@ export function dispatcherInsertBounds(dispatcher: Dispatcher | null | undefined
       if (!isInsertPreviewDrawn(extent)) continue;
       const b = extent.bounds;
       out.push({ x: b.x, y: b.y, width: b.width, height: b.height });
-      for (const m of ov.copies ?? []) out.push(boundsUnder(m, b));
+      if (ov.copies?.length) {
+        const path = insertPreviewPath(extent);
+        for (const m of ov.copies) {
+          const { x, y, width, height } = boundsOfPath(transformPath(path, m));
+          out.push({ x, y, width, height });
+        }
+      }
     }
   }
   return out;
-}
-
-/** The world box `b` covers once drawn under the affine `m`. */
-function boundsUnder(m: Affine, b: Bounds): Bounds {
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const [x, y] of [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]] as const) {
-    const [tx, ty] = transformPoint(m, x, y);
-    x0 = Math.min(x0, tx); y0 = Math.min(y0, ty); x1 = Math.max(x1, tx); y1 = Math.max(y1, ty);
-  }
-  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 }
 
 const NO_OP_UNSUBSCRIBE = (): void => {};
@@ -91,7 +87,7 @@ export function createGestureSource(
   let last = 0;
   const current = (): Dispatcher | null | undefined => {
     const d = getDispatcher();
-    if (bound?.d === d) return d;
+    if (bound && bound.d === d) return d;
     if (bound) base = last + 1 - (d?.getVersion() ?? 0);
     bound = { d };
     off();

@@ -8,10 +8,10 @@
  * `src` is any browser-loadable image string: a remote URL, a `blob:` URL, or
  * a `data:image/…;base64,…` URI. The decoded bitmap lives only here, keyed by
  * `src` — never in node `data`. The cache owns it, and closes it when it drops
- * it, so a bitmap taken from the cache is valid only until then.
+ * it unless a runtime name refers to it, so a bitmap taken from the cache is valid only until the cache drops it.
  */
 
-import { carryLatestDraw, releaseImageSource } from '../cache/GLImageCache';
+import { carryLatestDraw, maxImageTextureSide, releaseImageSource } from '../cache/GLImageCache';
 import {
   _endBitmapHoldsForTests, _resetBitmapHoldsForTests, beginBitmapLoad, closeDropped, closeUnlessOwned, holdImageBitmaps,
   type BitmapLoad,
@@ -25,7 +25,7 @@ import {
 } from './failedImages';
 import { isVectorImageSrc, loadImageBitmap, type ImageLoader } from './imageLoader';
 import { openImage } from './openImage';
-import { forgetMissedScales, landVectorRaster, rasterTarget, vectorRasterSize, type VectorRaster } from './vectorRaster';
+import { exceedsVectorRasterCap, forgetMissedScales, landVectorRaster, rasterTarget, vectorRasterSize, type VectorRaster } from './vectorRaster';
 import { nextToDrop } from './imageBudget';
 import { noteImageRead } from './imageReads';
 import { _resetImageReadyForTests, notifyImageReady } from './imageReady';
@@ -159,9 +159,9 @@ function startLoad(src: string): void {
   ).finally(inFlight.settle);
 }
 
-function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: ImageRasterSize): void {
+function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: ImageRasterSize, side: number): void {
   if (v.pending !== undefined) return;
-  const target = rasterTarget(v, drawnAt, entry.bitmap, budgetPass);
+  const target = rasterTarget(v, drawnAt, entry.bitmap, budgetPass, side);
   if (target === undefined) return;
 
   const inFlight = v.pending = beginBitmapLoad();
@@ -201,8 +201,8 @@ function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: Imag
  *
  *  `drawnAt` is the size in device pixels the image is about to cover. A
  *  vector source ({@link isVectorImageSrc}) uses it to re-rasterize in
- *  power-of-two steps — the current raster is returned until the sharper one
- *  is ready. Raster sources ignore it.
+ *  power-of-two steps — the current raster is returned until its replacement
+ *  is ready, provided it fits the active texture limit. Raster sources ignore it.
  *
  *  The bitmap is valid until the cache drops it: when a load lands and it
  *  goes to fit the budget or gives way to a sharper raster, or on
@@ -217,7 +217,13 @@ export function getImageBitmap(src: string, drawnAt?: ImageRasterSize): ImageBit
     entry.readAt = ++reads;
     if (entry.status === 'error') noteFailedRead(src, reads);
     else if (entry.failureReads) recordFailureRead(reads, entry.failureReads);
-    if (drawnAt && entry.vector) maybeReraster(src, entry, entry.vector, drawnAt);
+    if (drawnAt && entry.vector) {
+      const side = maxImageTextureSide();
+      maybeReraster(src, entry, entry.vector, drawnAt, side);
+      const current = cache.get(src);
+      const bitmap = current?.bitmap;
+      return current?.vector && bitmap && exceedsVectorRasterCap(bitmap, side) ? undefined : bitmap;
+    }
   }
   // Looked up again: a loader may release `src`, or adopt a bitmap for it, before it returns.
   return cache.get(src)?.bitmap;
@@ -357,7 +363,7 @@ function forget(src: string, released = false, dropped?: ImageBitmap[]): boolean
     loadOf(entry)?.settle();
     if (entry.bitmap) {
       if (dropped) dropped.push(entry.bitmap);
-      else closeDropped(entry.bitmap);
+      else closeDropped(entry.bitmap, released);
     }
   }
   return entry !== undefined || bitmap !== undefined;

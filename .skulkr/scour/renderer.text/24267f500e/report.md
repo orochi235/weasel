@@ -1,11 +1,11 @@
 # renderer.text: saturation
 
-Repeated blind reviews of the area `renderer.text` (16 files, 1012 lines) at the frozen commit
+Repeated blind reviews of the area `renderer.text` (17 files, 1012 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Stopped: D35 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.30. `skulkr ledger report renderer.text` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: the next defect would cost about $0.39, over the limit of $0.37 (4× the $0.09 going rate). The next defect should cost about $0.39. `skulkr ledger report renderer.text` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -34,6 +34,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  17 | codex  |        4 |   2 |       34 |  17 |   6 |       56.7 |   22.7 |    23.3% | $0.65 |    $0.23 |     3.8 |
 |  18 | codex  |        7 |   5 |       39 |  22 |   6 |       77.1 |   38.1 |    27.7% | $0.93 |    $0.22 |     5.2 |
 |  19 | codex  |        4 |   1 |       40 |  22 |   7 |       72.8 |   32.8 |    26.2% | $0.64 |    $0.23 |     3.5 |
+|  20 | codex  |        5 |   5 |       45 |  27 |   7 |       94.5 |   49.5 |    30.6% | $0.51 |    $0.22 |     2.3 |
+|  21 | codex  |        7 |   3 |       48 |  26 |  11 |       77.3 |   29.3 |    26.8% | $0.59 |    $0.22 |     3.1 |
+|  22 | codex  |        7 |   1 |       49 |  24 |  11 |       74.0 |   25.0 |    23.0% | $0.57 |    $0.22 |     3.0 |
+|  23 | codex  |        6 |   0 |       49 |  24 |   8 |       83.4 |   34.4 |    22.0% | $0.57 |    $0.24 |     2.7 |
 
 ## Estimates
 
@@ -42,8 +46,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       14 |       34.0 |   20.0 |    39.5% |       – |
-| all sources | Chao2     |        36 |       43 |       19.0 |   40.0 |    27.1% |       – |
+| codex       | Chao2     |         4 |        9 |        9.4 |    0.4 |     6.0% |       – |
+| all sources | Chao2     |        40 |       52 |       23.0 |   41.2 |    22.9% |       – |
 
 ## Defects
 
@@ -96,3 +100,12 @@ Each source's column counts the occasions that found the defect.
 | D43 | Nested text measurement can file an outer layout under the inner layout's options                                                       | packages/renderer/src/textLayout.ts:35 (laidOutText)                                                                             |    18 |     1 | medium   |
 | D44 | Nested command construction can replace the outer command's inherited style                                                             | packages/renderer/src/textCommand.ts:49 (textCommandFromRuns), packages/renderer/src/textCommand.ts:88 (textCommandFromRunsInto) |    18 |     1 | low      |
 | D45 | Text stroke accepts markers that glyph outlines silently discard                                                                        | packages/renderer/src/textCommand.ts:36 (textCommandFromRuns)                                                                    |    19 |     1 | low      |
+| D46 | A paint refresh can overwrite a newer text refill                                                                                       | packages/renderer/src/textPaints.ts:122 (refreshTextPaints)                                                                      |    20 |     4 | medium   |
+| D47 | A failed face refresh is treated as successful                                                                                          | packages/renderer/src/textRuns.ts:74 (refreshRuns)                                                                               |    20 |     3 | low      |
+| D48 | A face refresh can copy the previous text into a newly refilled command                                                                 | packages/renderer/src/textRuns.ts:75 (refreshRuns)                                                                               |    20 |     4 | medium   |
+| D49 | Synchronous draws in a shadow-root image's load handler can sample stale pixels                                                         | packages/renderer/src/textures/imageLoadCount.ts:24 (loadUnderway)                                                               |    20 |     4 | low      |
+| D50 | A refill during shaping can leave the replacement command with the old glyph layout                                                     | packages/renderer/src/textLayout.ts:36 (laidOutText)                                                                             |    20 |     2 | medium   |
+| D51 | Text culling can keep using a stroke-free box after a paint kind restores an outline                                                    | packages/renderer/src/textBounds.ts:181 (settledTextBox)                                                                         |    21 |     3 | medium   |
+| D52 | Fonts can refit text while its restored outline keeps the old stroke size                                                               | packages/renderer/src/textPaints.ts:127 (refreshTextPaints)                                                                      |    21 |     3 | low      |
+| D53 | A released image texture keeps emitting renderer-wide redraw notifications                                                              | packages/renderer/src/textures/imageLoadCount.ts:8 (loadsOf)                                                                     |    21 |     1 | low      |
+| D54 | A draw nested in paint conversion can restart the same paint refresh indefinitely                                                       | packages/renderer/src/textPaints.ts:121 (refreshTextPaints)                                                                      |    22 |     1 | medium   |

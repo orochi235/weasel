@@ -13,7 +13,6 @@ export interface LabChromeAll {
   tools: readonly TrialTool[];
   /** Every contribution, the tools' palette items among them. */
   all: LabContribution[];
-  hasFooter: boolean;
 }
 
 /** What {@link useLabChromeAll} merges. */
@@ -48,7 +47,6 @@ export function useLabChromeAll({
     return {
       tools: allTools,
       all,
-      hasFooter: all.some((c) => c.region === 'footer'),
     };
   }, [instruments, marks, tools, labChrome, loupe, warned]);
 }

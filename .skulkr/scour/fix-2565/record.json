@@ -1,0 +1,397 @@
+{
+ "run": 2565,
+ "areas": [
+  {
+   "area": "ui.components.part3",
+   "ledgerCommit": "e30a802c50384569827af522dc0e74a87a50acd9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "554156beea0fcdf8cf32e2490b4f369166250218",
+     "defects": [
+      {
+       "id": "D111",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ReorderHandle/ReorderHandle.tsx"
+       ]
+      },
+      {
+       "id": "D110",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/EffectList/EffectList.tsx"
+       ]
+      },
+      {
+       "id": "D127",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/EffectList/EffectList.tsx"
+       ]
+      },
+      {
+       "id": "D128",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/EffectList/EffectList.tsx"
+       ]
+      },
+      {
+       "id": "D113",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/FitLabel/FitLabel.tsx"
+       ]
+      },
+      {
+       "id": "D119",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/FitLabel/FitLabel.tsx"
+       ]
+      },
+      {
+       "id": "D112",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/FitLabel/FitLabel.tsx"
+       ]
+      },
+      {
+       "id": "D126",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/FitLabel/FitLabel.tsx"
+       ]
+      },
+      {
+       "id": "D120",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/FitLabel/fitScale.ts"
+       ]
+      },
+      {
+       "id": "D123",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/FitLabel/fitScale.ts"
+       ]
+      },
+      {
+       "id": "D124",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/FitLabel/fitScale.ts"
+       ]
+      },
+      {
+       "id": "D116",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/DragGhost/ghostCopy.ts"
+       ]
+      },
+      {
+       "id": "D118",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/DragGhost/ghostCopy.ts"
+       ]
+      },
+      {
+       "id": "D129",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts"
+       ]
+      },
+      {
+       "id": "D131",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/FloatingPanel/useFloatingPlacement.ts"
+       ]
+      },
+      {
+       "id": "D115",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/DragGhost/DragGhost.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D111",
+       "verdict": "fixed",
+       "line": "[D111] Read-only card folding by pointer (scour) | fixed 833ac2e382",
+       "sha": "833ac2e382"
+      },
+      {
+       "id": "D110",
+       "verdict": "fixed",
+       "line": "[D110] Active reorder survives a hold (scour) | fixed 833ac2e382",
+       "sha": "833ac2e382"
+      },
+      {
+       "id": "D127",
+       "verdict": "fixed",
+       "line": "[D127] Effect edits discard prototype methods (scour) | fixed 7209fbdffc",
+       "sha": "7209fbdffc"
+      },
+      {
+       "id": "D128",
+       "verdict": "fixed",
+       "line": "[D128] Card reorder intercepts native select shortcuts (scour) | fixed cc259d2eed",
+       "sha": "cc259d2eed"
+      },
+      {
+       "id": "D113",
+       "verdict": "fixed",
+       "line": "[D113] Fit scope misses changes to hidden label forms (scour) | fixed 8b45ae4d15",
+       "sha": "8b45ae4d15"
+      },
+      {
+       "id": "D119",
+       "verdict": "fixed",
+       "line": "[D119] Fit scope misses inline layout changes (scour) | fixed 5644298e0e",
+       "sha": "5644298e0e"
+      },
+      {
+       "id": "D112",
+       "verdict": "fixed",
+       "line": "[D112] Hidden fit scope publishes a zero natural width (scour) | fixed fc9352d848",
+       "sha": "fc9352d848"
+      },
+      {
+       "id": "D126",
+       "verdict": "fixed",
+       "line": "[D126] Custom fit room stays spent after height growth (scour) | fixed e996f972e1",
+       "sha": "e996f972e1"
+      },
+      {
+       "id": "D120",
+       "verdict": "fixed",
+       "line": "[D120] Removed scale member receives a stale callback (scour) | fixed 10e57fe0d9",
+       "sha": "10e57fe0d9"
+      },
+      {
+       "id": "D123",
+       "verdict": "fixed",
+       "line": "[D123] Replacing a loaded font leaves scale stale (scour) | fixed 5eac8ca40d",
+       "sha": "5eac8ca40d"
+      },
+      {
+       "id": "D124",
+       "verdict": "fixed",
+       "line": "[D124] Scale stage misses a fractional resize after font load (scour) | fixed 5eac8ca40d",
+       "sha": "5eac8ca40d"
+      },
+      {
+       "id": "D116",
+       "verdict": "fixed",
+       "line": "[D116] Drag copy loses local SVG references (scour) | fixed f4b6b1498d",
+       "sha": "f4b6b1498d"
+      },
+      {
+       "id": "D118",
+       "verdict": "fixed",
+       "line": "[D118] Drag copy loses an empty single-select selection (scour) | fixed f4bee90cba",
+       "sha": "f4bee90cba"
+      },
+      {
+       "id": "D129",
+       "verdict": "fixed",
+       "line": "[D129] Outer no-drag marker blocks an inner panel (scour) | fixed 8e4613f023",
+       "sha": "8e4613f023"
+      },
+      {
+       "id": "D131",
+       "verdict": "fixed",
+       "line": "[D131] Floating panel rejects slotted drag surfaces (scour) | fixed 8e4613f023",
+       "sha": "8e4613f023"
+      },
+      {
+       "id": "D115",
+       "verdict": "fixed",
+       "line": "[D115] Rotated drag ghost misses its client-space corner (scour) | fixed ce733ceffc",
+       "sha": "ce733ceffc"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour2565-ui.components.part3-b1",
+     "verify": {
+      "ok": false,
+      "why": "unhandled errors or a failed step outside the test files",
+      "files": 45,
+      "testFiles": {
+       "failed": 410,
+       "passed": 1127,
+       "total": 1537
+      },
+      "baseline": [
+       "apps/draw/src/dev/AssetsPage.test.tsx",
+       "apps/site/__tests__/kitSettingsSchemas.test.tsx",
+       "apps/site/demos/__tests__/AddExtremesLabDemo.test.tsx",
+       "apps/site/demos/__tests__/AnchorFieldsLabDemo.test.tsx",
+       "apps/site/demos/__tests__/AnchorSelectLabDemo.test.tsx",
+       "apps/site/demos/__tests__/BendAlongLabDemo.test.tsx",
+       "apps/site/demos/__tests__/BridgeLabDemo.test.tsx",
+       "apps/site/demos/__tests__/ClothWarpLabDemo.test.tsx",
+       "apps/site/demos/__tests__/CurvatureCombLabDemo.test.tsx",
+       "apps/site/demos/__tests__/DrapeLabDemo.test.tsx",
+       "apps/site/demos/__tests__/FairingLabDemo.test.tsx",
+       "apps/site/demos/__tests__/FilletLabDemo.test.tsx",
+       "apps/site/demos/__tests__/HandleLockLabDemo.test.tsx",
+       "apps/site/demos/__tests__/HandleSnapLabDemo.test.tsx",
+       "apps/site/demos/__tests__/KitSettingsDemo.test.tsx",
+       "apps/site/demos/__tests__/KneadLabDemo.test.tsx",
+       "apps/site/demos/__tests__/MeasureLabDemo.test.tsx",
+       "apps/site/demos/__tests__/ParallaxDemo.test.tsx",
+       "apps/site/demos/__tests__/PathConstraintsLabDemo.test.tsx",
+       "apps/site/demos/__tests__/PathDirectionLabDemo.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.2501413000000001,
+     "minutes": 12.182866666666667
+    },
+    {
+     "n": 2,
+     "on": "6ac4f2e00ac739211d6c332eee4118f4bfde96ed",
+     "defects": [
+      {
+       "id": "D130",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Foundations/Foundations.module.css"
+       ]
+      },
+      {
+       "id": "D121",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Foundations/Foundations.module.css"
+       ]
+      },
+      {
+       "id": "D109",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/EffectList/EffectCard.tsx"
+       ]
+      },
+      {
+       "id": "D114",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/FloatingPanel/floatingBoxes.ts"
+       ]
+      },
+      {
+       "id": "D125",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/FloatingPanel/FloatingPanel.tsx"
+       ]
+      },
+      {
+       "id": "D122",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Foundations/Foundations.stories.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D130",
+       "verdict": "fixed",
+       "line": "[D130] Text samples overflow narrow previews (scour) | fixed `dc8373d330`",
+       "sha": "47bccdd974"
+      },
+      {
+       "id": "D121",
+       "verdict": "fixed",
+       "line": "[D121] Color swatches drift from their headings (scour) | fixed `a21860bd1b`",
+       "sha": "0f107eb90d"
+      },
+      {
+       "id": "D109",
+       "verdict": "fixed",
+       "line": "[D109] Run switches reuse Alt from unrelated clicks (scour) | fixed `6b27307823`",
+       "sha": "a0387d6299"
+      },
+      {
+       "id": "D114",
+       "verdict": "fixed",
+       "line": "[D114] Floating panels lag behind moving containers (scour) | fixed `1131023111`",
+       "sha": "31937ee32b"
+      },
+      {
+       "id": "D125",
+       "verdict": "fixed",
+       "line": "[D125] Floating panels block native touch scrolling (scour) | fixed `d0d1f1e1a9`",
+       "sha": "3eb2ac95f2"
+      },
+      {
+       "id": "D122",
+       "verdict": "fixed",
+       "line": "[D122] The sample-size slider’s accessible name changes with its value (scour) | fixed `007bac6fa1`",
+       "sha": "946f960781"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour2565-ui.components.part3-b2-v",
+     "verify": {
+      "ok": false,
+      "why": "unhandled errors or a failed step outside the test files",
+      "files": 45,
+      "testFiles": {
+       "failed": 410,
+       "passed": 1127,
+       "total": 1537
+      },
+      "baseline": [
+       "apps/draw/src/dev/AssetsPage.test.tsx",
+       "apps/site/__tests__/kitSettingsSchemas.test.tsx",
+       "apps/site/demos/__tests__/AddExtremesLabDemo.test.tsx",
+       "apps/site/demos/__tests__/AnchorFieldsLabDemo.test.tsx",
+       "apps/site/demos/__tests__/AnchorSelectLabDemo.test.tsx",
+       "apps/site/demos/__tests__/BendAlongLabDemo.test.tsx",
+       "apps/site/demos/__tests__/BridgeLabDemo.test.tsx",
+       "apps/site/demos/__tests__/ClothWarpLabDemo.test.tsx",
+       "apps/site/demos/__tests__/CurvatureCombLabDemo.test.tsx",
+       "apps/site/demos/__tests__/DrapeLabDemo.test.tsx",
+       "apps/site/demos/__tests__/FairingLabDemo.test.tsx",
+       "apps/site/demos/__tests__/FilletLabDemo.test.tsx",
+       "apps/site/demos/__tests__/HandleLockLabDemo.test.tsx",
+       "apps/site/demos/__tests__/HandleSnapLabDemo.test.tsx",
+       "apps/site/demos/__tests__/KitSettingsDemo.test.tsx",
+       "apps/site/demos/__tests__/KneadLabDemo.test.tsx",
+       "apps/site/demos/__tests__/MeasureLabDemo.test.tsx",
+       "apps/site/demos/__tests__/ParallaxDemo.test.tsx",
+       "apps/site/demos/__tests__/PathConstraintsLabDemo.test.tsx",
+       "apps/site/demos/__tests__/PathDirectionLabDemo.test.tsx"
+      ],
+      "once": true
+     },
+     "repairs": 2,
+     "costUsd": 2.6932773,
+     "minutes": 8.595816666666666,
+     "byHand": true
+    }
+   ]
+  }
+ ],
+ "commit": "554156beea0fcdf8cf32e2490b4f369166250218",
+ "on": "main",
+ "started": "2026-12-30T13:03:52.095Z",
+ "finished": "2026-12-30T14:16:02.909Z",
+ "landing": "main merged 78b6ab208f by hand",
+ "landedAt": "2026-12-30T15:52:31.000Z"
+}

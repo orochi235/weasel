@@ -2,6 +2,7 @@
  * A change of rung drawn over several frames. The new drawing fades in over the old, then the old fades out from under
  * it, so between two opaque drawings nothing behind them shows through on the way, and no buffer is needed to mix them.
  */
+import type { View } from 'core/viewport/view';
 import type { LodPick } from './lodState';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { overChildren, splitOverChildren } from '../overChildren';
@@ -21,12 +22,27 @@ function faded(commands: DrawCommand[], alpha: number): DrawCommand[] {
 
 /** Two paints of one node `t` of the way from `from` to `to`, each keeping what it draws over the node's children there:
  *  `to` over `from`, or under it where `oldOnTop` says a change turned back. */
-export function crossFaded(from: DrawCommand[], to: DrawCommand[], t: number, oldOnTop = false): DrawCommand[] {
-  const { old, fresh } = fadeShares(false, false, t);
+function crossFaded(
+  from: DrawCommand[], to: DrawCommand[], { old, fresh }: ReturnType<typeof fadeShares>, oldOnTop: boolean,
+): DrawCommand[] {
   const [a, b] = [splitOverChildren(from), splitOverChildren(to)];
   const [under, top] = oldOnTop ? [[b, fresh], [a, old]] as const : [[a, old], [b, fresh]] as const;
   const over = [...faded(under[0].over, under[1]), ...faded(top[0].over, top[1])];
   return [...faded(under[0].under, under[1]), ...faded(top[0].under, top[1]), ...(over.length > 0 ? [overChildren(over)] : [])];
+}
+
+/** Paint one node at its current rung, blending with the retiring rung during a fade. */
+export function paintAtRung<TNode, TPose>(
+  drawOne: (node: TNode, pose: TPose, view: View, rung?: string) => DrawCommand[],
+  node: TNode, pose: TPose, view: View, pick: LodPick | null,
+): DrawCommand[] {
+  const gone = pick?.rung === 'none';
+  const to = gone ? [] : drawOne(node, pose, view, pick?.rung);
+  if (pick?.fade === undefined) return to;
+  const { from, t, oldOnTop = false } = pick.fade;
+  const wasGone = from.rung === 'none';
+  const old = wasGone ? [] : drawOne(node, pose, view, from.rung);
+  return crossFaded(old, to, fadeShares(wasGone, gone, t), oldOnTop);
 }
 
 /** Put what `draw` pushes into each of `buckets` in one group at `alpha`; at nothing, it is not drawn. */

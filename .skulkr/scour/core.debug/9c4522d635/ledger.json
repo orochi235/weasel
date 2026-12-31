@@ -152,6 +152,66 @@
    "at": "2026-12-28T03:10:53.840Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4436373,
+   "minutes": 2.1839666666666666,
+   "at": "2026-12-30T06:15:02.829Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.46360999999999997,
+   "minutes": 2.4853833333333335,
+   "at": "2026-12-30T06:17:41.910Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.4504355,
+   "minutes": 2.5241,
+   "at": "2026-12-30T06:20:22.076Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5253256,
+   "minutes": 2.510883333333333,
+   "at": "2026-12-30T06:22:58.973Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.5148402000000001,
+   "minutes": 2.893733333333333,
+   "at": "2026-12-30T06:26:00.906Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -808,10 +868,371 @@
      12
     ]
    }
+  },
+  {
+   "id": "D28",
+   "claim": "Stacked panels reserve rows for the layer list without reserving its padding and gap",
+   "where": "packages/core/src/debug/overlayPanels.ts:168 (emitPanels)",
+   "severity": "low",
+   "scenario": "At 360 × 122 CSS pixels with FPS and layers enabled, a frame with enough rows and a sufficiently wide layer list stacks the panels. The frame capacity is seven rows. Reserving two rows leaves a five-row frame panel, but the layer list then has only 20 pixels below the gap, short of the 22 pixels needed for one row. The overlay hides the layer list although a four-row frame panel would leave room to show it.",
+   "size": "function",
+   "cause": "row reservation omits the second panel's padding and margin",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/core/src/debug/overlayPanels.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "The frame panel clips its numeric values on narrow canvases",
+   "where": "packages/core/src/debug/overlayPanels.ts:120 (framePanelLines)",
+   "severity": "medium",
+   "scenario": "Enable FPS on a 120 CSS pixel wide canvas with room vertically. The available width allows 13 characters, but even with a five-character label the rate and timing rows use 22 characters. The panel background extends past the canvas and the renderer cuts off the rate and timing values the label clipping was meant to preserve.",
+   "size": "function",
+   "cause": "the minimum row width exceeds the canvas budget",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/core/src/debug/overlayPanels.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "The layer-list overflow notice can erase the frame panel's own overflow notice",
+   "where": "packages/core/src/debug/overlayPanels.ts:174 (emitPanels)",
+   "severity": "low",
+   "scenario": "On a 360 × 94 CSS pixel canvas with FPS and layers stacked, a timed frame with two layer rows has six rows total, of which five fit. The fifth initially says two frame rows were omitted. With no height left for the layer list, the fallback replaces that row with a notice about the layer list alone, so the panel loses every indication that per-layer timings were also omitted.",
+   "size": "function",
+   "cause": "competing overflow notices share one slot",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Documented viewport recording calls lose the gesture's original viewport size",
+   "where": "packages/core/src/debug/createDebugSink.ts:99 (recordViewport)",
+   "severity": "low",
+   "scenario": "Follow the four-argument `recordViewport(kind, from, to, anchor?)` contract in the debug overlay guide. Record a pan sample at 800 × 600, resize to 1000 × 600 and paint, then record another sample from the same initial view. The new record uses 1000 × 600 and the outline grows mid-gesture. The guide promises to preserve the first size for the same starting view, but the sink requires a fifth argument identifying the gesture.",
+   "fix": [
+    "docs/guide/content/reference/04-drawing/13-the-debug-overlay.md",
+    "packages/core/src/interactions/actions/defaults/touchZoom.ts",
+    "packages/routing/src/vocabulary.ts",
+    "packages/core/src/debug/types.ts",
+    "packages/core/src/interactions/actions/defaults/viewportDragPan.ts"
+   ],
+   "size": "design",
+   "cause": "the guide omits the gesture identity required by the sink",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A paint can expose input records for a feature that has already been disabled",
+   "where": "packages/core/src/debug/createDebugSink.ts:122 (createDebugSink.beginFrame)",
+   "severity": "low",
+   "scenario": "With hitbox recording enabled, close a paint, record a hitbox from input, change the sink's live config to disable hitboxes, and begin the next paint. The held hitbox remains in the snapshot for that paint, even though the feature is off. The retention path should drop records for disabled features.",
+   "size": "function",
+   "cause": "held records are promoted without checking the current flags",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Disabling and re-enabling a feature between paints restores stale viewport, snap and FPS data",
+   "where": "packages/core/src/debug/useDebugSink.ts:55 (useDebugSink)",
+   "severity": "medium",
+   "scenario": "Leave layers on, record a viewport move, then commit viewport off and back on before the next canvas paint. Both commits use the same sink and only publish flags. No beginFrame sees viewport off, so the next paint shows the move from before the toggle. The same sequence preserves old snap markers or FPS history. A committed disable should discard that feature's retained state.",
+   "fix": [
+    "packages/core/src/debug/createDebugSink.ts"
+   ],
+   "size": "function",
+   "cause": "clearing retained feature state depends on an intervening paint",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A narrow viewport panel hides the vertical pan delta",
+   "where": "packages/core/src/debug/createDebugOverlayLayer.ts:338 (emitViewport)",
+   "severity": "low",
+   "scenario": "Pan by 40 pixels horizontally and 100 pixels vertically on a 180 CSS pixel wide canvas with viewport debugging enabled. The available 23 characters cannot hold the single fixed-width pan row. emitPanels clips the tail, dropping the complete vertical delta and the unit even when there is height for two rows. The pan readout should preserve both deltas.",
+   "size": "function",
+   "cause": "pan has no narrow-width row layout",
+   "confidence": "sure",
+   "recurs": "D18",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The layer list's overflow summary line can extend past the canvas edge",
+   "where": "packages/core/src/debug/overlayPanels.ts:171 (emitPanels)",
+   "severity": "low",
+   "scenario": "Enable layers alone on a 70×52 CSS-pixel canvas with at least three layers. The layer rows are clipped to six characters, then fitting the panel to two rows adds an unclipped eight-character “…” summary. The x position is calculated from the narrower rows and the summary reaches past the right edge. Apply the width budget to the summary as well.",
+   "fix": [
+    "packages/core/src/debug/overlayPanels.ts"
+   ],
+   "size": "line",
+   "cause": "overflow summary bypasses horizontal clipping",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The FPS panel disappears as soon as paint statistics become available",
+   "where": "packages/core/src/debug/overlayPanels.ts:167 (emitPanels)",
+   "severity": "medium",
+   "scenario": "Enable FPS on a 400×75 CSS-pixel canvas, which has room for three rows. The initial two-row FPS panel fits. The next repaint has a previous paint to report and increases the minimum to four, dropping the entire panel despite room for the rate, interval and one more row.",
+   "fix": [
+    "packages/core/src/debug/overlayPanels.ts"
+   ],
+   "size": "function",
+   "cause": "adding paint stats raises the minimum above a usable panel height",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A failed canvas paint counts toward the repaint rate",
+   "where": "packages/core/src/debug/createDebugSink.ts:116 (beginFrame)",
+   "severity": "low",
+   "scenario": "Keep FPS on when the renderer cannot bind because the context is temporarily lost. useCanvasPaint opens the debug frame before binding, so a bind that returns null still adds a paint timestamp even though the canvas painted nothing. If it recovers within the rate window, the panel's rate includes the failed attempts while its paint-cost row still comes from successful paints.",
+   "fix": [
+    "packages/core/src/canvas/useCanvasPaint.ts",
+    "packages/core/src/debug/useDebugSink.ts",
+    "packages/core/src/debug/types.ts"
+   ],
+   "size": "function",
+   "cause": "cadence stamps are recorded before render success is known",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The paint draw count can combine costs from different frames as if they were one",
+   "where": "packages/core/src/debug/frameStats.ts:23 (frameStatsOf)",
+   "severity": "medium",
+   "scenario": "In worker mode with FPS on, change the scene so a worker run moves from 100 draws to 10. The page sends the updated frame and immediately reads the worker's latest completed timing, which can still say 100. frameStatsOf adds that timing to the new page-side draw calls and marks the aggregate complete. The worker row can carry its last measured cost, but the one-paint total needs matching measurements or an indication that the current worker cost is unavailable.",
+   "fix": [
+    "packages/core/src/canvas/renderWorker/useWorkerStack.ts",
+    "packages/core/src/canvas/renderWorker/startSceneRenderWorker.ts",
+    "packages/core/src/debug/types.ts",
+    "packages/core/src/debug/overlayPanels.ts"
+   ],
+   "size": "design",
+   "cause": "latest worker timing has no frame identity in the aggregation",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Bounds drawn in a CanvasView are outlined through the root camera instead of the view's own camera",
+   "where": "packages/core/src/debug/createDebugOverlayLayer.ts:206 (emitBounds)",
+   "severity": "medium",
+   "scenario": "Enable bounds on a canvas and mount a CanvasView at x=300, then have a layer visible only in that view call its documented draw-envelope getDebug().recordBounds for a node at x=10. With both cameras at identity, the view paints the node at x=310 while the root overlay draws the box at x=10. CanvasView passes the surface sink through viewEnvelope and translates the inset only when composing its drawing. The recording carries no view or screen placement. IDs and highlights drawn from the same bounds have the same problem.",
+   "fix": [
+    "packages/core/src/debug/types.ts",
+    "packages/core/src/debug/createDebugSink.ts",
+    "packages/routing/src/vocabulary.ts",
+    "packages/core/src/canvas/drawEnvelope.ts",
+    "packages/core/src/canvas/CanvasView.tsx"
+   ],
+   "size": "design",
+   "cause": "bounds records lack the producing view's placement",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Wide CJK layer IDs overrun their panel and the right canvas edge",
+   "where": "packages/core/src/debug/overlayPanels.ts:38 (panelWidth)",
+   "severity": "low",
+   "scenario": "Enable the layer list for a layer with a Japanese ID such as 地形道路建物境界. The panel is positioned against the right margin using 6.6 pixels for each UTF-16 code unit. On a system with an ordinary full-width Japanese fallback face, each of these glyphs at 11 px is roughly 11 pixels wide. The text extends beyond its background and the right edge despite the row passing the character budget. The size and truncation need to use the displayed advance.",
+   "fix": [
+    "packages/core/src/debug/overlayPanels.ts"
+   ],
+   "size": "function",
+   "cause": "character count assumes uniform Latin glyph widths",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "The viewport readout clips the new zoom value on narrow canvases",
+   "where": "packages/core/src/debug/createDebugOverlayLayer.ts:342 (emitViewport)",
+   "severity": "low",
+   "scenario": "Zoom uniformly from 1 to 2 on a 180 CSS pixel wide canvas with viewport debugging enabled. The single row is longer than the 23-character budget, so emitPanels cuts the new scale to a fragment. An abbreviated or wrapped readout can keep the full value visible.",
+   "size": "function",
+   "cause": "uniform zoom readout bypasses width-aware formatting",
+   "confidence": "sure",
+   "recurs": "D18",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Turning debug off and back on mid-pan leaves the active pan recording to the old sink",
+   "where": "packages/core/src/debug/useDebugSink.ts:45 (useDebugSink)",
+   "severity": "medium",
+   "scenario": "Start a drag pan with viewport debugging on, then commit debug=false and re-enable viewport debugging while holding the drag. viewportDragPan retains the sink captured at press time. The hook creates a fresh sink on re-enable and never clears the old sink's live flags, so further drag updates write to the detached sink and the visible overlay gets no viewport record until a new gesture starts.",
+   "size": "design",
+   "cause": "the sink's lifetime is shorter than the gesture's reference",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "lines": 1003,
- "reviewAt": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
+ "reviewAt": "07fc828ff4a9397d05a13ac23ae2afaa29d7cbfc",
  "fixMoves": [
   {
    "run": 570,
@@ -847,6 +1268,12 @@
    "from": "844321834557b122d2e564173206bcaa16409a21",
    "to": "c4b01d432c8027c97ce0283352b73da04f19e7fa",
    "kept": 0.998
+  },
+  {
+   "after": 12,
+   "from": "22e18ad52357c264fd6e65df1bfc0a8bb974b98b",
+   "to": "07fc828ff4a9397d05a13ac23ae2afaa29d7cbfc",
+   "kept": 1
   }
  ],
  "spotFixes": [

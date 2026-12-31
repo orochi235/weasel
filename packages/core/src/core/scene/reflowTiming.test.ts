@@ -3,6 +3,8 @@
  * and the scene's subscribers have not yet heard of it.
  */
 import { describe, expect, it, vi } from 'vitest';
+import { createSetPoseOp } from '../ops/setPose';
+import type { PoseWrite } from './poseWrites';
 import { createScene } from './scene';
 import { asNodeId, type NodeId, type RectPose } from './types';
 import type { LayoutStrategy } from '../../layout/types';
@@ -33,6 +35,27 @@ function setup() {
   const add = (id: string): NodeId => scene.add({ id: asNodeId(id), kind: 'mark', layer: 'l', pose: LOOSE, data: null, parent: C });
   return { scene, add };
 }
+
+it.each(['batch', 'untracked', 'ops'] as const)('reports listener writes separately after %s', (via) => {
+  const { scene, add } = setup();
+  const loose = asNodeId('loose');
+  const child = add('child');
+  const from = scene.get(C)!.pose;
+  const to = { ...from, width: from.width + 10 };
+  const reports: PoseWrite<RectPose>[][] = [];
+  scene.onPoseWrite((writes) => reports.push([...writes]));
+  const off = scene.onReflow(() => {
+    off();
+    scene.setPose(loose, { ...LOOSE, x: 50 });
+  });
+  const change = () => scene.setPose(C, to);
+  if (via === 'batch') scene.batch('Arrange', change);
+  else if (via === 'untracked') scene.untracked(change);
+  else scene.applyBatch([createSetPoseOp({ id: C, from, to })], 'Arrange', scene);
+  expect(reports).toHaveLength(2);
+  expect(reports[0]).toEqual(expect.arrayContaining([expect.objectContaining({ id: child, origin: 'layout' })]));
+  expect(reports[1]).toMatchObject([{ id: loose, origin: 'call', label: 'setPose' }]);
+});
 
 describe('onReflow after a batch', () => {
   it('hears the batch once its entry is in history, before the scene subscribers', () => {
@@ -68,6 +91,19 @@ describe('onReflow after a batch', () => {
     expect(scene.history.undoDepth()).toBe(1);
     expect(scene.get(asNodeId('a'))).toBeDefined();
     error.mockRestore();
+  });
+
+  it('discards reflow from an untracked run in a rolled-back inner batch', () => {
+    const { scene, add } = setup();
+    const heard = vi.fn();
+    scene.onReflow(heard);
+    scene.batch('Outer', () => {
+      expect(() => scene.batch('Inner', () => {
+        scene.untracked(() => { add('rolled back'); });
+        throw new Error('rollback');
+      })).toThrow('rollback');
+    });
+    expect(heard).not.toHaveBeenCalled();
   });
 
   it('hears an untracked run inside a batch once the batch lands, and not at all when it throws', () => {

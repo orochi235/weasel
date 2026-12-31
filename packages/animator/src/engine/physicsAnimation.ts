@@ -3,6 +3,7 @@ import { getOwn } from '@weasel-js/registry';
 import type { AnimationKind, PhysicsHandle, PhysicsOptions } from '../types';
 import { allFinite, axesOf, type Axes } from './axes';
 import type { AnimationContext } from './context';
+import { createSteering } from './steering';
 
 export function resolveSpringConstants(o: { preset?: string; stiffness?: number; damping?: number; mass?: number }) {
   const preset = o.preset == null ? null : getOwn(SPRING_PRESETS, o.preset);
@@ -68,8 +69,7 @@ export function startPhysics<T>(
   /** On its clock, the soonest it can have landed, from blits; until then a tick reads no voice.
    *  0 asks the next tick to read it. */
   let restFrom = 0;
-  /** Counts each `setTarget` and `setVelocity`, so a tick can tell its `onTick` steered it. */
-  let steered = 0;
+  const steering = createSteering();
 
   const id = ctx.nextId();
   ctx.seedClock();
@@ -99,22 +99,22 @@ export function startPhysics<T>(
       if (ctx.tripwire()) { codec.stop(id); return true; }
       // Played backward, it ends where it started, as a tween does.
       if (rate < 0 && (nowMs <= 0 || codec.rewound(id))) {
-        o.onTick(axes.from(reader.cols, reader.at));
-        return end();
+        const redirected = steering.during(() => o.onTick(axes.from(reader.cols, reader.at)));
+        if (!ctx.has(id)) return true;
+        return redirected ? false : end();
       }
       // A coast that starts below the threshold ends on its first frame rather than ticking once.
       if (!started) {
         started = true;
         if (target == null && lengthOf(velocity) < restThreshold) return end();
       }
-      const steer = steered;
       // Backward, its clock runs against the bound, so every tick reads.
       const early = rate >= 0 && nowMs < restFrom;
       const landing = !early && landed();
       // One value a frame: the frame it lands on hands over its destination.
-      o.onTick(landing && target ? target.value : axes.from(reader.cols, reader.at));
-      // Steered from its `onTick`, it runs on to where it was sent.
-      if (steered !== steer || early) return false;
+      const redirected = steering.during(() => o.onTick(landing && target ? target.value : axes.from(reader.cols, reader.at)));
+      if (!ctx.has(id)) return true;
+      if (redirected || early) return false;
       if (!landing) {
         restFrom = rate > 0 ? nowMs + codec.landsIn(id) : 0;
         return false;
@@ -126,17 +126,19 @@ export function startPhysics<T>(
   return {
     ...baseHandle,
     setTarget: (newTo: T | null) => {
+      if (!codec.has(id) || (newTo == null && target == null)) return;
       if (newTo != null) reachable('setTarget');
-      steered += 1;
       target = newTo == null ? null : { value: newTo, axes: checkShape(newTo, 'setTarget') };
+      steering.accepted();
       restFrom = 0;
-      if (codec.has(id)) codec.retarget(id, target && target.axes);
+      codec.retarget(id, target && target.axes);
     },
     setVelocity: (v: T) => {
+      if (!codec.has(id)) return;
       velocity = checkShape(v, 'setVelocity');
-      steered += 1;
+      steering.accepted();
       restFrom = 0;
-      if (codec.has(id)) codec.push(id, velocity);
+      codec.push(id, velocity);
     },
   };
 }

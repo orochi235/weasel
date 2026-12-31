@@ -37,11 +37,13 @@ describe('InputRecorder.eventCount', () => {
   it('is not told of a move the profile or the throttle drops', () => {
     const rec = createInputRecorder({ canvas: () => canvas, clock: () => 0 });
     rec.start();
+    fire('pointerenter');
     const heard = vi.fn();
     rec.subscribe(heard);
     fire('pointermove', 5);
     expect(heard).not.toHaveBeenCalled();
-    expect(rec.eventCount()).toBe(0);
+    expect(rec.eventCount()).toBe(1);
+    rec.stop();
   });
 
   it('stops telling a listener that unsubscribed', () => {
@@ -60,8 +62,10 @@ describe('InputRecorder.eventCount', () => {
     rec.start();
     field.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'b', code: 'KeyB', metaKey: true, ctrlKey: true }));
     expect(rec.eventCount()).toBe(1);
-    fire('pointerdown');
-    expect(rec.eventCount()).toBe(1);
-    expect(rec.stop().events.map((e) => e.type)).toEqual(['pointerdown']);
+    const heard = vi.fn(() => rec.eventCount());
+    rec.subscribe(heard);
+    field.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'a' }));
+    expect(heard.mock.results.map((result) => result.value)).toEqual([0]);
+    expect(rec.stop().events).toEqual([]);
   });
 });

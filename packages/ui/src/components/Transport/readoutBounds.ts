@@ -14,7 +14,10 @@ export function readoutSamples(read: (playhead: number) => string, start: number
   return [...new Set(samples)];
 }
 
-/** Keep the widest measured reading in em so the reserve scales with the text. */
+/** How far, as a fraction, the same samples may measure apart in em and still be in one face. */
+const SAME_FACE = 0.001;
+
+/** Keep the widest measured reading in em so the reserve scales with the text, for as long as the text's face lasts. */
 export function useReadoutWidth(): {
   cell: RefObject<HTMLSpanElement | null>;
   shown: RefObject<HTMLSpanElement | null>;
@@ -24,12 +27,17 @@ export function useReadoutWidth(): {
   const shown = useRef<HTMLSpanElement>(null);
   const samples = useRef<HTMLSpanElement>(null);
   const widest = useRef(0);
+  const sampled = useRef({ text: '', em: 0 });
 
   const measure = () => {
     if (!cell.current || !shown.current || !samples.current) return;
     const font = Number.parseFloat(getComputedStyle(cell.current).fontSize);
-    const width = Math.max(layoutWidth(shown.current), layoutWidth(samples.current));
-    const em = width / font;
+    const last = sampled.current;
+    const now = { text: samples.current.textContent ?? '', em: layoutWidth(samples.current) / font };
+    sampled.current = now;
+    // A face that loads after mount, or a theme's own, makes what the old one measured the wrong width to hold.
+    if (now.text === last.text && Math.abs(now.em - last.em) > last.em * SAME_FACE) widest.current = 0;
+    const em = Math.max(layoutWidth(shown.current) / font, now.em);
     if (em > widest.current) {
       widest.current = em;
       cell.current.style.minInlineSize = `${em}em`;

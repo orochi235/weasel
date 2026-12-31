@@ -34,7 +34,7 @@ const isFramedRect = (p: unknown): p is Bounds => {
 };
 
 /** Whether `p` is read through `pathPoseDescriptor`: a Path that no frame of its own turns. */
-const readsAsPath = (p: unknown): p is Path => isPathLike(p) && !isFramedRect(p);
+export const readsAsPath = (p: unknown): p is Path => isPathLike(p) && !isFramedRect(p);
 
 /** Per-call dispatch: a Path pose routes to `pathPoseDescriptor`, and
  *  anything else to `RECT_POSE_DESCRIPTOR`, so neither a Path scene nor a

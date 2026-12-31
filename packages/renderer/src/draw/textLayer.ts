@@ -1,9 +1,11 @@
+import { paintDrawKindRegistry } from '../paintKinds';
+import { allocateBuffers } from '../gpu/allocateBuffers';
 import {
-  cachedPaintRuns, glyphTurn, QUAD_STRIDE, SYNTHETIC_ITALIC_RADIANS, textEngineGeneration,
+  cachedPaintRuns, glyphOutlineD, QUAD_STRIDE, SYNTHETIC_ITALIC_RADIANS, textEngineGeneration,
   type LaidOutGroup, type LaidOutRuns, type PaintRunsOptions,
 } from '@weasel-js/text';
 import {
-  dynamicPageTextureId, ensureFontTexture, glyphFieldScale, glyphGeneration, glyphNeedsArea, hasFontOutlines,
+  dynamicPageTextureId, ensureFontTexture, glyphFieldScale, glyphGeneration, glyphNeedsArea, outlineStatus,
   syncDynamicPageTexture, textureCacheKey, GLYPH_MODE_MSDF, GLYPH_MODE_R8,
   type GlyphPxPerUv,
 } from '@weasel-js/font';
@@ -23,6 +25,7 @@ import { modelScale } from './modelScale';
 import { clipTest } from './stencil';
 import { setColorUniform, setProjAndModel } from './uniforms';
 import { sameUvAxes, sameUvMapping } from './glyphArea';
+import { InstanceWriter } from './instanceWriter';
 import { uploadBatchMatrices } from './batchMatrices';
 
 /** Slots a draw can give atlases: slot 0 is the white texel and the last the ramp atlas. */
@@ -78,7 +81,7 @@ const NO_OUTLINES: PaintRunsOptions = { outlineMinSize: undefined };
  *  translation makes that up, and stays a few pixels at any zoom. */
 const SPAN_REACH = 65536;
 
-const generationNow = (): string => `${glyphGeneration()}:${textEngineGeneration()}`;
+const generationNow = (): string => `${glyphGeneration()}:${textEngineGeneration()}:${paintDrawKindRegistry.getVersion()}`;
 
 /**
  * The text layers a context holds, by the `texts` array each was drawn from.
@@ -102,6 +105,7 @@ export class TextLayers {
     let layer = this.layers.get(texts);
     if (layer !== undefined && (layer.generation !== generation || layer.refill !== refill || !layer.complete)) {
       this.free(layer);
+      this.layers.delete(texts);
       layer = undefined;
     }
     if (layer === undefined) {
@@ -109,7 +113,7 @@ export class TextLayers {
       this.layers.set(texts, layer);
       this.bakeBuilt?.add(texts);
     }
-    layer.touched = this.serial;
+    if (this.bakeBuilt === null) layer.touched = this.serial;
     return layer;
   }
 
@@ -185,8 +189,19 @@ export class TextLayers {
   private build(ctx: DrawContext, texts: readonly TextDrawCommand[], generation: string, refill: number): Layer {
     const layer: Layer = {
       generation, refill, complete: true, fallback: false,
-      spans: [], probes: [], outlineSize: -Infinity, touched: this.serial,
+      spans: [], probes: [], outlineSize: -Infinity, touched: -1,
     };
+    try {
+      return this.buildSpans(ctx, texts, layer);
+    } catch (error) {
+      this.free(layer);
+      throw error;
+    }
+  }
+
+  private buildSpans(ctx: DrawContext, texts: readonly TextDrawCommand[], layer: Layer): Layer {
+    const maxInstances = Math.floor((this.gpu.limits.maxBufferSize ?? Infinity) / (GLYPH_INSTANCE_FLOATS * 4));
+    if (maxInstances < 1) return this.fallBack(layer);
     const out = new InstanceWriter();
     let atlases: AtlasUse[] = [];
     let origin: readonly [number, number] | null = null;
@@ -196,7 +211,6 @@ export class TextLayers {
       atlases = [];
     };
     for (const text of texts) {
-      if (text.runs.some((r) => r.stroke !== undefined)) return this.fallBack(layer);
       if (origin === null || Math.abs(text.x - origin[0]) > SPAN_REACH || Math.abs(text.y - origin[1]) > SPAN_REACH) {
         close();
         origin = [text.x, text.y];
@@ -222,23 +236,29 @@ export class TextLayers {
         if (!fieldScale) continue;
         const id = canvas ? dynamicPageTextureId(group.page) : textureCacheKey(group.family, group.weight, group.style);
         let slot = atlases.findIndex((a) => a.id === id);
-        if (slot < 0) {
-          if (atlases.length === ATLAS_SLOTS) close();
-          // A copy: the paint cache pools its groups and may hand this one to another painting.
-          const { source, page, family, weight, style } = group;
-          atlases.push({ id, fieldScale, group: { source, page, family, weight, style } });
-          slot = atlases.length - 1;
-        }
+        if (slot < 0 && atlases.length === ATLAS_SLOTS) close();
+        const { source, page, family, weight, style } = group;
+        const atlas = slot < 0 ? { id, fieldScale, group: { source, page, family, weight, style } } : atlases[slot];
+        if (slot < 0) slot = atlases.push(atlas) - 1;
         const tanItalic = group.synthetic.italic ? Math.tan(SYNTHETIC_ITALIC_RADIANS) : 0;
         addProbes(layer.probes, fieldScale, group.quadData, tanItalic);
         const color = parseColor(isSolidPaint(fill) ? fill.color : '#000');
         const opacity = isSolidPaint(fill) ? fill.opacity ?? 1 : 1;
-        out.group(
-          group.quadData, dx - origin[0], dy - origin[1],
-          color[0], color[1], color[2], color[3] * opacity,
-          packSlot(slot + 1, canvas ? GLYPH_MODE_R8 : GLYPH_MODE_MSDF) + (group.synthetic.bold ? GLYPH_BOLD_FLAG : 0),
-          tanItalic,
-        );
+        const quads = group.quadData;
+        for (let start = 0; start < quads.length;) {
+          if (out.count === maxInstances) {
+            close();
+            slot = atlases.push(atlas) - 1;
+          }
+          const end = Math.min(quads.length, start + (maxInstances - out.count) * QUAD_STRIDE);
+          out.group(
+            quads, start, end, dx - origin[0], dy - origin[1],
+            color[0], color[1], color[2], color[3] * opacity,
+            packSlot(slot + 1, canvas ? GLYPH_MODE_R8 : GLYPH_MODE_MSDF) + (group.synthetic.bold ? GLYPH_BOLD_FLAG : 0),
+            tanItalic,
+          );
+          start = end;
+        }
       }
     }
     close();
@@ -249,19 +269,22 @@ export class TextLayers {
     const gpu = this.gpu;
     this.corners ??= gpu.createBuffer('vertex', new Float32Array([0, 1, 2, 3]), 'static');
     this.indices ??= gpu.createBuffer('index', new Uint16Array([0, 1, 2, 0, 2, 3]), 'static');
-    const buffer = gpu.createBuffer('vertex', out.data.subarray(0, out.count * GLYPH_INSTANCE_FLOATS), 'static');
-    const vec4 = (location: number, at: number) => ({ location, components: 4 as const, offset: at * 16 });
-    const geometry = gpu.createGeometry({
-      vertexBuffers: [
-        { buffer: this.corners, stride: 4, attributes: [{ location: L.a_corner, components: 1, offset: 0 }] },
-        {
-          buffer, stride: GLYPH_INSTANCE_FLOATS * 4, step: 'instance',
-          attributes: [vec4(L.a_rect, 0), vec4(L.a_uvRect, 1), vec4(L.a_pen, 2), vec4(L.a_color, 3), vec4(L.a_glyph, 4)],
-        },
-      ],
-      indexBuffer: this.indices, indexFormat: 'uint16',
+    const { corners, indices } = this;
+    return allocateBuffers(gpu, (allocate) => {
+      const buffer = allocate('vertex', out.data.subarray(0, out.count * GLYPH_INSTANCE_FLOATS), 'static');
+      const vec4 = (location: number, at: number) => ({ location, components: 4 as const, offset: at * 16 });
+      const geometry = gpu.createGeometry({
+        vertexBuffers: [
+          { buffer: corners, stride: 4, attributes: [{ location: L.a_corner, components: 1, offset: 0 }] },
+          {
+            buffer, stride: GLYPH_INSTANCE_FLOATS * 4, step: 'instance',
+            attributes: [vec4(L.a_rect, 0), vec4(L.a_uvRect, 1), vec4(L.a_pen, 2), vec4(L.a_color, 3), vec4(L.a_glyph, 4)],
+          },
+        ],
+        indexBuffer: indices, indexFormat: 'uint16',
+      });
+      return { origin, buffer, geometry, count: out.count, atlases };
     });
-    return { origin, buffer, geometry, count: out.count, atlases };
   }
 }
 
@@ -271,10 +294,15 @@ function outlineSizeOf(laid: LaidOutRuns, runs: TextDrawCommand['runs']): number
   let size = -Infinity;
   for (const line of laid.lines) {
     for (const g of line.glyphs) {
-      const fontSize = runs[g.run]?.fontSize;
-      if (fontSize === undefined || fontSize <= size) continue;
+      const run = runs[g.run];
+      if (!run || run.fontSize <= size) continue;
       const { family, weight, style } = g.resolved.resolved;
-      if (hasFontOutlines(family, weight, style)) size = fontSize;
+      const status = outlineStatus(family, weight, style);
+      if (!g.shaped && (status === 'idle' || status === 'loading')) {
+        if (!g.glyph?.color && (g.glyph !== null || g.resolved.source === 'outline')) size = run.fontSize;
+      } else if ((g.shaped || status === 'ready') && glyphOutlineD(g, run, 0)) {
+        size = run.fontSize;
+      }
     }
   }
   return size;
@@ -294,44 +322,6 @@ function addProbes(probes: AreaProbe[], fieldScale: readonly [number, number], q
     const axes = glyphUvAxes(quads, at, tanItalic);
     const known = probes.some((p) => p.fieldScale[0] === fieldScale[0] && p.fieldScale[1] === fieldScale[1] && sameUvAxes(p.axes, axes));
     if (!known) probes.push({ fieldScale, axes });
-  }
-}
-
-/** A growing buffer of glyph instances (`shaders/glyphLayer.ts`). */
-class InstanceWriter {
-  data = new Float32Array(GLYPH_INSTANCE_FLOATS * 256);
-  count = 0;
-
-  group(
-    quads: ArrayLike<number>, ox: number, oy: number, r: number, g: number, b: number, a: number,
-    packed: number, tanItalic: number,
-  ): void {
-    const n = quads.length / QUAD_STRIDE;
-    this.reserve(this.count + n);
-    let i = this.count * GLYPH_INSTANCE_FLOATS;
-    const d = this.data;
-    for (let at = 0; at < quads.length; at += QUAD_STRIDE) {
-      const [cos, sin] = glyphTurn(quads[at + 10]);
-      const baseline = quads[at + 8], pen = quads[at + 9];
-      const x = pen + ox, y = baseline + oy;
-      const nearX = Math.fround(x), nearY = Math.fround(y);
-      d[i] = quads[at] - pen; d[i + 1] = quads[at + 1] - baseline; d[i + 2] = quads[at + 2] - pen; d[i + 3] = quads[at + 3] - baseline;
-      d[i + 4] = quads[at + 4]; d[i + 5] = quads[at + 5]; d[i + 6] = quads[at + 6]; d[i + 7] = quads[at + 7];
-      d[i + 8] = nearX; d[i + 9] = nearY; d[i + 10] = cos; d[i + 11] = sin;
-      d[i + 12] = r; d[i + 13] = g; d[i + 14] = b; d[i + 15] = a;
-      d[i + 16] = packed; d[i + 17] = tanItalic; d[i + 18] = x - nearX; d[i + 19] = y - nearY;
-      i += GLYPH_INSTANCE_FLOATS;
-    }
-    this.count += n;
-  }
-
-  private reserve(instances: number): void {
-    if (instances * GLYPH_INSTANCE_FLOATS <= this.data.length) return;
-    let size = this.data.length;
-    while (size < instances * GLYPH_INSTANCE_FLOATS) size *= 2;
-    const grown = new Float32Array(size);
-    grown.set(this.data.subarray(0, this.count * GLYPH_INSTANCE_FLOATS));
-    this.data = grown;
   }
 }
 

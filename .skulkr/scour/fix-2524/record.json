@@ -1,0 +1,361 @@
+{
+ "run": 2524,
+ "areas": [
+  {
+   "area": "labkit.lab.page",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "7f2abb48a075b44ac95f33fe8a02ba0ea0c87c1b",
+     "defects": [
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabShell.tsx"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabShell.tsx"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/presentation.tsx",
+        "packages/labkit/src/lab/Lab.tsx",
+        "packages/labkit/src/lab/bare.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/useDocumentTitle.ts",
+        "packages/labkit/src/lab/LabShell.tsx",
+        "packages/labkit/src/lab/Lab.tsx"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/Lab.tsx",
+        "packages/labkit/src/state/openLabStore.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/Lab.tsx"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabPage.tsx",
+        "packages/labkit/src/chrome/LabChrome.tsx"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabPage.tsx"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/Lab.tsx",
+        "packages/labkit/src/lab/LabPage.tsx"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/labMenus.ts",
+        "packages/routing/src/menus/resolveMenu.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabCommands.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/labMenus.ts",
+        "packages/routing/src/menus/resolveMenu.ts",
+        "packages/labkit/src/lab/LabCommands.tsx"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabFullChrome.stories.tsx"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": true,
+       "files": [
+        "packages/labkit/src/lab/LabFullChrome.stories.tsx"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabFullChrome.stories.tsx"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabBoundary.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Full-page shadow-root margin (scour) | fixed `6dadf6846b`",
+       "sha": "e0420d7be9"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Body margin around embedded labs (scour) | fixed `6dadf6846b`",
+       "sha": "e0420d7be9"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Presentation flags in iframes (scour) | fixed `762b6b3cb6`",
+       "sha": "e0420d7be9"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Document titles in iframes (scour) | fixed `762b6b3cb6`",
+       "sha": "e0420d7be9"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Live mode changes during storage loading (scour) | fixed `10e2592807`",
+       "sha": "e0420d7be9"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Nested lab preference scope (scour) | fixed `0931a70b6c`",
+       "sha": "e0420d7be9"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Empty footer layout (scour) | fixed `334d2fc499`",
+       "sha": "e0420d7be9"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Footer state when contributions change (scour) | fixed `334d2fc499`",
+       "sha": "e0420d7be9"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Editing context menus during presentation (scour) | fixed `7b1425b20e`",
+       "sha": "e0420d7be9"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Mirrored menu keyboard and radio behavior (scour) | fixed `43632946d6`",
+       "sha": "e0420d7be9"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Mirrored menu icons (scour) | fixed `ae40ff0eb4`",
+       "sha": "e0420d7be9"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Mirrored menu keep-open behavior (scour) | fixed `43632946d6`",
+       "sha": "e0420d7be9"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] FullChrome scan controls (scour) | fixed `8f28270703`",
+       "sha": "e0420d7be9"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Undo for FullChrome opening marks (scour) | fixed `2c793cd18a`",
+       "sha": "e0420d7be9"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Undo controls in SingleInstrument (scour) | fixed `fc1bf8f792`",
+       "sha": "e0420d7be9"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Pointer isolation beneath LabBoundary (scour) | fixed `4404967028`",
+       "sha": "e0420d7be9"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour2524-labkit.lab.page-b1",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 4.4678492,
+     "minutes": 45.10038333333333
+    },
+    {
+     "n": 2,
+     "on": "21c99fa2dfb8bbdf2eecc98c573abdd01e6ce26d",
+     "defects": [
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabShell.less",
+        "packages/labkit/src/lab/LabHeader.tsx"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabHeader.tsx"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabMenuBar.tsx"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabMenuBar.tsx",
+        "packages/ui/src/components/MenuBar/MenuBar.tsx",
+        "packages/ui/src/components/Bar/useRedrawOnChange.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/lab/LabContextProvider.tsx",
+        "packages/labkit/src/lab/LabProviders.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Keyboard focus lost when the header narrows (scour) | fixed e0420d7be9",
+       "sha": "e0420d7be9"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Hidden story controls replace the presented trial (scour) | fixed e0420d7be9",
+       "sha": "e0420d7be9"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Narrow headers hide controls behind disabled menus (scour) | fixed e0420d7be9",
+       "sha": "e0420d7be9"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Open menus show stale command availability (scour) | fixed e0420d7be9",
+       "sha": "e0420d7be9"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Lab context hooks can disagree on mode and commands (scour) | fixed e0420d7be9",
+       "sha": "e0420d7be9"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour2524-labkit.lab.page-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 53,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 2,
+     "costUsd": 2.3775213,
+     "minutes": 22.075466666666667,
+     "byHand": true
+    }
+   ]
+  }
+ ],
+ "commit": "6801ccae84ef553e4144c12e80f01b03fa242e39",
+ "on": "main",
+ "started": "2026-12-30T03:55:05.930Z",
+ "landing": "main merged e0420d7be9 by hand",
+ "landRefused": {
+  "at": "2026-12-30T16:58:53.360Z",
+  "failures": [
+   "packages/ui/src/components/Transport/Transport.browser.test.tsx"
+  ]
+ },
+ "finished": "2026-12-30T16:59:09.603Z",
+ "relanded": "2026-12-30T16:40:33.063Z",
+ "landedAt": "2026-12-30T17:57:41.000Z"
+}

@@ -391,6 +391,22 @@ describe('a link', () => {
     return { recorder, gl, program, shader };
   }
 
+  it('ignores field names that match vertex inputs while keeping actual references', () => {
+    const { gl, program } = linked([
+      '#version 300 es',
+      'in vec4 a_color;',
+      'in vec4 a_block;',
+      'in vec4 rgb;',
+      'in vec4 a_position;',
+      'struct Tint { vec4 a_color; vec4 a_position; };',
+      'uniform Tint tint;',
+      'uniform Colors { vec4 a_block; } colors;',
+      'void main() { gl_Position = a_position + tint.a_position + vec4(tint.a_color.rgb, 1.0) + colors.a_block; }',
+    ].join('\n'));
+    expect(gl.getAttribLocation(program, 'a_position')).toBe(0);
+    for (const field of ['a_color', 'a_block', 'rgb']) expect(gl.getAttribLocation(program, field)).toBe(-1);
+  });
+
   it('puts an input where its layout says, over a bound location', () => {
     const { gl, program } = linked(
       '#version 300 es\nlayout(location = 3) in vec2 a_position;\nin vec4 a_color;\nvoid main() { gl_Position = vec4(a_position, 0, 1) + a_color; }',
@@ -552,4 +568,35 @@ describe('a link', () => {
     gl.useProgram(program);
     expect(gl.getParameter(gl.CURRENT_PROGRAM), 'a deleted program is not used again').toBeNull();
   });
+});
+
+it('records no vertex reads for an indexed draw made entirely of restart markers', () => {
+  const { gl, calls } = createGLRecorder();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array([0xffff, 0xffff]), gl.STATIC_DRAW);
+  gl.drawElements(gl.TRIANGLES, 2, gl.UNSIGNED_SHORT, 0);
+  expect(recordedDraw(calls.at(-1)!)).toBeUndefined();
+});
+
+it('leaves bindings intact when a deleted object is bound again', () => {
+  const { gl } = createGLRecorder();
+  const buffer = gl.createBuffer();
+  const array = gl.createVertexArray();
+  const framebuffer = gl.createFramebuffer();
+  gl.deleteBuffer(buffer);
+  gl.deleteVertexArray(array);
+  gl.deleteFramebuffer(framebuffer);
+
+  const boundBuffer = gl.createBuffer();
+  const boundArray = gl.createVertexArray();
+  const boundFramebuffer = gl.createFramebuffer();
+  gl.bindVertexArray(boundArray);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, boundBuffer);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, boundFramebuffer);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffer);
+  gl.bindVertexArray(array);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+  expect(gl.getParameter(gl.ELEMENT_ARRAY_BUFFER_BINDING)).toBe(boundBuffer);
+  expect(gl.getParameter(gl.VERTEX_ARRAY_BINDING)).toBe(boundArray);
+  expect(gl.getParameter(gl.FRAMEBUFFER_BINDING)).toBe(boundFramebuffer);
 });

@@ -2,6 +2,7 @@ import { isElement, pressedElementOf } from '@weasel-js/gestures';
 import { canHitTest, deepElementAt } from '../elementAt';
 import { hitOver, surfaceChanges } from './dispatchCore';
 import { inBox, pointerHit, retargetedPointer } from './pointerHit';
+import { acceptsSurfaceInput } from './surfaceReplay';
 import { listenerSet } from './channels/listeners';
 
 type Point = Pick<PointerEvent, 'pointerId' | 'clientX' | 'clientY'>;
@@ -24,7 +25,7 @@ export function pointerPresence(canvas: HTMLElement) {
   let mods: Modifiers = NO_MODIFIERS;
   let notify: (() => void) | undefined;
   const down = new Set<string>();
-  const listeners = listenerSet();
+  const listeners = listenerSet((event) => acceptsSurfaceInput(canvas, event));
   const publish = (): void => { notify?.(); };
   const record = (event: PointerEvent): void => {
     const { pointerId, clientX, clientY, altKey, ctrlKey, metaKey, shiftKey } = event;
@@ -73,6 +74,7 @@ export function pointerPresence(canvas: HTMLElement) {
     canvas,
     document,
     record,
+    clear: blur,
     refresh: publish,
     follow(through: boolean, changed: (sample: PointerReach | undefined) => void): () => void {
       notify = () => {

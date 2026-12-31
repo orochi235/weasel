@@ -14,6 +14,7 @@ struct EffectKit {
   resolution: vec2f,
   texel: vec2f,
   windowOrigin: vec2f,
+  canvasSize: vec2f,
 }
 @group(0) @binding(0) var<uniform> kit: EffectKit;
 @group(0) @binding(1) var source: texture_2d<f32>;
@@ -30,6 +31,7 @@ export const EFFECT_KIT_WGSL_NAMES: Readonly<Record<string, string>> = {
   u_resolution: 'resolution',
   u_texel: 'texel',
   u_windowOrigin: 'windowOrigin',
+  u_canvasSize: 'canvasSize',
   u_source: 'source',
 };
 

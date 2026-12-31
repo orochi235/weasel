@@ -10,6 +10,7 @@
   "packages/labkit/src/lab/LabBoundary.tsx",
   "packages/labkit/src/lab/LabCommands.tsx",
   "packages/labkit/src/lab/LabContext.ts",
+  "packages/labkit/src/lab/LabContextProvider.tsx",
   "packages/labkit/src/lab/LabFullChrome.stories.tsx",
   "packages/labkit/src/lab/LabHeader.tsx",
   "packages/labkit/src/lab/LabMenuBar.tsx",
@@ -136,6 +137,66 @@
    "at": "2026-12-24T05:52:18.575Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5255688,
+   "minutes": 2.5535666666666663,
+   "at": "2026-12-27T22:42:54.079Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.5894184,
+   "minutes": 2.4678833333333334,
+   "at": "2026-12-27T22:45:30.045Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5527626000000001,
+   "minutes": 2.817566666666667,
+   "at": "2026-12-27T22:48:24.476Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.6803948,
+   "minutes": 3.32855,
+   "at": "2026-12-27T22:51:58.507Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5766103,
+   "minutes": 3.35235,
+   "at": "2026-12-27T22:55:34.095Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -981,6 +1042,536 @@
      11
     ]
    }
+  },
+  {
+   "id": "D37",
+   "claim": "Undo immediately recreates the FullChrome story's opening marks",
+   "where": "packages/labkit/src/lab/LabFullChrome.stories.tsx:105 (SeedMarks)",
+   "severity": "medium",
+   "scenario": "Open AllChrome and undo the initial mark insertion before the first sample arrives. The state snapshot restores both an empty marks array and seeded=false, so the effect inserts the same marks again and records another edit. The marks should stay removed and the insertion should remain redoable.",
+   "size": "function",
+   "cause": "seeding guard stored in undoable state",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/lab/LabFullChrome.stories.tsx"
+   ]
+  },
+  {
+   "id": "D38",
+   "claim": "Header menu rows lose their icons when mirrored into the Lab menu",
+   "where": "packages/labkit/src/lab/LabCommands.tsx:143 (MenuEntryCommand)",
+   "severity": "low",
+   "scenario": "Give a header menu item an icon spec such as the labkit add glyph and open that menu from the header, then open the same item under Lab. The header path draws the icon, but the command used by the Lab menu carries no icon. The same item should retain its identifying icon in both menus.",
+   "size": "function",
+   "cause": "icon omitted from command registration",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Mirrored header menu rows close even when configured to stay open",
+   "where": "packages/labkit/src/lab/LabCommands.tsx:143 (MenuEntryCommand)",
+   "severity": "low",
+   "scenario": "Use a header menu item with keepOpen: true to let the user repeatedly apply an operation or toggle several settings. Selecting it in the header menu leaves that menu open. Selecting the copy under Lab runs the command and dismisses the menu, forcing the user to reopen it.",
+   "fix": [
+    "packages/labkit/src/lab/labMenus.ts",
+    "packages/routing/src/menus/resolveMenu.ts",
+    "packages/prefs/src",
+    "packages/labkit/src/lab/LabCommands.tsx"
+   ],
+   "size": "design",
+   "cause": "preference action projection loses row behavior",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Hidden header content can replace the trial a lab was asked to present",
+   "where": "packages/labkit/src/lab/LabPage.tsx:129 (LabPage)",
+   "severity": "medium",
+   "scenario": "Load the AllChrome story with the documented ?present flag. The opener seeds Spectrometer, then the CSS-hidden header still mounts SeedTrials. Its effect opens Beam profile and Thermal drift, and addTrial focuses each new trial. The presentation follows that focus to Thermal drift instead of keeping the one seeded trial.",
+   "fix": [
+    "packages/labkit/src/lab/LabHeader.tsx"
+   ],
+   "size": "function",
+   "cause": "initial presentation mounts hidden consumer chrome",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A lab mounted into an iframe changes its parent document's title",
+   "where": "packages/labkit/src/lab/Lab.tsx:113 (Lab)",
+   "severity": "medium",
+   "scenario": "Use the iframe-container setup from Lab.presentation.test.tsx and give the lab documentTitle=\"Bench\". The title hook writes to the global document and joins the parent's title stack. The iframe's title should change while the parent keeps its own title.",
+   "fix": [
+    "packages/labkit/src/lab/useDocumentTitle.ts",
+    "packages/labkit/src/lab/LabShell.tsx",
+    "packages/labkit/src/lab/Lab.tsx"
+   ],
+   "size": "design",
+   "cause": "title claim uses the executing document",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A full-page lab in a shadow root leaves the document's default margin",
+   "where": "packages/labkit/src/lab/Lab.less:6 (body margin rule)",
+   "severity": "low",
+   "scenario": "Mount a lab in a shadow root under a block host that fills the body's content width and is 100vh tall. LabShell detects the page-sized box and assigns lk-shell--page, but the document's body:has selector cannot match descendants across the shadow boundary. The default margin offsets the lab and makes the viewport-height layout scroll.",
+   "fix": [
+    "packages/labkit/src/lab/LabShell.tsx"
+   ],
+   "size": "function",
+   "cause": "page marker is inside a shadow tree",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A viewport-height lab below other page content resets the host page's body margins",
+   "where": "packages/labkit/src/lab/Lab.less:6 (body margin rule)",
+   "severity": "medium",
+   "scenario": "Place a lab in a full-width 100dvh section after an introductory heading. LabShell's fillsPage tests its width and height alone, so it marks the section as the page and the selector removes the body's margin around the introduction too. An embedded lab below page content should leave the host margin in place.",
+   "fix": [
+    "packages/labkit/src/lab/LabShell.tsx"
+   ],
+   "size": "function",
+   "cause": "size-only page detection",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Narrow headers yield their controls to menus that are disabled, leaving those controls unreachable",
+   "where": "packages/labkit/src/lab/LabMenuBar.tsx:38 (useOfferedLabMenus)",
+   "severity": "low",
+   "scenario": "Place a phone-width Lab inside the UI package's Disabled scope. MenuBar reads that scope and disables Lab and View, but useOfferedLabMenus still lists them as enabled when their schema conditions pass. The Add trial, zoom and theme controls disappear, including the zoom readout, even though the menus cannot be opened. The controls should stay visible in their disabled state.",
+   "size": "line",
+   "cause": "offered titles ignore the surrounding Disabled scope",
+   "confidence": "sure",
+   "recurs": "D24",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Presentation flags are read from the wrong URL for a lab rendered into another document",
+   "where": "packages/labkit/src/lab/Lab.tsx:86 (Lab)",
+   "severity": "medium",
+   "scenario": "Render a Lab from the parent React app into a same-origin frame whose URL ends in ?present, using the cross-document rendering pattern in Lab.presentation.test.tsx. With no present prop and no flag in the parent URL, it opens the ordinary workspace and uses the ordinary storage key. It should present the selected trial and, if stored, use the separate presentation records. The reverse mismatch also happens when the flag is only in the parent URL.",
+   "fix": [
+    "packages/labkit/src/lab/presentation.tsx",
+    "packages/labkit/src/lab/Lab.tsx",
+    "packages/labkit/src/lab/bare.ts"
+   ],
+   "size": "design",
+   "cause": "URL-dependent initialization precedes discovery of the target document",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Adding the first footer contribution can reset the consumer's footer state",
+   "where": "packages/labkit/src/lab/LabPage.tsx:171 (labFooter)",
+   "severity": "medium",
+   "scenario": "Supply footer={<><EditableNote /><Counter /></>} and enter a note. Then add the first footer contribution through labChrome. Before the update the consumer's unkeyed fragment is the footer's top-level child and React reconciles its contents directly. After the update that fragment becomes a nested child of the new wrapper fragment, so React remounts those components and loses the draft and counter. Adding or removing a sibling contribution should preserve the existing footer components.",
+   "size": "function",
+   "cause": "footer nesting depends on contribution presence",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "FullChrome exposes scan settings that have no effect on the scan",
+   "where": "packages/labkit/src/lab/LabFullChrome.stories.tsx:48 (scanSchema)",
+   "severity": "low",
+   "scenario": "Change Integration from 250 ms to 1000 ms and restart the Spectrometer job. The run always uses its closed-over SweepSpec and the same fixed 1200 ms cadence and sample formula. Source, Channel, and Auto baseline are also accepted as editable settings but never read by the job or drawing layers.",
+   "size": "design",
+   "cause": "scan inputs are disconnected from the job and plot",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "LabBoundary shares the enclosing trial's pointer store",
+   "where": "packages/labkit/src/lab/LabBoundary.tsx:138 (LabBoundary)",
+   "severity": "medium",
+   "scenario": "Render a workshop preview of a camera instrument inside a trial using LabBoundary. The inner camera sees the enclosing trial's PointerContext, so cameraScope skips creating its own pointer provider. Pointer publications and usePointerPosition readers in the preview and the host use the same store. On a bare page the preview camera owns its pointer store.",
+   "size": "function",
+   "cause": "the boundary isolates actions and deps but leaves the pointer context inherited",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Exiting a presentation started at mount replaces the running trial's canvas",
+   "where": "packages/labkit/src/lab/LabPage.tsx:217 (LabContent)",
+   "severity": "medium",
+   "scenario": "Mount a lab with present and a canvas instrument whose stage calls usePresentation().exit(). On exit, the workspace moves from a fragment into LabPanes and two Split components, tearing down the trial and its canvas. Stage-local React state is reset and an auto job is canceled and restarted. The presentation guide describes a single tree that keeps its canvases and contexts.",
+   "size": "design",
+   "cause": "enabling panes reparents the workspace in the React tree",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A header command can still run after its header is removed",
+   "where": "packages/labkit/src/lab/Lab.tsx:261 (LabRuntime)",
+   "severity": "medium",
+   "scenario": "Give a header contribution an onActivate handler and a key, then set header={false}. The button and menu disappear, but LabCommands still registers that contribution with its key on the enabled lab dispatcher. Pressing the key during the embedded view still invokes the removed control. The same path lets a hidden header command run during presentation.",
+   "size": "function",
+   "cause": "header command registration ignores header and presentation state",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Shrinking the header discards keyboard focus on the control it hides",
+   "where": "packages/labkit/src/lab/LabHeader.tsx:60 (InMenus)",
+   "severity": "low",
+   "scenario": "Tab to Add trial or Theme at a desktop width, then resize the lab below the menu threshold, for example by resizing a pane. The span receives display:none from the container rule, so the focused button loses focus and the browser has no handoff to its Lab or View menu. Keeping the React child mounted alone does not preserve keyboard focus.",
+   "fix": [
+    "packages/labkit/src/lab/LabShell.less",
+    "packages/labkit/src/lab/LabHeader.tsx"
+   ],
+   "size": "function",
+   "cause": "responsive control hiding has no focus handoff",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Header menu rows lose their keyboard behavior when mirrored into the Lab menu as commands",
+   "where": "packages/labkit/src/lab/LabCommands.tsx:142 (MenuEntryCommand)",
+   "severity": "low",
+   "scenario": "Give an instrument chooser in a header menu a radio row with an access letter and keepOpen=true. In the header dropdown the letter chooses the row, it is announced as a radio item, and the menu stays open. The mirrored Lab menu converts the same row to a plain action carrying only its checked state, so the access letter stops working, it is announced as a checkbox, and choosing it dismisses the menu.",
+   "fix": [
+    "packages/labkit/src/lab/labMenus.ts",
+    "packages/routing/src/menus/resolveMenu.ts"
+   ],
+   "size": "design",
+   "cause": "menu entry metadata is lost in the action round trip",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A late storage read can undo a live mode prop change",
+   "where": "packages/labkit/src/lab/Lab.tsx:167 (useHeldProps)",
+   "severity": "medium",
+   "scenario": "Open a stored lab whose saved mode is dark, with the storage read slow enough to render the provisional lab. Change the mounted `mode` prop to light while that read is pending. The lab switches to light, then `mergeLate` overwrites it with dark. The held prop is already marked as applied, so the documented live change is lost.",
+   "fix": [
+    "packages/labkit/src/lab/Lab.tsx",
+    "packages/labkit/src/state/openLabStore.ts"
+   ],
+   "size": "design",
+   "cause": "the late merge cannot distinguish an initial mode from a later write",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A lab nested in a trial keys its page preferences by the outer trial",
+   "where": "packages/labkit/src/lab/Lab.tsx:254 (LabRuntime)",
+   "severity": "medium",
+   "scenario": "Render a trialless lab with its own storage key inside an instrument and use `usePersistedState('tab', 'overview')` in the inner lab's page. The inner page writes to the inner lab's record cache under the outer trial ID. Opening that same inner lab under a replacement outer trial, or on a standalone page, loses the saved tab. The inner page is outside its own trials and should use its own lab-scoped key.",
+   "size": "line",
+   "cause": "the lab switches record caches without resetting the inherited trial ID",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "An open Lab menu can keep displaying stale command availability",
+   "where": "packages/labkit/src/lab/LabMenuBar.tsx:51 (LabMenuBar)",
+   "severity": "medium",
+   "scenario": "A header menu contribution derives a row's disabled state from its trial, for example enabling Export once a sweep has produced samples. Open that contribution's copy in the Lab menu before the first sample arrives. The next trial update changes the row's enabled callback and rebuilds the schema, but `useCommand` retains the registered action and `MenuBar` redraws open entries only on a values change, menu write, or registry notification. Export stays visibly disabled and cannot be chosen until reopening the menu.",
+   "fix": [
+    "packages/labkit/src/lab/LabMenuBar.tsx",
+    "packages/ui/src/components/MenuBar/MenuBar.tsx",
+    "packages/ui/src/components/Bar/useRedrawOnChange.ts"
+   ],
+   "size": "function",
+   "cause": "open rows do not refresh when their schema and live command state change",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A footer contribution that draws nothing still takes up space",
+   "where": "packages/labkit/src/lab/LabPage.tsx:170 (labFooter)",
+   "severity": "low",
+   "scenario": "Supply a footer renderer that returns null when there is no status to show, and omit the footer prop. The shell receives a fragment containing `LabFooterRegion`, so it renders a footer with padding and a border even though that region resolves to null. The empty footer reduces the workspace height.",
+   "fix": [
+    "packages/labkit/src/lab/LabPage.tsx",
+    "packages/labkit/src/chrome/LabChrome.tsx"
+   ],
+   "size": "function",
+   "cause": "footer visibility is computed from contribution presence before rendering",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A presentation still opens the lab's editing context menu",
+   "where": "packages/labkit/src/lab/LabPage.tsx:211 (LabContent)",
+   "severity": "medium",
+   "scenario": "Give a lab the context-menu definition from `Lab.contextMenu.test.tsx`, start it with `present`, and right-click the presented trial's camera. The camera still opens the lab host, and the host portals its menu outside the presentation's hidden elements. A viewer sees lab chrome and can execute its commands, such as changing the lab mode, during the chrome-free presentation.",
+   "fix": [
+    "packages/labkit/src/lab/Lab.tsx",
+    "packages/labkit/src/lab/LabPage.tsx"
+   ],
+   "size": "function",
+   "cause": "lab context-menu routing and rendering ignore presentation state",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "The context provider can publish two different modes for one lab",
+   "where": "packages/labkit/src/lab/LabContextProvider.tsx:24 (LabContextProvider)",
+   "severity": "low",
+   "scenario": "A host supplies `value` and memoizes the optional `commands` to keep command-only readers stable across trial updates. When its theme toggle changes `value.mode` and the memo still holds the previous mode, the call typechecks and `useLabContext().mode` and `useLabCommands().mode` disagree under the same provider. The same split can make the two hooks invoke different trial operations.",
+   "fix": [
+    "packages/labkit/src/lab/LabContextProvider.tsx",
+    "packages/labkit/src/lab/LabProviders.tsx"
+   ],
+   "size": "design",
+   "cause": "two independently supplied sources for the same fields",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "The SingleInstrument story still renders Undo and Redo",
+   "where": "packages/labkit/src/lab/LabFullChrome.stories.tsx:261 (runLog)",
+   "severity": "low",
+   "scenario": "Open SingleInstrument. Its description promises an instrument without undo, but runLog omits the option. undoCapability supplies default undo and builtinContributions renders Undo and Redo. The story should explicitly disable undo to demonstrate the toolbar described.",
+   "fix": [
+    "packages/labkit/src/lab/LabFullChrome.stories.tsx"
+   ],
+   "size": "line",
+   "cause": "omitted capability enables default undo",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1004,7 +1595,7 @@
  },
  "lines": 1485,
  "firstArea": "labkit.lab.part1_1",
- "reviewAt": "e6c8a6b98310c38b0677bfcccc51fcf4665bc72d",
+ "reviewAt": "ae1260297d3a8ad94a4593d05cb4d96b8b29af75",
  "fixMoves": [
   {
    "run": 399,
@@ -1032,6 +1623,13 @@
    "after": 5,
    "from": "8471a4897a42dfe65280620fab0e25d064b6a2b8",
    "to": "8b4ae040117e08802d04482566b06a0736abee7d",
+   "changed": true
+  },
+  {
+   "run": 1761,
+   "after": 11,
+   "from": "e6c8a6b98310c38b0677bfcccc51fcf4665bc72d",
+   "to": "ae1260297d3a8ad94a4593d05cb4d96b8b29af75",
    "changed": true
   }
  ],

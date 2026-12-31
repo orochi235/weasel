@@ -3,6 +3,7 @@ import { type ReactNode, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FloatingPlacement } from 'windease';
+import { FloatingPanel } from './FloatingPanel';
 import { useFloatingPlacement } from './useFloatingPlacement';
 
 // Every observed element reports one size: a 100x40 panel, a 400x300 host.
@@ -185,4 +186,64 @@ it('starts another drag from a drop whose controlled placement is still pending'
   fireEvent.pointerUp(document, { pointerId: 1, clientX: 190, clientY: 100 });
   expect(panel.style.left).toBe('102px');
   expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ x: 102 }));
+});
+
+it('drags an inner panel inside an outer no-drag region', () => {
+  const outer = vi.fn();
+  const inner = vi.fn();
+  const { getByText } = render(<div data-host="">
+    <WithPortal onChange={outer}>
+      <div data-no-drag=""><WithPortal onChange={inner}><span>Inner header</span></WithPortal></div>
+    </WithPortal>
+  </div>);
+  fireEvent.pointerDown(getByText('Inner header'), { ...pointer, clientX: 100, clientY: 100 });
+  fireEvent.pointerUp(document, { pointerId: 1, clientX: 160, clientY: 100 });
+  expect(inner).toHaveBeenCalledTimes(1);
+  expect(outer).not.toHaveBeenCalled();
+});
+
+it('drags a panel from a slotted surface', () => {
+  const onChange = vi.fn();
+  const host = document.body.appendChild(document.createElement('div'));
+  const surface = host.appendChild(document.createElement('span'));
+  const shadow = host.attachShadow({ mode: 'open' });
+  const root = shadow.appendChild(document.createElement('div'));
+  const view = render(<div data-host=""><FloatingPanel onChange={onChange}><slot /></FloatingPanel></div>, { container: root });
+  try {
+    fireEvent.pointerDown(surface, { ...pointer, clientX: 100, clientY: 100 });
+    fireEvent.pointerUp(document, { pointerId: 1, clientX: 160, clientY: 100 });
+    expect(onChange).toHaveBeenCalledTimes(1);
+  } finally {
+    view.unmount();
+    host.remove();
+  }
+});
+
+it('claims movement only for the touch that starts a panel press and releases it on cancellation', () => {
+  const { getByText } = render(
+    <WithPortal onChange={() => {}}>
+      <span>Drag surface</span>
+      <a href="#guide">Guide</a>
+      <p data-no-drag="">Help</p>
+      <div style={{ overflowY: 'auto' }}>Scrollable text</div>
+    </WithPortal>,
+  );
+  const scroller = getByText('Scrollable text');
+  Object.defineProperties(scroller, { clientHeight: { value: 40 }, scrollHeight: { value: 100 } });
+
+  const press = (target: HTMLElement) => {
+    const touch = { identifier: 7, target };
+    fireEvent.pointerDown(target, { ...pointer, pointerType: 'touch', clientX: 30, clientY: 30 });
+    expect(fireEvent.touchStart(target, { changedTouches: [touch] })).toBe(true);
+    return (identifier = touch.identifier) =>
+      fireEvent.touchMove(target, { changedTouches: [{ ...touch, identifier }] });
+  };
+
+  for (const target of [getByText('Guide'), getByText('Help'), scroller]) expect(press(target)()).toBe(true);
+  const surface = getByText('Drag surface');
+  const move = press(surface);
+  expect(move(8)).toBe(true);
+  expect(move()).toBe(false);
+  fireEvent.pointerCancel(surface, { pointerId: 1, pointerType: 'touch' });
+  expect(move()).toBe(true);
 });

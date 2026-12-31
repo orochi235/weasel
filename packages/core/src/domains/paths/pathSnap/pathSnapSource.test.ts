@@ -1,3 +1,6 @@
+import { createScene } from 'core/scene/scene';
+import { booleanGroupFields } from 'core/scene/booleanGroup';
+import type { RectPose } from 'core/geometry/rectPose';
 import { describe, expect, it } from 'vitest';
 import { pathFromD } from '@weasel-js/geom';
 import { asNodeId, type Scene } from 'core/scene/types';
@@ -171,6 +174,71 @@ describe('pathSnapSource', () => {
   });
 });
 
+describe('snapping to drawn instances', () => {
+  const pose = { x: 0, y: 0, width: 20, height: 20 };
+  const makeScene = () => createScene<unknown, 'default', RectPose>({ systemLayers: [{ id: 'default' }] });
+  const target = (scene: ReturnType<typeof makeScene>, at: { x: number; y: number }, exclude: readonly string[] = []) => [
+    ...pathSnapSource({ kinds: { nearest: false } }).collect({
+      gesture: 'point', probes: [{ id: 'pointer', at, role: 'pointer' }], delta0: { x: 0, y: 0 },
+      exclude, ...createSnapReach2d(1), scene: scene as unknown as Scene<unknown, string, unknown>,
+    }),
+  ];
+
+  it('uses overridden visibility for a group and its children', () => {
+    const scene = makeScene();
+    const g = scene.add({ kind: 'group', layer: 'default', pose, data: null });
+    scene.add({ kind: 'mark', layer: 'default', pose, data: { fill: { paint: { color: '#000' } } }, parent: g });
+    expect(target(scene, { x: 0, y: 0 })).not.toHaveLength(0);
+    scene.overrides.set(g, { hidden: true });
+    expect(target(scene, { x: 0, y: 0 })).toHaveLength(0);
+  });
+
+  it('finds a computed Boolean group and excludes it when an operand moves', () => {
+    const scene = makeScene();
+    const group = scene.add({
+      ...booleanGroupFields<RectPose>(), layer: 'default', pose, data: { fill: { paint: { color: '#000' } } },
+    });
+    const a = scene.add({ kind: 'mark', layer: 'default', pose, data: {}, parent: group });
+    scene.add({ kind: 'mark', layer: 'default', pose: { ...pose, x: 10 }, data: {}, parent: group });
+    expect(target(scene, { x: 0, y: 0 })).not.toHaveLength(0);
+    expect(target(scene, { x: 0, y: 0 }, [a])).toHaveLength(0);
+  });
+
+  it('offers a painted group box and leaves a structural group out', () => {
+    const scene = makeScene();
+    const group = scene.add({ kind: 'group', layer: 'default', pose, data: {} });
+    expect(target(scene, { x: 0, y: 0 })).toHaveLength(0);
+    scene.update(group, { data: { background: { paint: { color: '#000' } } } });
+    expect(target(scene, { x: 0, y: 0 })).not.toHaveLength(0);
+  });
+
+  it('finds a shown path override instead of the stored pose outline', () => {
+    const scene = makeScene();
+    const id = scene.add({ kind: 'mark', layer: 'default', pose, data: { path: rectPath(0, 0, 20, 20) } });
+    scene.overrides.set(id, { path: pathFromD('M5 2 L15 2'), pose });
+    expect(target(scene, { x: 5, y: 2 })).not.toHaveLength(0);
+    expect(target(scene, { x: 0, y: 0 })).toHaveLength(0);
+  });
+
+  it('keeps ancestor clips in their copied frames and preserves the owner of a copy', () => {
+    const scene = makeScene();
+    const outer = scene.add({
+      kind: 'group', layer: 'default', pose, data: null,
+      clipFromPose: () => rectPath(-1, -1, 104, 23),
+    });
+    const inner = scene.add({
+      kind: 'group', layer: 'default', pose, data: null, parent: outer,
+      clipFromPose: () => rectPath(-1, -1, 10, 23),
+      copiesFromPose: () => [[1, 0, 0, 1, 100, 0]],
+    });
+    const id = scene.add({ kind: 'mark', layer: 'default', pose, data: {}, parent: inner });
+    expect.soft(target(scene, { x: 20, y: 0 })).toHaveLength(0);
+    expect.soft(target(scene, { x: 100, y: 0 })).not.toHaveLength(0);
+    expect.soft(target(scene, { x: 120, y: 0 })).toHaveLength(0);
+    expect(target(scene, { x: 100, y: 0 }, [id])).toHaveLength(0);
+  });
+});
+
 describe('what a node offers to snap to', () => {
   const sceneWith = (pose: unknown, data: unknown) => ({
     nodes: new Map([[asNodeId('n'), { id: asNodeId('n'), kind: 'mark' as const, layer: 'default', parent: null, pose, data }]]),
@@ -207,7 +275,7 @@ describe('what a node offers to snap to', () => {
 });
 
 describe('ownGeometryAt', () => {
-  it("is the subject's own nearest geometry point, from the shared index", () => {
+  it("prefers the subject's own snap target in reach over a nearer outline point", () => {
     expect(ownGeometryAt(cross, { x: 3, y: 2 }, ['a'], ONE)).toEqual({ x: 0, y: 0 });
     expect(ownGeometryAt(cross, { x: 3, y: 2 }, ['zzz'], ONE)).toBeNull();
   });

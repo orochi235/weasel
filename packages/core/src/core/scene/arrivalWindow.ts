@@ -170,14 +170,14 @@ function runArrivalEdit(
   });
   try {
     run([...ops, writingThrough(arrange, own)]);
-    arrivals.emitReflow(settled);
-    return true;
   } catch (err) {
     if (!(err instanceof SceneArrivalRefused)) throw err;
     return false;
   } finally {
     arrivals.abandon();
   }
+  arrivals.emitReflow(settled);
+  return true;
 }
 
 function unlockedBy(

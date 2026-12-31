@@ -7,7 +7,19 @@ import type { FrameStats } from './types';
 export type TimedRun = {
   spans: readonly LayerDrawSpan[];
   render: RenderStats;
-} | { worker: string; timing?: WorkerFrameTiming };
+} | TimedWorkerRun;
+
+export interface TimedWorkerRun {
+  worker: string;
+  timing?: WorkerFrameTiming;
+  onTiming?: () => void;
+}
+
+export function storeWorkerTiming(run: TimedWorkerRun, timing: WorkerFrameTiming): void {
+  run.timing = timing;
+  run.onTiming?.();
+  run.onTiming = undefined;
+}
 
 /** One paint's {@link FrameStats}: each layer's build time from `drawLayers`
  *  joined with its dispatch cost from the renderer, span for span, across

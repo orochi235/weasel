@@ -1,10 +1,11 @@
+import type { MutableGestureContext } from '../../mutableGestureContext';
 import { describe, expect, it } from 'vitest';
 import { clampMove } from './clampMove';
 import type { GestureContext, GroupTransform, MoveBehavior } from '@weasel-js/core/engine';
 
 interface Pose { x: number; y: number; width: number; height: number }
 
-function ctx(origin: Record<string, Pose>): GestureContext<Pose> {
+function ctx(origin: Record<string, Pose>): MutableGestureContext<GestureContext<Pose>> {
   return {
     draggedIds: Object.keys(origin),
     origin: new Map(Object.entries(origin)),
@@ -15,13 +16,13 @@ function ctx(origin: Record<string, Pose>): GestureContext<Pose> {
     view: null,
     adapter: {} as never,
     scratch: {},
-  } as unknown as GestureContext<Pose>;
+  } as unknown as MutableGestureContext<GestureContext<Pose>>;
 }
 
 const t = (dx: number, dy: number): GroupTransform => ({ kind: 'translate', dx, dy });
 
 /** What `b` answers the drag `p`, told every node where that drag shows it: `scales` is its layer's plane's. */
-function answer(b: Pick<MoveBehavior<Pose>, 'onMove'>, c: GestureContext<Pose>, p: GroupTransform, scales: Record<string, number> = {}) {
+function answer(b: Pick<MoveBehavior<Pose>, 'onMove'>, c: MutableGestureContext<GestureContext<Pose>>, p: GroupTransform, scales: Record<string, number> = {}) {
   c.current = new Map([...c.origin].map(([id, o]) => [id, { ...o, x: o.x + p.dx * (scales[id] ?? 1), y: o.y + p.dy * (scales[id] ?? 1) }]));
   return b.onMove!(c, p);
 }

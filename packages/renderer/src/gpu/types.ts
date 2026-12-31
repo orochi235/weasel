@@ -165,7 +165,7 @@ export interface GpuDrawState {
   readonly ids: boolean;
 }
 
-/** A uniform's element type, as GLSL names it. */
+/** A uniform's element type, as GLSL names it. `bool` and `bvecN` describe GLSL declarations only. */
 export type GpuUniformType =
   | 'float' | 'vec2' | 'vec3' | 'vec4'
   | 'int' | 'ivec2' | 'ivec3' | 'ivec4'
@@ -193,10 +193,12 @@ export interface GpuProgram {
   /** The backend has rejected the program and will decline its draws. */
   readonly refused?: boolean;
   readonly kind: 'program';
-  /** Whether the program supports the renderer’s pick ID uniform, including when injected. */
+  /** True in GLSL when the pick output was injected or the linker reports `u_weaselId`, and in WGSL when
+   *  reflection finds `u_weaselId`. A WGSL module supplies its own pick output. */
   readonly writesIds: boolean;
-  /** Record which names the program is written through. Names left out are
-   *  ignored by every setter unless uniform reflection was requested. */
+  /** Authorize writes by name unless uniform reflection already covers them. A base name or its `[0]` spelling
+   *  authorizes the whole uniform. A nonzero index authorizes only that element and its members. Sampler writes
+   *  use the effective slot, whether supplied in the name or as the index argument. */
   lookupUniforms(names: readonly string[]): void;
   lookupUniformArrays(decls: ReadonlyMap<string, { type: string; size: number }>): void;
   lookupAttributes(names: readonly string[]): void;
@@ -215,7 +217,8 @@ export interface GpuProgram {
    *  element type (`uniformType`; `mat3` and `mat3x3` alike, an array or a single-member struct by its element, and a
    *  `bool` or `bvecN` also taking the int, uint or float type of its width), or the write throws `TypeError` and
    *  changes nothing, on both backends; where the backend cannot report the declaration, it is not checked. A
-   *  matrix is column-major. */
+   *  matrix is column-major. For flags shared with WGSL, declare unsigned integer storage in WGSL and write
+   *  `uint` or `uvecN` to both backends. */
   set(name: string, type: GpuUniformType, data: GpuUniformData, offset?: number, count?: number): void;
   /** The element type the program declares for uniform `name`, as GLSL names it: an array's element for the array
    *  or one of its elements, a single-member struct's member. `undefined` for a name it does not declare, or where
@@ -233,7 +236,8 @@ export interface GpuProgram {
   /** Resolve once compilation has completed, rejecting with the `ShaderCompileError` `settle()` would throw. A
    *  program held in trial (`GpuDevice.holdInTrial`) also waits for the GPU's answer in every state its predecessor
    *  draws in, the predecessor's own unanswered ones included, so a refusal there rejects here; that wait needs no
-   *  frame drawn, and ends early if the trial ends or the program is deleted. */
+   *  frame drawn. Ending the trial resolves the wait. Deleting the program while its trial is held still reports
+   *  its failure. */
   settled(): Promise<void>;
 }
 
@@ -243,15 +247,15 @@ export interface GpuProgram {
  *  Every texture here is a normalized 2D one (`GpuTextureFormat`), so a GLSL program samples only through `sampler2D`:
  *  one using an integer, shadow, 3D, cube or array sampler fails with a `ShaderCompileError` of stage `'link'`. A
  *  sampler declared and never used does not count. */
-export interface GpuProgramSource {
-  readonly glsl?: { readonly vert: string; readonly frag: string };
-  readonly wgsl?: string;
-}
+export type GpuProgramSource =
+  | { readonly glsl: { readonly vert: string; readonly frag: string }; readonly wgsl?: string }
+  | { readonly glsl?: { readonly vert: string; readonly frag: string }; readonly wgsl: string };
 
 /** What `createProgram` takes beside the source. */
 export interface GpuProgramOptions {
-  /** Inject the pick ID output (default `true`). With `false`, a program handling pick IDs itself can declare
-   *  `u_weaselId`. A draw can also enable the attachment explicitly with `GpuDrawState.ids`. */
+  /** Inject the pick ID output into GLSL (default `true`). With `false`, GLSL can declare `u_weaselId`
+   *  and write pick IDs itself. WGSL modules supply their own pick output. A draw can enable the attachment
+   *  explicitly with `GpuDrawState.ids`. */
   readonly ids?: boolean;
   /** Map the color a GLSL fragment shader writes by the group's alpha and color matrix (`shaders/kitColor.ts`), for
    *  a custom program; a WGSL one maps it in its prelude. Default `false`. */
@@ -265,6 +269,8 @@ export interface GpuProgramOptions {
 
 /** What a device reports of itself and its canvas target. */
 export interface GpuLimits {
+  /** Largest buffer allocation in bytes, where the backend reports a limit. */
+  readonly maxBufferSize?: number;
   /** `MAX_TEXTURE_SIZE`, as the backend reports it; `undefined` where it
    *  reports nothing usable. */
   readonly maxTextureSize: number | undefined;
@@ -336,8 +342,9 @@ export interface GpuDevice {
   createBuffer<K extends GpuBuffer['kind']>(kind: K, init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer<K>;
   /** Respecify the whole buffer: `init` bytes of nothing, or this data. */
   resizeBuffer(buffer: GpuBuffer, init: number | ArrayBufferView, usage: GpuBufferUsage): void;
-  /** Write `length` elements of `data` from `srcOffset` (all of it by
-   *  default) at `dstByteOffset`. WebGPU throws on a write that does not start
+  /** Write `length` elements of `data` from `srcOffset` at `dstByteOffset`. The length defaults to the
+   *  remainder of `data` after `srcOffset`. Both count elements of a typed array or bytes of a `DataView`.
+   *  A range outside `data` throws `RangeError`. WebGPU throws on a write that does not start
    *  on a multiple of 4 bytes, or that ends off one before the buffer's end. */
   writeBuffer(buffer: GpuBuffer, dstByteOffset: number, data: ArrayBufferView, srcOffset?: number, length?: number): void;
   deleteBuffer(buffer: GpuBuffer): void;
@@ -377,6 +384,7 @@ export interface GpuDevice {
   draw(state: GpuDrawState, geometry: GpuGeometry, count: number, firstIndex?: number, instances?: number): boolean;
 
   /** Copy the bottom-left `width × height` of `source` into single-sampled `dest` at `x, y`.
+   *  Truncates coordinates and dimensions toward zero before clipping to the targets.
    *  Supports either a multisampled resolve or a single-sampled color copy between distinct targets.
    *  A multisampled source's color is undefined until a pass clears it. Call outside a pass. */
   resolve(source: GpuTarget, dest: GpuTarget, width: number, height: number, x: number, y: number): void;

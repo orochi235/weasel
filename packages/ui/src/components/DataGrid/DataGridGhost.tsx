@@ -1,8 +1,9 @@
+import { shownLayoutOf } from '@weasel-js/gestures';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { sameList, useLatest, watchResize } from '@weasel-js/react';
 import type { ReorderGhost } from '../../useReorderDragList';
 import { DragGhost } from '../DragGhost';
-import { ghostCopy } from '../DragGhost/ghostCopy';
+import { ghostCopy } from '@weasel-js/gestures';
 import s from './DataGrid.module.css';
 
 interface DataGridGhostProps {
@@ -22,7 +23,7 @@ interface DataGridGhostProps {
  * left empty.
  */
 export function DataGridGhost({ ghost, from, rows, columns, colCount }: DataGridGhostProps) {
-  const { widths, width } = useTableWidths(from, columns, colCount);
+  const { widths, layoutWidth } = useTableWidths(from, columns, colCount);
   const body = useRef<HTMLTableSectionElement>(null);
   const liveRows = useLatest(rows);
   const dragged = ghost.ids.join('\n');
@@ -30,7 +31,7 @@ export function DataGridGhost({ ghost, from, rows, columns, colCount }: DataGrid
     body.current?.replaceChildren(...liveRows.current().map(ghostRow));
   }, [liveRows, dragged, columns, colCount]);
   return (
-    <DragGhost at={{ ...ghost, width }} from={from}>
+    <DragGhost at={{ ...ghost, layoutWidth }} from={from}>
       <table className={`${s.table} ${s.ghostTable}`}>
         <colgroup>
           {/* Each width is measured off the live grid, known only at runtime. */}
@@ -63,7 +64,7 @@ function headerCells(table: HTMLTableElement): HTMLTableCellElement[] {
 function measureTable(table: HTMLTableElement) {
   return {
     widths: headerCells(table).map((cell) => cell.offsetWidth),
-    width: table.getBoundingClientRect().width,
+    layoutWidth: shownLayoutOf(table).width,
   };
 }
 
@@ -72,7 +73,7 @@ function useTableWidths(table: HTMLTableElement, columns: readonly unknown[], co
   useLayoutEffect(() => {
     const read = () => {
       const next = measureTable(table);
-      setSize((prev) => prev.width === next.width && sameList(prev.widths, next.widths) ? prev : next);
+      setSize((prev) => prev.layoutWidth === next.layoutWidth && sameList(prev.widths, next.widths) ? prev : next);
     };
     read();
     return watchResize([table, ...headerCells(table)], read, { box: 'border-box' });

@@ -192,7 +192,7 @@ export type SnapMark<P = Point> =
   | { kind: 'distance'; from: P; to: P; value: number; color?: string };
 
 /** `<SceneCanvas snap>`. */
-export interface SceneCanvasSnap {
+export interface SceneCanvasSnap<TPose = unknown> {
   /** Sources ahead of the presets' `snapSources` and any `useSnapSource`, in
    *  that order. Two of them sharing an id throw when a gesture begins. A
    *  canvas default (`'rotation'`, `'path-snap'`) gives way to one with its id. */
@@ -213,7 +213,7 @@ export interface SceneCanvasSnap {
   /** How a pose's origin is read, for the `origin` probe a grid snaps on a
    *  turned container's lattice: a pose neither a rect nor a `Path` needs
    *  its own. Default `AUTO_ORIGIN_PROJECTION`. */
-  originProjection?: OriginProjection<unknown>;
+  originProjection?: OriginProjection<TPose>;
   /** Points of node `id` a move snaps, in its own box frame (`sceneBoxFrames`:
    *  from its box corner, through its pose transform, scale included), such as
    *  a cabinet's hanger holes. Read once when a move begins; each becomes a

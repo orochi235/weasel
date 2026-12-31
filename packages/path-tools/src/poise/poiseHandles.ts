@@ -38,6 +38,7 @@ import { type EditAnchorsDep, editingLayer, inPlane, pathOperationTags } from '@
 import { commitAnchorEdit } from '../pathEdit/anchorEditing';
 import { editedPathSymmetries } from '../pathEdit/editAnchors/symmetry';
 import { HANDLE_LOCK_ROLES, locksInForce } from '../pathEdit/editAnchors/handleDrag';
+import { pressStillHolds } from '../pathEdit/editAnchors/anchorPress';
 import { createPathEditPreview, pressedPathHolds } from '../pathEdit/editAnchors/preview';
 import { icon } from '../icons.gen';
 import type {} from '../actionParamSchema';
@@ -84,6 +85,7 @@ export const poiseHandlesAction: Action & { requires: string[] } = inPlane({
       if (!target) return {};
       const { dep, path: originPath, sub, segIdx } = target;
       const id = dep.editingId;
+      if (!pressStillHolds(ctx.drag?.affordance?.payload, id, originPath)) return {};
       const origin = pathToAnchors(originPath) as AnchorSet;
       const symmetries = editedPathSymmetries(ctx.deps.pathSymmetry, id, origin);
       // The grip is wherever the press landed within its radius; measure the

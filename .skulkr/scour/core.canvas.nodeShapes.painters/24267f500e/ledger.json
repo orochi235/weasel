@@ -66,6 +66,54 @@
    "at": "2026-12-25T15:34:01.977Z",
    "matcher": "claude-opus-5-6",
    "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5131933,
+   "minutes": 3.175233333333333,
+   "at": "2026-12-27T18:30:09.060Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.663091,
+   "minutes": 3.1856166666666663,
+   "at": "2026-12-27T18:33:33.857Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.6339052999999999,
+   "minutes": 3.0494666666666665,
+   "at": "2026-12-27T18:36:40.732Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.6270941999999999,
+   "minutes": 3.296533333333333,
+   "at": "2026-12-27T18:40:18.735Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -454,16 +502,22 @@
    "fix": [
     "packages/core/src/canvas/nodeShapes/pickOutline.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "marker reach folded into the line's uniform pick radius",
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    7,
+    8,
+    9
    ],
    "sources": {
     "codex": [
-     4
+     4,
+     7,
+     8,
+     9
     ]
    }
   },
@@ -474,18 +528,28 @@
    "severity": "medium",
    "scenario": "Draw a horizontal part with a 10-unit world stroke and apply a pose transform that stretches Y by 3. The rendered ribbon extends 15 units from its centerline, but a point 10 units away is rejected with zero pick tolerance because only the centerline was transformed and the reach is still 5.",
    "fix": [
-    "packages/core/src/canvas/nodeShapes/pickOutline.ts"
+    "packages/core/src/canvas/nodeShapes/pickOutline.ts",
+    "packages/core/src/canvas/pickIndex/nodeBroadBox.ts",
+    "packages/core/src/canvas/SceneCanvas/scenePointQuery.ts"
    ],
    "size": "design",
    "cause": "world stroke reach tested in the transformed frame without the pose metric",
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    6,
+    7,
+    8,
+    9
    ],
    "sources": {
     "codex": [
-     4
+     4,
+     6,
+     7,
+     8,
+     9
     ]
    }
   },
@@ -525,6 +589,255 @@
    "sources": {
     "found-in-fix": [
      5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A zero-width border makes an otherwise unpainted group contribute its clip box",
+   "where": "packages/core/src/canvas/nodeShapes/groupBoxPainter.ts:35 (paintsGroupBox)",
+   "severity": "low",
+   "scenario": "Give an outline-clipping group a 100-by-100 pose, no background, and a border with a solid paint and width 0. Its only child draws within a small part of the clip. The renderer emits no border ink, but `paintsOwn` treats the group as painted and `ownDrawnBoundsOf` contributes the full group box to content bounds. A group with the same children and no border contributes only the clipped child content.",
+   "size": "function",
+   "cause": "resolved stroke presence used as evidence of visible width",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A derived path drops authored fill colors when wrapped as one inherited part",
+   "where": "packages/core/src/canvas/nodeShapes/derivedPainter.ts:91 (partCommand)",
+   "severity": "medium",
+   "scenario": "A derived node declares a white fill and four RGBA anchor colors for a rect. Returning the rect directly paints the colors. Returning `pathFromParts([{ path: rect, fill: INHERIT }])` paints solid white even though the fill and anchor order are identical. The documented `data.vertexColors` should still color the inherited fill.",
+   "size": "function",
+   "cause": "multipart command always passes undefined for authored fill colors",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Changing a registered marker leaves a cached multipart dash hit region stale",
+   "where": "packages/core/src/canvas/nodeShapes/derivedPainter.ts:52 (dashedPartRegion)",
+   "severity": "medium",
+   "scenario": "Pick a dashed derived part with a custom registered end marker to warm its hit region. Replace that registration under the same key with a wider head, keeping the node, path, stroke and zoom. Painting resolves the wider marker, but picking still uses the old region and misses points on the newly visible head until the frame, stroke or zoom changes.",
+   "size": "function",
+   "cause": "dashed-region key omits the marker registry generation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "SVG image raster requests use the larger view zoom on both axes",
+   "where": "packages/core/src/canvas/nodeShapes/imagePainter.ts:60 (IMAGE_PAINTER.paint)",
+   "severity": "low",
+   "scenario": "At device pixel ratio 1, draw a natural 400-by-100 SVG into a 100-by-100 pose with view scale x=4 and y=1. It occupies 400-by-100 device pixels and needs a natural-size raster. The painter requests 400-by-400 because it uses the largest view scale for both axes. The vector cache uses the largest requested-to-natural ratio and asks for a 1600-by-400 bitmap, sixteen times the pixel area needed.",
+   "size": "function",
+   "cause": "scalar maximum zoom substituted for the two mapped image axes",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Resizing a beveled path can put visible fill outside its cull and pick boxes",
+   "where": "packages/core/src/canvas/nodeShapes/pathPainter.ts:47 (PATH_PAINTER.bounds)",
+   "severity": "medium",
+   "scenario": "Make a filled triangle from (0, 50), (100, 0), and (100, 100), with a 20-unit bevel only at the left tip. Resize its pose to one quarter of the original height with its width and top-left held fixed. The fit uses the original beveled bounds, but the transformed path redraws the bevel with a mean-scaled radius of 10. Its actual left edge is about 8 units left of the pose. A viewport showing only that strip can cull the entire node, and the pick broad phase can reject points there because this painter also declares no silhouette overflow.",
+   "fix": [
+    "packages/geom/src/paths/pathInWorld.ts"
+   ],
+   "size": "design",
+   "cause": "assumes pathInPoseBox preserves the mapped bounds when it redraws corner specs after a nonuniform resize",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Changing the default open-fill policy leaves dashed derived strokes pickable under the old policy, because the cached dash region is not invalidated",
+   "where": "packages/core/src/canvas/nodeShapes/derivedPainter.ts:49 (dashedPartRegion)",
+   "severity": "low",
+   "scenario": "Hover over a dash on an open triangular derived part with an inner-aligned stroke, no fill, and no explicit openFill. With the default set to close, its triangular interior clips the ribbon. Switch the default to none with setDefaultOpenFill. The renderer discards the interior and the inner stroke disappears, but the cached dash region still accepts the same point.",
+   "size": "function",
+   "cause": "dashed region cache key omits the default open-fill policy",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "One filled derived part makes the interiors of its hollow sibling parts marquee-selectable",
+   "where": "packages/core/src/canvas/nodeShapes/derivedPainter.ts:161 (partsInk)",
+   "severity": "medium",
+   "scenario": "Return a filled rect and a distant stroke-only rect from pathFromParts. An intersect marquee entirely inside the hollow rect selects the node although the marquee meets no outline or fill. The marquee reads one filled flag for the combined silhouette, while point picking checks each part in its own paint.",
+   "fix": [
+    "packages/core/src/canvas/deps/hitTestArea.ts"
+   ],
+   "size": "design",
+   "cause": "one fill flag gates all parts in area selection",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Animated trim can move a marker outside the reported path bounds",
+   "where": "packages/core/src/canvas/nodeShapes/pathPainter.ts:53 (PATH_PAINTER.drawnBounds)",
+   "severity": "medium",
+   "scenario": "Give the path M0 0 L100 0 L100 100 a thin stroke with an end marker that extends 30 units back along its tangent and has no inset. The untrimmed marker stays near x=100. Animate the trim end to 5% of the path and the marker now extends back to x=-20. The reported drawn bounds still measure the marker only in its untrimmed and authored positions, so the selection box can exclude visible marker ink. Derived paths use the same stroke measurement and can fail the same way.",
+   "fix": [
+    "packages/core/src/canvas/nodeShapes/strokedBounds.ts"
+   ],
+   "size": "function",
+   "cause": "marker bounds sampled only at authored endpoints",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Group drawn bounds undercount a pixel-width border at ordinary zooms",
+   "where": "packages/core/src/canvas/nodeShapes/groupBoxPainter.ts:64 (groupBoxDrawnBounds)",
+   "severity": "low",
+   "scenario": "Give a rectangular group a centered 10-pixel border at uniform zoom 1.01. The renderer snaps the width scale to 1, so the border extends 5 world units on each side. The rect fast path measures 5 / 1.01, placing the selection edge inside the border.",
+   "fix": [
+    "packages/core/src/canvas/nodeShapes/strokedBounds.ts",
+    "packages/core/src/canvas/nodeShapes/nodePaint.ts"
+   ],
+   "size": "function",
+   "cause": "analytic outset omits renderer pixel-width quantization",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A shared paint memo slot can return another painter's value",
+   "where": "packages/core/src/canvas/nodeShapes/memo.ts:14 (PAINT_SLOT)",
+   "severity": "medium",
+   "scenario": "Use defaultDrawOne on the same boxed mark with both data.path and data.text, first with a registry that registers kit:text at high priority, then with the default registry. At layout scale 1 and with no inherited paint, the text painter leaves a HeldPaint object in the slot. The path painter gets that object where it expects DrawCommand[], and can return the object as the command list. Both registries can exist before the first draw, so registration invalidation cannot separate the calls.",
+   "fix": [
+    "packages/core/src/canvas/nodeShapes/pathPainter.ts",
+    "packages/core/src/canvas/nodeShapes/pathPosePainter.ts",
+    "packages/core/src/canvas/nodeShapes/shapePainter.ts",
+    "packages/text-tools/src/node/textPainter.ts"
+   ],
+   "size": "design",
+   "cause": "same memo key shared by different painters and result types",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Square stroke caps have visible corners that cannot be picked",
+   "where": "packages/core/src/canvas/nodeShapes/nodePaint.ts:34 (inkReach)",
+   "severity": "medium",
+   "scenario": "Draw an open path from (0, 0) to (100, 0) with a 40-unit solid stroke and square caps. At unit zoom and zero pick slop, (118, 18) is inside the rendered cap and the 20-unit broad outset. The precise hit uses a capsule of radius 20, so the point about 25.5 units from the endpoint misses.",
+   "fix": [
+    "packages/core/src/canvas/nodeShapes/pickOutline.ts"
+   ],
+   "size": "function",
+   "cause": "capsule hit model ignores square cap geometry",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
     ]
    }
   }
@@ -751,7 +1064,7 @@
  },
  "lines": 596,
  "firstArea": "core.canvas.nodeShapes_1",
- "reviewAt": "94bd2dc292196c1deb24de10bff039b54b37923e",
+ "reviewAt": "a948c9a79a339b128d34220b84b2980840a2e10b",
  "fixMoves": [
   {
    "run": 478,
@@ -766,6 +1079,13 @@
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "94bd2dc292196c1deb24de10bff039b54b37923e",
    "changed": true
+  },
+  {
+   "run": 1832,
+   "after": 5,
+   "from": "94bd2dc292196c1deb24de10bff039b54b37923e",
+   "to": "a948c9a79a339b128d34220b84b2980840a2e10b",
+   "changed": true
   }
  ],
  "drifts": [
@@ -774,6 +1094,17 @@
    "from": "8d4a8bf6e7ca5f2885cbb64c7e23d7815fc699f5",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.997
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D18",
+   "run": null,
+   "verdict": "filed",
+   "after": 9,
+   "from": "a948c9a79a339b128d34220b84b2980840a2e10b",
+   "to": "a948c9a79a339b128d34220b84b2980840a2e10b",
+   "changed": false
   }
  ]
 }

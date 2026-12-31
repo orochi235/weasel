@@ -33,88 +33,117 @@ function wrap(v: bigint, model: Model, unsigned: boolean): Value {
   return { v: unsigned ? BigInt.asUintN(Number(model.bits), v) : BigInt.asIntN(Number(model.bits), v), unsigned };
 }
 
-type Node =
+type Operator = { kind: 'unary' | 'binary'; op: string };
+
+type Instruction =
   | { kind: 'literal'; value: bigint; unsigned: boolean; radix: boolean }
   | { kind: 'unknown' }
-  | { kind: 'unary'; op: string; arg: Node }
-  | { kind: 'binary'; op: string; left: Node; right: Node };
+  | Operator;
 
 const PRECEDENCE = new Map<string, number>([
   ['||', 1], ['&&', 2], ['|', 3], ['^', 4], ['&', 5], ['==', 6], ['!=', 6],
   ['<', 7], ['<=', 7], ['>', 7], ['>=', 7], ['<<', 8], ['>>', 8], ['+', 9], ['-', 9], ['*', 10], ['/', 10], ['%', 10],
 ]);
 
-function parse(tokens: readonly Operand[]): Node | null {
-  let i = 0;
-  const primary = (): Node | null => {
-    const token = tokens[i++];
-    if (!token) return null;
-    if (token.unknown) return { kind: 'unknown' };
-    if (token.text === '(') {
-      const node = expression(1);
-      return node && tokens[i++]?.text === ')' && !tokens[i - 1].unknown ? node : null;
+function literalOf(text: string): Instruction | null {
+  const literal = /^(0[xX][\da-fA-F]+|0[0-7]*|[1-9]\d*)([uU]?)$/.exec(text);
+  if (!literal) return null;
+  const value = BigInt(/^0[0-7]/.test(literal[1]) ? `0o${literal[1].slice(1)}` : literal[1]);
+  if (value >= 1n << 32n) return null;
+  return { kind: 'literal', value, unsigned: !!literal[2], radix: literal[1].length > 1 && literal[1][0] === '0' };
+}
+
+function parse(tokens: readonly Operand[]): Instruction[] | null {
+  const output: Instruction[] = [];
+  const operators: (Operator | '(')[] = [];
+  let needsOperand = true;
+  for (const { text, unknown } of tokens) {
+    if (needsOperand) {
+      if (!unknown && text === '(') operators.push('(');
+      else if (!unknown && /^[-+!~]$/.test(text)) operators.push({ kind: 'unary', op: text });
+      else {
+        const operand: Instruction | null = unknown ? { kind: 'unknown' } : literalOf(text);
+        if (!operand) return null;
+        output.push(operand);
+        needsOperand = false;
+      }
+      continue;
     }
-    if (/^[-+!~]$/.test(token.text)) {
-      const arg = primary();
-      return arg && { kind: 'unary', op: token.text, arg };
+    if (unknown) return null;
+    if (text === ')') {
+      let top = operators.pop();
+      while (top && top !== '(') {
+        output.push(top);
+        top = operators.pop();
+      }
+      if (top !== '(') return null;
+      continue;
     }
-    const literal = /^(0[xX][\da-fA-F]+|0[0-7]*|[1-9]\d*)([uU]?)$/.exec(token.text);
-    if (!literal) return null;
-    const value = BigInt(/^0[0-7]/.test(literal[1]) ? `0o${literal[1].slice(1)}` : literal[1]);
-    // GLSL integers are 32 bits: a literal whose bit pattern does not fit is a compile error.
-    if (value >= 1n << 32n) return null;
-    return { kind: 'literal', value, unsigned: !!literal[2], radix: literal[1].length > 1 && literal[1][0] === '0' };
-  };
-  const expression = (minimum: number): Node | null => {
-    let left = primary();
-    for (let p = PRECEDENCE.get(tokens[i]?.text); left && p !== undefined && p >= minimum && !tokens[i].unknown;
-      p = PRECEDENCE.get(tokens[i]?.text)) {
-      const op = tokens[i++].text;
-      const right = expression(p + 1);
-      left = right && { kind: 'binary', op, left, right };
+    const precedence = PRECEDENCE.get(text);
+    if (precedence === undefined) return null;
+    let top = operators.at(-1);
+    while (top && top !== '(' && (top.kind === 'unary' || PRECEDENCE.get(top.op)! >= precedence)) {
+      output.push(top);
+      operators.pop();
+      top = operators.at(-1);
     }
-    return left;
-  };
-  const node = expression(1);
-  return node && i === tokens.length ? node : null;
+    operators.push({ kind: 'binary', op: text });
+    needsOperand = true;
+  }
+  if (needsOperand) return null;
+  for (let top = operators.pop(); top; top = operators.pop()) {
+    if (top === '(') return null;
+    output.push(top);
+  }
+  return output;
 }
 
 function truth(model: Model, holds: boolean): Value {
   return wrap(holds ? 1n : 0n, model, false);
 }
 
-function run(node: Node, model: Model): Result {
-  switch (node.kind) {
-    case 'unknown':
-      return UNKNOWN;
-    case 'literal': {
-      const max = (1n << (model.bits - 1n)) - 1n;
-      return wrap(node.value, model, model.typed && (node.unsigned || (node.radix && node.value > max)));
-    }
-    case 'unary': {
-      const a = run(node.arg, model);
-      if (a === null || a === UNKNOWN) return a;
-      if (node.op === '!') return truth(model, a.v === 0n);
-      return wrap(node.op === '-' ? -a.v : node.op === '~' ? ~a.v : a.v, model, a.unsigned);
-    }
-    case 'binary':
-      return binary(node.op, node.left, node.right, model);
-  }
+function unary(op: string, a: Result, model: Model): Result {
+  if (a === null || a === UNKNOWN) return a;
+  if (op === '!') return truth(model, a.v === 0n);
+  return wrap(op === '-' ? -a.v : op === '~' ? ~a.v : a.v, model, a.unsigned);
 }
 
-/** `||` and `&&` decided by one known side whatever the other; any other operator unknown if either side is. */
-function binary(op: string, l: Node, r: Node, model: Model): Result {
-  const a = run(l, model);
+function run(instructions: readonly Instruction[], model: Model): Result {
+  const stack: Result[] = [];
+  const max = (1n << (model.bits - 1n)) - 1n;
+  for (const instruction of instructions) {
+    switch (instruction.kind) {
+      case 'unknown':
+        stack.push(UNKNOWN);
+        break;
+      case 'literal': {
+        const { value, unsigned, radix } = instruction;
+        stack.push(wrap(value, model, model.typed && (unsigned || (radix && value > max))));
+        break;
+      }
+      case 'unary':
+        stack.push(unary(instruction.op, stack.pop()!, model));
+        break;
+      case 'binary': {
+        const right = stack.pop()!;
+        stack.push(binary(instruction.op, stack.pop()!, right, model));
+        break;
+      }
+    }
+  }
+  return stack[0];
+}
+
+/** A decisive left operand suppresses errors in the right operand. */
+function binary(op: string, a: Result, b: Result, model: Model): Result {
   if (a === null) return null;
   if (op === '||' || op === '&&') {
-    const decides = op === '||' ? 1 : 0;
-    if (a !== UNKNOWN && Number(a.v !== 0n) === decides) return truth(model, !!decides);
-    const b = run(r, model);
+    const decides = op === '||';
+    if (a !== UNKNOWN && (a.v !== 0n) === decides) return truth(model, decides);
     if (b === null) return null;
-    if (b !== UNKNOWN && Number(b.v !== 0n) === decides) return truth(model, !!decides);
+    if (b !== UNKNOWN && (b.v !== 0n) === decides) return truth(model, decides);
     return a === UNKNOWN || b === UNKNOWN ? UNKNOWN : truth(model, !decides);
   }
-  const b = run(r, model);
   if (b === null || a === UNKNOWN || b === UNKNOWN) return b === null ? null : UNKNOWN;
   if (op === '<<' || op === '>>') {
     if (b.v < 0n || b.v >= model.bits) return UNKNOWN;
@@ -140,11 +169,11 @@ function binary(op: string, l: Node, r: Node, model: Model): Result {
 
 /** The expression's value under each integer model, or `null` where it is malformed or its value unknown. */
 export function evaluate(tokens: readonly Operand[]): bigint[] | null {
-  const node = parse(tokens);
-  if (!node) return null;
+  const instructions = parse(tokens);
+  if (!instructions) return null;
   const values: bigint[] = [];
   for (const model of MODELS) {
-    const value = run(node, model);
+    const value = run(instructions, model);
     if (value === null || value === UNKNOWN) return null;
     values.push(value.v);
   }

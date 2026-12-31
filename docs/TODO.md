@@ -797,11 +797,12 @@ these entries are what is left of them.
   reads a handle as a signed 32-bit integer, so a later one is negative, and a deopt that rebuilds a closure the optimized code never
   allocated turns it into 0 on arm64 (`AccessBuilder::ForFeedbackCellDispatchHandleNoWriteBarrier`,
   `translated-state.cc`). Calling that closure jumps to address 0. `~/.local/state/weasel-vm-crash/repro.js` crashes Node
-  24.24.0 and 26.15.1 at 8.6 million and neither at 8 million; V8's main has the same code. `vmThreads` puts every
-  worker's handles in one process's table. Next: measure the suite on teitou under `vmForks`, a table per worker, against
-  `vmThreads` (time and memory). No report to V8 unless the cause is certain (Mike, 2026-12-30): that takes a V8 built with
-  the handle read as unsigned that no longer crashes, and a crash on V8's main. Closes when a run keeps each process under 2^23 handles and 20 full
-  fleet runs in a row on teitou print no `weasel: vitest-crashed`; `scripts/lib/crash-core.mjs` goes with it.
+  24.24.0 and 26.15.1 at 8.6 million and neither at 8 million; V8's main has the same code. `vmThreads` put every
+  worker's handles in one process's table, so the jsdom projects moved to `vmForks` on 2026-12-30, unbenchmarked: no suite runs
+  just to measure it (Mike). The first full run on
+  teitou since, `5b664a1794` that evening with the browser project on another node, took 5.8 min, peaked at 32.5 GB, and had no worker die. If it is too slow, go back and start vitest with V8's `--no-turbo-escape`, which also stops `repro.js`. No report to V8 unless the cause is certain (Mike, 2026-12-30): that takes a V8 built with
+  the handle read as unsigned that no longer crashes, and a crash on V8's main. Closes when 20 full
+  fleet runs in a row on teitou show no worker or vitest dying by SIGSEGV; `scripts/lib/crash-core.mjs` goes with it.
 
 - **(P3) [agent] Loose ends of the timeout and load-failure harness** (2026-12-26, its branch's review). Each is small:
   - A contained test's own `afterEach`, where it waits on Testing Library or fires events, adds a second error to it, so
@@ -1519,6 +1520,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
 
 ## Load failures
 
-- **(P1) [agent]** Load failure: `packages/forge/src/shell/cssVars/CssVarsPanel.test.tsx > CssVarsPanel > keeps saved edits in a trial whose theme changed mid-save, with trial A focused as it lands` failed in 3 runs and passed alone each time (5a7bd97de, a2617db6c, 3dda31687). Owner: forge. Close when it passes in five full runs in a row on a loaded node.
+- **(P1) [agent]** Load failure: `packages/forge/src/shell/cssVars/CssVarsPanel.test.tsx > CssVarsPanel > keeps saved edits in a trial whose theme changed mid-save, with trial A focused as it lands` failed in 3 runs and passed alone each time (5a7bd97de, a2617db6c, 3dda31687). Its test ran 1.47 s before the panel and test were made to draw less on 2026-12-30, and 0.94 s after, on one node with four copies at once; not yet seen on a loaded one. Owner: forge. Close when it passes in five full runs in a row on a loaded node.
 
-- **(P1) [agent]** Load failure: `packages/forge/src/shell/cssVars/CssVarsPanel.test.tsx` failed in 3 runs and passed alone each time (0a9e3f0fd, 711b9aca1, e16431592). Owner: forge. Close when it passes in five full runs in a row on a loaded node.
+- **(P1) [agent]** Load failure: `packages/forge/src/shell/cssVars/CssVarsPanel.test.tsx` failed in 3 runs and passed alone each time (0a9e3f0fd, 711b9aca1, e16431592). Its tests took 32.6 s in all before the panel and test were made to draw less on 2026-12-30, and 25.1 s after; those with two trials, which time out, went from 1.31–1.83 s to 0.69–1.11 s, on one node with four copies at once. Owner: forge. Close when it passes in five full runs in a row on a loaded node.

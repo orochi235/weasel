@@ -76,9 +76,13 @@ describe('recordingIO', () => {
       },
     };
     expect(await read(full)).toEqual(full);
+    for (const history of [[], ['undo'], 'stack', 0, false, null]) {
+      const withHistory = { ...full, scene: { ...full.scene, history } };
+      expect(await read(withHistory)).toEqual(withHistory);
+    }
     for (const bad of [
       { returnTool: 3 }, { enteredGroup: {} }, { symmetry: 1 }, { anchors: [-1] }, { anchors: [0.5] }, { prefs: [] },
-      { history: 'stack' }, { guides: [{ id: 'a', axis: 'z', offset: 0 }] }, { guides: [{ id: 'a', axis: 'x' }] }, { guides: [{ id: 'a', axis: 'x', offset: 0, span: {} }] },
+      { guides: [{ id: 'a', axis: 'z', offset: 0 }] }, { guides: [{ id: 'a', axis: 'x' }] }, { guides: [{ id: 'a', axis: 'x', offset: 0, span: {} }] },
     ]) {
       await expect(read({ ...sample, scene: { ...base, ...bad } })).rejects.toThrow('not an input recording');
     }

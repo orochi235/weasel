@@ -1,8 +1,11 @@
-import { accumulatedTransformOf, fixedSeat, type FixedSeat, shownLayoutOf } from '@weasel-js/gestures';
+import {
+  accumulatedTransformOf, fixedSeatIn, type FixedSeat, ghostCopy, shownLayoutOf,
+  showInTopLayer, topLayerFrameStyle, topLayerSeatIn,
+} from '@weasel-js/gestures';
 import type { DragPayload } from './pointerDrag';
 
 /** The lengths `el`'s own edges are drawn at, in client px. A turned element's client box is larger than either. */
-function drawnEdges(el: HTMLElement): { width: number; height: number } {
+export function drawnEdges(el: HTMLElement): { width: number; height: number } {
   const rect = el.getBoundingClientRect();
   const { width, height } = shownLayoutOf(el, rect);
   const [a, b, c, d] = accumulatedTransformOf(el);
@@ -17,25 +20,17 @@ function drawnEdges(el: HTMLElement): { width: number; height: number } {
 }
 
 /** A translucent copy of `source`, with a count when the payload holds several. */
-export function defaultGhost(source: HTMLElement, payload: DragPayload, seat: FixedSeat): HTMLElement {
-  const edges = drawnEdges(source);
+export function defaultGhost(source: HTMLElement, payload: DragPayload): HTMLElement {
   const doc = source.ownerDocument;
-  const clone = source.cloneNode(true) as HTMLElement;
-  // A named clone would join the page's radio groups and forms: a checked
-  // radio's copy unchecks the original as it is appended.
-  for (const el of [clone, ...clone.querySelectorAll('[id], [name]')]) {
-    el.removeAttribute('id');
-    el.removeAttribute('name');
-  }
-  clone.style.boxSizing = 'border-box';
-  clone.style.width = `${edges.width / Math.abs(seat.scale.x)}px`;
-  clone.style.height = `${edges.height / Math.abs(seat.scale.y)}px`;
+  const clone = ghostCopy(source);
+  Object.assign(clone.style, {
+    boxSizing: 'border-box', minWidth: '0', minHeight: '0', maxWidth: 'none', maxHeight: 'none',
+  });
   // The source's own are in the size already, and would move the copy off the pointer.
-  Object.assign(clone.style, { rotate: 'none', scale: 'none', translate: 'none', zoom: '1' });
+  Object.assign(clone.style, { rotate: 'none', scale: 'none', zoom: '1' });
   clone.style.opacity = '0.85';
   clone.style.zIndex = 'var(--wzl-z-drag, 10000)';
   clone.style.transition = 'none';
-  clone.style.transformOrigin = 'center center';
   clone.style.fontFamily = (doc.defaultView ?? window).getComputedStyle(source).fontFamily;
   if (payload.ids.length > 1) {
     const badge = doc.createElement('div');
@@ -55,19 +50,51 @@ export function defaultGhost(source: HTMLElement, payload: DragPayload, seat: Fi
   return clone;
 }
 
-/** Mount `ghost` in `host` as {@link positionGhost} and the drag need it, whatever made it: a fixed box at the host's
- *  origin that takes no focus or place in the accessibility tree. `inert` also keeps hit-testing off descendants that
- *  set `pointer-events` back, so the drop zone under them is found. */
-export function mountGhost(ghost: HTMLElement, host: HTMLElement): void {
-  Object.assign(ghost.style, { position: 'fixed', left: '0', top: '0', margin: '0', pointerEvents: 'none' });
-  ghost.setAttribute('inert', '');
-  ghost.setAttribute('aria-hidden', 'true');
-  host.appendChild(ghost);
+type GhostSeat = Pick<FixedSeat, 'host' | 'scale' | 'toLocal'>;
+
+export interface MountedGhost {
+  seat(): GhostSeat;
+  remove(): void;
 }
 
-/** Center `ghost`, mounted in `host`, on a client point. The host is measured each time: a scroll moves it mid-drag. */
-export function positionGhost(ghost: HTMLElement, host: HTMLElement, x: number, y: number): void {
-  const at = fixedSeat(host).toLocal(x, y);
+export function sizeDefaultGhost(
+  ghost: HTMLElement, { width, height }: ReturnType<typeof drawnEdges>, seat: GhostSeat,
+): void {
+  ghost.style.width = `${width / Math.abs(seat.scale.x)}px`;
+  ghost.style.height = `${height / Math.abs(seat.scale.y)}px`;
+}
+
+/** Mount the ghost in its theme host, using the top layer when available. */
+export function mountGhost(ghost: HTMLElement, host: HTMLElement): MountedGhost {
+  Object.assign(ghost.style, {
+    position: 'fixed', left: '0', top: '0', margin: '0', pointerEvents: 'none',
+    transformOrigin: 'center center', translate: 'none',
+  });
+  ghost.setAttribute('inert', '');
+  ghost.setAttribute('aria-hidden', 'true');
+  if (typeof host.showPopover === 'function') {
+    const frame = host.ownerDocument.createElement('div');
+    Object.assign(frame.style, topLayerFrameStyle);
+    frame.setAttribute('inert', '');
+    host.appendChild(frame);
+    try {
+      if (showInTopLayer(frame)) {
+        frame.appendChild(ghost);
+        return { seat: () => topLayerSeatIn(host), remove: () => frame.remove() };
+      }
+    } catch (error) {
+      frame.remove();
+      throw error;
+    }
+    frame.remove();
+  }
+  host.appendChild(ghost);
+  return { seat: () => fixedSeatIn(host), remove: () => ghost.remove() };
+}
+
+/** Center `ghost` on a client point in its mounted seat. */
+export function positionGhost(ghost: HTMLElement, seat: GhostSeat, x: number, y: number): void {
+  const at = seat.toLocal(x, y);
   const left = at.x - ghost.offsetWidth / 2;
   const top = at.y - ghost.offsetHeight / 2;
   ghost.style.transform = `translate(${left}px, ${top}px) scale(0.92)`;

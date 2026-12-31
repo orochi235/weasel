@@ -51,15 +51,16 @@ const { tree: rawTree } = fc.letrec<{ tree: DrawCommand[]; node: DrawCommand }>(
       clip: fc.option(rectPath, { nil: undefined }),
       composite: fc.option(fc.constantFrom('source-over' as const, 'xor' as const, 'destination-in' as const), { nil: undefined }),
       reach: fc.option(fc.oneof(fc.integer({ min: 0, max: 40 }), fc.constant(undefined)), { nil: null }),
+      fills: fc.option(fc.constant(true), { nil: undefined, freq: 4 }),
       isolate: fc.option(fc.constant(true), { nil: undefined, freq: 2 }),
-    }).map(({ children, transform, clip, composite, reach, isolate }): DrawCommand => ({
+    }).map(({ children, transform, clip, composite, reach, fills, isolate }): DrawCommand => ({
       kind: 'group', children,
       ...(isolate ? { isolate } : {}),
       ...(transform ? { transform } : {}),
       // A clip on an effects group bounds its output, which the oracle below does not model.
       ...(clip && reach === null ? { clip } : {}),
       ...(composite ? { composite } : {}),
-      ...(reach !== null ? { effects: [{ program: PROGRAM, ...(reach === undefined ? {} : { reach }) }] } : {}),
+      ...(reach !== null ? { effects: [{ program: PROGRAM, fills, ...(reach === undefined ? {} : { reach }) }] } : {}),
     })),
   ),
 }));
@@ -208,6 +209,7 @@ function paintsIn(cmd: DrawCommand, m: GlMat3, region: Region, dpr: number): boo
     const inside = insideGroup(cmd, m, region, dpr);
     if (isBare(inside.region)) return false;
     if (cmd.composite !== undefined && !leavesUncovered(cmd.composite)) return true;
+    if (cmd.effects?.some((effect) => effect.fills)) return true;
     return cmd.children.some((c) => paintsIn(c, inside.m, inside.region, dpr));
   }
   if (cmd.kind === 'shader') return true;

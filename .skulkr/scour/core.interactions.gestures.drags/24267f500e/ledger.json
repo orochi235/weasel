@@ -4,6 +4,7 @@
  "files": [
   "packages/core/src/interactions/gestures/behaviorContexts.typetest.ts",
   "packages/core/src/interactions/gestures/contexts.ts",
+  "packages/core/src/interactions/gestures/dragContexts.typetest.ts",
   "packages/core/src/interactions/gestures/dragGesture/dragGesture.ts",
   "packages/core/src/interactions/gestures/dragGesture/dragPointOf.ts",
   "packages/core/src/interactions/gestures/dragGesture/index.ts",
@@ -11,7 +12,10 @@
   "packages/core/src/interactions/gestures/dragRadial/index.ts",
   "packages/core/src/interactions/gestures/dragRect/dragRect.ts",
   "packages/core/src/interactions/gestures/dragRect/index.ts",
+  "packages/core/src/interactions/gestures/dragScratch.typetest.ts",
   "packages/core/src/interactions/gestures/frames.ts",
+  "packages/core/src/interactions/gestures/pointerDrag/dragGhost.ts",
+  "packages/core/src/interactions/gestures/pointerDrag/dropZones.ts",
   "packages/core/src/interactions/gestures/pointerDrag/index.ts",
   "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts"
  ],
@@ -109,6 +113,66 @@
    "at": "2026-12-27T03:33:30.273Z",
    "matcher": "claude-opus-5-6",
    "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.40887999999999997,
+   "minutes": 2.8215666666666666,
+   "at": "2026-12-28T07:28:31.157Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4592406,
+   "minutes": 3.0694000000000004,
+   "at": "2026-12-28T07:32:23.302Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.37989399999999995,
+   "minutes": 2.2962333333333333,
+   "at": "2026-12-28T07:35:06.993Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4797116,
+   "minutes": 3.5250333333333335,
+   "at": "2026-12-28T07:39:05.433Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4155144,
+   "minutes": 2.6175333333333337,
+   "at": "2026-12-28T07:42:31.021Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
   }
  ],
  "defects": [
@@ -975,6 +1039,493 @@
      8
     ]
    }
+  },
+  {
+   "id": "D40",
+   "claim": "Mutating a reused pointer sample also moves the saved press point",
+   "where": "packages/core/src/interactions/gestures/dragGesture/dragGesture.ts:123 (useDragGesture.start)",
+   "severity": "medium",
+   "scenario": "A raw pointer handler keeps a mutable DragGesturePoint, fills it at press, and updates the same object's coordinates for each move before passing it to move(). The threshold predicate comparing current with start sees zero displacement on every move because start refers to the caller's buffer. The press coordinates should stay at the original sample.",
+   "size": "function",
+   "cause": "press sample stored by reference",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A scratch initializer that unmounts the hook can leave a drag open",
+   "where": "packages/core/src/interactions/gestures/dragGesture/dragGesture.ts:120 (useDragGesture.start)",
+   "severity": "low",
+   "scenario": "An initScratch callback synchronously closes the UI hosting the hook, for example through React flushSync, then returns its scratch object. Cleanup sets closedRef and cancels whatever was already live. The outer start then installs its new state and fires onGestureStart after cleanup. The retained controller reports an active gesture with no unmount cleanup left to close it.",
+   "fix": [
+    "packages/core/src/interactions/gestures/dragRect/dragRect.ts",
+    "packages/core/src/interactions/gestures/dragRadial/dragRadial.ts"
+   ],
+   "size": "function",
+   "cause": "mount status checked only before caller code runs",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Drag points on a rotated surface use the wrong local coordinates",
+   "where": "packages/core/src/interactions/gestures/dragGesture/dragPointOf.ts:20 (dragPointOf)",
+   "severity": "medium",
+   "scenario": "A raw pointer handler measures a drag on a square element turned 90 degrees clockwise. Two points across a local horizontal edge differ only in client Y. dragPointOf maps client Y to world Y and reports a vertical drag, although movement in the element's content coordinates is horizontal. The content-box conversion uses the axis-aligned bounding box and cannot invert the turn.",
+   "fix": [
+    "packages/routing/src/viewport/clientToCanvas.ts",
+    "packages/core/src/core/viewport/clientToWorld.ts"
+   ],
+   "size": "design",
+   "cause": "axis-aligned conversion used for element-local coordinates",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A custom ghost with a noncentral transform origin misses the pointer",
+   "where": "packages/core/src/interactions/gestures/pointerDrag/dragGhost.ts:73 (positionGhost)",
+   "severity": "medium",
+   "scenario": "createGhost returns a 100px-wide element styled with transform-origin: left top. The positioner subtracts 50px before scaling the box to 92px around its top left. The visible center is 4px left of the pointer, with the same error along Y for a 100px height. The factory contract says the hook centers the element. Only the default factory sets a centered origin.",
+   "size": "function",
+   "cause": "center-based positioning with an uncontrolled scale origin",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Cloned size constraints can override the default ghost's measured dimensions",
+   "where": "packages/core/src/interactions/gestures/pointerDrag/dragGhost.ts:31 (defaultGhost)",
+   "severity": "low",
+   "scenario": "Drag a 200px-wide row with max-width: 200px and scale: 1.5 in an unscaled portal host. The measured edge is 300px. The ghost's width is set to 300px and its own scale is reset, but its cloned max-width still clamps it to 200px before the intentional ghost shrink. The ghost should use the measured drawn size as its base size.",
+   "size": "function",
+   "cause": "cloned min/max size constraints survive explicit sizing",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Controls inside an open shadow root can start a drag on their containing card",
+   "where": "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts:143 (useDragHandle.onPointerDown)",
+   "severity": "medium",
+   "scenario": "A draggable card contains a web component with an input in its open shadow root. Press the input and drag to select text. The card sees the retargeted host as event.target, so closest() misses the input and the card starts a drag when the pointer passes the threshold. The equivalent light-DOM input is exempted.",
+   "size": "function",
+   "cause": "interactive descendant check uses the retargeted event target",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Throwing during ghost creation leaves a spent press session listening",
+   "where": "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts:190 (useDragHandle.onPointerDown)",
+   "severity": "low",
+   "scenario": "A custom createGhost throws when the pointer first crosses the threshold, for example when rendering a preview from a row whose model was just removed. past is already true and ghost is null. The browser reports the exception, but later moves are ignored and the live ref, native drag suppression, and session listeners remain until a separate release or cancellation. Failure to start should close the session immediately. A throw from getPayload has the same outcome.",
+   "size": "function",
+   "cause": "caller exceptions bypass failed-start cancellation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "The default ghost drops the drawn pixels of a canvas",
+   "where": "packages/core/src/interactions/gestures/pointerDrag/dragGhost.ts:23 (defaultGhost)",
+   "severity": "medium",
+   "scenario": "Use a painted canvas thumbnail as a drag handle, directly or in a row. The cloned canvas keeps its dimensions but cloneNode does not copy its backing bitmap, so the image disappears from the translucent copy during the drag.",
+   "size": "function",
+   "cause": "DOM cloning does not copy canvas contents",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Lasso behavior types allow edits that split the two Shift decisions",
+   "where": "packages/core/src/interactions/gestures/contexts.ts:179 (LassoSelectGestureContext)",
+   "severity": "low",
+   "scenario": "A custom lasso behavior sets ctx.start.shiftHeld to true in onStart to request additive selection. The stock selectFromLasso behavior then sees true, while the overlay, move proposals and default commit still use the false Shift value captured from the press. The start pose is documented as press input and should be read-only unless the API gives behaviors a shared way to override it.",
+   "fix": [
+    "packages/core/src/interactions/gestures/behaviorContexts.typetest.ts"
+   ],
+   "size": "design",
+   "cause": "writable copy of fixed press input",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A default ghost can change the source form's validity",
+   "where": "packages/core/src/interactions/gestures/pointerDrag/dragGhost.ts:26 (defaultGhost)",
+   "severity": "low",
+   "scenario": "A draggable row contains an empty required input with form=\"settings\", and the original row is removed or its input is filled during the drag. The body-mounted ghost keeps the form attribute and remains a required control of that form even after its name is stripped and the ghost is inert. The form can fail validation until the ghost disappears.",
+   "size": "function",
+   "cause": "cloned controls retain form association and validation",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Radial callback snapshots keep mutable modifier input by reference",
+   "where": "packages/core/src/interactions/gestures/dragRadial/dragRadial.ts:102 (useDragRadial.buildCtx)",
+   "severity": "low",
+   "scenario": "An owner passes a reusable modifier object to start and then updates its shift flag for subsequent events. A saved radial onStart context now reports the later Shift state even though its radius and rotation still describe the start. The radial snapshot should preserve the modifiers at the time of its callback.",
+   "size": "line",
+   "cause": "snapshot retains caller-owned modifiers",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "GestureFrames documents parallax conversion as identity under identity pose composition",
+   "where": "packages/core/src/interactions/gestures/frames.ts:8 (GestureFrames)",
+   "severity": "low",
+   "scenario": "A behavior uses identity pose composition and follows the interface's statement that every method is an identity, so it leaves a pose alone when comparing it with nodes on a different parallax layer. sceneGestureFrames.acrossLayers still applies the layer mapping, and omitting that conversion compares different screen locations.",
+   "size": "line",
+   "cause": "documentation conflates parent frames with parallax planes",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Behavior contexts let callbacks overwrite engine-owned pose maps",
+   "where": "packages/core/src/interactions/gestures/contexts.ts:81 (GestureContext)",
+   "severity": "low",
+   "scenario": "A move behavior calls `ctx.current.clear()` after reading the displayed poses, treating the map as its own working collection. This typechecks. A later behavior in the same chain sees an empty pose map for the same dragged IDs, even though the first behavior returned no transform or poses. The documented read contract should be enforced by readonly properties and map interfaces.",
+   "fix": [
+    "packages/editing/src/actions/move/frame.ts",
+    "packages/editing/src/actions/move/commit/index.ts",
+    "packages/editing/src/actions/clone/behaviors.ts",
+    "packages/editing/src/actions/rotate/session.ts",
+    "packages/core/src/interactions/gestures/behaviorContexts.typetest.ts",
+    "packages/editing/src/actions/move/behaviors/snapToContainer.test.ts"
+   ],
+   "size": "design",
+   "cause": "mutable engine state exposed as behavior input",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A registered drop zone inside a closed shadow root cannot receive drops",
+   "where": "packages/core/src/interactions/gestures/pointerDrag/dropZones.ts:34 (findZone)",
+   "severity": "medium",
+   "scenario": "A web component mounts a React drop zone on an element inside its closed shadow root. Dropping on the visible zone produces a document hit on the shadow host. deepElementAt cannot descend via host.shadowRoot, and the inner registered element does not contain the host. Hover and drop go to an eligible outer zone or nowhere even though the registered element supplies access to its own root.",
+   "fix": [
+    "packages/routing/src/interactions/elementAt.ts"
+   ],
+   "size": "design",
+   "cause": "hit testing starts only from the document and follows open roots",
+   "confidence": "sure",
+   "recurs": "D23",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Strict Mode drops starts made from a layout effect during effect replay",
+   "where": "packages/core/src/interactions/gestures/dragGesture/dragGesture.ts:184 (useDragGesture)",
+   "severity": "low",
+   "scenario": "A component uses a layout effect to start a drag when it mounts with an already-held press. Strict Mode's effect replay cancels the first start and marks the hook closed during passive cleanup. The replayed layout effect runs before passive setup clears that flag, so its start is ignored and the mounted component stays idle.",
+   "size": "function",
+   "cause": "lifetime guard reopens after layout effects",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Changing a portal host during a drag makes the ghost jump",
+   "where": "packages/core/src/interactions/gestures/pointerDrag/dragGhost.ts:70 (positionGhost)",
+   "severity": "low",
+   "scenario": "A host opted in with data-wzl-portal-host has a translated fixed containing block. While dragging, the app removes the attribute. The ghost is still mounted in that element, but fixedSeat(host) now measures the body or an outer host on the next move. The containing block has not moved and the ghost jumps by its translation.",
+   "fix": [
+    "packages/gestures/src/ui/fixedSeat.ts"
+   ],
+   "size": "function",
+   "cause": "seat measurement reselects the mount host",
+   "confidence": "sure",
+   "recurs": "D24",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A ghost is clipped by the transformed scroll host it is supposed to leave",
+   "where": "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts:48 (beginPointerDrag)",
+   "severity": "medium",
+   "scenario": "An opted-in portal host wraps a scrollable list and has transform: translateZ(0) with overflow: auto. Drag a row to a sibling list outside that host. The fixed ghost uses the host as its containing block and is clipped as it leaves the first list, even though the drag remains live and the second list can take the drop.",
+   "fix": [
+    "packages/core/src/interactions/gestures/pointerDrag/dragGhost.ts"
+   ],
+   "size": "design",
+   "cause": "ghost mounted inside a clipping fixed containing block",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Escape can cancel a drag belonging to a different document",
+   "where": "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts:204 (useDragHandle onCancel)",
+   "severity": "low",
+   "scenario": "Mount drag handles in two same-origin documents with a shared hook module, such as a host page and a portalled iframe. While the first document has an active drag, open a pending press in the second document and press Escape there. The pending press's fallback cancels the first document's drag through the module-global activeDrag even though its session did not receive that Escape.",
+   "size": "function",
+   "cause": "global Escape fallback ignores the session document",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A throwing start callback leaves the gesture active without a pointer session",
+   "where": "packages/core/src/interactions/gestures/dragGesture/dragGesture.ts:129 (useDragGesture start)",
+   "severity": "medium",
+   "scenario": "An adapter follows GesturesDemo.tsx and calls start before opening the pointer session. Its onStart throws while building the preview. start has already published active state and called onGestureStart. The exception prevents the adapter from opening the session, so release never reaches end or cancel and any overlay or resources allocated at start are left behind.",
+   "size": "function",
+   "cause": "no cleanup when a start callback throws",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A drop-zone ref can lose the cleanup of a zone registered from its exit callback",
+   "where": "packages/core/src/interactions/gestures/pointerDrag/pointerDrag.ts:225 (useDropZone ref callback)",
+   "severity": "low",
+   "scenario": "An imperative ref consumer detaches the hovered zone with bindZone(null). Its onOver(false) synchronously rebinds the same ref to a replacement element. The nested call registers the replacement, but the outer call resumes and clears cleanupRef, so later detaching the replacement leaves its registry entry behind and it can still take drops while connected.",
+   "size": "function",
+   "cause": "cleanup ref cleared after invoking reentrant user code",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A nested move can activate the same pending drag twice",
+   "where": "packages/core/src/interactions/gestures/dragGesture/dragGesture.ts:139 (useDragGesture move)",
+   "severity": "low",
+   "scenario": "A threshold predicate feeds a newer sample through the controller before returning true. The nested move reaches the threshold and invokes onActivate. The outer move still sees the same state object, treats its true result as a second activation, and invokes onActivate again. Activation should fire only for the transition out of pending.",
+   "size": "function",
+   "cause": "state identity check does not validate the phase after the predicate",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -998,7 +1549,7 @@
  },
  "lines": 928,
  "firstArea": "core.interactions.gestures_1",
- "reviewAt": "3a901140f9d657b9165a311621045480256bc20b",
+ "reviewAt": "b849eb28aadc414fd319d2fbaeb2ad2913a7ae3a",
  "fixMoves": [
   {
    "run": 753,
@@ -1012,6 +1563,13 @@
    "after": 3,
    "from": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
    "to": "fb5e599c9b853a2f6ab26ae733ae87b0c9e51709",
+   "changed": true
+  },
+  {
+   "run": 2210,
+   "after": 8,
+   "from": "3a901140f9d657b9165a311621045480256bc20b",
+   "to": "4f1290cb104e639851c7d1ea98bf187f049d0788",
    "changed": true
   }
  ],
@@ -1028,6 +1586,59 @@
    "to": "3a901140f9d657b9165a311621045480256bc20b",
    "kept": 0.803,
    "gained": 2
+  },
+  {
+   "after": 8,
+   "from": "4f1290cb104e639851c7d1ea98bf187f049d0788",
+   "to": "b849eb28aadc414fd319d2fbaeb2ad2913a7ae3a",
+   "kept": 0.996
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D17",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "4f1290cb104e639851c7d1ea98bf187f049d0788",
+   "to": "4f1290cb104e639851c7d1ea98bf187f049d0788",
+   "changed": false
+  },
+  {
+   "id": "D18",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "4f1290cb104e639851c7d1ea98bf187f049d0788",
+   "to": "4f1290cb104e639851c7d1ea98bf187f049d0788",
+   "changed": false
+  },
+  {
+   "id": "D21",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "4f1290cb104e639851c7d1ea98bf187f049d0788",
+   "to": "4f1290cb104e639851c7d1ea98bf187f049d0788",
+   "changed": false
+  },
+  {
+   "id": "D23",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "4f1290cb104e639851c7d1ea98bf187f049d0788",
+   "to": "4f1290cb104e639851c7d1ea98bf187f049d0788",
+   "changed": false
+  },
+  {
+   "id": "D26",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "4f1290cb104e639851c7d1ea98bf187f049d0788",
+   "to": "4f1290cb104e639851c7d1ea98bf187f049d0788",
+   "changed": false
   }
  ]
 }

@@ -154,6 +154,66 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
    "findings": 1
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.1669212,
+   "minutes": 0.16866666666666666,
+   "at": "2026-12-27T20:08:34.171Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 2
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5102246,
+   "minutes": 2.3155166666666664,
+   "at": "2026-12-27T20:10:59.403Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5081403,
+   "minutes": 2.5702166666666666,
+   "at": "2026-12-27T20:13:41.830Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.524629,
+   "minutes": 2.5369333333333333,
+   "at": "2026-12-27T20:16:17.356Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.412155,
+   "minutes": 1.8219,
+   "at": "2026-12-27T20:18:10.783Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -409,6 +469,225 @@
      21
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "Mixed include/refine preset cycles are accepted, so the resolver silently reverses a declared refinement instead of rejecting it",
+   "where": "packages/core/src/canvas/SceneCanvas/features.ts:257 (resolveFeatures, `place`)",
+   "severity": "medium",
+   "scenario": "Preset A includes B, A refines C, and C refines B. Enabling [A, C] emits A, C, B and enabling [C, A] emits B, A, C, so an action can lose a gesture tie to one it declares it refines",
+   "cause": "The cycle check follows only refinement edges, not includes",
+   "recurs": "D2",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Gesture bounds of a rotated insert copy are computed from the transformed corners of the source's axis-aligned box, so they overstate what the preview draws",
+   "where": "packages/core/src/canvas/SceneCanvas/dispatcherGestureBounds.ts:56 (dispatcherInsertBounds)",
+   "severity": "medium",
+   "scenario": "Insert-dragging a diagonal line from (0,0) to (10,10) with a copy rotated 45 degrees: the copied line is vertical, but the bounds report a width of about 14.14, so a host sizing to in-flight content reserves empty space until the drag ends",
+   "cause": "The copy transform is applied to the bounding box corners rather than the actual geometry",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/insertPreviewExtent.ts",
+    "packages/core/src/canvas/SceneCanvas/insertPreviewCommands.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D15",
+   "claim": "Duplicate tool definitions in one preset silently replace each other",
+   "where": "packages/core/src/canvas/SceneCanvas/features.ts:329 (presetOwnToolPools)",
+   "severity": "medium",
+   "scenario": "Combine two arrays of tool definitions in a preset's `tools`, with distinct definitions sharing an id such as `pen`. The last definition is mounted because `Object.fromEntries` drops the first before `mergeByKey` sees it. The same conflict already throws when the two definitions come from the preset's `tools` and `build`, under the rule that one preset cannot give a tool id two different values.",
+   "size": "function",
+   "cause": "duplicate ids discarded before conflict validation",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Presets sharing a build lose tool ownership during conflict resolution",
+   "where": "packages/core/src/canvas/SceneCanvas/features.ts:255 (resolveFeatures)",
+   "severity": "medium",
+   "scenario": "Presets A and B reuse one build function that offers `pen`. Preset C offers a different `pen` and refines A alone. With features ordered A, B, C, resolution keeps A as the shared build's only owner, so C wins. With B, A, C, it keeps B as the only owner and throws. B and C offer different tools and neither refines the other in either order, so both should throw. The build can run once while its tool offerings retain both owners.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/presetBuild.ts"
+   ],
+   "size": "design",
+   "cause": "build execution deduplication discards ownership",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Pose picking tests path geometry instead of the documented pose rectangle",
+   "where": "packages/core/src/canvas/SceneCanvas/geometryProps.ts:25 (SceneCanvasGeometry.picking)",
+   "severity": "medium",
+   "scenario": "Set `geometry={{ picking: 'pose', pickTolerancePx: 0 }}` and click well inside a triangular path pose's bounding rectangle but outside its triangle. `useScenePickers` disables painter refinement, but `scenePointQuery` still calls `poseContainsRotated`, whose path branch tests the triangle. The point misses even though the documented pose rectangle covers it.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/scenePointQuery.ts",
+    "packages/core/src/canvas/SceneCanvas/poseGeometry.ts"
+   ],
+   "size": "function",
+   "cause": "pose-only picking still takes the path hit-test branch",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Path edit accepts an anchor selection callback it silently ignores",
+   "where": "packages/core/src/canvas/SceneCanvas/pathEditHost.ts:19 (PathEditHost)",
+   "severity": "low",
+   "scenario": "Supply an edit host with `setSelectedAnchors` to mirror canvas anchor selections into a sidebar, leaving out `selectedAnchors`. The object typechecks, but `pathEditState` only delegates when both callbacks exist, so the sidebar never receives updates. The host type should enforce the documented both-or-neither contract.",
+   "fix": [
+    "packages/path-tools/src/host/createPathEditHost.ts"
+   ],
+   "size": "design",
+   "cause": "paired methods declared independently optional",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Disabling rotation can break a preset's ambient method",
+   "where": "packages/core/src/canvas/SceneCanvas/features.ts:293 (withoutSelectRotate)",
+   "severity": "medium",
+   "scenario": "A preset defines ambient(options) as a method and uses this.id to give its contribution a stable id. With default rotation settings presetAmbient calls it as a method and it works. With selectTool.rotate set to false, the wrapper calls the extracted function with no receiver, so reading this.id throws instead of just filtering the rotation binding.",
+   "size": "line",
+   "cause": "wrapper drops method receiver",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Installing a dispatcher after the getter returned undefined can reuse the empty version, so the change can go unseen",
+   "where": "packages/core/src/canvas/SceneCanvas/dispatcherGestureBounds.ts:94 (createGestureSource)",
+   "severity": "low",
+   "scenario": "A holder whose dispatcher starts undefined reads getVersion() and gets 0. It then installs a new dispatcher, which also starts at 0. The source reports 0 again. Starting with null instead would report 1 after the same installation. A version-keyed reader cannot observe the change of source in the undefined case.",
+   "size": "line",
+   "cause": "unbound sentinel compares equal to an undefined dispatcher",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Click observers (onClick, onDoubleClick) can report a node from the wrong view",
+   "where": "packages/core/src/canvas/SceneCanvas/pointerProps.ts:31 (SceneCanvasPointerProps.onDoubleClick and onClick)",
+   "severity": "medium",
+   "scenario": "A secondary input view hides the layer containing the topmost node at the click point. Its click binding resolves against that view's layer gate and can select the node below. The onClick observer gets only the world point and repicks with the surface's own picker, so it can report the hidden top node instead. Double-click notifications use the same observer path.",
+   "fix": [
+    "packages/core/src/canvas/useHitObserver.ts",
+    "packages/routing/src/interactions/dispatcher/channels/pointer.ts",
+    "packages/routing/src/interactions/dispatcher/gestureDispatcherOptions.ts"
+   ],
+   "size": "design",
+   "cause": "observer discards the input view",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -637,7 +916,8 @@
     "at": "2026-11-25T10:51:47.482Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 3154
  },
  "lines": 1103,
  "spotFixes": [
@@ -650,6 +930,23 @@
    "to": "2cfae572483fcd82c1c46221248947174385c184"
   }
  ],
- "reviewAt": "2cfae572483fcd82c1c46221248947174385c184",
- "firstArea": "core.canvas.SceneCanvas.part1_2"
+ "reviewAt": "a97032d7a720ea20d3cf402866cf742060b16911",
+ "firstArea": "core.canvas.SceneCanvas.part1_2",
+ "fixMoves": [
+  {
+   "run": 441,
+   "after": 13,
+   "from": "2cfae572483fcd82c1c46221248947174385c184",
+   "to": "3a4feaf0b67ad4d632974d44dc92784577d80271",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 13,
+   "from": "3a4feaf0b67ad4d632974d44dc92784577d80271",
+   "to": "a97032d7a720ea20d3cf402866cf742060b16911",
+   "kept": 0.953
+  }
+ ]
 }

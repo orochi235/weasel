@@ -87,6 +87,66 @@
    "at": "2026-12-24T02:55:50.982Z",
    "matcher": "claude-opus-5-5",
    "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4467613,
+   "minutes": 2.0468333333333333,
+   "at": "2026-12-27T22:05:00.427Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3450749,
+   "minutes": 1.3195333333333332,
+   "at": "2026-12-27T22:06:25.556Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5458495000000001,
+   "minutes": 3.1063833333333335,
+   "at": "2026-12-27T22:09:40.005Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4353694,
+   "minutes": 2.1644833333333335,
+   "at": "2026-12-27T22:11:56.177Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4598761,
+   "minutes": 2.3048166666666665,
+   "at": "2026-12-27T22:14:18.436Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -314,14 +374,16 @@
     2,
     3,
     4,
-    6
+    6,
+    7
    ],
    "sources": {
     "codex": [
      2,
      3,
      4,
-     6
+     6,
+     7
     ]
    },
    "fix": [
@@ -503,6 +565,395 @@
      6
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "Color glyph detection discards pale and translucent intrinsic ink, so such color glyphs are not recognized as color",
+   "where": "packages/font/src/dynamic/glyphRasterizer.ts:92 (premultipliedColor)",
+   "severity": "low",
+   "scenario": "A custom color font draws an emoji in opaque pale yellow (#fffaf0), or uses translucent red throughout. Canvas returns intrinsic RGBA, but every pixel fails the detection thresholds. The color raster is discarded and the glyph is painted as a monochrome mask in the text color.",
+   "size": "function",
+   "cause": "hard channel and alpha thresholds used to identify intrinsic color",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Enabling machine outlines reports an upgrade even though a disable has already canceled it",
+   "where": "packages/font/src/machineFonts.ts:160 (enableMachineFontOutlines)",
+   "severity": "medium",
+   "scenario": "Start enabling outlines for installed Arial, disable while the local-font query or font read is pending, and await the original enable call. It releases the resulting registrations and still resolves with Arial in the list of upgraded families, so a caller using that list reports outlines available after they were removed.",
+   "size": "line",
+   "cause": "cancellation releases the hold but returns the pre-release result",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Alias detection probes only Latin glyphs, so installed CJK families that differ only outside Latin are hidden",
+   "where": "packages/font/src/machineFonts.ts:99 (withoutAliases)",
+   "severity": "medium",
+   "scenario": "An app passes installed Noto Sans CJK JP and Noto Sans CJK SC to registerAvailableFonts. Both have the same Latin glyphs used by the bitmap probe, but draw language-specific Han characters differently. The equality check drops the Japanese family as an alias, so the app's font menu cannot offer both installed faces.",
+   "size": "design",
+   "cause": "equality on six Latin glyphs treated as identity across the font",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The missing-glyph warning reports absent coverage when the canvas is merely unavailable",
+   "where": "packages/font/src/glyphWarnings.ts:16 (warnMissingGlyph)",
+   "severity": "low",
+   "scenario": "A server process uses registerCanvasFont for Arial and resolves an em dash missing from a baked atlas. With no canvas on that process, resolveCanvasFallback returns null before measuring the dash. The warning nevertheless says that no installed font the browser matches has the character. It should identify the unavailable rasterizer instead of diagnosing font coverage from enrollment alone.",
+   "fix": [
+    "packages/font/src/resolveGlyph.ts",
+    "packages/font/src/canvasFallback.ts"
+   ],
+   "size": "function",
+   "cause": "explicit enrollment used as evidence that a coverage probe ran",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "When one atlas response fails, the fetch waits for the other request before rejecting",
+   "where": "packages/font/src/fetchAtlasFace.ts:7 (fetchAtlasFace)",
+   "severity": "medium",
+   "scenario": "A typo in the metrics URL returns a 404 immediately while the image server stalls before sending headers. Awaiting registerFont stays pending even though the metrics request has already made success impossible. A lazy face likewise stays pending and leaves its text blank while it waits for the unrelated image response.",
+   "size": "function",
+   "cause": "response status checked only after both fetches return",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Installed-family discovery returns an empty list in workers even though a working canvas is available there",
+   "where": "packages/font/src/machineFonts.ts:47 (probeContext)",
+   "severity": "medium",
+   "scenario": "A dedicated Chromium worker uses installedFamiliesIn to discover Arial for the worker's canvas renderer. The worker has an OffscreenCanvas with a 2D context, and the dynamic tier can rasterize the family there. Discovery still returns an empty list because it exits whenever document is absent.",
+   "size": "function",
+   "cause": "probe only creates a document canvas",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A loaded font with a literal comma in its family name can leave stale canvas glyphs",
+   "where": "packages/font/src/dynamic/fontLoads.ts:22 (loadedFamilyKeys)",
+   "severity": "low",
+   "scenario": "Register the CSS family string `\"Design, Display\"` and draw before its web font loads. If the FontFaceSet reports the decoded family name `Design, Display`, both parsers split it into two names and the load event never emits the registered key `DESIGN, DISPLAY`. The fallback glyphs and metrics remain cached after the intended font loads.",
+   "size": "line",
+   "cause": "loaded descriptor treated exclusively as a CSS list when its decoded name contains a comma",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Machine-font discovery misses installed fonts whose coverage excludes the Latin probe text",
+   "where": "packages/font/src/machineFonts.ts:71 (isInstalled)",
+   "severity": "medium",
+   "scenario": "Ask `installedFamiliesIn` to discover a locally installed Arabic-only or CJK-only font with no glyphs for the ASCII probe. Each candidate measurement uses the same fallback glyphs as the corresponding bare generic, so the family is missing from the returned list even though it can render text in its supported script.",
+   "size": "function",
+   "cause": "installed-font detection uses only ASCII coverage",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Machine-font discovery can enroll a generic keyword as a named installed family",
+   "where": "packages/font/src/machineFonts.ts:123 (installedFamiliesIn)",
+   "severity": "low",
+   "scenario": "Pass `['monospace']` from a font menu that allows CSS family strings. The candidate measurement sets `72px monospace, serif` in one comparison, which differs from `72px serif` on ordinary systems. The returned list therefore claims that the machine has a named family called monospace, and `registerAvailableFonts` enrolls it as a discovered machine font.",
+   "size": "line",
+   "cause": "generic CSS keywords participate in named-font detection",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Distinct missing-glyph warnings can suppress each other when family names contain a pipe",
+   "where": "packages/font/src/glyphWarnings.ts:16 (warnMissingGlyph)",
+   "severity": "low",
+   "scenario": "Miss the same code point first when family `A|B` substitutes to `C` and then when family `B` substitutes to `C|A`. Both warnings claim `missing-glyph|C|A|B|` followed by the code point, so the second is silently suppressed even though it concerns different fonts. The atlas registry explicitly supports pipes in family names.",
+   "size": "line",
+   "cause": "an unescaped delimiter joins two family names into one key",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Resolved canvas faces lose their measured vertical metrics through faceMetricsOf",
+   "where": "packages/font/src/faceMetrics.ts:201 (faceMetricsOf)",
+   "severity": "low",
+   "scenario": "Register a canvas family and resolve its regular face. The dynamic face's measureFace writes ascent and descent to dynamicFace.font.faceMetrics, and glyphMetricsOf uses them for that run. Calling the public faceMetricsOf on the same result returns undefined, so consumers of that helper have to use defaults despite the resolved face having face metrics.",
+   "size": "line",
+   "cause": "missing canvas tier in the result lookup",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Atlas decoding can color-convert distance field channels",
+   "where": "packages/font/src/fetchAtlasFace.ts:26 (fetchAtlasFace)",
+   "severity": "low",
+   "scenario": "Register a hand-authored MSDF atlas whose PNG has an embedded non-sRGB profile, such as a linear RGB profile attached by the image export workflow. The decode disables premultiplication but leaves color-space conversion at the browser default. A color-managed decode can change the RGB distances before the texture is uploaded, shifting the shader's contour away from the original midpoint. Distance field texels need decoding with color-space conversion disabled.",
+   "size": "line",
+   "cause": "bitmap decode uses default color-space conversion",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A slow unrelated web font delays refreshing an already loaded canvas face",
+   "where": "packages/font/src/dynamic/fontLoads.ts:44 (watchFontLoads)",
+   "severity": "medium",
+   "scenario": "Render a canvas family while its web font loads, with a second web font loading in the same FontFaceSet. Once the first face's load resolves, fresh Canvas 2D calls can draw it, but the atlas still serves its cached fallback advances and bitmaps until the second load finishes. If that fetch hangs, the cached fallback stays visible indefinitely. The only listener is loadingdone, which is dispatched after the set finishes its loading cycle.",
+   "size": "function",
+   "cause": "set-wide completion event used for per-face readiness",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Unqualified emoji ZWJ sequences can bypass whole-cluster rasterization",
+   "where": "packages/font/src/emojiCluster.ts:1 (hasEmojiPresentation)",
+   "severity": "low",
+   "scenario": "Paste the unqualified eye-in-speech-bubble sequence U+1F441 U+200D U+1F5E8. Both pictographs default to text individually and the sequence has no variation selectors. Even on a platform that draws the joined emoji in color, the regex rejects the cluster before resolveColorCluster can ask Canvas 2D to draw it. The run instead lays out the constituent code points separately.",
+   "size": "function",
+   "cause": "component presentation properties used to classify whole emoji sequences",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Outline and atlas metrics interpret an incomplete vertical pair differently",
+   "where": "packages/font/src/glyphMetrics.ts:76 (outlineMetricsOf)",
+   "severity": "low",
+   "scenario": "Supply an OutlineParser that provides descent from its font's data and relies on the required ascender for ascent. The declared FaceMetrics type accepts faceMetrics with descent alone. Glyph metrics use that descent alongside the outline ascender, while atlasMetrics ignores the same partial pair and parseFaceMetrics rejects it in JSON. FaceMetrics documents an all-or-nothing vertical pair, which the type can enforce for custom parsers too.",
+   "fix": [
+    "packages/font/src/faceMetrics.ts"
+   ],
+   "size": "design",
+   "cause": "ascent and descent are independently optional",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "An old base color record can still serve or start sharp bakes after its face is refreshed",
+   "where": "packages/font/src/dynamic/sharpColor.ts:110 (sharperColorGlyph)",
+   "severity": "low",
+   "scenario": "Keep the public BmFontChar returned by DynamicFace.requestCluster, zoom to create a sharp bake, then refreshCanvasFont after the web font changes. Refresh drops queued work and clears the face's glyph maps, but the retained char still resolves to its old sharp source. Asking for its old level returns the previous pixels, and asking for a new level can combine the new face's pixels with the old baseline. Refresh should invalidate that source.",
+   "fix": [
+    "packages/font/src/dynamic/dynamicFace.ts"
+   ],
+   "size": "function",
+   "cause": "sharp source lifetime follows char reachability instead of face refresh",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Empty SVG paths return nonempty bounds by the rasterizer's documented convention",
+   "where": "packages/font/src/dynamic/glyphRasterizer.ts:82 (pathBounds)",
+   "severity": "low",
+   "scenario": "Pass an empty outline string to pathBounds. The geometry helper supplies the zero-size rectangle at the origin, so the result is [0, 0, 0, 0]. The documented min-above-max emptiness check then fails to recognize the empty outline. rasterizePath itself checks for positive extent and still returns a blank glyph.",
+   "size": "line",
+   "cause": "geometry helper uses a different empty-bounds convention",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Missing-glyph warning deduplication combines different atlas variants, so a warning for one variant suppresses another's",
+   "where": "packages/font/src/glyphWarnings.ts:16 (warnMissingGlyph)",
+   "severity": "low",
+   "scenario": "Register regular and bold atlases for the same family, each missing an em dash, with no canvas glyph fallback. Lay out an em dash in both variants. The first warning claims a key made from the two family names and code point, suppressing the second warning even though it concerns a separate face and a separate atlas to rebake.",
+   "fix": [
+    "packages/font/src/resolveGlyph.ts"
+   ],
+   "size": "function",
+   "cause": "warning key omits face variant",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -526,7 +977,7 @@
  },
  "lines": 1320,
  "firstArea": "font_2",
- "reviewAt": "57e30013e7c14d16bfe180500ff0d115a8e9eab0",
+ "reviewAt": "87574bce2e49883c0c040dd0a9f2a3c2304217d8",
  "fixMoves": [
   {
    "run": 750,
@@ -550,6 +1001,41 @@
    "to": "57e30013e7c14d16bfe180500ff0d115a8e9eab0",
    "kept": 0.982,
    "gained": 1
+  },
+  {
+   "after": 6,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "87574bce2e49883c0c040dd0a9f2a3c2304217d8",
+   "kept": 0.993
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "57e30013e7c14d16bfe180500ff0d115a8e9eab0",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": true
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": false
   }
  ]
 }

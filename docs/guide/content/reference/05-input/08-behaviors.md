@@ -48,7 +48,7 @@ what its gesture has ("Contexts", below). Every member is optional.
 | `onEnd` | `(ctx, end: TEnd) => Op[] | null | void` | On a commit, for every behavior, in array order. |
 | `onCancel` | `(ctx) => void` | Instead of `onEnd` when the gesture closes without a commit (Escape, `pointercancel`). |
 | `onSettled` | `(ctx, committed: boolean) => void` | Once, for every behavior the gesture started (each one before any whose `onStart` threw, with or without an `onStart` of its own), after the commit's ops applied or the cancel ran, and after the preview overrides are dropped. |
-| `defaultTransient` | `boolean` | Read at start ("Transient commits"). |
+| `defaultTransient` | `boolean` | Read at start by move, resize, rotate, and insert ("Transient commits"). |
 
 **`onEnd` decides the commit.** Every behavior's `onEnd` runs, and the first answer that is not `undefined` wins:
 
@@ -66,7 +66,8 @@ then.
 
 **`onSettled`'s `committed`** is `false` when the gesture was canceled, aborted by a behavior, released with
 nothing to commit, or refused by a lock its ops met or a container they dropped something into, and `true` when the action or a
-behavior made the commit, a behavior claiming it with no ops included. For move, resize, and rotate it is the value
+behavior made the commit, a behavior claiming it with no ops included. An empty insert claim restores the previous selection
+and settles with `false`. For move, resize, and rotate it is the value
 `onRunEnd` receives.
 
 Rules that bite:
@@ -99,7 +100,7 @@ Each action hands its behaviors a context of its own: what its gesture has, over
 | Context | Action | Adds |
 |---|---|---|
 | `GestureContext<TPose, TNode extends { id: string } = { id: string }>` | move, clone, rotate | A pose per dragged id (below). |
-| `ResizeGestureContext<TPose extends Bounds = Bounds>` | resize | The one box the resize shapes ("Resize"). |
+| `ResizeGestureContext` | resize | The one box the resize shapes ("Resize"). |
 | `InsertGestureContext<TPose>` | insert | The drag's two points, and an adapter only when there is a scene ("Insert"). |
 | `LassoSelectGestureContext` | lassoSelect | The start and live pose, and an adapter over the `lassoSelect` dep ("Lasso"). |
 
@@ -138,13 +139,13 @@ A factory building several behaviors that each keep state should give each its o
 |---|---|---|---|---|---|---|
 | `MoveBehavior<TPose>` | `move` | `GestureContext<TPose>` | `GroupTransform` | `BehaviorResult<TPose>` | `MoveEnd` | The binding's `opts.behaviors`; `MoveOptions.behaviors` (`<SceneCanvas selectTool.move>`, `selectionMoveBindings`); a `FeaturePreset`'s `moveBehaviors`, after the select tool's own. |
 | `CloneBehavior<TPose>` | `clone` | `GestureContext<TPose>` | `GroupTransform` | `CloneBehaviorResult<TPose>` | `CloneEnd<TPose>` | The binding's `opts.behaviors`. The select tool's Alt-drag bindings take each move behavior's `clone` member. |
-| `BoundsConstraint<TPose extends Bounds>` | `resize` | `ResizeGestureContext<TPose>` | `ResizeProposed<TPose>` | `ResizeMoveResult<TPose>` | `BehaviorEnd` | The `resizePolicy` dep's `constraints`: `ResizeOptions.behaviors` (`<SceneCanvas selectTool.resize>`, through `resizePolicyOptions`), a `FeaturePreset`'s `resizeBehaviors` after it, or `useResizePolicyDepSource({ constraints })`. Not the binding. |
+| `BoundsConstraint` | `resize` | `ResizeGestureContext` | `ResizeProposed` | `ResizeMoveResult` | `BehaviorEnd` | The `resizePolicy` dep's `constraints`: `ResizeOptions.behaviors` (`<SceneCanvas selectTool.resize>`, through `resizePolicyOptions`), a `FeaturePreset`'s `resizeBehaviors` after it, or `useResizePolicyDepSource({ constraints })`. Not the binding. |
 | `RotateBehavior<TPose>` | `rotate` | `GestureContext<TPose>` | `RotateProposed<TPose>` | `RotateMoveResult<TPose>` | `BehaviorEnd` | The binding's `opts.behaviors`; `RotateOptions.behaviors` (`<SceneCanvas selectTool.rotate>`, `selectionRotateBindings`). |
 | `InsertBehavior<TPose>` | `insert` | `InsertGestureContext<TPose>` | `InsertProposed<TPose>` | `InsertMoveResult` | `BehaviorEnd` | The binding's `opts.behaviors`; a drag-to-insert tool's `InsertToolOptions.behaviors` (`<SceneCanvas toolOptions.insert>`, `insertBindingBehaviors`). |
 | `LassoSelectBehavior` | `lassoSelect` | `LassoSelectGestureContext` | `LassoSelectProposed` | nothing | `BehaviorEnd` | The binding's `opts.behaviors`; `UseLassoSelectOptions.behaviors` (`useLassoTool`). |
 
 `ResizeOptions.behaviors`, the `resizePolicy` dep's `constraints` and `useResizePolicyDepSource`'s are
-`BoundsConstraint<Bounds>` whatever the pose: a resize hands each constraint the box it shapes, never a node's stored
+`BoundsConstraint` whatever the pose: a resize hands each constraint the box it shapes, never a node's stored
 pose, which a group or a shared box does not have. `RotateOptions.behaviors` is typed `never` for a `TPose` without a
 numeric `rotation` (`RotatedPose`).
 
@@ -168,7 +169,7 @@ cannot drift apart. A move behavior's `onMove` may return a `BehaviorResult<TPos
   follow them, where the drag shows each. A behavior that claims the commit but places only some nodes returns these beside its own ops. An
   id that is not a dragged root is ignored.
 - `pointer`: where the pointer was let go, in world; the last move's without one on the release. `ctx.pointer`
-  always holds the last move's.
+  holds the last evaluated frame's pointer, including the release frame when one runs.
 
 `MoveBehavior` also has `clone?: CloneBehavior<TPose>`, what the behavior does on an Alt-drag clone. A move
 behavior without one does not run on a clone.
@@ -191,16 +192,18 @@ Rules that bite:
 
 `CloneBehavior<TPose>` is told the originals: the selected roots as `draggedIds`, with `origin` and `current`
 holding the world pose of each node a copy is placed from. `CloneBehaviorResult<TPose>` is
-`Pick<BehaviorResult<TPose>, 'transform' | 'poses' | 'snap'>`, its `poses` keyed by the original's id. `CloneEnd<TPose>` adds `copyOps({ parentId, poses })`: the
-ops that make the copies, select them, and put each copied root under `parentId` at its world pose in `poses`, or
-where the drag left it; `null` when a copy would land in a singular frame. A behavior claims the commit with
+`BehaviorResult<TPose>`, its `poses` keyed by the original's id. Cursor, overlays, and preview opacity follow the same rules as move. `CloneEnd<TPose>` adds `copyOps({ parentId, poses })`: the
+ops that make the copies, select them, and put each copied root under `parentId` at its pose in `poses`, or where
+the drag left it. Supply poses in the destination layer’s world plane. Convert poses from `ctx.origin` or
+`ctx.current` when the destination and edited layers have different parallax. The helper returns `null` when
+a copy would land in a singular frame. A behavior claims the commit with
 these to drop the copies into a container. The clone's commit is labeled `'Clone'` and is never transient.
 
 ### Resize
 
-`ResizeProposed<TPose>` is `{ pose, anchor: ResizeAnchor, aspect? }`; `aspect` is true while `snap.constrain`
+`ResizeProposed` is `{ pose, anchor: ResizeAnchor, aspect? }`; `aspect` is true while `snap.constrain`
 (Shift) holds the box to its starting aspect, so a constraint that reshapes the box keeps the aspect too.
-`ResizeMoveResult<TPose>` is `{ pose? }`, which replaces the box's `x`, `y`, `width`, and `height`.
+`ResizeMoveResult` is `{ pose? }`, which replaces the box's `x`, `y`, `width`, and `height` and keeps its frame.
 
 - Constraints see the box as drawn (stroke included), in the frame it is drawn in, with its `rotation` and
   `transform`; the stroke's width comes back off what they leave.
@@ -233,8 +236,8 @@ from the points each frame.
 
 - An `onStart` may move the start by assigning `ctx.start`, unless a snap target in range holds it.
 - A point a snap target holds is not moved by a behavior's `onMove`.
-- An `Op[]` from `onEnd` commits in place of the insert, the selection's clear included; an empty one lands
-  nothing. A drag a behavior answered does not replay as the last operation.
+- An `Op[]` from `onEnd` commits in place of the insert, the selection's clear included; an empty one
+  restores the previous selection and settles with `false`. A drag a behavior answered does not replay as the last operation.
 
 ### Lasso
 
@@ -254,7 +257,7 @@ behavior's ops included.
 | `swapOnDrop(options?)` | editing | `MoveBehavior` | Resting one dragged node over a node it may trade places with arms a swap; a release while armed trades them. |
 | `momentum(opts)` | core | `MoveBehavior` | A release faster than `threshold` coasts on, slowing by `friction`, and records as one transform once at rest. |
 | `clampMinSize(args)` | editing | `BoundsConstraint` | Stops a box shrinking past a minimum. |
-| `selectFromLasso(opts?)` | editing | `LassoSelectBehavior` | Sets the selection from the polygon's hits; `defaultTransient: true`. |
+| `selectFromLasso(opts?)` | editing | `LassoSelectBehavior` | Sets the selection from the polygon's hits. |
 
 ### `clampMove`
 

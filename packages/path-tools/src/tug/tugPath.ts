@@ -9,6 +9,7 @@ import {
 } from '@weasel-js/geom';
 import { type EditAnchorsDep, editingLayer, inPlane, pathOperationTags } from '@weasel-js/core';
 import { openPathEditOf } from '../pathEdit/anchorEditing';
+import { pressStillHolds } from '../pathEdit/editAnchors/anchorPress';
 import { createPathEditPreview, pressedPathHolds } from '../pathEdit/editAnchors/preview';
 import type {} from '../actionParamSchema';
 
@@ -93,6 +94,7 @@ export const tugPathAction = inPlane(defineAction({
       const edited = editedPath(ctx.deps);
       if (!edited) return {};
       const { dep, path: originPath } = edited;
+      if (!pressStillHolds(ctx.drag?.affordance?.payload, dep.editingId, originPath)) return {};
       const origin = pathToAnchors(originPath) as AnchorSet;
       const end = openEndAt(origin, pressedAnchor(ctx));
       const frame = end && pathEndFrame(origin, end);

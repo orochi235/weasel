@@ -4,6 +4,7 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLatest } from '@weasel-js/react';
+import type { TimedWorkerRun } from '../../debug/frameStats';
 import type { IdBuffer, WeaselRenderer } from '@weasel-js/renderer';
 import type { RenderLayer } from '../../core/layers/render';
 import type { View } from '../../core/viewport/view';
@@ -176,8 +177,9 @@ export function useWorkerStack(
         all.forEach((run, i) => {
           if (run.by === 'worker') {
             const client = clients.current.get(i);
-            if (client) paintWorkerRun(client, run, f);
-            f.timed?.push({ worker: run.ids.join(', '), timing: client?.frameTiming?.() });
+            const timed: TimedWorkerRun | undefined = f.timed && { worker: run.ids.join(', ') };
+            if (timed) f.timed!.push(timed);
+            if (client) paintWorkerRun(client, run, f, timed);
             return;
           }
           if (i === all.length - 1) return paintPage(topRenderer, run, i);

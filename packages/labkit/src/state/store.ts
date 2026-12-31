@@ -11,6 +11,7 @@ import {
   withoutUnreadable,
 } from './hydrate';
 import { changedInstruments, initialHooks, mergedHooks } from './instrumentHooks';
+import { modeSetOf } from './modeSet';
 import { type SnapshotActions, snapshotActions } from './snapshotActions';
 import { staleTrialsOf } from './staleTrials';
 import { type TrialRecordActions, trialRecordActions } from './trialRecordActions';
@@ -69,6 +70,7 @@ export function createLabStore(options: CreateLabStoreOptions = {}): LabStore {
     ...snapshotActions(set, get, api, () => hooks),
 
     setMode: (mode) => {
+      modeSetOf(api).set = true;
       set({ mode });
     },
 

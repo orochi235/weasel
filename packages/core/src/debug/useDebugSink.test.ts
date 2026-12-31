@@ -6,6 +6,7 @@ import { act, render, renderHook } from '@testing-library/react';
 import type { RenderLayer } from 'core/layers/render';
 import { createDebugSink } from './createDebugSink';
 import { beginDebugFrame, useDebugSink } from './useDebugSink';
+import { storeWorkerTiming, type TimedWorkerRun } from './frameStats';
 import type { DebugFlags } from './types';
 
 const layer = (id: string): RenderLayer<unknown> => ({ id, label: id, draw: () => [] });
@@ -34,6 +35,28 @@ describe('DebugFrame', () => {
     const recorded = sink.snapshot().frame!;
     expect(recorded.drawCalls).toBe(4);
     expect(recorded.layers.map((l) => [l.id, l.drawCalls])).toEqual([['grid', 1], ['chrome', 3]]);
+  });
+
+  it('adds matching worker results only while their paint is the latest', () => {
+    const sink = createDebugSink({ fps: true });
+    const first = beginDebugFrame(sink, true, [], {}, undefined)!;
+    const a: TimedWorkerRun = { worker: 'a' };
+    const b: TimedWorkerRun = { worker: 'b' };
+    const missing: TimedWorkerRun = { worker: 'c' };
+    const workerTiming = { drawCalls: 7, buildMs: 1, dispatchMs: 2 };
+    first.time();
+    first.end([a, b, missing]);
+    expect(sink.snapshot().frame).toMatchObject({ drawCalls: 0, partial: true });
+    storeWorkerTiming(b, workerTiming);
+    storeWorkerTiming(a, workerTiming);
+    expect(sink.snapshot().frame).toMatchObject({ drawCalls: 14, partial: true });
+
+    const next = beginDebugFrame(sink, true, [], {}, undefined)!;
+    next.time();
+    next.end([]);
+    storeWorkerTiming(missing, workerTiming);
+    expect(sink.snapshot().frame).toMatchObject({ drawCalls: 0 });
+    expect(sink.snapshot().frame?.partial).toBeUndefined();
   });
 
   it('records nothing for an untimed paint', () => {
@@ -89,16 +112,34 @@ describe('useDebugSink across a change of flags', () => {
     expect(result.current.frameStats).toBe(true);
   });
 
-  it('forgets the viewport record of a feature turned off, so turning it back on shows none', () => {
+  it('drops retained debug data when flags turn off and on between paints', () => {
+    const enabled: DebugFlags = { viewport: true, snap: true, fps: true };
     const { result, rerender } = renderHook(({ debug }: { debug: DebugFlags }) => useDebugSink(debug), {
-      initialProps: { debug: { viewport: true } as DebugFlags },
+      initialProps: { debug: enabled },
     });
-    const { sink } = result.current;
-    sink!.recordViewport('pan', view, moved);
+    const sink = result.current.sink!;
+    sink.beginFrame();
+    sink.recordViewport('pan', view, moved);
+    sink.snapWriter().write([{ point: { x: 10, y: 0 }, accepted: true }]);
+    sink.recordFrame({ drawCalls: 1, paintMs: 2, layers: [] });
+    sink.endFrame?.();
     rerender({ debug: { layers: true } });
-    beginDebugFrame(sink, false, [], {}, undefined);
+    rerender({ debug: enabled });
+    expect(sink.snapshot()).toMatchObject({ viewport: null, snap: [], frame: null, paints: [] });
+  });
+
+  it('keeps a held sink through a full disable and re-enable', () => {
+    const { result, rerender } = renderHook(({ debug }: { debug: DebugFlags | false }) => useDebugSink(debug), {
+      initialProps: { debug: { viewport: true } as DebugFlags | false },
+    });
+    const held = result.current.getDebug()!;
+    rerender({ debug: false });
+    expect(result.current.getDebug()).toBeNull();
+    held.recordViewport('pan', view, moved);
+    expect(held.snapshot().viewport).toBeNull();
     rerender({ debug: { viewport: true } });
-    expect(sink!.snapshot().viewport).toBeNull();
+    held.recordViewport('pan', view, moved);
+    expect(result.current.getDebug()!.snapshot().viewport).toMatchObject({ to: moved });
   });
 
   it("hands a child's layout effect the highlight of the commit it runs in", () => {

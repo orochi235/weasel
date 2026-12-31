@@ -56,14 +56,13 @@ describe('enumerateAnchors', () => {
     expect(a[1].controlOut).toBeUndefined();
   });
 
-  it('attaches Q controls correctly (single control acts as both)', () => {
-    // M(0,0) Q(5,10) (10,0)
-    const p = path([PATH_M, PATH_Q], [0, 0, 5, 10, 10, 0]);
+  it('elevates quadratic controls into the cubic editing handles', () => {
+    const p = path([PATH_M, PATH_Q], [0, 0, 6, 9, 12, 0]);
     const a = enumerateAnchors(p);
     expect(a).toHaveLength(2);
-    expect(a[0].controlOut).toEqual({ x: 5, y: 10, coordIndex: 2 });
-    expect(a[1].controlIn).toEqual({ x: 5, y: 10, coordIndex: 2 });
-    expect(a[1].x).toBe(10);
+    expect(a[0].controlOut).toEqual({ x: 4, y: 6, coordIndex: -1 });
+    expect(a[1].controlIn).toEqual({ x: 8, y: 6, coordIndex: -1 });
+    expect(a[1].x).toBe(12);
     expect(a[1].y).toBe(0);
   });
 

@@ -43,6 +43,7 @@ export function drawFullscreenQuad(
   program.set2f('u_resolution', width, height);
   program.set2f('u_texel', 1 / width, 1 / height);
   program.set2f('u_windowOrigin', pass.windowOrigin?.[0] ?? 0, pass.windowOrigin?.[1] ?? 0);
+  if (pass.windowOrigin) program.set2f('u_canvasSize', ctx.deviceWidth ?? width, ctx.deviceHeight ?? height);
   // A pass maps its own colors: the wrap a custom program drawn as a shader command was given stays at identity.
   setKitColor(program, 1, IDENTITY_COLOR_MATRIX);
 
@@ -70,14 +71,23 @@ export function compositeOver(
   const target = ctx.renderTarget ?? null;
   const [ox, oy] = (target ? target.fragOrigin : ctx.fragOrigin) ?? [0, 0];
   const gpu = ctx.gpu;
-  gpu.setViewport({ x: ox + rect.x, y: oy + height - rect.y - rect.height, width: rect.width, height: rect.height });
+  const viewport = { x: ox + rect.x, y: oy + height - rect.y - rect.height, width: rect.width, height: rect.height };
   const sourceUv = source === rect ? undefined : [
     rect.width / source.width, rect.height / source.height,
     (rect.x - source.x) / source.width, (rect.y - source.y) / source.height,
   ] as const;
-  drawFullscreenQuad(ctx, program, texture, source.width, source.height, { composite, draw, sourceUv });
   const pass = target ? target.pass : ctx.canvasPass;
-  if (pass) gpu.setViewport(pass.viewport);
+  const bounds = pass?.viewport;
+  const clip = bounds && !pass?.scissor && (viewport.x < bounds.x || viewport.y < bounds.y
+    || viewport.x + viewport.width > bounds.x + bounds.width || viewport.y + viewport.height > bounds.y + bounds.height);
+  if (clip) gpu.setScissor(bounds);
+  try {
+    gpu.setViewport(viewport);
+    drawFullscreenQuad(ctx, program, texture, source.width, source.height, { composite, draw, sourceUv });
+  } finally {
+    if (bounds) gpu.setViewport(bounds);
+    if (clip) gpu.setScissor(null);
+  }
 }
 
 /** Screen→clip aimed at `rect`, device pixels, of a buffer `scale` device

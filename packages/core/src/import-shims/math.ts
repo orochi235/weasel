@@ -32,6 +32,7 @@ export {
   rectPath,
   type Path,
   type PathFillRule,
+  type PathCommandCode,
   type PolygonPath,
   type RectPath,
 } from '@weasel-js/geom';

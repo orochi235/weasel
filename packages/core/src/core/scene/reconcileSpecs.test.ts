@@ -16,6 +16,34 @@ const sceneOf = (specs: Spec[]) =>
 const ids = (s: ReturnType<typeof sceneOf>) => [...s.renderOrder()];
 
 describe('reconcileSpecs', () => {
+  it('preserves live sibling order when the specs only drop a sibling', () => {
+    const prev = [box('a', 0), box('b', 0), box('c', 0)];
+    const scene = sceneOf(prev);
+    scene.reorder(id('c'), 0);
+    reconcileSpecs(scene, prev, [prev[0]!, prev[2]!]);
+    expect(ids(scene)).toEqual(['c', 'a']);
+  });
+
+  it('keeps a dependency on a descendant rescued from a dropped group', () => {
+    const prev = [box('g', 0, { kind: 'group' }), box('a', 0, { kind: 'group' }), box('b', 0, { parent: id('a') })];
+    const scene = sceneOf(prev);
+    scene.move(id('a'), id('g'));
+    scene.setDependsOn(id('a'), [id('b')]);
+    reconcileSpecs(scene, prev, prev.slice(1));
+    expect(scene.get(id('a'))?.dependsOn).toEqual([id('b')]);
+  });
+
+  it('resolves a live reparent that would make the external tree cyclic', () => {
+    const a = box('a', 0, { kind: 'group' });
+    const b = box('b', 0, { kind: 'group' });
+    const prev = [a, b];
+    const scene = sceneOf(prev);
+    scene.move(id('b'), id('a'));
+    reconcileSpecs(scene, prev, [b, { ...a, parent: id('b') }]);
+    expect(scene.roots).toEqual([id('b')]);
+    expect(scene.childrenOf(id('b'))).toEqual([id('a')]);
+  });
+
   it('adds, removes and updates by id', () => {
     const prev = [box('a', 0), box('b', 0)];
     const scene = sceneOf(prev);

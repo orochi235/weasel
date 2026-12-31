@@ -1,9 +1,9 @@
-import { forEachSegment, isSpelledClosingEdge, originOf, PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z, worldCoords, type PolygonPath } from '@weasel-js/geom';
+import { elevateQuadraticToCubic, forEachSegment, isSpelledClosingEdge, originOf, PATH_C, PATH_L, PATH_M, PATH_Q, PATH_Z, worldCoords, type PolygonPath } from '@weasel-js/geom';
 
 /** A single anchor on a `PolygonPath`, with its incoming/outgoing bezier
  *  control points (when present). `coordIndex` points at the anchor's own
- *  on-curve x in the `coords` array. `inCoordIndex` / `outCoordIndex` point
- *  at the corresponding control x. */
+ *  on-curve x in the `coords` array. Each control's `coordIndex` points
+ *  at its stored x, or is -1 for a control elevated from a quadratic. */
 export interface PathAnchor {
   /** Sequential anchor index in walk order (0-based). */
   anchorIndex: number;
@@ -75,12 +75,14 @@ export function enumerateAnchors(path: PolygonPath): PathAnchor[] {
         }
         push(ci + 4, { x: coords[ci + 2], y: coords[ci + 3], coordIndex: ci + 2 });
         break;
-      case PATH_Q:
-        if (lastAnchor) {
-          lastAnchor.controlOut = { x: coords[ci], y: coords[ci + 1], coordIndex: ci };
-        }
-        push(ci + 2, { x: coords[ci], y: coords[ci + 1], coordIndex: ci });
+      case PATH_Q: {
+        const [outX, outY, inX, inY] = elevateQuadraticToCubic(
+          penX, penY, coords[ci], coords[ci + 1], coords[ci + 2], coords[ci + 3],
+        );
+        if (lastAnchor) lastAnchor.controlOut = { x: outX, y: outY, coordIndex: -1 };
+        push(ci + 2, { x: inX, y: inY, coordIndex: -1 });
         break;
+      }
       case PATH_Z:
         foldClosingCurve(anchors, firstInSubpath, lastAnchor, commands[i - 1]);
         lastAnchor = null;

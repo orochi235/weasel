@@ -1,3 +1,4 @@
+import { meshGeometryFor } from '../cache/GLMeshCache';
 import type { Paint } from '@weasel-js/paint';
 import type { ShaderProgram } from '../shaders/ShaderProgram';
 import type { GpuPassDesc, GpuRect, GpuTexture } from '../gpu/types';
@@ -113,7 +114,7 @@ function renderPaintTile(
   });
   if (prog) {
     const quad = ctx.meshCache.uploadRecurring(UNIT_QUAD);
-    drawTriangles(ctx, prog, quad.geometry, UNIT_QUAD.indices.length, UNBLENDED);
+    drawTriangles(ctx, prog, meshGeometryFor(gpu, quad, prog), UNIT_QUAD.indices.length, UNBLENDED);
   }
 
   gpu.endPass();

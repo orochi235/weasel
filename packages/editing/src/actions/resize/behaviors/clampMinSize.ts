@@ -96,7 +96,7 @@ function heldMinimum(min: number, start: number): number {
 export function clampMinSize(args: {
   minWidth: number;
   minHeight: number;
-}): BoundsConstraint<Bounds> {
+}): BoundsConstraint {
   return {
     onMove(ctx, { pose, anchor, aspect }) {
       const start = ctx.startBox;

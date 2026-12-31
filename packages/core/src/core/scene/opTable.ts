@@ -28,7 +28,7 @@ export interface OpTableEnv {
    *  redo or cancel. */
   driven(): boolean;
   /** Run `step` as a replay step of its own, and notify. */
-  replayAlone(step: () => void): void;
+  replayAlone(direction: 'undo' | 'redo', step: () => void): void;
   /** Called after any op ran, either way and by any path, with its kind and payload. */
   touched(kind: string, payload: unknown): void;
   /** Called before any op runs, either way and by any path, with its kind and payload. */
@@ -120,7 +120,7 @@ export function createOpTable(env: OpTableEnv): OpTable {
       apply: () => {
         if (env.driven()) return run(memory, forward);
         let result: 'noop' | undefined;
-        env.replayAlone(() => { result = run(memory, forward); });
+        env.replayAlone(forward ? 'redo' : 'undo', () => { result = run(memory, forward); });
         return result;
       },
       invert: () => op(kind, payload, !forward, memory),

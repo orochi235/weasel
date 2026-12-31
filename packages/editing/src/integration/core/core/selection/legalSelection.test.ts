@@ -45,6 +45,24 @@ describe('legalSelection', () => {
     expect(api.get()).toEqual(ids(['g']));
   });
 
+  it('writes legal ranges once per click and keeps the original anchor', () => {
+    const scene = makeScene();
+    scene.add({ id: asNodeId('e'), kind: 'mark', layer: 'main', data: {}, pose: POSE });
+    const order = ids(['a', 'c', 'd', 'e']);
+    scene.setHidden(asNodeId('c'), true);
+    const store = createSelectionStore<NodeId>([]);
+    const { result } = renderHook(() => useSelection({ mode: 'multiple', order: () => order, scene: store }));
+    const view = legalSelection(result.current, scene.selectable);
+    const seen: (readonly NodeId[])[] = [];
+    store.subscribe(() => seen.push(store.getSelection()));
+    act(() => {
+      view.applyClick(asNodeId('a'), none);
+      view.applyClick(asNodeId('d'), { ...none, shift: true });
+      view.applyClick(asNodeId('e'), { ...none, shift: true });
+    });
+    expect(seen).toEqual([ids(['a']), ids(['a', 'd']), ids(['a', 'd', 'e'])]);
+  });
+
   it('absorbs a selected child when its ancestor is clicked in', () => {
     const { api, view } = mount();
     api.set(ids(['a']));

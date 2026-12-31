@@ -10,7 +10,7 @@ import {
   useMenus,
 } from '@weasel-js/core';
 import { ContextMenuHost } from '@weasel-js/ui/components/Menu';
-import { createContext, type ReactNode, useContext } from 'react';
+import { createContext, type ReactNode, useContext, useLayoutEffect } from 'react';
 import { TransportKeysProvider, useLabTransportKeys } from '../clock/useTransportKeys';
 import { useLabCommandsOptional } from './LabContext';
 import { LabAmbientContext, LabEntriesContext, useLabAmbientHost } from './labAmbient';
@@ -113,8 +113,12 @@ function LabContextMenus({
 }) {
   useMenus(defs);
   const host = useMenuHost();
+  const enabled = defs.length > 0;
+  useLayoutEffect(() => {
+    if (!enabled) host?.close();
+  }, [enabled, host]);
   return (
-    <LabContextMenusContext.Provider value={defs.length > 0 ? host : null}>
+    <LabContextMenusContext.Provider value={enabled ? host : null}>
       {children}
       {drawn && <ContextMenuHost />}
     </LabContextMenusContext.Provider>

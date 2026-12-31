@@ -1,3 +1,4 @@
+import type { PathEditHost } from 'canvas/SceneCanvas/pathEditHost';
 import { describe, expect, it, vi } from 'vitest';
 import { pathFromD } from '@weasel-js/geom';
 import { pathEffectNode } from 'core/scene/pathEffects/derive';
@@ -5,6 +6,16 @@ import { createScene } from 'core/scene/scene';
 import { asNodeId, type RectPose } from 'core/scene/types';
 import { PATH_EFFECT_DERIVATIONS, withPathEffectsRegistry } from '../pathEffects';
 import { createPathEditState, isSelectedNode } from './pathEditState';
+
+it('types host anchor selection as both methods or neither', () => {
+  const base = { editingId: () => null, setEditingId: () => {} };
+  const reader = { selectedAnchors: () => new Set<number>() };
+  const writer = { setSelectedAnchors: (_next: ReadonlySet<number>) => {} };
+  expectTypeOf(base).toMatchTypeOf<PathEditHost>();
+  expectTypeOf({ ...base, ...reader, ...writer }).toMatchTypeOf<PathEditHost>();
+  expectTypeOf({ ...base, ...reader }).not.toMatchTypeOf<PathEditHost>();
+  expectTypeOf({ ...base, ...writer }).not.toMatchTypeOf<PathEditHost>();
+});
 
 describe('createPathEditState', () => {
   it('holds an id of its own, and notifies only when it changes', () => {

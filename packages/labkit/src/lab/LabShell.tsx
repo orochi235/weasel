@@ -1,8 +1,9 @@
-import { type ReactNode, useLayoutEffect, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { LabMode } from '../state/types';
 import { LabRoot } from './LabRoot';
 import type { LabPage } from './LabSwitcher';
 import { LabSwitcher } from './LabSwitcher';
+import { usePageMargin, usePageShell } from './pageShell';
 import { useDocumentTitle } from './useDocumentTitle';
 
 /** Props for `<LabShell>`. */
@@ -40,53 +41,6 @@ export interface LabShellProps {
 const drawn = (node: ReactNode): boolean =>
   node !== null && node !== undefined && typeof node !== 'boolean' && node !== '';
 
-const px = (value: string): number => Number.parseFloat(value) || 0;
-
-/** Whether `el` is its document's page: as tall as its window and as wide as the body's content box. */
-function fillsPage(el: HTMLElement): boolean {
-  const doc = el.ownerDocument;
-  const win = doc.defaultView;
-  const body = doc.body;
-  if (!win || !body || el.offsetHeight <= 0) return false;
-  const style = win.getComputedStyle(body);
-  const content = body.clientWidth - px(style.paddingLeft) - px(style.paddingRight);
-  return Math.abs(el.offsetHeight - win.innerHeight) < 1 && Math.abs(el.offsetWidth - content) < 1;
-}
-
-/** Whether `el`, while `on`, is its document's page ({@link fillsPage}), kept current as it, the body or the window
- *  resizes. */
-function usePageShell(el: HTMLElement | null, on: boolean): boolean {
-  const [page, setPage] = useState(false);
-  useLayoutEffect(() => {
-    if (!el || !on) return;
-    // The shell's own window, which need not be this script's.
-    const win = el.ownerDocument.defaultView;
-    const measure = () => setPage(fillsPage(el));
-    measure();
-    // Becoming the page moves the body's margin, which resizes everything under it: judged inside the observer's
-    // delivery, that resize would land in the same delivery and leave its notifications undelivered. So a resize is
-    // judged in a task of its own, after the delivery ends.
-    let pending: ReturnType<typeof setTimeout> | undefined;
-    const later = () => {
-      if (pending === undefined)
-        pending = setTimeout(() => {
-          pending = undefined;
-          measure();
-        }, 0);
-    };
-    const observer = win?.ResizeObserver ? new win.ResizeObserver(later) : null;
-    observer?.observe(el);
-    observer?.observe(el.ownerDocument.body);
-    win?.addEventListener('resize', later);
-    return () => {
-      observer?.disconnect();
-      win?.removeEventListener('resize', later);
-      clearTimeout(pending);
-    };
-  }, [el, on]);
-  return on && page;
-}
-
 /** Page frame for a lab: a titled header, a body, and an optional footer,
  *  themed for the resolved color mode. Presentational only — use `<Lab>` when
  *  the trial runtime is wanted too. */
@@ -102,12 +56,12 @@ export function LabShell({
   path,
   documentTitle,
 }: LabShellProps) {
-  useDocumentTitle(documentTitle);
-
-  // A shell with its bar that is the page takes the body's margin away (Lab.less); one in a panel, a sized box or
+  // A shell with its bar that is the page takes the body's margin away; one in a panel, a sized box or
   // a page of its own leaves it. A shell without its bar never takes it.
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
+  useDocumentTitle(documentTitle, root?.ownerDocument ?? null);
   const page = usePageShell(root, bar);
+  usePageMargin(root, page);
   const className = bar
     ? page
       ? 'lk-shell lk-shell--page'

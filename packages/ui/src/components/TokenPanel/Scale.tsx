@@ -1,10 +1,11 @@
-import { useMemo, type CSSProperties } from 'react';
+import { memo, useMemo, type CSSProperties } from 'react';
 import { maxOf } from '@weasel-js/geom';
 import { SegmentedBar, type SegmentedBarItem } from '../Segmented';
 import { AmountField } from './AmountField';
 import { amountGrid } from './amountGrid';
 import { resetTokens } from './items';
 import { Reset, shortName, stepLabels, tipOf } from './parts';
+import { sameGroup } from './sameDrawn';
 import { ScaleSlider } from './ScaleSlider';
 import { groupMark } from './useStillSections';
 import type { ScaleDragCallbacks } from './useScaleEdits';
@@ -78,7 +79,7 @@ const unitRoom = (units: ReadonlySet<string>) =>
 
 /** A group of sizes: its name on the rail, a slider with a thumb per step under it and a field per step under that,
  *  and its base and rule beside the name when it is generated. */
-export function Scale({
+export const Scale = memo(function Scale({
   group,
   tokens,
   panelTokens,
@@ -147,7 +148,7 @@ export function Scale({
       </div>
     </div>
   );
-}
+}, sameGroup);
 
 /** One step as a number, its exact value typed in, with a reset while it is overridden. */
 function ScaleStep({

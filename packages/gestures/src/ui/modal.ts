@@ -97,7 +97,7 @@ function hiddenOutside(dialog: Element): boolean {
  * root too. From outside, nothing on the page can see it, so a component with a closed root puts `role="dialog"` and
  * `aria-modal` on its host.
  */
-export function inModalOver(target: EventTarget | null, canvas: HTMLElement | null): boolean {
+export function inModalOver(target: EventTarget | null, canvas: Element | null): boolean {
   if (!isElement(target)) return false;
   // Out through each shadow root to its host: a field inside one names its host as the event's target.
   const parentOf = flatParentSeenFrom(canvas);

@@ -10,6 +10,17 @@ describe('glslInteger', () => {
     expect(glslInteger(['7', '/', '-', '2'])).toBe(-3);
   });
 
+  it('evaluates long generated conditions without recursing', () => {
+    const count = 15_000;
+    const chain = (op: string) => Array.from({ length: 2 * count + 1 }, (_, i) => i % 2 ? op : '1');
+    expect(glslInteger(chain('+'))).toBe(count + 1);
+    expect(glslInteger(chain('||'))).toBe(1);
+    expect(glslInteger([...Array<string>(count).fill('('), '1', ...Array<string>(count).fill(')')])).toBe(1);
+    expect(glslInteger([...Array<string>(count).fill('!'), '1'])).toBe(1);
+    expect(glslInteger(['1', '||', '1', '/', '0'])).toBe(1);
+    expect(glslInteger(['1', '/', '0', '||', '1'])).toBeNull();
+  });
+
   it('is null where 32-bit signed, 32-bit unsigned and 64-bit arithmetic disagree', () => {
     expect(glslInteger('( ~ 0u >> 31 ) == 1u'.split(' '))).toBeNull();
     expect(glslInteger('0x7fffffff + 1 > 0'.split(' '))).toBeNull();
@@ -85,8 +96,7 @@ describe('scanGlsl expansion', () => {
     expect(out.start).toBe(source.indexOf('out'));
     expect(source.slice(type.start, type.end)).toBe('vec4');
     expect(out.call && source.slice(out.call.start, out.call.end)).toBe('DECL(vec4)');
-    expect([out.first, type.first]).toEqual([true, false]);
-    expect(scan.uses.get(out.start)).toBe(1);
+    expect(type.call).toBe(out.call);
   });
 
   it('is null where a macro the kit cannot expand is used, a call is unclosed, or its arguments miscount', () => {
@@ -97,8 +107,10 @@ describe('scanGlsl expansion', () => {
     expect(texts('#define F(x) x\nF\n#define Y\n(1)')).toBeNull();
   });
 
-  it('lists the macros still defined at the end', () => {
-    expect([...scanGlsl('#define A 1\n#define B 2\n#undef A\n')!.defined]).toEqual(['B']);
+  it('records calls whose expansion vanishes', () => {
+    const source = '#define EMPTY\nEMPTY float x;';
+    const scan = scanGlsl(source)!;
+    expect(scan.calls.map(({ start, end }) => source.slice(start, end))).toEqual(['EMPTY']);
   });
 });
 

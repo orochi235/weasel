@@ -1,4 +1,4 @@
-import { useCallback, useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
+import { useCallback, useId, useImperativeHandle, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type Ref } from 'react';
 import { createPortal } from 'react-dom';
 import { useLatest } from '@weasel-js/react';
 import { isNode } from '@weasel-js/gestures';
@@ -11,14 +11,14 @@ import { useBarMenuResolver } from '../Bar/BarMenu';
 import { useMenuWrites, useRedrawOnChange } from '../Bar/useRedrawOnChange';
 import { DockBarContext } from '../ToolbarDock/dockContext';
 import barStyles from '../Bar/Bar.module.css';
-import { useControlAccess, useDisabled } from '../Disabled';
+import { useControlAccess } from '../Disabled';
 import { useHeldCallbacks } from '../Disabled/heldCallbacks';
 import { barMenuRoot } from '../Bar/barMenuRoot';
 import { OpenPanels } from '../Menu/ContextMenuHost';
 import { menuUnder, type ButtonMenu } from '../Menu/menuUnder';
 import { useMenuPortal } from '../Menu/useMenuPortal';
 import { useDismiss } from '../Menu/useDismiss';
-import { runValues, shownMenuBar, type MenuBarPart as Title } from './menuBarTitles';
+import { runValues, useShownMenuBar, type MenuBarPart as Title } from './menuBarTitles';
 import { MenuBarTitle } from './MenuBarTitle';
 import { useMenuBarFocus } from './useMenuBarFocus';
 import { MenuBarHandleContext, type MenuAccessChord, type MenuBarHandle } from './menuBarHandle';
@@ -28,6 +28,11 @@ import { idTokenFor } from '../../idTokenFor';
 import s from './MenuBar.module.css';
 
 export type { MenuAccessChord } from './menuBarHandle';
+
+/** Programmatic access to a menu title without opening its rows. */
+export interface MenuBarTitleFocus {
+  focusTitle(key: string): void;
+}
 
 /** Props for {@link MenuBar}. */
 export interface MenuBarProps {
@@ -47,6 +52,8 @@ export interface MenuBarProps {
    *  Outside the bar the chord is left to the page and the browser, whose own menus Alt+F and the like open. */
   accessChord?: MenuAccessChord;
   className?: string;
+  /** Focuses an enabled title by its schema key. */
+  titleFocusRef?: Ref<MenuBarTitleFocus>;
 }
 
 type MenuTitle = Extract<Title, { kind: 'menu' }>;
@@ -60,14 +67,12 @@ export const DEFAULT_ACCESS_CHORD: MenuAccessChord = { alt: true };
  * panels do, with the pointer and keyboard behavior of a desktop menu bar. Drawn as a bar of a movable `ToolbarDock`,
  * a grip ahead of the titles is its handle.
  */
-export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', accessChord = DEFAULT_ACCESS_CHORD, className }: MenuBarProps) {
+export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', accessChord = DEFAULT_ACCESS_CHORD, className, titleFocusRef }: MenuBarProps) {
   const read = barReader(schema, values, over);
-  const shown = shownMenuBar(schema, read, over);
-  const { titles } = shown;
+  const { titles, disabled } = useShownMenuBar(schema, read, over);
   const menus = titles.filter((t): t is MenuTitle => t.kind === 'menu');
-  // A Disabled scope disables every title, as a failing `enableIf` does one; a ReadOnly one opens rows that write nothing.
-  const disabled = useDisabled().disabled ? new Set(menus.map((m) => m.key)) : shown.disabled;
   const write = useHeldCallbacks(useControlAccess())({ onChange }).onChange;
+  const writeNow = useLatest(write);
   const resolve = useBarMenuResolver();
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const bar = useRef<HTMLDivElement>(null);
@@ -77,7 +82,6 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
   const seq = useRef(0);
   const armed = useRef<number | null>(null);
   const disarm = useCallback((id: number) => { if (armed.current === id) armed.current = null; }, []);
-  const openedNow = useLatest(opened);
   const focus = useMenuBarFocus(bar, panels);
   const idBase = useId();
   const titleId = (key: string) => `${idBase}-${idTokenFor(key)}`;
@@ -87,7 +91,7 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
   const [writes, wrote] = useMenuWrites();
   const entriesOf = ({ group, key }: MenuTitle) => resolve(barMenuRoot(group, key), {
     values: read, valuesChanged: wrote, over: over ?? schema,
-    ...(write ? { onChange: (path: string, value: unknown) => { write(path, value); wrote(); } } : {}),
+    ...(write ? { onChange: (path: string, value: unknown) => { writeNow.current?.(path, value); wrote(); } } : {}),
   });
   const show = (key: string, source: OpenMenu['source'], release: number | null = null) => {
     const title = menus.find((m) => m.key === key);
@@ -108,14 +112,15 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
   };
   const showNow = useLatest(show);
 
-  const close = useCallback(() => {
-    const key = openedNow.current?.key;
+  const closeNow = useLatest(() => {
+    const key = opened?.key;
     armed.current = null;
     setOpened(null);
     focus.closed(key === undefined ? undefined : buttons.current.get(key));
-  }, [openedNow, focus]);
+  });
+  const close = useCallback(() => closeNow.current(), [closeNow]);
 
-  useRedrawOnChange(writes, values, () => {
+  useRedrawOnChange({ writes, values, schema, over, canWrite: write !== undefined }, () => {
     const title = opened?.menu ? menus.find((m) => m.key === opened.key) : undefined;
     if (!title) return;
     const entries = entriesOf(title);
@@ -138,6 +143,12 @@ export function MenuBar({ schema, over, values, onChange, label = 'Menu bar', ac
   );
 
   const handle = useMemo(() => barHandle(bar, (key) => showNow.current(key, 'keyboard')), [showNow]);
+
+  useImperativeHandle(titleFocusRef, () => ({
+    focusTitle(key) {
+      if (!disabled.has(key)) buttons.current.get(key)?.focus();
+    },
+  }), [disabled]);
 
   const activeKey = menus.some((m) => m.key === active) ? active : menus[0]?.key;
   return (

@@ -8,6 +8,10 @@ import type { Op } from 'core/ops/types';
 import { AUTO_POSE_DESCRIPTOR } from 'core/geometry/autoPoseDescriptor';
 import { circle, CIRCLE_POSE_DESCRIPTOR, type CirclePose } from 'core/geometry/circlePose.fixture';
 
+type TestContext<T> = {
+  -readonly [K in keyof GestureContext<T>]: GestureContext<T>[K];
+} & { current: Map<string, T> };
+
 interface RectPose { x: number; y: number; width: number; height: number }
 
 function makeClock() {
@@ -22,7 +26,7 @@ function makeClock() {
   };
 }
 
-function makeCtx(initialPose: RectPose, setPose: (id: string, p: RectPose) => void): GestureContext<RectPose> {
+function makeCtx(initialPose: RectPose, setPose: (id: string, p: RectPose) => void): TestContext<RectPose> {
   return {
     draggedIds: ['a'],
     origin: new Map([['a', { ...initialPose }]]),
@@ -274,7 +278,7 @@ describe('momentum — non-rect poses', () => {
       poseDescriptor: CIRCLE_POSE_DESCRIPTOR,
     });
     const written: CirclePose[] = [];
-    const ctx = makeCtx(circle(0, 0, 5) as never, (_id, p) => { written.push(p as never); }) as unknown as GestureContext<CirclePose>;
+    const ctx = makeCtx(circle(0, 0, 5) as never, (_id, p) => { written.push(p as never); }) as unknown as TestContext<CirclePose>;
     beh.onStart?.(ctx);
     ctx.pointer = { worldX: 0, worldY: 0, clientX: 0, clientY: 0 };
     beh.onMove?.(ctx, { kind: 'translate', dx: 0, dy: 0 });

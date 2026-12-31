@@ -1,3 +1,4 @@
+import type { MutableGestureContext } from '../mutableGestureContext';
 import type { ActionDeps, BindingOptions, InvocationCtx } from '@weasel-js/routing';
 import { operandMethods, unionAabb, nodeDescriptors, poseDescriptorForGesture, poseDescriptorOf, scenePoseFrame, type PoseFrame, drawnBoxesIn, type DrawnBoxes, createBareSnapSession, SNAP_ANGLE_STEP } from '@weasel-js/core/engine';
 import type { CommitSelectionMethods, GestureContext, RotateBehavior, PoseDescriptor, SnapBegin, SnapSession } from '@weasel-js/core/engine';
@@ -51,7 +52,7 @@ export interface RotateSession {
   readonly snap: SnapSession;
   readonly behaviors: readonly RotateBehavior<unknown>[];
   /** Reused across the drag; behaviors mutate its `scratch`. */
-  readonly gestureCtx: GestureContext<unknown>;
+  readonly gestureCtx: MutableGestureContext<GestureContext<unknown>>;
   readonly applyOps?: (ops: Op[], label: string) => void | boolean;
   /** Finishes the committed batch with the other nodes that change with it. */
   readonly finish?: TransformFinisher;
@@ -113,7 +114,7 @@ function buildGestureContext(
   origins: ReadonlyMap<NodeId, TurnOrigin>,
   readers: GestureReaders,
   selectionMethods: CommitSelectionMethods | undefined,
-): GestureContext<unknown> {
+): MutableGestureContext<GestureContext<unknown>> {
   return {
     draggedIds: [...origins.keys()],
     origin: new Map([...origins].map(([id, o]) => [id as string, o.world])),

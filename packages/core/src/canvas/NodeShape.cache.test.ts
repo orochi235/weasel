@@ -247,7 +247,20 @@ it('re-matches a painter when a scene moves the node to another layer', () => {
   expect(findNodeShape(scene.get(id)!)?.id).toBe('test:draft');
   scene.setPose(id, { ...POSE, x: 25 });
   expect(findNodeShape(scene.get(id)!)?.id).toBe('test:draft');
-  expect(matches).toHaveBeenCalledTimes(1);
+  expect(matches).toHaveBeenCalledTimes(2);
   scene.setLayer(id, 'final');
   expect(findNodeShape(scene.get(id)!)?.id).not.toBe('test:draft');
+});
+
+it('selects a different custom painter after a resize crosses a pose threshold', () => {
+  const shapes = createNodeShapes();
+  shapes.register<unknown, RectPose>({
+    id: 'wide',
+    matches: (node) => node.pose.width > 110,
+    paint: () => [],
+  }, { priority: 'high' });
+  const node = makeNode(ELLIPSE, POSE);
+  expect(findNodeShape(node, shapes)?.id).toBe('kit:shape');
+  (node as { pose: RectPose }).pose = { ...POSE, width: 120 };
+  expect(findNodeShape(node, shapes)?.id).toBe('wide');
 });

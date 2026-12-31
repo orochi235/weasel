@@ -112,11 +112,16 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     gl.clearStencil(0);
     gl.colorMask(true, true, true, true);
     gl.bindVertexArray(null);
+    this.cache.resetAttributeConstants();
     this.cache.assume({ blend: PREMULTIPLIED, colorMask: true, vao: null });
   }
 
   use(program: GlProgram): void {
     this.cache.useProgram(program.handle);
+  }
+
+  preservingProgram(configure: () => void): void {
+    this.cache.preservingProgram(configure);
   }
 
   createProgram(source: GpuProgramSource, options?: GpuProgramOptions): GpuProgram {
@@ -201,6 +206,7 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     const target = desc.target as GlTarget | null;
     this.target = target;
     this.drawnInto = target ? [target.color, target.ids] : [];
+    if (target?.fbo === null) return;
     cache.bindFramebuffer(target ? target.fbo : null);
     if (target?.color) cache.unbindTexture(target.color.handle);
     if (target?.ids) cache.unbindTexture(target.ids.handle);
@@ -247,6 +253,7 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
   }
 
   clearStencilBits(mask: number): void {
+    if (this.target?.fbo === null) return;
     this.cache.bindFramebuffer(this.target ? this.target.fbo : null);
     this.cache.setStencilMask(mask);
     this.gl.clear(this.gl.STENCIL_BUFFER_BIT);
@@ -254,7 +261,7 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
 
   draw(state: GpuDrawState, geometry: GpuGeometry, count: number, firstIndex = 0, instances?: number): boolean {
     // A draw that can write no pixel changes nothing, its target's mipmaps included, as on WebGPU.
-    if (count === 0 || instances === 0) return false;
+    if (count === 0 || instances === 0 || this.target?.fbo === null) return false;
     const size = this.target ?? this.canvasSize();
     if (this.viewport && drawIsEmpty(this.viewport, this.scissor, size.width, size.height)) return false;
     const gl = this.gl;
@@ -348,7 +355,7 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     const bytes = new Uint8Array(rect.width * rect.height * 4);
     this.cache.readingFrom(null, () => {
       gl.readBuffer(gl.BACK);
-      readRgba(gl, rect, bytes);
+      readRgba(gl, this.cache, rect, bytes);
     });
     return bytes;
   };

@@ -1,3 +1,6 @@
+import { faceGeneration } from '@weasel-js/font';
+import { textEngineGeneration } from '@weasel-js/text';
+import { refreshTextForLayout } from './textLayout';
 import { createPart, getOwn } from '@weasel-js/registry';
 import { expandedGlsl, stripComments } from './shaders/glslSource';
 import { type Path, mat3, PATH_M, resolveCorners, type GlMat3, type Rect } from '@weasel-js/geom';
@@ -11,9 +14,9 @@ import {
 import { isOwnComposite, leavesUncovered } from './effects/compositeOp';
 import { effectsReach } from './effects/types';
 import { declaresEntryPoints } from './gpu/webgpu/wgsl/customPrelude';
-import { fragmentHasPositionInput } from './gpu/webgpu/wgslEntries';
+import { fragmentReadsPosition } from './gpu/webgpu/wgslEntries';
 import { wgslReaderSource } from './gpu/webgpu/wgslLexical';
-import { getProgramSource, programSourceRegistry, type ProgramSource, type ShaderSource } from './shaders/registerProgram';
+import { authoredPaintWgsl, getProgramSource, programSourceRegistry, type ProgramSource, type ShaderSource } from './shaders/registerProgram';
 import { latestTextRefillIn, textBox, textLayerBox } from './textBounds';
 import { paintDrawKindRegistry } from './paintKinds';
 import { scaleXOf, scaleYOf, type DeviceScale } from './deviceScale';
@@ -55,9 +58,17 @@ export function commandBox(cmd: DrawCommand, m: GlMat3, scale: DeviceScale, look
       let box = cmd.composite !== undefined && isOwnComposite(cmd.composite) && !leavesUncovered(cmd.composite)
         ? ANYWHERE
         : listBox(cmd.children, inner, scale, lookup);
-      if (cmd.effects && cmd.effects.length > 0) {
-        const reach = effectsReach(cmd.effects);
+      const hasEffects = !!cmd.effects?.length;
+      if (hasEffects) {
+        const reach = effectsReach(cmd.effects!);
         box = grown(box, reach / scaleXOf(scale), reach / scaleYOf(scale));
+      }
+      if (box !== EMPTY && box !== ANYWHERE && (hasEffects || cmd.isolate || isOwnComposite(cmd.composite))) {
+        const sx = scaleXOf(scale), sy = scaleYOf(scale);
+        box = {
+          minX: Math.floor(box.minX * sx) / sx, minY: Math.floor(box.minY * sy) / sy,
+          maxX: Math.ceil(box.maxX * sx) / sx, maxY: Math.ceil(box.maxY * sy) / sy,
+        };
       }
       return cmd.clip ? clipped(box, pathBox(cmd.clip, undefined, inner)) : box;
     }
@@ -85,17 +96,14 @@ export function commandBox(cmd: DrawCommand, m: GlMat3, scale: DeviceScale, look
  */
 function shaderBox(cmd: ShaderDrawCommand, lookup: ProgramLookup): ScreenBox | null {
   const src = lookup(cmd.program.id);
-  if (!src || !glslBounded(src.glsl) || !wgslBounded(src.wgsl)) return null;
+  if (!src || programHasOwnVertex(src) || programReadsRawPosition(src)) return null;
   const { x, y, width: w, height: h } = cmd.bounds;
   return { minX: Math.min(x, x + w), minY: Math.min(y, y + h), maxX: Math.max(x, x + w), maxY: Math.max(y, y + h) };
 }
 
-function glslBounded(glsl: ShaderSource | undefined): boolean {
-  return !glsl || (glsl.vert === undefined && !glslRawFragPosition(glsl, false));
-}
-
-function wgslBounded(wgsl: ShaderSource | undefined): boolean {
-  return !wgsl || (wgsl.vert === undefined && !declaresEntryPoints(wgsl.frag) && !wgslRawFragPosition(wgsl, false));
+export function programHasOwnVertex(src: ProgramSource): boolean {
+  return src.glsl?.vert !== undefined || src.wgsl?.vert !== undefined
+    || (src.wgsl !== undefined && declaresEntryPoints(src.wgsl.frag));
 }
 
 /** An unrecognized read must stay in the original buffer's coordinate system. */
@@ -148,9 +156,17 @@ function glslRawFragPosition(glsl: ShaderSource, anyPosition: boolean): boolean 
 }
 
 /** A fragment reads its position as `.position` of the `Varyings` it is handed. */
+const wgslRaw = createPart((wgsl: ShaderSource) => readsWgslPosition(wgsl, false));
+const wgslAny = createPart((wgsl: ShaderSource) => readsWgslPosition(wgsl, true));
+
 function wgslRawFragPosition(wgsl: ShaderSource, anyPosition: boolean): boolean {
-  const frag = wgslReaderSource(wgsl.frag);
-  if (declaresEntryPoints(frag)) return fragmentHasPositionInput(frag);
+  return anyPosition ? wgslAny(wgsl) : wgslRaw(wgsl);
+}
+
+function readsWgslPosition(wgsl: ShaderSource, anyPosition: boolean): boolean {
+  const source = authoredPaintWgsl.get(wgsl) ?? wgsl;
+  const frag = wgslReaderSource(source.frag);
+  if (declaresEntryPoints(frag)) return fragmentReadsPosition(frag);
   return readsRawPosition(frag, /(?:\b\w+|[)\]])\s*\.\s*position\b/g, wgslCorrection, anyPosition);
 }
 
@@ -193,6 +209,7 @@ function commandPaintReadsRawPosition(cmd: DrawCommand, lookup: ProgramLookup, a
     case 'path':
       return raw(cmd.fill?.paint) || raw(cmd.stroke?.paint) || markerReadsRawPosition(cmd.stroke, lookup, anyPosition);
     case 'text':
+      refreshTextForLayout(cmd);
       return cmd.runs.some((run) => raw(run.fill?.paint) || raw(run.stroke?.paint));
     case 'text-layer':
       return cmd.texts.some((text) => commandPaintReadsRawPosition(text, lookup, anyPosition));
@@ -202,7 +219,10 @@ function commandPaintReadsRawPosition(cmd: DrawCommand, lookup: ProgramLookup, a
 }
 
 /** Program sources' verdicts, by children array, with the registry version they were reached under. */
-interface FragmentMemo { holds: boolean; version: number; epoch: number; kinds: number; markers: number; refill: number }
+interface FragmentMemo {
+  holds: boolean; version: number; epoch: number; kinds: number; markers: number; refill: number;
+  faces: number; engine: number;
+}
 
 type FragmentMemos = WeakMap<readonly DrawCommand[], FragmentMemo>;
 
@@ -223,15 +243,16 @@ export function holdsRawFragShader(
   const kinds = paintDrawKindRegistry.getVersion();
   const markers = markerGeneration();
   const refill = latestTextRefillIn(cmds);
+  const faces = faceGeneration(), engine = textEngineGeneration();
   const known = memo.get(cmds);
   if (known?.version === version && known.epoch === epoch && known.kinds === kinds
-      && known.markers === markers && known.refill === refill) return known.holds;
+      && known.markers === markers && known.refill === refill && known.faces === faces && known.engine === engine) return known.holds;
   const holds = cmds.some((cmd) => {
     if (cmd.kind === 'group') return holdsRawFragShader(cmd.children, lookup, epoch, anyPosition);
     if (cmd.kind === 'shader') return programReadsRawPosition(lookup(cmd.program.id), undefined, anyPosition);
     return commandPaintReadsRawPosition(cmd, lookup, anyPosition);
   });
-  memo.set(cmds, { holds, version, epoch, kinds, markers, refill });
+  memo.set(cmds, { holds, version, epoch, kinds, markers, refill, faces, engine });
   return holds;
 }
 

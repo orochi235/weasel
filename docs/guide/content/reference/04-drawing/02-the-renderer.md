@@ -205,7 +205,8 @@ recommended form. A source with neither language throws.
 - **Output is premultiplied**: `vec4(rgb * a, a)`. The renderer blends `ONE, ONE_MINUS_SRC_ALPHA`.
 - **The kit's GLSL vertex shader provides** the varyings `v_uv`, `v_screen`, `v_world`, and `v_worldLocal`, and
   sets the uniforms listed in [Shader quad](01-draw-commands.md#shader-quad). Far from the origin `v_world` is
-  as coarse as a float32 that size; `v_worldLocal` is measured from `u_worldOrigin`, near the bounds, and
+  as coarse as a float32 that size; `v_worldLocal` is measured from `u_worldOrigin`, near the bounds. A periodic shader sets the command’s
+  `worldPeriod` and adds `u_worldPhase` to `v_worldLocal`. The local coordinate
   stays exact.
 - **`gl_FragCoord` counts from whatever buffer the draw lands in**: a renderer confined to part of a canvas,
   a group's effects, and a retained surface each move it. Declare `uniform vec2 u_fragOrigin;` and read

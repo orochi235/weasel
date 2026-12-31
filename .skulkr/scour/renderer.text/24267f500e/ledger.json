@@ -11,6 +11,7 @@
   "packages/renderer/src/test-seams.ts",
   "packages/renderer/src/textBounds.ts",
   "packages/renderer/src/textCommand.ts",
+  "packages/renderer/src/textInputs.ts",
   "packages/renderer/src/textLayout.ts",
   "packages/renderer/src/textPaints.ts",
   "packages/renderer/src/textRuns.ts",
@@ -233,6 +234,54 @@
    "at": "2026-12-26T18:11:30.112Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.5093124,
+   "minutes": 2.3109166666666665,
+   "at": "2026-12-27T08:20:47.207Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.5872906,
+   "minutes": 3.1432,
+   "at": "2026-12-27T08:24:07.235Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.5688508,
+   "minutes": 2.9595,
+   "at": "2026-12-27T08:27:14.297Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.5726968,
+   "minutes": 2.6616833333333334,
+   "at": "2026-12-27T08:29:57.043Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -1293,6 +1342,238 @@
      19
     ]
    }
+  },
+  {
+   "id": "D46",
+   "claim": "A paint refresh can overwrite a newer text refill",
+   "where": "packages/renderer/src/textPaints.ts:122 (refreshTextPaints)",
+   "severity": "medium",
+   "scenario": "A drawn text command has a custom bounds paint. After the paint kind is replaced, its new conversion runs on the next draw. The conversion or the texture registration it triggers synchronously notifies a subscriber that refills the same command with solid text. The refresh resumes and writes the old text's paints into the newly published runs. If the refill added runs, destructuring the missing old paint entry throws. The subscriber's refill should remain intact.",
+   "fix": [
+    "packages/renderer/src/textCommand.ts",
+    "packages/renderer/src/textLayout.ts"
+   ],
+   "size": "function",
+   "cause": "paint refresh commits across a synchronous callback without checking whether its target was refilled",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A failed face refresh is treated as successful",
+   "where": "packages/renderer/src/textRuns.ts:74 (refreshRuns)",
+   "severity": "low",
+   "scenario": "Build a small-caps command against a fallback, then install a shaper whose feature callback throws on the first attempt against the newly available face. The first draw throws. Subsequent draws skip re-resolution for that same face and keep the old synthesized capitals, even though the callback can now answer. The next draw should retry the failed refresh.",
+   "size": "function",
+   "cause": "refresh generation is committed before resolution succeeds",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    23
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A face refresh can copy the previous text into a newly refilled command",
+   "where": "packages/renderer/src/textRuns.ts:75 (refreshRuns)",
+   "severity": "medium",
+   "scenario": "After a face lands, drawing a small-caps label calls the registered shaper's feature callback, which refills that label as plain text. The refresh still holds the earlier authored-runs record and copies its resolved text and sizes onto the replacement runs. If the replacement has more runs, it also throws when it reaches a missing source run. The new command should keep the refill's text and styling.",
+   "size": "function",
+   "cause": "a face refresh commits after the authored list has been replaced",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     22,
+     23
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/textCommand.ts"
+   ]
+  },
+  {
+   "id": "D49",
+   "claim": "Synchronous draws in a shadow-root image's load handler can sample stale pixels",
+   "where": "packages/renderer/src/textures/imageLoadCount.ts:24 (loadUnderway)",
+   "severity": "low",
+   "scenario": "Register an image inside a web component's shadow root as a shader texture. An existing capture load handler draws after the same URL reloads with different pixels at the same dimensions. The handler runs ahead of the renderer's listener, and the browser does not expose a shadow-tree event through Window.event. GLTextureCache sees the old count and an otherwise identical upload key, so that draw samples the prior pixels. A draw in the load handler should sample the newly loaded image.",
+   "fix": [
+    "packages/renderer/src/cache/GLTextureCache.ts",
+    "packages/renderer/src/textures/registerTexture.ts"
+   ],
+   "size": "design",
+   "cause": "early load detection relies on Window.event",
+   "confidence": "sure",
+   "recurs": "D34",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A refill during shaping can leave the replacement command with the old glyph layout",
+   "where": "packages/renderer/src/textLayout.ts:36 (laidOutText)",
+   "severity": "medium",
+   "scenario": "On a layout cache miss, a registered shaper synchronously refills the label being shaped from \"Old\" to \"New\" with the same layout options. The refill evicts the old runs' cache, but the cache miss already in progress can publish its old glyphs afterward under the same runs array and options. Use a single run so the shaper already holds \"Old\" when it calls the refill. The next draw can reuse the old glyphs even though the command now says \"New\".",
+   "fix": [
+    "packages/text/src/layout/layoutCache.ts",
+    "packages/renderer/src/textCommand.ts",
+    "packages/renderer/src/draw/text.ts",
+    "packages/renderer/src/draw/textLayer.ts"
+   ],
+   "size": "design",
+   "cause": "a cache miss can repopulate an entry that was invalidated during shaping",
+   "confidence": "likely",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    22
+   ],
+   "sources": {
+    "codex": [
+     20,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Text culling can keep using a stroke-free box after a paint kind restores an outline",
+   "where": "packages/renderer/src/textBounds.ts:181 (settledTextBox)",
+   "severity": "medium",
+   "scenario": "Build text with a custom outline paint whose registered conversion initially returns an unrasterizable tile. Placement drops the stroke and the first cull caches a stroke-free box. Replace the conversion with one that returns a solid paint. A visible draw refreshes the paints and restores the stroke, but subsequent culls of the same command still use the stroke-free box because neither the face generation nor the refill number changed. Pan until only the thick outline intersects the viewport and the command is culled despite its visible ink.",
+   "fix": [
+    "packages/renderer/src/textPaints.ts"
+   ],
+   "size": "function",
+   "cause": "bounds cache ignores paint refreshes that add or remove a stroke",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Fonts can refit text while its restored outline keeps the old stroke size",
+   "where": "packages/renderer/src/textPaints.ts:127 (refreshTextPaints)",
+   "severity": "low",
+   "scenario": "Build a shrink-to-fit text pose whose custom outline paint converts to an unrasterizable tile, so placement removes the stroke. The intended font loads and changes the fitting scale. refreshRuns has no current stroke to resize. When a replacement paint conversion restores the outline, refreshTextPaints restores the stroke from the original fit. The glyphs then use the new scale while the stroke width and dashes use the fallback scale.",
+   "fix": [
+    "packages/renderer/src/textRuns.ts",
+    "packages/renderer/src/textPaints.ts"
+   ],
+   "size": "design",
+   "cause": "fit refresh cannot update the authored stroke snapshot used to restore paint",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A released image texture keeps emitting renderer-wide redraw notifications",
+   "where": "packages/renderer/src/textures/imageLoadCount.ts:8 (loadsOf)",
+   "severity": "low",
+   "scenario": "Register and draw a loaded HTMLImageElement as a texture, unregister it, and reuse the same element in a gallery outside the renderer. The first draw installs a load listener with no release path. Every later gallery load still calls notifyImageReady and wakes subscribed canvases even after the texture and its GPU copies have been dropped. The listener should leave with the last texture consumer.",
+   "fix": [
+    "packages/renderer/src/textures/registerTexture.ts",
+    "packages/renderer/src/cache/GLTextureCache.ts"
+   ],
+   "size": "design",
+   "cause": "image listener lifetime is independent of texture ownership",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A draw nested in paint conversion can restart the same paint refresh indefinitely",
+   "where": "packages/renderer/src/textPaints.ts:121 (refreshTextPaints)",
+   "severity": "medium",
+   "scenario": "Replace the kind of a bounds paint already used by a command. Its new toLocalUnits callback draws that command in a separate preview renderer. Each preview draw sees the old paint version and calls the converter again until the stack overflows. A draw nested in the conversion should see the previous complete set of paints.",
+   "size": "function",
+   "cause": "paint refresh has no in-progress guard",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1476,7 +1757,7 @@
  },
  "lines": 1012,
  "firstArea": "renderer.part2_4",
- "reviewAt": "72f2656dfcccbf102a384e5a53522b12797b72e5",
+ "reviewAt": "75d4ef8f250af1308c8202b6eff2db932cf5e438",
  "fixMoves": [
   {
    "run": 389,
@@ -1498,6 +1779,13 @@
    "from": "7d3756de06709090503ae6f14cd9872bab1c93ea",
    "to": "0049a1a6fa6953deacc53a6152f6604382f2b865",
    "changed": true
+  },
+  {
+   "run": 2104,
+   "after": 19,
+   "from": "72f2656dfcccbf102a384e5a53522b12797b72e5",
+   "to": "3263d85ca22038d80ee156c12cbacd1512b9387b",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1513,6 +1801,12 @@
    "from": "d50bbd78fc64f0a94e6e3b0b43b1b65714588155",
    "to": "72f2656dfcccbf102a384e5a53522b12797b72e5",
    "kept": 0.998
+  },
+  {
+   "after": 19,
+   "from": "1e0bab1214744d3641c8986310961b030098a7ea",
+   "to": "75d4ef8f250af1308c8202b6eff2db932cf5e438",
+   "kept": 1
   }
  ],
  "spotFixes": [
@@ -1533,6 +1827,15 @@
    "from": "0049a1a6fa6953deacc53a6152f6604382f2b865",
    "to": "d50bbd78fc64f0a94e6e3b0b43b1b65714588155",
    "changed": true
+  },
+  {
+   "id": "D35",
+   "run": null,
+   "verdict": "fixed",
+   "after": 19,
+   "from": "3263d85ca22038d80ee156c12cbacd1512b9387b",
+   "to": "1e0bab1214744d3641c8986310961b030098a7ea",
+   "changed": false
   }
  ]
 }

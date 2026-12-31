@@ -2,8 +2,9 @@ import { createMemoryAdapter, interstellarTheme } from '@weasel-js/labkit';
 import { f } from '@weasel-js/labkit/config';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
+import { useSyncExternalStore } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import type { ShellConfig } from '../config';
+import type { LabLook, ShellConfig } from '../config';
 import { meta, story } from '../story/define';
 import { indexId } from '../story/indexPages';
 import type { IndexEntry } from '../story/types';
@@ -124,6 +125,37 @@ describe('a global that follows the app', () => {
     await waitFor(() => expect(applyGlobals).toHaveBeenCalled(), { timeout: 15_000 });
     const seen = [...applyGlobals.mock.calls, ...labTheme.mock.calls].map(([globals]) => (globals as { mode?: unknown }).mode);
     expect(seen).not.toContain(FOLLOW_APP);
+    history.replaceState(null, '', '/');
+  });
+});
+
+describe('a config’s useLabTheme', () => {
+  it('restyles the workshop as the store it reads changes, and keeps labTheme where it returns none', async () => {
+    location.hash = '#/x--a';
+    const looks: LabLook[] = [{}, { theme: { ...interstellarTheme, name: 'second' }, density: 'compact' }];
+    let look = looks[0]!;
+    const heard = new Set<() => void>();
+    const config: ShellConfig = {
+      labTheme: () => ({ ...interstellarTheme, name: 'first' }),
+      useLabTheme: () =>
+        useSyncExternalStore(
+          (onChange) => {
+            heard.add(onChange);
+            return () => heard.delete(onChange);
+          },
+          () => look,
+        ),
+    };
+    const { container } = renderWithIcons(
+      <Workshop index={[a]} frameUrl="/frame.html" importers={importers()} config={config} storage={createMemoryAdapter()} />,
+    );
+    const lab = () => container.querySelector<HTMLElement>('.lk-lab')?.closest<HTMLElement>('[data-wzl-theme]')?.dataset;
+    await waitFor(() => expect(lab()).toMatchObject({ wzlTheme: 'first', wzlDensity: 'roomy' }), { timeout: 15_000 });
+    act(() => {
+      look = looks[1]!;
+      for (const onChange of heard) onChange();
+    });
+    expect(lab()).toMatchObject({ wzlTheme: 'second', wzlDensity: 'compact' });
     history.replaceState(null, '', '/');
   });
 });

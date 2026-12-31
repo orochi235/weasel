@@ -1,11 +1,13 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { pref } from '@weasel-js/prefs';
 import { renderSettled } from '@weasel-js/react/testing/renderSettled';
+import { Disabled } from '@weasel-js/ui/components/Disabled';
 import { withIcons } from '@weasel-js/ui/testing/withIcons';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { LabContribution } from '../chrome';
 import { icon } from '../icons.gen';
 import { defineInstrument } from '../instrument/defineInstrument';
+import { useLabStore } from '../state/context';
 import { Lab } from './Lab';
 import { type LabContextValue, useLabContext } from './LabContext';
 import type { LabProps } from './labProps';
@@ -153,6 +155,56 @@ describe('the lab’s menu bar', () => {
     await open('Lab');
     await press(row('Tools'));
     await press(row('One'));
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it('updates a mirrored command as a trial gains and loses samples', async () => {
+    const run = vi.fn();
+    let updateTrialState: ReturnType<typeof useLabStore>['updateTrialState'] | undefined;
+    function GrabWriter() {
+      updateTrialState = useLabStore().updateTrialState;
+      return null;
+    }
+    const labChrome: LabContribution[] = [
+      {
+        id: 'sweep',
+        region: 'header',
+        item: {
+          kind: 'menu',
+          label: 'Sweep',
+          entries: ({ trials }) => [
+            {
+              kind: 'item',
+              key: 'export',
+              label: 'Export',
+              disabled: !(trials[0]?.state as { samples?: number[] })?.samples?.length,
+              run,
+            },
+          ],
+        },
+      },
+    ];
+    await renderSettled(
+      <Lab instruments={[Stub]} labChrome={labChrome}>
+        <Grab />
+        <GrabWriter />
+      </Lab>,
+      { wrapper: withIcons },
+    );
+    const id = lab?.trials[0]?.id;
+    if (!id || !updateTrialState) throw new Error('no trial state writer');
+    const write = updateTrialState;
+    const samples = (values: number[]) => act(async () => write(id, { samples: values }));
+
+    await open('Lab');
+    await press(row('Sweep'));
+    expect(row('Export')).toHaveAttribute('aria-disabled', 'true');
+    await samples([1]);
+    expect(row('Export')).not.toHaveAttribute('aria-disabled');
+    await samples([]);
+    expect(row('Export')).toHaveAttribute('aria-disabled', 'true');
+    await samples([2]);
+    await press(row('Export'));
     expect(run).toHaveBeenCalledTimes(1);
   });
 
@@ -306,6 +358,22 @@ describe('the lab’s menu bar', () => {
       const schema = pref.group('', { tools, lab: labMenu });
       await mount({ instruments: [Staged], menus: { schema, values: flag(false) } });
       expect(has('Add trial')).toBe(false);
+      expect(has('Zoom')).toBe(true);
+    });
+
+    it('follows the disabled scope while mounted', async () => {
+      const tree = (when: boolean) => (
+        <Disabled when={when}>
+          <Lab instruments={[Staged]} />
+        </Disabled>
+      );
+      const { rerender } = await renderSettled(tree(false), { wrapper: withIcons });
+      expect(has('Add trial')).toBe(true);
+      await act(async () => rerender(tree(true)));
+      expect(title('Lab')).toHaveAttribute('aria-disabled', 'true');
+      expect(yielding()).toEqual([]);
+      await act(async () => rerender(tree(false)));
+      expect(has('Add trial')).toBe(true);
       expect(has('Zoom')).toBe(true);
     });
 

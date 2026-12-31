@@ -7,6 +7,7 @@ export { createValueStore, type ValueStore } from './valueStore';
 export { isDev } from './isDev';
 export { createWarnOnce } from './warnOnce';
 export { isPlainObject, isPlainPrototype } from './isPlainObject';
+export { isMap, isSet, unboxPrimitive } from './builtinSlots';
 export { finiteOr } from './finiteOr';
 export { isFiniteNumber } from './isFiniteNumber';
 export { deepEqual, type DeepEqualOptions } from './deepEqual';

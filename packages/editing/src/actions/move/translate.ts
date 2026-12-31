@@ -51,7 +51,8 @@ export function rootTranslateOps(session: MoveSession, roots: Iterable<string>, 
 
 /** The dragged roots among `roots` and the descendants that follow them. */
 export function followingIds(session: MoveSession, roots: Iterable<string>): NodeId[] {
-  const wanted = new Set<string>(roots);
+  const requested = new Set<string>(roots);
+  const wanted = new Set<string>(session.ids.filter((id) => requested.has(id)));
   const parentOf = (id: string): string | null => session.scene.get(id as NodeId)?.parent ?? null;
   const others = new Set<NodeId>(session.ids.filter((id) => holderOf(wanted, id, parentOf) === null));
   return unreleasedIds(session, others);

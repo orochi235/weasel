@@ -6,6 +6,7 @@ import { frameTileHost } from '../tileHosts';
 import { lazyIdCommands } from '../idReadFrame';
 import { viewToMat3, type DrawCommand, type IdBuffer, type WeaselRenderer } from '@weasel-js/renderer';
 import { drawLayers, isLayerVisible, type LayerCommandCache, type LayerDrawSpan, type LayerRetainPolicy, type RenderLayer } from '../../core/layers/render';
+import { storeWorkerTiming, type TimedWorkerRun } from '../../debug/frameStats';
 import type { LayerGroup } from '../../core/layers/layerGroup';
 import type { View } from '../../core/viewport/view';
 import type { TileBudgetOptions } from '../../core/layers/tiles';
@@ -127,7 +128,7 @@ export function paintPageRun(
 
 /** Hand one worker run its frame and ask for it. Each of its layers shows as the page would show
  *  it (`isLayerVisible`); a whole `scene` layer the page hides paints nothing. */
-export function paintWorkerRun(client: AnyRenderWorker, run: LayerRun, frame: StackFrame): void {
+export function paintWorkerRun(client: AnyRenderWorker, run: LayerRun, frame: StackFrame, timed?: TimedWorkerRun): void {
   const shown = (id: string): boolean => {
     const layer = frame.layers?.find((l) => l.id === id);
     if (layer) return isLayerVisible(layer, frame.visibility);
@@ -142,7 +143,8 @@ export function paintWorkerRun(client: AnyRenderWorker, run: LayerRun, frame: St
     view: frame.view, width: frame.dims.width, height: frame.dims.height, dpr: frame.dims.dpr,
     layerOrder: whole ? (shown('scene') ? undefined : []) : run.ids, layerVisibility,
   });
-  client.sync();
+  if (timed) client.sync((timing) => storeWorkerTiming(timed, timing));
+  else client.sync();
 }
 
 /**

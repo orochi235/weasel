@@ -1,7 +1,5 @@
-import {
-  boundsOfPath, ellipsePath, linePath, mat3, rectPath, regularPolygonPath, starPath, polylineFromPoints, transformPath,
-  type Affine, type Path,
-} from '@weasel-js/geom';
+import { boundsOfPath, ellipsePath, mat3, transformPath, type Affine } from '@weasel-js/geom';
+import { insertPreviewPath } from '../insertPreviewExtent';
 import { getImageBitmap, type DrawCommand } from '@weasel-js/renderer';
 import type { View } from 'core/viewport/view';
 import type { ResolvedOverlay } from 'interactions/actions/resolveOverlays';
@@ -32,36 +30,8 @@ export function insertPreviewCommands(
   const fromCorner: Affine = [1, 0, 0, 1, -view.x, -view.y];
   const scaled: Affine = [view.scale.x, 0, 0, view.scale.y, 0, 0];
   const out: DrawCommand[] = [];
-  const b = ov.bounds;
-
-  let world: Path | null = null;
-  const geom = ov.geometry;
-  switch (geom.kind) {
-    case 'box':
-      world = ov.shape === 'ellipse' ? ellipsePath(b) : rectPath(b.x, b.y, b.width, b.height);
-      break;
-    case 'line':
-      world = linePath(geom.a, geom.b);
-      break;
-    case 'polygon':
-      world = regularPolygonPath(geom.center, geom.radius, geom.sides, geom.rotation);
-      break;
-    case 'star':
-      world = starPath(geom.center, geom.outerRadius, geom.points, geom.innerRadius, geom.rotation);
-      break;
-    case 'path':
-      world = geom.path;
-      break;
-    case 'pencil':
-      // Genuinely open: `polygonFromPoints` closes the path, and the
-      // closing edge from the last sample back to the first reads as
-      // a marquee rather than as the stroke being drawn.
-      world = polylineFromPoints(geom.samples);
-      break;
-  }
-  if (!world) return out;
-  const pathCmd = transformPath(transformPath(world, fromCorner), scaled);
-  if (geom.kind === 'box' && ov.shape === 'image') {
+  const pathCmd = transformPath(transformPath(insertPreviewPath(ov), fromCorner), scaled);
+  if (ov.geometry.kind === 'box' && ov.shape === 'image') {
     const e = (typeof ov.extras === 'object' && ov.extras !== null ? ov.extras : {}) as Partial<{ src: string; preview: string }>;
     // The bitmap when it has decoded, the bare outline until then
     // (or when the tool opted out) — the outline is drawn either
