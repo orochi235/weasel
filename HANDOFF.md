@@ -167,10 +167,8 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
 
 - Done and committed: `foundHidden` by node id (a9185be158), and a scope's offset for positions only (18697bead0). Both are breaking and have changesets.
   `batch/2026-12-31b` is merged in. Nothing here has reached `main`: when a set is ready it goes through a batch of its own (`npm run test:batch`).
-- The HUD wheel (hud.widgets.list D36) is written and committed. Its new test file passes and eslint is clean on the changed files. **Read the
-  fleet verdicts before calling it done**: five `onto do` jobs, `onto jobs --since 2h | grep hud-wheel` (`-routing`, `-hud`, `-types`, `-core`; `-lint`
-  exited 1 only on changesets already on the branch). Logs: `/private/tmp/claude-501/s/155043339225/scratchpad/t1.log` (routing), `t2` (hud, devtools), `t3` (typecheck), `t5` (core, diagram, kernel3d).
-  They ship the working tree when they start, so edit no source until each has left `waiting`. If one is gone, send it again.
+- The HUD wheel (hud.widgets.list D36) is written and committed. Its tests, and those of routing, devtools,
+  core's dispatch and canvas, diagram, and kernel3d, passed on the fleet, the root typecheck completed, and eslint is clean on the changed files.
   Session's calls: any admitted immediate action's `'pass'` gives up the claim, not only the owner's; a refusing `enabled` and an empty handle do not;
   a list also passes a mostly horizontal wheel and one past its end.
 - Next, chosen as contained: `History.batch` (labkit.trial.history D33), designed below and not started; then commit and revert hooks on
