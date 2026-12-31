@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { PATH_M, PATH_L, PATH_Z } from '@weasel-js/geom';
-import { hitTestRect } from './hitTestArea';
+import { hitTestLassoPolygon, hitTestRect } from './hitTestArea';
 import { createScene } from 'core/scene/scene';
 import type { Scene, NodeId } from 'core/scene/types';
 
@@ -34,6 +34,12 @@ describe('hitTestRect — a clipped node', () => {
   it('skips a node whose overlap with the marquee lies wholly outside the clip', () => {
     const scene = clippedScene({ x: 60, y: 10, width: 40, height: 50 });
     expect(hitTestRect(scene, { x: 10, y: 50, width: 80, height: 40 })).not.toContain('m');
+  });
+
+  it('skips the lasso when only its bounds overlap the portion left by the clip', () => {
+    const scene = clippedScene({ x: 60, y: 10, width: 40, height: 50 });
+    const lasso = [{ x: 15, y: 25 }, { x: 90, y: 55 }, { x: 90, y: 80 }];
+    expect(hitTestLassoPolygon(scene, lasso, 'intersect')).not.toContain('m');
   });
 
   it('takes it where the overlap reaches inside the clip', () => {

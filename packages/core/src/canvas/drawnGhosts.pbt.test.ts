@@ -2,8 +2,8 @@
  * The differential test's ghosts: what the preview ghost of dragged nodes and the departure ghost of removed ones
  * draw, held to what the painter draws of the same nodes. See `drawnScene.pbt.test.ts`.
  *
- * A ghost starts at its root, so what is above the root only places it: a clip above does not cut it, and a boolean
- * group or one drawn as its box above does not swallow it.
+ * A departure ghost keeps its ancestors' clips. Preview ghosts start outside those clips.
+ * Neither ghost is swallowed by an ancestor's boolean or box paint.
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
@@ -22,7 +22,7 @@ const topsOf = (spec: DrawnSpec, roots: readonly number[]) =>
   roots.filter((r) => !selfAndAbove(spec, r).slice(1).some((k) => roots.includes(k)));
 
 /** What the painter draws at and under `roots`, as a ghost starting there draws it. */
-function fromRoots(spec: DrawnSpec, roots: readonly number[], seen: ReturnType<typeof tally>): DrawnItem[] {
+function fromRoots(spec: DrawnSpec, roots: readonly number[], seen: ReturnType<typeof tally>, keepClips = false): DrawnItem[] {
   // Above the top root nothing swallows it, and no rung draws in its place.
   const above = new Set(topsOf(spec, roots).flatMap((r) => selfAndAbove(spec, r).slice(1)));
   const opened = { ...spec, nodes: spec.nodes.map((n, i) => (above.has(i) ? { ...n, consumes: false, lod: null } : n)) };
@@ -33,7 +33,7 @@ function fromRoots(spec: DrawnSpec, roots: readonly number[], seen: ReturnType<t
     if (root === undefined) return [];
     const cut = selfAndAbove(spec, root).slice(1).filter((k) => spec.nodes[k]!.group && spec.nodes[k]!.clip).length;
     if (cut > 0) seen.count('clips above a root');
-    return [{ ...t, clips: t.clips.slice(cut) }];
+    return [keepClips ? t : { ...t, clips: t.clips.slice(cut) }];
   });
 }
 
@@ -89,7 +89,7 @@ describe('the departure ghost', () => {
     const seen = tally();
     await fc.assert(fc.property(drawnSpec, fc.nat(), (spec, at) => {
       const root = at % spec.nodes.length;
-      const want = fromRoots(spec, [root], seen);
+      const want = fromRoots(spec, [root], seen, true);
       const scene = buildDrawnScene(spec);
       const got = departureGhostItems(scene, spec, sentAway(scene, nodeIdOf(root)));
       expectSameInk(spec, got, want, true);

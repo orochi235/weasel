@@ -23,6 +23,7 @@ import { isPathLike } from 'core/geometry/autoPoseDescriptor';
 import { pixelScaleCtx } from './pixelScale';
 import { groupBoxBounds, paintGroupBox } from './nodeShapes/groupBoxPainter';
 import { poseBoxBounds } from './nodeShapes/poseBox';
+import { readingBounds } from './reach/boundsProbe';
 import { lodBoxBounds, paintLodBox } from './lod/lodBox';
 
 /** What a rung that paints nothing reaches: no area, which a union of rungs' bounds is not widened by. */
@@ -123,6 +124,8 @@ export function defaultPaintBounds<TData, TLayer extends string, TPose>(
   view: View,
   ctx?: Pick<NodePaintCtx, 'inherited' | 'shapes' | 'derivedPath' | 'rung'>,
 ): Bounds | null {
+  const reach = readingBounds(view);
+  const scaleView = reach?.view ?? view;
   const rung = ctx?.rung;
   if (rung !== undefined && rung !== 'full') {
     // As `defaultDrawOne` paints each: the pose box, nothing, a rung's own paint by its own bounds, and the full
@@ -134,8 +137,9 @@ export function defaultPaintBounds<TData, TLayer extends string, TPose>(
     }
     const own = findNodeShape(node, ctx?.shapes)?.ladder?.rungs.find((r) => r.id === rung);
     if (own?.paint) {
-      const scales = screenScalesOf(view, pose);
-      const drawn = own.bounds?.(node as never, pose, { ...scales, inherited: ctx?.inherited, shapes: ctx?.shapes, derivedPath: ctx?.derivedPath }) ?? null;
+      const scales = screenScalesOf(scaleView, pose);
+      const context = { ...scales, inherited: ctx?.inherited, shapes: ctx?.shapes, derivedPath: ctx?.derivedPath };
+      const drawn = own.bounds?.(node as never, pose, reach ? reach.context(context, own.boundsShrinkWithZoom) : context) ?? null;
       const box = node.kind === 'group' && drawn !== null ? groupBoxBounds(node.data, pose, scales) : null;
       return box === null || drawn === null ? drawn : unionRects([drawn, box]);
     }
@@ -143,9 +147,12 @@ export function defaultPaintBounds<TData, TLayer extends string, TPose>(
   const data = node.data as { stroke?: unknown } | null;
   if (overlaidLabelOf(node) !== undefined && !painterOf(node, ctx?.shapes)?.drawsLabel) return null;
   const inherited = ctx?.inherited;
-  if (node.kind === 'group') return groupBoxBounds(node.data, pose, screenScalesOf(view, pose));
+  if (node.kind === 'group') return groupBoxBounds(node.data, pose, screenScalesOf(scaleView, pose));
   if (data?.stroke === INHERIT && inherited === undefined) return null;
-  return findShapeBounds(node, pose, { ...screenScalesOf(view, pose), inherited, shapes: ctx?.shapes, derivedPath: ctx?.derivedPath });
+  const context = { ...screenScalesOf(scaleView, pose), inherited, shapes: ctx?.shapes, derivedPath: ctx?.derivedPath };
+  if (!reach) return findShapeBounds(node, pose, context);
+  const painter = findNodeShape(node, ctx?.shapes);
+  return painter?.bounds?.(node, pose, reach.context(context, painter.boundsShrinkWithZoom)) ?? null;
 }
 
 /** How the view, after the pose's own frame, scales the frame the painter draws in: the geometric mean of its

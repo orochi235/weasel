@@ -49,7 +49,10 @@ export interface OpsApplier {
 }
 
 /** The part of a `PathEditState` the dep reads and writes. */
-export type EditAnchorsStateRef = Omit<PathEditState, 'subscribe' | 'getEditingIds' | 'setExtensions'>;
+export type EditAnchorsStateRef = Omit<PathEditState, 'subscribe' | 'getEditingIds' | 'setExtensions' | 'getEditTarget'>
+  & Partial<Pick<PathEditState, 'getEditTarget'>>;
+
+const editTargetOf = (state: EditAnchorsStateRef): string => state.getEditTarget?.() ?? state.getStoredId();
 /** The same, with the change notice chrome reading the dep waits on. */
 export type EditAnchorsStateSource = EditAnchorsStateRef & Partial<Pick<PathEditState, 'subscribe'>>;
 
@@ -95,7 +98,8 @@ export function useEditAnchorsDepSource(
     // The path this dep's anchor writes belong to: the one it resolved on, or the one it opened since.
     let ownedId = state.getStoredId();
     const ownsEdit = (live: EditAnchorsStateRef, clearing: boolean): boolean =>
-      ownedId !== '' && live.getStoredId() === ownedId && (clearing || live.getEditingId() === ownedId);
+      ownedId !== '' && editTargetOf(live) === ownedId
+      && (clearing || live.getStoredId() !== ownedId || live.getEditingId() === ownedId);
     // Anchor selection and the marquee belong to one specific edited node, so never
     // hand them out alongside an empty id.
     const selectedAnchors = effectiveId ? state.getSelectedAnchors() : EMPTY_ANCHOR_SELECTION;
@@ -116,13 +120,9 @@ export function useEditAnchorsDepSource(
             next || null,
             next ? 'enter' : 'exit',
           );
-          // Anchor indices only mean something relative to one path.
-          live.setSelectedAnchors(EMPTY_ANCHOR_SELECTION);
-          live.setSelectedMark(null);
-          live.setMarquee(null);
         }
         live.setEditingId(id);
-        ownedId = next;
+        ownedId = editTargetOf(live);
       },
       selectedAnchors,
       setSelectedAnchors(next: Iterable<number>) {
@@ -134,13 +134,15 @@ export function useEditAnchorsDepSource(
       },
       // Asked when read, since the list a mark numbers can change while the dep is held.
       get selectedMark() {
-        return effectiveId ? heldMark(state.getSelectedMark(), state.getExtensions(), shownNodeOf(sc, effectiveId, 'document')) : null;
+        const live = stateRef.current;
+        if (live !== state || !effectiveId || live.getEditingId() !== effectiveId) return null;
+        return heldMark(live.getSelectedMark(), live.getExtensions(), shownNodeOf(sc, effectiveId, 'document'));
       },
       setSelectedMark(mark) {
         const live = stateRef.current;
         if (!ownsEdit(live, mark === null)) return;
         if (mark !== null) live.setSelectedAnchors(EMPTY_ANCHOR_SELECTION);
-        live.setSelectedMark(mark && identifiedMark(mark, live.getExtensions(), shownNodeOf(sc, live.getEditingId(), 'document')));
+        live.setSelectedMark(mark && identifiedMark(mark, live.getExtensions(), shownNodeOf(sc, ownedId, 'document')));
       },
       extensions: state.getExtensions(),
       shapes: nodeShapesOf(sc),
@@ -158,11 +160,11 @@ export function useEditAnchorsDepSource(
         stateRef.current.setHandleLocks(next);
         registry.changed?.();
       },
-      anchorUnder(world) {
+      anchorUnder(world, drawnScale) {
         if (!effectiveId) return -1;
         const reachPx = registry.get('kitSettings')?.get('targets.anchorClickPx');
-        const camera = registry.get('view')?.get();
-        const scale = camera && drawnViewOf(sc, effectiveId, camera).scale;
+        const camera = drawnScale === undefined ? registry.get('view')?.get() : undefined;
+        const scale = drawnScale ?? (camera && drawnViewOf(sc, effectiveId, camera).scale);
         return anchorIndexUnder(access.getEditablePath(effectiveId), world, reachPx, scale);
       },
       ...access,
@@ -213,10 +215,9 @@ function pathAccess(
     // A form's origins number the anchors of its edit path, not data.path's.
     const before = origins && !representationOf(extensions, node.data) ? resolveEditablePathOf(node, nodeShapesOf(sc)) : null;
     const patch = { ...(before && origins ? anchorDataPatch(node.data, before, done.path, origins) : {}), ...done.data };
-    const ops = [
-      ...reshapeOps(sc, id, done.path, label, Object.keys(patch).length > 0 ? patch : null, extensions, origins),
-      ...otherOps(sc, done.others, label, extensions),
-    ];
+    const primary = reshapeOps(sc, id, done.path, label, Object.keys(patch).length > 0 ? patch : null, extensions, origins);
+    if (primary.length === 0) return null;
+    const ops = [...primary, ...otherOps(sc, done.others, label, extensions)];
     return { ops, removed: [...done.others.values()].flatMap((o) => (o.remove ? [o.id] : [])) };
   };
   const editOps = (id: string, worldPath: unknown, label: string, origins?: readonly (PointOrigin | null)[]): Op[] =>
@@ -258,8 +259,7 @@ function pathAccess(
       const live = anchorSelection();
       const from = live.getEditingId() === id ? [...live.getSelectedAnchors()] : [];
       const selectAnchors = createSetAnchorSelectionOp(anchorSelection, id, from, anchors ? [...anchors] : from, label);
-      ad.applyOps([...ops, ...createCommitSelectionOps(select, id, label), selectAnchors], label);
-      return true;
+      return ad.applyOps([...ops, ...createCommitSelectionOps(select, id, label), selectAnchors], label) !== false;
     },
     editOps,
     editedShapes,

@@ -67,6 +67,7 @@ export const PATH_PAINTER: NodeShapeEntry<unknown, RectPose> = {
     const { fill, stroke } = pathPaintOf(node.data as PathData, ctx?.inherited);
     return { filled: fill !== null, ...inkReach(stroke ?? null, ctx?.scale), ...inkStroke(stroke ?? null) };
   },
+  boundsShrinkWithZoom: true,
   // Corners can extend past the fitted box when the pose stretches the path unevenly.
   bounds: (node, pose, ctx) => {
     const stroke = resolveStroke((node.data as PathData).stroke, ctx?.inherited?.stroke);

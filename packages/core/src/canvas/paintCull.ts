@@ -12,11 +12,14 @@ import type { NodePaintCtx } from './nodeShapeTypes';
  *  paints at that rung, which may reach past its full paint. Absent, the full paint. The render index asks it of every
  *  rung a node can show and holds the node by their union.
  *  Bounds that read `view.x` or `view.y` depend on where the view is, so the render index, which is kept across
- *  pans, holds such a node as unbounded and leaves it to the exact cull of each frame; bounds that read only
- *  `view.scale` stay prunable. */
-export type PaintBoundsFn<TNode, TPose> = (
+ *  pans, holds such a node as unbounded and leaves it to the exact cull of each frame. Scale-dependent bounds
+ *  also use the exact cull unless the function declares `boundsShrinkWithZoom`. */
+export type PaintBoundsFn<TNode, TPose> = ((
   node: TNode, pose: TPose, view: View, ctx?: Pick<NodePaintCtx, 'inherited' | 'shapes' | 'derivedPath' | 'rung'>,
-) => Bounds | null;
+) => Bounds | null) & {
+  /** A box returned at one scale encloses the paint at every larger scale on the same view axes. */
+  boundsShrinkWithZoom?: boolean;
+};
 
 /** How many of the nodes a {@link paintMissesView} was asked about have a pose box wholly in the view. */
 export interface CullTally { inside: number }

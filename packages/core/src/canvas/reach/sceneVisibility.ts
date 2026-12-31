@@ -21,11 +21,12 @@ import type { PaintBoundsFn } from '../paintCull';
 import { ownCopiesOf, type CopyBearing } from '../copiesAbove';
 import { sceneCullPaintBounds } from '../sceneSlotWiring';
 import { effectiveShapes, nodeShapesOf } from '../nodeShapeRegistry';
-import { rungsNodeCanShow } from '../lod/lodWalk';
+import { rungsNodeCanFadeFrom, rungsNodeCanShow } from '../lod/lodWalk';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { SubtreeCullFor } from '../buildSceneTree';
 import { affineImage, writeBounds } from './boxes2d';
 import { createReachTree, type ReachTree } from './reachTree';
+import { createBoundsProbe } from './boundsProbe';
 import { layerPlanes } from './planeCrossings';
 import { BOX_ALL, BOX_NONE, BOX_SOME, type BoxImage, type BoxKind, type ReachQuery, type ReachRegion, type ReachSource } from './reachTypes';
 
@@ -138,7 +139,7 @@ class SceneVisibility {
   }
 
   private source(octaves: ReadonlyMap<string, View>): ReachSource {
-    return sceneReachSource(this.scene, this.paintBounds, this.toPose, octaves, this.tagOf, { crossPlaneCopies: true });
+    return sceneReachSource(this.scene, this.paintBounds, this.toPose, octaves, this.tagOf, { crossPlaneCopies: true, fadingRungs: true });
   }
 
 
@@ -151,36 +152,24 @@ class SceneVisibility {
 export function sceneReachSource(
   scene: AnyScene, paintBounds: PaintBoundsFn<AnyNode, unknown>, toPose: ToPose | undefined,
   octaves: ReadonlyMap<string, View>, tagOf: (layer: string) => number,
-  { crossPlaneCopies = false }: { crossPlaneCopies?: boolean } = {},
+  { crossPlaneCopies = false, fadingRungs = false }: { crossPlaneCopies?: boolean; fadingRungs?: boolean } = {},
 ): ReachSource {
+  const rungsOf = fadingRungs ? rungsNodeCanFadeFrom : rungsNodeCanShow;
   const otherPlanes = crossPlaneCopies ? otherPlaneTags(scene, tagOf) : null;
   const reachBounds = paintBounds === defaultPaintBounds ? defaultReachBounds : paintBounds;
   const bounds = sceneCullPaintBounds(scene, reachBounds, shownLookup(scene), toPose);
   const drawnAtPose = drawnScenePoseOf(scene, toPose);
   const fallback = octaves.values().next().value as View | undefined;
-  // Each view as `bounds` is handed it, noting a read of its origin: a box taken from the origin holds only for the
-  // view it was taken at, and the tree is kept across pans.
-  let originRead = false;
-  const probes = new Map<View, View>();
-  const probeOf = (v: View): View => {
-    let p = probes.get(v);
-    if (p === undefined) {
-      p = {
-        get x() { originRead = true; return v.x; },
-        get y() { originRead = true; return v.y; },
-        scale: v.scale,
-      };
-      probes.set(v, p);
-    }
-    return p;
-  };
+  const probe = createBoundsProbe(paintBounds.boundsShrinkWithZoom);
   // The node `ownBox` is boxing, read by `boundsAt` for each of its rungs.
   let asked: AnyNode | undefined;
   let askedPose: unknown;
   let askedView: View | undefined;
+  const readBounds = (rung: string | undefined): Bounds | null =>
+    bounds(asked!, askedPose, askedView!, rung === undefined ? undefined : { rung });
   const boundsAt = (rung: string | undefined): Bounds | null => {
     try {
-      return bounds(asked!, askedPose, askedView!, rung === undefined ? undefined : { rung });
+      return probe.read(readBounds, rung);
     } catch {
       return null;
     }
@@ -208,18 +197,13 @@ export function sceneReachSource(
       const drawn = drawnAtPose(node);
       const view = octaves.get(node.layer) ?? fallback;
       if (view === undefined) return BOX_ALL;
-      originRead = false;
       asked = node;
       askedPose = drawn;
-      askedView = probeOf(view);
-      const rungs = rungsNodeCanShow(node, effectiveShapes(nodeShapesOf(scene)));
+      askedView = probe.start(view);
+      const rungs = rungsOf(node, effectiveShapes(nodeShapesOf(scene)));
       const kind = rungs === null ? writeBounds(boundsAt(undefined), poseFrameOf(drawn), out, at)
         : overRungs(rungs, poseFrameOf(drawn), out, at, boundsAt);
-      // Bounds that read where the view is are unbounded here; the exact per-frame cull, handed the real view, judges them.
-      if (originRead) {
-        probes.delete(view);
-        return BOX_ALL;
-      }
+      if (probe.invalid(view)) return BOX_ALL;
       return kind === BOX_SOME && node.consumesChildren !== true ? withStandIns(ownCopiesOf(node as CopyBearing<unknown>, drawn), out, at) : kind;
     },
     tagsOf: (id) => {

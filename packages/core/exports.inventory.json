@@ -689,6 +689,7 @@
     "InsertSite": "type",
     "InsertSiteOptions": "type",
     "InsertStyle": "type",
+    "InsertedGroup": "type",
     "InsertedNode": "type",
     "InsetLength": "type",
     "Interpolate": "type",

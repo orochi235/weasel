@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HistoryStep, SerializedOp } from '@weasel-js/history';
 import type { Op } from 'core/ops/types';
+import { createSetDataOp } from 'core/ops/setData';
 import { createOpRegistry } from 'core/ops/registry';
 import { createScene } from './scene';
 import { asNodeId } from './types';
@@ -141,6 +142,33 @@ describe('Scene.replay', () => {
     expect(counter.at).toBe(1);
   });
 
+  it('restores a removed node before taking back the outside op that read it', () => {
+    const sender = make();
+    const id = sender.add({ kind: 'mark', layer: 'main', pose: box(0), data: { fill: 'red' } });
+    let removal: SerializedOp[] = [];
+    sender.history.observe((step) => { removal = wire(step); });
+    sender.remove(id);
+    const registry = createOpRegistry();
+    const scene = createScene<Data, 'main', RectPose>({ systemLayers: [{ id: 'main' }], opRegistry: registry });
+    scene.add({ id, kind: 'mark', layer: 'main', pose: box(0), data: { fill: 'red' } });
+    scene.setHistoryAdapter(() => ({}));
+    const indexed = new Set<string>();
+    const index = (add: boolean): Op => ({
+      apply: () => {
+        const key = scene.get(id)!.data.fill;
+        if (add) indexed.add(key);
+        else indexed.delete(key);
+      },
+      invert: () => index(!add),
+    });
+    registry.register('app:index', () => index(true));
+    scene.registerOp('app:refuse', { apply: () => { throw new Error('refused'); }, revert: () => {} });
+    expect(() => scene.replay([{ name: 'app:index', args: null }, ...removal, { name: 'app:refuse', args: null }]))
+      .toThrow('refused');
+    expect(indexed.size).toBe(0);
+    expect(scene.get(id)?.data.fill).toBe('red');
+  });
+
   it('takes back a registered op once when a later op throws: one apply, one revert, one round of its notices', () => {
     const b = make();
     const heard: string[] = [];
@@ -254,6 +282,121 @@ describe('Scene.replay', () => {
     expect(b.doc.get('app:theme')).toBe('dusk');
     expect(counts).toEqual({ apply: 1, revert: 1 });
     expect(b.canUndo()).toBe(true);
+  });
+
+  it('restores the receiver tree and its incarnations after a refused removal', () => {
+    const sender = make();
+    const receiver = make();
+    let ops: SerializedOp[] = [];
+    sender.history.observe((step) => { ops = wire(step); });
+    const a = sender.add({ kind: 'group', layer: 'main', pose: box(0), data: { fill: 'red' } });
+    receiver.replay(ops);
+    const b = sender.add({ kind: 'group', layer: 'main', pose: box(1), data: { fill: 'blue' } });
+    receiver.replay(ops);
+    receiver.move(b, a);
+    const before = [receiver.incarnation(a), receiver.incarnation(b)];
+    sender.removeMany([a, b]);
+    receiver.registerOp('app:refuse', { apply: () => { throw new Error('refused'); }, revert: () => {} });
+    expect(() => receiver.replay([...ops, { name: 'app:refuse', args: null }])).toThrow('refused');
+    expect(receiver.childrenOf(a)).toEqual([b]);
+    expect([receiver.incarnation(a), receiver.incarnation(b)]).toEqual(before);
+
+    expect(() => receiver.batch('Remove', () => {
+      receiver.remove(a);
+      throw new Error('refused');
+    })).toThrow('refused');
+    expect(receiver.childrenOf(a)).toEqual([b]);
+    expect([receiver.incarnation(a), receiver.incarnation(b)]).toEqual(before);
+  });
+
+  it('restores the current node and sibling order after a refused undo of an add', () => {
+    const sender = make();
+    const receiver = make();
+    let ops: SerializedOp[] = [];
+    sender.history.observe((step) => { ops = wire(step); });
+    const id = sender.add({ kind: 'mark', layer: 'main', pose: box(0), data: { fill: 'red' } });
+    receiver.replay(ops);
+    const other = receiver.add({ kind: 'mark', layer: 'main', pose: box(3), data: { fill: 'green' } });
+    receiver.update(id, { data: { fill: 'blue' } });
+    receiver.move(id, null, 1);
+    sender.undo();
+    receiver.registerOp('app:refuse', { apply: () => { throw new Error('refused'); }, revert: () => {} });
+    expect(() => receiver.replay([...ops, { name: 'app:refuse', args: null }])).toThrow('refused');
+    expect(receiver.get(id)?.data.fill).toBe('blue');
+    expect(receiver.renderOrder()).toEqual([other, id]);
+  });
+
+  it('joins applyBatch calls to the registered edit already running', () => {
+    const scene = make();
+    const id = scene.add({ kind: 'mark', layer: 'main', pose: box(0), data: { fill: 'red' } });
+    scene.history.clear();
+    const set = (from: string, to: string) => scene.applyBatch([
+      createSetDataOp({ id, from: { fill: from }, to: { fill: to } }),
+    ], 'Set fill', { setData: (_id: string, data: Data) => { scene.update(id, { data }); } });
+    scene.registerOp('app:fill', { apply: () => { set('red', 'blue'); }, revert: () => { set('blue', 'red'); } });
+    scene.registerOp('app:refuse', { apply: () => { throw new Error('refused'); }, revert: () => {} });
+    const edit = { name: 'app:fill', args: null };
+    expect(() => scene.replay([edit, { name: 'app:refuse', args: null }])).toThrow('refused');
+    expect(scene.get(id)?.data.fill).toBe('red');
+    expect(scene.history.undoDepth()).toBe(0);
+    scene.recordOp({ kind: edit.name, payload: edit.args });
+    expect(scene.history.undoDepth()).toBe(1);
+    scene.undo();
+    expect(scene.get(id)?.data.fill).toBe('red');
+    expect(scene.history.redoDepth()).toBe(1);
+    scene.redo();
+    expect(scene.get(id)?.data.fill).toBe('blue');
+    expect(scene.history.undoDepth()).toBe(1);
+  });
+
+  it('takes back a nested external op through its successful registered owner only once', () => {
+    const scene = make();
+    let count = 0;
+    const delta = (change: number): Op => ({
+      apply: () => { count += change; }, invert: () => delta(-change),
+    });
+    scene.registerOp('app:counter', {
+      apply: () => { scene.applyBatch([delta(1)], 'Count', undefined); },
+      revert: () => { scene.applyBatch([delta(-1)], 'Count', undefined); },
+    });
+    scene.registerOp('app:refuse', { apply: () => { throw new Error('refused'); }, revert: () => {} });
+    expect(() => scene.replay([{ name: 'app:counter', args: null }, { name: 'app:refuse', args: null }])).toThrow('refused');
+    expect(count).toBe(0);
+    expect(scene.history.undoDepth()).toBe(0);
+  });
+
+  it('records a scene subscriber edit after a refused replay', () => {
+    const scene = make();
+    const id = scene.add({ kind: 'mark', layer: 'main', pose: box(0), data: { fill: 'red' } });
+    scene.history.clear();
+    scene.registerOp('app:refuse', { apply: () => { throw new Error('refused'); }, revert: () => {} });
+    const off = scene.subscribe(() => {
+      off();
+      scene.setPose(id, box(7));
+    });
+    expect(() => scene.replay([
+      { name: 'kit:setPose', args: { id, from: box(0), to: box(3) } },
+      { name: 'app:refuse', args: null },
+    ])).toThrow('refused');
+    expect(scene.history.undoDepth()).toBe(1);
+    scene.undo();
+    expect(scene.get(id)?.pose).toEqual(box(0));
+  });
+
+  it.each(['app:title', 'revert:app:title'])('restores the receiver title after a refused %s', (name) => {
+    const scene = make();
+    let title = 'Reviewed';
+    scene.registerOp<{ from: string; to: string }>('app:title', {
+      apply: ({ to }) => { title = to; },
+      revert: ({ from }) => { title = from; },
+      preimage: (payload, forward) => forward ? { ...payload, from: title } : { ...payload, to: title },
+    });
+    scene.registerOp('app:refuse', { apply: () => { throw new Error('refused'); }, revert: () => {} });
+    expect(() => scene.replay([
+      { name, args: { from: 'Draft', to: 'Published' } },
+      { name: 'app:refuse', args: null },
+    ])).toThrow('refused');
+    expect(title).toBe('Reviewed');
   });
 
   it("takes a refused peer undo back to what the receiver held, not to the payload's other half", () => {

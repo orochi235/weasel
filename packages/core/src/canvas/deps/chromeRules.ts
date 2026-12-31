@@ -5,7 +5,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useLatest } from '@weasel-js/react';
 import { getOwn } from '@weasel-js/registry';
-import { mergeVisibilityRules, type VisibilityRules } from 'domains/chrome-caps';
+import { defaultVisibilityRules, mergeVisibilityRules, type VisibilityRules } from 'domains/chrome-caps';
 
 /** One chrome id's rule, as `VisibilityRules` holds it. */
 export type VisibilityRule = NonNullable<VisibilityRules[string]>;
@@ -38,6 +38,6 @@ export function useChromeRulesDep(rules: VisibilityRules): { rules: VisibilityRu
   const set = useCallback((id: string, rule: VisibilityRule) => {
     setOverrides((prev) => (getOwn(prev, id) === rule ? prev : { ...prev, [id]: rule }));
   }, []);
-  const dep = useMemo<ChromeRulesDep>(() => ({ get: (id) => getOwn(mergedRef.current, id), set }), [mergedRef, set]);
+  const dep = useMemo<ChromeRulesDep>(() => ({ get: (id) => getOwn(mergedRef.current, id) ?? getOwn(defaultVisibilityRules, id), set }), [mergedRef, set]);
   return { rules: merged, dep };
 }

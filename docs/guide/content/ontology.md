@@ -1449,7 +1449,7 @@ Written up: [Making shapes](reference/06-editing/06-making-shapes.md).
 - **Packages.** Also core: the insert dep's types, `InsertNodeFactories`, `createNodeKindPreset`, and the
   shape-kind table.
 - **The insert action and dep.** A drag runs `insert`, which previews the node live and commits it; a click runs
-  `place`. The `insert` dep mints the node (`build`, `peek`, `layer`); `insertLive`, `InsertIntoDep`, `InsertedNode`,
+  `place`. The `insert` dep mints the node (`build`, `peek`, `layer`); `insertLive`, `InsertIntoDep`, `InsertedNode`, `InsertedGroup`,
   `INSERT_DRAG_MODS`, `minSize`, and insert behaviors.
 - **Shape tools.** Rect, ellipse, line, polygon, star in `SHAPE_TOOLS` and the `toolkit:shape` and `tools:shape`
   presets; the image tool, outside them, takes a `src`. `KIT_INSERT_KINDS` and a preset's `insertKinds`.

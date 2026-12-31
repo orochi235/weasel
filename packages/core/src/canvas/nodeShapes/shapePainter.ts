@@ -43,6 +43,7 @@ export const SHAPE_PAINTER: NodeShapeEntry<unknown, RectPose> = {
     };
   },
   // Every shape kind is inscribed in the pose box.
+  boundsShrinkWithZoom: true,
   bounds: (node, pose, ctx) =>
     poseBoxBounds(pose, resolveStroke(((node.data ?? {}) as ShapeData).stroke, ctx?.inherited?.stroke), ctx),
   drawnBounds: (node, pose, ctx) => {

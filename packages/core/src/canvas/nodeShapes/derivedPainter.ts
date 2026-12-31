@@ -176,6 +176,15 @@ function partsInk(parts: readonly DerivedPart[], d: PaintData | null, ctx: NodeI
   return ink;
 }
 
+export function somePartFill(
+  parts: readonly DerivedPart[], node: { data?: unknown }, pose: unknown,
+  inherited: InheritedPaint | undefined, meets: (path: Path) => boolean,
+): boolean {
+  const data = node.data as PaintData | null;
+  return parts.some((part) => resolvePartPaint(part, data, inherited).fill !== null
+    && meets(pathThroughPoseFrame(part.path, pose)));
+}
+
 /**
  * Whether a derived path in `parts` covers the world point (x, y): each part
  * picked as {@link DERIVED_PAINTER} paints it, in its own fill and stroke,

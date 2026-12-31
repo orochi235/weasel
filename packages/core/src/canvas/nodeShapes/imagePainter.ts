@@ -98,6 +98,7 @@ export const IMAGE_PAINTER: NodeShapeEntry<unknown, RectPose> = {
   silhouette: (_node, pose) => boxPath(pose),
   overflowBounds: NO_OVERFLOW,
   // The placeholder's 1-unit outline is the only thing that leaves the box.
+  boundsShrinkWithZoom: true,
   bounds: (_node, pose, ctx) => poseBoxBounds(pose, IMAGE_PLACEHOLDER_STROKE, ctx),
 };
 

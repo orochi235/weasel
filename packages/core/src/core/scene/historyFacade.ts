@@ -24,6 +24,7 @@ export interface SceneHistoryEnv {
   /** Run a step that applies ops through an engine: all-or-nothing, with
    *  scene-side recording suppressed. */
   applying(step: () => void): void;
+  stackChange<T>(step: () => T): T;
   /** An op as the engine applies it: its entry records the kit ops it
    *  caused. */
   causing(op: Op): Op;
@@ -37,9 +38,9 @@ export interface SceneHistoryEnv {
    *  journal's lifecycle beneath it. */
   refuseInBatch(verb: string): void;
   /** Apply ops as part of the open `batch`'s entry, where a throw takes them back with it; false, applying none, outside one. */
-  joinApplying(ops: Op[]): boolean;
+  joinApplying(ops: Op[], onTarget?: boolean): boolean;
   /** Put already-applied ops in the open `batch`'s entry; false, taking none, outside one. */
-  joinApplied(ops: readonly Op[]): boolean;
+  joinApplied(ops: readonly Op[], onTarget?: boolean): boolean;
   /** Run an op-driven edit with its arrivals settled into the same batch. */
   runArrivalEdit(ops: Op[], run: (ops: Op[]) => void): void;
   /** Run an edit applying ops, labeled `label` for the pose writes it reports. */
@@ -124,13 +125,13 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
 
   const journals = createSceneJournals(env);
   const restored = createRestoredIds(engine);
-  const clear = (): void => { engine.clear(); restored.forget(); };
+  const clear = (): void => env.stackChange(() => { engine.clear(); restored.forget(); });
   /** A stack change that notifies only when it changed something. Refused while a batch collects, as every stack
    *  change is: a throw out of the batch cannot put the stack back. */
   const dropping = <A extends unknown[]>(verb: string, change: (...args: A) => void) => (...args: A): void => {
     refuseInBatch(verb);
     const before = engine.getVersion();
-    change(...args);
+    env.stackChange(() => change(...args));
     if (engine.getVersion() !== before) notify();
   };
 
@@ -143,7 +144,7 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
 
   /** A stack change the scene's subscribers hear about. */
   const stackOnly = <A extends unknown[]>(change: (...args: A) => void) => (...args: A): void => {
-    change(...args);
+    env.stackChange(() => change(...args));
     notify();
   };
 

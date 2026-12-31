@@ -70,7 +70,7 @@ describe('useEditAnchorsDepSource', () => {
       update: updateMock,
     } as unknown as Scene<unknown, string, unknown>;
     const sel = { current: ['poly'] as NodeId[], set: () => {} } as unknown as SelectionApi;
-    const applyOps = vi.fn((ops: { apply(a: unknown): void }[], _label?: string) => {
+    const applyOps = vi.fn((ops: { apply(a: unknown): void }[], _label?: string): boolean | void => {
       for (const op of ops) op.apply({ setPose: () => {} });
     });
     const adapter = { applyOps };
@@ -102,6 +102,9 @@ describe('useEditAnchorsDepSource', () => {
     dep.applyEdit('poly', { ...polyPath }, 'Edit anchors');
     expect(applyOps).toHaveBeenCalledTimes(1);
     expect(applyOps.mock.calls[0][1]).toBe('Edit anchors');
+
+    applyOps.mockReturnValueOnce(false);
+    expect(dep.applyEdit('poly', { ...polyPath }, 'Refused edit')).toBe(false);
 
     // setEditingId(null) clears.
     act(() => { dep.setEditingId(null); });
@@ -257,6 +260,11 @@ describe('useEditAnchorsDepSource', () => {
       expect(openTriangle({ scale: 0.1 }).dep().anchorUnder({ x: 60, y: 0 })).toBe(1);
     });
 
+    it('uses the dispatching view scale when supplied', () => {
+      const { dep } = openTriangle({ scale: 1 });
+      expect(dep().anchorUnder({ x: 15, y: 0 }, { x: 4, y: 4 })).toBe(-1);
+    });
+
     it("measures its reach at the scale the path's parallax layer is drawn with, not the camera's", () => {
       // A layer that does not zoom, under a camera at 4x: six plane units are six pixels, inside the default reach.
       expect(openTriangle({ scale: 4, parallax: { pan: 1, zoom: 0 } }).dep().anchorUnder({ x: 16, y: 0 })).toBe(1);
@@ -309,6 +317,35 @@ describe('useEditAnchorsDepSource', () => {
     state.setEditingId(null);
     heldOnA.setSelectedAnchors([1]);
     expect([...state.getSelectedAnchors()]).toEqual([]);
+  });
+
+  it('keeps a held dep’s anchor writes scoped across an asynchronous host switch', () => {
+    const scene = createScene({ systemLayers: [{ id: 'default' }] });
+    const sel = { current: [], set: () => {} } as unknown as SelectionApi;
+    let hosted = 'a';
+    let requested = hosted;
+    const state = createPathEditState({ host: () => ({
+      editingId: () => hosted,
+      setEditingId: (id) => { requested = id ?? ''; },
+    }) });
+    let reg!: DepRegistry;
+    function Wire() {
+      useEditAnchorsDepSource(scene, sel, { applyOps: () => {} }, state);
+      return null;
+    }
+    render(<DepRegistryProvider><Wire /><Capture onR={(r) => { reg = r; }} /></DepRegistryProvider>);
+    const old = reg.get('editAnchors')!;
+    const next = reg.get('editAnchors')!;
+    next.setEditingId('b');
+    next.setSelectedAnchors([1]);
+    old.setSelectedAnchors([2]);
+    expect(state.getSelectedAnchors().size).toBe(0);
+    hosted = requested;
+    expect([...state.getSelectedAnchors()]).toEqual([1]);
+
+    state.setSelectedMark({ owner: 'extension', index: 0 });
+    expect(old.selectedMark).toBeNull();
+    expect(reg.get('editAnchors')!.selectedMark).toEqual({ owner: 'extension', index: 0 });
   });
 
   it('carries the anchor selection in the edit\'s entry, so undo and redo bring back the one numbering their path', () => {

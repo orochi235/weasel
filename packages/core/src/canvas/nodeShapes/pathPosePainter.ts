@@ -34,6 +34,7 @@ export const PATH_POSE_PAINTER: NodeShapeEntry<unknown, Path> = {
     const { fill, stroke } = paintOf(node, ctx?.inherited);
     return { filled: true, ...(fill === null ? { hollow: true } : {}), ...inkReach(stroke ?? null, ctx?.scale), ...inkStroke(stroke ?? null) };
   },
+  boundsShrinkWithZoom: true,
   bounds: (node, pose, ctx) => poseBoxBounds(boundsOfPath(pose), paintOf(node, ctx?.inherited).stroke ?? null, ctx),
   // The outline's own box is kept under the stroke's: a trim, a dash or an inner stroke draws less than the outline.
   drawnBounds: (node, pose, ctx) => {

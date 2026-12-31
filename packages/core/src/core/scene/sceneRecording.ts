@@ -6,11 +6,11 @@ import type { Journal } from '@weasel-js/history';
 import type { Op } from 'core/ops/types';
 import { createHistory } from 'core/ops/createHistory';
 import type { OpRegistry } from 'core/ops/registry';
-import { createAppliedLog } from './appliedLog';
+import { createAppliedLog, RestoreAppliedPayload } from './appliedLog';
 import type { ArrivalWindow } from './arrivalWindow';
 import type { EditMode } from './editMode';
 import { createEditPasses, type EditPasses } from './editPass';
-import { createSceneHistory, heldNodeIds, type SceneHistoryMethods } from './historyFacade';
+import { createSceneHistory, heldNodeIds, type SceneHistoryMethods, type SceneHistoryParts } from './historyFacade';
 import type { Notifier } from './notifier';
 import type { OpMemoryEnv } from './opMemory';
 import type { PoseWriteLog } from './poseWrites';
@@ -80,23 +80,37 @@ export interface SceneRecording {
  *  outermost bracket has closed, whether its step landed or was taken back. */
 function createListenerGate(outside: (fn: () => void) => void) {
   let open = 0;
+  let draining = false;
   const queued: (() => void)[] = [];
   const drain = (): void => {
-    for (let next = queued.shift(); next !== undefined; next = queued.shift()) {
-      try {
-        next();
-      } catch (err) {
-        console.error('weasel: a history listener threw', err);
+    if (open !== 0 || draining || queued.length === 0) return;
+    draining = true;
+    try {
+      for (let i = 0; i < queued.length; i++) {
+        try {
+          queued[i]!();
+        } catch (err) {
+          console.error('weasel: a history listener threw', err);
+        }
       }
+    } finally {
+      queued.length = 0;
+      draining = false;
     }
   };
+  const enter = (): void => { open++; };
+  const leave = (): void => {
+    if (--open === 0) drain();
+  };
   return {
+    enter,
+    leave,
     bracket<T>(fn: () => T): T {
-      open++;
+      enter();
       try {
         return fn();
       } finally {
-        if (--open === 0) drain();
+        leave();
       }
     },
     deliver<A extends unknown[]>(listener: (...args: A) => void, subscribe: (heard: (...args: A) => void) => () => void): () => void {
@@ -104,8 +118,8 @@ function createListenerGate(outside: (fn: () => void) => void) {
       // A notice runs outside the call that caused it, with no session acting.
       const hear = (args: A): void => outside(() => listener(...args));
       const unsubscribe = subscribe((...args) => {
-        if (open === 0) hear(args);
-        else queued.push(() => { if (!off) hear(args); });
+        queued.push(() => { if (!off) hear(args); });
+        drain();
       });
       return () => {
         off = true;
@@ -115,8 +129,10 @@ function createListenerGate(outside: (fn: () => void) => void) {
   };
 }
 
-export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
-  const gate = createListenerGate((fn) => (env.outside ? env.outside(fn) : fn()));
+function createRecordingCore(
+  env: SceneRecordingEnv, gate: ReturnType<typeof createListenerGate>,
+  historyParts: () => SceneHistoryParts, replay: (direction: 'undo' | 'redo', step: () => void) => void,
+) {
   const { notifier, mode, stale, lifted, selection, arrivals, config, poseWrites, memory: { lineage } } = env;
   const { notify } = notifier;
   const passes = createEditPasses({
@@ -138,13 +154,16 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
 
   const ops = createOpTable({
     driven: mode.open,
+    asRegistered: (run) => recorder.asOwnOp(run),
     replayAlone: (direction, step) => { replay(direction, step); notify(); },
     skips: (memory, forward) => stale.skips(memory, forward, log.logSkip), memory: env.memory, touched: env.touched, touching: env.touching,
-    // Only a replay is logged: a first apply is recorded by the entry it
-    // creates, and reverting it would leave that entry describing nothing. A replay that is logged reads what it
-    // replaces first, so a refused one goes back to what this scene held, not to its payload's other half.
-    preimage: (kind, payload, forward) => (!mode.records() && log.open() ? env.preimage(kind, payload, forward) : undefined),
-    applied: (op, reverted, restore) => { if (!mode.records()) logApplied(op, reverted, restore); },
+    // A replay captures what the receiver held. A recording removal must also retain the original node objects.
+    preimage(kind, payload, forward, handler) {
+      if (!log.open()) return undefined;
+      if (mode.records() && kind !== 'kit:remove') return undefined;
+      return handler.preimage ? new RestoreAppliedPayload(handler.preimage(payload, forward)) : env.preimage(kind, payload, forward);
+    },
+    applied: (op, reverted, restore) => logApplied(op, reverted, restore),
   });
 
   const outer = createOuterOps({
@@ -162,7 +181,9 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
         if (env.contentVersion() === version && stack.getVersion() !== stackVersion) notify();
       });
     },
-    getActiveJournal: config.getActiveJournal ?? null, openJournal: () => openJournal(), adoptJournal: () => adoptJournal(),
+    getActiveJournal: config.getActiveJournal ?? null,
+    openJournal: () => historyParts().openJournal(),
+    adoptJournal: () => historyParts().adoptJournal(),
   });
 
   // The scene's undo/redo engine. Its recorded ops close over their payloads,
@@ -200,12 +221,14 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
   const { atomically, logApplied } = log;
 
   const recorder = createRecorder({
+    historyNotices: gate,
     notifier,
     contentVersion: env.contentVersion,
     mode,
     engine,
-    journal: () => targetJournal(),
+    journal: () => historyParts().targetJournal(),
     runOp: ops.runRemembered,
+    captureRemoval: (kind, payload) => kind === 'kit:remove' && log.open() ? env.preimage(kind, payload, true) : undefined,
     makeOp: ops.op,
     ranOp: ops.ran,
     unrecorded: (kind, payload) => {
@@ -221,20 +244,22 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     writePose: env.writePose,
     labeled: poseWrites.labeled, label: poseWrites.label, unlabel: poseWrites.unlabel,
   });
-  const { record, engineDriven } = recorder;
+  return { engine, log, ops, outer, passes, recorder, runEdit };
+}
 
-  /** Run `step` as an engine's, all or nothing: the rollback of one that throws runs inside the step's 'engine' mode
-   *  and notifier hold too, so a revert that writes through scene methods records nothing, and a removed node's view
-   *  state is forgotten only once the rollback has decided whether it stays gone. */
-  const engineStep = (step: () => void): void => gate.bracket(() => engineDriven(() => atomically(step, () => true)));
+export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
+  const gate = createListenerGate((fn) => (env.outside ? env.outside(fn) : fn()));
+  const { notifier, mode, stale, lifted, poseWrites, memory: { lineage } } = env;
+  const { notify } = notifier;
+  const { engine, log, ops, outer, passes, recorder, runEdit } = createRecordingCore(env, gate, () => facade, replay);
+  const { record } = recorder;
+  const atomicEngineStep = (step: () => void): void => mode.during('engine', () => log.atomically(step, () => true));
+  const engineStep = (step: () => void): void => notifier.muted(() => gate.bracket(() => atomicEngineStep(step)));
 
-  /** Run an engine step that replays recorded ops — undo, redo, goto, a
-   *  journal stepping. The engine inverts whole ops when one throws; this
-   *  also reverts the scene writes of the op that threw partway. Another
-   *  scene's ops replay `fresh`: one that does not fit throws, not skips. */
+  /** Replay with the notification hold outside the replay, lock, and recording scopes. */
   function replay(direction: 'undo' | 'redo', step: () => void, fresh = false): void {
-    // Its listeners hear once its pose writes are no longer reported as the replay's.
-    gate.bracket(() => poseWrites.replaying(direction, () => engineStep(() => lifted(() => (fresh ? stale.fromPeer(() => lineage.fromPeer(step)) : stale.during(step))))));
+    notifier.muted(() => gate.bracket(() => poseWrites.replaying(direction, () => atomicEngineStep(() =>
+      lifted(() => (fresh ? stale.fromPeer(() => lineage.fromPeer(step)) : stale.during(step)))))));
   }
 
   const refuseUntracked = (verb: string): void => { if (mode.untracked()) throw new Error(`Scene: cannot ${verb} inside untracked() — it records`); };
@@ -244,12 +269,13 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     if (recorder.collecting()) throw new Error(`Scene: cannot ${verb} inside scene.batch — the batch's entry is still collecting`);
   };
 
-  const { history, methods, openJournal, targetJournal, namesNode, clear, adoptJournal } = createSceneHistory({
+  const facade = createSceneHistory({
     engine,
     applying: engineStep,
+    stackChange: gate.bracket,
     causing: outer.causing,
     replay,
-    joinApplying: (ops) => recorder.joins() && (recorder.join(ops, undefined), true),
+    joinApplying: (ops, onTarget) => recorder.joins(onTarget) && (recorder.join(ops, undefined), true),
     joinApplied: recorder.joinApplied,
     restoring: (restore) => gate.bracket(() => lineage.adopting(restore)),
     notify,
@@ -261,6 +287,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     deliver: gate.deliver,
   });
 
+  const { history, methods, namesNode, clear } = facade;
   return {
     ops,
     recorder,
@@ -288,7 +315,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
       setHistoryAdapter: outer.setHistoryAdapter, opRegistry: outer.opRegistry, registeredOps: ops.handlers,
       addEditPass: passes.add,
       replay: (serialized) => replayOps({
-        open: mode.open, own: ops.rebuild, rebuild: outer.rebuild, seal: history.seal, notify, replaying: (step) => replay('redo', step, true),
+        open: mode.open, own: ops.rebuild, rebuild: outer.rebuild, logOutside: log.logOutside, seal: history.seal, notify, replaying: (step) => replay('redo', step, true),
       }, serialized),
     },
   };

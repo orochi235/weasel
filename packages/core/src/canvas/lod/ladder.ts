@@ -24,6 +24,8 @@ export interface Rung<TData = unknown, TPose = unknown> {
    *  that paints past the full paint (a badge, a summary) is not pruned with it. Absent, or `null`, on a rung with a
    *  `paint`, the node is held unbounded; a rung with no `paint` of its own is bounded by the painter's. */
   bounds?(node: Node<TData, string, TPose>, pose: TPose, ctx?: NodeInkCtx): Bounds | null;
+  /** A bounds box at one scale encloses the paint at every larger scale on the same view axes. */
+  boundsShrinkWithZoom?: boolean;
   /** `'skip'` draws this rung in place of the node's children, which the walk does not visit.
    *  Default `'walk'`. The reserved `box` and `none` always skip, whoever declares them and
    *  whatever this says: what they draw stands in for the children. */

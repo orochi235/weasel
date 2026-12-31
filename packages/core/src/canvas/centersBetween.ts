@@ -1,4 +1,4 @@
-import { boundsOfPaths, invert, meanScale, multiply, pathThroughPoseFrame, transformPath, type Affine, type Path } from '@weasel-js/geom';
+import { boundsOfPaths, invert, meanScale, multiply, transformPath, type Affine, type Path } from '@weasel-js/geom';
 import { pathIntersect } from '@weasel-js/geom/booleans';
 import { pickWalk, type AdapterPickGates, type PickCandidate, type PickQuery, type PickSource } from 'canvas/pickWalk';
 import { adapterPickSource, type PickAdapter } from 'canvas/adapterPickSource';
@@ -7,6 +7,7 @@ import { isPolygonPathPose } from 'core/geometry/autoPoseDescriptor';
 import { poseOutline, regionBoundsOf } from 'core/geometry/regionHit';
 import { rectFromPlane, type PlaneMap } from 'core/viewport/parallax';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
+import { derivedWorldBounds } from './NodeShape';
 import { shapeRegion } from './deps/hitTestArea';
 
 /**
@@ -71,7 +72,7 @@ interface QueryFrame {
 function boxQuery<TPose>(boxes: Map<string, Bounds>, descriptor: PoseDescriptor<TPose>, frame: QueryFrame): PickQuery<TPose> {
   const { scale, plane, authored, fromCopy } = frame;
   const boxOf = (node: PickCandidate<TPose>, pose: TPose, derived?: Path | null): Bounds | null => {
-    if (derived) return boundsOfPaths([pathThroughPoseFrame(derived, pose)]);
+    if (derived) return derivedWorldBounds(derived, pose);
     const own = poseDescriptorForNode(descriptor, node);
     return regionBoundsOf(node, pose, own as PoseDescriptor<unknown>) === null ? null : visualBoundsViaDescriptor(pose, own);
   };
@@ -94,7 +95,7 @@ function boxQuery<TPose>(boxes: Map<string, Bounds>, descriptor: PoseDescriptor<
       const ink = shapeRegion(node, pose, derived, inherited, shapes, scale, () =>
         poseOutline(isPolygonPathPose(pose) ? pose : framedBounds(pose, desc), box));
       const meets = (path: Path) => boundsOfPaths([pathIntersect(clip, path)]) !== null;
-      return (ink.filled() && meets(ink.outline())) || ink.stroke().some(meets);
+      return ink.meets(meets, () => meets(ink.outline()));
     },
     inPlane: (map) => boxQuery(boxes, descriptor, { ...frame, plane: map, scale: scale === undefined ? undefined : scale / meanScale(map.scale) }),
     ...(authored === undefined ? {} : {

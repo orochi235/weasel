@@ -5,7 +5,7 @@
  * view and pixel ratio, and the middle one is read. Chrome, overlays and
  * ambient contributions the canvas paints over them never reach the answer.
  */
-import { useEffect, useMemo } from 'react';
+import { useInsertionEffect, useMemo, useRef } from 'react';
 import { useDepSource } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
 import type { RenderLayer } from 'core/layers/render';
@@ -41,10 +41,6 @@ function sampleColor(source: ColorAtSource, sampler: LayerSampler, point: Parame
   return sampler.sample({ layers: source.layers(), data: source.data?.(), view: source.view(), dims, point });
 }
 
-function colorReader(source: { readonly current: ColorAtSource }, sampler: LayerSampler): ColorAtDep {
-  return (point) => sampleColor(source.current, sampler, point);
-}
-
 export function useColorAt(source: ColorAtSource): ColorAtDep {
   const { shaders, imageMinification = 'auto', flattenTolerance } = source;
   // By value: a `{ px }` written inline is a new object each render.
@@ -55,9 +51,19 @@ export function useColorAt(source: ColorAtSource): ColorAtDep {
     ...(shaders ? { shaders } : {}),
     flattenTolerance: world ?? { px: px! },
   }), [shaders, imageMinification, px, world]);
-  useEffect(() => () => sampler.dispose(), [sampler]);
+  const active = useRef<LayerSampler | null>(null);
+  useInsertionEffect(() => {
+    active.current = sampler;
+    return () => {
+      active.current = null;
+      sampler.dispose();
+    };
+  }, [sampler]);
   const latest = useLatest(source);
-  return useMemo<ColorAtDep>(() => colorReader(latest, sampler), [latest, sampler]);
+  return useMemo<ColorAtDep>(() => (point) => {
+    const current = active.current;
+    return current === null ? null : sampleColor(latest.current, current, point);
+  }, [latest]);
 }
 
 export function useColorAtDepSource(source: ColorAtSource): void {

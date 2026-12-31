@@ -91,7 +91,9 @@ index is internal; these are its rules.
   rather than everywhere.
 - **A tree per zoom octave.** A stroke sized in screen pixels widens a box as the view zooms out, so boxes are
   taken at the view's scale rounded down to a power of two, which holds for every scale up to the next. Crossing
-  one builds a tree for the new octave; three are kept per index, least recently used dropped.
+  one builds a tree for the new octave; three are kept per index, least recently used dropped. Scale-dependent boxes
+  participate in subtree pruning when their provider declares `boundsShrinkWithZoom`. A provider can declare it
+  when its box at one scale encloses its paint at every larger scale.
 - **Four indexes per scene,** one per `paintBounds` and `toPose` pair. An inline function is a new pair every
   render, and a new index.
 - **A tag bit per layer,** for 30 layers; layers past that share one bit, which meets everywhere. The query's

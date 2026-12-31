@@ -693,7 +693,7 @@ import them.
 | Clips are ignored | `drawnAabbOf` | Selection boxes sit on what the node is; see ruling 1 |
 | A clip cuts by its box | `sceneContentBounds`, crop, minimap fit | A larger box is safe, and cutting by the path is not worth its cost |
 | A clipping container's box counts whole | `sceneContentBounds` given no `ownBoxOf`, as on a canvas with a `geometry.boundsOf` | Node and contents come as one box, and nothing drawn may be cut off |
-| A clip, a consuming node, and a rung above a root are left out | Ghosts | A ghost starts at its root |
+| A consuming node and a rung above a root are left out. A departure keeps ancestor clips | Ghosts | A preview starts at its root. A departure fades within the paint previously visible |
 | A group's box is left out where it paints nothing | Minimap fit | It frames ink alone |
 | Hidden nodes are present, marked hidden | SVG | So the file reopens |
 

@@ -179,6 +179,16 @@ describe('createPathEditState: what belongs to which path', () => {
     expect([...state.getSelectedAnchors()]).toEqual([1]);
   });
 
+  it('keeps the stored target and its anchors when the host declines a switch', () => {
+    const state = createPathEditState({
+      host: () => ({ editingId: () => 'a', setEditingId: () => false }),
+    });
+    state.setSelectedAnchors(new Set([2]));
+    state.setEditingId('b');
+    expect(state.getEditTarget()).toBe('a');
+    expect([...state.getSelectedAnchors()]).toEqual([2]);
+  });
+
   it('keeps the selection through a mode that briefly forbids editing', () => {
     let allowed = true;
     const state = createPathEditState({ isAllowed: () => allowed });

@@ -36,7 +36,7 @@ export function containerLadder<TPose>(reads: {
       { id: 'none', fromPx: 0, children: 'skip' },
       { id: 'box', fromPx: CONTAINER_LADDER_PX.box, children: 'skip' },
       {
-        id: 'header', fromPx: CONTAINER_LADDER_PX.header, children: 'skip', paint: reads.header, bounds: reads.headerBounds,
+        id: 'header', fromPx: CONTAINER_LADDER_PX.header, children: 'skip', paint: reads.header, bounds: reads.headerBounds, boundsShrinkWithZoom: true,
         keeps: (node, children, { get }) => {
           if (!isRegion(node)) return children.filter((id) => isHeaderText(get(id)));
           const title = findRegionTitle(node.id, children, (id) => id, (id) => get(id)?.data);

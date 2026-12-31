@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { always, never, type VisibilityRules } from 'domains/chrome-caps';
+import { always, defaultVisibilityRules, never, type VisibilityRules } from 'domains/chrome-caps';
 import { useChromeRulesDep } from './chromeRules';
 
 describe('useChromeRulesDep', () => {
@@ -14,6 +14,14 @@ describe('useChromeRulesDep', () => {
     expect(result.current.rules['path-edit.comb']).toBe(always);
     expect(result.current.dep.get('path-edit.comb')).toBe(always);
     expect(result.current.dep).toBe(dep);
+  });
+
+  it('reads a built-in rule and lets an action override it', () => {
+    const { result } = renderHook(() => useChromeRulesDep({}));
+    const dep = result.current.dep;
+    expect(dep.get('selection.rotation-handle')).toBe(defaultVisibilityRules['selection.rotation-handle']);
+    act(() => dep.set('selection.rotation-handle', never));
+    expect(dep.get('selection.rotation-handle')).toBe(never);
   });
 
   it('reads no rule for an id named like an Object.prototype member', () => {

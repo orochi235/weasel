@@ -16,7 +16,7 @@ different tool.
 | `@weasel-js/editing` | The actions (`insertAction`, `placeAction`, `insertRotateAction`, `insertRepositionAction`), `INSERT_DRAG_MODS`, `INSERT_REPOSITION_BINDING`, the last-operation forms (`insertParams`, `POLYGON_INSERT_PARAMS`, `STAR_INSERT_PARAMS`), the style keys (`STYLE_OPTION_KEYS`, `insertStyleOf`, `DEFAULT_STROKE_WIDTH`, `InsertStyle`), the dep (`useInsertDepSource`, `KIT_INSERT_KINDS`), the shape tools and their options, the style-option builders, `SHAPE_TOOLS`, and `createPointerFollower`. | A required peer (`>=18`). The `use…` tool hooks and `useInsertDepSource` call it; the `create…` tool builders, the actions, and the option builders do not. |
 | `@weasel-js/editing/presets` | `insert`, `shapeToolsOffered`, and `shapeTools`. | As above. |
 | `@weasel-js/editing/engine` | `insertAction`, and `ENGINE_STANDARD_ACTIONS`, which holds all four insert actions. | As above. |
-| `@weasel-js/core` | The node-factory types (`InsertNodeFactory`, `InsertNodeFactories`, `InsertedNode`, `KitInsertKind`), `createNodeKindPreset`, `nodeTraitsOf`, the dep types (`InsertDep`, `InsertExtras`, `InsertExtrasByKind`, `InsertExtrasCommon`, `InsertStyle`, `InsertEnds`, `InsertIntoDep`, `InsertLive`, `InsertBehavior`), `InsertParams` and `PlaceParams`, `insertParent`, `insertSite`, `minSizeOf`, `SHAPE_DEFAULTS`, `SHAPE_COUNT_RANGE`, `STAR_RATIO_RANGE`, and the shape-kind table (`SHAPE_KINDS`, `KIT_SHAPE_KINDS`, `kitShapeKindsOf`). `@weasel-js/core/engine` carries the dep types, `insertPreviewExtent`, and the shape-kind table too. | A required peer; none of these names needs it. |
+| `@weasel-js/core` | The node-factory types (`InsertNodeFactory`, `InsertNodeFactories`, `InsertedNode`, `InsertedGroup`, `KitInsertKind`), `createNodeKindPreset`, `nodeTraitsOf`, the dep types (`InsertDep`, `InsertExtras`, `InsertExtrasByKind`, `InsertExtrasCommon`, `InsertStyle`, `InsertEnds`, `InsertIntoDep`, `InsertLive`, `InsertBehavior`), `InsertParams` and `PlaceParams`, `insertParent`, `insertSite`, `minSizeOf`, `SHAPE_DEFAULTS`, `SHAPE_COUNT_RANGE`, `STAR_RATIO_RANGE`, and the shape-kind table (`SHAPE_KINDS`, `KIT_SHAPE_KINDS`, `kitShapeKindsOf`). `@weasel-js/core/engine` carries the dep types, `insertPreviewExtent`, and the shape-kind table too. | A required peer; none of these names needs it. |
 
 Tools in general (`ToolDef`, bindings, tool options and how they tune an action) are
 [§5.12](../05-input/12-tools.md); ongoing actions, [§5.7](../05-input/07-ongoing-actions.md); deps,
@@ -263,7 +263,7 @@ path that has a `fillRule`, and `extras.minSize` onto `data.minSize`, which a re
 
 ## Node factories
 
-An `InsertNodeFactory` is `(bounds, extras) => InsertedNode | null` for one kind. `null` rejects the insert.
+An `InsertNodeFactory` is `(bounds, extras) => InsertedNode | null` for one kind. `null` rejects the insert. A `group` factory returns an `InsertedGroup`, which is `data` alone, and cannot reject.
 `bounds` is the drag box; the dep still supplies id, layer, parent, and the op.
 
 | `InsertedNode` field | Meaning |

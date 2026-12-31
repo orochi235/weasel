@@ -790,10 +790,13 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-26 (the ruling's direction, scour fix 1917): a refused replay (a peer's ops, or an own undo, redo or jump)
   takes each kit op back to what this scene held just before the op ran, read from the live scene then, rather than
   to the other half of its payload: a field, a node's parent and index, a layer, a layer record, a document value, and
-  the receiver's own copies of the nodes a removal took. Each op has one owner taking it back, the applied log for the
-  scene's own kinds. A peer op whose `from` differs from the receiver's value is not refused: a replay that lands
-  still writes last. A consumer's registered kind is taken back by its own `revert` over its payload, which the scene
-  cannot read a preimage for (`core.core.scene.recording` D33, D40).
+  the receiver's original node objects and sibling order after a forward removal or backward add. A throwing
+  batch also restores the original node objects after a removal. Each op has one owner taking it back, the applied
+  log for the scene's own kinds (`core.core.scene.recording` D51, D55, D60). The same log runs adapter inverses
+  in reverse execution order and discards any scene writes made by those inverses before continuing
+  (`core.core.scene.recording` D54). A peer op whose `from` differs from the receiver's value is not refused: a replay that lands
+  still writes last. A consumer's registered kind may supply a live rollback payload through `preimage`. With no
+  preimage it uses the original payload (`core.core.scene.recording` D33, D40, D61).
 
 ## Audit scour fix 1917 (2026-12-26): history replay
 
@@ -8024,8 +8027,10 @@ Calls the lanes made without a ruling:
   data, since a listener may be saving it.
 - 2026-12-16 (the builder's call): nodes leaving at different fades carry their fade on each node, so they are one walk.
   Nodes leaving together still fade as one group.
-- 2026-12-16 (the builder's call): a level-of-detail rung on a container above a ghost's root is left out, as a clip and
-  a boolean group above it are.
+- 2026-12-30 (the ruling's direction, scour fix 2586): Preview ghosts start outside ancestor clips. Departure ghosts
+  retain each ancestor clip inside copies above it and outside copies below it, including when the ancestor later
+  leaves the scene. Ancestor level-of-detail rungs and consuming groups are omitted for both ghosts
+  (`core.canvas.SceneCanvas.hooks` D40).
 
 ## Format coverage, the sweep (2026-12-23)
 
@@ -12108,6 +12113,40 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   Effect handles belong in effect passes, whose vertex stage and source texture the renderer supplies. Program
   precompilation accepts both kinds of handle.
 
+
+## LOD fade visibility
+
+- 2026-12-30 (scour fix 2586): The render visibility index includes full paint, box paint, and every rung in the
+  current painter's ladder when a node can fade. A tile bake uses only the current selectable rungs. Tracking
+  outgoing paint per view was the alternative (`core.canvas.reach` D40).
+
+
+## Group factory results
+
+- 2026-12-30 (scour fix 2586): Group factories supply container data. Their return type excludes rejecting the group,
+  overriding its pose, setting batch options, and running an inserted callback. The alternative was honoring those
+  options in the Group action (`core.canvas.deps_1` D21).
+
+
+## Painted area selection
+
+- 2026-12-30 (scour fix 2586): Intersect picks use each part's own filled area and any painted stroke regions. A
+  container clip must leave paint in the selection region. A painter without usable ink geometry keeps its outline
+  fallback, including a node that paints nothing (`core.canvas.deps_1` D12, D13, D14, D17).
+
+
+## Nested application during a scene edit
+
+- 2026-12-30 (scour fix 2586): Nested application joins the running registered edit or history step. Its writes
+  can be rolled back with that step and create no history entry of their own. Refusing nested application was the
+  alternative (`core.core.scene.recording` D59).
+
+
+## Scale-dependent paint bounds
+
+- 2026-12-30 (scour fix 2586): Bounds that read view scale use the exact per-frame cull unless the provider declares
+  that its box at one scale encloses its paint at larger scales. This applies to the render index and tile reach.
+  Rebuilding the index on every zoom frame was the alternative (`core.canvas.reach` D29).
 ## Authored vertex colors on derived path parts
 
 - 2026-12-30 (scour fix 2580): A single derived part that inherits the node's fill also inherits its authored vertex
