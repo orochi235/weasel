@@ -128,9 +128,9 @@ function useOutsideValueLabels(
   useLayoutEffect(() => {
     const graph = host.current;
     const reserve = probe.current;
-    const laneLabel = graph?.parentElement?.previousElementSibling;
+    const gutter = graph?.closest(`.${s.root}`)?.querySelector(`:scope > .${s.body} > .${s.gutter}`);
     const labels = graph?.querySelector<SVGTextElement>('[data-plot-element="tick-label"][data-axis="y"]')?.parentNode as SVGGElement | undefined;
-    if (!visible || !graph || !reserve || !laneLabel) return;
+    if (!visible || !graph || !reserve || !gutter) return;
 
     const measure = (): void => {
       if (!labels) { setOutside(false); return; }
@@ -139,14 +139,14 @@ function useOutsideValueLabels(
       const padding = Number.parseFloat(style.paddingInlineEnd) || 0;
       const labelWidth = labels.getBBox?.().width ?? 0;
       const available = Number.isFinite(width) ? width : 32;
-      setOutside(available + padding <= laneLabel.getBoundingClientRect().width
+      setOutside(available + padding <= gutter.getBoundingClientRect().width
         && labelWidth + VALUE_LABEL_GAP <= available);
     };
     measure();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     if (observer) {
       observeLaidOut(observer, reserve, { box: 'border-box' });
-      observeLaidOut(observer, laneLabel, { box: 'border-box' });
+      observeLaidOut(observer, gutter, { box: 'border-box' });
       if (labels) observeLaidOut(observer, labels);
     }
     return () => observer?.disconnect();

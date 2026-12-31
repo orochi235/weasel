@@ -113,6 +113,12 @@ test("a graph lane's value labels sit inside the track's clip, in the label colu
     expect(box.right).toBeLessThan(edge);
     expect(box.left).toBeGreaterThanOrEqual(edge - margin);
   }
+  track.closest('[data-testid="timeline-root"]')?.parentElement?.style.setProperty('--wzl-timeline-label-w', '32px');
+  await vi.waitFor(() => {
+    expect(labels.every((label) => label.getAttribute('data-placement') === 'inside')).toBe(true);
+    const ruler = track.closest('[data-testid="timeline-root"]')!.querySelector('[data-testid="timeline-ruler"]')!;
+    expect(track.getBoundingClientRect().left).toBeCloseTo(ruler.getBoundingClientRect().left, 0);
+  });
 });
 
 test('a deeply nested row keeps its track lined up with the ruler', async () => {
