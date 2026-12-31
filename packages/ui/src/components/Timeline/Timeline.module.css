@@ -174,7 +174,7 @@
 
 .root {
   /* How far a key centered on a track's edge, focus ring included, reaches past it. */
-  --timeline-edge: calc(var(--wzl-handle-size) * 0.75 + 3px);
+  --timeline-edge: calc((var(--wzl-handle-size) / 2 + 3px) * 1.414214);
   display: flex;
   flex-direction: column;
   min-height: 0;

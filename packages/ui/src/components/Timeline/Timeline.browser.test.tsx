@@ -146,7 +146,7 @@ test('a key at the end of the window draws whole, focus ring included, inside th
   );
   const key = getAllByTestId('timeline-key')[2]!;
   // The focus ring's 2px outline and its 1px offset.
-  const ring = 3;
+  const ring = 3 * Math.SQRT2;
   const lanes = key.closest('[data-lane-key]')!.parentElement!;
   const scrollportRight = lanes.getBoundingClientRect().left + lanes.clientLeft + lanes.clientWidth;
   expect(key.getBoundingClientRect().right + ring).toBeLessThanOrEqual(scrollportRight);
