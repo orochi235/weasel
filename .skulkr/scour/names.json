@@ -75,7 +75,6 @@
  "core.core.scene.part1_1": "core.core.scene_1",
  "core.core.scene.part1_2": "core.core.scene.history",
  "core.core.scene.part2_1": "core.core.scene.nodes",
- "core.core.scene.part2_2": "core.core.scene.pathEffects",
  "core.core.scene.part2_3": "core.core.scene.poses",
  "core.core.scene.part3_1": "core.core.scene.recording",
  "core.core.scene.part3_2": "core.core.scene.serialization",

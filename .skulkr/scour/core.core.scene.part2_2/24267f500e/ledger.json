@@ -1,5 +1,5 @@
 {
- "area": "core.core.scene.pathEffects",
+ "area": "core.core.scene.part2_2",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
   "packages/core/src/core/scene/nodeTypes.ts",
