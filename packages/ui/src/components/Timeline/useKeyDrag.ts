@@ -61,8 +61,7 @@ export function useKeyDrag(a: KeyDragArgs) {
     // Under half a pixel from where it began, the key has not moved: mapping its place back to a time is inexact.
     const own = keyTimes[i]!;
     if (Math.abs(f - track.toFraction(toRuler(map, own))) * width < 0.5) return own;
-    // A stop outside the row's reach is no place its key can land.
-    const reach = stops.filter((t) => t >= track.min && t <= track.max && inWindow(win, t));
+    const reach = alt ? undefined : stops.filter((t) => t >= track.min && t <= track.max && inWindow(win, t));
     const ruler = sliderAt(f, { ...track, stops: reach, pull: snapRadiusPx / width, free: alt });
     return keyTimeAt(map, keyTimes, ruler);
   });
