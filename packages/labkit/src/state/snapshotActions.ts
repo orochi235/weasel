@@ -40,7 +40,7 @@ export function snapshotActions(
   ): void =>
     restartingOwnUndo(api, trialId, () => {
       staleTrialsOf(api).delete(trialId);
-      markTrialRestart(api, trialId, kind, trials);
+      markTrialRestart(api, trialId, kind);
       set(() => ({ trials }));
       announceTrialRestart(api, trialId);
     });

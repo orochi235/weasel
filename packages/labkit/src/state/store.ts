@@ -67,7 +67,7 @@ export function createLabStore(options: CreateLabStoreOptions = {}): LabStore {
     activeToolId: null,
     instruments: options.instruments ?? null,
 
-    ...trialRecordActions(set, () => hooks),
+    ...trialRecordActions(set, () => hooks, api),
     ...snapshotActions(set, get, api, () => hooks),
 
     setMode: (mode) => {

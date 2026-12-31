@@ -15,6 +15,7 @@ import type { PersistedState } from './labRecordWrites';
 import { retireOwnUndo } from './ownUndo';
 import { staleTrialsOf } from './staleTrials';
 import type { LabStore } from './store';
+import { forgetTrialRestarts } from './trialRestarts';
 import type {
   InstrumentHooks,
   SavedSnapshot,
@@ -153,6 +154,10 @@ export function prepareRecordAdoption(store: LabStore, next: Partial<PersistedSt
   const held = new Set(previous.trials);
   const replaced = next.trials?.filter((trial) => !held.has(trial)) ?? [];
   retireOwnUndo(store, replaced);
+  if (next.trials && next.trials !== previous.trials) {
+    const staying = new Set(next.trials.map((trial) => trial.id));
+    for (const { id } of previous.trials) if (!staying.has(id)) forgetTrialRestarts(store, id);
+  }
   const stale = staleTrialsOf(store);
   for (const trial of replaced) stale.delete(trial.id);
 
