@@ -45,6 +45,10 @@ export function usePathEditState(options: UsePathEditStateOptions): PathEditStat
     return made;
   });
   useLayoutEffect(() => {
+    state.reconcileHost();
+    return options.host?.subscribe?.(state.reconcileHost);
+  }, [state, options.host]);
+  useLayoutEffect(() => {
     const opening = hostOpening.current;
     hostOpening.current = undefined;
     if (opening) open(state, opening);
@@ -54,8 +58,7 @@ export function usePathEditState(options: UsePathEditStateOptions): PathEditStat
 }
 
 function open(state: PathEditState, opening: PathEditOpening): void {
-  state.setEditingId(opening.id);
-  state.setSelectedAnchors(new Set(opening.anchors ?? []));
+  state.setEditingId(opening.id, { anchors: new Set(opening.anchors ?? []) });
 }
 
 export interface PathEditOverlayInputs {

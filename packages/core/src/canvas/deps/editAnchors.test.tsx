@@ -10,7 +10,9 @@ import { createScene } from 'core/scene/scene';
 import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composePose';
 import type { RectPose } from 'core/scene/types';
 import { viewerSelection } from 'core/selection/viewerSelection';
-import { PathBuilder } from '@weasel-js/geom';
+import { PathBuilder, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
+import { defaultCommitAdapter } from 'interactions/actions/defaultCommitAdapter';
+import type { Op } from 'core/ops/types';
 import { useSceneCanvasPathEdit } from '../SceneCanvas/useSceneCanvasPathEdit';
 
 function Capture({ onR }: { onR: (r: DepRegistry) => void }) {
@@ -332,6 +334,9 @@ describe('useEditAnchorsDepSource', () => {
     next.setSelectedAnchors([1]);
     old.setSelectedAnchors([2]);
     expect(state.getSelectedAnchors().size).toBe(0);
+    // The path still open stays editable, as it must when the host never answers.
+    reg.get('editAnchors')!.setSelectedAnchors([3]);
+    expect([...state.getSelectedAnchors()]).toEqual([3]);
     hosted = requested;
     expect([...state.getSelectedAnchors()]).toEqual([1]);
 
@@ -377,12 +382,61 @@ describe('useEditAnchorsDepSource', () => {
     expect([...state.getSelectedAnchors()]).toEqual([1]);
   });
 
-  it('outlines the path a data override shows, and hands edits the stored data', () => {
+  it('carries point origins through finishing extensions, preview, commit, and undo', () => {
+    const path = new PathBuilder().moveTo(0, 0).lineTo(10, 0).lineTo(10, 10).close().build();
+    const rotated = new PathBuilder().moveTo(10, 0).lineTo(10, 10).lineTo(0, 0).close().build();
+    const colors = [1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1];
+    const scene = createScene<{ vertexColors: number[]; stroke: { vertexWidths: number[] }; skin: { joint: number[] } }, 'main', PolygonPath>({
+      systemLayers: [{ id: 'main' }], composition: IDENTITY_POSE_COMPOSITION,
+    });
+    const data = { vertexColors: colors, stroke: { vertexWidths: [1, 2, 3] }, skin: { joint: [0.25, 0.5, 0.75] } };
+    const id = scene.add({ kind: 'mark', layer: 'main', pose: path, data });
+    const sel = { current: [id], set: () => {} } as unknown as SelectionApi;
+    const origins = [0, 1, 2].map((i) => ({ a: i, b: i, t: 0 }));
+    const reseated = [origins[1], origins[2], origins[0]];
+    const second = vi.fn((_node: unknown, current: PolygonPath, _origins: readonly (PointOrigin | null)[] | undefined) => ({ path: current }));
+    const state = createPathEditState({ extensions: [
+      { id: 'rotate', finishEdit: () => ({ path: rotated, origins: reseated }) },
+      { id: 'check', finishEdit: second },
+    ] });
+    const doc = scene as unknown as Scene<unknown, string, unknown>;
+    const adapter = defaultCommitAdapter(doc);
+    let written: Op[] = [];
+    let reg!: DepRegistry;
+    function Wire() {
+      useEditAnchorsDepSource(doc, sel, { applyOps: (ops) => {
+        written = [...ops];
+        for (const op of ops) op.apply(adapter);
+      } }, state);
+      return null;
+    }
+    render(<DepRegistryProvider><Wire /><Capture onR={(r) => { reg = r; }} /></DepRegistryProvider>);
+    const dep = (reg.get as any)('editAnchors');
+    state.setEditingId(id, { anchors: new Set([0]) });
+    const preview = dep.editedShapes(id, path, origins).get(id);
+    expect(second.mock.calls[0][2]).toEqual(reseated);
+    expect(preview.data.vertexColors).toEqual([...colors.slice(4), ...colors.slice(0, 4)]);
+    expect(preview.data.stroke.vertexWidths).toEqual([2, 3, 1]);
+    expect(preview.data.skin).toEqual({ joint: [0.5, 0.75, 0.25] });
+    expect(dep.applyEdit(id, path, 'Rotate', origins, undefined, [0])).toBe(true);
+    expect(scene.get(id)?.data).toEqual(preview.data);
+    expect([...state.getSelectedAnchors()]).toEqual([2]);
+    for (const op of written.reverse()) op.invert().apply(adapter);
+    expect(scene.get(id)?.data.vertexColors).toEqual(colors);
+    expect([...state.getSelectedAnchors()]).toEqual([0]);
+  });
+
+  it.each(['data', 'path', 'framed path'])('outlines what a %s override shows, and hands edits the stored data', (kind) => {
     const stored = new PathBuilder().moveTo(0, 0).lineTo(10, 10).build();
     const shown = new PathBuilder().moveTo(0, 10).lineTo(10, 0).build();
     const scene = createScene<{ path: typeof stored }, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
-    const id = scene.add({ kind: 'mark', layer: 'main', data: { path: stored }, pose: { x: 0, y: 0, width: 10, height: 10 } });
-    scene.overrides.set(id, { data: (d) => ({ ...d, path: shown }) });
+    const framed = kind === 'framed path';
+    const parent = framed ? scene.add({
+      kind: 'group', layer: 'main', data: { path: stored },
+      pose: { x: 100, y: 100, width: 20, height: 20, rotation: Math.PI / 2 },
+    }) : null;
+    const id = scene.add({ kind: 'mark', parent, layer: 'main', data: { path: stored }, pose: { x: 0, y: 0, width: 10, height: 10 } });
+    scene.overrides.set(id, kind === 'data' ? { data: (d) => ({ ...d, path: shown }) } : { path: shown });
     scene.overrides.commit();
     const sel = { current: [id] as NodeId[], set: () => {} } as unknown as SelectionApi;
     let reg!: DepRegistry;
@@ -397,9 +451,9 @@ describe('useEditAnchorsDepSource', () => {
       </DepRegistryProvider>,
     );
     const dep = (reg.get as any)('editAnchors');
-    expect(Array.from(dep.getOutlinePath(id).coords)).toEqual([0, 10, 10, 0]);
+    expect(Array.from(dep.getOutlinePath(id).coords)).toEqual(framed ? [110, 100, 120, 110] : [0, 10, 10, 0]);
     expect(dep.getNodeShape(id).data).toBe(scene.get(id)!.data);
-    expect(Array.from(dep.getEditablePath(id).coords)).toEqual([0, 0, 10, 10]);
+    expect(Array.from(dep.getEditablePath(id).coords)).toEqual(framed ? [120, 100, 110, 110] : [0, 0, 10, 10]);
   });
 });
 

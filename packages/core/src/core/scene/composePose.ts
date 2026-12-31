@@ -8,6 +8,7 @@
  */
 
 import { transformPoint, multiply, poseFrameInverseOf, poseFrameOf, poseLinearOf, rotate, type Affine } from '@weasel-js/geom';
+import { isRectPose } from 'core/geometry/autoPoseDescriptor';
 import type { RectPose } from 'core/scene/types';
 export type { RectPose };
 
@@ -33,6 +34,7 @@ export type { PoseAdapter, PoseClosure, PoseComposition, ScrollOffset };
  * Adds translation; every other field is taken from the child unchanged.
  */
 export function composeRectPose<TPose extends RectPose>(parent: TPose, child: TPose): TPose {
+  if (!isRectPose(child)) return child;
   return {
     ...child,
     x: parent.x + child.x,
@@ -47,6 +49,7 @@ export function translateRectPose<TPose extends RectPose>(pose: TPose, dx: numbe
 
 /** Inverse of `composeRectPose` — subtracts parent translation. */
 export function decomposeRectPose<TPose extends RectPose>(parent: TPose, world: TPose): TPose {
+  if (!isRectPose(world)) return world;
   return {
     ...world,
     x: world.x - parent.x,
@@ -97,6 +100,7 @@ function turn(cx: number, cy: number, r: number, x: number, y: number): [number,
  * of the result lands in the child's own `transform`.
  */
 export function composeRigidPose<TPose extends RectPose>(parent: TPose, child: TPose): TPose {
+  if (!isRectPose(child)) return child;
   const pr = parent.rotation ?? 0;
   const frame = poseLinearOf(parent) && poseFrameOf(parent);
   if (frame) {
@@ -121,6 +125,7 @@ export function composeRigidPose<TPose extends RectPose>(parent: TPose, child: T
  *  no inverse, or one too ill-conditioned for geom's `invert` to give one:
  *  every child composes flat there, so no local pose reaches `world`. */
 export function decomposeRigidPose<TPose extends RectPose>(parent: TPose, world: TPose): TPose | null {
+  if (!isRectPose(world)) return world;
   const pr = parent.rotation ?? 0;
   if (poseLinearOf(parent)) {
     const back = poseFrameInverseOf(parent);

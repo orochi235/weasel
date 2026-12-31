@@ -2374,6 +2374,7 @@
     "fontRegistry": "const",
     "forEachCoalesced": "function",
     "forgetTransform": "function",
+    "formInUse": "function",
     "formatAxes": "function",
     "formatScoped": "function",
     "formatUnit": "function",

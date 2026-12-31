@@ -224,7 +224,7 @@ export {
   poiseFactorToward, equalizeSegmentHandles, poiseLines, scaleSegmentHandles, type PoiseLine,
 } from './paths/poiseHandles';
 export { fairAnchors } from './paths/fairing';
-export { editAnchorSetTracked, remapPointValues, type PointOrigin } from './paths/anchorOrigins';
+export { composePointOrigins, editAnchorSetTracked, remapAnchorSelection, remapPointValues, type PointOrigin } from './paths/anchorOrigins';
 export { anchorEntriesOf, anchorOriginsOf, remapAnchorValues } from './paths/anchorValues';
 export {
   anchorsBefore, conflictingConstraints, conflictingPathConstraints, constrainPathEdit, constraintAnchors, constraintApplies, constraintFits,

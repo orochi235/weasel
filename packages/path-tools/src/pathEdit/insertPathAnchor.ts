@@ -22,7 +22,7 @@ import { ActionDisabledReason, defineAction } from '@weasel-js/routing';
 import type { CursorSpec } from '@weasel-js/cursor';
 import { editAnchorSetTracked, insertAnchorOnSegment, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
 import {
-  editingLayer, inPlane, pathOperationTags, representationOf, segmentUnder, type EditAnchorsDep,
+  editingLayer, inPlane, pathOperationTags, formInUse, segmentUnder, type EditAnchorsDep,
 } from '@weasel-js/core';
 import { commitAnchorFrame, openPathEditOf } from './anchorEditing';
 import { finishedChange } from './editAnchors/preview';
@@ -42,10 +42,12 @@ interface InsertPlan {
 function planInsert(deps: ActionDeps | undefined, at: { x: number; y: number } | undefined): InsertPlan | null {
   const dep = openPathEditOf(deps);
   if (!dep || !at) return null;
-  const represented = representationOf(dep.extensions, dep.getNodeShape(dep.editingId)?.data);
+  const represented = (dep.getActiveRepresentation
+    ? dep.getActiveRepresentation(dep.editingId)
+    : formInUse(dep.getNodeShape(dep.editingId), dep.extensions, dep.shapes)?.representation ?? null);
   let plan: InsertPlan | null = null;
   if (represented) {
-    const inserted = represented.representation.insertAt?.(deps!, at);
+    const inserted = represented.insertAt?.(deps!, at);
     if (inserted) plan = { dep, path: inserted.path, origins: inserted.origins ?? [], anchor: inserted.anchor };
   } else {
     const under = segmentUnder(deps, at.x, at.y);

@@ -12344,3 +12344,20 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   surfaces. If a page paint left a worker frame owed, a read waits for the workers' in-flight frames, then paints
   the whole stack before copying any canvas or requesting a worker read. If the stack cannot paint, the read
   returns null.
+
+## Path-edit opening requests
+
+- 2026-12-30 (the ruling's direction): Anchor selection, marks, and marquee follow the id the path-edit host
+  reports. An opening request can carry an initial anchor selection, which takes effect when the host opens the
+  requested path. A refusal leaves the current path's state intact, and an intervening target change discards
+  the pending request.
+- 2026-12-30 (the ruling's direction): Anchors or a mark selected through the `editAnchors` dep that made the
+  request join its opening selection. A dep resolved before the request can no longer write, and one resolved
+  after it edits the path still open, so a host that never answers leaves that path editable.
+
+## Origins from path-edit extensions
+
+- 2026-12-30 (the ruling's direction): A finishing extension numbers origins in the path it receives. Omitted
+  origins preserve point order. A new blend of earlier blends uses the dominant source of each endpoint, with
+  the first source winning ties, because a point origin describes at most two sources. A kept point retains its
+  full origin and follows the reversal parity through consecutive extensions.

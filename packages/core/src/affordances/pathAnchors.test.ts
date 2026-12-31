@@ -3,6 +3,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { pathFromD } from '@weasel-js/geom';
 import type { ChromeState } from 'core/selection/chromeState';
+import { drawnSegmentOutline } from 'interactions/actions/defaults/drawnSegments';
 import { createPathAnchorAffordances, type AnchorState } from './pathAnchors';
 
 /** A view at scale 1, for an affordance asked directly. */
@@ -34,6 +35,29 @@ describe('createPathAnchorAffordances', () => {
     }));
     const [region] = anchors!.regions({ selection: ['p'] } as unknown as ChromeState, AT_ONE);
     expect(region!.bind().initialScratch).toEqual({ targetId: 'p', anchorIndex: 0, part: 'anchor', pressedPath: own });
+  });
+});
+
+describe('segments of a cornered path', () => {
+  const round = { shape: 'round' as const, radius: 10 };
+  const cornered = { ...pathFromD('M0 0 L100 0 L100 100'), corners: [null, round, null] };
+  const outline = pathFromD('M0 50 L100 50');
+  const pressed = (valid: boolean) => {
+    const [segments] = createPathAnchorAffordances(() => ({
+      editingId: 'p', getPose: () => cornered, getOutline: () => outline,
+      getNode: () => ({ pose: cornered, data: { representation: { kind: 'form', valid } } }),
+      extensions: [{
+        id: 'form',
+        representation: { kind: 'form', editPath: (path, form) => (form.valid ? path : null), store: () => null },
+      }],
+    }));
+    const [region] = segments!.regions({ selection: ['p'] } as unknown as ChromeState, AT_ONE);
+    return region!.shape.kind === 'outline' ? region!.shape.path : null;
+  };
+
+  it('press the drawn outline while a representation applies, and the cornered path once it does not', () => {
+    expect(pressed(true)).toBe(outline);
+    expect(pressed(false)).toEqual(drawnSegmentOutline(cornered));
   });
 });
 

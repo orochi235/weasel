@@ -38,6 +38,10 @@ export interface PathEditSource {
 }
 
 /** Which node path editing is on, and its live state, as a canvas reads it. */
+/** Anchors or a mark to select on a requested path. As on an open path, one drops the other, and no anchors leaves a
+ *  mark alone. */
+export type RequestedSelection = { anchors: ReadonlySet<number> } | { mark: PathEditMark | null };
+
 export interface PathEditState {
   /**
    * The node whose anchors are editable now, or `''`: the stored id, or the
@@ -49,11 +53,15 @@ export interface PathEditState {
   getEditingId(): string;
   /** The stored id, or the host's, whether or not `PathEditSource` lets it stand; `''` when none. */
   getStoredId(): string;
-  /** The path new writes belong to, including a request the host is applying asynchronously. */
+  /** The path last asked for: a request the host has yet to apply, or the stored id. */
   getEditTarget(): string;
+  /** Selects on the path of a request the host has yet to apply, shown once it opens. Nothing without one. */
+  setRequestedSelection(next: RequestedSelection): void;
   /** `getEditingId()` as the set the selection overlay skips. */
   getEditingIds(): ReadonlySet<string>;
-  setEditingId(id: string | null): void;
+  setEditingId(id: string | null, opening?: { anchors: ReadonlySet<number> }): void;
+  /** Reconcile and publish any opening selection after a host change. */
+  reconcileHost(): void;
   /** Selected anchors (flat indices) of the path being edited. */
   getSelectedAnchors(): ReadonlySet<number>;
   setSelectedAnchors(next: ReadonlySet<number>): void;
@@ -92,59 +100,142 @@ export function isSelectedNode(
     || selection.current.some((sel) => effectSourceFor(scene, sel as NodeId, 'path') === id);
 }
 
+interface OpenRequest {
+  from: string;
+  id: string;
+  anchors: ReadonlySet<number>;
+  mark: PathEditMark | null;
+}
+
+function createPathEditTarget(
+  source: PathEditSource, reset: (mark: PathEditMark | null) => void, anchorsChanged: (anchors: ReadonlySet<number>) => boolean, notify: () => void,
+) {
+  let ownId = '';
+  let current = '';
+  let requested: OpenRequest | null = null;
+  let asking = false;
+  let selected = NO_ANCHORS;
+  let seed: ReadonlySet<number> | undefined;
+
+  const hostAnchors = () => {
+    const host = source.host?.();
+    return host?.selectedAnchors && typeof host.setSelectedAnchors === 'function' ? host : null;
+  };
+  const getId = (): string => {
+    const host = source.host?.();
+    const id = host ? host.editingId() ?? '' : ownId;
+    if (current !== id) {
+      current = id;
+      selected = NO_ANCHORS;
+      seed = undefined;
+      reset(null);
+    }
+    if (requested) {
+      if (!host || (requested.id !== id && requested.from !== id)) {
+        requested = null;
+      } else if (!asking && requested.id === id) {
+        seed = requested.anchors;
+        if (requested.mark) reset(requested.mark);
+        requested = null;
+      }
+    }
+    return id;
+  };
+  const getAnchors = (): ReadonlySet<number> => {
+    getId();
+    return seed ?? hostAnchors()?.selectedAnchors() ?? selected;
+  };
+  const setAnchors = (anchors: ReadonlySet<number>, announce = true): void => {
+    getId();
+    seed = undefined;
+    const dropsMark = anchorsChanged(anchors);
+    const owner = hostAnchors();
+    if (owner) {
+      owner.setSelectedAnchors(anchors);
+      if (dropsMark && announce) notify();
+    } else {
+      selected = anchors;
+      if (announce) notify();
+    }
+  };
+  const flush = (): void => {
+    getId();
+    const anchors = seed;
+    if (anchors !== undefined) setAnchors(anchors, anchors.size !== 0);
+  };
+  return {
+    getId, flush, getAnchors, setAnchors,
+    getTarget(): string {
+      const id = getId();
+      return requested?.id ?? id;
+    },
+    setRequested(next: RequestedSelection) {
+      getId();
+      if (!requested) return;
+      const { anchors, mark } = requested;
+      requested = 'mark' in next
+        ? { ...requested, mark: next.mark, anchors: next.mark ? NO_ANCHORS : anchors }
+        : { ...requested, anchors: next.anchors, mark: next.anchors.size > 0 ? null : mark };
+    },
+    setId(id: string | null, anchors?: ReadonlySet<number>) {
+      const from = getId();
+      const next = id ?? '';
+      const host = source.host?.();
+      const previous = requested;
+      requested = null;
+      if (!host) {
+        if (from !== next) {
+          ownId = next;
+          getId();
+        }
+        if (anchors !== undefined) setAnchors(anchors);
+        else if (from !== next) notify();
+        return;
+      }
+      if (from !== next) {
+        requested = previous?.id === next && anchors === undefined
+          ? previous : { from, id: next, anchors: anchors ?? NO_ANCHORS, mark: null };
+      }
+      asking = true;
+      // A host that throws has declined too.
+      let declined = true;
+      try {
+        declined = host.setEditingId(id) === false;
+      } finally {
+        asking = false;
+        if (declined) requested = previous;
+      }
+      if (declined) return;
+      if (from === next && anchors !== undefined && getId() === next) setAnchors(anchors);
+      else flush();
+    },
+  };
+}
+
 /**
- * The path-edit state. It keeps the rules between its parts, so no caller has to:
- *
- * - The anchors, mark and marquee the canvas owns belong to the path they were made on. A change of the stored id,
- *   the host's included, hides them, and they are dropped: none comes back on another path, or on this one later.
- *   Writes made after a `setEditingId` the host has not applied yet belong to the path it asked for.
- * - A mark and anchors are never selected at once: selecting anchors drops the mark, and selecting a mark drops the
- *   anchors, a host's included. An empty anchor set leaves a mark alone.
- * - A selected mark goes with its owner when `setExtensions` leaves that out.
+ * The anchors, mark, and marquee belong to the id the canvas or host currently reports.
+ * An opening request carries its selection until the host applies it.
+ * Selecting a mark clears the anchors, and a nonempty anchor selection clears the mark.
  */
 export function createPathEditState(source: PathEditSource = {}): PathEditState {
-  let ownId = '';
-  let selectedAnchors = NO_ANCHORS;
   let marquee: Rect | null = null;
   let handleLocks: HandleLocks | null = null;
   let idSet = NO_IDS;
   let selectedMark: PathEditMark | null = null;
   let extensions = source.extensions ?? NO_EXTENSIONS;
-  // The id the canvas-owned anchors, mark and marquee were made on, and a request the host has yet to apply.
-  let madeOn = '';
-  let asked: string | null = null;
   const changed = createEmitter();
   const notify = changed.emit;
-
-  const next = (id: string | null): string => id ?? '';
-  const getStoredId = (): string => {
-    const host = source.host?.();
-    return host ? host.editingId() ?? '' : ownId;
-  };
-  const hostAnchors = () => {
-    const host = source.host?.();
-    return host?.selectedAnchors && typeof host.setSelectedAnchors === 'function' ? host : null;
-  };
-  /** The path writes now belong to: a request still waiting on the host, else the stored id. */
-  const target = (): string => {
-    const stored = getStoredId();
-    if (asked !== null && asked === stored) asked = null;
-    return asked ?? stored;
-  };
-  /** Drops what was made on a path that is no longer the target. */
-  const settle = (): void => {
-    const now = target();
-    if (madeOn === now) return;
-    madeOn = now;
-    selectedAnchors = NO_ANCHORS;
-    selectedMark = null;
+  const reset = (mark: PathEditMark | null): void => {
     marquee = null;
+    selectedMark = mark;
   };
-  /** Whether what the canvas holds shows now: made on the stored path. */
-  const shows = (): boolean => {
-    settle();
-    return madeOn === getStoredId();
+  const anchorsChanged = (anchors: ReadonlySet<number>): boolean => {
+    if (anchors.size === 0 || selectedMark === null) return false;
+    selectedMark = null;
+    return true;
   };
+  const target = createPathEditTarget(source, reset, anchorsChanged, notify);
+  const getStoredId = target.getId;
   const getEditingId = (): string => {
     const id = getStoredId();
     if (!id) return '';
@@ -156,74 +247,35 @@ export function createPathEditState(source: PathEditSource = {}): PathEditState 
   return {
     getEditingId,
     getStoredId,
-    getEditTarget: target,
+    getEditTarget: target.getTarget,
+    setRequestedSelection: target.setRequested,
     getEditingIds() {
       const id = getEditingId();
       if (!id) return NO_IDS;
       if (!idSet.has(id)) idSet = new Set([id]);
       return idSet;
     },
-    setEditingId(id) {
-      const host = source.host?.();
-      const changes = next(id) !== target();
-      if (host) {
-        const previous = asked;
-        asked = next(id);
-        if (host.setEditingId(id) === false) {
-          asked = previous;
-          return;
-        }
-        if (changes) hostAnchors()?.setSelectedAnchors(NO_ANCHORS);
-        settle();
-        return;
-      }
-      if (!changes) return;
-      ownId = next(id);
-      settle();
-      notify();
+    setEditingId(id, opening) {
+      target.setId(id, opening?.anchors);
     },
-    getSelectedAnchors: () => {
-      const owner = hostAnchors();
-      if (owner) return owner.selectedAnchors();
-      return shows() ? selectedAnchors : NO_ANCHORS;
-    },
-    setSelectedAnchors(next) {
-      settle();
-      const dropsMark = next.size > 0 && selectedMark !== null;
-      if (dropsMark) selectedMark = null;
-      const owner = hostAnchors();
-      if (owner) {
-        owner.setSelectedAnchors(next);
-        // The host announces its anchors; the mark is this state's to announce.
-        if (dropsMark) notify();
-        return;
-      }
-      selectedAnchors = next;
-      notify();
-    },
-    getMarquee: () => (shows() ? marquee : null),
+    reconcileHost: target.flush,
+    getSelectedAnchors: target.getAnchors,
+    setSelectedAnchors: target.setAnchors,
+    getMarquee: () => { getStoredId(); return marquee; },
     setMarquee(rect) {
-      settle();
+      target.flush();
       marquee = rect;
       notify();
     },
-    getSelectedMark: () => (shows() ? selectedMark : null),
+    getSelectedMark: () => { getStoredId(); return selectedMark; },
     setSelectedMark(mark) {
-      settle();
-      let dropsAnchors = false;
-      if (mark !== null) {
-        const owner = hostAnchors();
-        if (owner) {
-          if (owner.selectedAnchors().size > 0) owner.setSelectedAnchors(NO_ANCHORS);
-        } else if (selectedAnchors.size > 0) {
-          selectedAnchors = NO_ANCHORS;
-          dropsAnchors = true;
-        }
-      }
+      target.flush();
+      const dropsAnchors = mark !== null && target.getAnchors().size > 0;
       const same = mark?.owner === selectedMark?.owner && mark?.index === selectedMark?.index
         && deepEqual(mark?.identity, selectedMark?.identity);
       if (same && !dropsAnchors) return;
       selectedMark = mark;
+      if (dropsAnchors) target.setAnchors(NO_ANCHORS, false);
       notify();
     },
     getExtensions: () => extensions,
