@@ -1,11 +1,11 @@
 # forge.shell.frames: saturation
 
-Repeated blind reviews of the area `forge.shell.frames` (21 files, 671 lines) at the frozen commit
+Repeated blind reviews of the area `forge.shell.frames` (25 files, 671 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.11. `skulkr ledger report forge.shell.frames` rewrites this file from the ledger.
+Stopped: D103 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.09. `skulkr ledger report forge.shell.frames` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -24,11 +24,16 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   7 | codex  |       18 |   7 |       50 |  29 |  15 |       74.0 |   24.0 |    32.1% | $0.63 |    $0.07 |     5.3 |
 |   8 | codex  |       11 |   4 |       54 |  32 |  13 |       88.5 |   34.5 |    32.6% | $0.52 |    $0.07 |     4.5 |
 |   9 | codex  |       12 |   3 |       57 |  32 |  15 |       87.3 |   30.3 |    28.6% | $0.45 |    $0.07 |     3.5 |
-|  10 | codex  |       13 |  13 |       70 |  45 |  15 |      130.8 |   60.8 |    37.1% | $0.65 |    $0.07 |     4.3 |
-|  11 | codex  |       16 |  12 |       82 |  54 |  18 |      155.6 |   73.6 |    39.6% | $0.65 |    $0.07 |     5.0 |
-|  12 | codex  |       15 |   8 |       90 |  58 |  19 |      171.1 |   81.1 |    38.3% | $0.52 |    $0.07 |     3.4 |
-|  13 | codex  |       14 |   3 |       93 |  54 |  24 |      149.1 |   56.1 |    32.0% | $0.59 |    $0.07 |     4.2 |
-|  14 | codex  |       18 |   8 |      101 |  58 |  25 |      163.5 |   62.5 |    31.1% | $0.66 |    $0.07 |     4.8 |
+|  10 | codex  |       13 |  13 |       69 |  44 |  15 |      127.1 |   58.1 |    36.5% | $0.65 |    $0.07 |     4.3 |
+|  11 | codex  |       16 |  12 |       81 |  54 |  17 |      159.0 |   78.0 |    40.3% | $0.65 |    $0.07 |     5.0 |
+|  12 | codex  |       15 |   8 |       89 |  58 |  19 |      170.1 |   81.1 |    39.1% | $0.52 |    $0.07 |     3.4 |
+|  13 | codex  |       14 |   3 |       92 |  54 |  24 |      148.1 |   56.1 |    32.9% | $0.59 |    $0.07 |     4.2 |
+|  14 | codex  |       18 |   8 |      100 |  58 |  25 |      162.5 |   62.5 |    32.0% | $0.66 |    $0.07 |     4.8 |
+|  15 | codex  |       10 |   9 |      109 |  67 |  25 |      192.8 |   83.8 |    35.5% | $0.49 |    $0.07 |     2.7 |
+|  16 | codex  |       14 |   8 |      117 |  69 |  31 |      189.0 |   72.0 |    33.7% | $0.50 |    $0.07 |     3.3 |
+|  17 | codex  |       15 |   8 |      125 |  74 |  30 |      210.9 |   85.9 |    33.9% | $0.51 |    $0.07 |     3.6 |
+|  18 | codex  |       11 |   5 |      130 |  79 |  28 |      235.3 |  105.3 |    34.6% | $0.60 |    $0.07 |     4.9 |
+|  19 | codex  |       16 |   9 |      139 |  84 |  32 |      243.4 |  104.4 |    34.1% | $0.57 |    $0.07 |     3.4 |
 
 ## Estimates
 
@@ -37,8 +42,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       44 |       71.0 |   27.0 |    29.1% |       – |
-| all sources | Chao2     |        15 |      101 |       14.0 |   58.3 |    30.4% |       – |
+| codex       | Chao2     |         5 |       39 |       77.6 |   38.6 |    34.7% |       – |
+| all sources | Chao2     |        20 |      139 |       19.0 |   99.2 |    33.6% |       – |
 
 ## Defects
 
@@ -112,7 +117,7 @@ Each source's column counts the occasions that found the defect.
 | D64  | Captured scoped rules stop matching around mixed checkboxes                                                                                               | packages/forge/src/shell/captureSheets.ts:65 (liveCss)                  |    10 |     3 | medium   |
 | D65  | Namespace-qualified rules lose their namespace when copied after another sheet                                                                            | packages/forge/src/shell/captureSheets.ts:39 (liveSheetCss)             |    10 |     1 | low      |
 | D66  | Captures retain stale styling on light-DOM siblings of a shadow host                                                                                      | packages/forge/src/shell/captureShadow.ts:67 (copyElement)              |    10 |     1 | medium   |
-| D67  | Hot edits accumulate revision records for the lifetime of the workshop                                                                                    | packages/forge/src/shell/followEdits.ts:39 (pendingEdits)               |    10 |     5 | medium   |
+| D67  | Hot edits accumulate revision records for the lifetime of the workshop                                                                                    | packages/forge/src/shell/followEdits.ts:39 (pendingEdits)               |    10 |     6 | medium   |
 | D68  | Picture fixture samples the wrong pixels on a scrolled story                                                                                              | packages/forge/src/shell/capturePicture.fixture.ts:31 (pictureOf)       |    10 |     1 | low      |
 | D69  | Breadcrumb matching can drop a distinct negative-number story label                                                                                       | packages/forge/src/shell/breadcrumb.ts:11 (restatesTitle)               |    10 |     4 | low      |
 | D70  | Radio groups from separate shadow roots merge in the picture                                                                                              | packages/forge/src/shell/captureShadow.ts:89 (copyElement)              |    10 |     2 | medium   |
@@ -148,3 +153,42 @@ Each source's column counts the occasions that found the defect.
 | D100 | Calling a retained audit function after the frame closes leaves its promise pending                                                                       | packages/forge/src/shell/frameLink.ts:276 (openLink)                    |    14 |     1 | low      |
 | D101 | Hidden-overflow controls lose their reserved scrollbar gutter                                                                                             | packages/forge/src/shell/captureControls.ts:27 (scrollbarsOf)           |    14 |     1 | low      |
 | D102 | A flattened host can lose an explicit line height equal to its parent's used value                                                                        | packages/forge/src/shell/captureBaseline.ts:152 (bareElements)          |    14 |     1 | medium   |
+| D103 | External SVG sprites lose ID-based stylesheet rules when embedded in a capture                                                                            | packages/forge/src/shell/captureEmbed.ts:73 (embedUses)                 |    15 |     5 | medium   |
+| D104 | A frozen responsive data image loses its pixel density in the capture                                                                                     | packages/forge/src/shell/captureEmbed.ts:110 (settleChoices)            |    15 |     4 | medium   |
+| D105 | Images and styles inside external SVG sprites miss resource embedding                                                                                     | packages/forge/src/shell/captureEmbed.ts:145 (embedResources)           |    15 |     2 | medium   |
+| D106 | Responsive-image probes that settle quickly leave their timeout callbacks queued                                                                          | packages/forge/src/shell/captureEmbed.ts:117 (settleChoices)            |    15 |     5 | low      |
+| D107 | Captures of a decoded video drop its visible native controls                                                                                              | packages/forge/src/shell/captureReplaced.ts:42 (copyMedia)              |    15 |     3 | medium   |
+| D108 | Scoped control rules disappear from the capture when their scope depends on ancestors outside the story                                                   | packages/forge/src/shell/captureSheets.ts:112 (groupCss)                |    15 |     4 | medium   |
+| D109 | A scrolled textarea loses its visible scrollbar in the capture                                                                                            | packages/forge/src/shell/captureControls.ts:39 (fillStandIn)            |    15 |     5 | medium   |
+| D110 | Sticky pseudo-element probes drop generated images when measuring, so the sticky offset is measured wrong                                                 | packages/forge/src/shell/captureStickyPseudo.ts:24 (stickyPseudoOffset) |    15 |     2 | low      |
+| D111 | Document and shadow scrollbar rules can resolve in the opposite order in the capture                                                                      | packages/forge/src/shell/captureSheets.ts:152 (keptRules)               |    15 |     1 | low      |
+| D112 | Positioned boxes are rounded to the wrong anchor origin in captures                                                                                       | packages/forge/src/shell/captureMeasure.ts:129 (heldStyle)              |    16 |     1 | low      |
+| D113 | Scrollbar capture drops the corner where two bars meet                                                                                                    | packages/forge/src/shell/captureScrollbars.ts:82 (keepScrollbars)       |    16 |     1 | low      |
+| D114 | A cross-origin poster can be replaced by an unplayed video frame in the capture                                                                           | packages/forge/src/shell/captureReplaced.ts:124 (videoPixels)           |    16 |     2 | medium   |
+| D115 | Supported CSS imports lose their named rules in the capture                                                                                               | packages/forge/src/shell/captureSheets.ts:99 (importedCss)              |    16 |     1 | medium   |
+| D116 | Shadow-host compound selectors lose control styling in the capture                                                                                        | packages/forge/src/shell/captureSheets.ts:198 (shadowMatches)           |    16 |     2 | medium   |
+| D117 | Backdrop gradients are reframed to the story's size in the capture                                                                                        | packages/forge/src/shell/captureShadow.ts:189 (backdropBounds)          |    16 |     2 | medium   |
+| D118 | Same-page absolute SVG use references fail in exported pictures                                                                                           | packages/forge/src/shell/captureEmbed.ts:76 (embedUses)                 |    16 |     2 | medium   |
+| D119 | Case-folding a Greek breadcrumb can leave a redundant story step                                                                                          | packages/forge/src/shell/breadcrumb.ts:13 (bare)                        |    16 |     1 | low      |
+| D120 | Capture turns explicit colors into colors that follow descendants                                                                                         | packages/forge/src/shell/captureBaseline.ts:99 (sampleOf)               |    17 |     1 | medium   |
+| D121 | Sticky boxes can be skipped below an absolutely positioned child of a static scroller                                                                     | packages/forge/src/shell/captureScroll.ts:69 (keepPositions)            |    17 |     1 | low      |
+| D122 | Left-side scrollbars are inferred from direction instead of measured insets                                                                               | packages/forge/src/shell/captureScrollbars.ts:78 (keepScrollbars)       |    17 |     1 | low      |
+| D123 | Scrolled list items lose their marker in the capture                                                                                                      | packages/forge/src/shell/captureScroll.ts:103 (keepScroll)              |    17 |     1 | low      |
+| D124 | Scrolled input stand-ins omit the browser's control parts                                                                                                 | packages/forge/src/shell/captureShadow.ts:81 (copyElement)              |    17 |     1 | medium   |
+| D125 | Open top-layer elements inherit custom properties from the wrong parent in the capture                                                                    | packages/forge/src/shell/captureShadow.ts:153 (copyTopLayer)            |    17 |     2 | medium   |
+| D126 | An in-flight frame state write can undo a newer trial reset                                                                                               | packages/forge/src/shell/frameLink.ts:188 (receive)                     |    17 |     1 | medium   |
+| D127 | A warm frame can reopen a pool that has reached its miss limit                                                                                            | packages/forge/src/shell/framePool.ts:73 (createFramePool)              |    17 |     1 | low      |
+| D128 | A scroller's generated absolute overlay scrolls differently in the capture from its DOM equivalent                                                        | packages/forge/src/shell/captureShadow.ts:107 (copyElement)             |    18 |     1 | medium   |
+| D129 | A shadow video capture redraws a poster that seeking dismissed                                                                                            | packages/forge/src/shell/captureReplaced.ts:115 (videoPixels)           |    18 |     1 | medium   |
+| D130 | A declaration-form import condition discards a supported stylesheet from the capture                                                                      | packages/forge/src/shell/captureSheets.ts:99 (importedCss)              |    18 |     1 | medium   |
+| D131 | A shadow slider rule loses a sibling selector that follows a host child combinator                                                                        | packages/forge/src/shell/captureSheets.ts:204 (shadowMatches)           |    18 |     1 | medium   |
+| D132 | Noninteractive shadow popovers paint in tree order instead of opening order                                                                               | packages/forge/src/shell/captureTopLayer.ts:49 (overlapOrder)           |    18 |     1 | medium   |
+| D133 | Styles inside an imported external SVG sprite apply to the story and can restyle it in the capture                                                        | packages/forge/src/shell/captureEmbed.ts:85 (embedUses)                 |    19 |     1 | medium   |
+| D134 | Scrolled flex and grid containers lose their external layout role in the capture                                                                          | packages/forge/src/shell/captureScroll.ts:98 (keepScroll)               |    19 |     1 | medium   |
+| D135 | Reverse-column scrollbars place the thumb at the opposite end in the capture                                                                              | packages/forge/src/shell/captureScrollbars.ts:77 (keepScrollbars)       |    19 |     1 | low      |
+| D136 | Rules for parts inside container queries are decided again in the capture's different layout                                                              | packages/forge/src/shell/captureSheets.ts:105 (groupCss)                |    19 |     1 | medium   |
+| D137 | Dense image captures discard decoded pixels before export                                                                                                 | packages/forge/src/shell/captureReplaced.ts:69 (shownSource)            |    19 |     1 | medium   |
+| D138 | Scrolled absolute children with their own CSS zoom move by the wrong amount in the capture                                                                | packages/forge/src/shell/captureScroll.ts:60 (keepPositions)            |    19 |     1 | medium   |
+| D139 | Sticky generated labels using attr() are measured as empty boxes, so their sticky offset is wrong                                                         | packages/forge/src/shell/captureStickyPseudo.ts:24 (stickyPseudoOffset) |    19 |     1 | medium   |
+| D140 | An inline SVG containing block is skipped when measuring local displacement                                                                               | packages/forge/src/shell/captureMeasure.ts:35 (linearTransform)         |    19 |     1 | low      |
+| D141 | Selected file labels use the wrong button dimension in vertical writing                                                                                   | packages/forge/src/shell/captureFile.ts:46 (drawFileInput)              |    19 |     1 | low      |

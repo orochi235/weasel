@@ -5,22 +5,26 @@
   "packages/forge/src/shell/breadcrumb.ts",
   "packages/forge/src/shell/captureBaseline.ts",
   "packages/forge/src/shell/captureControls.ts",
+  "packages/forge/src/shell/captureEmbed.ts",
+  "packages/forge/src/shell/captureFile.ts",
   "packages/forge/src/shell/captureFlat.ts",
   "packages/forge/src/shell/captureLive.ts",
   "packages/forge/src/shell/captureMeasure.ts",
-  "packages/forge/src/shell/captureMotion.ts",
   "packages/forge/src/shell/capturePicture.fixture.ts",
   "packages/forge/src/shell/capturePseudos.ts",
   "packages/forge/src/shell/captureReplaced.ts",
   "packages/forge/src/shell/captureScroll.ts",
+  "packages/forge/src/shell/captureScrollbars.ts",
   "packages/forge/src/shell/captureShadow.ts",
   "packages/forge/src/shell/captureSheets.ts",
+  "packages/forge/src/shell/captureStickyPseudo.ts",
   "packages/forge/src/shell/captureTopLayer.ts",
   "packages/forge/src/shell/checkShellConfig.ts",
   "packages/forge/src/shell/dependencies.ts",
   "packages/forge/src/shell/documentInstrument.tsx",
   "packages/forge/src/shell/followEdits.ts",
   "packages/forge/src/shell/frameActions.ts",
+  "packages/forge/src/shell/frameInputs.ts",
   "packages/forge/src/shell/frameLink.ts",
   "packages/forge/src/shell/framePool.ts"
  ],
@@ -190,6 +194,66 @@
    "at": "2026-12-28T05:00:15.817Z",
    "matcher": "claude-opus-5-6",
    "findings": 18
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.48892440000000004,
+   "minutes": 2.6517,
+   "at": "2026-12-30T04:46:34.531Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4957096,
+   "minutes": 3.271516666666667,
+   "at": "2026-12-30T04:50:42.294Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.5115602,
+   "minutes": 3.606816666666667,
+   "at": "2026-12-30T04:54:55.739Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 15
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.5976569,
+   "minutes": 4.871,
+   "at": "2026-12-30T05:51:55.524Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.573055,
+   "minutes": 3.4160666666666666,
+   "at": "2026-12-30T05:56:22.694Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 16
   }
  ],
  "defects": [
@@ -1658,7 +1722,8 @@
     11,
     12,
     13,
-    14
+    14,
+    15
    ],
    "sources": {
     "codex": [
@@ -1666,7 +1731,8 @@
      11,
      12,
      13,
-     14
+     14,
+     15
     ]
    }
   },
@@ -2403,6 +2469,829 @@
      14
     ]
    }
+  },
+  {
+   "id": "D103",
+   "claim": "External SVG sprites lose ID-based stylesheet rules when embedded in a capture",
+   "where": "packages/forge/src/shell/captureEmbed.ts:73 (embedUses)",
+   "severity": "medium",
+   "scenario": "A story shows a same-origin sprite symbol whose SVG stylesheet uses `#body { fill: red }` or `fill: url(#gradient)`. Capture prefixes the sprite IDs and attribute references, but leaves stylesheet text intact, so the exported icon loses those fills.",
+   "size": "function",
+   "cause": "stylesheet text omitted from ID remapping",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D104",
+   "claim": "A frozen responsive data image loses its pixel density in the capture",
+   "where": "packages/forge/src/shell/captureEmbed.ts:110 (settleChoices)",
+   "severity": "medium",
+   "scenario": "A decoded 2x data-URL image is frozen by shownSource as a one-candidate srcset to preserve its density. settleChoices treats that as an unresolved candidate set and rewrites it to src. The image's intrinsic dimensions double in the export, which changes painting with object-fit: none even when the outer dimensions were restated.",
+   "fix": [
+    "packages/forge/src/shell/captureReplaced.ts"
+   ],
+   "size": "function",
+   "cause": "responsive fallback treats frozen srcset as unresolved",
+   "confidence": "sure",
+   "recurs": "D26",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D105",
+   "claim": "Images and styles inside external SVG sprites miss resource embedding",
+   "where": "packages/forge/src/shell/captureEmbed.ts:145 (embedResources)",
+   "severity": "medium",
+   "scenario": "A same-origin external sprite uses an image file inside a symbol. Capture inventories resources before importing the sprite, so the image still names an external file in the export, where it cannot load. Relative sprite resources would also need to resolve against the sprite URL.",
+   "size": "function",
+   "cause": "resource inventory precedes sprite import",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D106",
+   "claim": "Responsive-image probes that settle quickly leave their timeout callbacks queued",
+   "where": "packages/forge/src/shell/captureEmbed.ts:117 (settleChoices)",
+   "severity": "low",
+   "scenario": "Capturing a story with many responsive images schedules a 15-second timer per probe. Even when every decode settles immediately and the capture returns, every losing timer remains scheduled. Repeated captures accumulate timers for the whole delay.",
+   "size": "function",
+   "cause": "race timeout is never cleared",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "Captures of a decoded video drop its visible native controls",
+   "where": "packages/forge/src/shell/captureReplaced.ts:42 (copyMedia)",
+   "severity": "medium",
+   "scenario": "A story renders a paused video with controls visible, such as a video awaiting its first play with a decoded poster. Capture replaces it with an img containing only the poster or frame pixels, and strips controls. The playback controls displayed in the live story are missing from the exported picture.",
+   "fix": [
+    "packages/forge/src/shell/captureShadow.ts"
+   ],
+   "size": "design",
+   "cause": "video bitmap substitutes for the entire rendered control",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D108",
+   "claim": "Scoped control rules disappear from the capture when their scope depends on ancestors outside the story",
+   "where": "packages/forge/src/shell/captureSheets.ts:112 (groupCss)",
+   "severity": "medium",
+   "scenario": "An outer app wrapper supplies an `@scope (.theme)` for a story input's `::-webkit-slider-thumb`. Unlike an ordinary part selector, the scoped rule is kept verbatim. The copy does not include the outer .theme element, so the custom thumb paint is missing.",
+   "size": "design",
+   "cause": "scoped part selectors are evaluated in the export tree",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D109",
+   "claim": "A scrolled textarea loses its visible scrollbar in the capture",
+   "where": "packages/forge/src/shell/captureControls.ts:39 (fillStandIn)",
+   "severity": "medium",
+   "scenario": "Scroll a multi-line textarea with a visible classic scrollbar. Capture substitutes a box with overflow hidden and sizes its inner viewport to clientWidth and clientHeight. This reserves the original bar's space, but no bar or thumb is painted there. This path skips the scrollbar drawing used for ordinary scrollers.",
+   "fix": [
+    "packages/forge/src/shell/captureShadow.ts",
+    "packages/forge/src/shell/captureScrollbars.ts",
+    "packages/forge/src/shell/captureControls.ts"
+   ],
+   "size": "function",
+   "cause": "text-control stand-in preserves the scrollport but omits scrollbar paint",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D110",
+   "claim": "Sticky pseudo-element probes drop generated images when measuring, so the sticky offset is measured wrong",
+   "where": "packages/forge/src/shell/captureStickyPseudo.ts:24 (stickyPseudoOffset)",
+   "severity": "low",
+   "scenario": "A horizontal scroller has a sticky ::before containing a generated image with intrinsic width and right: 0. The probe replaces that image with empty text and uses its narrower box to measure when the right constraint engages. The actual pseudo in the export keeps its image but receives the probe's incorrect sticky displacement.",
+   "size": "function",
+   "cause": "probe substitutes only quoted strings for generated content",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D111",
+   "claim": "Document and shadow scrollbar rules can resolve in the opposite order in the capture",
+   "where": "packages/forge/src/shell/captureSheets.ts:152 (keptRules)",
+   "severity": "low",
+   "scenario": "A custom element styles its own scrollbar with a normal shadow rule such as `:host::-webkit-scrollbar-thumb`, and the outer document styles the same thumb with a normal type selector. Live, the outer encapsulation context wins. Capture rewrites both rules onto the same flat document where the shadow rule's higher specificity wins, changing the thumb.",
+   "size": "design",
+   "cause": "rule rewriting preserves specificity but drops encapsulation context",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D112",
+   "claim": "Positioned boxes are rounded to the wrong anchor origin in captures",
+   "where": "packages/forge/src/shell/captureMeasure.ts:129 (heldStyle)",
+   "severity": "low",
+   "scenario": "An absolutely held child has an untransformed anchor with a fractional width such as 100.5px. The center displacement uses the fractional live rectangle, but the conversion back to the anchor's left edge uses integer offsetWidth. The picture moves the child by half the rounding error.",
+   "size": "function",
+   "cause": "mixing fractional rectangles and rounded layout sizes",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D113",
+   "claim": "Scrollbar capture drops the corner where two bars meet",
+   "where": "packages/forge/src/shell/captureScrollbars.ts:82 (keepScrollbars)",
+   "severity": "low",
+   "scenario": "Scroll a box with two classic scrollbars and a painted `::-webkit-scrollbar-corner`. Capture draws the two tracks at client width and client height, leaving their intersection blank. The authored corner no longer appears.",
+   "size": "function",
+   "cause": "synthesized tracks omit the scrollbar corner",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D114",
+   "claim": "A cross-origin poster can be replaced by an unplayed video frame in the capture",
+   "where": "packages/forge/src/shell/captureReplaced.ts:124 (videoPixels)",
+   "severity": "medium",
+   "scenario": "A paused video at its initial position has a decoded same-origin frame and is still showing a cross-origin poster served with CORS permission. The poster probe uses no crossorigin setting, so its canvas cannot be read. videoPixels falls through and returns the first frame, hiding the poster that the resource embedder could otherwise fetch.",
+   "size": "function",
+   "cause": "unreadable visible poster falls through to frame capture",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     19
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/captureEmbed.ts"
+   ]
+  },
+  {
+   "id": "D115",
+   "claim": "Supported CSS imports lose their named rules in the capture",
+   "where": "packages/forge/src/shell/captureSheets.ts:99 (importedCss)",
+   "severity": "medium",
+   "scenario": "A stylesheet imports a font stylesheet with `supports(display: grid)`. The import grammar accepts a bare declaration, whereas the one-argument CSS.supports call requires the declaration in parentheses. Where the import applies live and defines the story's loaded font, capture rejects the import and the picture falls back to another font.",
+   "size": "line",
+   "cause": "import supports grammar passed directly to condition parser",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D116",
+   "claim": "Shadow-host compound selectors lose control styling in the capture",
+   "where": "packages/forge/src/shell/captureSheets.ts:198 (shadowMatches)",
+   "severity": "medium",
+   "scenario": "A component uses `:host(.wide).active input::-webkit-slider-thumb` to style the thumb of a range input inside its shadow root. The matcher consumes the host function then treats `.active input` as a descendant selector inside the shadow root. The rule never marks the range input when only the host has the class.",
+   "size": "function",
+   "cause": "conditions on the host compound are parsed as descendants",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D117",
+   "claim": "Backdrop gradients are reframed to the story's size in the capture",
+   "where": "packages/forge/src/shell/captureShadow.ts:189 (backdropBounds)",
+   "severity": "medium",
+   "scenario": "A modal uses a viewport-filling backdrop with a red-to-blue horizontal gradient. A 300px story at the left edge of a 1200px viewport sees only the first quarter of that gradient live. Capture replaces the backdrop's viewport-sized paint box with a story-sized one, showing the whole gradient in the story.",
+   "size": "function",
+   "cause": "clipping shortcut changes the backdrop's paint box",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D118",
+   "claim": "Same-page absolute SVG use references fail in exported pictures",
+   "where": "packages/forge/src/shell/captureEmbed.ts:76 (embedUses)",
+   "severity": "medium",
+   "scenario": "A story builds a use element whose href is the current page URL plus `#star`, referring to a symbol in the story. The symbol is copied, but the embedder fetches the HTML page as if it were an external SVG sprite and leaves the absolute href unchanged. The exported SVG image cannot load that page, so the star disappears.",
+   "size": "function",
+   "cause": "same-page URL localization skips use elements",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D119",
+   "claim": "Case-folding a Greek breadcrumb can leave a redundant story step",
+   "where": "packages/forge/src/shell/breadcrumb.ts:13 (bare)",
+   "severity": "low",
+   "scenario": "The title segment is `Καλός` and the story is named `ΚΑΛΟ Σ`. Removing the gap should make these equivalent under the documented case-and-word-joining comparison. The isolated capital sigma lowercases to ordinary sigma before the gap is removed, and the title ends with final sigma, so both labels appear.",
+   "size": "line",
+   "cause": "context-sensitive lowercasing precedes gap removal",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D120",
+   "claim": "Capture turns explicit colors into colors that follow descendants",
+   "where": "packages/forge/src/shell/captureBaseline.ts:99 (sampleOf)",
+   "severity": "medium",
+   "scenario": "A red parent sets an explicit red text-fill color and contains a child with blue color. When the parent is restated, its explicit red fill becomes currentcolor, and the comparison can omit the child's inherited red fill because it matches the live parent's explicit red in the sample. The picture paints the child blue instead of red.",
+   "size": "function",
+   "cause": "computed color equality is treated as evidence of a currentcolor dependency",
+   "confidence": "likely",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D121",
+   "claim": "Sticky boxes can be skipped below an absolutely positioned child of a static scroller",
+   "where": "packages/forge/src/shell/captureScroll.ts:69 (keepPositions)",
+   "severity": "low",
+   "scenario": "A static overflow:auto scroller sits in a relative wrapper. An absolutely positioned child uses that wrapper as its containing block, while a sticky child inside the absolute box uses the nearer scroller as its scrollport. The capture clears sticks when the absolute containing block lies outside the scroller, so the sticky child is left to resolve against the reconstructed scroll position.",
+   "size": "function",
+   "cause": "sticky scrollport tracking depends on absolute containing block tracking",
+   "confidence": "likely",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D122",
+   "claim": "Left-side scrollbars are inferred from direction instead of measured insets",
+   "where": "packages/forge/src/shell/captureScrollbars.ts:78 (keepScrollbars)",
+   "severity": "low",
+   "scenario": "A vertical-writing scroller has a left-side vertical bar with direction:ltr. The measured client inset places the content to the right of the bar, but the capture paints the bar beyond the right edge of the scrollport.",
+   "size": "line",
+   "cause": "scrollbar side inferred from direction alone",
+   "confidence": "likely",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D123",
+   "claim": "Scrolled list items lose their marker in the capture",
+   "where": "packages/forge/src/shell/captureScroll.ts:103 (keepScroll)",
+   "severity": "low",
+   "scenario": "Scroll a height-limited list item with overflow:auto and a visible outside marker. The capture replaces the list item's outer display with flow-root and places list-item on its shifted inner wrapper. The marker can scroll out of view or be clipped by the outer box instead of staying beside the live list item.",
+   "size": "function",
+   "cause": "list-item box generation moves from the scroll container to its content",
+   "confidence": "likely",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D124",
+   "claim": "Scrolled input stand-ins omit the browser's control parts",
+   "where": "packages/forge/src/shell/captureShadow.ts:81 (copyElement)",
+   "severity": "medium",
+   "scenario": "A focused search field with a long query is scrolled horizontally and shows its native clear button or an authored search cancel button. The early stand-in path draws only a text box and skips both the copies map and pseudo handling, so the button disappears.",
+   "fix": [
+    "packages/forge/src/shell/captureControls.ts"
+   ],
+   "size": "design",
+   "cause": "scrolled control replacement skips native parts and kept-rule registration",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D125",
+   "claim": "Open top-layer elements inherit custom properties from the wrong parent in the capture",
+   "where": "packages/forge/src/shell/captureShadow.ts:153 (copyTopLayer)",
+   "severity": "medium",
+   "scenario": "An open popover inside a wrapper inherits a custom property from the wrapper and uses it to style a number input's spin button. Capture reparents the popover to the story host. keepVars compares the popover against its live wrapper, so it omits the inherited variable and the kept pseudo rule loses its value.",
+   "fix": [
+    "packages/forge/src/shell/storyMarks.ts"
+   ],
+   "size": "function",
+   "cause": "custom property copying uses live inheritance after a copy is reparented",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D126",
+   "claim": "An in-flight frame state write can undo a newer trial reset",
+   "where": "packages/forge/src/shell/frameLink.ts:188 (receive)",
+   "severity": "medium",
+   "scenario": "A frame posts a state write, then the shell resets the trial and sends an inputs update carrying the reset before receiving the write. The older sequence keeps the handler from updating current.sent, but the handler still writes the old state into the trial. The next input effect sends that obsolete state back to the frame and undoes the reset.",
+   "size": "function",
+   "cause": "sequence checking does not protect newer trial state from stale writes",
+   "confidence": "sure",
+   "recurs": "D27",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D127",
+   "claim": "A warm frame can reopen a pool that has reached its miss limit",
+   "where": "packages/forge/src/shell/framePool.ts:73 (createFramePool)",
+   "severity": "low",
+   "scenario": "With the default two slots, the first two frames time out. Of the next two, one times out and brings the consecutive miss count to three while the other still has time to say hello. If the remaining frame answers, its hello resets the count and future claims start warming frames again, despite the documented cutoff at three misses.",
+   "size": "line",
+   "cause": "a late success resets the terminal miss count",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D128",
+   "claim": "A scroller's generated absolute overlay scrolls differently in the capture from its DOM equivalent",
+   "where": "packages/forge/src/shell/captureShadow.ts:107 (copyElement)",
+   "severity": "medium",
+   "scenario": "Put a position:absolute;top:80px ::before badge on a position:relative overflow:auto box, then scroll down 40px. The live badge moves up with the scrolled content. The copy places its pseudo on an unpositioned inner wrapper, so it still anchors to the outer box. Explicit top stays at 80px, while the equivalent DOM child is shifted by keepPositions.",
+   "fix": [
+    "packages/forge/src/shell/captureScroll.ts"
+   ],
+   "size": "function",
+   "cause": "inset correction visits DOM children only",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D129",
+   "claim": "A shadow video capture redraws a poster that seeking dismissed",
+   "where": "packages/forge/src/shell/captureReplaced.ts:115 (videoPixels)",
+   "severity": "medium",
+   "scenario": "Seek a paused video inside an open shadow root away from zero and then back to zero before capturing. The media events never reach trackVideoPosters, currentTime is zero and played is empty. The capture redraws the poster even though the live video has switched to its decoded frame.",
+   "size": "design",
+   "cause": "window-only tracker misses non-composed media events",
+   "confidence": "sure",
+   "recurs": "D80",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D130",
+   "claim": "A declaration-form import condition discards a supported stylesheet from the capture",
+   "where": "packages/forge/src/shell/captureSheets.ts:99 (importedCss)",
+   "severity": "medium",
+   "scenario": "A story imports its slider styling with @import url(\"range.css\") supports(display: grid). The browser accepts the declaration form inside supports(), but passing the bare \"display: grid\" to one-argument CSS.supports evaluates it as a condition and fails. The capture drops the import's slider-thumb rules and any named resources it defines.",
+   "size": "function",
+   "cause": "import declaration syntax is passed as a full supports condition",
+   "confidence": "sure",
+   "recurs": "D23",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D131",
+   "claim": "A shadow slider rule loses a sibling selector that follows a host child combinator",
+   "where": "packages/forge/src/shell/captureSheets.ts:204 (shadowMatches)",
+   "severity": "medium",
+   "scenario": "An open shadow root uses :host > label + input::-webkit-slider-thumb to style a range input next to its label. The capture matches the label, then queries the label's descendants with :scope + input. The input is its sibling, so no copy is marked and the live thumb styling disappears.",
+   "size": "function",
+   "cause": "descendant query is used for a sibling combinator",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D132",
+   "claim": "Noninteractive shadow popovers paint in tree order instead of opening order",
+   "where": "packages/forge/src/shell/captureTopLayer.ts:49 (overlapOrder)",
+   "severity": "medium",
+   "scenario": "An open shadow root contains two overlapping manual popovers with pointer-events:none, such as two visual overlays. Open the second DOM child first and the first child last. The live first child paints on top. The window listener does not hear either opening, and the hit-test stack omits both overlays, so the capture paints the second DOM child on top.",
+   "size": "design",
+   "cause": "top-layer fallback uses pointer hit order as paint order",
+   "confidence": "sure",
+   "recurs": "D62",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D133",
+   "claim": "Styles inside an imported external SVG sprite apply to the story and can restyle it in the capture",
+   "where": "packages/forge/src/shell/captureEmbed.ts:85 (embedUses)",
+   "severity": "medium",
+   "scenario": "A same-origin sprite contains a style element with an ID selector or a rule using url(#gradient). Capture prefixes the IDs but leaves the stylesheet unchanged, so the referenced symbol loses its styling. A generic selector such as path can also start matching the story's other inline SVGs once the stylesheet is inserted into the story document.",
+   "size": "function",
+   "cause": "sprite stylesheets are copied without rewriting or scoping",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D134",
+   "claim": "Scrolled flex and grid containers lose their external layout role in the capture",
+   "where": "packages/forge/src/shell/captureScroll.ts:98 (keepScroll)",
+   "severity": "medium",
+   "scenario": "A scrolled inline-flex story element aligned on a surrounding text baseline is replaced by an inline-block wrapper. Its real flex baseline is replaced by the bottom edge of the overflow-hidden wrapper, shifting the element relative to adjacent text. A scrolled flow-root list item similarly loses its list-item display and marker.",
+   "size": "function",
+   "cause": "unconditional wrapper display substitution",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D135",
+   "claim": "Reverse-column scrollbars place the thumb at the opposite end in the capture",
+   "where": "packages/forge/src/shell/captureScrollbars.ts:77 (keepScrollbars)",
+   "severity": "low",
+   "scenario": "In a flex column-reverse message list, scrollTop is zero at the bottom and becomes negative as the reader scrolls toward the top. The vertical track passes no reverse flag and uses the absolute offset, so capture draws the thumb near the top when the reader is near the bottom.",
+   "size": "function",
+   "cause": "reverse scroll origin is only handled on the horizontal axis",
+   "confidence": "likely",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D136",
+   "claim": "Rules for parts inside container queries are decided again in the capture's different layout",
+   "where": "packages/forge/src/shell/captureSheets.ts:105 (groupCss)",
+   "severity": "medium",
+   "scenario": "A story outside its own named size container shows a slider whose thumb is green under a matching container query. The retained selector targets the right input, but capture keeps the query and omits the outside container. The picture falls back to its default thumb.",
+   "size": "design",
+   "cause": "container conditions are retained without their live query context",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D137",
+   "claim": "Dense image captures discard decoded pixels before export",
+   "where": "packages/forge/src/shell/captureReplaced.ts:69 (shownSource)",
+   "severity": "medium",
+   "scenario": "A normal 2x srcset PNG decodes at 200 by 200 for a 100 by 100 CSS image. Capture rasterizes it at the density-corrected naturalWidth and naturalHeight of 100 by 100. The result has already lost detail when a high-density client renders the exported SVG.",
+   "size": "function",
+   "cause": "layout dimensions used as bitmap dimensions",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D138",
+   "claim": "Scrolled absolute children with their own CSS zoom move by the wrong amount in the capture",
+   "where": "packages/forge/src/shell/captureScroll.ts:60 (keepPositions)",
+   "severity": "medium",
+   "scenario": "A positioned nested scroller scrolls down by 30 CSS pixels and contains an absolutely positioned badge with zoom:2 and top:40px. The picture subtracts 30 from the badge's top in the badge's own units, moving it 60 scroller pixels. The live scroll moves it 30.",
+   "size": "line",
+   "cause": "scroller displacement applied in the child's zoomed coordinates",
+   "confidence": "likely",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D139",
+   "claim": "Sticky generated labels using attr() are measured as empty boxes, so their sticky offset is wrong",
+   "where": "packages/forge/src/shell/captureStickyPseudo.ts:24 (stickyPseudoOffset)",
+   "severity": "medium",
+   "scenario": "A scrolled panel renders a sticky ::before badge using content:attr(data-label), a constrained inline width, and bottom:0. The probe only copies CSS string tokens and has no source attribute. When the live label wraps, the probe still has no text, so its height and bottom-sticky displacement differ from the label's.",
+   "size": "function",
+   "cause": "generated content probe handles only literal strings",
+   "confidence": "likely",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D140",
+   "claim": "An inline SVG containing block is skipped when measuring local displacement",
+   "where": "packages/forge/src/shell/captureMeasure.ts:35 (linearTransform)",
+   "severity": "low",
+   "scenario": "A transformed inline SVG contains a foreignObject with a scrolling HTML panel and a sticky child. Capture skips the SVG transform in the ancestor walk because its display is inline. With a scale of two, the measured viewport-space sticky displacement is applied as twice the required layout displacement.",
+   "size": "function",
+   "cause": "inline transform exclusion ignores transformable inline elements",
+   "confidence": "likely",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D141",
+   "claim": "Selected file labels use the wrong button dimension in vertical writing",
+   "where": "packages/forge/src/shell/captureFile.ts:46 (drawFileInput)",
+   "severity": "low",
+   "scenario": "A selected file input in vertical writing mode has an authored file button whose physical width and height differ. The label's inline offset uses the button's physical width even though the inline axis is vertical. The label can overlap the button or leave a gap.",
+   "size": "line",
+   "cause": "physical dimensions used as logical button dimensions",
+   "confidence": "likely",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -2426,7 +3315,7 @@
  },
  "lines": 671,
  "firstArea": "forge.shell.part1_3",
- "reviewAt": "ad97761491a672ef99df1323e14d3e1c8ec38281",
+ "reviewAt": "0697f7456b09827e1535268629a12b7c4d27a4aa",
  "fixMoves": [
   {
    "run": 645,
@@ -2448,6 +3337,13 @@
    "from": "23ef2c6074b865b317151dc01d7b82921fe47b3b",
    "to": "5ab8e0851cb90a1e635246b5a21312fc3dc2cfc2",
    "changed": true
+  },
+  {
+   "run": 2462,
+   "after": 14,
+   "from": "ad97761491a672ef99df1323e14d3e1c8ec38281",
+   "to": "74dc19d14f634bd44d7856b962525895542a9762",
+   "changed": true
   }
  ],
  "drifts": [
@@ -2468,6 +3364,12 @@
    "after": 9,
    "from": "5ab8e0851cb90a1e635246b5a21312fc3dc2cfc2",
    "to": "ad97761491a672ef99df1323e14d3e1c8ec38281",
+   "kept": 1
+  },
+  {
+   "after": 14,
+   "from": "74dc19d14f634bd44d7856b962525895542a9762",
+   "to": "0697f7456b09827e1535268629a12b7c4d27a4aa",
    "kept": 1
   }
  ],

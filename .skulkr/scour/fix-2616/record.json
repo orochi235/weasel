@@ -1,0 +1,529 @@
+{
+ "run": 2616,
+ "areas": [
+  {
+   "area": "forge.shell.frames",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "6b96e22e00c0b0890417722b2172931803eba820",
+     "defects": [
+      {
+       "id": "D115",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureSheets.ts"
+       ]
+      },
+      {
+       "id": "D130",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureSheets.ts"
+       ]
+      },
+      {
+       "id": "D136",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureSheets.ts"
+       ]
+      },
+      {
+       "id": "D108",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureSheets.ts"
+       ]
+      },
+      {
+       "id": "D116",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureSheets.ts"
+       ]
+      },
+      {
+       "id": "D131",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureSheets.ts"
+       ]
+      },
+      {
+       "id": "D111",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureSheets.ts"
+       ]
+      },
+      {
+       "id": "D103",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/captureEmbed.ts"
+       ]
+      },
+      {
+       "id": "D133",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureEmbed.ts"
+       ]
+      },
+      {
+       "id": "D105",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureEmbed.ts"
+       ]
+      },
+      {
+       "id": "D118",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureEmbed.ts"
+       ]
+      },
+      {
+       "id": "D106",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/captureEmbed.ts"
+       ]
+      },
+      {
+       "id": "D114",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureEmbed.ts"
+       ]
+      },
+      {
+       "id": "D135",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureScrollbars.ts"
+       ]
+      },
+      {
+       "id": "D122",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureScrollbars.ts"
+       ]
+      },
+      {
+       "id": "D113",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureScrollbars.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D115",
+       "verdict": "fixed",
+       "line": "[D115] Supported CSS imports lose named rules (scour) — fixed e6b16470c3",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D130",
+       "verdict": "fixed",
+       "line": "[D130] Declaration-form import conditions discard supported stylesheets (scour) — fixed e6b16470c3",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D136",
+       "verdict": "question",
+       "line": "[D136] Container queries are reevaluated in the capture (scour) — question (The fix needs a reliable way to read the live query result for native pseudo-elements, including when the originating element is itself the query container.)",
+       "sha": null
+      },
+      {
+       "id": "D108",
+       "verdict": "question",
+       "line": "[D108] Scoped control rules lose their outer ancestors (scour) — question (A live match probe also needs to preserve scope proximity between competing declarations.)",
+       "sha": null
+      },
+      {
+       "id": "D116",
+       "verdict": "not a defect",
+       "line": "[D116] Shadow-host compound selectors lose control styling (scour) — not a defect (The `.active` outside `:host(.wide)` cannot match the featureless shadow host. The live rule in the report never applies. [CSS Shadow Module](https://drafts.csswg.org/css-shadow-1/#host-element))",
+       "sha": null
+      },
+      {
+       "id": "D131",
+       "verdict": "fixed",
+       "line": "[D131] Shadow slider rules lose sibling selectors (scour) — fixed e6b16470c3. Each affected shadow root adds one temporary stylesheet and one computed-property read per copied element and retained selector.",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D111",
+       "verdict": "fixed",
+       "line": "[D111] Document and shadow scrollbar rules lose cascade precedence (scour) — fixed e6b16470c3",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D103",
+       "verdict": "fixed",
+       "line": "[D103] External sprites lose ID-based stylesheet rules (scour) — fixed e6b16470c3",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D133",
+       "verdict": "fixed",
+       "line": "[D133] Imported sprite styles leak into the story (scour) — fixed e6b16470c3",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D105",
+       "verdict": "fixed",
+       "line": "[D105] Resources inside imported sprites miss embedding (scour) — fixed e6b16470c3. Capture parses each imported sprite stylesheet and fetches its referenced resources.",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D118",
+       "verdict": "fixed",
+       "line": "[D118] Absolute same-page SVG references fail (scour) — fixed e6b16470c3",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D106",
+       "verdict": "fixed",
+       "line": "[D106] Settled responsive-image probes leave timers queued (scour) — fixed e6b16470c3",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D114",
+       "verdict": "fixed",
+       "line": "[D114] An unreadable visible poster falls through to the video frame (scour) — fixed e6b16470c3",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D135",
+       "verdict": "fixed",
+       "line": "[D135] Reverse-column scrollbar thumbs start at the wrong end (scour) — fixed e6b16470c3",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D122",
+       "verdict": "fixed",
+       "line": "[D122] Left scrollbar placement ignores the measured inset (scour) — fixed e6b16470c3",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D113",
+       "verdict": "fixed",
+       "line": "[D113] The corner between classic scrollbars is missing (scour) — fixed e6b16470c3. Each captured box with two classic scrollbars adds one computed-style read and one corner element.",
+       "sha": "e6b16470c3"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour2616-forge.shell.frames-b1",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 44,
+       "total": 44
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 1.3730703999999998,
+     "minutes": 42.04065
+    },
+    {
+     "n": 2,
+     "on": "83bad29e12b67bc3a25394b3760c1b9cf4bd65fe",
+     "defects": [
+      {
+       "id": "D138",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureScroll.ts"
+       ]
+      },
+      {
+       "id": "D121",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureScroll.ts"
+       ]
+      },
+      {
+       "id": "D134",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureScroll.ts"
+       ]
+      },
+      {
+       "id": "D123",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureScroll.ts"
+       ]
+      },
+      {
+       "id": "D128",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureScroll.ts"
+       ]
+      },
+      {
+       "id": "D104",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureReplaced.ts"
+       ]
+      },
+      {
+       "id": "D137",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureReplaced.ts"
+       ]
+      },
+      {
+       "id": "D129",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureReplaced.ts"
+       ]
+      },
+      {
+       "id": "D132",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureTopLayer.ts"
+       ]
+      },
+      {
+       "id": "D140",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureMeasure.ts"
+       ]
+      },
+      {
+       "id": "D112",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureMeasure.ts"
+       ]
+      },
+      {
+       "id": "D110",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureStickyPseudo.ts"
+       ]
+      },
+      {
+       "id": "D139",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureStickyPseudo.ts"
+       ]
+      },
+      {
+       "id": "D119",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/breadcrumb.ts"
+       ]
+      },
+      {
+       "id": "D141",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureFile.ts"
+       ]
+      },
+      {
+       "id": "D124",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureControls.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D138",
+       "verdict": "fixed",
+       "line": "[D138] Zoomed absolute children scroll by the wrong distance · scour · fixed `5a1d9417e6`",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D121",
+       "verdict": "fixed",
+       "line": "[D121] Sticky descendants lose their scrollport through an absolute ancestor · scour · fixed `1a640a1d74`",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D134",
+       "verdict": "question",
+       "line": "[D134] Scrolled inline flex and grid boxes lose their baseline · scour · question (The wrapper must shift the painted content while preserving its original baseline and the containing blocks of positioned descendants. That requires a broader change to the scroll wrapper.)",
+       "sha": null
+      },
+      {
+       "id": "D123",
+       "verdict": "fixed",
+       "line": "[D123] Scrolled list items lose their outside marker · scour · fixed `ed2bd30cec`",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D128",
+       "verdict": "fixed",
+       "line": "[D128] Generated absolute overlays lose their scroll offset · scour · fixed `ac55bf9580`",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D104",
+       "verdict": "fixed",
+       "line": "[D104] Responsive captures lose the selected image density · scour · fixed `522e1f38d1`. Measuring density can require a full-size decode when the source is absent from the browser image cache.",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D137",
+       "verdict": "fixed",
+       "line": "[D137] Dense image captures discard decoded pixels · scour · fixed `522e1f38d1`. Shares the full-size decode cost in D104.",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D129",
+       "verdict": "fixed",
+       "line": "[D129] Shadow video captures restore a dismissed poster · scour · fixed `4843354c2e`. The watcher observes the workshop document and its open shadow trees, with discovery work proportional to added subtrees.",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D132",
+       "verdict": "fixed",
+       "line": "[D132] Noninteractive shadow popovers lose opening order · scour · fixed `4843354c2e`. Shares the watcher cost in D129.",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D140",
+       "verdict": "fixed",
+       "line": "[D140] Inline SVG transforms are skipped during displacement measurement · scour · fixed `9126e642f6`",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D112",
+       "verdict": "fixed",
+       "line": "[D112] Fractional anchors shift positioned boxes · scour · fixed `1545605976`",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D110",
+       "verdict": "fixed",
+       "line": "[D110] Sticky generated images are measured without their intrinsic size · scour · fixed `3039294371`",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D139",
+       "verdict": "fixed",
+       "line": "[D139] Sticky generated labels are measured without their wrapping content · scour · fixed `3039294371`",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D119",
+       "verdict": "fixed",
+       "line": "[D119] Greek sigma prevents redundant breadcrumb labels from folding · scour · fixed `c5bc103113`",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D141",
+       "verdict": "fixed",
+       "line": "[D141] Vertical file labels use the button’s physical width · scour · fixed `0db4e44b39`",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D124",
+       "verdict": "fixed",
+       "line": "[D124] Scrolled single-line controls lose their native parts · scour · fixed `58c9a0771c`",
+       "sha": "e6b16470c3"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour2616-forge.shell.frames-b2",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 44,
+       "total": 44
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.3527128,
+     "minutes": 31.595283333333334
+    },
+    {
+     "n": 3,
+     "on": "a7f186afecfae5e2664d2d90b2995fb95b7ce4ac",
+     "defects": [
+      {
+       "id": "D125",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/storyMarks.ts"
+       ]
+      },
+      {
+       "id": "D117",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/captureShadow.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D125",
+       "verdict": "fixed",
+       "line": "[D125] Custom properties lost after capture reparenting (scour) | fixed `444506f8e1`. A temporary reverse map grows with the number of copied elements when kept rules read custom properties.",
+       "sha": "e6b16470c3"
+      },
+      {
+       "id": "D117",
+       "verdict": "fixed",
+       "line": "[D117] Backdrop gradients resized to the story (scour) | fixed `cdd75cc444`. A clipped solid shadow adds paint work where a viewport-filling backdrop extends beyond the viewport in a capture.",
+       "sha": "e6b16470c3"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour2616-forge.shell.frames-b3-v",
+     "verify": {
+      "ok": true,
+      "files": 54,
+      "testFiles": {
+       "failed": 0,
+       "passed": 44,
+       "total": 44
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 2,
+     "costUsd": 2.2861584,
+     "minutes": 31.563333333333333
+    }
+   ]
+  }
+ ],
+ "commit": "6b96e22e00c0b0890417722b2172931803eba820",
+ "on": "main",
+ "started": "2026-12-31T03:41:54.996Z"
+}
