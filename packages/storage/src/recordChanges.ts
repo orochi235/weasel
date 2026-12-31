@@ -6,17 +6,17 @@ type DeliverChanges = (changes: RecordChange[], writer?: unknown) => void;
  *  the order they were made and ends on the value the cache holds: a listener writing the record it is told of would
  *  otherwise have the listeners after it hear its write, then the older change. */
 export function inOrder(emit: DeliverChanges): DeliverChanges {
-  const waiting: [RecordChange[], unknown][] = [];
+  const waiting: Parameters<DeliverChanges>[] = [];
   let delivering = false;
-  return (changes, writer) => {
-    if (changes.length === 0) return;
+  return (...batch) => {
+    if (batch[0].length === 0) return;
     if (delivering) {
-      waiting.push([changes, writer]);
+      waiting.push(batch);
       return;
     }
     delivering = true;
     try {
-      emit(changes, writer);
+      emit(...batch);
       for (let next = waiting.shift(); next; next = waiting.shift()) emit(...next);
     } finally {
       delivering = false;

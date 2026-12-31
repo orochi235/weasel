@@ -211,7 +211,7 @@ function buildCache(
     unread: firstRead.unread,
     done: () => stopped || closing.began(),
     same: sameNow,
-    emit: (changes) => emitChanges(changes, options.localWriter?.()),
+    emit: (changes) => options.localWriter ? emitChanges(changes, options.localWriter()) : emitChanges(changes),
   });
 
   const detach = (): void => {
