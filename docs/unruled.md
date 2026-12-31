@@ -12259,3 +12259,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction): when a replacement instrument rejects a saved snapshot's config, the lab
   keeps its saved record and refuses to load it, with a warning. A successful migration or a replacement snapshot
   can be loaded normally (D41).
+
+- 2026-12-30 (the ruling's direction): a successful instrument replacement carries live undo through the same
+  config migration and restore path as saved undo. Instrument history that cannot be restored is retired as on a
+  restart. A trial whose conversion fails keeps its existing history with its existing state (D31).

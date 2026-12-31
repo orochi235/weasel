@@ -11,7 +11,7 @@ import {
   movedAutoPaths,
   type StoredSettings,
 } from './hydrateSettings';
-import { type SavedTrialUndo, withEditSettings } from './savedUndo';
+import { type SavedTrialUndo, savedTrialHistory, withEditSettings } from './savedUndo';
 import type {
   InstrumentSerializers,
   SavedSnapshot,
@@ -252,7 +252,9 @@ function carriedTrial(
   const configured = withMovedSeed(withRehydratedUndo(current, held, after), after);
   const was = ownAt(before, held.instrumentName);
   const now = ownAt(after.serializers, held.instrumentName);
-  if (!was?.serialize && !now?.deserialize) return configured;
+  const codecChanged = was?.serialize !== now?.serialize || was?.deserialize !== now?.deserialize;
+  if (!was?.serialize && !now?.deserialize)
+    return carryLiveHistory(held, configured, after, codecChanged);
   const [moved] = hydrated(
     'trial',
     held,
@@ -263,7 +265,31 @@ function carriedTrial(
     },
     onFailed,
   );
-  return moved ?? held;
+  return moved ? carryLiveHistory(held, moved, after, codecChanged) : held;
+}
+
+function carryLiveHistory(
+  held: TrialRecord,
+  moved: TrialRecord,
+  hydration: ConfigHydration,
+  codecChanged: boolean,
+): TrialRecord {
+  if (!held.history) return moved;
+  try {
+    const trial = savedTrialHistory(held.history);
+    if (!trial) return moved;
+    const { undo } = hydratedUndo(hydration, { ...held, undo: { ...held.undo, trial } });
+    if (!codecChanged && cloneEqualNow(undo?.trial, trial)) return moved;
+    const { history: _history, ...record } = moved;
+    return { ...record, ...(undo ? { undo } : {}) };
+  } catch (error) {
+    console.warn(
+      `[labkit] trial "${held.id}": its live undo could not be carried forward; leaving it out`,
+      error,
+    );
+    const { history: _history, undo: _undo, ...record } = moved;
+    return record;
+  }
 }
 
 function hydrated<T>(

@@ -12,6 +12,7 @@ import {
 } from './hydrate';
 import { changedInstruments, initialHooks, mergedHooks } from './instrumentHooks';
 import { modeSetOf } from './modeSet';
+import { ownUndoForReplacement, retireOwnUndo } from './ownUndo';
 import { type SnapshotActions, snapshotActions, staleSnapshotsOf } from './snapshotActions';
 import { staleTrialsOf } from './staleTrials';
 import { type TrialRecordActions, trialRecordActions } from './trialRecordActions';
@@ -104,6 +105,7 @@ export function createLabStore(options: CreateLabStoreOptions = {}): LabStore {
       const s = get();
       const stale = staleTrialsOf(api);
       const nextStale = new Map(stale);
+      const rebuilt: TrialRecord[] = [];
       const trials = s.trials.map((w) => {
         if (!changed.has(w.instrumentName)) return w;
         // A trial a definition before could not convert still holds the state of the one before that.
@@ -116,7 +118,11 @@ export function createLabStore(options: CreateLabStoreOptions = {}): LabStore {
         });
         if (failed) nextStale.set(w.id, codec);
         else nextStale.delete(w.id);
-        return withoutRetiredTool(moved, before, instruments);
+        const updated = withoutRetiredTool(moved, before, instruments);
+        if (failed || !changesUndoRules(w.instrumentName, hooks, next)) return updated;
+        const withOwn = ownUndoForReplacement(api, updated);
+        if (withOwn !== updated) rebuilt.push(withOwn);
+        return withOwn;
       });
       const checkedSnapshots = new Map<SavedSnapshot, boolean>();
       const savedSnapshots = s.savedSnapshots.map((sn) => {
@@ -136,6 +142,7 @@ export function createLabStore(options: CreateLabStoreOptions = {}): LabStore {
       stale.clear();
       for (const [id, codec] of nextStale) stale.set(id, codec);
       hooks = next;
+      retireOwnUndo(api, rebuilt);
       set({ instruments, trials, savedSnapshots });
     },
 
@@ -196,4 +203,16 @@ function withoutRetiredTool(
   if (declared(instruments) || !declared(before)?.some((t) => t.id === id)) return trial;
   const { activeToolId: _dropped, ...rest } = trial;
   return rest;
+}
+
+function changesUndoRules(name: string, before: InstrumentHooks, after: InstrumentHooks): boolean {
+  const old = ownAt(before.serializers, name);
+  const next = ownAt(after.serializers, name);
+  return (
+    old?.serialize !== next?.serialize ||
+    old?.deserialize !== next?.deserialize ||
+    ownAt(before.configDefaults, name) !== ownAt(after.configDefaults, name) ||
+    ownAt(before.configMigrations, name) !== ownAt(after.configMigrations, name) ||
+    ownAt(before.autoPathMigrations ?? {}, name) !== ownAt(after.autoPathMigrations ?? {}, name)
+  );
 }

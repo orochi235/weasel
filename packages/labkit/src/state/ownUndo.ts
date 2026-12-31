@@ -172,6 +172,25 @@ export function restartingOwnUndo(store: object, trialId: string, restart: () =>
   }
 }
 
+/** A replacement can rebuild a source only from a form that its restore accepts. */
+export function ownUndoForReplacement(store: object, trial: TrialRecord): TrialRecord {
+  const h = byStore.get(store);
+  if (!h?.sources.has(trial.id) && !h?.parked.has(trial.id)) return trial;
+  const source = h.sources.get(trial.id);
+  const { own: _previous, ...undo } = trial.undo ?? {};
+  try {
+    const data = !source || source.restore ? ownUndoOf(store, trial.id)?.data : undefined;
+    if (typeof data === 'object' && data !== null)
+      return { ...trial, undo: { ...undo, own: structuredClone(data) } };
+  } catch (error) {
+    console.warn(
+      `[labkit] trial "${trial.id}": its instrument undo could not be carried forward; leaving it out`,
+      error,
+    );
+  }
+  return { ...trial, undo };
+}
+
 /** Retire the instrument history of each trial in `replaced`, trials read from records that take the place of ones
  *  `store` holds, before the store is set to them. The parked history goes, since the record says what is saved. The
  *  mounted one is cleared, without telling the listeners, where the record saves none; one it saves is restored into
