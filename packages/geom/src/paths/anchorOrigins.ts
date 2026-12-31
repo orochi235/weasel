@@ -27,14 +27,14 @@ export interface PointOrigin {
   implicitAnchor?: number;
 }
 
-type Origins = readonly (PointOrigin | null)[];
-
 /**
  * Carry a point map through an earlier map. A kept point retains its source blend. When a new blend
  * joins earlier blends, each endpoint uses its dominant source (the first on a tie), since a point
  * origin holds at most two sources. An untraceable endpoint contributes no source.
  */
-export function composePointOrigins(previous: Origins | undefined, next: Origins): Origins {
+export function composePointOrigins(
+  previous: readonly (PointOrigin | null)[] | undefined, next: readonly (PointOrigin | null)[],
+): readonly (PointOrigin | null)[] {
   if (previous === undefined) return next;
   const dominant = (origin: PointOrigin): number => origin.t > 0.5 ? origin.b : origin.a;
   return next.map((origin) => {
@@ -62,7 +62,7 @@ export function composePointOrigins(previous: Origins | undefined, next: Origins
 
 /** The anchors in `after` kept from the selected flat anchor indices of `before`. */
 export function remapAnchorSelection(
-  before: PolygonPath, after: PolygonPath, origins: Origins, selected: Iterable<number>,
+  before: PolygonPath, after: PolygonPath, origins: readonly (PointOrigin | null)[], selected: Iterable<number>,
 ): number[] {
   const indices = anchorPointIndices(before);
   const chosen = new Set(selected);
