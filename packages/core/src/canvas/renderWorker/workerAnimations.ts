@@ -7,6 +7,7 @@ import { createHostedAnimator, type AnimationHandle, type Animator } from '@weas
 import type { Scene } from '../../core/scene/types';
 import type { AnimationOp, FrameTime } from './protocol';
 import { getOwn } from '@weasel-js/registry';
+import { sameTime } from './foldAnimationOp';
 
 /** An animator call the worker has taken in, at the time the page made it, or the mark of a resume. */
 export type TakenAnimation = { at: FrameTime; op: AnimationOp; resumed?: undefined } | { at: FrameTime; resumed: true; op?: undefined };
@@ -110,10 +111,14 @@ export function createWorkerAnimations(
     }
   };
   /** Bring the animator to `time`: the page's time never backward, a clock's wherever it went. */
-  const reach = (time: FrameTime): void => {
-    if (reached && sameTime(reached, time)) return;
+  const reach = (time: FrameTime, resumed = false): void => {
+    if (!resumed && sameTime(reached, time)) return;
     if ('time' in time) {
-      if (reached && 'time' in reached && time.time < reached.time) { now = reached.time; return; }
+      if (reached && 'time' in reached && time.time < reached.time) {
+        now = reached.time;
+        if (resumed) hosted.tick(now);
+        return;
+      }
       reached = time;
       now = time.time;
       hosted.tick(now);
@@ -144,7 +149,7 @@ export function createWorkerAnimations(
           if (taken.resumed) {
             // The step to the resume charges nothing for the time before it.
             hosted.resumed();
-            if (onFrameTimeline) reach(at);
+            if (onFrameTimeline) reach(at, true);
             continue;
           }
           if (onFrameTimeline) reach(at);
@@ -172,7 +177,3 @@ export function createWorkerAnimations(
     },
   };
 }
-
-const sameTime = (a: FrameTime, b: FrameTime): boolean => ('time' in a
-  ? 'time' in b && a.time === b.time
-  : !('time' in b) && a.elapsed === b.elapsed && a.rate === b.rate);

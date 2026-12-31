@@ -11,7 +11,7 @@ import type { AnimationHandle, Animator } from '@weasel-js/animator';
 import { createScene } from '../../core/scene/scene';
 import type { Scene } from '../../core/scene/types';
 import { runs, timeoutFor } from '../pbt.fixture';
-import type { AnimationOp } from './protocol';
+import type { AnimationOp, FrameTime } from './protocol';
 import { foldAnimationOp } from './foldAnimationOp';
 import { createWorkerAnimations, type WorkerAnimation } from './workerAnimations';
 
@@ -21,7 +21,9 @@ const SENT = [1, 2, 3];
 const scene = createScene({ systemLayers: [{ id: 'main' }] }) as unknown as Scene<unknown, string, unknown>;
 
 /** Apply `queue` after playing `SENT`, and answer what every program and callback saw, then the state left. */
-function record(queue: readonly AnimationOp[]): string[] {
+type TimedCall = { at: FrameTime; op: AnimationOp };
+
+function record(queue: readonly TimedCall[]): string[] {
   const log: string[] = [];
   const handles = new Map<number, AnimationHandle>();
   const read = (animator: Animator) => `${animator.isPaused()} ${animator.timeScale()} `
@@ -30,8 +32,14 @@ function record(queue: readonly AnimationOp[]): string[] {
     const n = (params as { n: number }).n;
     log.push(`play ${n} sees ${read(animator)}`);
     const h = animator.tween({
-      from: 0, to: 1, ms: 1000, cancelKey: key, onTick: () => {},
-      onCancel: () => log.push(`cancel ${n} sees ${read(animator)}`),
+      from: 0, to: 1, ms: 1000, cancelKey: key, onTick: (value) => log.push(`tick ${n} ${value}`),
+      onCancel: () => {
+        log.push(`cancel ${n} sees ${read(animator)}`);
+        animator.tween({
+          from: 0, to: 1, ms: 1000, cancelKey: key, onTick: () => {},
+          onCancel: () => log.push(`cancel replacement for ${n}`),
+        });
+      },
     });
     handles.set(n, h);
     return h;
@@ -39,7 +47,10 @@ function record(queue: readonly AnimationOp[]): string[] {
   const anims = createWorkerAnimations({ a: program('a'), b: program('b') }, () => {});
   anims.at({ time: 0 });
   anims.run(SENT.map((id, i) => ({ op: 'play', id, key: KEYS[i % 2]!, params: { n: id } })), scene);
+  anims.advance();
+  anims.at({ time: 100 });
   anims.run(queue, scene);
+  anims.advance();
   log.push(`end ${read(anims.animator)}`);
   anims.dispose();
   return log;
@@ -76,9 +87,9 @@ function queueOf(calls: readonly AnimationOp[]): AnimationOp[] {
 
 describe('foldAnimationOp', () => {
   it('folds a queue into one whose programs and cancel callbacks see what the queue as sent shows them', async () => {
-    await fc.assert(fc.property(fc.array(call, { maxLength: 24 }), (calls) => {
-      const queue = queueOf(calls);
-      const folded: AnimationOp[] = [];
+    await fc.assert(fc.property(fc.array(call, { maxLength: 24 }), fc.integer({ min: 1, max: 4 }), (calls, perStamp) => {
+      const queue = queueOf(calls).map((op, i) => ({ op, at: { time: 1 + Math.floor(i / perStamp) } }));
+      const folded: TimedCall[] = [];
       for (const op of queue) foldAnimationOp(folded, op);
       expect(record(folded)).toEqual(record(queue));
     }), runs(RUNS));

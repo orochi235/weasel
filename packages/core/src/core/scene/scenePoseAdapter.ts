@@ -1,11 +1,11 @@
-import { definesFrame, documentPose } from 'core/scene/effectivePose';
+import { definesFrame, documentPose, type PoseSource } from 'core/scene/effectivePose';
 import type { NodeId, Scene } from 'core/scene/types';
 import type { PoseAdapter } from './composePose';
 import { viewPoseAdapter } from './scrollOffsets';
 import { SceneMembershipError } from './staleReplay';
 
 /** The document pose of `id`, throwing `SceneMembershipError` when `scene` no longer holds it. */
-export function requireDocumentPose<TData, TLayer extends string, TPose>(scene: Scene<TData, TLayer, TPose>, id: string): TPose {
+export function requireDocumentPose<TPose>(scene: PoseSource<TPose>, id: string): TPose {
   const node = scene.get(id as NodeId);
   if (node === undefined) throw new SceneMembershipError(`Scene: no pose for unknown node id "${id}"`);
   return documentPose(scene, node);
@@ -15,7 +15,7 @@ export function requireDocumentPose<TData, TLayer extends string, TPose>(scene: 
  *  `getParent` returns the live parent at call time so mid-batch
  *  parent updates compose correctly. */
 export function scenePoseAdapter(
-  scene: Scene<unknown, string, unknown>,
+  scene: PoseSource<unknown>,
 ): PoseAdapter<unknown> {
   return {
     getPose: (id) => requireDocumentPose(scene, id),

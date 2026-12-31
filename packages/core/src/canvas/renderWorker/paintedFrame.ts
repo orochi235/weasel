@@ -3,7 +3,8 @@
  * tiled frame, a color sample) draws that record again through one {@link replayFrame}, so each sees the frame as it
  * was painted, and answers nothing once a later frame took inputs and failed to paint.
  */
-import { viewToMat3, type DrawCommand, type IdBuffer, type WeaselRenderer } from '@weasel-js/renderer';
+import { paintedIdOptions } from '../paintedIdOptions';
+import { holdImageBitmaps, viewToMat3, type DrawCommand, type IdBuffer, type WeaselRenderer } from '@weasel-js/renderer';
 import type { AnyNode, AnyScene } from '../../core/scene/anyScene';
 import type { View } from '../../core/viewport/view';
 import type { SceneViewDrawOne } from '../nodeShapeTypes';
@@ -23,7 +24,7 @@ export interface Painting {
   view: View | null;
   /** The last frame that painted, `null` before one has. */
   last: PaintedFrame | null;
-  /** A resize or a lost context emptied the canvas since the last frame painted. Only a paint that completes clears it. */
+  /** A write or context loss invalidated the pixels of the last frame. Only a completed paint clears it. */
   cleared: boolean;
   tiles: SceneViewTiles;
   /** What this view drew each node as last frame. */
@@ -42,9 +43,17 @@ export interface PaintedFrame {
    *  tiles, so a read replays it, once, into `replayed`. */
   commands?: DrawCommand[];
   replayed?: DrawCommand[];
+  releaseBitmaps?: () => void;
   /** A frame has taken inputs since and not painted: the scene, its alphas and its rungs are newer than these pixels,
    *  so nothing can draw them again. */
   movedPast: boolean;
+}
+
+/** Replace the frame record and release the lifetime of its commands. */
+export function recordPaintedFrame(painting: Painting, next: PaintedFrame | null): void {
+  painting.last?.releaseBitmaps?.();
+  painting.last = next;
+  if (next?.commands) next.releaseBitmaps = holdImageBitmaps();
 }
 
 /** How a frame's nodes are drawn, the parts that are code. */
@@ -104,6 +113,8 @@ function paintScene(painting: Painting, scene: AnyScene, view: View, how: FrameH
     throw e;
   }
   host?.endFrame();
+  painting.cleared = true;
+  recordPaintedFrame(painting, null);
   const beforeDispatch = timed ? performance.now() : 0;
   const spans = timed ? [{ id: 'scene', start: 0, end: commands.length }] : undefined;
   renderer.render(commands, viewToMat3(view), spans ? { spans } : undefined);
@@ -113,16 +124,16 @@ function paintScene(painting: Painting, scene: AnyScene, view: View, how: FrameH
     drawCalls: renderer.lastFrameStats().drawCalls,
   } : undefined;
   const { reducedMotion, ghosts } = painting.inputs;
-  painting.last = {
+  recordPaintedFrame(painting, {
     view, size: { ...size }, inputs: { layers, cull, lod: painting.inputs.lod, reducedMotion, extraCommands, ghosts },
     ...(host && tiles ? {} : { commands }), movedPast: false,
-  };
+  });
   painting.cleared = false;
   return { owes: (host?.owesFrame() ?? false) || painting.lodState.fading!(), timing };
 }
 
 /** The frame `painting`'s canvas shows: the last that painted, or `null` before one has, while the context is lost, or
- *  once a resize or a context loss emptied the canvas and no paint has completed since. Every read of the canvas (a
+ *  after a canvas write failed to finish or the context was lost. Every read of the canvas (a
  *  snapshot, an id read, a color sample) answers for this frame or for nothing. */
 export function shownFrame(painting: Painting | null): PaintedFrame | null {
   if (!painting?.last || painting.cleared || painting.renderer.isContextLost()) return null;
@@ -138,11 +149,15 @@ export function readFrameIds(painting: Painting | null, scene: AnyScene | null, 
   let commands = last.commands;
   if (!commands) {
     if (last.movedPast || !scene) return null;
-    commands = last.replayed ??= replayFrame(scene, last, painting.lodState, how, false);
+    if (!last.replayed) {
+      last.replayed = replayFrame(scene, last, painting.lodState, how, false);
+      last.releaseBitmaps = holdImageBitmaps();
+    }
+    commands = last.replayed;
   }
-  return painting.renderer.renderIds(commands, viewToMat3(last.view), {
-    rect: msg.rect, minAlpha: msg.minAlpha, ...(msg.exclude ? { exclude: new Set(msg.exclude) } : {}),
-  });
+  return painting.renderer.renderIds(commands, viewToMat3(last.view), paintedIdOptions(msg.rect, {
+    minAlpha: msg.minAlpha, exclude: msg.exclude ? new Set(msg.exclude) : undefined,
+  }));
 }
 
 /** The document's color where `msg` asks, drawn again as `painting`'s last frame had it, the nodes that frame hid for

@@ -4,6 +4,7 @@
  * stops while nothing can see the canvas, sends a frame when one is due, and the worker paints
  * it as the message arrives.
  */
+import { subscribeShaderSources } from '../subscribeShaderSources';
 import {
   DEFAULT_FLATTEN_TOLERANCE_PX, WeaselRenderer, subscribeGlyphReady, subscribeImageReady, subscribeTileReady,
   type FlattenTolerance, type ImageMinification, type ShaderProgramHandle,
@@ -24,7 +25,7 @@ import { createWorkerAnimations, type TakenAnimation, type WorkerAnimation } fro
 import { foldAnimationOp } from './foldAnimationOp';
 import { loadFromPage } from './workerImages';
 import { createSceneSampler } from './sampleScene';
-import { paintNow, readFrameIds, sampleFrame, shownFrame, type FrameHow, type Painting } from './paintedFrame';
+import { paintNow, recordPaintedFrame, readFrameIds, sampleFrame, shownFrame, type FrameHow, type Painting } from './paintedFrame';
 
 /** How a render worker paints. Everything here is code, so it is the worker module's to give:
  *  a function cannot cross from the page. */
@@ -116,7 +117,8 @@ function openPainting(
 }
 
 /** Bring the worker's copy and `painting` to what `msg` carries. Each input that fails is skipped
- *  and the rest still land; returns what each failure threw, and whether the scene's was among them. */
+ *  and the rest still land. Scene refusal also skips node state and extra drawing commands. The camera,
+ *  layer visibility and order, tiling, and LOD are view settings and still apply to the scene it holds. */
 function takeInputs(
   msg: Extract<ToWorker, { type: 'frame' }>, mirror: SceneMirror, alphas: Map<string, number>, painting: Painting,
 ): { errors: unknown[]; sceneRefused: boolean } {
@@ -128,16 +130,19 @@ function takeInputs(
   if (msg.scene) {
     const delta = msg.scene;
     sceneRefused = !step(() => mirror.apply(delta));
-    // Only once the reset landed: a refused one leaves the old scene showing, dimmed as it was.
-    if (delta.reset && !sceneRefused) alphas.clear();
   }
-  if (msg.overrides) step(() => mirror.setOverrides(msg.overrides!, msg.proposed));
-  if (msg.scroll) step(() => mirror.setScroll(msg.scroll!));
-  for (const [id, a] of msg.alpha ?? []) {
-    if (a === 1) alphas.delete(id);
-    else alphas.set(id, a);
+  if (!sceneRefused) {
+    if (msg.scene?.reset) alphas.clear();
+    if (msg.overrides) step(() => mirror.setOverrides(msg.overrides!, msg.proposed));
+    if (msg.scroll) step(() => mirror.setScroll(msg.scroll!));
+    for (const [id, a] of msg.alpha ?? []) {
+      if (a === 1) alphas.delete(id);
+      else alphas.set(id, a);
+    }
+    if (msg.alpha) painting.tiles.repaint(msg.alpha.map(([id]) => id));
+    if (msg.ghosts !== undefined) painting.inputs.ghosts = msg.ghosts;
+    if (msg.extraCommands !== undefined) painting.inputs.extraCommands = msg.extraCommands;
   }
-  if (msg.alpha) painting.tiles.repaint(msg.alpha.map(([id]) => id));
   if (msg.view) painting.view = msg.view;
   if (msg.layers) painting.inputs.layers = msg.layers;
   if (msg.cull !== undefined) painting.inputs.cull = msg.cull;
@@ -145,34 +150,32 @@ function takeInputs(
   if (msg.reducedMotion !== undefined) painting.inputs.reducedMotion = msg.reducedMotion;
   if (msg.tiles !== undefined) painting.inputs.tiles = msg.tiles;
   if (msg.tileBudget !== undefined) painting.inputs.tileBudget = msg.tileBudget;
-  if (msg.extraCommands !== undefined) painting.inputs.extraCommands = msg.extraCommands;
-  if (msg.ghosts !== undefined) painting.inputs.ghosts = msg.ghosts;
   if (msg.size) {
     const size = msg.size;
     painting.size = size;
     painting.cleared = true;
+    recordPaintedFrame(painting, null);
     step(() => painting.renderer.resize(size));
   }
   return { errors, sceneRefused };
 }
 
-/** A stopped host's answer to a message: the bitmap of an image answer that came after the stop has no owner, so it
- *  is closed. Module-level, so it holds nothing of any host. */
-const closeLateImage = (event: MessageEvent): void => {
-  const msg = event.data as ToWorker | undefined;
-  if (msg?.type === 'image') msg.bitmap?.close();
-};
+/** The port can outlive the host, so its listener retains only outstanding reply ids after stop. */
+interface HostCell {
+  host: { receive: (event: MessageEvent) => void; stop: () => void } | null;
+  outstanding: Set<number>;
+}
 
-/** What the port's listeners reach a host through: emptied when it stops, so a listener left on the port holds none
- *  of it. */
-interface HostCell { host: { receive: (event: MessageEvent) => void; stop: () => void } | null }
-
-function portListeners(cell: HostCell) {
+function portListeners(port: RenderPort, cell: HostCell) {
+  const message = (event: MessageEvent): void => {
+    if (cell.host) return cell.host.receive(event);
+    const msg = event.data as ToWorker | undefined;
+    if (msg?.type !== 'image' || !cell.outstanding.delete(msg.id)) return;
+    if (cell.outstanding.size === 0) port.removeEventListener?.('message', message);
+    msg.bitmap?.close();
+  };
   return {
-    message: (event: MessageEvent): void => {
-      if (cell.host) cell.host.receive(event);
-      else closeLateImage(event);
-    },
+    message,
     close: (event: MessageEvent): void => {
       if (event.type === 'close') cell.host?.stop();
     },
@@ -196,11 +199,16 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
   };
   const dirty = () => post({ type: 'dirty' });
   // The pixels went with the context: until a paint completes, nothing the canvas shows answers for the last frame.
-  const contextLost = () => { if (painting) painting.cleared = true; };
+  const contextLost = () => {
+    if (!painting) return;
+    painting.cleared = true;
+    recordPaintedFrame(painting, null);
+  };
   const report = (e: unknown) => post({ type: 'error', message: e instanceof Error ? e.message : String(e) });
   const animations = createWorkerAnimations(options.animations ?? {}, dirty);
   const images = loadFromPage(post);
-  const offs = [subscribeImageReady(dirty), subscribeTileReady(dirty), subscribeGlyphReady(dirty), subscribeNodeShapes(dirty)];
+  const offs = [subscribeImageReady(dirty), subscribeTileReady(dirty), subscribeGlyphReady(dirty), subscribeNodeShapes(dirty),
+    subscribeShaderSources(options.shaders?.map((shader) => shader.id) ?? [], dirty)];
   let painting: Painting | null = null;
   const alphas = new Map<string, number>();
   const alphaFor = (id: string): number => alphas.get(id) ?? 1;
@@ -229,7 +237,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
       if (n <= taken) continue;
       taken = n;
       // Held or run, it is taken in.
-      foldAnimationOp(held, call as TakenAnimation);
+      foldAnimationOp(held, call as TakenAnimation, 'sent');
     }
     const failed = scene && held.length > 0 ? animations.run(takeRunnable(held, sceneRefused), scene) : [];
     animations.advance();
@@ -279,7 +287,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
         void answerSnapshot(painting, msg.id, post, () => disposed);
         return;
       case 'image':
-        images.answer(msg);
+        images.answer(msg, false);
         return;
       case 'sample':
         post({ type: 'color', id: msg.id, rgba: sampleFrame(painting, mirror.scene, sampler, { ...how(), alphaFor }, msg) });
@@ -302,25 +310,23 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
       report(e);
     }
   };
-  const cell: HostCell = { host: null };
-  const listeners = portListeners(cell);
+  const cell: HostCell = { host: null, outstanding: new Set() };
+  const listeners = portListeners(port, cell);
   const stop = (): void => {
     if (disposed) return;
     disposed = true;
     cell.host = null;
-    if (port.removeEventListener) {
-      port.removeEventListener('close', listeners.close);
-      port.removeEventListener('message', listeners.message);
-      port.addEventListener('message', closeLateImage);
-    }
+    cell.outstanding = images.dispose();
+    port.removeEventListener?.('close', listeners.close);
+    if (cell.outstanding.size === 0) port.removeEventListener?.('message', listeners.message);
     held.length = 0;
     // A program's cancel can run consumer code that throws; the rest of the teardown still runs.
     try { animations.dispose(); } catch (e) { console.error('weasel render worker: stopping its animations threw', e); }
     for (const off of offs) off();
-    images.dispose();
     sampler.dispose();
     painting?.canvas.removeEventListener('webglcontextlost', contextLost);
     painting?.canvas.removeEventListener('webglcontextrestored', dirty);
+    if (painting) recordPaintedFrame(painting, null);
     painting?.renderer.dispose();
     painting = null;
   };

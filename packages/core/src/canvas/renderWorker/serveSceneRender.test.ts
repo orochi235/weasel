@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { WeaselRenderer, type ShaderProgramHandle } from '@weasel-js/renderer';
+import { imageLoader, registerProgram, WeaselRenderer, type ShaderProgramHandle } from '@weasel-js/renderer';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { createScene } from '../../core/scene/scene';
 import { asNodeId, type RectPose, type Scene } from '../../core/scene/types';
@@ -11,6 +11,7 @@ import type { WorkerAnimation } from './workerAnimations';
 
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 let made = 0;
+const stops: (() => void)[] = [];
 /** Animator calls as the page sends them: numbered in order, made at time 0. */
 const calls = (...ops: AnimationOp[]): WireAnimation[] => ops.map((op) => ({ n: ++made, at: { time: 0 }, op }));
 
@@ -27,6 +28,7 @@ function host(animations: Record<string, WorkerAnimation> = {}, shaders?: readon
     addEventListener: (_type, fn) => { listener = fn; },
   };
   const stop = hostSceneRender(port, { animations, ...(shaders ? { shaders } : {}) });
+  stops.push(stop);
   const send = (msg: ToWorker) => listener({ data: msg } as MessageEvent);
   send({ type: 'init', canvas, width: 20, height: 20, dpr: 1 });
   const scene = createScene<object, 'main', RectPose>({
@@ -42,7 +44,10 @@ function host(animations: Record<string, WorkerAnimation> = {}, shaders?: readon
   return { send, frame, out, canvas, stop };
 }
 
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => {
+  for (const stop of stops.splice(0)) stop();
+  vi.restoreAllMocks();
+});
 
 describe('hostSceneRender', () => {
   it('reports worker paint costs only on frames that request timing', () => {
@@ -136,7 +141,7 @@ describe('hostSceneRender', () => {
   it('reports a canvas it cannot open a context on as fatal, and is never ready', () => {
     const out: FromWorker[] = [];
     let listener: (e: MessageEvent) => void = () => {};
-    hostSceneRender({ postMessage: (m) => { out.push(m as FromWorker); }, addEventListener: (_t, fn) => { listener = fn; } });
+    stops.push(hostSceneRender({ postMessage: (m) => { out.push(m as FromWorker); }, addEventListener: (_t, fn) => { listener = fn; } }));
     const canvas = Object.assign(new EventTarget(), { width: 0, height: 0, getContext: () => null }) as unknown as OffscreenCanvas;
     listener({ data: { type: 'init', canvas, width: 20, height: 20, dpr: 1 } } as MessageEvent);
     expect(out).toEqual([{ type: 'error', message: expect.any(String), fatal: true }]);
@@ -176,6 +181,25 @@ describe('hostSceneRender', () => {
     throws = 1;
     frame();
     expect(dirties()).toBe(2);
+  });
+
+  it('redraws for shader replacements used by this host', () => {
+    const source = (alpha: number) => ({ glsl: { frag: `#version 300 es
+precision highp float;
+out vec4 o;
+void main() { o = vec4(${alpha.toFixed(1)}); }` } });
+    const shader = registerProgram('worker-shader-refresh', source(1));
+    const { frame, out, stop } = host({}, [shader]);
+    frame();
+    out.length = 0;
+    registerProgram('worker-shader-unrelated', source(1));
+    expect(out).toEqual([]);
+    registerProgram(shader.id, source(0), { replace: true });
+    expect(out).toEqual([{ type: 'dirty' }]);
+    stop();
+    out.length = 0;
+    registerProgram(shader.id, source(1), { replace: true });
+    expect(out).toEqual([]);
   });
 
   it('asks for a frame when a node shape registers in the worker after it started painting', () => {
@@ -260,6 +284,40 @@ describe('hostSceneRender', () => {
     expect(bitmapClosed).toHaveBeenCalledTimes(1);
   });
 
+  it.each([false, true])('routes late image replies across a host restart (%s)', async (oldFirst) => {
+    const events = new EventTarget();
+    const out: FromWorker[] = [];
+    const port: RenderPort = {
+      addEventListener: (type, listener) => events.addEventListener(type, listener as EventListener),
+      removeEventListener: (type, listener) => events.removeEventListener(type, listener as EventListener),
+      postMessage: (msg) => { out.push(msg as FromWorker); },
+    };
+    const take = () => {
+      const request = out.pop();
+      if (request?.type !== 'image') throw new Error('expected image request');
+      const bitmap = { close: vi.fn() } as unknown as ImageBitmap;
+      return { bitmap, reply: () => events.dispatchEvent(new MessageEvent('message', {
+        data: { type: 'image', id: request.id, src: request.src, bitmap },
+      })) };
+    };
+    const stopOld = hostSceneRender(port);
+    stops.push(stopOld);
+    const old = imageLoader()('old-host.svg').catch(() => null);
+    const stale = take();
+    stopOld();
+    const stopNew = hostSceneRender(port);
+    stops.push(stopNew);
+    const current = imageLoader()('new-host.svg');
+    const fresh = take();
+    if (oldFirst) stale.reply();
+    fresh.reply();
+    if (!oldFirst) stale.reply();
+    expect(await old).toBeNull();
+    expect(await current).toBe(fresh.bitmap);
+    expect(stale.bitmap.close).toHaveBeenCalledTimes(1);
+    expect(fresh.bitmap.close).not.toHaveBeenCalled();
+  });
+
   it('starts a port that needs starting once it listens', async () => {
     const start = vi.fn();
     hostSceneRender({ postMessage: () => {}, addEventListener: () => {}, start })();
@@ -315,6 +373,7 @@ describe('hostSceneRender', () => {
     expect(out).toContainEqual({ type: 'color', id: 4, rgba: null });
     send({ type: 'readIds', id: 5, rect: { x: 0, y: 0, width: 2, height: 2 } });
     expect(renderIds).toHaveBeenCalledTimes(1);
+    expect(renderIds.mock.calls[0]?.[2]).toMatchObject({ drawnPrograms: true });
   });
 
   it('samples at its own pixel ratio, and a ghosted node where the scene holds it', () => {
@@ -327,7 +386,7 @@ describe('hostSceneRender', () => {
     const canvas = Object.assign(new EventTarget(), { width: 0, height: 0, getContext: () => recorder.gl }) as unknown as OffscreenCanvas;
     let listener: (e: MessageEvent) => void = () => {};
     const out: FromWorker[] = [];
-    hostSceneRender({ postMessage: (m) => { out.push(m as FromWorker); }, addEventListener: (_t, fn) => { listener = fn; } }, { drawOne });
+    stops.push(hostSceneRender({ postMessage: (m) => { out.push(m as FromWorker); }, addEventListener: (_t, fn) => { listener = fn; } }, { drawOne }));
     const send = (msg: ToWorker) => listener({ data: msg } as MessageEvent);
     send({ type: 'init', canvas, width: 20, height: 20, dpr: 2 });
     const scene = createScene<object, 'main', RectPose>({
@@ -369,7 +428,7 @@ describe('hostSceneRender', () => {
         { id: 'c', kind: 'mark', layer: 'main', parent: 'g', pose: { cx: 5, cy: 5, width: 2, height: 2 }, data: {} },
       ],
     };
-    send({ type: 'frame', id: 40, at: { time: 0 }, scene: { reset: refused as never } });
+    send({ type: 'frame', id: 40, at: { time: 0 }, scene: { reset: refused as never }, alpha: [['a', 1]] });
     expect(render.mock.calls.at(-1)![0]).toEqual(dimmed);
   });
 
@@ -404,6 +463,11 @@ describe('hostSceneRender', () => {
     render.mockRestore();
     frame();
     expect((await reads()).ids).toBe(true);
+    vi.spyOn(WeaselRenderer.prototype, 'render').mockImplementationOnce(() => { throw new Error('bad draw'); });
+    frame();
+    expect(await reads()).toEqual(none);
+    frame();
+    expect((await reads()).ids).toBe(true);
     const lost = vi.spyOn(WeaselRenderer.prototype, 'isContextLost').mockReturnValue(true);
     canvas.dispatchEvent(new Event('webglcontextlost'));
     expect(await reads()).toEqual(none);
@@ -432,7 +496,7 @@ describe('hostSceneRender', () => {
     });
     expect(played).toHaveBeenCalledTimes(1);
     expect(out.at(-1)).toMatchObject({ type: 'drawn', id: 60, lost: true, taken: held[0]!.n });
-    frame({ animations: held });
+    frame({ animations: [...held, ...calls({ op: 'cancel', id: 2 })] });
     expect(played).toHaveBeenCalledTimes(2);
   });
 
@@ -447,18 +511,26 @@ describe('hostSceneRender', () => {
     expect(out.filter((m) => m.type === 'drawn').at(-1)).toMatchObject({ painted: true });
   });
 
-  it('closes the bitmap of an image answer that comes after the stop, holding nothing of the host', () => {
+  it('closes an outstanding image reply after stop with or without listener removal', async () => {
     for (const removable of [true, false]) {
       const listeners: ((e: MessageEvent) => void)[] = [];
+      const requests: FromWorker[] = [];
       const port: RenderPort = {
-        postMessage: () => {},
+        postMessage: (msg) => { requests.push(msg as FromWorker); },
         addEventListener: (type, fn) => { if (type === 'message') listeners.push(fn); },
-        ...(removable ? { removeEventListener: (_type, fn) => { listeners.splice(listeners.indexOf(fn), 1); } } : {}),
+        ...(removable ? { removeEventListener: (type, fn) => { if (type === 'message') listeners.splice(listeners.indexOf(fn), 1); } } : {}),
       };
-      hostSceneRender(port)();
+      const stop = hostSceneRender(port);
+      stops.push(stop);
+      const pending = imageLoader()('late.svg').catch(() => null);
+      const request = requests[0];
+      if (request?.type !== 'image') throw new Error('expected image request');
+      stop();
       const bitmap = { close: vi.fn() } as unknown as ImageBitmap;
-      for (const fn of [...listeners]) fn({ data: { type: 'image', id: 1, src: 'late.svg', bitmap } } as MessageEvent);
+      for (const fn of [...listeners]) fn({ data: { ...request, bitmap } } as MessageEvent);
       expect(bitmap.close).toHaveBeenCalledTimes(1);
+      expect(await pending).toBeNull();
+      expect(listeners).toHaveLength(removable ? 0 : 1);
     }
   });
 

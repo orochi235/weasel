@@ -17,14 +17,15 @@ export type FrameAck = { timing?: WorkerFrameTiming } | null;
 export interface FrameSync {
   /** Send the next frame, at `at`, or mark one owed while one is in flight. */
   sync(write: () => FrameMessage, at: FrameTime, onTiming?: (timing: WorkerFrameTiming) => void): void;
-  /** An animator call made at `at`, to send with the next frame, folded into those not yet sent
-   *  (`foldAnimationOp`): a stopped frame loop holds one call per run played and not canceled, one per distinct
-   *  cancel, and between each two of those one call per state. A call already sent is never folded into. */
+  /** An animator call for the next frame, folded only with calls that have yet to be sent. */
   queue(op: AnimationOp, at: FrameTime): void;
   /** The page's frames came back at `at` after time nobody saw: the calls not yet sent count as made then. */
   resume(at: FrameTime): void;
   /** The worker took in every animator call numbered up to `n`. */
   taken(n: number): void;
+  dispose(): void;
+  owesFrame(): boolean;
+  pendingFrame(): Promise<unknown> | null;
 }
 
 export function createFrameSync(hooks: {
@@ -42,30 +43,28 @@ export function createFrameSync(hooks: {
   /** Calls sent and not yet taken in, oldest first. */
   const sent: WireAnimation[] = [];
   let numbered = 0;
-  let inFlight = false;
+  let inFlight: Promise<unknown> | null = null;
   let owed = false;
 
   /** The frame landed, or will not be answered: either way the next can go, and a lost one may
    *  not have arrived, so the next carries everything. */
   const landed = (ack: FrameAck) => {
-    inFlight = false;
+    inFlight = null;
     if (stopped()) return;
-    if (!ack) frames.lost();
-    if (owed || !ack) { owed = false; due(); }
+    if (!ack) { frames.lost(); owed = true; }
+    if (owed) due();
   };
   const send = (msg: FrameMessage, onTiming?: (timing: WorkerFrameTiming) => void) => {
-    const ask = (frame: FrameMessage) => {
-      acks.ask((id) => post({ ...frame, id }), (ack) => {
-        try {
-          if (ack?.timing) onTiming?.(ack.timing);
-        } finally {
-          landed(ack);
-        }
-      });
-    };
+    const ask = (frame: FrameMessage) => acks.ask((id) => post({ ...frame, id }), (ack) => {
+      try {
+        if (ack?.timing) onTiming?.(ack.timing);
+      } finally {
+        landed(ack);
+      }
+    });
     try {
       try {
-        ask(msg);
+        inFlight = ask(msg);
       } catch (e) {
         // By name: the DOMException class differs between realms.
         if ((e as { name?: unknown } | null)?.name !== 'DataCloneError') throw e;
@@ -74,16 +73,17 @@ export function createFrameSync(hooks: {
         const dropped: string[] = [];
         const kept = cloneablePart(msg, dropped) as FrameMessage;
         for (const path of dropped) warn('a frame value the render worker cannot receive was left out:', path);
-        ask(kept);
+        inFlight = ask(kept);
       }
     } catch (e) {
       // Nothing of the frame arrived, so the next carries everything, the animator calls among it.
       frames.lost();
+      owed = true;
       warn('a frame could not be sent:', e);
       due();
       return;
     }
-    inFlight = true;
+    owed = false;
   };
 
   return {
@@ -101,7 +101,15 @@ export function createFrameSync(hooks: {
     queue: (op, at) => { foldAnimationOp(unsent, { op, at }); },
     resume: (at) => {
       resumedAt = at;
-      for (const q of unsent) q.at = at;
+      for (const { op } of unsent.splice(0)) foldAnimationOp(unsent, { op, at });
+    },
+    owesFrame: () => owed,
+    pendingFrame: () => inFlight,
+    dispose() {
+      unsent.length = 0;
+      sent.length = 0;
+      resumedAt = null;
+      owed = false;
     },
     taken: (n) => {
       let drop = 0;
@@ -110,3 +118,6 @@ export function createFrameSync(hooks: {
     },
   };
 }
+
+/** Frame synchronization for stack reads, without adding it to the public client interface. */
+export const clientFrameSync = new WeakMap<object, FrameSync>();

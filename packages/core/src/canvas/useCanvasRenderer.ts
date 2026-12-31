@@ -1,7 +1,8 @@
 import { useContext, useEffect, useState } from 'react';
 import { useLatest, watchDevicePixelRatio } from '@weasel-js/react';
-import { getProgramSource, programSourceRegistry, warmPrograms, type ShaderProgramHandle } from '@weasel-js/renderer';
+import { warmPrograms, type ShaderProgramHandle } from '@weasel-js/renderer';
 import { leaseCanvasRenderer, shaderKeyOf, type CanvasRendererLease } from './canvasRenderer';
+import { subscribeShaderSources } from './subscribeShaderSources';
 import type { CanvasBackend } from './canvasBackend';
 import { CanvasBackendContext } from './canvasBackendContext';
 
@@ -49,15 +50,5 @@ export function useRedrawOnShaderSource(
   requestRedraw: () => void,
 ): void {
   const key = shaderKeyOf(shaders);
-  useEffect(() => {
-    if (!key) return;
-    const ids = JSON.parse(key) as string[];
-    let seen = ids.map(getProgramSource);
-    return programSourceRegistry.subscribe(() => {
-      const now = ids.map(getProgramSource);
-      const changed = now.some((src, i) => src !== seen[i]);
-      seen = now;
-      if (changed) requestRedraw();
-    });
-  }, [key, requestRedraw]);
+  useEffect(() => (key ? subscribeShaderSources(JSON.parse(key) as string[], requestRedraw) : undefined), [key, requestRedraw]);
 }

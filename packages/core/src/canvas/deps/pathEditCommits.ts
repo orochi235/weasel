@@ -9,12 +9,12 @@ import type { Op } from 'core/ops/types';
 import { createSetPoseOp } from 'core/ops/setPose';
 import { createSetDataOp } from 'core/ops/setData';
 import { createDeleteOp } from 'core/ops/delete';
-import { writtenBy } from 'core/ops/writtenBy';
+import { stagedWrites, writtenBy } from 'core/ops/writtenBy';
 import type { TransformFollower, TransformPreviewNode, TransformPreviewRemoval } from 'interactions/actions/transformFinish';
-import type { NodeId } from 'core/scene/types';
+import type { Node, NodeId } from 'core/scene/types';
 import { sceneDependentsOf } from 'core/scene/dependents';
 import { pathEditPathOf, storeEditablePath } from 'domains/paths/editablePath';
-import { documentFramesOf, drawnNodeOf, shownIn, shownNodeOf } from 'domains/paths/nodeFrame';
+import { documentFramesOf, drawnNodeOf, shownIn, shownNodeOf, type DocumentNodeSource, type NodeFrame } from 'domains/paths/nodeFrame';
 import { withoutShapeGenerator } from 'domains/paths/shapeGenerator';
 import {
   withoutGeometryBoundData, type PathEditExtension, type PathEditFinishCtx, type PathEditOther, type PathTransformFinishCtx,
@@ -22,6 +22,7 @@ import {
 import type { AnyScene } from 'core/scene/anyScene';
 
 export type EditableNode = { pose: unknown; data: unknown };
+type DocumentNode = Node<unknown, string, unknown>;
 
 /** What {@link finishEdit} answers: the edited path, the data set beside it, and the other nodes it changes, by id. */
 export interface Finished {
@@ -85,14 +86,30 @@ export function otherOps(
   others: ReadonlyMap<string, PathEditOther>,
   label: string,
   extensions: readonly PathEditExtension[],
-): Op[] {
-  return [...others.values()].flatMap((o) => {
-    const node = sc.get(o.id as NodeId);
-    if (!node) return [];
-    if (o.remove) return [createDeleteOp({ node, label })];
-    if (o.path) return reshapeOps(sc, o.id, o.path, label, o.data ?? null, extensions);
-    return o.data ? [createSetDataOp({ id: o.id, from: node.data, to: { ...(node.data as object), ...o.data }, label })] : [];
-  });
+  source: DocumentNodeSource = sc,
+): { ops: Op[]; removed: readonly NodeId[] } | null {
+  const roots = [...others.values()].flatMap((o) => o.remove ? [o.id as NodeId] : []);
+  const removed = sc.removalClosure(roots);
+  const gone = new Set(removed);
+  const ops: Op[] = [];
+  const frames = documentFramesOf(source);
+  for (const o of others.values()) {
+    const node = source.get(o.id as NodeId);
+    if (!node) continue;
+    if (o.remove) {
+      ops.push(createDeleteOp({ node, label }));
+    } else if (!gone.has(node.id)) {
+      if (o.path) {
+        const shape = drawnNodeOf(source, node, 'document');
+        const reshape = storeReshape(sc, node, shape, frames(node), o.path, label, o.data ?? null, extensions);
+        if (reshape.length === 0) return null;
+        ops.push(...reshape);
+      } else if (o.data) {
+        ops.push(createSetDataOp({ id: o.id, from: node.data, to: { ...(node.data as object), ...o.data }, label }));
+      }
+    }
+  }
+  return { ops, removed };
 }
 
 /** The ops that store `worldPath` where node `id` keeps its polygon, in its
@@ -109,12 +126,25 @@ export function reshapeOps(
 ): Op[] {
   const node = sc.get(id as NodeId);
   if (!node) return [];
-  // The document's frame: the path is in the document's world (`finishCtx`), and the op writes the document.
-  const frame = documentFramesOf(sc)(node);
+  const shape = drawnNodeOf(sc, node, 'document');
+  return storeReshape(sc, node, shape, documentFramesOf(sc)(node), worldPath, label, patch, extensions, origins);
+}
+
+function storeReshape(
+  sc: AnyScene,
+  node: DocumentNode,
+  shape: DocumentNode,
+  frame: NodeFrame | null,
+  worldPath: PolygonPath,
+  label: string,
+  patch: Record<string, unknown> | null,
+  extensions: readonly PathEditExtension[],
+  origins?: readonly (PointOrigin | null)[],
+): Op[] {
   if (frame?.inverts === false) return [];
-  const next = storeEditablePath(shownIn(frame, drawnNodeOf(sc, node, 'document')), worldPath, extensions, origins, nodeShapesOf(sc));
+  const next = storeEditablePath(shownIn(frame, shape), worldPath, extensions, origins, nodeShapesOf(sc));
   if (!next) return [];
-  const reshape = createSetPoseOp({ id, from: node.pose, to: frame ? frame.local(next.pose) : next.pose, label });
+  const reshape = createSetPoseOp({ id: node.id, from: node.pose, to: frame ? frame.local(next.pose) : next.pose, label });
   // A path edited by hand is no longer what its generator or warp makes: it becomes plain geometry.
   // Its skin and constraints stay, renumbered by the caller's patch where it has one, and the
   // form it was drawn from as storing it left it.
@@ -122,38 +152,32 @@ export function reshapeOps(
     next.data === node.data ? node.data : withoutShapeGenerator(next.data), ['skin', 'constraints', 'representation'],
   );
   if (data === node.data && !patch) return [reshape];
-  return [reshape, createSetDataOp({ id, from: node.data, to: { ...(data as object), ...patch }, label })];
+  return [reshape, createSetDataOp({ id: node.id, from: node.data, to: { ...(data as object), ...patch }, label })];
 }
 
-/** The other nodes `extensions` change along with a transform that leaves the nodes in `after` as given; null when one refuses it. */
+/** The changes extensions make alongside the writes staged in `source`, or null when an extension refuses. */
 function transformOthers(
   sc: AnyScene,
   extensions: readonly PathEditExtension[],
-  after: ReadonlyMap<string, EditableNode & { parent?: string | null }>,
+  source: DocumentNodeSource,
+  writes: ReadonlyMap<string, unknown>,
 ): Map<string, PathEditOther> | null {
   const others = new Map<string, PathEditOther>();
-  const finishing = extensions.filter((e) => e.finishTransform);
-  if (finishing.length === 0 || after.size === 0) return others;
-  const touched = new Set(after.keys());
+  const touched = new Set(writes.keys());
+  if (touched.size === 0) return others;
   const addDescendants = (id: string): void => {
-    for (const child of sc.childrenOf(id as NodeId)) {
+    for (const child of source.childrenOf(id as NodeId)) {
       touched.add(child);
       addDescendants(child);
     }
   };
-  for (const id of after.keys()) addDescendants(id);
-  // Each node where the batch leaves it, read as the document holds the rest: a node it reparents, and what is under
-  // that, composes through the new parent's chain.
-  const frames = documentFramesOf(sc, {
-    poses: new Map([...after].map(([id, node]) => [id, node.pose])),
-    parents: new Map([...after].flatMap(([id, node]) => (node.parent === undefined ? [] : [[id, node.parent] as const]))),
-  });
+  for (const id of writes.keys()) addDescendants(id);
+  const frames = documentFramesOf(source);
   const nodeAfter = (id: string) => {
-    const node = sc.get(id as NodeId);
+    const node = source.get(id as NodeId);
     if (!node) return null;
-    const original = drawnNodeOf(sc, node, 'document');
-    const shape = { ...original, ...after.get(id) };
-    return shownIn(frames(shape), shape);
+    const shape = drawnNodeOf(source, node, 'document');
+    return shownIn(frames(node), shape);
   };
   const ctx: PathTransformFinishCtx = {
     ids: [...touched],
@@ -163,8 +187,9 @@ function transformOthers(
     dependents: (id) => sceneDependentsOf(sc, id as NodeId),
     locked: (id) => sc.isLocked(id as NodeId),
   };
-  for (const ext of finishing) {
-    const done = ext.finishTransform!(ctx);
+  for (const ext of extensions) {
+    if (!ext.finishTransform) continue;
+    const done = ext.finishTransform(ctx);
     if (!done) return null;
     for (const o of done) if (!touched.has(o.id)) addOther(others, o);
   }
@@ -178,10 +203,12 @@ export function transformOps(
   ops: readonly Op[],
   label: string,
 ): Op[] | null {
-  const after = extensions.some((e) => e.finishTransform) ? writtenBy(sc, ops) : null;
-  if (!after || after.size === 0) return [...ops];
-  const others = transformOthers(sc, extensions, after);
-  return others && [...ops, ...otherOps(sc, others, label, extensions)];
+  const staged = extensions.some((e) => e.finishTransform) ? stagedWrites(sc, ops) : null;
+  if (!staged || staged.written.size === 0) return [...ops];
+  const { source, written } = staged;
+  const others = transformOthers(sc, extensions, source, written);
+  const batch = others && otherOps(sc, others, label, extensions, source);
+  return batch && [...ops, ...batch.ops];
 }
 
 /**
@@ -198,16 +225,29 @@ export function createTransformPreview(
   poses: ReadonlyMap<string, unknown>,
   data: ReadonlyMap<string, unknown> = new Map(),
 ): (TransformPreviewNode | TransformPreviewRemoval)[] {
-  if (poses.size === 0 || !extensions.some((e) => e.finishTransform)) return [];
-  const after = new Map<string, EditableNode>();
+  if (!extensions.some((e) => e.finishTransform)) return [];
+  const after = new Map<string, DocumentNode>();
   for (const [id, pose] of poses) {
     const node = sc.get(id as NodeId);
-    if (node) after.set(id, { pose, data: data.has(id) ? data.get(id) : node.data });
+    if (node) after.set(id, { ...node, pose });
   }
-  const others = transformOthers(sc, extensions, after);
+  for (const [id, next] of data) {
+    const node = after.get(id) ?? sc.get(id as NodeId);
+    if (node) after.set(id, { ...node, data: next });
+  }
+  const source: DocumentNodeSource = {
+    get: (id) => after.get(id) ?? sc.get(id),
+    childrenOf: (id) => sc.childrenOf(id),
+    overrides: sc.overrides,
+    scroll: sc.scroll,
+    composition: sc.composition,
+  };
+  const others = transformOthers(sc, extensions, source, after);
   if (!others || others.size === 0) return [];
-  const written = writtenBy(sc, otherOps(sc, others, 'preview', extensions));
-  const removals = [...others.values()].flatMap((o): TransformPreviewRemoval[] => (o.remove ? [{ id: o.id, remove: true }] : []));
+  const batch = otherOps(sc, others, 'preview', extensions, source);
+  if (!batch) return [];
+  const written = writtenBy(sc, batch.ops);
+  const removals = batch.removed.map((id): TransformPreviewRemoval => ({ id, remove: true }));
   return [...[...(written ?? [])].flatMap(([id, w]): TransformPreviewNode[] => {
     const node = sc.get(id as NodeId);
     if (!node) return [];

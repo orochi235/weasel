@@ -29,27 +29,26 @@ export function drawnPose(g: PoseDescriptor<unknown>, world: unknown): DrawnPose
 
 /** A world-space piece as a world pose of the source's kind plus the path it draws. */
 export function storePiece({ world, g, box }: DrawnPose, piece: Path): { pose: unknown; path: Path } {
-  const keepsRotation = !!g.withRotation && g.supportsRotation?.(world) !== false;
-  const rotation = box.rotation ?? 0;
-  if (rotation !== 0 && !keepsRotation) {
-    const baked = worldEditToStorage({ ...box, rotation: 0 }, piece);
+  const bake = () => {
+    const baked = worldEditToStorage({ ...box, rotation: 0, transform: undefined }, piece);
     return { pose: g.fromBounds(baked.pose, world), path: baked.path };
-  }
+  };
+  const rotation = box.rotation ?? 0;
+  if (rotation !== 0 && g.supportsRotation?.(world) === false) return bake();
   const { pose: b, path } = worldEditToStorage(box, piece);
-  // A singular transform has no way back, so the piece is stored as drawn, under a pose with neither it nor a turn.
-  if (box.transform !== undefined && !poseLinearOf(b)) return { pose: g.fromBounds(b, world), path };
+  const linear = poseLinearOf(b);
+  if (box.transform && !linear) return bake();
   const dst = { x: b.x, y: b.y, width: b.width, height: b.height };
   const src = g.getBounds(world);
-  // No scale takes a flat source, a straight line say, to a piece with an extent across it: such a piece is
-  // built from its own box. A transform the descriptor cannot carry onto it is baked into the piece as drawn.
+  // Remapping a flat source cannot give it extent on its collapsed axis.
   const widens = (src.width === 0 && dst.width !== 0) || (src.height === 0 && dst.height !== 0);
-  if (widens && box.transform !== undefined && !g.withTransform) {
-    const baked = worldEditToStorage({ x: box.x, y: box.y, width: box.width, height: box.height, rotation: 0 }, piece);
-    return { pose: g.fromBounds(baked.pose, world), path: baked.path };
-  }
   let pose = widens ? g.fromBounds(dst, world) : g.remapBounds(world, src, dst);
-  if (widens && box.transform !== undefined) pose = g.withTransform!(pose, box.transform);
-  return { pose: rotation !== 0 ? g.withRotation!(pose, rotation) : pose, path };
+  if (widens && linear && g.withTransform) pose = g.withTransform(pose, linear);
+  if (rotation !== 0 && g.withRotation) pose = g.withRotation(pose, rotation);
+  const storedLinear = poseLinearOf(pose);
+  if ((g.getRotation?.(pose) ?? 0) !== rotation
+    || (linear ? !linear.every((value, i) => value === storedLinear?.[i]) : storedLinear !== null)) return bake();
+  return { pose, path };
 }
 
 /** A source leaf's `data` for a piece cut from it: less its shape generator, its geometry-bound data, its

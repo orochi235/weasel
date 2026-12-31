@@ -7,6 +7,7 @@ import type { Scene, NodeId } from 'core/scene/types';
 import type { SelectionApi } from '@weasel-js/routing';
 import { createPathEditState } from 'domains/paths/pathEditState';
 import { createScene } from 'core/scene/scene';
+import { IDENTITY_POSE_COMPOSITION } from 'core/scene/composePose';
 import type { RectPose } from 'core/scene/types';
 import { viewerSelection } from 'core/selection/viewerSelection';
 import { PathBuilder } from '@weasel-js/geom';
@@ -58,17 +59,8 @@ describe('useEditAnchorsDepSource', () => {
       commands: new Uint8Array([0, 1, 1]), // M L L
       coords: new Float32Array([0, 0, 10, 0, 10, 10]),
     };
-    const updateMock = vi.fn();
-    const nodes = new Map<string, any>([
-      ['poly', { id: 'poly', kind: 'mark', pose: polyPath, data: null }],
-    ]);
-    const scene = {
-      layers: [{ id: 'default' }],
-      overrides: { read: () => undefined },
-      renderOrder: () => ['poly'] as NodeId[],
-      get: (id: NodeId) => nodes.get(id as string),
-      update: updateMock,
-    } as unknown as Scene<unknown, string, unknown>;
+    const scene = createScene<unknown, string, unknown>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }] });
+    scene.add({ id: 'poly' as NodeId, kind: 'mark', layer: 'default', pose: polyPath, data: null });
     const sel = { current: ['poly'] as NodeId[], set: () => {} } as unknown as SelectionApi;
     const applyOps = vi.fn((ops: { apply(a: unknown): void }[], _label?: string) => {
       for (const op of ops) op.apply({ setPose: () => {} });
@@ -313,13 +305,8 @@ describe('useEditAnchorsDepSource', () => {
 
   it('carries the anchor selection in the edit\'s entry, so undo and redo bring back the one numbering their path', () => {
     const polyPath = { kind: 'polygon', commands: new Uint8Array([0, 1, 1]), coords: new Float32Array([0, 0, 10, 0, 10, 10]) };
-    const scene = {
-      layers: [{ id: 'default' }],
-      overrides: { read: () => undefined },
-      renderOrder: () => ['poly'] as NodeId[],
-      get: () => ({ id: 'poly', kind: 'mark', pose: polyPath, data: null }),
-      update: () => {},
-    } as unknown as Scene<unknown, string, unknown>;
+    const scene = createScene<unknown, string, unknown>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }] });
+    scene.add({ id: 'poly' as NodeId, kind: 'mark', layer: 'default', pose: polyPath, data: null });
     const sel = { current: ['poly'] as NodeId[], set: () => {} } as unknown as SelectionApi;
     const state = createPathEditState();
     type Applied = { apply(a: unknown): unknown; invert(): Applied };

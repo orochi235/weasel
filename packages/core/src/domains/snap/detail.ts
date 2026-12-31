@@ -1,4 +1,5 @@
 /** What of a scene a gesture's view shows at its zoom, as a snap source asks it. */
+import type { NodeId } from 'core/scene/types';
 import type { AnyScene } from 'core/scene/anyScene';
 import { drawnAsIn } from 'core/scene/drawnAs';
 import type { DrawnRungs } from 'core/scene/nodeLod';
@@ -6,12 +7,18 @@ import type { SnapDetail } from './types';
 
 /** {@link SnapDetail} over what the view last drew, or nothing in a host that says nothing of it. Flags and ids alone, so
  *  it serves a 3D host's session as it does a 2D one's. */
-export function snapDetail({ scene, lod }: { scene?: AnyScene; lod?: () => DrawnRungs | undefined }): SnapDetail {
+export function snapDetail({
+  scene, lod, layerIsPainted,
+}: { scene?: AnyScene; lod?: () => DrawnRungs | undefined; layerIsPainted?: (layer: string) => boolean }): SnapDetail {
   const drawn = lod?.();
-  if (!drawn || !scene) return {};
+  if (!scene || (!drawn && !layerIsPainted)) return {};
+  const rung = drawnAsIn(scene, drawn);
   return {
-    drawnAs: drawnAsIn(scene, drawn),
-    // Never equal to the last frame's where the record cannot say.
-    drawnGeneration: drawn.generation?.() ?? NaN,
+    drawnAs: layerIsPainted ? (id) => {
+      const layer = scene.get(id as NodeId)?.layer;
+      return layer !== undefined && !layerIsPainted(layer) ? null : rung(id);
+    } : rung,
+    // A view's layer gate can change independently of the LOD record.
+    drawnGeneration: layerIsPainted ? NaN : drawn?.generation?.() ?? NaN,
   };
 }

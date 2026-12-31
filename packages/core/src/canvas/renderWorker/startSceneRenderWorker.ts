@@ -14,7 +14,7 @@ import type { SceneViewLayers } from '../sceneViewRender';
 import type { FrameTime, FromWorker, ToWorker, WorkerFrameTiming } from './protocol';
 import { stampOf } from './animationStamp';
 import { createFrameWriter } from './frameWriter';
-import { createFrameSync, type FrameAck } from './frameSync';
+import { clientFrameSync, createFrameSync, type FrameAck } from './frameSync';
 import { createRequests } from './requests';
 import { createWorkerReads } from './workerReads';
 import {
@@ -231,6 +231,7 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
     stopped = true;
     detach();
     unwatch();
+    frameSync.dispose();
     disposing.emit();
     lost();
   };
@@ -276,15 +277,13 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
     post({ type: 'init', canvas: offscreen, width: initial.width, height: initial.height, dpr, ...(baseURI ? { baseURI } : {}) }, [offscreen]);
     watch();
   } catch (e) {
-    stopped = true;
-    detach();
-    unwatch();
+    release();
     health.dispose();
     worker.terminate();
     throw e;
   }
 
-  return {
+  const client: SceneRenderWorker<TData, TLayer, TPose> = {
     update(next) {
       if (stopped) return;
       const sceneMoved = next.scene !== undefined && next.scene !== inputs.scene;
@@ -319,4 +318,6 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
       worker.terminate();
     },
   };
+  clientFrameSync.set(client, frameSync);
+  return client;
 }

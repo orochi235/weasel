@@ -5,7 +5,7 @@
  */
 import { debugInView } from '../../debug/debugViews';
 import { useMemo } from 'react';
-import { useDepSource } from '@weasel-js/routing/react';
+import { useDepRegistry, useDepSource } from '@weasel-js/routing/react';
 import { useKitSettings, useLatest } from '@weasel-js/react';
 import { useOptionalViewRegistry } from 'canvas/viewRegistry';
 import type { DebugSink } from '@weasel-js/routing';
@@ -83,6 +83,7 @@ export function useSnapDepSource(
   const sessionRef = useLatest(session);
   const kitSettings = useKitSettings();
   const views = useOptionalViewRegistry();
+  const deps = useDepRegistry();
   useDepSource('snapReadout', (): SnapReadoutDep => ({ store }));
 
   const dep = useMemo((): SnapDep => ({
@@ -101,6 +102,10 @@ export function useSnapDepSource(
         sources,
         view: () => viewApi()?.get() ?? viewRef.current,
         reachPx,
+        layerIsPainted: (layer) => {
+          const asking = req.viewId == null ? deps.get('view') : viewApi();
+          return asking?.layerIsPainted?.(layer) ?? true;
+        },
         ...(s.poseDescriptor ? { poseDescriptor: s.poseDescriptor } : {}),
         ...(s.originProjection ? { originProjection: s.originProjection } : {}),
         ...(s.anchors ? { anchors: s.anchors } : {}),
@@ -115,7 +120,7 @@ export function useSnapDepSource(
         end: () => session.end(),
       };
     },
-  }), [viewRef, sessionRef, kitSettings, views, store]);
+  }), [viewRef, sessionRef, kitSettings, views, deps, store]);
   useDepSource('snap', () => dep);
   return store;
 }
