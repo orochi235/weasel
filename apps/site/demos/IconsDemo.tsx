@@ -8,7 +8,6 @@ import { Icon } from '@weasel-js/ui/components/Icon';
 import { icon } from '../icons.gen';
 import s from './IconsDemo.module.css';
 
-/** A table of the demo's own, published under a namespace of its own. */
 const DEMO_ICONS: IconTable = {
   namespace: 'demo',
   owner: 'icons-demo',

@@ -9,23 +9,19 @@ import s from './RampScaleDemo.module.css';
 const RAMP: ColorRamp = { stops: ['#fdf3d0', '#f7a072', '#c86bb0'], interpolate: 'oklch' };
 const colorAt = colorSampler(RAMP);
 
-const SCALES = { linear: linearScale, log: logScale };
-type ScaleName = keyof typeof SCALES;
-const PICKS: { value: ScaleName; label: string }[] = [
-  { value: 'linear', label: 'linearScale' },
-  { value: 'log', label: 'logScale' },
-];
+const SCALES = { linearScale, logScale };
+const NAMES = (['linearScale', 'logScale'] as const).map((value) => ({ value, label: value }));
 
 /** Three rows of nine: 1 to 9, 10 to 90, and 100 to 900. */
 const VALUES = [1, 10, 100].flatMap((ten) => Array.from({ length: 9 }, (_, i) => (i + 1) * ten));
 
 export function RampScaleDemo() {
-  const [name, setName] = useState<ScaleName>('log');
+  const [name, setName] = useState<keyof typeof SCALES>('logScale');
   const heat = rampScale({ domain: [1, 1000], scale: SCALES[name], sample: (t) => rgbaToHex(colorAt(t)) });
   return (
     <div className={s.demo}>
       <Field orientation="row" label="scale">
-        <SegmentedBar items={PICKS} value={name} onChange={(v) => { if (v) setName(v); }} size="sm" />
+        <SegmentedBar items={NAMES} value={name} onChange={(v) => v && setName(v)} size="sm" />
       </Field>
       <div className={s.grid}>
         {VALUES.map((v) => <span key={v} className={s.cell} style={{ background: heat.map(v) }}>{v}</span>)}

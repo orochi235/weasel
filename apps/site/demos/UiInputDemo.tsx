@@ -15,7 +15,6 @@ const ROWS: Row[] = [
 /** Headings are in the list but the highlight never lands on one. */
 const SHAPE: ListShape<Row> & TypeaheadShape<Row> = { canStop: (r) => !r.heading, label: (r) => r.name };
 
-/** The list is drawn here by hand; only what a key does to it comes from the package. */
 export function UiInputDemo() {
   const id = useId();
   const [at, setAt] = useState<number | null>(null);
