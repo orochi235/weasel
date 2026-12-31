@@ -1,13 +1,15 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { useLatestOnly } from '@weasel-js/react';
 import { pathNode, SceneCanvas, useScene } from '@weasel-js/core';
+import { useSelection } from '@weasel-js/editing';
+import { move, pick } from '@weasel-js/editing/presets';
+import {
+  exportFormatRegistry, exportFormats, exportRegions, selectionRegion, selectionRegionsSource, type ExportRegion, type ExportRegions,
+} from '@weasel-js/export';
 import { solid } from '@weasel-js/paint';
-import { exportFormatRegistry, exportFormats, exportRegions, selectionRegion, selectionRegionsSource, type ExportRegion, type ExportRegions, type ExportScene } from '@weasel-js/export';
+import { useLatestOnly } from '@weasel-js/react';
 import { registerSvgExport } from '@weasel-js/svg';
 import { Button } from '@weasel-js/ui/components/Button';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
-import { useSelection } from '@weasel-js/editing';
-import { move, pick } from '@weasel-js/editing/presets';
 import { DemoStage } from './DemoStage';
 import { DownloadLink } from './DownloadLink';
 import s from './ExportDemo.module.css';
@@ -28,10 +30,8 @@ const REGIONS: { value: Region; label: string }[] = [
 ];
 
 export function ExportDemo() {
-  const scene = useScene({
-    systemLayers: [{ id: 'default' }],
-    initial: SHAPES,
-  });
+  // Typed as the exporters take a scene, whatever its data and layers.
+  const scene = useScene<unknown, string>({ systemLayers: [{ id: 'default' }], initial: SHAPES });
   const selection = useSelection({ scene, mode: 'multiple' });
   useEffect(() => registerSvgExport(), []);
   const formats = useSyncExternalStore(exportFormatRegistry.subscribe, exportFormats);
@@ -40,8 +40,7 @@ export function ExportDemo() {
   const [file, setFile] = useState<{ blob: Blob; filename: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const doc = scene as unknown as ExportScene;
-  const picked = selectionRegion(doc, selection.current, 'Selection');
+  const picked = selectionRegion(scene, selection.current, 'Selection');
   // The selection's region is read from each revision the export draws, so a shape moved meanwhile stays inside it.
   const target: ExportRegions | null =
     region === 'page' ? [PAGE] : picked && selectionRegionsSource(selection.current, { name: 'Selection' });
@@ -53,7 +52,7 @@ export function ExportDemo() {
     setError(null);
     setFile(null);
     try {
-      const blob = await exportRegions(doc, target, format, { background: '#ffffff' });
+      const blob = await exportRegions(scene, target, format, { background: '#ffffff' });
       if (!mine()) return;
       const extension = exportFormatRegistry.get(format)?.extension ?? format;
       setFile({ blob, filename: `${region}.${extension}` });

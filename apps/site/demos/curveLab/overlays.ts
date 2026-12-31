@@ -1,60 +1,22 @@
 import type { DrawCommand } from '@weasel-js/core/renderer';
-import type { RenderLayer, View } from '@weasel-js/core';
-import { circlePath, combTeeth, polylineFromPoints, viewWorldToScreen } from '@weasel-js/geom';
-import { curvatureSourceOf, type CurveRepresentation, type SharedAnchor } from '@weasel-js/geom/curves';
+import type { RenderLayer } from '@weasel-js/core';
+import { circlePath, combTeeth, linePath, polylineFromPoints, rectPath, viewWorldToScreen } from '@weasel-js/geom';
+import type { CurveRepresentation, SharedAnchor } from '@weasel-js/geom/curves';
 
-const linePath = (ax: number, ay: number, bx: number, by: number) => polylineFromPoints([{ x: ax, y: ay }, { x: bx, y: by }]);
-
-export function createAnchorsLayer(
-  rep: CurveRepresentation,
-  getAnchors: () => SharedAnchor[],
-): RenderLayer<unknown> {
+export function createAnchorsLayer(getAnchors: () => SharedAnchor[]): RenderLayer<unknown> {
   return {
-    id: `curve-lab-anchors-${rep.kind}`,
+    id: 'curve-lab-anchors',
     label: 'Anchors',
     space: 'screen',
-    draw: (_data, view: View) => {
-      const anchors = getAnchors();
-      const out: DrawCommand[] = [];
-      for (const a of anchors) {
-        const { x: sx, y: sy } = viewWorldToScreen(view, a);
-        out.push({
-          kind: 'path',
-          path: { kind: 'rect', x: sx - 4, y: sy - 4, width: 8, height: 8 },
-          fill: { paint: { color: '#ffffff' } },
-          stroke: { paint: { color: '#3478f6' }, width: 1 },
-        } as DrawCommand);
-        if (rep.kind === 'bezierCubic') {
-          if (a.outHandle) {
-            const { x: hx, y: hy } = viewWorldToScreen(view, a.outHandle);
-            out.push({
-              kind: 'path',
-              path: linePath(sx, sy, hx, hy),
-              stroke: { paint: { color: '#7da7e8' }, width: 1 },
-            } as DrawCommand);
-            out.push({
-              kind: 'path',
-              path: circlePath(hx, hy, 4),
-              fill: { paint: { color: 'rgba(125, 167, 232, 0.5)' } },
-            } as DrawCommand);
-          }
-          if (a.inHandle) {
-            const { x: hx, y: hy } = viewWorldToScreen(view, a.inHandle);
-            out.push({
-              kind: 'path',
-              path: linePath(sx, sy, hx, hy),
-              stroke: { paint: { color: '#7da7e8' }, width: 1 },
-            } as DrawCommand);
-            out.push({
-              kind: 'path',
-              path: circlePath(hx, hy, 4),
-              fill: { paint: { color: 'rgba(125, 167, 232, 0.5)' } },
-            } as DrawCommand);
-          }
-        }
-      }
-      return out;
-    },
+    draw: (_data, view) => getAnchors().map((a): DrawCommand => {
+      const { x, y } = viewWorldToScreen(view, a);
+      return {
+        kind: 'path',
+        path: rectPath(x - 4, y - 4, 8, 8),
+        fill: { paint: { color: '#ffffff' } },
+        stroke: { paint: { color: '#3478f6' }, width: 1 },
+      };
+    }),
   };
 }
 
@@ -68,18 +30,13 @@ export function createCurvatureCombLayer(
     id: `curve-lab-comb-${rep.kind}`,
     label: 'Curvature comb',
     space: 'screen',
-    draw: (_data, view: View) => {
-      const anchors = getAnchors();
-      if (anchors.length < 2) return [];
-      const teeth = combTeeth(curvatureSourceOf(rep, anchors), { scale, samplesPerSegment: 65 });
-      const out: DrawCommand[] = teeth.map((tooth) => {
-        const { x: sx, y: sy } = viewWorldToScreen(view, tooth);
-        const { x: ex, y: ey } = viewWorldToScreen(view, { x: tooth.tipX, y: tooth.tipY });
-        return { kind: 'path', path: linePath(sx, sy, ex, ey), stroke: { paint, width: 1 } } as DrawCommand;
-      });
-      const tips = teeth.map((tooth) => viewWorldToScreen(view, { x: tooth.tipX, y: tooth.tipY }));
-      out.push({ kind: 'path', path: polylineFromPoints(tips), stroke: { paint, width: 1.5 } } as DrawCommand);
-      return out;
+    draw: (_data, view) => {
+      const teeth = combTeeth(rep.prepare(getAnchors()), { scale, samplesPerSegment: 65 })
+        .map((tooth) => ({ root: viewWorldToScreen(view, tooth), tip: viewWorldToScreen(view, { x: tooth.tipX, y: tooth.tipY }) }));
+      return [
+        ...teeth.map(({ root, tip }): DrawCommand => ({ kind: 'path', path: linePath(root, tip), stroke: { paint, width: 1 } })),
+        { kind: 'path', path: polylineFromPoints(teeth.map((tooth) => tooth.tip)), stroke: { paint, width: 1.5 } },
+      ];
     },
   };
 }
@@ -93,17 +50,11 @@ export function createInflectionsLayer(
     id: `curve-lab-inflections-${rep.kind}`,
     label: 'Inflections + extrema',
     space: 'screen',
-    draw: (_data, view: View) => {
-      const anchors = getAnchors();
-      if (anchors.length < 2) return [];
-      const source = rep.prepare(anchors);
-      const ks: number[] = [];
-      const pts: Array<{ x: number; y: number }> = [];
-      for (let i = 0; i <= SAMPLES; i++) {
-        const t = i / SAMPLES;
-        ks.push(source.curvatureAt(t));
-        pts.push(source.pointAt(t));
-      }
+    draw: (_data, view) => {
+      const source = rep.prepare(getAnchors());
+      const ts = Array.from({ length: SAMPLES + 1 }, (_, i) => i / SAMPLES);
+      const ks = ts.map((t) => source.curvatureAt(t));
+      const pts = ts.map((t) => viewWorldToScreen(view, source.pointAt(t)));
       const out: DrawCommand[] = [];
       // Compared across zero samples, so a sign change landing on one is still seen.
       let lastSign = Math.sign(ks[0]);
@@ -111,22 +62,12 @@ export function createInflectionsLayer(
         const sign = Math.sign(ks[i]);
         if (sign !== 0 && lastSign !== 0 && sign !== lastSign) {
           const p = pts[ks[i - 1] === 0 ? i - 1 : i];
-          const { x: sx, y: sy } = viewWorldToScreen(view, p);
-          out.push({
-            kind: 'path',
-            path: circlePath(sx, sy, 5),
-            stroke: { paint: { color: '#ffaa00' }, width: 1.5 },
-          } as DrawCommand);
+          out.push({ kind: 'path', path: circlePath(p.x, p.y, 5), stroke: { paint: { color: '#ffaa00' }, width: 1.5 } });
         }
         if (sign !== 0) lastSign = sign;
         if (i > 1 && Math.abs(ks[i - 1]) > Math.abs(ks[i]) && Math.abs(ks[i - 1]) > Math.abs(ks[i - 2])) {
           const p = pts[i - 1];
-          const { x: sx, y: sy } = viewWorldToScreen(view, p);
-          out.push({
-            kind: 'path',
-            path: { kind: 'rect', x: sx - 3, y: sy - 3, width: 6, height: 6 },
-            fill: { paint: { color: '#ffaa00' } },
-          } as DrawCommand);
+          out.push({ kind: 'path', path: rectPath(p.x - 3, p.y - 3, 6, 6), fill: { paint: { color: '#ffaa00' } } });
         }
       }
       return out;

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { type Fill, pathNode, type RenderLayer, SceneCanvas, type Stroke, useScene } from '@weasel-js/core';
-import type { ExportRegion, ExportScene } from '@weasel-js/export';
+import { pathNode, type RenderLayer, SceneCanvas, useScene } from '@weasel-js/core';
+import { move, pick } from '@weasel-js/editing/presets';
+import type { ExportRegion } from '@weasel-js/export';
+import { rectPath } from '@weasel-js/geom';
 import { solid } from '@weasel-js/paint';
 import { exportRegionsPdf } from '@weasel-js/pdf/export';
-import { useSelection } from '@weasel-js/editing';
-import { move, pick } from '@weasel-js/editing/presets';
 import { Button } from '@weasel-js/ui/components/Button';
 import { DemoStage } from './DemoStage';
 import { DownloadLink } from './DownloadLink';
@@ -24,26 +24,24 @@ export const PAGE_OUTLINES: RenderLayer<unknown> = {
   label: 'PDF pages',
   draw: () => PAGES.map(({ x, y, width, height }) => ({
     kind: 'path' as const,
-    path: { kind: 'rect' as const, x, y, width, height },
+    path: rectPath(x, y, width, height),
     stroke: { paint: solid('#8a8f98'), width: { px: 1 }, dash: [4, 3] },
   })),
 };
 
-interface Data { fill?: Fill; stroke?: Stroke }
-
 const SHAPES = [
-  pathNode<Data>('square', 'M40 60 H180 V200 H40 Z', { fill: { paint: solid('#7fb069') } }),
-  pathNode<Data>('disc', 'M310 130 C310 70 450 70 450 130 C450 190 310 190 310 130 Z', { fill: { paint: {
+  pathNode('square', 'M40 60 H180 V200 H40 Z', { fill: { paint: solid('#7fb069') } }),
+  pathNode('disc', 'M210 130 C210 70 350 70 350 130 C350 190 210 190 210 130 Z', { fill: { paint: {
     kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 1 },
     stops: [{ offset: 0, color: '#d4a574' }, { offset: 1, color: '#a48bd4' }],
     units: 'bounds',
   } } }),
-  pathNode<Data>('curve', 'M60 230 C160 170 300 260 520 220', { stroke: { paint: solid('#3a2e22'), width: 4 } }),
+  pathNode('curve', 'M60 230 C160 170 300 260 520 220', { stroke: { paint: solid('#3a2e22'), width: 4 } }),
 ];
 
 export function PdfDemo() {
-  const scene = useScene({ systemLayers: [{ id: 'default' }], initial: SHAPES });
-  const selection = useSelection({ scene, mode: 'multiple' });
+  // Typed as the exporters take a scene, whatever its data and layers.
+  const scene = useScene<unknown, string>({ systemLayers: [{ id: 'default' }], initial: SHAPES });
   const [file, setFile] = useState<Blob | null>(null);
   const [busy, setBusy] = useState(false);
   const [notes, setNotes] = useState<string[]>([]);
@@ -53,7 +51,7 @@ export function PdfDemo() {
     setFile(null);
     const heard: string[] = [];
     try {
-      setFile(await exportRegionsPdf(scene as unknown as ExportScene, PAGES, {
+      setFile(await exportRegionsPdf(scene, PAGES, {
         title: 'Shapes', background: '#ffffff', onDiagnostic: (d) => heard.push(d.message),
       }));
     } catch (e) {
@@ -76,7 +74,7 @@ export function PdfDemo() {
           className="ckd-canvas"
           backgroundFill={{ color: '#ffffff' }}
           scene={scene}
-          selection={selection}
+          selection={{ mode: 'multiple' }}
           features={[pick, move]}
           layers={{ pages: { layer: PAGE_OUTLINES, after: 'scene' } }}
         />

@@ -1,32 +1,20 @@
 import { useState } from 'react';
-import { solid } from '@weasel-js/paint';
 import { SceneCanvas, asNodeId, useScene } from '@weasel-js/core';
-import { useSceneTextEdit } from '@weasel-js/text-tools';
-import * as textTools from '@weasel-js/text-tools/presets';
-import type { Fill, RectPose } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
+import { edit, move, pick, resize, view } from '@weasel-js/editing/presets';
 import { gridSnapSource } from '@weasel-js/guides';
-import type { StyledRun, TextStyle, TextVerticalAlign } from '@weasel-js/text';
+import { solid } from '@weasel-js/paint';
+import { useSceneTextEdit, type TextNodeData } from '@weasel-js/text-tools';
+import * as textTools from '@weasel-js/text-tools/presets';
 import { CharacterOptions, useCharacterChrome } from '@weasel-js/ui-canvas/components/inspector/CharacterOptions';
 import { DemoStage } from './DemoStage';
-import * as presets from '@weasel-js/editing/presets';
 
-const W = 600;
-const H = 400;
 const SNAP = { sources: [gridSnapSource({ spacing: 10 })] };
-
-interface NodeData {
-  text: string;
-  runs?: StyledRun[];
-  style?: TextStyle;
-  fill?: Fill;
-  background?: Fill;
-  verticalAlign?: TextVerticalAlign;
-}
 
 const INK = { paint: solid('#1c1c1c') };
 const BOX_FILL = { paint: solid('#e8eef8') };
 
-const text = (id: string, pose: RectPose, data: NodeData) => ({
+const text = (id: string, pose: RectPose, data: TextNodeData) => ({
   kind: 'mark' as const,
   layer: 'default' as const,
   id: asNodeId(id),
@@ -110,27 +98,27 @@ const NODES = [
 ];
 
 export function TextDemo() {
-  const scene = useScene<NodeData, 'default'>({
+  const scene = useScene<TextNodeData, 'default'>({
     systemLayers: [{ id: 'default' }],
     initial: NODES,
   });
   const [frame, setFrame] = useState<HTMLDivElement | null>(null);
   const { owner, isEditorChrome } = useCharacterChrome();
-  const edit = useSceneTextEdit(scene, frame, { isEditorChrome });
+  const editor = useSceneTextEdit(scene, frame, { isEditorChrome });
 
   return (
     <div className="ckd-demo">
       <div className="ckd-strip-slot">
-        <CharacterOptions owner={owner} className="ckd-strip" value={edit.effectiveStyle} onChange={edit.applyStyleToSelection} />
+        <CharacterOptions owner={owner} className="ckd-strip" value={editor.effectiveStyle} onChange={editor.applyStyleToSelection} />
       </div>
       <div className="ckd-canvas-frame" ref={setFrame}>
-        <DemoStage width={W} height={H}>
+        <DemoStage width={600} height={400}>
           <SceneCanvas
             className="ckd-canvas"
             backgroundFill={{ color: '#ffffff' }}
             scene={scene}
             snap={SNAP}
-            features={[presets.view, presets.pick, presets.move, presets.resize, presets.edit, textTools.text]}
+            features={[view, pick, move, resize, edit, textTools.text]}
           />
         </DemoStage>
       </div>

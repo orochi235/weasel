@@ -22,7 +22,6 @@ import { pathLeaf } from './warpLab';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import { useSelection } from '@weasel-js/editing';
 import { draw } from '@weasel-js/editing/presets';
 
 const FEATURES = [draw, pathTools.paths, pathTools.warp] as const;
@@ -60,7 +59,6 @@ function SolverTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const [step, setStep] = useState<StepPick>(null);
   const create = useCallback(() => createLabScene(preset), [preset]);
   const scene = useTrialScene(ctx, create);
-  const selection = useSelection({ scene, mode: 'multiple' });
   const pin = usePinWarpTool();
   const [readout] = useState(createReadout);
   const layers = useMemo(() => {
@@ -73,7 +71,7 @@ function SolverTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
         <TrialSceneCanvas
           features={FEATURES}
           scene={scene}
-          selection={selection}
+          selection={{ mode: 'multiple' }}
           trial={ctx.trial}
           tools={{ pin }}
           layers={layers}
