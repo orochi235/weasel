@@ -270,8 +270,8 @@ export const ThumbFit: Story = {
     const ends: Thumb[] = [{ value: min }, { value: lerp(min, max, 0.5) }, { value: max }];
     return (
       <div className={st.stack}>
-        <Wrapper key={domain} {...args} aria-label={`${args['aria-label']} (inside)`} thumbFit="inside" initial={ends} renderTrack={hue} />
-        <Wrapper key={domain} {...args} aria-label={`${args['aria-label']} (overhang)`} thumbFit="overhang" initial={ends} renderTrack={hue} />
+        <Wrapper key={`inside-${domain}`} {...args} aria-label={`${args['aria-label']} (inside)`} thumbFit="inside" initial={ends} renderTrack={hue} />
+        <Wrapper key={`overhang-${domain}`} {...args} aria-label={`${args['aria-label']} (overhang)`} thumbFit="overhang" initial={ends} renderTrack={hue} />
       </div>
     );
   },
