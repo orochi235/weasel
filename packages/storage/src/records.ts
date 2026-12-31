@@ -147,20 +147,14 @@ function buildCache(
   // Two reasons writing is off. A read landing clears `unread`; nothing
   // clears `stopped`, which is the opener's choice.
   let stopped = !(options.writable ?? true);
-  let closed = false;
   const endFirstRead = (): void => {
     firstRead.stopRetrying();
     local.forget();
   };
-  const closing = createClosing(async () => {
+  const closing = createClosing(() => {
     endFirstRead();
-    try {
-      return await queue.close();
-    } finally {
-      closed = true;
-      detach();
-    }
-  });
+    return queue.close();
+  }, () => detach());
   const firstRead = createFirstRead({
     storage,
     prefix,
@@ -194,7 +188,7 @@ function buildCache(
     values,
     owns: (name) => queue.owns(name),
     queued: (name) => queue.has(name),
-    live: () => !closed && !stopped,
+    live: () => !closing.done() && !stopped,
     read: (key) => storage.get(key),
     same: storage.sameStored?.bind(storage) ?? cloneEqual,
     sameNow,
@@ -281,18 +275,31 @@ function detachedCopy(options: CreateRecordCacheOptions, initial: [string, unkno
 /** Runs `shut` once, however often `close` is called. `began` turns true before `shut` calls any adapter code, which may
  *  write to the cache or close it again: nothing written since is sent, no first read lands, and the cache reads as
  *  not writable. */
-function createClosing(shut: () => Promise<boolean>): { began(): boolean; close(): Promise<boolean> } {
+function createClosing(
+  shut: () => Promise<boolean>,
+  detach: () => void,
+): { began(): boolean; done(): boolean; close(): Promise<boolean> } {
   let began = false;
+  let done = false;
+  const shutAndDetach = async (): Promise<boolean> => {
+    try {
+      return await shut();
+    } finally {
+      done = true;
+      detach();
+    }
+  };
   let finish = (_sent: Promise<boolean>): void => {};
   const closed = new Promise<boolean>((resolve) => {
     finish = resolve;
   });
   return {
     began: () => began,
+    done: () => done,
     close: () => {
       if (!began) {
         began = true;
-        finish(shut());
+        finish(shutAndDetach());
       }
       return closed;
     },
