@@ -15,8 +15,7 @@ lays its own overlay flags over a canvas's.
 | Names | Import from |
 |---|---|
 | `VERSION` | `@weasel-js/core` |
-| `dlog`, `dwarn`, `isDebugEnabled` | `@weasel-js/routing`, or `@weasel-js/core` |
-| `dlog`, `isDebugEnabled` | `@weasel-js/ui` |
+| `dlog`, `dwarn`, `isDebugEnabled` | `@weasel-js/routing`, `@weasel-js/core`, or `@weasel-js/ui` |
 | `isDev` | `@weasel-js/registry`, or `@weasel-js/react` |
 | `CursorCoordsHud`, `CursorCoordsHudProps`, `PickHud`, `PickHudProps` | `@weasel-js/core` |
 | `scripts/is-it-stale.mjs` | the weasel repository; not published |
