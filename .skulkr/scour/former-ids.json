@@ -12,5 +12,18 @@
  "apps.site.demos_5": "apps.site.demos.knead-to-measure",
  "apps.site.demos_6": "apps.site.demos.menu-to-path-snap",
  "apps.site.demos_9": "apps.site.demos.quantity-to-resample",
- "geom_3": "geom.intersect-hit"
+ "core.core.scene.part2_2": "core.core.scene.pathEffects",
+ "geom_3": "geom.intersect-hit",
+ "gestures_1": "gestures.grammar",
+ "kernel3d_4": "kernel3d.snap",
+ "labkit.annotations_2": "labkit.annotations.calibration",
+ "path-tools.part1_1": "path-tools.constraints",
+ "path-tools.part1_3": "path-tools.fillet",
+ "path-tools.part1_4": "path-tools.girth",
+ "path-tools.part1_5": "path-tools.knead",
+ "path-tools.part2_1": "path-tools.outlines",
+ "renderer.part2_3": "renderer.retain",
+ "svg.part2_3": "svg.properties",
+ "svg.part3": "svg.smil",
+ "ui.components.Properties.part1_1": "ui.components.Properties.controls"
 }
