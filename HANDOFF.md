@@ -58,26 +58,19 @@ areas have names from `names.txt`. The copies from before are in `~/.local/state
 **A skulkr bug, not filed there yet:** `skulkr ledger carry` leaves a defect behind, and exits 0, when a fix run has already put renamed paths in its ledger's file
 list but the defect's `where` still has the old one (`carryPlanOf`, `src/scourCarry.mjs`). It moved 8 of `text.layout`'s 58 at first.
 
-## Two branches ready for one batch (2026-12-31, msb account)
+## GitHub's red visual check (2026-12-31, msb account)
 
 Mike, word for word, 2026-12-31: "is this still relevant or did we already do it all? also resume" (about a pasted plan to merge three branches with the
 folder move). It was already done: all of it is on origin's `main`. Of that plan, only his look at the seven rewritten demos has no record: annotation
 capture, the hand-drawn menu model, force-directed graph, audio, minimap, full-screen effect passes, and content ingestion. He then said "yes" to fixing GitHub's red visual check, and "yes" to
 pushing this branch for the capture. The number it moves: failures in the Visual Regression workflow (`gh run list --workflow visual.yml`), 11 when he asked.
 
-- **`fix/visual-red`** (`.worktrees/visual-red`, pushed): the panel stances spec reads a sheet's paint from `::before`, and a rack bypass leaves its port straight. The new route
-  is what the baseline should show; the arc over the stages went on purpose in `6b31809a4f` (2026-12-30).
-- **`fix/live-lens-teitou`** (`.worktrees/live-lens`, not pushed): a vitest run sent with `onto do` takes the installed libraries, not the node's own checkouts, which is what failed the
-  live-lens test on teitou. It passes there now. `dev:fleet` got the same setting and has not been run with it. This branch deletes the live-lens section of this file.
+- **The two fixes**, merged as `batch/2026-12-31b`: the panel stances spec reads a sheet's paint from `::before` (ten failures), and a rack bypass leaves its port
+  straight, with its baseline from CI capture run 53043707173 (one failure). The arc over the stages went on purpose in `6b31809a4f` (2026-12-30).
+- **In the same batch:** a vitest run sent with `onto do`, and `dev:fleet`, take the installed libraries, not the node's own checkouts. That was the live-lens failure on
+  teitou. `dev:fleet` was run there on 2026-12-31: draw and forge loaded without errors, and forge took windease and blits from `node_modules`.
 
-**Next, in order:**
-1. Capture run 53043707173 (`visual-update.yml` on `fix/visual-red`): `gh run download 53043707173 -n visual-baselines` into an empty scratch directory. Look at `effect-chart-rack.png`, and
-   commit that one file to `tests/visual/baselines/` on `fix/visual-red`. The artifact holds every baseline; leave the others alone, since their specs pass.
-2. Merge both branches into one `batch/<date>` branch from `main`. Both edit this file around the live-lens section: keep it deleted.
-3. `npm run test:batch` on its tip, a full run because `vitest.config.ts` changed. Green, fast-forward `main`, then delete both branches, their worktrees, and origin's `fix/visual-red`.
-4. The hourly promotion pushes `main`. When its Visual Regression run is green, delete this section.
-
-The lost skulkr rulings (first section) were being repaired by another session on 2026-12-31 at about 15:45; ask it or read `main` before touching them.
+**Next:** the hourly promotion pushes `main`. The fleet does not run the visual specs, so the proof is GitHub's Visual Regression run on that push. When it is green, delete this section.
 
 ## Single-branch landing (2026-12-29, msb account)
 
