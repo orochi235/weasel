@@ -130,9 +130,10 @@ function useOutsideValueLabels(
     const reserve = probe.current;
     const laneLabel = graph?.parentElement?.previousElementSibling;
     const labels = graph?.querySelector<SVGTextElement>('[data-plot-element="tick-label"][data-axis="y"]')?.parentNode as SVGGElement | undefined;
-    if (!visible || !graph || !reserve || !laneLabel || !labels) return;
+    if (!visible || !graph || !reserve || !laneLabel) return;
 
     const measure = (): void => {
+      if (!labels) { setOutside(false); return; }
       const style = getComputedStyle(reserve);
       const width = Number.parseFloat(style.width);
       const padding = Number.parseFloat(style.paddingInlineEnd) || 0;
@@ -146,11 +147,11 @@ function useOutsideValueLabels(
     if (observer) {
       observeLaidOut(observer, reserve, { box: 'border-box' });
       observeLaidOut(observer, laneLabel, { box: 'border-box' });
-      observeLaidOut(observer, labels);
+      if (labels) observeLaidOut(observer, labels);
     }
     return () => observer?.disconnect();
   }, [host, probe, height, visible, range]);
-  return outside && host.current !== null && inlineDirection(host.current) === 'ltr';
+  return visible && outside && host.current !== null && inlineDirection(host.current) === 'ltr';
 }
 
 /** A numeric lane's graph: one keyframe layer on a curve editor, sized to the
