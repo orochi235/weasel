@@ -1,0 +1,2041 @@
+{
+ "area": "renderer.retain",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/renderer/src/retain/RetainedSources.ts",
+  "packages/renderer/src/retain/RetainedSurfaces.ts",
+  "packages/renderer/src/retain/TileTextures.ts",
+  "packages/renderer/src/retain/bakeTile.ts",
+  "packages/renderer/src/retain/contentBounds.ts",
+  "packages/renderer/src/retain/movesWithView.ts",
+  "packages/renderer/src/retain/retainScratches.ts",
+  "packages/renderer/src/retain/retainStamp.ts",
+  "packages/renderer/src/retain/retainedKey.ts",
+  "packages/renderer/src/retain/tileCull.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.014927600000000001,
+   "minutes": 0.15285,
+   "at": "2026-12-06T01:01:20.782Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.38434519999999994,
+   "minutes": 2.7355333333333336,
+   "at": "2026-12-06T01:04:08.694Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.378108,
+   "minutes": 2.6540666666666666,
+   "at": "2026-12-06T01:06:50.169Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4482892,
+   "minutes": 3.5045666666666664,
+   "at": "2026-12-06T01:10:21.596Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3050216,
+   "minutes": 2.154633333333333,
+   "at": "2026-12-06T01:12:32.276Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.40038680000000004,
+   "minutes": 2.8880666666666666,
+   "at": "2026-12-06T01:15:25.874Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4755014000000001,
+   "minutes": 2.0045166666666665,
+   "at": "2026-12-20T15:55:38.456Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.495583,
+   "minutes": 2.1017833333333336,
+   "at": "2026-12-20T15:57:46.177Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4393403,
+   "minutes": 1.9521833333333334,
+   "at": "2026-12-20T15:59:46.773Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.45428009999999996,
+   "minutes": 2.148616666666667,
+   "at": "2026-12-20T16:01:56.925Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.44548679999999996,
+   "minutes": 2.0161166666666666,
+   "at": "2026-12-20T16:03:59.417Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4111798,
+   "minutes": 1.7445333333333333,
+   "at": "2026-12-22T16:51:14.537Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.7226924,
+   "minutes": 3.6864666666666666,
+   "at": "2026-12-22T16:54:58.230Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5938665000000001,
+   "minutes": 2.9639333333333333,
+   "at": "2026-12-22T16:57:58.724Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5896245,
+   "minutes": 3.3663166666666666,
+   "at": "2026-12-24T15:14:13.038Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4524818,
+   "minutes": 2.197633333333333,
+   "at": "2026-12-24T15:16:43.004Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.7171362,
+   "minutes": 3.9949833333333333,
+   "at": "2026-12-26T17:18:31.829Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.7054601,
+   "minutes": 3.7016833333333334,
+   "at": "2026-12-26T17:22:17.729Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.8624391,
+   "minutes": 5.0142,
+   "at": "2026-12-26T17:27:37.032Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.7911288000000001,
+   "minutes": 4.6298,
+   "at": "2026-12-26T17:32:21.428Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.7781642,
+   "minutes": 4.267533333333333,
+   "at": "2026-12-27T07:36:44.395Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.6910892999999999,
+   "minutes": 3.5716,
+   "at": "2026-12-27T07:40:32.608Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.8180592,
+   "minutes": 4.745516666666667,
+   "at": "2026-12-27T07:45:29.638Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A vertical pan can reuse a retained surface at the wrong device-pixel alignment.",
+   "where": "packages/renderer/src/retain/RetainedSurfaces.ts:196; packages/renderer/src/draw/retained.ts:86",
+   "severity": "medium",
+   "scenario": "When independent rounding produces different horizontal and vertical device scales, a vertical pan can pass the whole-pixel reuse check even though a fresh draw would rasterize at a fractional pixel offset, shifting edges or changing their antialiasing.",
+   "cause": "The reuse check applies the horizontal device scale to both pan axes.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/draw/retained.ts",
+    "packages/renderer/src/retain/RetainedSurfaces.ts",
+    "packages/renderer/src/draw/effects.ts",
+    "packages/renderer/src/draw/groupEffects.ts",
+    "packages/renderer/src/retain/tileCull.ts"
+   ],
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Released baked tiles remain visible inside cached retained groups",
+   "where": "packages/renderer/src/retain/TileTextures.ts:95 (release)",
+   "severity": "medium",
+   "scenario": "Render a retained group containing a baked tile, release that tile, and render again with the same child array. Ordinary tile dispatch now skips the released tile because textureOf returns null, but the retained lookup still hits and composites the old pixels. Both paths should drop the released tile.",
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts",
+    "packages/renderer/src/retain/retainedKey.ts",
+    "packages/renderer/src/retain/TileTextures.ts",
+    "packages/renderer/src/retain/RetainedSurfaces.ts"
+   ],
+   "size": "design",
+   "cause": "tile release has no retained-cache invalidation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A failed tile resolve leaks the destination texture",
+   "where": "packages/renderer/src/retain/TileTextures.ts:77 (keep)",
+   "severity": "low",
+   "scenario": "A GPU backend throws while resolving a bake, for example while allocating its intermediate single-sampled target. The destination has already been removed from the pool or allocated, and never enters live. Even releasing all tiles cannot free it.",
+   "size": "function",
+   "cause": "destination ownership is lost on resolve failure",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/retain/TileTextures.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "A failed finish leaves the incremental bake's scratch buffer owned",
+   "where": "packages/renderer/src/retain/bakeTile.ts:129 (finish)",
+   "severity": "low",
+   "scenario": "Finish a multi-call bake when the backend throws while creating or resolving its destination. The call skips cancel, so the bake that finish promises to end still owns its scratch buffer and still accepts draw calls. A caller that drops the failed bake leaves its scratch allocated until renderer teardown.",
+   "size": "function",
+   "cause": "cleanup runs only after a successful keep",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/retain/bakeTile.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Retained bounds can cut off content on fractionally sized canvases",
+   "where": "packages/renderer/src/retain/contentBounds.ts:34 (snapOut)",
+   "severity": "medium",
+   "scenario": "Resize to 100.49 × 1000.51 CSS pixels at DPR 1. The projection maps Y using 1001 / 1000.51, but retained bounds use the X ratio, 100 / 100.49, for both axes. A retained rectangle spanning y=990 through 992 gets a surface ending at device y=989, above the rectangle it is meant to contain. The same scale mismatch can cause retained tile culling to skip a command.",
+   "fix": [
+    "packages/renderer/src/draw/retained.ts",
+    "packages/renderer/src/retain/tileCull.ts",
+    "packages/renderer/src/draw/groupEffects.ts",
+    "packages/renderer/src/retain/RetainedSurfaces.ts",
+    "packages/renderer/src/draw/effects.ts"
+   ],
+   "size": "design",
+   "cause": "one device scale is used for independently rounded axes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Panning can request a retained texture larger than the device supports",
+   "where": "packages/renderer/src/retain/RetainedSurfaces.ts:232 (reserve)",
+   "severity": "medium",
+   "scenario": "On a GPU with an 8192-pixel texture-side limit, display an 8192 × 256 viewport containing a wide retained background. Pan far enough to expose an uncached strip. The margin asks for a 10240-pixel-wide surface, which fits the byte budget but fails texture allocation. Tiling only limits the scratch target. The renderer should cut back to the viewport or draw the group directly.",
+   "size": "function",
+   "cause": "retained allocation checks bytes without checking the texture-side limit",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/retain/RetainedSurfaces.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Editing a retained group's uniform-free effect in place leaves the old effect visible",
+   "where": "packages/renderer/src/retain/retainedKey.ts:44 (keepKey)",
+   "severity": "medium",
+   "scenario": "Keep the same retained group children and swap the program on the group's own Effect object, which has no uniforms. Both programs are already registered. The saved key shares that Effect object, so sameEffects compares the new program to itself and keeps the old pixels. Replacing the Effect object would redraw the group for the same program change.",
+   "size": "line",
+   "cause": "saved keys alias mutable effects without uniforms",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/retain/retainedKey.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Local-unit custom paints can be incorrectly reused through a pan",
+   "where": "packages/renderer/src/retain/movesWithView.ts:56 (paintMoves)",
+   "severity": "low",
+   "scenario": "Register a paint kind with local-unit uniforms whose WGSL fragment also uses PaintVaryings.screen for a screen-fixed stripe mask. Put it on a retained path and pan by an odd whole device pixel with the path still inside the viewport. The cached mask moves with the path, whereas a fresh draw leaves the stripe phase anchored to the screen.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "design",
+   "cause": "custom paint units are treated as a guarantee about every shader input",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Retained images and sprites can outlive closed bitmaps",
+   "where": "packages/renderer/src/retain/retainedKey.ts:55 (sameKey)",
+   "severity": "medium",
+   "scenario": "Draw a retained group containing an ImageBitmap, then close the bitmap and render the same command list again. Direct image and sprite dispatch explicitly skip closed bitmaps, but the cached surface still displays them, even on a later whole-pixel pan. The bitmap's dimensions or liveness need to participate in retained validation.",
+   "fix": [
+    "packages/renderer/src/draw/retained.ts"
+   ],
+   "size": "design",
+   "cause": "the key ignores image-resource liveness",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Bakes without canvas renders accumulate text-layer GPU buffers",
+   "where": "packages/renderer/src/retain/bakeTile.ts:90 (bake)",
+   "severity": "medium",
+   "scenario": "Use a renderer to produce tiles with text-layer commands, with a fresh texts array per tile, and release each tile after use. Without an ordinary render, no bake advances TextLayers.endFrame. Its strong map keeps every texts array and its instance buffers, even after the tiles are released. The incremental bake draw path has the same omission.",
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts",
+    "packages/renderer/src/draw/textLayer.ts"
+   ],
+   "size": "function",
+   "cause": "bake frame teardown skips text-layer cache aging",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Bakes without canvas renders accumulate effect targets of unused sizes",
+   "where": "packages/renderer/src/retain/bakeTile.ts:90 (bake)",
+   "severity": "medium",
+   "scenario": "Bake and release tiles of changing sizes with isolated or blurred groups, without rendering the canvas. The effect pool retains targets of each size, and only ordinary render calls reclaim to prune it. A bake that throws inside an effects group also strands its checked-out target until a canvas render or disposal.",
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts",
+    "packages/renderer/src/effects/EffectTargets.ts"
+   ],
+   "size": "function",
+   "cause": "bake frame setup skips effect target reclamation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Tile context setup can leave an open GPU pass on failure",
+   "where": "packages/renderer/src/retain/bakeTile.ts:31 (drawTile)",
+   "severity": "medium",
+   "scenario": "Bake a tile when a lazy built-in program fails to initialize while the draw context is spread. The pass has already opened, but setup sits outside the try/finally that ends it. During begin, recovery also frees the scratch target with the pass still open.",
+   "size": "line",
+   "cause": "pass cleanup begins after fallible context setup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/retain/bakeTile.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Tiled retained surfaces repeat shaders that read raw framebuffer coordinates.",
+   "where": "packages/renderer/src/retain/RetainedSurfaces.ts:263 (reserve)",
+   "severity": "medium",
+   "scenario": "Retain a fullscreen GLSL stripe shader that uses gl_FragCoord.x on a 1920-by-1080 drawing buffer. The unbounded classification selects the full buffer, but each scratch tile still starts at its own pixel zero. The stripes restart at x=1024, whereas direct rendering evaluates them continuously across the buffer.",
+   "fix": [
+    "packages/renderer/src/draw/retained.ts",
+    "packages/renderer/src/paintedBounds.ts"
+   ],
+   "size": "design",
+   "cause": "full bounds do not preserve the framebuffer's coordinate origin",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The path pan verdict ignores screen-space marker paint.",
+   "where": "packages/renderer/src/retain/movesWithView.ts:38 (commandMoves)",
+   "severity": "medium",
+   "scenario": "A solid stroke uses a registered marker whose fill is a screen-space gradient. A one-pixel pan wholly inside the buffer moves the retained pixels and shifts the gradient along with the marker. In a direct draw the marker moves while the gradient stays anchored to the screen.",
+   "size": "function",
+   "cause": "only the stroke's own paint is inspected",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Retained marker pixels survive a marker registry override.",
+   "where": "packages/renderer/src/retain/RetainedSurfaces.ts:162 (lookup)",
+   "severity": "medium",
+   "scenario": "Render a retained path with an arrow, then register an override for the same marker id that changes the arrow fill. Re-rendering the same children retains the old arrow. The direct marker cache consults markerGeneration, but the retained frame stamp does not.",
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts"
+   ],
+   "size": "line",
+   "cause": "marker registry version missing from the frame stamp",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A cache-hit surface keeps an unused scratch buffer allocated.",
+   "where": "packages/renderer/src/retain/RetainedSurfaces.ts:300 (endFrame)",
+   "severity": "low",
+   "scenario": "Redraw a large top-level retained group and a small retained group nested inside effects. On following frames keep the large group unchanged while the nested group redraws. The large multisampled scratch stays allocated indefinitely because the single-sampled redraw contributes to the global redraw count and the cache hit contributes its old dimensions to scratch demand.",
+   "size": "function",
+   "cause": "scratch retirement uses the global redraw count and kept-surface dimensions",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Tile-only rendering never drains the image cache's pending GPU deletions.",
+   "where": "packages/renderer/src/retain/bakeTile.ts:88 (BakedTiles.bake)",
+   "severity": "medium",
+   "scenario": "Bake many tiles from short-lived image sources on a renderer used only for baking. When a source is collected, the image-cache finalizer moves its GPU texture to pendingDeletes. Subsequent bakes never advance that cache's frame or drain the queue, so those textures accumulate even after the baked tiles are released.",
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts"
+   ],
+   "size": "line",
+   "cause": "tile bake frames omit image-cache housekeeping",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Retained bounds exclude transparent pixels that an isolated color matrix makes visible.",
+   "where": "packages/renderer/src/retain/contentBounds.ts:28 (contentBox)",
+   "severity": "medium",
+   "scenario": "Place an isolated group containing a 10×10 rect inside a retained group. Give the isolated group a color matrix with positive alpha and red biases. The ordinary isolated composite applies the matrix to transparent texels too, so it paints into the padding of its 64-pixel-rounded effects target. The retained bounds use only the original rect and slack and cut off the visible padding.",
+   "fix": [
+    "packages/renderer/src/paintedBounds.ts",
+    "packages/renderer/src/draw/groupEffects.ts"
+   ],
+   "size": "design",
+   "cause": "painted bounds omit alpha generated by a composite's color bias",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Oversized bakes return a tile backed by an invalid GPU target.",
+   "where": "packages/renderer/src/retain/TileTextures.ts:60 (scratchFor)",
+   "severity": "medium",
+   "scenario": "Request an 8192-texel tile on a WebGL2 context with a 4096 texture and renderbuffer limit. The scratch allocation and resolve destination exceed device limits. GL reports errors without throwing, and bake still returns a live tile handle even though it contains no valid image. The incremental allocation path likewise has no size check.",
+   "fix": [
+    "packages/renderer/src/retain/bakeTile.ts"
+   ],
+   "size": "function",
+   "cause": "bake dimensions are never checked against device limits",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Redraws at one sample count leave idle scratch storage for the other sample count allocated.",
+   "where": "packages/renderer/src/retain/RetainedSurfaces.ts:300 (endFrame)",
+   "severity": "low",
+   "scenario": "Draw a large multisampled retained group once and then reuse it every frame. Also redraw a single-sampled retained group inside an effects buffer each frame. The single-sampled redraw keeps the global redrawn count positive, and the reused multisampled group's rect still counts as scratch demand. Its unused multisampled scratch never gets freed while both groups remain visible.",
+   "fix": [
+    "packages/renderer/src/retain/RetainedSurfaces.ts"
+   ],
+   "size": "function",
+   "cause": "scratch cleanup counts lookups as demand and uses a global redraw counter",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Reordering overlapping effect uniform writes reuses stale pixels.",
+   "where": "packages/renderer/src/retain/retainedKey.ts:112 (sameUniforms)",
+   "severity": "low",
+   "scenario": "An effect declares a float array u_weights. Draw it with uniforms inserted as u_weights=[0.2, 0.4] then u_weights[0]=0.8. Next frame reverse the insertion order with the same values. The uploader applies the writes in entry order, changing the final slot zero from 0.8 to 0.2, but the retained key considers the maps equal and shows the old output.",
+   "fix": [
+    "packages/renderer/src/retain/retainedKey.ts"
+   ],
+   "size": "function",
+   "cause": "key comparison ignores the order of overlapping writes",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A large pan tolerance allows retained pixels to be reused when the clip moves by a visibly different amount.",
+   "where": "packages/renderer/src/retain/retainedKey.ts:95 (near)",
+   "severity": "low",
+   "scenario": "At DPR 1, start with a rect spanning x=-1,000,000 to -999,999.5 and an enclosing clip starting at x=-999,999. The cached surface is empty. Move the group right by 1,000,000 CSS pixels and the clip right by 999,999. The rect and clip now overlap on screen, but the tolerance accepts their shifts as equal, and the empty cached surface counts as covering every required pixel.",
+   "fix": [
+    "packages/renderer/src/retain/RetainedSurfaces.ts"
+   ],
+   "size": "function",
+   "cause": "relative translation tolerance grows with pan distance",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Failed scratch resize leaves the already-deleted target cached in the scratch field, so a later bake reuses it and cleanup double-deletes it",
+   "where": "packages/renderer/src/retain/TileTextures.ts:58 (scratchFor)",
+   "severity": "medium",
+   "scenario": "createTarget throws during scratch resize; next bake at original size gets a deleted target; dispose deletes it again",
+   "fix": [
+    "packages/renderer/src/retain/TileTextures.ts"
+   ],
+   "size": "line",
+   "cause": "delete before successful replacement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "TileTextures.release never evicts from the tile's own size bucket, even when that size was the one freed into longest ago",
+   "where": "packages/renderer/src/retain/TileTextures.ts:96 (release)",
+   "severity": "low",
+   "scenario": "the pool is full (16 textures) and the size being released is the least recently freed-into size. `this.pool.delete(tile.size)` runs before `this.pool.entries().next()`, so the eviction skips that size and frees a texture of the next-oldest size. The released size then moves to newest. The doc says it frees \"one of the size freed into longest ago\", but a size that is freed into repeatedly keeps its textures while other sizes are drained.",
+   "size": "line",
+   "cause": "deleting the map key before picking the oldest",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D4",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "commandsBounds adds cull slack measured in CSS pixels in whatever units its transform maps into",
+   "where": "packages/renderer/src/retain/contentBounds.ts:99 (commandsBounds)",
+   "severity": "low",
+   "scenario": "`snapOut(listBox(...), 1)` grows the box by `CULL_SLACK_PX` units of the target space. That slack is meant as CSS pixels, and `commandsBounds` documents a `scale` (device pixels per unit) that it passes only to `listBox`. With a page in units 10× larger than device pixels (scale 0.1), the slack is ten times what it should be; with scale 10, a tenth.",
+   "size": "line",
+   "cause": "snapOut given a scale of 1 rather than the slack converted to units",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.part2",
+    "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+    "id": "D7",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A panning surface retries margins that exceed the device texture limit",
+   "where": "packages/renderer/src/retain/RetainedSurfaces.ts:207 (lookup)",
+   "severity": "medium",
+   "scenario": "Pan an opaque retained background wider than the viewport by one device pixel per frame on a device whose maximum texture width equals the viewport width. Give retention enough memory for the enlarged window. After the first margin request falls back to the viewport, each subsequent step exposes a fresh column. The refusal check considers only memory, so the renderer redraws and resolves the whole viewport every step, even though reserve will always reject the margin. It should draw through during the pan and retain again when movement stops, as it does for a margin that cannot fit the memory limit.",
+   "fix": [
+    "packages/renderer/src/retain/RetainedSurfaces.ts"
+   ],
+   "size": "line",
+   "cause": "lookup and reserve disagree on whether a margin fits",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Retained pixels omit a shader that becomes available after the first draw",
+   "where": "packages/renderer/src/retain/retainStamp.ts:9 (retainStampFor)",
+   "severity": "medium",
+   "scenario": "A registered shader initially fails compilation. Render a retained group containing its shader command, then replace the failed shader source with valid source and render the same group again. The first frame retains pixels without the shader. CustomPrograms has no compiled entry to refresh and its epoch stays unchanged, so the retained hit suppresses the lazy compile that would let the corrected shader draw. The source registration change should invalidate the surface.",
+   "fix": [
+    "packages/renderer/src/retain/retainStamp.ts"
+   ],
+   "size": "line",
+   "cause": "stamp tracks compiled replacements but omits shader source registry versions",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A retained effect freezes array uniform slots supplied by an earlier pass",
+   "where": "packages/renderer/src/retain/retainedKey.ts:118 (sameUniforms)",
+   "severity": "medium",
+   "scenario": "Two groups run the same WebGL effect with a two-slot float array uniform. The first group supplies both slots. The retained second group supplies only slot 0, using the documented behavior that short uploads leave remaining slots as they were. When the first group changes slot 1 on the next frame, the retained second group still shows the old slot 1 result because its own uniforms compare equal. Drawing it straight through would read the new slot 1.",
+   "fix": [
+    "packages/renderer/src/retain/retainedKey.ts",
+    "packages/renderer/src/draw/retained.ts",
+    "packages/renderer/src/draw/customShader.ts",
+    "packages/renderer/src/draw/effects.ts"
+   ],
+   "size": "design",
+   "cause": "retained key assumes uniform uploads fully describe program state",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A zero retain budget still retains offscreen groups",
+   "where": "packages/renderer/src/retain/RetainedSurfaces.ts:318 (room)",
+   "severity": "low",
+   "scenario": "Set retainBudget to zero as documented to disable retention and render a retained shape just outside the viewport. Its empty rect passes the byte budget check and reserve commits a surface record. The next identical frame reports a retained composite hit, and a stream of distinct offscreen retained groups keeps a record and key for each during the frame. Zero should bypass retention even when the surface needs no texture.",
+   "fix": [
+    "packages/renderer/src/retain/RetainedSurfaces.ts"
+   ],
+   "size": "function",
+   "cause": "zero budget treated solely as a byte cap",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Retained runtime image patterns survive release of their bitmap name",
+   "where": "packages/renderer/src/retain/retainStamp.ts:10 (retainStampFor)",
+   "severity": "medium",
+   "scenario": "Make an image pattern from a runtime bitmap named by bitmapSrc, draw it in a retained group, then call releaseImage on the name while keeping the group's commands. The weak pattern entry bypasses the texture registry, and the pattern upload does not add the bitmap to the retained surface's tracked images. The next frame composites the old pattern even though a fresh draw finds no source for the retired name.",
+   "fix": [
+    "packages/renderer/src/patterns/resolveImage.ts",
+    "packages/renderer/src/images/bitmapNames.ts",
+    "packages/renderer/src/cache/GLTextureCache.ts",
+    "packages/renderer/src/draw/retained.ts",
+    "packages/renderer/src/retain/RetainedSurfaces.ts"
+   ],
+   "size": "design",
+   "cause": "runtime bitmap name retirement has no retained dependency",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Tile size validation ignores the scratch renderbuffer limit",
+   "where": "packages/renderer/src/retain/TileTextures.ts:78 (requireSide)",
+   "severity": "low",
+   "scenario": "Request an ordinary 4096-texel export tile on a WebGL device that supports 4096-side textures but only 2048-side renderbuffers. Both tile entry points accept the size because it fits the texture limit. The scratch's mandatory stencil renderbuffer cannot be allocated at that size, leaving the bake drawing into an incomplete framebuffer instead of rejecting the bake before issuing GL work.",
+   "fix": [
+    "packages/renderer/src/gpu/types.ts",
+    "packages/renderer/src/gpu/webgl/WebGLDevice.ts",
+    "packages/renderer/src/retain/bakeTile.ts",
+    "packages/renderer/src/retain/TileTextures.ts"
+   ],
+   "size": "design",
+   "cause": "scratch allocation checked against texture capability alone",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A failed incremental tile draw leaves partial color in the bake",
+   "where": "packages/renderer/src/retain/bakeTile.ts:128 (BakedTiles.begin)",
+   "severity": "medium",
+   "scenario": "Draw a valid first chunk, then draw a chunk that paints a translucent shape before a later custom shader fails to compile. The stencil cleanup preserves the color already written by the failed chunk. The handle stays open, so retrying with a corrected shader blends the translucent shape twice, and finishing without a retry publishes the incomplete chunk. A draw that fails after touching the scratch buffer should invalidate the bake or restore the previous pixels.",
+   "size": "function",
+   "cause": "failed draw leaves an open bake with partially written pixels",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/retain/bakeTile.ts"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "Retained effects can skip a changed uniform upload type",
+   "where": "packages/renderer/src/retain/retainedKey.ts:125 (sameUniform)",
+   "severity": "low",
+   "scenario": "An effect accepts a GLSL ivec2 and gets new Int32Array([1, 2]) in one frame. A caller then supplies [1, 2] from ordinary application state while keeping the children. Both values typecheck as ShaderUniform, but the second calls the vec2 uploader, which cannot set an ivec2. The retained key treats the values as equal and silently takes the old pixels, whereas the ordinary effect path attempts the changed upload. Compare the upload type as well as the elements so retention does not suppress the renderer's normal handling of the new value.",
+   "size": "function",
+   "cause": "uniform equality erases the representation used for non-array uniform dispatch",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Box-relative marker paints disable whole-pixel pan reuse",
+   "where": "packages/renderer/src/retain/movesWithView.ts:66 (markersMove)",
+   "severity": "low",
+   "scenario": "Register an arrowhead with a built-in linear-gradient fill in bounds units, draw it on a solid line in a retained group, and pan that group by whole pixels while its content still fits the kept window. Marker drawing resolves the gradient against the head to local units, so its pixels move with the head. The retain verdict tests the original bounds units and sends the group through the ordinary draw path on each moving frame.",
+   "size": "function",
+   "cause": "marker eligibility uses source paint units before bounds-to-local conversion",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Incremental baking can change its world paint frame between chunks",
+   "where": "packages/renderer/src/retain/bakeTile.ts:110 (BakedTiles.begin)",
+   "severity": "medium",
+   "scenario": "Pass a reusable world-to-tile matrix to begin, draw the left half of a tile containing a world-unit gradient, update that same matrix for the next viewport, and draw the right half. The next draw uses the modified matrix while the left half stays baked under the original one. Both chunks of the opened tile should use the world-to-tile frame supplied when that bake began.",
+   "size": "line",
+   "cause": "the open bake closes over the caller's mutable view matrix",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/retain/bakeTile.ts"
+   ]
+  },
+  {
+   "id": "D36",
+   "claim": "A paint-kind loader registered late never starts for an already-retained group, so its retained pixels keep omitting that paint",
+   "where": "packages/renderer/src/retain/retainStamp.ts:15 (retainStampFor)",
+   "severity": "medium",
+   "scenario": "Render a retained path using an extension paint before its plugin registers the draw-kind loader, so the surface keeps blank pixels for that path. Register the loader with registerPaintDrawKindLoader and render the same commands again. Registration changes the loader registry alone, so the retained stamp still matches and the renderer never looks up the paint to start the load. The same path outside a retained group starts the load on the next draw.",
+   "fix": [
+    "packages/renderer/src/paintKinds.ts"
+   ],
+   "size": "function",
+   "cause": "missing loader registry generation in the retained stamp",
+   "confidence": "sure",
+   "recurs": "D27",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A failed pan redraw can keep obsolete surfaces blocking the retention budget indefinitely",
+   "where": "packages/renderer/src/retain/RetainedSurfaces.ts:192 (lookup)",
+   "severity": "medium",
+   "scenario": "Start with a retained rectangle mostly offscreen and a budget just large enough for its visible pixels. Pan it into the viewport by a whole device-pixel shift and stop. Its newly visible rect exceeds the budget even after the margin is stripped, so the group draws straight through. Each stationary lookup still marks the obsolete surface as used and leaves it ineligible for eviction, preventing a newly visible small group that would fit in the budget from retaining.",
+   "size": "function",
+   "cause": "unsuccessful redraw refreshes the old surface without making it reclaimable",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Changing the default open-fill rule does not invalidate retained groups, so their retained fills and clips stay stale",
+   "where": "packages/renderer/src/retain/retainStamp.ts:15 (retainStampFor)",
+   "severity": "medium",
+   "scenario": "Render a retained group containing a filled path built from `M0 0 L100 0 L100 100`, with no explicit `openFill`. Call `setDefaultOpenFill('none')` and render the same commands again. The mesh cache honors the new rule for direct draws, but the retained surface still composites the original filled triangle because the rule contributes nothing to its stamp. The same dependency applies to open clip paths.",
+   "size": "line",
+   "cause": "missing default open-fill rule in stamp",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Retained effects and patterns keep the old pixels after a registered image changes source",
+   "where": "packages/renderer/src/retain/retainStamp.ts:12 (retainStampFor)",
+   "severity": "medium",
+   "scenario": "Register a fully loaded HTMLImageElement as an effect sampler or repeating texture paint, render a retained group, then load a second image into that same element and render again with the same handle and children. GLTextureCache detects and uploads the replacement on a direct draw, but the retained stamp only checks the texture registry version, which stayed fixed. The retained group keeps showing the first image.",
+   "fix": [
+    "packages/renderer/src/textures/registerTexture.ts",
+    "packages/renderer/src/retain/RetainedSurfaces.ts"
+   ],
+   "size": "design",
+   "cause": "registry version omits registered image content changes",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A retained bitmap pattern can keep painting after its bitmap is collected",
+   "where": "packages/renderer/src/retain/retainStamp.ts:15 (retainStampFor)",
+   "severity": "low",
+   "scenario": "Paint a retained group through an image pattern whose src came from bitmapSrc, then drop the maker's last reference to the bitmap without changing the commands. After collection, resolveImage's weak texture owner can no longer return the bitmap. The name finalizer removes it without advancing bitmapNameGeneration, and patternBatch does not add it to the retained bitmap dependencies. The group still composites the old pattern where a direct draw would now find no image.",
+   "fix": [
+    "packages/renderer/src/images/bitmapNames.ts"
+   ],
+   "size": "line",
+   "cause": "weak name removal skips generation invalidation",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "An on-screen retained image pattern becomes eligible for idle eviction",
+   "where": "packages/renderer/src/retain/RetainedSurfaces.ts:182 (lookup)",
+   "severity": "medium",
+   "scenario": "Keep a retained group with a URL-backed image pattern visible while other images load. Once the group starts reusing its surface, its pattern stops calling getImageBitmap and stops refreshing the source's readAt. On a later over-budget image load the cache treats the still-visible pattern as idle and evicts it. resolveImage removes the registry entry, so the next frame redraws the group without the pattern while the image reloads. A direct draw of the same group keeps the source active between budget passes.",
+   "fix": [
+    "packages/renderer/src/draw/retained.ts",
+    "packages/renderer/src/patterns/resolveImage.ts"
+   ],
+   "size": "design",
+   "cause": "cache hits skip visibility bookkeeping for pattern sources",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Tile culling uses horizontal device scale for vertical bounds",
+   "where": "packages/renderer/src/retain/tileCull.ts:28 (boxTree)",
+   "severity": "medium",
+   "scenario": "A 50.4 by 1600 CSS pixel renderer at DPR 1 has a 50 by 1600 backing rect. Retain a group with filled rectangles near y=0 and y=1500 so its surface spans the y=1024 tile seam. An additional rectangle at y=1025 through y=1027 draws entirely into the second tile under the frame projection. The tile tree scales both coordinates by 50/50.4, putting that rectangle's bottom at about device y=1020 even with cull slack. Only the first tile dispatches it, and its scissor discards the whole rectangle.",
+   "fix": [
+    "packages/renderer/src/draw/retained.ts",
+    "packages/renderer/src/retain/contentBounds.ts"
+   ],
+   "size": "design",
+   "cause": "scalar device conversion for independently rounded viewport axes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.text",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D6",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A fresh retained draw can reuse a culled group with stale opacity",
+   "where": "packages/renderer/src/retain/tileCull.ts:76 (culledCopy)",
+   "severity": "medium",
+   "scenario": "Draw a retained group containing an ordinary group with one rectangle in each of two tiles. Change the inner group's alpha from 1 to 0.25 and supply the retained parent with a fresh children array containing that group. The fresh array invalidates the retained surface, but each tile keeping the same rectangle reuses its old shallow copy and draws at full opacity. The new surface should reflect the new alpha.",
+   "size": "function",
+   "cause": "culled copies are keyed only by group identity and surviving child identities",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.text",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D11",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "cullToTile builds new group objects and children arrays for every tile on every redraw, so caches keyed on array identity always miss",
+   "where": "packages/renderer/src/retain/tileCull.ts:55 (cullToTile)",
+   "severity": "low",
+   "scenario": "a retained group bigger than `RETAIN_TILE` holds nested groups that are partly culled per tile. Each redraw (draw/retained.ts:167) spreads `{ ...cmd, children }` again. `movesWithView`'s WeakMap memo, `latestTextRefillIn`'s `textsOf`/`latestPart` parts, and any `RetainedKey.children` comparison for a nested group all key on those arrays, so they recompute (walk and collect again) on every tile of every redraw, and never hit.",
+   "fix": [
+    "packages/renderer/src/retain/tileCull.ts"
+   ],
+   "size": "function",
+   "cause": "culled copies are not memoized per tree and tile",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "renderer.text",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "renderer.part2",
+     "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+     "id": "D6",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Retained image pixels survive a switch to mipmapped sampling, so the stale non-mipmapped result keeps being drawn",
+   "where": "packages/renderer/src/retain/RetainedSources.ts:25 (RetainedSources.stale)",
+   "severity": "medium",
+   "scenario": "Draw a detailed bitmap whole in a retained group at 1.5 source texels per device pixel with the default auto minification. Then add a separate, more strongly minified draw of the same bitmap. That draw builds the bitmap's mipmaps. A fresh whole-image draw at 1.5 texels per pixel now uses those mipmaps, but the retained group continues to composite its original bilinear pixels. Moving the group fractionally or forcing a redraw can visibly switch the filtering.",
+   "fix": [
+    "packages/renderer/src/draw/image.ts",
+    "packages/renderer/src/cache/GLImageCache.ts",
+    "packages/renderer/src/draw/retained.ts"
+   ],
+   "size": "design",
+   "cause": "mipmap availability changes sampling without invalidating retained pixels",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A successful pan can be mistaken for a failed margin allocation",
+   "where": "packages/renderer/src/retain/RetainedSurfaces.ts:207 (RetainedSurfaces.lookup)",
+   "severity": "low",
+   "scenario": "On a 1600 × 900 buffer with a budget of exactly one buffer-sized RGBA texture, retain a wide solid-filled group spanning the buffer height whose right edge lies outside the buffer. Pan right by one whole pixel while the old surface still covers the visible content. The successful reuse sets panned even though no margin allocation was tried. Reverse direction and pan left past the original buffer in whole pixels. The first newly exposed column takes the straight-through path because the grown surface exceeds budget. The first uncovered pan should try reserve, which can redraw the view at buffer size when the margin is too large.",
+   "size": "function",
+   "cause": "panned conflates successful reuse with a refused margin",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Reusing a retained surface loses the recorded draw size of SVG rasters",
+   "where": "packages/renderer/src/retain/RetainedSources.ts:14 (addBitmap)",
+   "severity": "medium",
+   "scenario": "After a vector image has shrunk and regrown, its raster has a scale floor. Keep drawing the bitmap small inside a retained group. The first frame records its finite dimensions, but subsequent cache hits replay only the bitmap identity, so noteDrawn records an infinite size. vectorRaster.ts counts those hits as views that still need the floor, preventing the floor from expiring and the oversized raster from shrinking.",
+   "fix": [
+    "packages/renderer/src/draw/uploadTexture.ts",
+    "packages/renderer/src/draw/retained.ts"
+   ],
+   "size": "design",
+   "cause": "retained source records discard draw dimensions",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A failed image replacement leaves retained intrinsic-size patterns at their old scale",
+   "where": "packages/renderer/src/retain/RetainedSources.ts:32 (stale)",
+   "severity": "low",
+   "scenario": "Register a loaded HTMLImageElement and use it in a repeating pattern with no explicit tile dimensions. Cache the group, then set the image src to a URL that fails. The texture cache intentionally preserves the old uploaded pixels, but patternBatch.ts now reads zero natural dimensions and uses a 1×1 tile extent. showsOther returns false for the failed image, so the retained group keeps the old tile spacing while an ordinary redraw uses the new spacing.",
+   "fix": [
+    "packages/renderer/src/draw/patternBatch.ts",
+    "packages/renderer/src/cache/GLTextureCache.ts"
+   ],
+   "size": "function",
+   "cause": "pattern geometry and texture pixels use different image state",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Panning a retained group completely offscreen keeps its decoded images pinned",
+   "where": "packages/renderer/src/retain/RetainedSurfaces.ts:211 (lookup)",
+   "severity": "medium",
+   "scenario": "Draw a retained group containing a cached photo, then translate the group by whole pixels until its entire recorded rect lies outside the viewport. Keep submitting the group at that position. covers accepts the empty visible intersection, and lookup returns the old texture and sources. drawRetainedGroup marks the photo drawn every frame even though the composite cannot touch the canvas. imageBudget.ts therefore exempts the photo from eviction under pressure while it is offscreen.",
+   "fix": [
+    "packages/renderer/src/draw/retained.ts"
+   ],
+   "size": "function",
+   "cause": "an empty visible intersection is replayed as a visible cached draw",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A retained pan can paint outside a renderer's viewport",
+   "where": "packages/renderer/src/retain/RetainedSurfaces.ts:370 (pixelsOf)",
+   "severity": "medium",
+   "scenario": "Create a renderer with an existing WebGL context whose backing buffer is 800 pixels wide, pass renderer dimensions of 400 × 300, and leave setTarget unset. Retain a rectangle spanning x=0–380 and pan it right by 40 whole pixels. Retention can reuse the fully captured rectangle and composite it through x=421, including outside the renderer’s 400-pixel viewport. The ordinary draw clips at x=400. The default canvas pass has no scissor, and compositeOver replaces the original viewport with the moved rect.",
+   "fix": [
+    "packages/renderer/src/draw/retained.ts",
+    "packages/renderer/src/draw/effects.ts"
+   ],
+   "size": "function",
+   "cause": "composite viewport replaces the only viewport boundary",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A finite effect around a custom vertex shader can repeat its geometry per retained tile",
+   "where": "packages/renderer/src/retain/tileCull.ts:30 (boxTree)",
+   "severity": "medium",
+   "scenario": "On a 2048 × 1024 canvas, put a registered shader whose vertex stage positions a quad in clip space inside a group with a finite blur, and retain the group. Its unknown geometry bound keeps the group in both retained tiles, but the group’s effect buffer uses each tile window plus the blur reach as its viewport. A quad occupying the center half of clip space then appears once per tile, whereas drawing the same effect group without retention places one quad in the center half of the canvas.",
+   "fix": [
+    "packages/renderer/src/draw/retained.ts",
+    "packages/renderer/src/draw/groupEffects.ts",
+    "packages/renderer/src/paintedBounds.ts"
+   ],
+   "size": "design",
+   "cause": "whole-command culling preserves commands without preserving their effect viewport",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A failed incremental bake allocation skips canvas state restoration",
+   "where": "packages/renderer/src/retain/bakeTile.ts:118 (BakedTiles.begin)",
+   "severity": "low",
+   "scenario": "Two renderers share a WebGL context. After the second renders its sub-rect, the first starts an incremental bake of a supported size, but attachment allocation fails under GPU memory pressure. The caller catches the incomplete-framebuffer error and the viewport and scissor remain set to the second renderer's rect. The first renderer's bake should restore its canvas state on this error path as it does after a failed opening draw or a failed one-shot bake.",
+   "fix": [
+    "packages/renderer/src/retain/bakeTile.test.ts"
+   ],
+   "size": "function",
+   "cause": "scratch allocation precedes the restoration guard",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    21,
+    23
+   ],
+   "sources": {
+    "codex": [
+     19,
+     21,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A bake can report success when WebGL loses its context during the draw",
+   "where": "packages/renderer/src/retain/bakeTile.ts:105 (BakedTiles.bake), packages/renderer/src/retain/bakeTile.ts:141 (TileBake.draw)",
+   "severity": "low",
+   "scenario": "Start a bake while WebGL is usable, then lose the context during command submission. WebGL can return from those calls without throwing, and the context-loss event that clears the tile store arrives later. A one-shot bake can therefore return a TileTexture with no usable pixels, and an incremental draw can return true even though its scratch pixels are gone. The API promises null for a lost context on bake and false on incremental draw.",
+   "fix": [
+    "packages/renderer/src/retain/bakeTile.test.ts"
+   ],
+   "size": "function",
+   "cause": "context validity is checked before the operation and only for canvas restoration afterward",
+   "confidence": "likely",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Retention clips pixels displaced by a registered paint's vertex shader",
+   "where": "packages/renderer/src/retain/contentBounds.ts:29 (contentBox)",
+   "severity": "medium",
+   "scenario": "Register a path paint with a vertex stage that offsets the projected geometry 20 CSS pixels to the right, as permitted by the custom stages in PaintDrawKind.programs. With a 10-pixel-wide filled rectangle well inside the canvas, the direct draw paints the shifted rectangle. Adding retain allocates a surface around the original rectangle with one pixel of slack, so the entire shifted rectangle vanishes. If other children make the retained surface span multiple tiles, boxTree can also omit the command from the tile the shader moves it into.",
+   "fix": [
+    "packages/renderer/src/paintedBounds.ts",
+    "packages/renderer/src/retain/tileCull.ts"
+   ],
+   "size": "design",
+   "cause": "painted bounds assume custom paint vertex stages preserve the input geometry",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A retained effect can keep sampling the previous texture after its uniform changes",
+   "where": "packages/renderer/src/retain/retainedKey.ts:52 (keepUniforms)",
+   "severity": "medium",
+   "scenario": "Register two textures up front. For a retained group's own effect, supply a reusable sampler value `const input = { id: first.id }` as the documented TextureHandle form of ShaderUniform. After the group draws, set `input.id = second.id` and render the same group again. This typechecks and changes which texture setUniform binds on a fresh draw. The saved key shares input with the live effect, so both keys now read the second id and reuse pixels rendered with the first.",
+   "size": "line",
+   "cause": "texture uniform snapshots alias the caller's handle",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    23
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "The scratch renderbuffer limit rejects retained textures that fit",
+   "where": "packages/renderer/src/retain/RetainedSurfaces.ts:118 (RetainedSurfaces constructor)",
+   "severity": "low",
+   "scenario": "On a WebGL device with an 8192-pixel texture and viewport limit and a 4096-pixel renderbuffer limit, retain a 5000×300 strip within budget. The backing texture fits and the 1024-pixel scratch tiles fit. fits still rejects the strip, so every frame draws through despite reserve's documented texture-side limit.",
+   "size": "function",
+   "cause": "one limit is applied to two different attachments",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A clip can erase a retained isolated edge that direct rendering shows",
+   "where": "packages/renderer/src/retain/contentBounds.ts:30 (contentBox)",
+   "severity": "medium",
+   "scenario": "On a 4× MSAA canvas at DPR 1, draw an isolated solid rectangle ending at x=10.6 under a clip starting at x=10.75. The isolated buffer samples pixel 10 at its center, x=10.5, and the clip can accept the pixel's rightmost MSAA sample when that buffer is composited. Adding retain produces an empty surface because contentBox intersects the disjoint geometric bounds before adding pixel slack. The retained draw should preserve the same partially covered pixel as the direct draw.",
+   "fix": [
+    "packages/renderer/src/paintedBounds.ts"
+   ],
+   "size": "function",
+   "cause": "geometric clipping before accounting for resolved pixel coverage",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A retained draw can miss a registered image that the texture cache now holds",
+   "where": "packages/renderer/src/retain/RetainedSources.ts:32 (RetainedSources.stale)",
+   "severity": "low",
+   "scenario": "Register a loaded HTML image, change its src, and first render a retained pattern while that replacement is loading and before this renderer has uploaded the id. The retained pattern stores no pixels and records an undefined shown token. Once the replacement loads, bake a tile on the same renderer that samples the id, then start another src load before the next canvas render. The registered texture cache now holds the tile bake's uploaded picture and would draw it even while the element loads. The retained surface keeps the blank result because showsOther returns false while the element has no complete picture.",
+   "fix": [
+    "packages/renderer/src/draw/retained.ts",
+    "packages/renderer/src/cache/GLTextureCache.ts"
+   ],
+   "size": "function",
+   "cause": "source readiness check omits changes in the texture cache",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Setting the retain budget to zero leaves previously cached empty groups active",
+   "where": "packages/renderer/src/retain/RetainedSurfaces.ts:128 (setBudget)",
+   "severity": "low",
+   "scenario": "Render a retained layer whose children are all offscreen, then call `setRetainBudget(0)` and render the same frame again. The old empty surface costs zero bytes, so it survives the budget change and lookup keeps returning it and counting it as composited indefinitely. The public budget option says zero retains nothing, and a renderer constructed with zero declines this same group.",
+   "size": "line",
+   "cause": "budget reduction only checks pixel bytes",
+   "confidence": "sure",
+   "recurs": "D29",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A finite-reach effect can restart its pattern at retained tile boundaries",
+   "where": "packages/renderer/src/retain/tileCull.ts:19 (whole)",
+   "severity": "medium",
+   "scenario": "Give a retained rectangle wider than 1024 device pixels a registered pointwise effect with `reach: 0` and `screenAnchored: true` that colors every third column using GLSL `gl_FragCoord.x`. The culler keeps the whole effect command, but dispatch runs it separately per tile. `effectsWindow` intersects the effect buffer with each tile, so the shader sees its fragment x restart at the next tile and the stripe phase shifts at the seam. Drawing the same group straight through evaluates the effect once across its effect window.",
+   "fix": [
+    "packages/renderer/src/draw/retained.ts",
+    "packages/renderer/src/draw/groupEffects.ts"
+   ],
+   "size": "design",
+   "cause": "effect command preservation does not preserve its evaluation window",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A retained text layer can pan with an obsolete moves-with-view verdict after its paint converter changes",
+   "where": "packages/renderer/src/retain/movesWithView.ts:27 (movesWithView)",
+   "severity": "medium",
+   "scenario": "Retain text whose registered bounds-paint converter produces a local paint. Replace the converter so it produces a local paint of a registered `screenAnchored` kind. On the first frame after replacement, `movesWithView` reads the old resolved runs and saves a movable verdict under the new registry version. The redraw then refreshes those runs through `laidOutText` and paints the new screen-anchored fill, without recording a text refill. On the next whole-pixel pan the matching memo lets the retained texture slide, moving the fill across the screen instead of repainting it.",
+   "fix": [
+    "packages/renderer/src/textPaints.ts",
+    "packages/renderer/src/textLayout.ts"
+   ],
+   "size": "function",
+   "cause": "movement memo precedes in-place paint refresh",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "renderer.part2",
+ "carried": {
+  "area": "renderer.part2",
+  "commit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1810394,
+    "minutes": 0.2009,
+    "at": "2026-11-26T05:22:25.900Z",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 1.6262013999999998,
+    "minutes": 4.666366666666667,
+    "at": "2026-11-26T13:36:32.677Z",
+    "findings": 6
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.4735464,
+    "minutes": 5.6485666666666665,
+    "at": "2026-11-26T13:42:11.804Z",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.3403739999999997,
+    "minutes": 5.43275,
+    "at": "2026-11-26T13:47:38.180Z",
+    "findings": 1
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.0886202,
+    "minutes": 4.433166666666667,
+    "at": "2026-11-26T13:52:04.443Z",
+    "findings": 2
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.184072,
+    "minutes": 4.7457666666666665,
+    "at": "2026-11-26T13:56:49.546Z",
+    "findings": 4
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 0.9944752,
+    "minutes": 3.6811000000000003,
+    "at": "2026-11-26T14:00:30.900Z",
+    "findings": 2
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.7335657999999998,
+    "minutes": 6.046866666666667,
+    "at": "2026-11-26T14:06:34.015Z",
+    "findings": 1
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 0.8739632,
+    "minutes": 3.9273833333333332,
+    "at": "2026-11-26T14:10:29.876Z",
+    "findings": 4
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 0.9600594,
+    "minutes": 3.8155666666666668,
+    "at": "2026-11-26T14:14:19.075Z",
+    "findings": 2
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 0.7506667999999999,
+    "minutes": 2.934266666666667,
+    "at": "2026-11-26T14:17:15.347Z",
+    "findings": 2
+   },
+   {
+    "n": 12,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/12-claude.md",
+    "costUsd": 1.0922901999999999,
+    "minutes": 5.34185,
+    "at": "2026-11-26T14:22:36.055Z",
+    "findings": 3
+   },
+   {
+    "n": 13,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/13-claude.md",
+    "costUsd": 1.2847298000000003,
+    "minutes": 5.024866666666667,
+    "at": "2026-11-26T14:27:37.727Z",
+    "findings": 2
+   },
+   {
+    "n": 14,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/14-claude.md",
+    "costUsd": 0.831847,
+    "minutes": 3.6428833333333333,
+    "at": "2026-11-26T14:31:16.506Z",
+    "findings": 4
+   },
+   {
+    "n": 15,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/15-claude.md",
+    "costUsd": 1.4540152000000002,
+    "minutes": 5.3256000000000006,
+    "at": "2026-11-26T14:36:36.363Z",
+    "findings": 3
+   },
+   {
+    "n": 16,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/16-claude.md",
+    "costUsd": 1.0273124000000002,
+    "minutes": 4.342499999999999,
+    "at": "2026-11-26T14:40:57.226Z",
+    "findings": 3
+   },
+   {
+    "n": 17,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/17-claude.md",
+    "costUsd": 1.9136824,
+    "minutes": 7.084783333333334,
+    "at": "2026-11-26T14:48:02.517Z",
+    "findings": 2
+   }
+  ],
+  "lines": 3785
+ },
+ "lines": 982,
+ "firstArea": "renderer.part2_3",
+ "reviewAt": "5ffca78e60362c1736a635247e0bdbd15966fc53",
+ "fixMoves": [
+  {
+   "run": 323,
+   "after": 6,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "8714c6152811dddabffaeaaa0b07937758f523aa",
+   "changed": true
+  },
+  {
+   "run": 803,
+   "after": 11,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "cf2225b588b3e200c8d02fb057c8dda24a66cdd1",
+   "changed": true
+  },
+  {
+   "run": 1410,
+   "after": 14,
+   "from": "740b788ba0650ae45718abe1e4f2fb0a16851c93",
+   "to": "89b3cd2462f8d82bb0f22af913b228ab4231da56",
+   "changed": true
+  },
+  {
+   "run": 1736,
+   "after": 16,
+   "from": "c8b3a17fdb1226c0b771c862e63b63127f30e873",
+   "to": "7d830d209097097b598c21e1abd3d192f6293352",
+   "changed": false
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "8714c6152811dddabffaeaaa0b07937758f523aa",
+   "to": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "changed": false
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "to": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "to": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "to": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "changed": false
+  },
+  {
+   "id": "D26",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "cf2225b588b3e200c8d02fb057c8dda24a66cdd1",
+   "to": "cf2225b588b3e200c8d02fb057c8dda24a66cdd1",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "14ce3fe8281032125f6d3175fb6150c592753172",
+   "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "kept": 0.979,
+   "gained": 2
+  },
+  {
+   "after": 11,
+   "from": "cf2225b588b3e200c8d02fb057c8dda24a66cdd1",
+   "to": "740b788ba0650ae45718abe1e4f2fb0a16851c93",
+   "kept": 1
+  },
+  {
+   "after": 14,
+   "from": "89b3cd2462f8d82bb0f22af913b228ab4231da56",
+   "to": "c8b3a17fdb1226c0b771c862e63b63127f30e873",
+   "kept": 1
+  },
+  {
+   "after": 20,
+   "from": "7d830d209097097b598c21e1abd3d192f6293352",
+   "to": "5ffca78e60362c1736a635247e0bdbd15966fc53",
+   "kept": 0.988
+  }
+ ]
+}

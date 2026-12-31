@@ -607,7 +607,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "labkit.annotations_2",
+    "area": "labkit.annotations.calibration",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D1",
     "sightings": [
@@ -631,7 +631,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "labkit.annotations_2",
+    "area": "labkit.annotations.calibration",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D2",
     "sightings": [
@@ -654,7 +654,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "labkit.annotations_2",
+    "area": "labkit.annotations.calibration",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D3",
     "sightings": [
@@ -680,7 +680,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "labkit.annotations_2",
+    "area": "labkit.annotations.calibration",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D4",
     "sightings": [
@@ -700,7 +700,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "labkit.annotations_2",
+    "area": "labkit.annotations.calibration",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D5",
     "sightings": [
@@ -726,7 +726,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "labkit.annotations_2",
+    "area": "labkit.annotations.calibration",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D6",
     "sightings": [
@@ -749,7 +749,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "labkit.annotations_2",
+    "area": "labkit.annotations.calibration",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D7",
     "sightings": [
@@ -769,7 +769,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "labkit.annotations_2",
+    "area": "labkit.annotations.calibration",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D8",
     "sightings": [
@@ -789,7 +789,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "labkit.annotations_2",
+    "area": "labkit.annotations.calibration",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D9",
     "sightings": [
@@ -810,7 +810,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "labkit.annotations_2",
+    "area": "labkit.annotations.calibration",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D10",
     "sightings": [
@@ -833,7 +833,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "labkit.annotations_2",
+    "area": "labkit.annotations.calibration",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D11",
     "sightings": [
@@ -853,7 +853,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "labkit.annotations_2",
+    "area": "labkit.annotations.calibration",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D12",
     "sightings": [
@@ -876,7 +876,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "labkit.annotations_2",
+    "area": "labkit.annotations.calibration",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D13",
     "sightings": [
@@ -897,7 +897,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "labkit.annotations_2",
+    "area": "labkit.annotations.calibration",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D14",
     "sightings": [

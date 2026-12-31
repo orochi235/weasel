@@ -426,7 +426,7 @@
     ]
    },
    "movedTo": {
-    "area": "renderer.part2_3",
+    "area": "renderer.retain",
     "id": "D42"
    }
   },
@@ -539,7 +539,7 @@
     ]
    },
    "movedTo": {
-    "area": "renderer.part2_3",
+    "area": "renderer.retain",
     "id": "D43"
    }
   },
@@ -625,7 +625,7 @@
     ]
    },
    "movedTo": {
-    "area": "renderer.part2_3",
+    "area": "renderer.retain",
     "id": "D44"
    }
   },

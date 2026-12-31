@@ -1,0 +1,700 @@
+{
+ "area": "svg.properties",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/svg/src/pbt.fixture.ts",
+  "packages/svg/src/placeBox.ts",
+  "packages/svg/src/prettyXml.ts",
+  "packages/svg/src/properties.ts",
+  "packages/svg/src/readClips.ts",
+  "packages/svg/src/readGradients.ts",
+  "packages/svg/src/readImage.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2168158,
+   "minutes": 0.17728333333333332,
+   "at": "2026-12-06T11:24:04.189Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "5b3525567b6e4139329653e2fd28697547e90a88",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.521163,
+   "minutes": 2.430633333333333,
+   "at": "2026-12-06T11:26:44.381Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 15
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5574254,
+   "minutes": 4.249,
+   "at": "2026-12-06T11:31:05.980Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 18
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5594078,
+   "minutes": 2.674,
+   "at": "2026-12-06T11:33:48.499Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 19
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4832678,
+   "minutes": 1.8141833333333333,
+   "at": "2026-12-06T11:35:37.977Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Clip reader skips display/visibility checks, so a hidden clip shape still clips imported content",
+   "where": "packages/svg/src/readClips.ts:49",
+   "severity": "medium",
+   "scenario": "A clipPath whose only shape has display:none or inherits visibility:hidden still contributes clip geometry on import",
+   "fix": [
+    "packages/svg/src/readClips.ts"
+   ],
+   "size": "design",
+   "cause": "clip path bypasses element reader's visibility checks",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "svg.part2",
+    "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "A small skew can collapse a wide image to zero height",
+   "where": "packages/svg/src/placeBox.ts:37 (placeBox)",
+   "severity": "medium",
+   "scenario": "A 1000 × 1 image at the origin under matrix(10 -0.001 0 1 0 0) takes the axis-aligned shortcut because the skew falls below the relative epsilon. Its opposite corners both have y=0, so the shortcut returns height zero even though the transformed quadrilateral has area 10000.",
+   "size": "function",
+   "cause": "diagonal shortcut uses a relative coefficient tolerance and measures only opposite corners",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Valid CSS math declarations for opacity and miter limit lose their cascade position",
+   "where": "packages/svg/src/properties.ts:303 (PROPERTIES)",
+   "severity": "medium",
+   "scenario": "With a presentation attribute fill-opacity=\"0.2\" and a winning stylesheet declaration fill-opacity: calc(0.5), the 'unread' policy removes the stylesheet declaration and lets 0.2 win. The same validator policy affects opacity, stroke-opacity, stop-opacity, stroke-miterlimit and font-weight. The declaration is valid CSS and should keep its cascade position even if the reader cannot evaluate it.",
+   "size": "function",
+   "cause": "partial numeric readers are marked as complete grammars",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A malformed dash list overrides a valid lower-ranked dash list",
+   "where": "packages/svg/src/properties.ts:133 (readDashArray)",
+   "severity": "medium",
+   "scenario": "With stroke-dasharray=\"4 2\" and an inline stroke-dasharray: 8,,3, splitting on runs of commas and whitespace returns [8, 3]. CSS rejects the repeated separator and leaves the original pattern. Leading or trailing commas also disappear, and @supports accepts the malformed values.",
+   "size": "function",
+   "cause": "list tokenization discards empty comma-separated entries",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "An invalid font-style value masks lower-ranked valid styles",
+   "where": "packages/svg/src/properties.ts:320 (PROPERTIES)",
+   "severity": "medium",
+   "scenario": "A text element with font-style=\"italic\" and style=\"font-style:itallic\" loses the italic declaration when the inline value wins and then returns undefined from the reader. CSS discards the invalid keyword and retains italic.",
+   "size": "function",
+   "cause": "no invalid-value predicate for the font-style entry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An invalid paint-server fallback is reported as honored",
+   "where": "packages/svg/src/properties.ts:87 (readPaint)",
+   "severity": "medium",
+   "scenario": "@supports (fill: url(#missing) bogus) passes because parsePaintAttr returns a reference and silently drops the unrecognized fallback. The declaration's invalid tail should prevent it from being honored, and an invalid inline value of this form should not override a valid fill.",
+   "fix": [
+    "packages/svg/src/color.ts"
+   ],
+   "size": "function",
+   "cause": "paint-server parsing accepts the reference even when the fallback fails grammar validation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A clip definition with one unsupported child silently clips with a partial outline",
+   "where": "packages/svg/src/readClips.ts:33 (collectClipPaths)",
+   "severity": "medium",
+   "scenario": "A clip containing a rect and a separate <use href=\"#other\"> produces just the rect outline with no warning. SVG clips to the union of the two silhouettes. Under this function's documented single-shape policy, a union it cannot lower should warn and leave the referencing element unclipped.",
+   "size": "function",
+   "cause": "the single-shape check counts only supported child tags",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Namespace aliases make private gradient definitions disappear",
+   "where": "packages/svg/src/readGradients.ts:43 (collectGradients)",
+   "severity": "low",
+   "scenario": "An editor rewrites xmlns:wzl=\"urn:weasel-js:svg\" to xmlns:kit=\"urn:weasel-js:svg\" and renames <wzl:conicGradient> to <kit:conicGradient>. The element retains the same expanded name, but the gradient index skips it and its paint reference loses the conic gradient. The defs warning pass also treats the local name as known, so it gives no warning about the dropped definition.",
+   "fix": [
+    "packages/svg/src/elements.ts"
+   ],
+   "size": "function",
+   "cause": "gradient indexing matches qualified tag names against a fixed prefix",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "An inherited interpolation space overrides the derived gradient's own aliased attribute",
+   "where": "packages/svg/src/readGradients.ts:20 (readInterpolate)",
+   "severity": "low",
+   "scenario": "A linear gradient sets kit:interpolate=\"oklch\" with kit bound to urn:weasel-js:svg and references a template with wzl:interpolate=\"oklab\". The lookup walks the template chain for the literal wzl name before checking the derived element's namespace-aware attribute, so it blends in oklab instead of oklch. A template attribute written under an alias is also missed when the derived gradient has no override.",
+   "size": "function",
+   "cause": "namespace-aware lookup happens outside the inheritance walk",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A long gradient template chain can throw out of parseSvg",
+   "where": "packages/svg/src/readGradients.ts:89 (inheritedAttr)",
+   "severity": "low",
+   "scenario": "A generated SVG declares enough sequential href-linked gradients to exceed the JavaScript call stack, with the first gradient pointing forward through the entire chain and no gradientTransform on any link. The first inherited attribute lookup throws a RangeError. Gradient collection runs before parseSvg's traversal error handler, so the caller gets an exception instead of a parse result. The stops walk uses the same unbounded recursion.",
+   "size": "design",
+   "cause": "acyclic href traversal consumes one call frame per link",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A transform can turn an invalid negative image dimension into a painted image",
+   "where": "packages/svg/src/readImage.ts:54 (imageNodeAt)",
+   "severity": "medium",
+   "scenario": "An image with width=\"-20\", height=\"10\" and transform=\"translate(5 0)\" reaches placeNode with width -20. The axis-aligned placement path takes the absolute span and returns a drawable image of width 20. A negative SVG image width is invalid and should never become a positive display box because of translation.",
+   "size": "function",
+   "cause": "image dimensions reach affine placement without range validation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Supports check rejects currentColor on stops that the gradient importer resolves",
+   "where": "packages/svg/src/properties.ts:101 (readSolidColor)",
+   "severity": "medium",
+   "scenario": "A stop inherits color=\"red\" and sets stop-color: currentColor. The gradient stop reader resolves the value to red before calling the property reader, with no warning. Yet @supports (stop-color: currentColor) fails because its probe passes the raw keyword and receives the black-fallback warning. The supports test currently expects this rejection despite the stylesheet declaration being honored.",
+   "fix": [
+    "packages/svg/src/gradientStops.ts",
+    "packages/svg/src/supports.test.ts"
+   ],
+   "size": "function",
+   "cause": "supports does not take the currentColor resolution path used during import",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The invalid text-decoration value 'none underline' applies an underline",
+   "where": "packages/svg/src/properties.ts:212 (readDecoration)",
+   "severity": "low",
+   "scenario": "Inline text-decoration: none underline supersedes a valid text-decoration=\"line-through\", yielding an underlined run and making @supports return true. CSS requires none to stand alone, so the inline declaration should be discarded and the line-through retained.",
+   "size": "function",
+   "cause": "decoration tokens are accepted independently without validating the line combination",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An absolute baseline shift under zero-size text divides by zero",
+   "where": "packages/svg/src/properties.ts:262 (shiftInEms)",
+   "severity": "low",
+   "scenario": "A text element with font-size=\"0\" contains a visible tspan with font-size=\"16\" and baseline-shift=\"4px\". Conversion divides 4 by the inherited size 0 and places Infinity in the run. The explicit 4px shift should stay finite even though the parent's text has zero size.",
+   "fix": [
+    "packages/svg/src/readRuns.ts",
+    "packages/text/src/runs/resolveRuns.ts",
+    "packages/text/src/runs.ts"
+   ],
+   "size": "design",
+   "cause": "absolute shift is represented only as a multiple of a potentially zero inherited size",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Cropped-image recognition discards sibling artwork in an edited export",
+   "where": "packages/svg/src/readImage.ts:78 (parseCroppedImage)",
+   "severity": "medium",
+   "scenario": "Add a visible rect beside the nested svg inside a serialized data-weasel-image group. The recognizer finds the original viewport and image anywhere among the children, returns a single SvgImageNode, and discards the added rect. The documented ordinary-group fallback should apply once the marked group no longer matches the cropped-image shape.",
+   "size": "function",
+   "cause": "structural detection only checks for the existence of two descendants",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Pretty printing inserts whitespace text into empty metadata elements",
+   "where": "packages/svg/src/prettyXml.ts:38 (prettyXml)",
+   "severity": "low",
+   "scenario": "Serialize document metadata containing an empty `<m:value></m:value>` with pretty enabled. The closing tag counts as a tag, so the formatter puts it on a separate indented line. An XML consumer reading the element's textContent gets whitespace instead of the empty string it gets from compact output.",
+   "size": "line",
+   "cause": "empty elements enter the multiline branch",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An invalid display value overrides a valid hidden display, making hidden elements visible",
+   "where": "packages/svg/src/properties.ts:338 (PROPERTIES)",
+   "severity": "medium",
+   "scenario": "A rectangle has display=\"none\" and style=\"display:bogus\". The inline value wins because display has no invalid-value check. ownValue then reads undefined and the rectangle is drawn. CSS discards bogus and the rectangle stays hidden.",
+   "size": "function",
+   "cause": "partial display reader has no companion syntax validation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "An invalid text-transform declaration overrides a valid lower-ranked capitalization",
+   "where": "packages/svg/src/properties.ts:329 (PROPERTIES)",
+   "severity": "low",
+   "scenario": "A text element has text-transform=\"uppercase\" and style=\"text-transform:upper-case\". The winning typo reads as undefined and the text stays lowercase. CSS ignores the typo and applies uppercase.",
+   "size": "function",
+   "cause": "missing validation for a partially modeled property",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Percentage coordinates of userSpaceOnUse gradients resolve against the definition's viewport instead of the referencing element's",
+   "where": "packages/svg/src/readGradients.ts:163 (coord)",
+   "severity": "medium",
+   "scenario": "A linear gradient defined in the root 400-unit viewport has gradientUnits=\"userSpaceOnUse\" and x2=\"100%\". It fills one rect in that viewport and another in a nested SVG whose viewBox is 100 units wide. The nested rect gets the same 400-unit endpoint before transformation, so it reaches only the first quarter of the ramp. Its x2 should resolve to 100 in the nested viewport.",
+   "fix": [
+    "packages/svg/src/readPaint.ts",
+    "packages/svg/src/parse.ts"
+   ],
+   "size": "design",
+   "cause": "resolves and caches reference-dependent viewport lengths at definition collection",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A degenerate linear gradient (zero-length vector) paints the first stop instead of the last",
+   "where": "packages/svg/src/readGradients.ts:180 (readLinearGradient)",
+   "severity": "medium",
+   "scenario": "A linear gradient with x1=\"0\" x2=\"0\" y1=\"0\" y2=\"0\" and red then blue stops imports as an ordinary zero-length ramp. The renderer's linear projection has zero direction and samples the start everywhere, producing red. SVG paints blue, the last stop's color.",
+   "size": "function",
+   "cause": "the importer preserves coincident endpoints without applying SVG's degenerate-gradient rule",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Supports check accepts baseline alignment values that the text importer discards",
+   "where": "packages/svg/src/properties.ts:322 (PROPERTIES)",
+   "severity": "medium",
+   "scenario": "A stylesheet uses @supports (dominant-baseline: mathematical) to select a mathematical alignment instead of a fallback. The keyword reader answers true, but parseTextElement treats mathematical as its generic alphabetic fallback. The condition should answer false until the importer carries out the requested alignment.",
+   "fix": [
+    "packages/svg/src/readText.ts"
+   ],
+   "size": "function",
+   "cause": "validation keywords double as the list of implemented alignments",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Setting clip-path to its initial value (none) emits an unsupported-clip warning",
+   "where": "packages/svg/src/readClips.ts:70 (clipFor)",
+   "severity": "low",
+   "scenario": "A group with `clip-path=\"url(#c)\"` and inline `clip-path: initial` draws unclipped as requested, but emits a warning that `initial` is not a URL reference. The property's initial value is `none`; `unset` on this non-inherited property has the same effect and should also clear the clip silently.",
+   "size": "function",
+   "cause": "explicit CSS-wide resets are conflated with unreadable clip values",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A length with an unknown unit suffix is accepted and overrides a valid lower-ranked length",
+   "where": "packages/svg/src/properties.ts:63 (length)",
+   "severity": "medium",
+   "scenario": "A stroked path with `stroke-width=\"4\"` and inline `stroke-width: 20xp` gets a 20-unit stroke after a unit warning. CSS rejects the typo and uses 4. This also affects the font and dash length readers that treat unknown suffixes as unconverted units.",
+   "size": "function",
+   "cause": "the unconverted-unit fallback accepts typos as if they were genuine CSS units",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A nested tspan cannot reset an enclosing baseline shift back to baseline",
+   "where": "packages/svg/src/properties.ts:252 (readBaselineShift)",
+   "severity": "medium",
+   "scenario": "In `<text><tspan baseline-shift=\"super\">a<tspan baseline-shift=\"baseline\">b</tspan></tspan></text>`, the inner reset produces no run fields, so overlay retains the outer superscript on b. The parser needs an explicit reset to distinguish an authored baseline or zero from an absent declaration.",
+   "fix": [
+    "packages/svg/src/readRuns.ts"
+   ],
+   "size": "function",
+   "cause": "explicit reset and no override have the same run representation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Pretty printing reformats mixed content whose first child is an element, changing its text",
+   "where": "packages/svg/src/prettyXml.ts:38 (prettyXml)",
+   "severity": "medium",
+   "scenario": "`decorate.childrenOf` returns `<desc><tspan>First</tspan>second</desc>`. Pretty export adds newlines and spaces before and after the child and before the closing description tag. Its text content changes from `Firstsecond`, despite the pretty option promising to preserve content-bearing elements.",
+   "size": "function",
+   "cause": "only the first token is checked for character data",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A clip path with no geometry leaves the whole target visible instead of clipping all of it",
+   "where": "packages/svg/src/readClips.ts:50 (collectClipPaths)",
+   "severity": "medium",
+   "scenario": "An editor clears the only path in a clip definition, leaving `<clipPath id=\"c\"><path d=\"\"/></clipPath>`. The clip has no geometry and should hide its target. Lowering returns null, so the definition disappears from the lookup table and the target shows in full.",
+   "size": "function",
+   "cause": "empty geometry and a missing clip definition share the same representation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "svg.part2",
+ "carried": {
+  "area": "svg.part2",
+  "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2334436,
+    "minutes": 0.17693333333333333,
+    "at": "2026-11-26T23:10:55.208Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   }
+  ]
+ },
+ "firstArea": "svg.part2_3",
+ "lines": 1177
+}

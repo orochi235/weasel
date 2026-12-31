@@ -1,0 +1,1165 @@
+{
+ "area": "path-tools.girth",
+ "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+ "files": [
+  "packages/path-tools/src/fillet/useFilletControls.ts",
+  "packages/path-tools/src/girth/girthActions.ts",
+  "packages/path-tools/src/girth/girthOverlay.ts",
+  "packages/path-tools/src/girth/girthTool.fixture.tsx",
+  "packages/path-tools/src/girth/index.ts",
+  "packages/path-tools/src/girth/useGirthTool.ts",
+  "packages/path-tools/src/girth/widthEdit.ts",
+  "packages/path-tools/src/groups.ts",
+  "packages/path-tools/src/handleLocks/handleLocks.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.0098788,
+   "minutes": 0.1639,
+   "at": "2026-12-06T04:43:01.647Z",
+   "matcher": "gpt-6.2-sol",
+   "reviewed": "65119ae9d11b99baee1faf39d92748f8909a799e",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.39098239999999995,
+   "minutes": 3.5873000000000004,
+   "at": "2026-12-06T04:46:38.614Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2354336,
+   "minutes": 1.8694333333333333,
+   "at": "2026-12-06T04:48:32.607Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2207836,
+   "minutes": 1.7676166666666666,
+   "at": "2026-12-06T04:50:19.300Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.37916160000000004,
+   "minutes": 2.6369333333333334,
+   "at": "2026-12-06T04:52:58.007Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.33228519999999995,
+   "minutes": 1.5950166666666667,
+   "at": "2026-12-24T04:16:36.089Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.31005499999999997,
+   "minutes": 1.4960833333333334,
+   "at": "2026-12-24T04:18:23.959Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.33108519999999997,
+   "minutes": 1.4300000000000002,
+   "at": "2026-12-24T04:20:09.309Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3035255,
+   "minutes": 1.4036,
+   "at": "2026-12-24T04:21:44.178Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.35073869999999996,
+   "minutes": 2.14055,
+   "at": "2026-12-24T04:24:17.615Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "useFilletControls omits getServerSnapshot from useSyncExternalStore, so server rendering throws",
+   "where": "packages/path-tools/src/fillet/useFilletControls.ts:61 (useFilletControls)",
+   "severity": "low",
+   "scenario": "Render a component using useFilletControls through React's server renderer: rendering fails even when the sources are stable and hold no open path",
+   "fix": [
+    "packages/path-tools/src/fillet/useFilletControls.ts"
+   ],
+   "size": "line",
+   "cause": "missing getServerSnapshot argument",
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "path-tools.part1",
+    "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 2,
+   "confidence": "sure"
+  },
+  {
+   "id": "D2",
+   "claim": "Girth drag grips an anchor on a different subpath from the grabbed stroke edge",
+   "where": "packages/path-tools/src/girth/widthEdit.ts:104 (gripAt)",
+   "severity": "medium",
+   "scenario": "Compound path with a horizontal subpath at y=0 and a second subpath's endpoint at (50,4), reach 6, stroke width 2: grabbing the lower edge near (50,-1) changes the other subpath's endpoint width instead of inserting a width point under the press",
+   "fix": [
+    "packages/path-tools/src/girth/widthEdit.ts",
+    "packages/stroke/src/strokeEdge.ts"
+   ],
+   "size": "design",
+   "cause": "anchor search not limited to the hit subpath",
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "path-tools.part1",
+    "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1,
+   "confidence": "sure"
+  },
+  {
+   "id": "D3",
+   "claim": "An overlapping stroke can block clearing another stroke's visible width point.",
+   "where": "packages/path-tools/src/girth/girthActions.ts:138",
+   "severity": "medium",
+   "scenario": "Clicking a visible width marker produces no change when an overlapping topmost stroke is within reach but has no nearby width point.",
+   "cause": "The command picks the topmost stroke before checking for a clearable width point.",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/girth/girthActions.ts",
+    "packages/path-tools/src/girth/widthEdit.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D4",
+   "claim": "Leaving the canvas with Alt or Shift held leaves the Girth grab marker visible",
+   "where": "packages/path-tools/src/girth/useGirthTool.ts:79 (useGirthTool)",
+   "severity": "medium",
+   "scenario": "Hover a stroke edge with Alt held, then leave the canvas without releasing Alt. The move binding accepts Alt, but leave is routed with the last hover's modifiers and its binding accepts only unmodified input, so the marker stays visible off the canvas.",
+   "size": "line",
+   "cause": "modifier requirements differ between move and leave",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Girth's overlay retains deleted or undone width points",
+   "where": "packages/path-tools/src/girth/girthOverlay.ts:38 (createGirthOverlay)",
+   "severity": "medium",
+   "scenario": "Drag halfway along a straight stroke to insert a width point, then undo while Girth remains active. The scene restores the two-anchor path, but the overlay draws the cached three-anchor focus. Moving over empty space only drops the grab marker, so the extra width point persists until a stroke is hit again or the tool is deactivated.",
+   "fix": [
+    "packages/path-tools/src/girth/girthActions.ts",
+    "packages/path-tools/src/girth/useGirthTool.ts",
+    "packages/path-tools/src/girth/girthOverlay.ts"
+   ],
+   "size": "design",
+   "cause": "focus snapshots have no scene identity or invalidation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Girth can grab a stroke much farther away than its configured screen reach",
+   "where": "packages/path-tools/src/girth/girthActions.ts:75 (found)",
+   "severity": "medium",
+   "scenario": "Use a view scale of { x: 4, y: 1 } and the default 6 px reach. Press 20 screen px outside a vertical stroke. The gap is 5 world units, which passes the 6-world-unit tolerance derived from the less zoomed axis. The stroke takes the drag even though the press is outside its screen-space reach.",
+   "fix": [
+    "packages/path-tools/src/girth/widthEdit.ts",
+    "packages/stroke/src/strokeEdge.ts",
+    "packages/path-tools/src/girth/girthActions.ts"
+   ],
+   "size": "design",
+   "cause": "scalar world-space tolerance under nonuniform zoom",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Adding a width point changes per-anchor colors",
+   "where": "packages/path-tools/src/girth/widthEdit.ts:213 (storedWith)",
+   "severity": "medium",
+   "scenario": "Drag the stroke midway between two differently colored anchors. Inserting a third anchor drops the fill's vertex color array through withPath and puts back the original two-entry stroke color array through the spread of the original stroke. The fill loses its gradient and the stroke colors no longer match their anchors. The new point should interpolate the old colors, and the old anchors should retain theirs.",
+   "size": "function",
+   "cause": "discarded tracked anchor origins",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/girth/widthEdit.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "The width-point overlay and clear hit area disagree with an aligned stroke's drawn edge",
+   "where": "packages/path-tools/src/girth/widthEdit.ts:153 (widthPointNear)",
+   "severity": "medium",
+   "scenario": "Set a symmetric 20-unit width at a straight anchor on an inner-aligned polygon at 1× zoom. The ink ends 20 units inside the path, but the overlay and clear hit area span only 10 units inward and extend 10 units into the unpainted side. Alt-clicking the visible edge directly across from the anchor misses with the default 6 px reach. Nib scaling is also absent from both width-point calculations.",
+   "fix": [
+    "packages/path-tools/src/girth/girthOverlay.ts",
+    "packages/path-tools/src/girth/girthActions.ts",
+    "packages/path-tools/src/girth/widthEdit.ts"
+   ],
+   "size": "design",
+   "cause": "stored half-widths used as drawn distances",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The Girth drag marker jumps away from the edge of a nibbed or aligned stroke",
+   "where": "packages/path-tools/src/girth/girthActions.ts:103 (edgeOf)",
+   "severity": "medium",
+   "scenario": "Hover the middle of a horizontal 20-unit stroke with a horizontal nib of ratio 0.5. The hover marker correctly appears 5 units from the centerline. Start dragging there and the marker jumps to 10 units even before any movement. It then continues to show the unscaled distance while the preview renders the nib-scaled width.",
+   "size": "line",
+   "cause": "stored half-width projected without the grip factor",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Girth barely moves a thin nib's edge in response to a full drag",
+   "where": "packages/path-tools/src/girth/widthEdit.ts:166 (gripAt)",
+   "severity": "medium",
+   "scenario": "On a horizontal stroke of width 100 with a horizontal nib of ratio 0.04, start a midpoint drag on the visible edge at y=2 and pull to y=12. The grip substitutes a factor of 1, so it stores total width 24 and the rendered edge ends at y=0.48. The rendered edge should follow the pointer outward.",
+   "size": "function",
+   "cause": "nonzero nib factor replaced by unity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/girth/widthEdit.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Dragging a bevel's stroke can shrink the bevel",
+   "where": "packages/path-tools/src/girth/widthEdit.ts:174 (gripAt)",
+   "severity": "medium",
+   "scenario": "Give a rectangle's top-left corner a 30-unit bevel, then drag the stroke edge at the middle of the bevel. The hit is on the resolved diagonal near (15, 15), but insertion projects onto one of the original perpendicular sides around 15 units from the corner. That shortens the segment available for the bevel and clamps its cut to about 15 units. A stroke width edit should preserve the centerline.",
+   "fix": [
+    "packages/stroke/src/strokeEdge.ts",
+    "packages/path-tools/src/girth/widthEdit.ts"
+   ],
+   "size": "design",
+   "cause": "resolved edge hit reprojected onto uncut geometry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Girth can grab a stroke through a dash gap",
+   "where": "packages/path-tools/src/girth/widthEdit.ts:84 (edgeAt)",
+   "severity": "medium",
+   "scenario": "Draw a horizontal 100-unit stroke with width 4, butt caps, and dash pattern [10, 30]. Hover or start a drag at (25, 2), in the middle of the first gap. The edge search uses the intact centerline so it reports zero gap and inserts a width point on an invisible part of the stroke. A fully trimmed-away section is picked for the same reason.",
+   "fix": [
+    "packages/stroke/src/strokeEdge.ts",
+    "packages/path-tools/src/girth/widthEdit.ts"
+   ],
+   "size": "design",
+   "cause": "hit search skips visible ribbon intervals",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Girth commits the last move sample when release lands elsewhere",
+   "where": "packages/path-tools/src/girth/girthActions.ts:171 (dragAction)",
+   "severity": "medium",
+   "scenario": "Feed a drag a move 5 units outward, then a pointer-up 10 units outward without another pointer-move. The dispatcher sends the release to onEnd with the new world position, but Girth commits the half-width derived from the 5-unit move. Replay also retains that earlier sample.",
+   "size": "function",
+   "cause": "release sample ignored",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Replaying a Girth drag can use a reach the tool explicitly overrides",
+   "where": "packages/path-tools/src/girth/girthActions.ts:183 (dragAction)",
+   "severity": "medium",
+   "scenario": "Mount Girth with reachPx 12 and start a drag 8 px from an anchor along its stroke edge. The drag changes that anchor. Set Grab reach to 3 in the last-operation panel. Replay uses 3 and inserts an anchor, while the next identical drag and the hover still take the original anchor using 12. The tool's documented reach override should govern the replay too.",
+   "fix": [
+    "packages/path-tools/src/girth/useGirthTool.ts"
+   ],
+   "size": "function",
+   "cause": "replay bypasses the tool's binding override",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The fillet panel reads corner indices from a different path than the action edits",
+   "where": "packages/path-tools/src/fillet/useFilletControls.ts:41 (snapshot)",
+   "severity": "medium",
+   "scenario": "Register a path-edit representation with a polygonal control outline whose selected corner becomes a smooth span in the stored drawing. The selection indexes the control outline and setFillets resolves that outline through the editAnchors dep. The control panel reads the stored drawing directly, so it can show the no-corner prompt and disable editing even though the action sees a selected corner.",
+   "size": "design",
+   "cause": "panel bypasses the editable representation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "apps/draw/src/ui/Fillet/Fillet.tsx",
+    "apps/site/demos/FilletPanel.tsx"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "An invalid tool-level reach can prevent Girth from grabbing strokes or let it grab strokes at any distance.",
+   "where": "packages/path-tools/src/girth/useGirthTool.ts:48 (useGirthTool)",
+   "severity": "low",
+   "scenario": "Supply `reachPx: NaN` or `reachPx: Infinity` through a numeric configuration value → the drag's parameter check falls back to the environment, which returns the same invalid option. NaN makes reach comparisons fail, while Infinity removes the distance limit. The hook should fall back to a valid reach as the drag does for invalid action params.",
+   "fix": [
+    "packages/path-tools/src/girth/useGirthTool.ts"
+   ],
+   "size": "line",
+   "cause": "environment returns an unvalidated option",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Girth accepts grabs in an invisible semicircle beyond a butt cap.",
+   "where": "packages/path-tools/src/girth/widthEdit.ts:98 (widthEdgeAt)",
+   "severity": "medium",
+   "scenario": "End a horizontal width-40 butt-capped stroke at (100, 0) and press at (120, 0) with a 6 px reach → the clamped centerline hit is 20 units away and subtracting the half-width gives a zero gap, so dragging edits the end anchor even though the nearest painted edge is 20 px away.",
+   "fix": [
+    "packages/path-tools/src/girth/widthEdit.ts",
+    "packages/stroke/src/strokeEdge.ts"
+   ],
+   "size": "function",
+   "cause": "endpoint radial gap ignores the cap geometry",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Width lines show unscaled offsets when stroke rendering scales them.",
+   "where": "packages/path-tools/src/girth/girthOverlay.ts:47 (createGirthOverlay)",
+   "severity": "medium",
+   "scenario": "Set a 20-unit width at an anchor on a straight section of a closed inner-aligned stroke. The line extends 10 units on either side of the centerline, while the rendered stroke runs 20 units to the inside. A directional nib similarly shortens the drawn widths without shortening the overlay line.",
+   "fix": [
+    "packages/path-tools/src/girth/girthActions.ts",
+    "packages/path-tools/src/girth/widthEdit.ts"
+   ],
+   "size": "design",
+   "cause": "overlay lacks resolved nib and alignment offsets",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A one-sided drag pins the untouched side to the current base width.",
+   "where": "packages/path-tools/src/girth/widthEdit.ts:204 (draggedWidth)",
+   "severity": "medium",
+   "scenario": "Alt-drag one edge at an existing anchor whose width is unset, on a stroke with a 10-unit base width. The untouched side is stored as an explicit 5. Change the base width to 20 and that side stays at 5 instead of inheriting the new half-width of 10. The data model allows one side to retain its inherited width.",
+   "size": "function",
+   "cause": "resolved fallback overwrites the untouched side's inherited value",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Switching tools during a Girth drag restores the focus that deactivation cleared.",
+   "where": "packages/path-tools/src/girth/girthActions.ts:176 (dragAction)",
+   "severity": "medium",
+   "scenario": "Switch tools while a Girth drag is in flight, then switch back without touching another stroke. The lifecycle calls onDeactivate before cancelAll, so onEnd restores resting focus after the tool cleared it. Old width guides reappear on reactivation. Deactivation should leave the focus cleared.",
+   "fix": [
+    "packages/path-tools/src/girth/useGirthTool.ts"
+   ],
+   "size": "function",
+   "cause": "cancellation unconditionally restores the captured focus",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The hover marker retains the old edge after a stroke changes width",
+   "where": "packages/path-tools/src/girth/girthActions.ts:117 (refocused)",
+   "severity": "medium",
+   "scenario": "Hover a horizontal stroke's edge, then use a keyboard undo or another control to change its width while leaving the pointer still. The refreshed focus gets new widths but keeps the old grab point because the anchors match. The overlay marks an edge that has moved and that a new press may no longer reach.",
+   "size": "function",
+   "cause": "anchor positions alone validate the cached edge",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/girth/girthActions.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "Changing Alt before releasing at the last pointer position is ignored",
+   "where": "packages/path-tools/src/girth/girthActions.ts:213 (dragAction)",
+   "severity": "medium",
+   "scenario": "Drag one edge with Alt held, release Alt without moving the pointer, then release the mouse. Pointerup carries Alt=false, but the coordinate-only check skips the release sample and commits a one-sided edit. With the default params the release should commit the symmetric edit, as it would if the pointer moved on release.",
+   "size": "line",
+   "cause": "release sample comparison omits modifiers",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Alt-click can clear a width point on a trimmed-away stretch",
+   "where": "packages/path-tools/src/girth/widthEdit.ts:134 (setWidthPointAt)",
+   "severity": "medium",
+   "scenario": "Put a width point at the start of a long line, then trim away its first half. Alt-click at the original start. Drag hit testing rejects the undrawn stretch, but clear still tests the original anchor and removes its width. This can take precedence over a visible width point on a lower stroke.",
+   "size": "function",
+   "cause": "clear candidates never check the trimmed span",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Alt-click can miss a width line within reach under nonuniform zoom",
+   "where": "packages/path-tools/src/girth/widthEdit.ts:227 (widthPointNear)",
+   "severity": "medium",
+   "scenario": "Give a diagonal stroke a set width line along the 45-degree diagonal and view it at scale (4, 1). Click five world units vertically from the anchor with a six-pixel reach. The nearest point on the screen-space line is about 4.85 px away, but the world-space projection used by clear gives about 10.31 px after scaling, so the click misses.",
+   "size": "function",
+   "cause": "projection and distance use different metrics",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/girth/widthEdit.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "A neighboring edge can supply an anchor's overlay width",
+   "where": "packages/path-tools/src/girth/widthEdit.ts:209 (drawnWidthsOf)",
+   "severity": "medium",
+   "scenario": "Use a compound path with two parallel horizontal runs ten units apart. Set the first run's starting width to 4 and the second run's width to 20, with the second run spanning the first run's starting x. The first run's anchor is exactly on the second run's edge, so the global nearest-edge query supplies half-widths of 10 for the first anchor. The overlay and Alt-click hit line extend ten units each way instead of two.",
+   "fix": [
+    "packages/stroke/src/strokeEdge.ts",
+    "packages/path-tools/src/girth/widthEdit.ts"
+   ],
+   "size": "design",
+   "cause": "nearest outline edge stands in for anchor-local stroke geometry",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A zoom leaves width marks at the wrong size for a partly inherited pixel width",
+   "where": "packages/path-tools/src/girth/girthOverlay.ts:47 (createGirthOverlay)",
+   "severity": "medium",
+   "scenario": "Alt-drag one edge on a stroke with width { px: 4 }, leaving the opposite edge inherited. Zoom from 1x to 2x while the pointer is off the stroke. The overlay projects its saved world-space half-width with the new view, so the opposite end shows four screen pixels from the center while the rendered inherited edge still sits two pixels away. A view-only change does not refresh the cached focus.",
+   "fix": [
+    "packages/path-tools/src/girth/girthActions.ts",
+    "packages/path-tools/src/girth/useGirthTool.ts",
+    "packages/path-tools/src/girth/girthOverlay.ts"
+   ],
+   "size": "design",
+   "cause": "draw-time scale is missing from cached width resolution",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Finishing a drag overwrites changes made to the stroke during the gesture",
+   "where": "packages/path-tools/src/girth/girthActions.ts:129 (commit)",
+   "severity": "medium",
+   "scenario": "Start a width drag, change the same stroke's color from an inspector or a scene update, then release the drag. The commit builds the entire replacement data from the press-time node and stroke, restoring the prior color along with the width change. A drag also never rechecks whether its target became locked before release.",
+   "fix": [
+    "packages/path-tools/src/girth/widthEdit.ts",
+    "packages/path-tools/src/girth/girthActions.ts"
+   ],
+   "size": "design",
+   "cause": "commit writes the press-time snapshot without checking current state",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Inserting a point on an aligned stroke stores zero on the hidden side",
+   "where": "packages/path-tools/src/girth/widthEdit.ts:257 (gripAt)",
+   "severity": "medium",
+   "scenario": "On an inner-aligned rectangle with equal stored widths on both sides, Alt-drag midway along a side to insert a width point, then switch the stroke to centered. The new point has zero width on the formerly hidden side, pinching the newly visible edge. An Alt-drag at an existing anchor preserves that side. The new anchor should inherit or interpolate its untouched width from the original path too.",
+   "size": "function",
+   "cause": "inserted width is inferred from the clipped outline",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Fixture overlay marks ignore the fixture's current zoom",
+   "where": "packages/path-tools/src/girth/girthTool.fixture.tsx:59 (setup)",
+   "severity": "low",
+   "scenario": "Call the fixture's zoom or setScale helper, then inspect marks. The drag and bounds helpers use the new view, but marks still projects its overlay at the initial scale. Tests comparing screen-space marks with zoomed stroke geometry get the wrong positions.",
+   "size": "line",
+   "cause": "overlay helper passes the constant view",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "packages/path-tools/src/girth/girthTool.fixture.tsx"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "The hover dot is off the edge at the tip of a round cap",
+   "where": "packages/path-tools/src/girth/girthActions.ts:300 (createGirthActions)",
+   "severity": "medium",
+   "scenario": "Hover directly over the tip of a horizontal round-capped stroke of width 20. The edge hit has zero gap at the tip, but the grab dot appears 10 units perpendicular to the endpoint, on the side of the stroke. It should mark the cap location that was hit.",
+   "fix": [
+    "packages/stroke/src/strokeEdge.ts",
+    "packages/path-tools/src/girth/girthActions.ts"
+   ],
+   "size": "design",
+   "cause": "cap hit is reconstructed using the centerline segment's side normal",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Girth can widen the wrong leg of a hairpin",
+   "where": "packages/path-tools/src/girth/widthEdit.ts:158 (widthEdgeAt)",
+   "severity": "medium",
+   "scenario": "At unit zoom, use an open path through (0,0), (100,0), (100,8), (50,8) with a 4-unit stroke. Press on the first leg's upper screen edge at (50,2). For the default reach of 6, move the last anchor to (50,5) instead of (50,8) so it is within reach of the hit centerline at (50,0). The first leg supplies the exact edge hit, but the search selects the last anchor on the returning leg. A drag should insert on the hit leg because no anchor is nearby along that leg.",
+   "fix": [
+    "packages/stroke/src/strokeEdge.ts"
+   ],
+   "size": "design",
+   "cause": "straight-line anchor search across the entire hit subpath",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A trim can block Girth on a rounded corner that is still drawn",
+   "where": "packages/path-tools/src/girth/widthEdit.ts:116 (edgeAt)",
+   "severity": "medium",
+   "scenario": "On a large rectangle with a radius-30 rounded corner, set a stroke trim that leaves that corner fully drawn. Hover the edge midway around the corner at unit zoom. The edge query already windows the rounded outline by the trim and finds the corner, but the extra check compares its centerline point to the unrounded path and rejects it when it is more than 1 px away.",
+   "fix": [
+    "packages/path-tools/src/girth/widthEdit.ts"
+   ],
+   "size": "function",
+   "cause": "duplicate trim check against the pre-fillet path",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A tangential drag can store a pinch on an edge-on nib",
+   "where": "packages/path-tools/src/girth/widthEdit.ts:257 (gripAt)",
+   "severity": "low",
+   "scenario": "Drag the middle of a straight stroke whose widths vary between anchors and whose nib is edge-on → the grab substitutes a factor of 1 for the zero nib factor and seeds the inserted point with the collapsed drawn width. A tangential drag can commit a zero stored width there, which becomes visible as a pinch when the nib angle changes.",
+   "size": "function",
+   "cause": "collapsed drawn widths are used to seed stored widths",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Zooming changes the displayed thickness of a width point on an aligned pixel-width stroke",
+   "where": "packages/path-tools/src/girth/useGirthTool.ts:53 (useGirthTool)",
+   "severity": "medium",
+   "scenario": "Set only the outside half-width of an inner stroke with a pixel-based base width, leaving the inside half at its fallback. With the width point displayed, zoom without moving the pointer or editing the scene → the stroke's inside edge stays the same screen distance from the path, but the cached cross-section is scaled with the view and stops at the wrong point.",
+   "fix": [
+    "packages/path-tools/src/girth/girthOverlay.ts",
+    "packages/path-tools/src/girth/girthActions.ts"
+   ],
+   "size": "design",
+   "cause": "world-space widths are resolved against the last action's zoom",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Cancelling a drag can restore markers for a deleted stroke",
+   "where": "packages/path-tools/src/girth/girthActions.ts:218 (dragAction)",
+   "severity": "medium",
+   "scenario": "Start a width drag, delete its target through the scene while the drag is active, then cancel → refocused ignores the live focus during deletion and cancellation restores the press-time target's markers. They remain until another relevant event even though the stroke is gone.",
+   "size": "function",
+   "cause": "cancel restores a captured target without reading the scene",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A nearly tangential drag can erase a width asymmetry",
+   "where": "packages/path-tools/src/girth/girthActions.ts:157 (widthsAt)",
+   "severity": "medium",
+   "scenario": "Start on the right edge of a horizontal stroke whose endpoint has left 2 and right 8. Drag along the edge with no normal movement. The symmetric path writes full width 16, enlarging the left side from 2 to 8 even though the grabbed edge never moved.",
+   "size": "function",
+   "cause": "every move rewrites the width regardless of normal displacement",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A cap hit uses the wrong screen scale for grab reach",
+   "where": "packages/path-tools/src/girth/widthEdit.ts:147 (widthEdgeAt)",
+   "severity": "medium",
+   "scenario": "On a horizontal butt-capped line of width 4 with view scale x=4 and y=1, hover four world units past the end at the height of the right edge. The edge helper reports a gap of four along x, but girth scales it along the y normal and accepts it within six pixels. The mouse is sixteen screen pixels from the stroke.",
+   "fix": [
+    "packages/stroke/src/strokeEdge.ts"
+   ],
+   "size": "design",
+   "cause": "cap gap treated as a normal-only distance",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A miter corner's width marker stops short of the outline",
+   "where": "packages/path-tools/src/girth/girthOverlay.ts:49 (createGirthOverlay)",
+   "severity": "medium",
+   "scenario": "Give a right-angle miter corner a full width of 20. The marker advances ten units along the unit bisector on either side, but the actual miter intersects that axis about 14.1 units from the anchor. The marker stops inside the ribbon and Alt-click can miss its end at close zoom.",
+   "fix": [
+    "packages/path-tools/src/girth/widthEdit.ts"
+   ],
+   "size": "design",
+   "cause": "segment half-width used as distance along the corner bisector",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A stroke that becomes locked during a drag is still edited",
+   "where": "packages/path-tools/src/girth/girthActions.ts:220 (dragAction)",
+   "severity": "medium",
+   "scenario": "Start moving an unlocked stroke's width, lock the stroke or its parent through the scene while the pointer is held, then release. Eligibility was checked only when taking the grip, and the commit sends replacement ops for the cached target.",
+   "size": "function",
+   "cause": "target eligibility is not rechecked before commit",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "path-tools.part1",
+ "carried": {
+  "area": "path-tools.part1",
+  "commit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1870434,
+    "minutes": 0.22328333333333333,
+    "at": "2026-11-26T05:15:55.863Z",
+    "findings": 4
+   }
+  ],
+  "lines": 4262
+ },
+ "lines": 795,
+ "firstArea": "path-tools.part1_4",
+ "reviewAt": "7111b3b2d52f0bd1a7ec97274184899a729f1627",
+ "fixMoves": [
+  {
+   "run": 706,
+   "after": 5,
+   "from": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "to": "85fcabed4a6f0cb16ff07a230cd3c565303ab25f",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "85fcabed4a6f0cb16ff07a230cd3c565303ab25f",
+   "to": "8d2ec1e73c1f704d682904712dfbab0f88f4da2f",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "8d2ec1e73c1f704d682904712dfbab0f88f4da2f",
+   "to": "7111b3b2d52f0bd1a7ec97274184899a729f1627",
+   "kept": 0.983,
+   "gained": 1
+  }
+ ]
+}
