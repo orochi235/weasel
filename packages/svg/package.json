@@ -55,7 +55,6 @@
   "dependencies": {
     "@weasel-js/font": "2.1.0",
     "@weasel-js/geom": "2.1.0",
-    "@weasel-js/history": "2.1.0",
     "@weasel-js/paint": "2.1.0",
     "@weasel-js/paint-kinds": "2.1.0",
     "@weasel-js/quantity": "2.1.0",
@@ -71,5 +70,8 @@
     "@weasel-js/core": "2.1.0",
     "@weasel-js/export": "2.1.0",
     "@weasel-js/text-tools": "2.1.0"
+  },
+  "devDependencies": {
+    "@weasel-js/history": "2.1.0"
   }
 }

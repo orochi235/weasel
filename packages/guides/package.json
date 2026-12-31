@@ -32,7 +32,6 @@
     "@weasel-js/quantity": "2.1.0",
     "@weasel-js/react": "2.1.0",
     "@weasel-js/registry": "2.1.0",
-    "@weasel-js/renderer": "2.1.0",
     "@weasel-js/routing": "2.1.0"
   },
   "author": "orochi235",
@@ -62,6 +61,7 @@
     "provenance": true
   },
   "devDependencies": {
-    "@weasel-js/editing": "2.1.0"
+    "@weasel-js/editing": "2.1.0",
+    "@weasel-js/renderer": "2.1.0"
   }
 }
