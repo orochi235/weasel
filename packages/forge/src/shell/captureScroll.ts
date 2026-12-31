@@ -1,21 +1,17 @@
+import { composedParentOf } from '@weasel-js/gestures';
 import { keepScrollbars } from './captureScrollbars';
 import { FLAT } from './captureFlat';
-import { stuckOffset, writeAll } from './captureMeasure';
+import { isInlineRun, stuckOffset, writeAll } from './captureMeasure';
 
 /** Each child an element shows, with its copy. */
 export type Shown = readonly (readonly [Element, Element])[];
 
 type Children = ReadonlyMap<Element, Shown>;
 
-const REPLACED = new Set(['audio', 'button', 'canvas', 'embed', 'iframe', 'img', 'input', 'meter', 'object', 'progress', 'select', 'svg', 'textarea']);
-
 const TRANSFORMS = ['transform', 'translate', 'rotate', 'scale', 'perspective', 'filter', 'backdrop-filter'];
 
-/** Whether a box is a run of its line, which takes no transform and holds no fixed box. */
-const isInline = (el: Element, style: CSSStyleDeclaration) => style.display === 'inline' && !REPLACED.has(el.localName);
-
 export function holdsFixed(el: Element, style: CSSStyleDeclaration): boolean {
-  if (style.display === 'contents' || isInline(el, style)) return false;
+  if (style.display === 'contents' || isInlineRun(el, style)) return false;
   const set = (name: string) => (style.getPropertyValue(name) || 'none') !== 'none';
   return (
     TRANSFORMS.some(set) ||
@@ -36,7 +32,9 @@ interface Seat {
   sticks: boolean;
 }
 
-function shiftInsets(style: CSSStyleDeclaration, x: number, y: number): Record<string, string> {
+function scrollInsets(scroller: Element, style: CSSStyleDeclaration, units: number): Record<string, string> {
+  const x = -scroller.scrollLeft * units;
+  const y = -scroller.scrollTop * units;
   const moved = (value: string, by: number) => !value || value === 'auto' ? 'auto' : `calc(${value} + ${by}px)`;
   return {
     top: moved(style.top, y),
@@ -44,6 +42,20 @@ function shiftInsets(style: CSSStyleDeclaration, x: number, y: number): Record<s
     bottom: moved(style.bottom, -y),
     left: moved(style.left, x),
   };
+}
+
+export function generatedScrollInsets(el: Element, style: CSSStyleDeclaration, unscrolled: Element | null): string | undefined {
+  if (style.position !== 'absolute' && style.position !== 'fixed') return undefined;
+  const holds = style.position === 'absolute' ? holdsAbsolute : holdsFixed;
+  for (let at: Element | null = el; at; at = composedParentOf(at)) {
+    if (!holds(at, getComputedStyle(at))) continue;
+    if (at === unscrolled || (!at.scrollLeft && !at.scrollTop)) return undefined;
+    const zoom = parseFloat(style.getPropertyValue('zoom')) || 1;
+    const units = (at.currentCSSZoom || 1) / ((el.currentCSSZoom || 1) * zoom);
+    const { top, right, bottom, left } = scrollInsets(at, style, units);
+    return `${top} ${right} ${bottom} ${left}`;
+  }
+  return undefined;
 }
 
 function keepPositions(scroller: Element, parent: Element, children: Children, seat: Seat, scrolled: boolean): void {
@@ -57,7 +69,10 @@ function keepPositions(scroller: Element, parent: Element, children: Children, s
       continue;
     }
     const owner = style.position === 'absolute' ? seat.absolute : style.position === 'fixed' ? seat.fixed : undefined;
-    if (scrolled && owner === scroller) writeAll(out, shiftInsets(style, -scroller.scrollLeft, -scroller.scrollTop));
+    if (scrolled && owner === scroller) {
+      const units = (scroller.currentCSSZoom || 1) / (el.currentCSSZoom || 1);
+      writeAll(out, scrollInsets(scroller, style, units));
+    }
     if (seat.sticks && style.position === 'sticky') {
       const { x, y } = stuckOffset(el, scroller);
       writeAll(out, { position: 'relative', isolation: 'isolate', inset: `${y}px auto auto ${x}px` });
@@ -66,7 +81,7 @@ function keepPositions(scroller: Element, parent: Element, children: Children, s
     keepPositions(scroller, el, children, {
       absolute: holdsAbsolute(el, style) ? el : seat.absolute,
       fixed: holdsFixed(el, style) ? el : seat.fixed,
-      sticks: seat.sticks && owner !== null && !isScroller(style),
+      sticks: seat.sticks && !isScroller(style),
     }, scrolled);
   }
 }
@@ -85,6 +100,7 @@ export function keepScroll(el: Element, out: Element, children: Children): Eleme
   if (!(el instanceof HTMLElement) || !('style' in out) || (!el.scrollLeft && !el.scrollTop)) return out;
   const outer = out as HTMLElement;
   const style = getComputedStyle(el);
+  const listItem = style.display.split(' ').includes('list-item');
   const content = out.ownerDocument.createElement('fg-scroll-content');
   content.setAttribute(FLAT, '');
   const x = -el.scrollLeft;
@@ -94,13 +110,13 @@ export function keepScroll(el: Element, out: Element, children: Children): Eleme
   ).map((name) => [name, style.getPropertyValue(name)]));
   writeAll(content, {
     ...layout,
-    display: style.display === 'block' || style.display === 'inline-block' ? 'flow-root' : style.display.replace(/^inline-/, ''),
+    display: listItem || style.display === 'block' || style.display === 'inline-block' ? 'flow-root' : style.display.replace(/^inline-/, ''),
     'box-sizing': 'border-box',
     width: `${el.clientWidth}px`,
     height: `${el.clientHeight}px`,
   });
   writeAll(outer, {
-    display: style.display.startsWith('inline') ? 'inline-block' : 'flow-root',
+    display: listItem ? style.display : style.display.startsWith('inline') ? 'inline-block' : 'flow-root',
     'box-sizing': 'border-box',
     width: `${el.offsetWidth}px`,
     height: `${el.offsetHeight}px`,

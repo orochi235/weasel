@@ -96,7 +96,7 @@ function importedCss(rule: CSSImportRule, walk: Walk): string {
   // A cross-origin sheet refuses to be read, and is skipped.
   if (!rule.styleSheet || !mediaHolds(walk.doc, rule.media?.mediaText)) return '';
   const { supportsText, layerName } = rule as CSSImportRule & { supportsText?: string | null; layerName?: string | null };
-  if (supportsText && !supportsHolds(walk.doc, supportsText)) return '';
+  if (supportsText && !supportsHolds(walk.doc, supportsText) && !supportsHolds(walk.doc, `(${supportsText})`)) return '';
   const body = sheetCss(rule.styleSheet, walk);
   return layerName == null ? body : `@layer${layerName ? ` ${layerName}` : ''}{${body}}`;
 }
@@ -160,52 +160,69 @@ export function keptRules(host: HTMLElement, copies: ReadonlyMap<Element, Elemen
   const vars = new Set<string>();
   let next = 0;
   const css: string[] = [];
-  for (const root of roots) {
+  for (const root of [...roots].reverse()) {
     const marks = new Map<string, string | undefined>();
+    const shadowSubjects = new Map<string, string>();
     const walk: Walk = {
       doc,
       shadow: root instanceof ShadowRoot,
       base: doc.baseURI,
       vars,
       select(selector) {
-        if (!marks.has(selector)) marks.set(selector, markCopies(root, host, copies, selector, () => String(next++)));
+        if (!marks.has(selector)) {
+          if (root instanceof ShadowRoot) {
+            const id = String(next++);
+            shadowSubjects.set(selector, id);
+            marks.set(selector, markedSelector(selector, id));
+          } else {
+            marks.set(selector, markCopies(host, copies, selector, () => String(next++)));
+          }
+        }
         return marks.get(selector);
       },
     };
-    for (const sheet of sheetsOf(root)) {
-      const kept = sheetCss(sheet, walk);
-      if (kept) css.push(kept);
-    }
+    const kept = sheetsOf(root).map((sheet) => sheetCss(sheet, walk)).filter(Boolean).join('\n');
+    if (root instanceof ShadowRoot) markShadowCopies(root, copies, shadowSubjects);
+    if (kept) css.push(walk.shadow ? `@layer{${kept}}` : kept);
   }
   return { css: css.join('\n'), vars };
 }
 
-function firstCompound(selector: string): number {
-  let inside = 0;
-  for (const token of cssTokens(selector)) {
-    if (token.start < inside) continue;
-    if (closerOf(token)) inside = closeOf(selector, token.start) ?? selector.length;
-    if (token.kind === 'space' || isDelim(token, '>') || isDelim(token, '+') || isDelim(token, '~')) return token.start;
-  }
-  return selector.length;
+function markCopy(out: Element, id: string): void {
+  out.setAttribute(PART, `${out.getAttribute(PART) ?? ''} ${id}`.trim());
 }
 
-function shadowMatches(root: ShadowRoot, selector: string): Element[] {
-  if (!/^:host(?:[(\s>]|$)/.test(selector)) return [...root.querySelectorAll(selector)];
-  const functional = selector.startsWith(':host(');
-  const end = functional ? closeOf(selector, 5) : 5;
-  if (end === null || (functional && !root.host.matches(selector.slice(6, end - 1)))) return [];
-  const rest = selector.slice(end).trim();
-  if (!rest) return [root.host];
-  if (!rest.startsWith('>')) return [...root.querySelectorAll(rest)];
-  const relative = rest.slice(1).trim();
-  const cut = firstCompound(relative);
-  const children = [...root.children].filter((el) => el.matches(relative.slice(0, cut)));
-  return cut === relative.length ? children : children.flatMap((el) => [...el.querySelectorAll(`:scope${relative.slice(cut)}`)]);
+function markedSelector(selector: string, id: string): string {
+  // The second branch contributes the original specificity without matching any element.
+  return `:is(:where([${PART}~="${id}"]),${selector}:not(*))`;
+}
+
+let nextProbe = 0;
+
+function markShadowCopies(root: ShadowRoot, copies: ReadonlyMap<Element, Element>, subjects: ReadonlyMap<string, string>): void {
+  if (subjects.size === 0) return;
+  const name = `--fg-capture-probe-${nextProbe++}-`;
+  const reset = Array.from(subjects.values(), (id) => `${name}${id}:initial;`).join('');
+  const selectors = Array.from(subjects, ([selector, id]) => `${selector}{${name}${id}:yes!important}`);
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(`*, :host{${reset}}
+${selectors.join('\n')}`);
+  const adopted = root.adoptedStyleSheets;
+  root.adoptedStyleSheets = [...adopted, sheet];
+  try {
+    for (const [el, out] of copies) {
+      if (el !== root.host && el.getRootNode() !== root) continue;
+      const style = getComputedStyle(el);
+      for (const id of subjects.values()) {
+        if (style.getPropertyValue(name + id) === 'yes') markCopy(out, id);
+      }
+    }
+  } finally {
+    root.adoptedStyleSheets = adopted;
+  }
 }
 
 function markCopies(
-  root: DocumentOrShadowRoot,
   host: HTMLElement,
   copies: ReadonlyMap<Element, Element>,
   selector: string,
@@ -213,16 +230,13 @@ function markCopies(
 ): string | undefined {
   let matched: Element[];
   try {
-    matched = root instanceof ShadowRoot
-      ? shadowMatches(root, selector)
-      : [...(host.matches(selector) ? [host] : []), ...host.querySelectorAll(selector)];
+    matched = [...(host.matches(selector) ? [host] : []), ...host.querySelectorAll(selector)];
   } catch {
     return undefined;
   }
   const outs = matched.flatMap((el) => copies.get(el) ?? []);
   if (outs.length === 0) return undefined;
   const id = next();
-  for (const out of outs) out.setAttribute(PART, `${out.getAttribute(PART) ?? ''} ${id}`.trim());
-  // The second branch contributes the original specificity without matching any element.
-  return `:is(:where([${PART}~="${id}"]),${selector}:not(*))`;
+  for (const out of outs) markCopy(out, id);
+  return markedSelector(selector, id);
 }

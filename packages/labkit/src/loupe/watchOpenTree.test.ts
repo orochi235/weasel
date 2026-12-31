@@ -27,3 +27,21 @@ it('lets go of a link once it is removed', async () => {
   expect(detach).toHaveBeenCalledTimes(1);
   off();
 });
+
+it('attaches to a new open shadow root synchronously and restores the hook after the last watcher stops', () => {
+  const host = document.body.appendChild(document.createElement('div'));
+  const original = Element.prototype.attachShadow;
+  const detach = vi.fn();
+  const first = watchOpenTree(document.body);
+  const attach = vi.fn(() => detach);
+  const second = watchOpenTree(document.body, undefined, attach);
+  first();
+  try {
+    const root = host.attachShadow({ mode: 'open' });
+    expect(attach).toHaveBeenCalledExactlyOnceWith(root);
+  } finally {
+    second();
+  }
+  expect(detach).toHaveBeenCalledOnce();
+  expect(Element.prototype.attachShadow).toBe(original);
+});

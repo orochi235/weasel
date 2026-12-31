@@ -11265,10 +11265,11 @@ Calls the lanes made without a ruling:
 - 2026-12-27 (the ruling's direction, scour fix 2244): a story capture paints a video's current frame, or its poster
   until it first plays or seeks, as a canvas's pixels are, and leaves out the controls the video shows live: a copy
   with no source draws them disabled, over a black panel that hides the frame (`forge.shell.frames~b1` D41).
-- 2026-12-27 (the ruling's direction, scour fix 2244): a story capture pictures a text field or a textarea scrolled off
-  its start as a stand-in, an `fg-control` element with the control's computed style and attributes, its text moved by
-  the scroll offset. An unscrolled one stays itself. The stand-in draws no scrollbar. A scrolled password field stays blank, as an
-  unscrolled one is. Showing every control from its first line was the alternative (`forge.shell.frames~b1` D38).
+- 2026-12-27 (the ruling's direction, scour fix 2244, updated in scour fix 2616): a story capture pictures a
+  scrolled textarea as an `fg-control` stand-in with its text moved by the scroll offset. The stand-in draws no
+  scrollbar. A scrolled single-line input keeps its native parts and shifts its text by the scroll offset.
+  Password fields stay blank. Showing every control from its first line was the alternative
+  (`forge.shell.frames~b1` D38, `forge.shell.frames~b2` D124).
 - 2026-12-27 (the ruling's direction, scour fix 2244): a trial whose story's `initialState` throws holds plain data
   saying so in place of the story's state, saved and copied with the trial, and the story and a lens's capture are given
   `null`. The initializer runs again when the trial mounts, when it is reset, and, as in an isolated story's frame, when
@@ -11283,9 +11284,8 @@ Calls the lanes made without a ruling:
   over the content are omitted. This applies to panels and leaves the text field and textarea rule above in place (D88).
 - 2026-12-27 (the ruling's direction, scour fix 2244): a story capture paints a modal dialog or an open popover over the
   story, and a modal's `::backdrop` over the part of the content the host shows, so content scrolled out of the host is
-  left clear. They stack in the order they opened, which the workshop hears for those outside a shadow root; one inside
-  a shadow root is ordered by hit testing where it overlaps another top-layer element and both can be reached.
-  When hit testing cannot compare them, the order falls back to opening events and the topmost modal.
+  left clear. They stack in opening order, including in open shadow roots. Where an opening happened before
+  discovery, the workshop uses hit testing where both elements can be reached and the topmost modal as a fallback.
   Covering all of the content was the alternative (`forge.shell.frames~b2` D52).
 
 ## Audit scour fix 2244 (2026-12-27): an isolated story's frame link
@@ -11972,8 +11972,8 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 ## Audit scour fix 2555 (2026-12-30): late loupe shadow roots
 
 - 2026-12-30 (the ruling's direction, scour fix 2555): the loupe discovers open shadow roots attached to existing
-  hosts on composed input or an observed host mutation. A programmatic scroll inside a root before discovery can
-  go unheard.
+  hosts when they are attached. Composed input and observed DOM mutations discover roots whose attachment the
+  loupe did not see.
 
 ## Number field submit validation (2026-12-30)
 

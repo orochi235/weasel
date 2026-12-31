@@ -58,3 +58,8 @@ it('keeps a name that differs from the title only in a symbol or in where its di
   }
   expect(breadcrumb(story('Kit/Key-diagram_2', 'KeyDiagram 2'))).toBe('Kit > Key-diagram_2');
 });
+
+it('compares Greek sigma independently of word breaks and preserves accents', () => {
+  expect(breadcrumb(story('Καλός', 'ΚΑΛΌ Σ'))).toBe('Καλός');
+  expect(breadcrumb(story('Καλός', 'ΚΑΛΟ Σ'))).toBe('Καλός > ΚΑΛΟ Σ');
+});

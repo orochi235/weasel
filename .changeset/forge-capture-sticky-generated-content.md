@@ -2,6 +2,6 @@
 "@weasel-js/forge": patch
 ---
 
-Story captures preserve the position of sticky headers and footers generated with CSS.
+Story captures position sticky generated images, labels, and counters where they appear live.
 
 <!-- entry: fix visual -->

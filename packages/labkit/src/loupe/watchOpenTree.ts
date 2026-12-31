@@ -11,6 +11,43 @@ function within(node: Node, root: Tree): boolean {
   }
 }
 
+type ShadowHook = (host: Element) => void;
+interface ShadowHooks {
+  hooks: Set<ShadowHook>;
+  restore: () => void;
+}
+const hooksByPrototype = new WeakMap<Element, ShadowHooks>();
+
+function installHooks(prototype: Element): ShadowHooks {
+  const original = prototype.attachShadow;
+  const hooks = new Set<ShadowHook>();
+  function attachShadow(this: Element, options: ShadowRootInit): ShadowRoot {
+    const shadow = original.call(this, options);
+    if (shadow.mode === 'open') for (const notify of hooks) notify(this);
+    return shadow;
+  }
+  prototype.attachShadow = attachShadow;
+  return {
+    hooks,
+    restore: () => {
+      if (prototype.attachShadow === attachShadow) prototype.attachShadow = original;
+      hooksByPrototype.delete(prototype);
+    },
+  };
+}
+
+function watchAttachments(doc: Document, hook: ShadowHook): () => void {
+  const prototype = doc.defaultView?.Element.prototype;
+  if (!prototype) return () => {};
+  const registration = hooksByPrototype.get(prototype) ?? installHooks(prototype);
+  hooksByPrototype.set(prototype, registration);
+  registration.hooks.add(hook);
+  return () => {
+    registration.hooks.delete(hook);
+    if (!registration.hooks.size) registration.restore();
+  };
+}
+
 /** Watches a root and its open shadow trees for entering and leaving elements. */
 export function watchOpenTree(
   root: Element | Document,
@@ -76,11 +113,15 @@ export function watchOpenTree(
       if (node === root) break;
     }
   };
+  const stopAttachments = watchAttachments(root.ownerDocument ?? (root as Document), (host) => {
+    if (within(host, root)) visitShadow(host);
+  });
   const stop = observe(root);
   scan(root);
   for (const event of discoveryEvents) root.addEventListener(event, discover, capture);
   return () => {
     for (const event of discoveryEvents) root.removeEventListener(event, discover, capture);
+    stopAttachments();
     stop();
     for (const detach of elements.values()) detach();
     for (const detach of shadows.values()) detach();

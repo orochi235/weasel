@@ -2,11 +2,11 @@ import { type BareElement, type Baselines, bareOf, differing, SHAPE_COLORS, type
 import { FLAT } from './captureFlat';
 import { followingColor, heldStyle, localDisplacement, writeAll } from './captureMeasure';
 import { restatePseudos } from './capturePseudos';
-import { controlStandIn, fillStandIn, isScrolledControl, scrollbarsOf } from './captureControls';
+import { controlStandIn, fillStandIn, isScrolledTextarea, scrollbarsOf } from './captureControls';
 import { keepLive } from './captureLive';
 import { copyFileInput, drawFileInput, fileButtonColor } from './captureFile';
 import { copyMedia } from './captureReplaced';
-import { holdsFixed, keepScroll, keepStuck, type Shown } from './captureScroll';
+import { generatedScrollInsets, holdsFixed, keepScroll, keepStuck, type Shown } from './captureScroll';
 import { stickyPseudoOffset } from './captureStickyPseudo';
 import { inTopLayer, topLayerOrder } from './captureTopLayer';
 
@@ -78,7 +78,7 @@ function copyElement(el: Element, out: Element, parent: Element, capture: Captur
       capture.topLayer.push(element);
       continue;
     }
-    if (isScrolledControl(element)) {
+    if (isScrolledTextarea(element)) {
       const box = controlStandIn(element);
       out.append(box);
       pairs.push([element, box]);
@@ -92,7 +92,7 @@ function copyElement(el: Element, out: Element, parent: Element, capture: Captur
     copyElement(element, clone, el, capture, holds);
   }
   capture.shownBy.set(el, pairs);
-  const pseudoHost = el === capture.unscrolled ? out : keepScroll(el, out, capture.shownBy);
+  const pseudoHost = el === capture.unscrolled || el.localName === 'input' ? out : keepScroll(el, out, capture.shownBy);
   if (el === capture.unscrolled) keepStuck(el, capture.shownBy);
   if ('style' in out) {
     const rule = (selector: string, body: string) => void capture.rules.push(`${selector}{${body}}`);
@@ -120,11 +120,15 @@ function keepGeneratedPositions(
 ): void {
   for (const name of ['::before', '::after'] as const) {
     const style = getComputedStyle(el, name);
+    if (style.content === 'none' || style.content === 'normal') continue;
     const sticky = stickyPseudoOffset(el, name, style, unscrolled);
     if (sticky !== undefined) {
       rule(`[${FLAT}]${mark()}[${MARK}]${name}`, `position:relative !important;isolation:isolate !important;inset:${sticky} !important`);
-    } else if (!held && style.position === 'fixed' && style.content !== 'none' && style.content !== 'normal') {
-      rule(`[${FLAT}]${mark()}[${MARK}]${name}`, `inset:${fixedPseudoInsets(style, host)} !important`);
+    } else {
+      const inset = !held && style.position === 'fixed'
+        ? fixedPseudoInsets(style, host)
+        : generatedScrollInsets(el, style, unscrolled);
+      if (inset !== undefined) rule(`[${FLAT}]${mark()}[${MARK}]${name}`, `inset:${inset} !important`);
     }
   }
 }
@@ -145,7 +149,7 @@ function fixedPseudoInsets(style: CSSStyleDeclaration, host: HTMLElement): strin
 /**
  * Paints the top layer, which only a live document has, over `out`, the copy of the story `host`: each element where it stands live, above a stand-in for its backdrop.
  */
-function copyTopLayer(host: Element, out: Element, capture: Capture): void {
+function copyTopLayer(host: HTMLElement, out: Element, capture: Capture): void {
   const copies = new Map<Element, HTMLElement>();
   // One inside another is met, and added, as the outer one is copied.
   for (const el of capture.topLayer) {
@@ -162,7 +166,7 @@ function copyTopLayer(host: Element, out: Element, capture: Capture): void {
 }
 
 /** The visible part of the backdrop, at its live position in the window. */
-function backdropOf(el: Element, host: Element, { baselines, inert }: Capture): Element | undefined {
+function backdropOf(el: Element, host: HTMLElement, { baselines, inert }: Capture): Element | undefined {
   const live = baselines.sample(el, '::backdrop');
   if (!live.size || live.get('display') === 'none') return undefined;
   const clip = inert.createElement('fg-backdrop-clip');
@@ -170,13 +174,21 @@ function backdropOf(el: Element, host: Element, { baselines, inert }: Capture): 
   clip.setAttribute(FLAT, '');
   box.setAttribute(FLAT, '');
   writeAll(clip, { position: 'absolute', inset: '0', overflow: 'clip', ...ON_TOP });
-  writeAll(box, { ...backdropBounds(el, host), position: 'absolute', margin: '0', 'box-sizing': 'border-box' });
+  const { bounds, spread } = backdropBounds(el, host);
+  writeAll(box, { ...bounds, position: 'absolute', margin: '0', 'box-sizing': 'border-box' });
+  const color = live.get('background-color');
+  if (spread > 0 && color && color !== 'rgba(0, 0, 0, 0)' && color !== 'transparent') {
+    // Spread the color outside the paint box without covering its image or doubling its alpha.
+    const shadow = live.get('box-shadow');
+    const extension = `0 0 0 ${spread}px ${color}`;
+    box.style.setProperty('box-shadow', shadow && shadow !== 'none' ? `${shadow}, ${extension}` : extension, 'important');
+  }
   restateAs(box, live, host, bareOf(box), baselines);
   clip.append(box);
   return clip;
 }
 
-function backdropBounds(el: Element, host: Element): Record<string, string> {
+function backdropBounds(el: Element, host: HTMLElement): { bounds: Record<string, string>; spread: number } {
   const style = getComputedStyle(el, '::backdrop');
   const rect = host.getBoundingClientRect();
   const px = (value: string) => parseFloat(value) || 0;
@@ -186,19 +198,17 @@ function backdropBounds(el: Element, host: Element): Record<string, string> {
   const viewport = host.ownerDocument.documentElement;
   const left = style.left === 'auto' ? viewport.clientWidth - px(style.right) - width - px(style.marginRight) : px(style.left) + px(style.marginLeft);
   const top = style.top === 'auto' ? viewport.clientHeight - px(style.bottom) - height - px(style.marginBottom) : px(style.top) + px(style.marginTop);
-  if (left === 0 && top === 0 && width >= viewport.clientWidth && height >= viewport.clientHeight) {
-    return { inset: '0', width: 'auto', height: 'auto' };
-  }
+  const fillsViewport = left === 0 && top === 0 && width >= viewport.clientWidth && height >= viewport.clientHeight;
   const local = localDisplacement(host, left + width / 2 - rect.x - rect.width / 2, top + height / 2 - rect.y - rect.height / 2);
   const across = localDisplacement(host, width, 0);
   const down = localDisplacement(host, 0, height);
-  const frame = host as HTMLElement;
   const w = Math.abs(across.x) + Math.abs(down.x);
   const h = Math.abs(across.y) + Math.abs(down.y);
+  const x = local.x + (host.offsetWidth - w) / 2 - host.clientLeft;
+  const y = local.y + (host.offsetHeight - h) / 2 - host.clientTop;
   return {
-    inset: `${local.y + (frame.offsetHeight - h) / 2 - frame.clientTop}px auto auto ${local.x + (frame.offsetWidth - w) / 2 - frame.clientLeft}px`,
-    width: `${w}px`,
-    height: `${h}px`,
+    bounds: { inset: `${y}px auto auto ${x}px`, width: `${w}px`, height: `${h}px` },
+    spread: fillsViewport ? Math.max(0, x, y, host.clientWidth - x - w, host.clientHeight - y - h) : 0,
   };
 }
 

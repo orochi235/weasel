@@ -1,10 +1,14 @@
+import { keepInputScroll } from './captureControls';
 import { laidOutPx } from './captureBaseline';
 import { holdBox, keepImage } from './captureReplaced';
 
 function keepInput(el: HTMLInputElement, out: HTMLInputElement): void {
   if (el.type === 'checkbox' || el.type === 'radio') keepChecked(el, out);
   else if (el.type === 'password') out.removeAttribute('value');
-  else if (el.type !== 'file') out.setAttribute('value', el.value);
+  else if (el.type !== 'file') {
+    out.setAttribute('value', el.value);
+    keepInputScroll(el, out);
+  }
 }
 
 /** A single select with nothing picked picks its first option once it is markup again; a hidden blank one keeps it blank. */

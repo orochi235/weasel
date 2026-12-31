@@ -86,3 +86,47 @@ test('shadow sheets style only their own scrollbar and slider parts in a capture
   expect(picture.at(host.querySelector('.scroll')!, 90, 20)).not.toBe(LIME);
   expect(picture.at(host.querySelector('input')!, 10, 15)).not.toBe(LIME);
 });
+
+test('shadow control parts match sibling selectors after the host child combinator', async () => {
+  const host = trial('', '<x-parts></x-parts>');
+  const shadow = host.querySelector('x-parts')!.attachShadow({ mode: 'open' });
+  shadow.innerHTML = '<label></label><input type="range" value="0" style="appearance:none;display:block;margin:0;width:100px;height:30px;background:white">';
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(`:host > label + input${THUMB}{appearance:none;width:20px;height:30px;background:lime}`);
+  shadow.adoptedStyleSheets = [sheet];
+  const picture = await pictureOf(host);
+  expect(picture.at(shadow.querySelector('input')!, 10, 15)).toBe(LIME);
+  expect(shadow.adoptedStyleSheets).toEqual([sheet]);
+});
+
+test('import supports conditions retain the same control rules in the story and capture', async () => {
+  const cssUrl = (css: string) => {
+    const url = URL.createObjectURL(new Blob([css], { type: 'text/css' }));
+    cleanups.push(() => URL.revokeObjectURL(url));
+    return url;
+  };
+  const green = ['declaration', 'condition', 'selector'].map((name) => cssUrl(`.${name}${THUMB}{background:lime}`));
+  const red = cssUrl(`input${THUMB}{background:red!important}`);
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = cssUrl(`
+    @import url("${green[0]}") supports(display: grid);
+    @import url("${green[1]}") supports(not (display: invalid));
+    @import url("${green[2]}") supports(selector(:is(input)));
+    @import url("${red}") supports(display: invalid);
+    input{appearance:none;display:block;margin:0;width:100px;height:30px;background:white}
+    input${THUMB}{appearance:none;width:20px;height:30px}
+  `);
+  const loaded = new Promise<void>((resolve, reject) => {
+    link.onload = () => resolve();
+    link.onerror = () => reject(new Error('Could not load the test stylesheet'));
+  });
+  document.head.append(link);
+  cleanups.push(() => link.remove());
+  await loaded;
+  const host = trial('', ['declaration', 'condition', 'selector'].map((name) =>
+    `<input class="${name}" type="range" value="0">`,
+  ).join(''));
+  const picture = await pictureOf(host);
+  expect([15, 45, 75].map((y) => picture.at(host, 10, y))).toEqual([LIME, LIME, LIME]);
+});
