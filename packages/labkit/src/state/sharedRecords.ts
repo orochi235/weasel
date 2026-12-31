@@ -1,5 +1,5 @@
 import { createKeyedEmitter } from '@weasel-js/registry';
-import type { OwnedRecordCache, RecordChange } from '@weasel-js/storage';
+import type { OwnedRecordCache, RecordCache, RecordChange } from '@weasel-js/storage';
 
 /** One record cache as several holders on a page see it. */
 export interface SharedRecords {
@@ -137,6 +137,12 @@ function seatsAt(cache: OwnedRecordCache): () => Seat {
   };
 }
 
+const closedHolders = new WeakSet<RecordCache>();
+
+export function isClosedHolder(records: RecordCache): boolean {
+  return closedHolders.has(records);
+}
+
 /** `cache` as the holder in `seat` sees it. Closed, it reads on and does nothing else. */
 function heldThrough(
   cache: OwnedRecordCache,
@@ -158,6 +164,7 @@ function heldThrough(
     closed = new Promise((resolve) => {
       finish = resolve;
     });
+    closedHolders.add(holder);
     wasRead = seat.read();
     seat.leave();
     finish(sent());
@@ -165,7 +172,7 @@ function heldThrough(
   };
   const close = async (): Promise<boolean> => (await (closed ?? release())) && !refused;
 
-  return {
+  const holder: OwnedRecordCache = {
     prefix: cache.prefix,
     get revision() {
       return cache.revision;
@@ -201,4 +208,5 @@ function heldThrough(
     },
     close,
   };
+  return holder;
 }

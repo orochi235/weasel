@@ -12251,3 +12251,7 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction): kept values and persisted state share one record format. The existing
   `@labkit/undefined` marker still reads as undefined. A user object whose only key is the marker or the escape
   key is stored inside an escape wrapper, which reading removes once (D44).
+
+- 2026-12-30 (the ruling's direction): a persisted setter or kept-value callback cannot recreate values of a trial
+  that has closed. A closed records holder refuses kept-value writes, and an update reports false on refusal.
+  An unstored lab still keeps values in memory (D28, D49).

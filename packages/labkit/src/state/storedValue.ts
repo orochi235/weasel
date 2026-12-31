@@ -1,5 +1,7 @@
 import { getOwn, isPlainObject } from '@weasel-js/registry';
 import type { RecordCache } from '@weasel-js/storage';
+import { isClosedHolder } from './sharedRecords';
+import type { LabStore } from './store';
 
 const UNDEFINED_KEY = '@labkit/undefined';
 const ESCAPED_KEY = '@labkit/escaped';
@@ -26,6 +28,19 @@ export function readStoredValue<T>(records: RecordCache, record: string): T | un
   return stored as T | undefined;
 }
 
-export function writeStoredValue(records: RecordCache, record: string, value: unknown): void {
-  records.set(record, encoded(value));
+export function writeStoredValue(
+  records: RecordCache,
+  record: string,
+  store: LabStore | undefined,
+  trialId: string | null,
+  value: () => unknown,
+): boolean {
+  const refused = () =>
+    isClosedHolder(records) ||
+    (store && trialId !== null && !store.getState().trials.some(({ id }) => id === trialId));
+  if (refused()) return false;
+  const next = value();
+  if (refused()) return false;
+  records.set(record, encoded(next));
+  return true;
 }
