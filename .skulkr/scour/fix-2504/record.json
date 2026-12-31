@@ -1,0 +1,417 @@
+{
+ "run": 2504,
+ "areas": [
+  {
+   "area": "core.canvas.renderWorker",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a5e9f162714332aa5a69a39dbd9074fcc97c6681",
+     "defects": [
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/frameSync.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/foldAnimationOp.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/foldAnimationOp.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/frameSync.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/frameSync.ts",
+        "packages/core/src/canvas/renderWorker/useWorkerStack.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/paintedFrame.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/paintedFrame.ts"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/paintedFrame.ts",
+        "packages/core/src/canvas/renderWorker/workerStack.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/serveSceneRender.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/serveSceneRender.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/serveSceneRender.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/useCanvasPaint.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderWorker/workerAnimations.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] Timed animation transitions (scour) | fixed 6e30baf6cc",
+       "sha": "6e30baf6cc"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] Repeated key cancellations (scour) | fixed 6e30baf6cc",
+       "sha": "6e30baf6cc"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] Sent plays held after scene refusal (scour) | fixed 6e30baf6cc",
+       "sha": "6e30baf6cc"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] Queued payloads retained after disposal (scour) | fixed 03bc3de033",
+       "sha": "03bc3de033"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] Mixed-revision stack reads (scour) | fixed e37f51bec1",
+       "sha": "e37f51bec1"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] Stale reads after a failed draw (scour) | fixed 6b0f1b344e",
+       "sha": "6b0f1b344e"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] Closed bitmaps in retained ID commands (scour) | fixed d73fabf112",
+       "sha": "d73fabf112"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] Picking with shader replacements before repaint (scour) | fixed 5e86874683",
+       "sha": "5e86874683"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] Refused scene inputs applied to the old scene (scour) | fixed 55a5eb92fe",
+       "sha": "55a5eb92fe"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] Idle canvas redraw after shader replacement (scour) | fixed 262200a48d",
+       "sha": "262200a48d"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] Image reply ownership across host restarts (scour) | fixed f7407dad0a",
+       "sha": "f7407dad0a"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] Retention budget on middle page canvases (scour) | fixed f343ff20bc",
+       "sha": "f343ff20bc"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] First advance after switching clocks (scour) | fixed dfed0bc037",
+       "sha": "dfed0bc037"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour2504-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 56,
+      "testFiles": {
+       "failed": 1,
+       "passed": 3512,
+       "total": 3513
+      },
+      "gui": true,
+      "baseline": [
+       "packages/core/src/canvas/deps/editAnchors.test.tsx"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 2.1386195458333335,
+     "minutes": 39.8500375,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.deps_2",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a5e9f162714332aa5a69a39dbd9074fcc97c6681",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/pathEditCommits.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/ops/writtenBy.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/pathEditCommits.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/pathEditCommits.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/insertSite.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/insertSite.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/editAnchors.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/geometry/autoPoseDescriptor.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/previewPaths.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/selectionSnapshot.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/snap/sceneSession2d.ts",
+        "packages/core/src/domains/snap/detail.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Companion writes after cascaded removal (scour) | fixed da36e81b68",
+       "sha": "da36e81b68"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Cascaded removals missing from transform previews (scour) | fixed da36e81b68",
+       "sha": "da36e81b68"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Derived poses on data-only follower writes (scour) | fixed 28dd7d5969",
+       "sha": "28dd7d5969"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Data-only follower writes missing from previews (scour) | fixed 28dd7d5969",
+       "sha": "28dd7d5969"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Pinned inserts escaping a singular container (scour) | fixed 3946a0263d",
+       "sha": "3946a0263d"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Page clamping across parallax planes (scour) | fixed e5fd97acec",
+       "sha": "e5fd97acec"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Partial commit when a required reshape fails (scour) | fixed a02f3a5a15",
+       "sha": "a02f3a5a15"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Frame loss when outlining rect-kind lines (scour) | fixed bb8d4210e7",
+       "sha": "bb8d4210e7"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Stale preview when its canvas becomes unavailable (scour) | fixed a06721b0ed",
+       "sha": "a06721b0ed"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Path-edit marks missing from operation snapshots (scour) | fixed 44a76a14c8",
+       "sha": "44a76a14c8"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Snap targets on layers hidden by the gesture view (scour) | fixed 955a8da495",
+       "sha": "955a8da495"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour2504-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 56,
+      "testFiles": {
+       "failed": 1,
+       "passed": 3512,
+       "total": 3513
+      },
+      "gui": true,
+      "baseline": [
+       "packages/core/src/canvas/deps/editAnchors.test.tsx"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 1.8096011541666668,
+     "minutes": 33.7192625,
+     "byHand": true
+    }
+   ]
+  }
+ ],
+ "commit": "a5e9f162714332aa5a69a39dbd9074fcc97c6681",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T22:24:31.213Z",
+ "landing": "main merged f9998e602d by hand",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": true,
+   "commits": 1,
+   "verify": {
+    "ok": true,
+    "files": 57,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3512,
+     "total": 3512
+    },
+    "gui": true
+   },
+   "costUsd": 0.6411408000000001,
+   "at": "2026-12-30T03:06:48.732Z"
+  }
+ ],
+ "finished": "2026-12-30T03:57:47.788Z",
+ "landedAt": "2026-12-30T03:06:47.000Z"
+}

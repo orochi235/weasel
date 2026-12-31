@@ -1,0 +1,491 @@
+{
+ "run": 2579,
+ "areas": [
+  {
+   "area": "renderer.patterns",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "915a3b4ac154245d74a14f56e330ba1695bd9e4e",
+     "defects": [
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/patterns/resolveSpec.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/WeaselRenderer.ts",
+        "packages/renderer/src/patterns/resolveSpec.test.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/patterns/resolveSpec.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/pbt.fixture.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/pbt.fixture.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/patterns/patterns.test.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/images/imageCache.ts",
+        "packages/renderer/src/images/imageReady.ts",
+        "packages/renderer/src/patterns/resolveImage.test.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/WeaselRenderer.patternEviction.test.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/patterns/test-utils/fakeOffscreenCanvas.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/patterns/tileGeometry.test.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/paint/src/color.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/paintedBounds.pbt.test.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/placedPaintThrough.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/placedPaintThrough.test.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/rendererTypes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Duplicate tile recovery publication (scour) — fixed `2bf61effe4`",
+       "sha": "ff15b706ec"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Tile-ready redraw replaces frame statistics (scour) — fixed `2bf61effe4`",
+       "sha": "ff15b706ec"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Inactive tile bitmaps exceed a practical memory budget (scour) — fixed `ce3fb3548e`. Recorded the 64 MiB budget in `docs/unruled.md`.",
+       "sha": "ddc39e110c"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Equal bounds make `spread` throw (scour) — fixed `01e1e6fe2b`. Reproduced with a throwaway probe.",
+       "sha": "ab19185076"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Polygon fixtures lose implicit starts when they have an origin (scour) — fixed `5d10aefffe`",
+       "sha": "27c8ff49d1"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Tainted canvas produces an unusable texture handle (scour) — fixed `2f700a3699`",
+       "sha": "36881d0375"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Image-ready callbacks run before pattern textures update (scour) — fixed `1720f4a84e`. Recorded the notification order in `docs/unruled.md`.",
+       "sha": "2bd6ead060"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Stable tile overflow rebuilds the entire cache (scour) — fixed `444a9282a7`. In the local GL-recorder benchmark, 257 tiles went from 257 to 1 rebuild per frame and from 186.3 to 6.2 ms per frame. At 255 tiles, both policies rebuilt zero tiles and measured 14.2 and 4.9 ms per frame, respectively. Overflow eviction can scan up to the cache entry limit. Recorded the policy in `docs/unruled.md`.",
+       "sha": "6cabcc8ddb"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] The canvas fake loses line dash state (scour) — fixed `c628f0792f`",
+       "sha": "ae1597d280"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Overlapping translucent chunks lose opacity (scour) — fixed `cf31f4f23e`. Raster and SVG shape counts grow with periodic copies, up to `MAX_CHUNKS` per tile.",
+       "sha": "bf59f3fade"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Wide opaque Display P3 hatches can show seams (scour) — fixed `c029581537`. Recorded how absolute CSS alpha controls tile coverage in `docs/unruled.md`.",
+       "sha": "f412bd80ef"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Stroke fixtures omit trim and dash phase (scour) — fixed `060273b13a`",
+       "sha": "d169646bff"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Mild shear shifts linear gradient samples (scour) — fixed `db298371f6`",
+       "sha": "3c10da71ee"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Mirrored conic gradients keep the original sweep (scour) — fixed `b1df80de9f`. Recorded reflection and skew behavior in `docs/unruled.md`.",
+       "sha": "b1fdecfebd"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] WebGL options omit the premultiplied-alpha requirement (scour) — fixed `5c40cf7ac1`",
+       "sha": "9ffec7c226"
+      }
+     ],
+     "commits": 37,
+     "branch": "scour2579-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 75,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 2.1216413275862074,
+     "minutes": 20.830318965517243,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "renderer.batch",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "915a3b4ac154245d74a14f56e330ba1695bd9e4e",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/batchHull.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/batchHull.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/clip.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Hull documentation misstates multisample clipping (scour) — fixed `2ae4ff763b`",
+       "sha": "5377e16871"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Snapping gives retraced clips area (scour) — fixed `799316da88`",
+       "sha": "5ba3040a50"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Viewport crossings can disagree with the stencil (scour) — fixed `95df0695bf`",
+       "sha": "d030c4fb1e"
+      }
+     ],
+     "commits": 37,
+     "branch": "scour2579-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 75,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.42432826551724145,
+     "minutes": 4.166063793103447,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "renderer.draw.effects",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "915a3b4ac154245d74a14f56e330ba1695bd9e4e",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/drawTriangles.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/effects.ts",
+        "packages/renderer/src/draw/drawTriangles.ts",
+        "packages/renderer/src/shaders/CustomPrograms.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/customShader.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgl/uniformUpload.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/paintBind.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/text.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/groupEffects.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/gpu/webgpu/wgsl/idComposite.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/draw/idRender.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Draw scratch retains a disposed WebGL context (scour) — fixed `961d0d2a0d`",
+       "sha": "b7fd40dba3"
+      },
+      {
+       "id": "D33",
+       "verdict": "not a defect",
+       "line": "[D33] An unavailable effect shrinks a working blur’s input (scour) — not a defect (no longer applies). `db00a3e079` already excludes unavailable passes from effect bounds.",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] A declined effect replaces its source with a cleared texture (scour) — fixed `e65dcee0fe`",
+       "sha": "d0de238cc1"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Texture handles bypass uniform type validation (scour) — fixed `a50c6e184d`",
+       "sha": "5b270163d1"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Rejected writes leave stale uniform defaults (scour) — fixed `a50c6e184d`",
+       "sha": "5b270163d1"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Fractional boolean array flags become false (scour) — fixed `779827e739`",
+       "sha": "3efecd1b40"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Shader commands inherit uniforms from another draw role (scour) — fixed `0b94bc2736`",
+       "sha": "5fc2e6e054"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Default batch shaders misread grown glyph vertices (scour) — fixed `2b6b0b25d8`",
+       "sha": "74bb456b02"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Destination-clearing composites shift vignette coordinates (scour) — fixed `faaa3ed97c`. Final color and ID composites remap and bounds-check source UVs per pixel.",
+       "sha": "45a6b8f7f3"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] An isolated eraser clears picking IDs outside its group (scour) — fixed `298dc72161`",
+       "sha": "6e7feecb19"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] ID masks cannot select zero IDs (scour) — fixed `a7a64f7a77`",
+       "sha": "85b86cd4ea"
+      }
+     ],
+     "commits": 37,
+     "branch": "scour2579-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 75,
+      "testFiles": {
+       "failed": 0,
+       "passed": 1,
+       "total": 1
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 1.555870306896552,
+     "minutes": 15.275567241379308,
+     "byHand": true
+    }
+   ]
+  }
+ ],
+ "commit": "915a3b4ac154245d74a14f56e330ba1695bd9e4e",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T16:54:13.327Z",
+ "landing": "main merged c9fabb202d by hand",
+ "finished": "2026-12-30T18:59:32.688Z",
+ "relanded": "2026-12-31T00:14:33.095Z",
+ "landedAt": "2026-12-31T01:31:46.000Z"
+}

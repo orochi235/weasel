@@ -1,0 +1,73 @@
+{
+ "run": 2599,
+ "areas": [
+  {
+   "area": "core.canvas.deps_2",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f9998e602d9f525b9dcbb332fcd476fbeb790701",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/tools/useModeDefaultTool.ts",
+        "packages/routing/src/tools/returnToModeDefault.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/pathEditCommits.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Mode exit skips the shared default tool (scour) | fixed `33c7f86b35`. Recorded the shared exit and cancel behavior in `docs/unruled.md`.",
+       "sha": "a819c4b135"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Transform extensions read stale dependent paths (scour) | fixed `baa1bd1207`. Resource cost: local median preview time rose from 19 to 238 µs for a 24-node derivation chain. A direct read went from 0.97 to 0.62 µs.",
+       "sha": "d3cf1de55d"
+      }
+     ],
+     "commits": 2,
+     "branch": "scour2599-core.canvas.deps_2-b1",
+     "verify": {
+      "ok": true,
+      "files": 12,
+      "testFiles": {
+       "failed": 1,
+       "passed": 4494,
+       "total": 4495
+      },
+      "gui": true,
+      "baseline": [
+       "scripts/ci-checks.gate.ts"
+      ],
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.9307783000000001,
+     "minutes": 27.61081666666667,
+     "byHand": true
+    }
+   ]
+  }
+ ],
+ "commit": "f9998e602d9f525b9dcbb332fcd476fbeb790701",
+ "on": "scour2504-group-b1",
+ "started": "2026-12-30T23:30:23.871Z",
+ "finished": "2026-12-31T00:10:14.000Z",
+ "landing": "main merged d3cf1de55d by hand",
+ "landedAt": "2026-12-31T00:10:14.000Z"
+}

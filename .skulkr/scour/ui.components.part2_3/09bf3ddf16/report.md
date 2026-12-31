@@ -1,11 +1,11 @@
 # ui.components.part2_3: saturation
 
-Repeated blind reviews of the area `ui.components.part2_3` (10 files, 1085 lines) at the frozen commit
+Repeated blind reviews of the area `ui.components.part2_3` (13 files, 1085 lines) at the frozen commit
 `09bf3ddf16`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.27, or 40 occasions have run.
-Stopped: D28 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.16. `skulkr scour report ui.components.part2_3` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.19. `skulkr ledger report ui.components.part2_3` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -31,6 +31,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  14 | codex  |        7 |   2 |       36 |  18 |   6 |       61.1 |   25.1 |    24.5% | $0.31 |    $0.19 |     1.4 |
 |  15 | codex  |        8 |   1 |       37 |  19 |   4 |       79.1 |   42.1 |    23.6% | $0.28 |    $0.19 |     1.5 |
 |  16 | codex  |        8 |   2 |       39 |  21 |   4 |       90.7 |   51.7 |    23.8% | $0.28 |    $0.19 |     1.1 |
+|  17 | codex  |        8 |   8 |       47 |  29 |   4 |      145.9 |   98.9 |    30.3% | $0.44 |    $0.17 |     3.2 |
+|  18 | codex  |        5 |   2 |       49 |  28 |   7 |      101.9 |   52.9 |    27.5% | $0.38 |    $0.17 |     2.3 |
+|  19 | codex  |       11 |   5 |       55 |  32 |   6 |      135.8 |   80.8 |    28.2% | $0.50 |    $0.16 |     3.7 |
+|  20 | codex  |        8 |   1 |       57 |  32 |   6 |      138.1 |   81.1 |    26.2% | $0.39 |    $0.16 |     2.3 |
+|  21 | codex  |        8 |   1 |       58 |  32 |   6 |      139.3 |   81.3 |    24.5% | $0.40 |    $0.17 |     2.3 |
 
 ## Estimates
 
@@ -39,9 +44,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       12 |       20.0 |    8.0 |    12.0% |       – |
-| all sources    | Chao2     |        16 |       39 |       16.0 |   51.7 |    23.8% |       – |
-| claude × codex | Chapman   |         – |       39 |       89.8 |   50.8 |        – |       3 |
+| all sources    | Chao2     |        21 |       58 |       21.0 |   81.3 |    24.5% |       – |
+| claude × codex | Chapman   |         – |       58 |       98.0 |   40.0 |        – |       5 |
 
 ## Defects
 
@@ -50,7 +54,7 @@ Each source's column counts the occasions that found the defect.
 | id  | defect                                                                                                                                              | where                                                                                   | first | claude | codex | severity |
 |-----|-----------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|------:|-------:|------:|----------|
 | D1  | A contained Dialog focuses its first button on open, where the portaled Dialog focuses the dialog itself                                            | packages/ui/src/components/Dialog/ContainedModal.tsx:133 (ContainedModal)               |     1 |      1 |     0 | medium   |
-| D2  | A contained Dialog drops `isEntering`/`isExiting` without warning: the CSS pins its opacity at 1                                                    | packages/ui/src/components/Dialog/Dialog.module.css:24 (.overlay[data-contained])       |     1 |      5 |     0 | low      |
+| D2  | A contained Dialog drops `isEntering`/`isExiting` without warning: the CSS pins its opacity at 1                                                    | packages/ui/src/components/Dialog/Dialog.module.css:24 (.overlay[data-contained])       |     1 |      5 |     1 | medium   |
 | D3  | `columns="auto"` collapses the list to zero width inside any shrink-to-fit parent                                                                   | packages/ui/src/components/DetailList/DetailList.module.css:15 (.frame)                 |     1 |      2 |     3 | medium   |
 | D4  | A contained modal traps focus for the whole document but inerts only its root, so controls outside the root can be clicked but can never keep focus | packages/ui/src/components/Dialog/ContainedModal.tsx:134 (ContainedModal)               |     2 |      1 |     0 | medium   |
 | D5  | DetailRow treats a false or empty-string child as a value, so a conditional value renders a blank row instead of the placeholder                    | packages/ui/src/components/DetailList/DetailList.tsx:96 (DetailRow)                     |     4 |      3 |     0 | low      |
@@ -58,7 +62,7 @@ Each source's column counts the occasions that found the defect.
 | D7  | An empty-string cell sorts first, while a null cell always sorts last                                                                               | packages/ui/src/components/DataGrid/rowSort.ts:13 (unplaced)                            |     5 |      1 |     0 | low      |
 | D8  | A graded row with no value still draws its grade dot, leaving color as the only signal                                                              | packages/ui/src/components/DetailList/DetailList.tsx:103 (DetailRow)                    |     5 |      1 |     0 | low      |
 | D9  | A dismissable contained Dialog closes on a press anywhere outside its root, and that press still reaches the live page underneath                   | packages/ui/src/components/Dialog/ContainedModal.tsx:112 (ContainedModal, useOverlay)   |     7 |      1 |     1 | medium   |
-| D10 | `--wzl-dialog-left` is applied as `inset-inline-start`, so on a right-to-left page it offsets the box from the right edge                           | packages/ui/src/components/Dialog/Dialog.module.css:34 (.overlay > .modal)              |     7 |      1 |     0 | low      |
+| D10 | `--wzl-dialog-left` is applied as `inset-inline-start`, so on a right-to-left page it offsets the box from the right edge                           | packages/ui/src/components/Dialog/Dialog.module.css:34 (.overlay > .modal)              |     7 |      1 |     1 | low      |
 | D11 | The default DataGrid column accessor skips inherited getters.                                                                                       | packages/ui/src/components/DataGrid/rowSort.ts:10 (valueOf)                             |     9 |      0 |     3 | medium   |
 | D12 | DetailList’s automatic figures layout can overflow an inspector rail.                                                                               | packages/ui/src/components/DetailList/DetailList.module.css:21 (.list)                  |     9 |      0 |     2 | medium   |
 | D13 | Two contained dialogs opened in the same render make each other inert.                                                                              | packages/ui/src/components/Dialog/ContainedModal.tsx:76 (inertOutside)                  |     9 |      0 |     3 | medium   |
@@ -88,3 +92,42 @@ Each source's column counts the occasions that found the defect.
 | D37 | Sorting a default boolean column throws                                                                                                             | packages/ui/src/components/DataGrid/rowSort.ts:13 (propertyOf)                          |    15 |      0 |     1 | medium   |
 | D38 | The DetailList story's copy example can reject without giving any feedback                                                                          | packages/ui/src/components/DetailList/DetailList.stories.tsx:31 (rows)                  |    16 |      0 |     1 | low      |
 | D39 | The dialog body can collapse out of reach in a shallow dialog                                                                                       | packages/ui/src/components/Dialog/Dialog.module.css:319 (.body)                         |    16 |      0 |     1 | medium   |
+| D40 | Disclosure inside a ReadOnly scope describes itself with the read-only reason, though read-only does not hold it                                    | packages/ui/src/components/Disclosure/Disclosure.tsx:86 (Disclosure)                    |     – |      0 |     0 | low      |
+| D41 | DisclosureRow's disabled prop leaves its child controls enabled                                                                                     | packages/ui/src/components/Disclosure/Disclosure.tsx:120 (DisclosureRow)                |     – |      0 |     0 | medium   |
+| D42 | In the FacetTree story, closed disclosures point aria-controls at panels that are not rendered                                                      | packages/ui/src/components/Disclosure/Disclosure.stories.tsx:57 (FacetTree)             |     – |      0 |     0 | low      |
+| D43 | An inline Dialog can render a close button that does nothing.                                                                                       | packages/ui/src/components/Dialog/Dialog.tsx:117 (Dialog)                               |     – |      0 |     0 | low      |
+| D44 | The dialog's documented custom header scrolls away with the body.                                                                                   | packages/ui/src/components/Dialog/Dialog.tsx:99 (Dialog)                                |     – |      0 |     0 | low      |
+| D45 | Mounting an inline dialog preview can steal keyboard focus.                                                                                         | packages/ui/src/components/Dialog/Dialog.tsx:116 (Dialog)                               |     – |      0 |     0 | medium   |
+| D46 | A dialog's accessible description never reaches the dialog element.                                                                                 | packages/ui/src/components/Dialog/Dialog.tsx:162 (Dialog)                               |     – |      0 |     0 | medium   |
+| D47 | Reusing a facet tree story creates duplicate control targets                                                                                        | packages/ui/src/components/Disclosure/Disclosure.stories.tsx:56 (FacetTree)             |     – |      0 |     0 | low      |
+| D48 | A contained Dialog drops `isEntering`/`isExiting` without warning: the CSS pins its opacity at 1                                                    | packages/ui/src/components/Dialog/Dialog.module.css:24 (.overlay[data-contained])       |    19 |      0 |     1 | medium   |
+| D49 | `--wzl-dialog-left` is applied as `inset-inline-start`, so on a right-to-left page it offsets the box from the right edge                           | packages/ui/src/components/Dialog/Dialog.module.css:34 (.overlay > .modal)              |    20 |      0 |     1 | low      |
+| D50 | A short dialog viewport can make footer actions unreachable by scrolling.                                                                           | packages/ui/src/components/Dialog/Dialog.module.css:254 (.header, .footer)              |     – |      0 |     0 | medium   |
+| D51 | A long unbroken dialog title can push the close button outside the modal.                                                                           | packages/ui/src/components/Dialog/Dialog.module.css:263 (.title)                        |     – |      0 |     0 | medium   |
+| D52 | Explicitly centering a dialog removes its maximum width and height constraints.                                                                     | packages/ui/src/components/Dialog/Dialog.module.css:46 (modal max-width and max-height) |     – |      0 |     0 | medium   |
+| D53 | A wide footer can push dialog actions beyond the viewport.                                                                                          | packages/ui/src/components/Dialog/Dialog.module.css:287 (.footer)                       |     – |      0 |     0 | medium   |
+| D54 | The dialog body can collapse out of reach in a shallow dialog                                                                                       | packages/ui/src/components/Dialog/Dialog.module.css:319 (.body)                         |     – |      0 |     0 | medium   |
+| D55 | Natural sorting reverses the numbers in hyphenated identifiers                                                                                      | packages/ui/src/components/DataGrid/rowSort.ts:48 (textKey)                             |    17 |      0 |     5 | medium   |
+| D56 | Compact numeric strings sort by their mantissa alone                                                                                                | packages/ui/src/components/DataGrid/rowSort.ts:53 (textKey)                             |    17 |      0 |     4 | medium   |
+| D57 | Auto layout ignores the intrinsic width of text controls                                                                                            | packages/ui/src/components/DetailList/DetailList.module.css:119 (.list[data-measuring]) |    17 |      0 |     5 | medium   |
+| D58 | An ancestor label rail change can leave auto columns in the old layout                                                                              | packages/ui/src/components/DetailList/useTwoUp.ts:36 (observeContent)                   |    17 |      0 |     5 | medium   |
+| D59 | Auto layout measures the wrong axis in vertical writing modes                                                                                       | packages/ui/src/components/DetailList/useTwoUp.ts:23 (useTwoUp)                         |    17 |      0 |     2 | low      |
+| D60 | The DetailList story shows a shortcut that cannot invoke its example action                                                                         | packages/ui/src/components/DetailList/DetailList.stories.tsx:48 (rows)                  |    17 |      0 |     4 | low      |
+| D61 | Inline dialogs discard the ID needed for fragment links                                                                                             | packages/ui/src/components/Dialog/Dialog.tsx:120 (Dialog)                               |    17 |      0 |     1 | low      |
+| D62 | An inline dialog can exceed its host width by its borders                                                                                           | packages/ui/src/components/Dialog/Dialog.module.css:271 (.inline)                       |    17 |      0 |     1 | low      |
+| D63 | Locale fallback treats a decimal point as a label in numbers without a leading zero, so they are not sorted by their value                          | packages/ui/src/components/DataGrid/rowSort.ts:43 (textKey)                             |    18 |      0 |     1 | low      |
+| D64 | A conditional null title creates an empty dialog heading and a label reference to it                                                                | packages/ui/src/components/Dialog/Dialog.tsx:106 (Dialog)                               |    18 |      0 |     1 | low      |
+| D65 | One long label can prevent two-up even when the two independent rails fit                                                                           | packages/ui/src/components/DetailList/useTwoUp.ts:12 (twoPairWidth)                     |    19 |      0 |     1 | low      |
+| D66 | A renderable iterable containing only empty values suppresses the DetailRow placeholder                                                             | packages/ui/src/components/DetailList/DetailList.tsx:104 (DetailRow)                    |    19 |      0 |     1 | low      |
+| D67 | Escape in one contained root depends on whether a separate root opened a dialog afterward                                                           | packages/ui/src/components/Dialog/ContainedModal.tsx:60 (ContainedModal)                |    19 |      0 |     3 | medium   |
+| D68 | An explicitly requested close button can be inert in a controlled dialog                                                                            | packages/ui/src/components/Dialog/Dialog.tsx:95 (Dialog)                                |    19 |      0 |     1 | low      |
+| D69 | The Dialog top placement hook moves the box sideways in vertical writing mode                                                                       | packages/ui/src/components/Dialog/Dialog.module.css:36 (modal placement)                |    19 |      0 |     1 | low      |
+| D70 | Contained dialogs make unmarked child popovers inert                                                                                                | packages/ui/src/components/Dialog/ContainedModal.tsx:70 (ContainedModal)                |    20 |      0 |     1 | medium   |
+| D71 | A nested contained dialog can inherit the outer dialog's open state as its trigger                                                                  | packages/ui/src/components/Dialog/ContainedModal.tsx:89 (ContainedModal)                |    21 |      0 |     1 | medium   |
+| D72 | A padded DragGhost renders wider than the row width it is given                                                                                     | packages/ui/src/components/DragGhost/DragGhost.module.css:7 (ghost)                     |     – |      0 |     0 | low      |
+| D73 | Disclosure inside a ReadOnly scope describes itself with the read-only reason, though read-only does not hold it                                    | packages/ui/src/components/Disclosure/Disclosure.tsx:86 (Disclosure)                    |     – |      0 |     0 | low      |
+| D74 | DisclosureRow's disabled prop leaves its child controls enabled                                                                                     | packages/ui/src/components/Disclosure/Disclosure.tsx:120 (DisclosureRow)                |     – |      0 |     0 | medium   |
+| D75 | In the FacetTree story, closed disclosures point aria-controls at panels that are not rendered                                                      | packages/ui/src/components/Disclosure/Disclosure.stories.tsx:57 (FacetTree)             |     – |      0 |     0 | low      |
+| D76 | Reusing a facet tree story creates duplicate control targets                                                                                        | packages/ui/src/components/Disclosure/Disclosure.stories.tsx:56 (FacetTree)             |     – |      0 |     0 | low      |
+| D77 | A trigger-owned contained dialog drops its own open-change callback                                                                                 | packages/ui/src/components/Dialog/useOpenState.ts:33 (useOpenState)                     |     – |      0 |     0 | medium   |
+| D78 | A padded DragGhost renders wider than the row width it is given                                                                                     | packages/ui/src/components/DragGhost/DragGhost.module.css:7 (ghost)                     |     – |      0 |     0 | low      |

@@ -5,6 +5,7 @@
   "packages/core/src/canvas/SceneCanvas/poseRegistrars.tsx",
   "packages/core/src/canvas/SceneCanvas/presetBuild.ts",
   "packages/core/src/canvas/SceneCanvas/presetMerge.ts",
+  "packages/core/src/canvas/SceneCanvas/presetOrder.ts",
   "packages/core/src/canvas/SceneCanvas/presetTraits.ts",
   "packages/core/src/canvas/SceneCanvas/presets/baseline.ts",
   "packages/core/src/canvas/SceneCanvas/presets/chrome.ts",
@@ -16,6 +17,7 @@
   "packages/core/src/canvas/SceneCanvas/sampleProps.ts",
   "packages/core/src/canvas/SceneCanvas/scenePointQuery.ts",
   "packages/core/src/canvas/SceneCanvas/sceneProps.ts",
+  "packages/core/src/canvas/SceneCanvas/sceneProps.typetest.ts",
   "packages/core/src/canvas/SceneCanvas/sceneViewBounds.ts",
   "packages/core/src/canvas/SceneCanvas/selectToolProps.ts",
   "packages/core/src/canvas/SceneCanvas/shapeGeneratorProperties.ts"
@@ -96,6 +98,66 @@
    "matcher": "claude-opus-5-5",
    "reviewed": "8555c85eec15ffd0028741c5241fad5fc471bfc9",
    "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.1676092,
+   "minutes": 0.17936666666666667,
+   "at": "2026-12-27T17:12:02.499Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.7480167,
+   "minutes": 3.900616666666667,
+   "at": "2026-12-27T17:15:59.319Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4459162,
+   "minutes": 2.0596833333333335,
+   "at": "2026-12-27T17:18:16.791Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.6600471,
+   "minutes": 3.5361333333333334,
+   "at": "2026-12-27T17:21:57.007Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.49019540000000006,
+   "minutes": 2.37215,
+   "at": "2026-12-27T17:24:23.914Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -286,6 +348,365 @@
     "sightings": [
      16,
      21
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A preset install that throws on a later painter conflict leaves the painters it already registered in the shared scene registry, because cleanup is returned only after the whole map completes",
+   "where": "packages/core/src/canvas/SceneCanvas/presetTraits.ts:125 (usePresetShapes)",
+   "severity": "medium",
+   "scenario": "A preset installs several painters and a later one conflicts with an existing registration of the same id: the canvas fails to mount, the earlier painters stay registered, and another canvas on the scene can paint or pick with them",
+   "cause": "effect throws mid-registration before returning its cleanup",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "size": "function",
+   "confidence": "sure"
+  },
+  {
+   "id": "D11",
+   "claim": "Picking near a sheared copy misses clicks within the pixel tolerance of its visible edge, because inCopy reduces the copy-to-screen transform to two axis lengths and drops the angle between the axes",
+   "where": "packages/core/src/canvas/SceneCanvas/scenePointQuery.ts:60 (inCopy)",
+   "severity": "medium",
+   "scenario": "Source rectangle (0,0)-(10,10) with a copy drawn as x'=x+y, y'=y at unit zoom: screen point (0,5) is about 3.54 px from the left edge but is measured as 5 px and rejected at a 4 px tolerance",
+   "cause": "axis cross term dropped from the tolerance metric",
+   "recurs": "D3",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/viewport/screenSlop.ts",
+    "packages/core/src/canvas/SceneCanvas/poseGeometry.ts",
+    "packages/core/src/canvas/nodeShapes/pickOutline.ts",
+    "packages/core/src/canvas/NodeShape.ts"
+   ],
+   "size": "design",
+   "confidence": "sure"
+  },
+  {
+   "id": "D12",
+   "claim": "Replacing a preset build retains every previous build and its output",
+   "where": "packages/core/src/canvas/SceneCanvas/presetBuild.ts:90 (usePresetBuilds)",
+   "severity": "medium",
+   "scenario": "An app lets users switch a custom preset's configuration and supplies a new build closure capturing each configuration while keeping toolOptions unchanged. Each old build and its tools and contributions stay strongly reachable in the canvas context's Map, even after those entries are disabled or replaced. Retention grows with every change for the lifetime of the mounted canvas.",
+   "size": "function",
+   "cause": "strong cache keyed by build functions for the lifetime of the context",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Shift-click ranges in a secondary view select layers hidden in that view",
+   "where": "packages/core/src/canvas/SceneCanvas/presetBuild.ts:29 (CanvasPickers.between)",
+   "severity": "medium",
+   "scenario": "Enable multiple selection and mount a CanvasView that hides the guides layer while view zero shows it. Click one visible mark and Shift-click another in the secondary view with a guide between their centers. The endpoint picks use the routed view, but the range walks view zero and can select the hidden guide. The range should use the secondary view's layer gate and camera.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useScenePickers.ts",
+    "packages/editing/src/tools/select/usePickerSelectTool.ts",
+    "packages/editing/src/tools/select/selectPick.ts",
+    "packages/editing/src/tools/select/selectDeep.ts"
+   ],
+   "size": "design",
+   "cause": "the preset's range picker has no routed view parameter",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A combined zoom and pan uses the previous zoom to enforce the content margin",
+   "where": "packages/core/src/canvas/SceneCanvas/sceneViewBounds.ts:44 (sceneViewBounds)",
+   "severity": "medium",
+   "scenario": "A 100-pixel-wide canvas at 1× shows content spanning x = 0 to 100, with a 20-pixel content margin. Animate or set the camera to x = 80 at 2×. The requested right edge is x = 130, and it clamps to x = 120 using the previous scale. This leaves 40 screen pixels beyond the content. At the new zoom the right edge should be x = 110, which leaves 20 pixels.",
+   "fix": [
+    "packages/core/src/canvas/useCanvasView.ts"
+   ],
+   "size": "function",
+   "cause": "the reach callback receives only the current camera and converts the margin at its scale",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Unsupported imported snapshots are treated as live scenes",
+   "where": "packages/core/src/canvas/SceneCanvas/sceneProps.ts:19 (SceneCanvasSceneProps)",
+   "severity": "low",
+   "scenario": "Import a saved JSON document with systemLayers and nodes from a newer weasel version and pass it to SceneCanvas as the prop documents. Its numeric version satisfies the relaxed type. isSerializedScene rejects the unsupported version before loadScene can diagnose it, so useBakedScene casts the JSON to a live Scene and callers fail on missing scene methods instead of reporting the unsupported snapshot version.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/useBakedScene.ts"
+   ],
+   "size": "function",
+   "cause": "snapshot discrimination doubles as version validation",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A derived mark with its own rotation misses presses on its painted path",
+   "where": "packages/core/src/canvas/SceneCanvas/scenePointQuery.ts:39 (scenePointQuery.hits)",
+   "severity": "medium",
+   "scenario": "A root connector derives a horizontal line from (20, 0) to (100, 0), has a painted stroke, and has a zero-size pose at the origin with its own 90-degree rotation. The renderer applies that frame and paints the line vertically. A press at (0, 60) is rejected against the unrotated derived path before shapeCoversPoint can test the framed silhouette. The derived painter declares NO_OVERFLOW, so the fallback cannot admit it.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/poseGeometry.ts"
+   ],
+   "size": "function",
+   "cause": "the derived-path pre-filter discards the node's own paint frame",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An impossible preset refinement is silently accepted when an include closes the cycle",
+   "where": "packages/core/src/canvas/SceneCanvas/presetOrder.ts:39 (orderPresets.place)",
+   "severity": "medium",
+   "scenario": "Pass features [P, R], where Q includes P and R includes Q and refines P. The constraints require P before Q, Q before R, and R before P. Traversal starts at P, follows its refiner R, then R's include Q. Q's include P returns early because P is already marked placed. The result is Q, R, P, violating Q's include order. This combination should throw just as it does when traversal closes the cycle through a refinement edge.",
+   "size": "function",
+   "cause": "the cycle check covers refinement edges only, while unfinished presets are marked placed",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The selectTool.pickBest callback can select a node outside the hit set",
+   "where": "packages/core/src/canvas/SceneCanvas/selectToolProps.ts:19 (SceneCanvasSelectTool)",
+   "severity": "low",
+   "scenario": "With the select tool active, a consumer uses a cached candidate id in its Alt-cycle callback. After the candidate moves elsewhere, Alt-pressing a visible overlapping node passes the body route, and returning the stale candidate still selects that node. The documented hit-set restriction implies it cannot.",
+   "fix": [
+    "packages/editing/src/tools/select/usePickerSelectTool.ts"
+   ],
+   "size": "function",
+   "cause": "callback result used without checking hit membership",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "SceneCanvas props export SceneCanvasLongPress twice",
+   "where": "packages/core/src/canvas/SceneCanvas/props.ts:16 (module exports)",
+   "severity": "medium",
+   "scenario": "Typechecking the SceneCanvas props module encounters two explicit type re-exports of SceneCanvasLongPress from ./longPressProps and reports a duplicate export identifier. A single re-export exposes the type.",
+   "size": "line",
+   "cause": "duplicate explicit type re-export",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Preset builds run against the previous render's canvas values",
+   "where": "packages/core/src/canvas/SceneCanvas/presetBuild.ts:137 (usePresetBuilds)",
+   "severity": "medium",
+   "scenario": "A host switches from a preview scene to an editing scene and enables a custom preset in the same render. A build that reads ctx.scene() to construct its contribution sees the preview scene. useLatest updates only in the commit, and the result is cached, so subsequent renders keep the incorrectly constructed contribution. The build should see the canvas being built.",
+   "size": "function",
+   "cause": "render-time build reads committed refs",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Two presets sharing a build function can conceal a conflicting tool offer",
+   "where": "packages/core/src/canvas/SceneCanvas/presetBuild.ts:138 (usePresetBuilds)",
+   "severity": "medium",
+   "scenario": "Presets A and B use the same build callback to offer a tool called inspect. C refines only A and supplies a different inspect in its own tools. With features [A, B, C], the build's output is attributed only to A, so C wins silently. C and B disagree and neither refines the other, so the merge should throw. Reordering A and B can expose the conflict.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/features.ts"
+   ],
+   "size": "function",
+   "cause": "deduplicating build execution drops ownership",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Preset components publish insert dependencies for the previous scene",
+   "where": "packages/core/src/canvas/SceneCanvas/presetBuild.ts:105 (usePresetBuilds)",
+   "severity": "high",
+   "scenario": "Keep the editing insert preset enabled and switch the live scene prop from document A to document B. InsertDeps reads canvas.scene(), canvas.adapter() and canvas.insertNodeFactories() during render, while the build context still points to the last committed render. Its insert dep closes over A and the old adapter even after B is drawn. An insert before the next render can write to A. Changing just insertNodeFactories likewise gives the dep the previous factory.",
+   "fix": [
+    "packages/editing/src/deps/presetDeps.tsx",
+    "packages/editing/src/deps/insert.ts"
+   ],
+   "size": "design",
+   "cause": "preset component render consumes commit-time getters",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The inherited drawnNow prop overrides the root view alone",
+   "where": "packages/core/src/canvas/SceneCanvas/props.ts:78 (SceneCanvasProps)",
+   "severity": "low",
+   "scenario": "A consumer supplies the inherited drawnNow prop to report a custom LOD rung for an overlay, in the main view and a CanvasView. The pass-through overwrites the root Canvas's internally supplied drawnNow. CanvasView obtains the canvas's internal reader from its provider and never calls the prop. The same supported declaration gives the two chrome readers different answers about the custom rung.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas.tsx",
+    "packages/core/src/canvas/SceneCanvas/canvasPassThrough.ts"
+   ],
+   "size": "design",
+   "cause": "internal per-view reader is also exposed as an inherited root override",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The features prop doc describes the view preset as required for navigation even though the hand tool works without it",
+   "where": "packages/core/src/canvas/SceneCanvas/props.ts:191 (SceneCanvasProps.features)",
+   "severity": "low",
+   "scenario": "Mount a canvas with defaultTools={['hand']} and no features. The tool-driven action list registers viewport.dragPan and the hand tool pans, contrary to the features prop's statement that only corePresets.view turns navigation on. The core README documents this configuration.",
+   "size": "line",
+   "cause": "view preset documentation omits tool-driven navigation",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
     ]
    }
   }
@@ -516,8 +937,28 @@
     "at": "2026-11-25T10:51:47.482Z",
     "findings": 3
    }
-  ]
+  ],
+  "lines": 3154
  },
  "lines": 1032,
- "firstArea": "core.canvas.SceneCanvas.part1_3"
+ "firstArea": "core.canvas.SceneCanvas.part1_3",
+ "reviewAt": "5f99c115df69f7259f66f97864d6fea741080254",
+ "fixMoves": [
+  {
+   "run": 440,
+   "after": 7,
+   "from": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "to": "3a4feaf0b67ad4d632974d44dc92784577d80271",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "3a4feaf0b67ad4d632974d44dc92784577d80271",
+   "to": "5f99c115df69f7259f66f97864d6fea741080254",
+   "kept": 0.946,
+   "gained": 2
+  }
+ ]
 }

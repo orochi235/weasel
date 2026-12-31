@@ -251,6 +251,78 @@
    "at": "2026-12-26T17:22:11.990Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.6307607,
+   "minutes": 3.7987166666666665,
+   "at": "2026-12-29T23:45:39.753Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.6145209,
+   "minutes": 3.448,
+   "at": "2026-12-29T23:49:20.324Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.6659423,
+   "minutes": 3.9023499999999998,
+   "at": "2026-12-29T23:53:26.508Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.6964925,
+   "minutes": 4.105533333333333,
+   "at": "2026-12-29T23:57:47.030Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.5218294,
+   "minutes": 2.5044666666666666,
+   "at": "2026-12-30T00:00:47.295Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 27,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/27-codex.md",
+   "costUsd": 0.5500037000000001,
+   "minutes": 3.2201500000000003,
+   "at": "2026-12-30T00:04:05.950Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -1318,11 +1390,13 @@
    "confidence": "sure",
    "firstOccasion": 16,
    "sightings": [
-    16
+    16,
+    25
    ],
    "sources": {
     "codex": [
-     16
+     16,
+     25
     ]
    }
   },
@@ -1565,6 +1639,387 @@
      21
     ]
    }
+  },
+  {
+   "id": "D56",
+   "claim": "A retry pass republishes a tile that a texture subscriber already recovered during the same pass",
+   "where": "packages/renderer/src/patterns/resolveSpec.ts:135 (retryFailedTiles)",
+   "severity": "medium",
+   "scenario": "A and B both have due retries after the 2D context becomes available. A lands first and a texture-registry subscriber looks up B, which revives and publishes it. The outer pass then reaches B in its snapshot. With B removed from `failed`, `failedHere` is false and `revive` republishes B's cached bitmap. Subscribers receive a second texture change for the same recovery, and the extra registry version change invalidates retained texture consumers again.",
+   "size": "function",
+   "cause": "retry snapshot does not check current membership",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    26,
+    27
+   ],
+   "sources": {
+    "codex": [
+     22,
+     26,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Resetting the pattern spec cache leaves tiles registered when active texture subscribers rebuild them during the reset",
+   "where": "packages/renderer/src/patterns/resolveSpec.ts:91 (_resetPatternSpecCacheForTests)",
+   "severity": "low",
+   "scenario": "Use the lookup-on-notification subscriber exercised by resolveSpec.test.ts and reset the pattern cache while it is subscribed. When reset unregisters the one held tile, the subscriber calls `getTexture` and rebuilds it under the same id. Reset closes the original bitmap and finishes with the replacement still cached and registered. A test calling this reset to start with no tiles inherits the replacement.",
+   "size": "function",
+   "cause": "removal notifications can reenter the cache during reset",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    25
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23,
+     25
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/patterns/resolveSpec.test.ts"
+   ]
+  },
+  {
+   "id": "D58",
+   "claim": "Wide opaque hatches can show seams between strokes when their color is Display P3",
+   "where": "packages/renderer/src/patterns/tileGeometry.ts:183 (diagonals)",
+   "severity": "low",
+   "scenario": "Use an opaque `color(display-p3 1 0 0)` hatch in a browser whose 2D canvas accepts Display P3 colors, with size 8 and line width `8 * Math.SQRT1_2` so adjacent strips meet. The tile's opacity test consults the paint parser, which cannot parse Display P3. The 2D renderer then draws the separate antialiased strips, which can leave partially transparent pixels at their shared edges. At this width the hatch covers the plane and should fill it continuously, as it does for an opaque sRGB color.",
+   "size": "design",
+   "cause": "opacity test recognizes fewer color spaces than the rasterizer",
+   "confidence": "likely",
+   "recurs": "D49",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    25
+   ],
+   "sources": {
+    "codex": [
+     22,
+     25
+    ]
+   },
+   "fix": [
+    "packages/paint/src/color.ts"
+   ]
+  },
+  {
+   "id": "D59",
+   "claim": "The renderer options omit a WebGL context requirement that can make construction throw",
+   "where": "packages/renderer/src/rendererTypes.ts:104 (RendererSettings.gl)",
+   "severity": "low",
+   "scenario": "A caller integrating a WebGL2 context created with `{ stencil: true, alpha: true, premultipliedAlpha: false }` meets the documented requirements for `gl`. Passing it to `WeaselRenderer` still throws in `openWebGL`. The options documentation should state that a context with an alpha channel requires premultiplied alpha so callers can set it when creating the context.",
+   "size": "line",
+   "cause": "public context contract omits the alpha-mode requirement",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "An image-ready subscriber can render before its retained image pattern becomes ready",
+   "where": "packages/renderer/src/patterns/resolveImage.ts:38 (sync)",
+   "severity": "medium",
+   "scenario": "A draw-on-demand consumer subscribes to subscribeImageReady before its first render and renders synchronously in the callback. Its first frame retains a group with a loading image pattern. When the image decodes, the earlier consumer callback renders while the texture registry still has its old version, so the group composites the blank retained pixels. The later onImageReady callback registers the bitmap, but the consumer has already spent the only redraw notification for that load.",
+   "fix": [
+    "packages/renderer/src/images/imageCache.ts",
+    "packages/renderer/src/images/imageReady.ts",
+    "packages/renderer/src/patterns/resolveImage.test.ts"
+   ],
+   "size": "design",
+   "cause": "texture publication shares the public notification queue",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    25,
+    26,
+    27
+   ],
+   "sources": {
+    "codex": [
+     23,
+     25,
+     26,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Large translucent chunks lose opacity when overlapping copies are replaced by one rectangle",
+   "where": "packages/renderer/src/patterns/tileGeometry.ts:113 (tileGeometry)",
+   "severity": "low",
+   "scenario": "Resolve a chunks tile with size 4, chunkSize 24, density 36, and rgba(0,0,0,0.5). The count is one and the ellipse's smaller radius is at least 6, so at its center the original and its immediate periodic neighbors overlap. The shortcut emits one rectangle with alpha 0.5, although stacking the periodic copies produces at least 0.875 there. The optimization changes the alpha even though the individual copies still cover the point.",
+   "fix": [
+    "packages/renderer/src/patterns/tileGeometry.test.ts"
+   ],
+   "size": "function",
+   "cause": "full tile coverage treated as opaque coverage",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Reflecting a conic gradient keeps its color sweep in the original direction",
+   "where": "packages/renderer/src/placedPaintThrough.ts:44 (placedPaintThrough)",
+   "severity": "medium",
+   "scenario": "Reflect a local conic gradient with red at offset 0 and blue at offset 1 about the x-axis. The original quarter-turn ray moves to the three-quarter-turn ray, where the transformed paint should give the original quarter-turn color. The helper maps the center and start ray, then keeps the original stop direction, so the reflected ray gets the three-quarter-turn color. This mirror can be represented by reversing the stops and reflecting their offsets.",
+   "fix": [
+    "packages/renderer/src/placedPaintThrough.test.ts"
+   ],
+   "size": "function",
+   "cause": "reflection changes the start ray without reversing the sweep",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A tile-ready redraw can replace the active frame's span statistics",
+   "where": "packages/renderer/src/patterns/resolveSpec.ts:196 (build)",
+   "severity": "low",
+   "scenario": "A retained tile gets a transient failure. A renderer starts a frame with span tracking after the backoff expires but before the timer runs, for example after the main thread was busy. Computing its retain stamp retries the tile and emits subscribeTileReady synchronously. A subscriber that calls render on that renderer without spans replaces this.stats during the outer frame. The outer frame then fills its own detached spans array and updates totals on the nested frame's stats object, so lastFrameStats reports no spans for the frame just drawn.",
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts",
+    "packages/renderer/src/patterns/resolveSpec.test.ts"
+   ],
+   "size": "function",
+   "cause": "synchronous ready notification reenters render",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "The shared stroke arbitrary never exercises trim or dash phase",
+   "where": "packages/renderer/src/pbt.fixture.ts:131 (stroke)",
+   "severity": "low",
+   "scenario": "The painted-bounds properties use this arbitrary to represent strokes the renderer tessellates. A documented dashed stroke with dashOffset 3 or a line with trim stopping halfway is never generated because neither field appears in the record. Those cases are excluded from the claimed general stroke coverage even when WEASEL_PBT_RUNS raises the sample count.",
+   "fix": [
+    "packages/renderer/src/paintedBounds.pbt.test.ts"
+   ],
+   "size": "function",
+   "cause": "arbitrary omits supported stroke geometry fields",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "The tile cache can stay over its limit after the subscriber that kept it full leaves",
+   "where": "packages/renderer/src/patterns/resolveSpec.ts:214 (publish)",
+   "severity": "medium",
+   "scenario": "Use the registry subscriber from the existing test that looks up every missing handle in a set larger than 256. It can keep all its tiles through the eviction pass. Then unsubscribe, as that test does, and keep drawing or resolving any subset of those specs. Every request hits the cache and only updates recency, so the surplus bitmaps stay open indefinitely unless another spec is published. The ruling permits overflow while a subscriber asks for the evicted tiles again.",
+   "fix": [
+    "packages/renderer/src/patterns/resolveSpec.test.ts"
+   ],
+   "size": "function",
+   "cause": "overflow is reconsidered only on publication",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A cross-origin image can produce a tile handle the renderer cannot upload",
+   "where": "packages/renderer/src/patterns/rasterizeTile.ts:39 (tryRasterizeTile)",
+   "severity": "medium",
+   "scenario": "Use the documented tile callback to draw an already-decoded cross-origin HTMLImageElement loaded without CORS. The 2D draw taints the OffscreenCanvas. transferToImageBitmap carries that origin-clean flag into the bitmap and can still succeed, so createTilePattern registers it and returns a handle. The first WebGL or WebGPU upload rejects the tainted bitmap. The rasterization contract calls for a null result when the pixels cannot be exported for use as a texture.",
+   "fix": [
+    "packages/renderer/src/patterns/patterns.test.ts"
+   ],
+   "size": "function",
+   "cause": "bitmap transfer does not validate origin cleanliness",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "One tile over the cache limit makes a stable draw order rebuild every tile",
+   "where": "packages/renderer/src/patterns/resolveSpec.ts:164 (markUsed)",
+   "severity": "medium",
+   "scenario": "Render 257 distinct built-in tiles in the same order every frame, with the commands holding their handles. The cache ends the frame holding tiles 2 through 257. Reviving tile 1 evicts tile 2 immediately before it is drawn, and this repeats through tile 257. Every tile is rasterized again on every frame, although the documented behavior is to rebuild the overflow. A single extra pattern can therefore turn all texture draws in a patterned scene into repeated raster work.",
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.patternEviction.test.ts"
+   ],
+   "size": "design",
+   "cause": "immediate LRU eviction ahead of the next draw",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Restoring a WebGL context silently re-enables cuts disabled by the test seam",
+   "where": "packages/renderer/src/rendererParts.ts:40 (_setBatchCutsForTests)",
+   "severity": "low",
+   "scenario": "Set cuts to false on a renderer to exercise the stencil path, then lose and restore its WebGL context and draw the same command again. Restoration constructs a new BatchVariantPrograms with cuts true. The seam stored the setting on the old context's program object, so the second draw can run CPU cuts and defeat a test that needs stencil coverage across restoration.",
+   "fix": [
+    "packages/renderer/src/contextResources.ts"
+   ],
+   "size": "function",
+   "cause": "renderer setting lives on replaceable context resources",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Mild shears can change a linear gradient across its entire ramp",
+   "where": "packages/renderer/src/placedPaintThrough.ts:36 (placedPaintThrough)",
+   "severity": "medium",
+   "scenario": "Transform a user-space gradient from (0,0) to (1,0) on tall artwork with SVG `matrix(1 0 0.0001 1 0 0)`. The point (0.25,10000) moves to (1.25,10000) and should still sample offset 0.25. The similarity tolerance classifies this matrix as uniform, so the mapped gradient stays horizontal and the point samples past the last stop instead.",
+   "size": "line",
+   "cause": "approximate similarity test bypasses the inverse transpose",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "The polygon arbitrary loses implicit starts when an origin is present",
+   "where": "packages/renderer/src/pbt.fixture.ts:108 (polygonPath)",
+   "severity": "low",
+   "scenario": "Generate a polygon with `implicitStart: true` and a nonzero origin such as (100, 50). The fixture sets the origin before calling `lineTo`, and `PathBuilder.reopen` inserts an explicit move to (0, 0). Properties using this arbitrary never exercise an origin-bearing path whose command stream actually starts with a line, despite the fixture selecting those two axes independently.",
+   "size": "function",
+   "cause": "the builder normalizes the command form under test",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "The offscreen canvas fake throws when a drawing callback reads the line dash",
+   "where": "packages/renderer/src/patterns/test-utils/fakeOffscreenCanvas.ts:45 (makeOffCtx)",
+   "severity": "low",
+   "scenario": "Test a tile callback that calls `setLineDash([2, 3])`, saves, temporarily clears the dashes, restores, and uses `getLineDash()` to position the next motif. The context passed by the fake is typed as a 2D context but has no `getLineDash` and stores no dash state, so the callback throws with the fake while reading `[2, 3]` on a real context.",
+   "size": "function",
+   "cause": "line dash is recorded as a call without modeling its state",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A fixed range (equal minimum and maximum) makes spread throw while building the arbitrary",
+   "where": "packages/renderer/src/pbt.fixture.ts:42 (spread)",
+   "severity": "low",
+   "scenario": "A property test fixes one parameter by using equal bounds, such as spread(1, 1). The documented interval [1, 1] contains the value 1, but its zero width makes the grid Infinity. The helper passes Infinity as both bounds to fc.integer, which rejects them, so the property never runs. The arbitrary should generate the fixed value.",
+   "size": "line",
+   "cause": "logarithmic grid calculation assumes a positive interval width",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1748,7 +2203,7 @@
  },
  "lines": 889,
  "firstArea": "renderer.part2_2",
- "reviewAt": "d4c7785cef1aa2b40b87b1126cc829f34322cc53",
+ "reviewAt": "449cca1e9a5cfa755a1c50fa49be2c3e9ee029b1",
  "fixMoves": [
   {
    "run": 377,
@@ -1770,6 +2225,13 @@
    "from": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
    "to": "89b3cd2462f8d82bb0f22af913b228ab4231da56",
    "changed": true
+  },
+  {
+   "run": 2105,
+   "after": 21,
+   "from": "d4c7785cef1aa2b40b87b1126cc829f34322cc53",
+   "to": "3e3d217cbda3a34b3b695f95262d35f10ad5a715",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -1789,6 +2251,24 @@
    "after": 6,
    "from": "3fc59d84c258e1adaf11e6b59333f4810fc3bb0e",
    "to": "3fc59d84c258e1adaf11e6b59333f4810fc3bb0e",
+   "changed": false
+  },
+  {
+   "id": "D39",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "3e3d217cbda3a34b3b695f95262d35f10ad5a715",
+   "to": "3e3d217cbda3a34b3b695f95262d35f10ad5a715",
+   "changed": false
+  },
+  {
+   "id": "D42",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "3e3d217cbda3a34b3b695f95262d35f10ad5a715",
+   "to": "3e3d217cbda3a34b3b695f95262d35f10ad5a715",
    "changed": false
   }
  ],
@@ -1811,6 +2291,12 @@
    "to": "d4c7785cef1aa2b40b87b1126cc829f34322cc53",
    "kept": 0.905,
    "gained": 1
+  },
+  {
+   "after": 21,
+   "from": "3e3d217cbda3a34b3b695f95262d35f10ad5a715",
+   "to": "449cca1e9a5cfa755a1c50fa49be2c3e9ee029b1",
+   "kept": 1
   }
  ]
 }

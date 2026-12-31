@@ -110,6 +110,78 @@
    "at": "2026-12-24T06:24:40.665Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5277788999999999,
+   "minutes": 2.7294833333333335,
+   "at": "2026-12-29T05:14:56.816Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5253803,
+   "minutes": 2.7088,
+   "at": "2026-12-29T05:18:08.619Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5717888,
+   "minutes": 5.038266666666667,
+   "at": "2026-12-29T05:24:14.427Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.551759,
+   "minutes": 4.676816666666666,
+   "at": "2026-12-29T05:30:55.091Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.5285974999999999,
+   "minutes": 4.692283333333333,
+   "at": "2026-12-29T05:36:59.724Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5591713,
+   "minutes": 2.4782833333333336,
+   "at": "2026-12-30T06:23:15.607Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -377,6 +449,326 @@
      8
     ]
    }
+  },
+  {
+   "id": "D12",
+   "claim": "Inserting on a layer with different parallax clamps against the wrong page coordinates",
+   "where": "packages/core/src/canvas/deps/insertSite.ts:93 (insertSite)",
+   "severity": "medium",
+   "scenario": "Draw a rectangle on a page on a locked paper layer, with an unlocked ink layer above it and a different parallax factor. After panning, the insert dep converts the new pose into the ink plane. With the pasteboard off, insertSite compares that pose against the page rectangle in the paper plane. A rectangle drawn inside the visible page can be shoved to an edge or left outside the visible page. The containment check needs both rectangles in the same plane.",
+   "size": "function",
+   "cause": "page bounds and insert pose use different layer planes",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     9,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Transform previews leave nodes visible that a follower deletion removes on commit",
+   "where": "packages/core/src/canvas/deps/pathEditCommits.ts:210 (createTransformPreview)",
+   "severity": "medium",
+   "scenario": "A path-edit extension removes a secondary node during a move. If that node has a child or a node depending on it, the delete op cascades to that node at commit. The preview emits only the extension's explicit removal id, so a dependent elsewhere in the tree can stay visible during the drag and disappear only at release.",
+   "size": "function",
+   "cause": "preview uses explicit removal ids rather than the delete cascade",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/ops/writtenBy.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "A path-edit follower reads stale data previewed by an earlier transform follower",
+   "where": "packages/core/src/canvas/deps/pathEditCommits.ts:205 (createTransformPreview)",
+   "severity": "medium",
+   "scenario": "During a move of A, an earlier transform follower previews a data-only update to B, such as replacing its editable path. A path-edit extension reads B through ctx.node or ctx.path to decide how to update C. It sees B's previous data during the drag because B has no entry in the pose map. On release the earlier follower's set-data op is included in writtenBy, so the extension sees the new path and computes a different result.",
+   "size": "function",
+   "cause": "preview constructs pending nodes from pose keys only",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An inset can snap to a scene layer it does not paint",
+   "where": "packages/core/src/canvas/deps/snap.ts:94 (useSnapDepSource)",
+   "severity": "medium",
+   "scenario": "Set a CanvasView's layerVisibility to hide a notes layer while leaving that layer visible in the scene and in the outer canvas. Draw near an anchor of a notes shape from inside the inset. The snap session uses the inset camera for reach but does not carry its layer gate to target collection. The path source still indexes the notes shape, and the inset LOD lookup defaults an unvisited node to full detail. The pointer can snap to a shape the inset never paints.",
+   "fix": [
+    "packages/core/src/domains/snap/sceneSession2d.ts",
+    "packages/core/src/domains/snap/detail.ts"
+   ],
+   "size": "function",
+   "cause": "view camera forwarded without its layer visibility gate",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A data-only follower write makes later path followers read an underived pose at commit",
+   "where": "packages/core/src/canvas/deps/pathEditCommits.ts:155 (transformOthers)",
+   "severity": "medium",
+   "scenario": "Move A with an earlier transform follower that changes only a metadata field on B, a derived-pose node following a separate stationary source. B can draw at x=100 while storing its fallback at x=0. When the next path-edit extension reads B through ctx.node or ctx.path, transformOthers replaces its derived pose with the recorder's stored x=0. A follower that positions another node using B's geometry commits against the wrong position even though B never stopped deriving.",
+   "size": "function",
+   "cause": "recorder's stored pose replaces the derived pose on data-only writes",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Outlining a rotated rect-kind line can lose its frame",
+   "where": "packages/core/src/canvas/deps/pathLeaf.ts:48 (storePiece)",
+   "severity": "medium",
+   "scenario": "Outline a rotated zero-width leaf with a `kind: 'rect'` pose and the default automatic descriptor. The wider outline is normalized into the source's rotated frame, then `fromBounds` creates an unframed rect-kind pose. The automatic descriptor treats that new pose as a path and its rotation and transform setters return it unchanged. The resulting outline draws in the wrong position and orientation.",
+   "fix": [
+    "packages/core/src/core/geometry/autoPoseDescriptor.ts"
+   ],
+   "size": "function",
+   "cause": "frame support changes between source and newly built pose",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A pinned insert can escape its container when its shown frame becomes singular",
+   "where": "packages/core/src/canvas/deps/insertSite.ts:89 (insertSite)",
+   "severity": "medium",
+   "scenario": "During insert, a host previews a zero-scale transform on the chosen group through scene pose overrides. Its stored frame is still invertible, so the pinned parent passes `admitsChild`. `siteIn` then sees the singular shown frame and returns a root site without `refused`. The insert dep commits the shape at the root even though pinned inserts whose container can no longer take the shape should be refused.",
+   "size": "line",
+   "cause": "pinned validation and placement read different frames",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Cascaded removal can make an extension batch write to a deleted node",
+   "where": "packages/core/src/canvas/deps/pathEditCommits.ts:89 (otherOps)",
+   "severity": "medium",
+   "scenario": "One path-edit extension removes an auxiliary mark and a second extension patches a dependent of that mark. If the removal comes first, its delete op cascades to the dependent. The next op still writes the dependent because `otherOps` resolved both against the original scene. The scene rejects the missing-node write and the edit fails. The removal should win for the dependent as it does when both extensions directly name the same node.",
+   "size": "function",
+   "cause": "update filtering ignores the removal closure",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Last Operation snapshots omit selected path-edit marks",
+   "where": "packages/core/src/canvas/deps/selectionSnapshot.ts:18 (useSelectionSnapshotDepSource)",
+   "severity": "low",
+   "scenario": "With a constraint glyph selected on the open path, take the selection snapshot for a parameterized action that selects anchors before writing its history entry. Selecting anchors clears the glyph selection. Adjusting the operation restores an empty anchor set, so the replay sees no selected constraint. The snapshot API promises to restore all selection held by the canvas.",
+   "size": "function",
+   "cause": "snapshot captures anchors but omits extension marks",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Showing a replacement preview without a canvas leaves the old layer attached",
+   "where": "packages/core/src/canvas/deps/previewPaths.ts:37 (createPreviewPaths)",
+   "severity": "low",
+   "scenario": "Show a preview on canvas A through the exported factory, then have the API getter return null while A remains mounted. Call `show` again and keep its cleanup handle. The second call returns before replacing the first preview, and its cleanup leaves A's old preview visible. The documented replacement behavior should retire the earlier show even when the new one has nowhere to draw.",
+   "size": "line",
+   "cause": "missing-canvas early return bypasses replacement",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Inserting a rotated shape can leave it completely off its page with the pasteboard disabled",
+   "where": "packages/core/src/canvas/deps/insertSite.ts:52 (ontoPage)",
+   "severity": "medium",
+   "scenario": "A custom insert factory returns a pose with x=-30, y=30, width=40, height=4 and rotation π/2 on a page starting at x=0. The unrotated box overlaps the page, so the insert keeps the pose even though the drawn shape spans x=-12 to -8 and is clipped out. Placement should shift the drawn shape onto the page.",
+   "size": "line",
+   "cause": "page overlap measured in the untransformed pose box",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A required companion reshape can be discarded while the main edit commits",
+   "where": "packages/core/src/canvas/deps/pathEditCommits.ts:93 (otherOps)",
+   "severity": "medium",
+   "scenario": "A finishEdit or finishTransform extension returns a new path for an unlocked companion inside a flattened group. Its world path can be read, but its frame cannot be inverted to store the new geometry. reshapeOps returns an empty list and otherOps treats that as success, so the primary edit can commit without the companion change the extension required. The edit should be refused when a required companion write cannot be stored.",
+   "fix": [
+    "packages/core/src/canvas/deps/editAnchors.ts"
+   ],
+   "size": "function",
+   "cause": "failed companion reshape represented as a successful empty batch",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Mode exit skips the default tool in a shared active slot",
+   "where": "packages/core/src/canvas/deps/modeDefaultTool.ts:15 (useModeDefaultToolDepSource)",
+   "severity": "medium",
+   "scenario": "Two canvases share an active-tool slot and mode registry. Only canvas A mounts the mode's default tool. Mode entry activates that tool through A. After selecting a tool available in both canvases, invoke the exit shortcut on B. B's dep reports no default because it only checks B's registry, so the shortcut leaves the mode immediately. The same shortcut on A returns to the default tool first.",
+   "fix": [
+    "packages/routing/src/tools/useModeDefaultTool.ts",
+    "packages/routing/src/tools/returnToModeDefault.ts"
+   ],
+   "size": "design",
+   "cause": "exit resolves the default against one registry while entry resolves it against the shared slot",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Transform finish reads dependent poses from before the transform",
+   "where": "packages/core/src/canvas/deps/pathEditCommits.ts:154 (transformOthers)",
+   "severity": "medium",
+   "scenario": "A mark with an editable path derives its pose from a different mark, as supported by the scene's `dependsOn` and `derivePose` fields. Move the source mark. A `finishTransform` extension that walks `ctx.dependents(source)` and asks `ctx.path(dependent)` sees the dependent's pre-move position. The pending pose map only substitutes direct writes and the derivation runs on the unchanged scene, so the extension can place other nodes relative to a stale path.",
+   "size": "design",
+   "cause": "staged poses are substituted after evaluating document derivations",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -399,7 +791,7 @@
   "lines": 1775
  },
  "lines": 890,
- "reviewAt": "36791ba5979792316af70904ab407ca2a631b626",
+ "reviewAt": "6daee06ed2ad91679b9bb05737a787d25a2c1de1",
  "fixMoves": [
   {
    "run": 476,
@@ -415,6 +807,29 @@
    "from": "8d4a8bf6e7ca5f2885cbb64c7e23d7815fc699f5",
    "to": "36791ba5979792316af70904ab407ca2a631b626",
    "kept": 0.966
+  },
+  {
+   "after": 8,
+   "from": "d6efe23d2bf9b8993bb4ca8988baff541bc71990",
+   "to": "db0c448dc2cb79c3b8edd02b88c30bb5bc531591",
+   "kept": 0.959
+  },
+  {
+   "after": 13,
+   "from": "db0c448dc2cb79c3b8edd02b88c30bb5bc531591",
+   "to": "6daee06ed2ad91679b9bb05737a787d25a2c1de1",
+   "kept": 0.991
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "36791ba5979792316af70904ab407ca2a631b626",
+   "to": "d6efe23d2bf9b8993bb4ca8988baff541bc71990",
+   "changed": true
   }
  ]
 }

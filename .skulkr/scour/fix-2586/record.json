@@ -1,0 +1,561 @@
+{
+ "run": 2586,
+ "areas": [
+  {
+   "area": "core.core.scene.recording",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8a96b631f53a26107aa8ef1169a6e41df2aab516",
+     "defects": [
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/replayPreimage.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/kitOps.ts",
+        "packages/core/src/core/scene/treeReads.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/appliedLog.ts",
+        "packages/core/src/core/scene/kitOps.ts",
+        "packages/core/src/core/scene/replayPreimage.ts",
+        "packages/core/src/core/scene/sceneEdits.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/registeredOp.ts",
+        "packages/core/src/core/scene/sceneRecording.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/sceneRecording.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/recorder.ts",
+        "packages/core/src/core/scene/sceneRecording.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/recorder.ts",
+        "packages/core/src/core/scene/notifier.ts",
+        "packages/core/src/core/scene/sceneRecording.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/outerOps.ts",
+        "packages/core/src/core/scene/recorder.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/appliedLog.ts",
+        "packages/core/src/core/scene/sceneRecording.ts",
+        "packages/core/src/core/scene/sceneReplay.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/serialization.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/sceneJournals.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Refused removal duplicates a child (scour) — fixed c6dd51040e. Rollback copies each affected sibling list once per departure operation.",
+       "sha": "c6dd51040e"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Refused removal changes node incarnations (scour) — fixed c6dd51040e. Replay and batch rollback restore the original node objects.",
+       "sha": "c6dd51040e"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Refused undo of an add loses receiver edits (scour) — fixed c6dd51040e. Rollback restores the receiver’s current node and sibling order.",
+       "sha": "c6dd51040e"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Failed replay restores the sender’s external field value (scour) — fixed 18a422310f. Registered ops can supply a receiver-local rollback payload.",
+       "sha": "18a422310f"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] History observers receive follow-up edits out of order (scour) — fixed 599023d1f3. The queue holds one callback per observer and notice until delivery.",
+       "sha": "599023d1f3"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Bare registered ops swallow observer edits (scour) — fixed 599023d1f3. Observers run after the registered edit closes.",
+       "sha": "599023d1f3"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Subscriber edits after failed replay bypass history (scour) — fixed 37dded7bcb. Notifications wait for the recording and lock scopes to close.",
+       "sha": "37dded7bcb"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Nested application pushes separate history entries (scour) — fixed cedcce4f93. Nested writes join the running edit and share its rollback.",
+       "sha": "cedcce4f93"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] External inverses run before restoring the nodes they read (scour) — fixed ec286ed3e8. Scene and adapter writes unwind in reverse execution order.",
+       "sha": "ec286ed3e8"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Explicit rigid composition bypasses pose validation (scour) — fixed e1e2832929. Explicit and default rigid loading use the same validation.",
+       "sha": "e1e2832929"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Wrapped journals omit child subscriptions (scour) — fixed 2b8a3c3dbc.",
+       "sha": "2b8a3c3dbc"
+      }
+     ],
+     "commits": 36,
+     "branch": "scour2586-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 93,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3780,
+       "total": 3780
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.7069654161290322,
+     "minutes": 15.07354247311828,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.deps_1",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8a96b631f53a26107aa8ef1169a6e41df2aab516",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/hitTestArea.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/hitTestArea.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/hitTestArea.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/nodeShapes/derivedPainter.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/hitTestArea.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/editAnchors.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/editAnchors.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/deps/editAnchors.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/useViewOwnDeps.ts",
+        "packages/core/src/canvas/CanvasView.tsx"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/useViewOwnDeps.ts",
+        "packages/path-tools/src/pathEdit/anchorEditing.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/chromeRules.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/SceneCanvasInput.tsx",
+        "packages/core/src/canvas/SceneCanvas/useSceneColorAt.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/colorAt.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/domains/paths/pathEditState.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/enteredGroup.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/deps/insert.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Area picks miss rotated derived paths (scour) — fixed e682326711. Area picks, range selection, and the pick index share framed bounds.",
+       "sha": "e682326711"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Lasso reaches paint outside the clip (scour) — fixed 9479884d63. Clipped queries intersect selection and paint geometry. Cost grows with path complexity and the number of candidates tested.",
+       "sha": "9479884d63"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Marquee hits a fully clipped diagonal stroke (scour) — fixed 3e2968ba75. Stroke geometry is tested against the clipped selection region.",
+       "sha": "3e2968ba75"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Filled parts make hollow parts selectable by their interiors (scour) — fixed 3e2968ba75. Each derived part contributes its own fill.",
+       "sha": "3e2968ba75"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Marquee hits gaps between dashes (scour) — fixed 3e2968ba75. Intersect selection uses the painted stroke regions.",
+       "sha": "3e2968ba75"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] A retained dep reads another path’s selected mark (scour) — fixed 1409affa03.",
+       "sha": "1409affa03"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] An unstorable path edit commits related writes (scour) — fixed fd6419181a. Related writes require a storable primary edit.",
+       "sha": "fd6419181a"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Path edits report success after adapter refusal (scour) — fixed d483b3198f.",
+       "sha": "d483b3198f"
+      },
+      {
+       "id": "D20",
+       "verdict": "not a defect",
+       "line": "[D20] Eyedropper uses the surface camera for a CanvasView click (scour) — not a defect (no longer applies). The frozen tree samples using the view’s camera, dimensions, and visible layers. CanvasView viewport layers are page-painted even when the surface scene layers use a worker.",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Anchor hit testing uses the surface zoom (scour) — fixed 1119b9b42a.",
+       "sha": "1119b9b42a"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Chrome rule lookup omits built-in rules (scour) — fixed 6ef2acd086.",
+       "sha": "6ef2acd086"
+      },
+      {
+       "id": "D23",
+       "verdict": "not a defect",
+       "line": "[D23] Eyedropper ignores configured minification (scour) — not a defect (no longer applies). SceneCanvas already forwards `imageMinification` to the sampling source.",
+       "sha": null
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Retained color readers can reopen a disposed sampler (scour) — fixed 2315526275.",
+       "sha": "2315526275"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Deferred host switches lose initial anchor selection (scour) — fixed 1e17d9ef7c. A host can explicitly decline a switch by returning `false`.",
+       "sha": "1e17d9ef7c"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Entered-group stores stay subscribed after abandonment (scour) — fixed e7b1b7819b.",
+       "sha": "e7b1b7819b"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Group factory types permit ignored options (scour) — fixed 4afa5e42b6. The breaking type change requires a data-only result.",
+       "sha": "4afa5e42b6"
+      }
+     ],
+     "commits": 36,
+     "branch": "scour2586-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 93,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3780,
+       "total": 3780
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.482858787096774,
+     "minutes": 21.925152688172044,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.reach",
+   "ledgerCommit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8a96b631f53a26107aa8ef1169a6e41df2aab516",
+     "defects": [
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/lod/lodWalk.ts",
+        "packages/core/src/canvas/buildSceneTree.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/paintCull.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] A none-only LOD ladder cuts off the outgoing fade (scour) — fixed 6c3eef0f1b. Render index updates check all painter rungs for nodes that can fade, and wider boxes can keep more nodes in the walk.",
+       "sha": "6c3eef0f1b"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Zoom-dependent paint is culled within an octave (scour) — fixed af5daf00cf. Undeclared scale-dependent bounds add probe work during index updates and can keep more nodes in the walk.",
+       "sha": "af5daf00cf"
+      }
+     ],
+     "commits": 36,
+     "branch": "scour2586-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 93,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3780,
+       "total": 3780
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.3103573483870968,
+     "minutes": 2.7406440860215056,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.SceneCanvas.hooks",
+   "ledgerCommit": "fb21e432a321f017cfe730cf4b2a1324c1044e7c",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8a96b631f53a26107aa8ef1169a6e41df2aab516",
+     "defects": [
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useCanvasCamera.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useDepartureGhostLayer.ts",
+        "packages/core/src/canvas/ghostTree.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] An animation can overwrite a controlled camera reset (scour) — fixed 4a5e513731. The camera props now document calling `stopViewAnimation()` before an independent change during a glide.",
+       "sha": "4a5e513731"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Departure ghosts ignore ancestor clips (scour) — fixed 6dbbefc9e3. The ghost retains those clips in their original copy order, including when a parent later departs.",
+       "sha": "6dbbefc9e3"
+      }
+     ],
+     "commits": 36,
+     "branch": "scour2586-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 93,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3780,
+       "total": 3780
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.3103573483870968,
+     "minutes": 2.7406440860215056,
+     "byHand": true
+    }
+   ]
+  }
+ ],
+ "commit": "8a96b631f53a26107aa8ef1169a6e41df2aab516",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T19:58:16.270Z",
+ "landing": "main merged 215a33acf6 by hand",
+ "finished": "2026-12-31T01:34:31.253Z",
+ "relanded": "2026-12-31T01:31:48.785Z",
+ "stopped": true,
+ "landedAt": "2026-12-31T01:31:49.000Z"
+}

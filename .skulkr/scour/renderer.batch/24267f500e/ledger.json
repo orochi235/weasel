@@ -131,6 +131,42 @@
    "at": "2026-12-26T18:21:50.938Z",
    "matcher": "claude-opus-5-6",
    "findings": 1
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.43765110000000007,
+   "minutes": 3.2637166666666664,
+   "at": "2026-12-30T04:29:57.155Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4423036,
+   "minutes": 3.841,
+   "at": "2026-12-30T04:34:22.704Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5544944,
+   "minutes": 4.197116666666666,
+   "at": "2026-12-30T04:39:16.692Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -376,6 +412,70 @@
      10
     ]
    }
+  },
+  {
+   "id": "D11",
+   "claim": "Snapping can turn a fully retraced (zero-area) clip into a filled triangle",
+   "where": "packages/renderer/src/batchHull.ts:175 (buildHull)",
+   "severity": "low",
+   "scenario": "On a 64 × 64 single-sampled canvas at DPR 1, use an identity-transformed group clip built from `M 0 0 L 30 29.94140625 L 60 59.875 L 30 29.94140625 L 10 9.98046875 Z`. The trip to (60, 59.875) is retraced exactly, and the return from (30, 29.94140625) to (0, 0) retraces its outgoing edge with one extra anchor. The contour has zero fill under either fill rule. The spur bypasses the all-collinear check. Snapping bends the subdivided return to (10, 10) while (30, 29.94140625) snaps to (30, 29.9375). Collinear cleanup removes the spur and leaves a convex triangle that passes pixel centers on the diagonal, such as (5.5, 5.5). A child covering the clip draws pixels where the original clip is empty.",
+   "fix": [
+    "packages/renderer/src/batchHull.ts"
+   ],
+   "size": "function",
+   "cause": "retraced edges with unequal subdivisions snap to different lines",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Offscreen hull edges can disagree with the stencil after viewport clipping",
+   "where": "packages/renderer/src/batchHull.ts:344 (planesOf)",
+   "severity": "low",
+   "scenario": "On a single-sample backend that clips stencil triangles to the viewport before subpixel snapping, use a triangular group clip with window-space corners (-1, 0), (10, 1), and (10, 10). The lower edge passes through the pixel center (4.5, 0.5), which the hull rejects under its negative-x tie rule. The stencil triangle acquires a vertex at (0, 1/11) when clipped to the left of the viewport. On a four-bit subpixel grid this becomes (0, 1/16), moving the lower edge below the same sample and admitting it. Batched children and children drawn through the stencil can therefore disagree at the clip boundary.",
+   "fix": [
+    "packages/renderer/src/draw/clip.ts"
+   ],
+   "size": "design",
+   "cause": "edge equations use the original snapped endpoints even where the rasterizer can generate a new endpoint",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The hull module documentation promises stencil clipping on multisampled targets where the renderer actually cuts geometry",
+   "where": "packages/renderer/src/batchHull.ts:16 (module documentation)",
+   "severity": "low",
+   "scenario": "Render a solid batched rectangle across a turned convex group clip on an antialiased WebGL canvas. The documented stencil path would test the clip at each sample. In `draw/clip.ts`, `hullMap` returns null, `cutsSlanted` permits the cut, and `cutPlanesFor` supplies the polygon planes. The batch clips the rectangle on the CPU, which can change samples at the clip edge. The documentation should describe the CPU cut and identify when the stencil is used.",
+   "size": "line",
+   "cause": "fallback description predates convex CPU cuts",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -399,7 +499,7 @@
  },
  "lines": 862,
  "firstArea": "renderer.part1_2",
- "reviewAt": "dbcde636ac96812fcf1fc3f9ea6c2fd4a83a3f9e",
+ "reviewAt": "0697f7456b09827e1535268629a12b7c4d27a4aa",
  "fixMoves": [
   {
    "run": 711,
@@ -413,6 +513,13 @@
    "after": 8,
    "from": "43972afac9f43fdea01c1e1dd6a490ee4f57190d",
    "to": "8debe3b8a660896d5e6162cd1a8ef7bd5199485c",
+   "changed": true
+  },
+  {
+   "run": 2491,
+   "after": 11,
+   "from": "dbcde636ac96812fcf1fc3f9ea6c2fd4a83a3f9e",
+   "to": "0697f7456b09827e1535268629a12b7c4d27a4aa",
    "changed": true
   }
  ],

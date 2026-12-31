@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.core.scene.recording` (14 files, 1206 l
 `24267f500e`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D32 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.29. `skulkr scour report core.core.scene.recording` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: the next defect would cost about $0.41, over the limit of $0.37 (4× the $0.09 going rate). The next defect should cost about $0.41. `skulkr ledger report core.core.scene.recording` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -33,6 +33,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  16 | codex  |        4 |   2 |       43 |  27 |   9 |       81.0 |   38.0 |    37.5% | $0.43 |    $0.26 |     1.8 |
 |  17 | codex  |        5 |   1 |       44 |  26 |  10 |       75.8 |   31.8 |    33.5% | $0.68 |    $0.27 |     3.6 |
 |  18 | codex  |        6 |   3 |       47 |  28 |  10 |       84.0 |   37.0 |    33.6% | $0.63 |    $0.27 |     3.0 |
+|  19 | codex  |        6 |   6 |       53 |  34 |  10 |      107.8 |   54.8 |    38.3% | $0.72 |    $0.25 |     3.5 |
+|  20 | codex  |        6 |   3 |       56 |  34 |  13 |       98.2 |   42.2 |    35.5% | $0.66 |    $0.25 |     3.3 |
+|  21 | codex  |        7 |   2 |       58 |  34 |  12 |      103.9 |   45.9 |    33.2% | $0.68 |    $0.25 |     3.3 |
+|  22 | codex  |        8 |   0 |       58 |  31 |  13 |       93.3 |   35.3 |    27.9% | $0.78 |    $0.26 |     4.0 |
 
 ## Estimates
 
@@ -41,9 +45,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       18 |       26.0 |    8.0 |    25.8% |       – |
-| all sources    | Chao2     |        19 |       47 |       18.0 |  312.0 |    86.9% |       – |
-| claude × codex | Chapman   |         – |       47 |      359.0 |  312.0 |        – |       0 |
+| codex          | Chao2     |         4 |       11 |       12.1 |    1.1 |     6.7% |       – |
+| all sources    | Chao2     |        23 |       58 |       22.0 |  400.0 |    87.3% |       – |
+| claude × codex | Chapman   |         – |       58 |      458.0 |  400.0 |        – |       0 |
 
 ## Defects
 
@@ -100,3 +104,15 @@ Each source's column counts the occasions that found the defect.
 | D47 | recordOp accepts payloads unrelated to the handler it will call                                                                                                                   | packages/core/src/core/scene/sceneRecording.ts:206 (recordOp)                                                                                             |    18 |      0 |     1 | medium   |
 | D48 | A journal cancel subscriber can write a document change with no undo entry                                                                                                        | packages/core/src/core/scene/sceneJournals.ts:97 (wrapJournal.cancel)                                                                                     |    18 |      0 |     1 | medium   |
 | D49 | Changing the journal accessor mid-batch can record the batch on a different stack                                                                                                 | packages/core/src/core/scene/sceneRecording.ts:218 (createSceneRecording)                                                                                 |    18 |      0 |     1 | medium   |
+| D50 | Render-order cache invalidation retains removed nodes until the next paint-order read                                                                                             | packages/core/src/core/scene/renderOrder.ts:47 (invalidate)                                                                                               |     – |      0 |     0 | medium   |
+| D51 | A refused peer removal can restore a child twice                                                                                                                                  | packages/core/src/core/scene/replayPreimage.ts:68 (liveRemoval)                                                                                           |    19 |      0 |     4 | medium   |
+| D52 | A scene subscriber's edit during a failed replay bypasses history                                                                                                                 | packages/core/src/core/scene/sceneRecording.ts:221 (engineStep)                                                                                           |    19 |      0 |     2 | medium   |
+| D53 | A history observer can deliver a follow-up edit to another observer before its prerequisite                                                                                       | packages/core/src/core/scene/sceneRecording.ts:105 (createListenerGate)                                                                                   |    19 |      0 |     4 | medium   |
+| D54 | A refused peer replay can run an external inverse before restoring the node it needs                                                                                              | packages/core/src/core/scene/sceneReplay.ts:44 (replayOps)                                                                                                |    19 |      0 |     3 | medium   |
+| D55 | A refused peer undo of an add restores the sender's original node instead of the receiver's current one                                                                           | packages/core/src/core/scene/replayPreimage.ts:130 (createReplayPreimage)                                                                                 |    19 |      0 |     4 | medium   |
+| D56 | Explicitly selecting the rigid composition bypasses version 3 pose validation                                                                                                     | packages/core/src/core/scene/rigidFoldable.ts:18 (foldable)                                                                                               |    19 |      0 |     2 | medium   |
+| D57 | Wrapped journals drop their nested journal subscription API                                                                                                                       | packages/core/src/core/scene/sceneJournals.ts:42 (wrapJournal)                                                                                            |    20 |      0 |     3 | medium   |
+| D58 | Bare registered ops can swallow edits made by history observers                                                                                                                   | packages/core/src/core/scene/sceneRecording.ts:105 (createListenerGate.deliver)                                                                           |    20 |      0 |     2 | medium   |
+| D59 | An applyBatch called from a replayed op can push a local undo entry                                                                                                               | packages/core/src/core/scene/sceneRecording.ts:269 (createSceneRecording.applyBatch)                                                                      |    20 |      0 |     1 | medium   |
+| D60 | A failed peer removal invalidates the incarnation tokens of nodes that are still live                                                                                             | packages/core/src/core/scene/replayPreimage.ts:69 (liveRemoval)                                                                                           |    21 |      0 |     1 | medium   |
+| D61 | A failed replay restores a custom field to the sender's old value instead of the receiver's current one                                                                           | packages/core/src/core/scene/replayPreimage.ts:135 (createReplayPreimage)                                                                                 |    21 |      0 |     1 | medium   |

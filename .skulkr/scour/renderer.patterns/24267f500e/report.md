@@ -4,8 +4,8 @@ Repeated blind reviews of the area `renderer.patterns` (10 files, 889 lines) at 
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Stopped: D39 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.29. `skulkr ledger report renderer.patterns` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.37, or 40 occasions have run.
+Stopped: the next defect would cost about $0.40, over the limit of $0.37 (4× the $0.09 going rate). The next defect should cost about $0.40. `skulkr ledger report renderer.patterns` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -30,12 +30,18 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  13 | codex  |        3 |   1 |       28 |  12 |   6 |       39.1 |   11.1 |    17.9% | $0.42 |    $0.15 |     1.8 |
 |  14 | codex  |        4 |   2 |       30 |  13 |   7 |       41.2 |   11.2 |    18.2% | $0.55 |    $0.16 |     2.6 |
 |  15 | codex  |        5 |   5 |       35 |  18 |   7 |       56.6 |   21.6 |    24.0% | $0.55 |    $0.15 |     3.1 |
-|  16 | codex  |        4 |   3 |       38 |  20 |   8 |       61.4 |   23.4 |    25.3% | $0.51 |    $0.16 |     2.6 |
-|  17 | codex  |        3 |   2 |       40 |  21 |   9 |       63.1 |   23.1 |    25.6% | $0.54 |    $0.16 |     3.5 |
-|  18 | codex  |        7 |   1 |       41 |  18 |  11 |       54.9 |   13.9 |    19.8% | $0.57 |    $0.17 |     8.0 |
-|  19 | codex  |        5 |   3 |       44 |  21 |  10 |       64.9 |   20.9 |    22.2% | $0.61 |    $0.17 |     3.5 |
-|  20 | codex  |        4 |   1 |       45 |  20 |  12 |       60.8 |   15.8 |    20.0% | $0.48 |    $0.18 |     2.3 |
-|  21 | codex  |        6 |   2 |       47 |  21 |  12 |       64.5 |   17.5 |    19.9% | $0.62 |    $0.19 |     3.1 |
+|  16 | codex  |        4 |   3 |       37 |  19 |   8 |       58.2 |   21.2 |    24.3% | $0.51 |    $0.16 |     2.6 |
+|  17 | codex  |        3 |   2 |       39 |  20 |   9 |       59.9 |   20.9 |    24.6% | $0.54 |    $0.17 |     3.5 |
+|  18 | codex  |        7 |   1 |       40 |  17 |  11 |       52.4 |   12.4 |    18.8% | $0.57 |    $0.18 |     8.0 |
+|  19 | codex  |        5 |   3 |       43 |  20 |  10 |       61.9 |   18.9 |    21.3% | $0.61 |    $0.18 |     3.5 |
+|  20 | codex  |        4 |   1 |       44 |  19 |  12 |       58.3 |   14.3 |    19.2% | $0.48 |    $0.18 |     2.3 |
+|  21 | codex  |        6 |   2 |       46 |  20 |  12 |       61.9 |   15.9 |    19.1% | $0.62 |    $0.19 |     3.1 |
+|  22 | codex  |        4 |   4 |       50 |  24 |  12 |       72.9 |   22.9 |    22.2% | $0.63 |    $0.19 |     3.8 |
+|  23 | codex  |        6 |   5 |       55 |  28 |  13 |       83.8 |   28.8 |    24.6% | $0.61 |    $0.18 |     3.4 |
+|  24 | codex  |        4 |   4 |       59 |  32 |  13 |       96.7 |   37.7 |    27.4% | $0.67 |    $0.18 |     3.9 |
+|  25 | codex  |        8 |   3 |       62 |  32 |  15 |       94.8 |   32.8 |    25.7% | $0.70 |    $0.18 |     4.1 |
+|  26 | codex  |        3 |   0 |       62 |  30 |  16 |       89.0 |   27.0 |    23.4% | $0.52 |    $0.19 |     2.5 |
+|  27 | codex  |        3 |   1 |       63 |  31 |  15 |       93.8 |   30.8 |    23.7% | $0.55 |    $0.20 |     3.2 |
 
 ## Estimates
 
@@ -44,8 +50,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         7 |       17 |       22.5 |    5.5 |    19.5% |       – |
-| all sources | Chao2     |        38 |       54 |       21.0 |   21.6 |    20.3% |       – |
+| codex       | Chao2     |         6 |       17 |       33.8 |   16.8 |    36.7% |       – |
+| all sources | Chao2     |        44 |       70 |       27.0 |   35.3 |    23.6% |       – |
 
 ## Defects
 
@@ -96,7 +102,7 @@ Each source's column counts the occasions that found the defect.
 | D41 | Image tiles keep their old repeat size when the cache changes size metadata on the same bitmap                                                                      | packages/renderer/src/patterns/resolveImage.ts:51 (place)                                                                       |    15 |     3 | low      |
 | D42 | Transforming a paint directly also transforms its screen- and bounds-relative coordinates                                                                           | packages/renderer/src/placedPaintThrough.ts:21 (placedPaintThrough)                                                             |    15 |     5 | medium   |
 | D43 | The polyline arbitrary can emit an initial zero-length segment                                                                                                      | packages/renderer/src/pbt.fixture.ts:98 (polygonPath)                                                                           |    15 |     1 | low      |
-| D44 | Tile resolution discards declared fields exposed by a prototype                                                                                                     | packages/renderer/src/patterns/resolveSpec.ts:91 (resolvePatternSpec)                                                           |    16 |     1 | low      |
+| D44 | Tile resolution discards declared fields exposed by a prototype                                                                                                     | packages/renderer/src/patterns/resolveSpec.ts:91 (resolvePatternSpec)                                                           |    16 |     2 | low      |
 | D45 | A transient bitmap export failure escapes the tile retry path                                                                                                       | packages/renderer/src/patterns/rasterizeTile.ts:27 (tryRasterizeTile)                                                           |    16 |     1 | medium   |
 | D46 | An affine transform can send a conic gradient's start ray to the wrong side                                                                                         | packages/renderer/src/placedPaintThrough.ts:44 (placedPaintThrough)                                                             |    16 |     3 | medium   |
 | D47 | Retained patterns can stay blank after the 2D context recovers                                                                                                      | packages/renderer/src/patterns/resolveSpec.ts:141 (build)                                                                       |    17 |     2 | medium   |
@@ -108,3 +114,20 @@ Each source's column counts the occasions that found the defect.
 | D53 | Drawing a simplified opaque tile at reduced canvas alpha loses the overlap between shapes                                                                           | packages/renderer/src/patterns/tileGeometry.ts:140 (dots)                                                                       |    20 |     1 | medium   |
 | D54 | Animated tile edits can leave gigabytes of inactive bitmaps in the tile cache                                                                                       | packages/renderer/src/patterns/resolveSpec.ts:149 (build)                                                                       |    21 |     1 | medium   |
 | D55 | A deferred tile never wakes a canvas that draws on demand, so the tile stays missing until something else causes a draw                                             | packages/renderer/src/patterns/resolveSpec.ts:140 (build)                                                                       |    21 |     1 | low      |
+| D56 | A retry pass republishes a tile that a texture subscriber already recovered during the same pass                                                                    | packages/renderer/src/patterns/resolveSpec.ts:135 (retryFailedTiles)                                                            |    22 |     3 | medium   |
+| D57 | Resetting the pattern spec cache leaves tiles registered when active texture subscribers rebuild them during the reset                                              | packages/renderer/src/patterns/resolveSpec.ts:91 (_resetPatternSpecCacheForTests)                                               |    22 |     3 | low      |
+| D58 | Wide opaque hatches can show seams between strokes when their color is Display P3                                                                                   | packages/renderer/src/patterns/tileGeometry.ts:183 (diagonals)                                                                  |    22 |     2 | low      |
+| D59 | The renderer options omit a WebGL context requirement that can make construction throw                                                                              | packages/renderer/src/rendererTypes.ts:104 (RendererSettings.gl)                                                                |    22 |     1 | low      |
+| D60 | An image-ready subscriber can render before its retained image pattern becomes ready                                                                                | packages/renderer/src/patterns/resolveImage.ts:38 (sync)                                                                        |    23 |     4 | medium   |
+| D61 | Large translucent chunks lose opacity when overlapping copies are replaced by one rectangle                                                                         | packages/renderer/src/patterns/tileGeometry.ts:113 (tileGeometry)                                                               |    23 |     1 | low      |
+| D62 | Reflecting a conic gradient keeps its color sweep in the original direction                                                                                         | packages/renderer/src/placedPaintThrough.ts:44 (placedPaintThrough)                                                             |    23 |     1 | medium   |
+| D63 | A tile-ready redraw can replace the active frame's span statistics                                                                                                  | packages/renderer/src/patterns/resolveSpec.ts:196 (build)                                                                       |    23 |     1 | low      |
+| D64 | The shared stroke arbitrary never exercises trim or dash phase                                                                                                      | packages/renderer/src/pbt.fixture.ts:131 (stroke)                                                                               |    23 |     1 | low      |
+| D65 | The tile cache can stay over its limit after the subscriber that kept it full leaves                                                                                | packages/renderer/src/patterns/resolveSpec.ts:214 (publish)                                                                     |    24 |     1 | medium   |
+| D66 | A cross-origin image can produce a tile handle the renderer cannot upload                                                                                           | packages/renderer/src/patterns/rasterizeTile.ts:39 (tryRasterizeTile)                                                           |    24 |     2 | medium   |
+| D67 | One tile over the cache limit makes a stable draw order rebuild every tile                                                                                          | packages/renderer/src/patterns/resolveSpec.ts:164 (markUsed)                                                                    |    24 |     1 | medium   |
+| D68 | Restoring a WebGL context silently re-enables cuts disabled by the test seam                                                                                        | packages/renderer/src/rendererParts.ts:40 (_setBatchCutsForTests)                                                               |    24 |     1 | low      |
+| D69 | Mild shears can change a linear gradient across its entire ramp                                                                                                     | packages/renderer/src/placedPaintThrough.ts:36 (placedPaintThrough)                                                             |    25 |     1 | medium   |
+| D70 | The polygon arbitrary loses implicit starts when an origin is present                                                                                               | packages/renderer/src/pbt.fixture.ts:108 (polygonPath)                                                                          |    25 |     2 | low      |
+| D71 | The offscreen canvas fake throws when a drawing callback reads the line dash                                                                                        | packages/renderer/src/patterns/test-utils/fakeOffscreenCanvas.ts:45 (makeOffCtx)                                                |    25 |     1 | low      |
+| D72 | A fixed range (equal minimum and maximum) makes spread throw while building the arbitrary                                                                           | packages/renderer/src/pbt.fixture.ts:42 (spread)                                                                                |    27 |     1 | low      |

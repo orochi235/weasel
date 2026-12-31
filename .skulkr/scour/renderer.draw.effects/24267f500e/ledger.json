@@ -138,6 +138,66 @@
    "at": "2026-12-23T04:29:12.627Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.7210487,
+   "minutes": 4.311850000000001,
+   "at": "2026-12-26T16:29:23.836Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.6332989,
+   "minutes": 3.4092333333333333,
+   "at": "2026-12-26T16:32:56.844Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.6680528,
+   "minutes": 4.163,
+   "at": "2026-12-27T07:19:00.515Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.9043189,
+   "minutes": 4.808,
+   "at": "2026-12-27T07:24:04.919Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.8042865,
+   "minutes": 4.173,
+   "at": "2026-12-27T07:28:22.204Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -491,7 +551,9 @@
     4,
     5,
     9,
-    11
+    11,
+    12,
+    13
    ],
    "sources": {
     "codex": [
@@ -499,7 +561,9 @@
      4,
      5,
      9,
-     11
+     11,
+     12,
+     13
     ]
    }
   },
@@ -716,13 +780,17 @@
    "sightings": [
     7,
     8,
-    11
+    11,
+    12,
+    13
    ],
    "sources": {
     "codex": [
      7,
      8,
-     11
+     11,
+     12,
+     13
     ]
    }
   },
@@ -819,12 +887,18 @@
    "firstOccasion": 9,
    "sightings": [
     9,
-    10
+    10,
+    14,
+    15,
+    16
    ],
    "sources": {
     "codex": [
      9,
-     10
+     10,
+     14,
+     15,
+     16
     ]
    }
   },
@@ -913,6 +987,333 @@
    "sources": {
     "codex": [
      11
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Source-over effect pixels can receive the group ID under a different alpha than the color composite uses, so picking disagrees with what is drawn",
+   "where": "packages/renderer/src/draw/idComposite.ts:56 (compositeIds)",
+   "severity": "low",
+   "scenario": "An outer isolated group maps alpha to alpha minus 0.5, and its inner isolated group applies alpha 0.5 and has a pickId. At an effect-generated pixel with input alpha 0.8 and no child ID, the inner source-over composite lands alpha 0.4. The outer matrix makes that pixel transparent. The inner ID shader instead subtracts 0.5 before applying the inner opacity. With minAlpha 0.1 this incorrectly records a group claim in the inner buffer. If a later untagged opaque sibling in the outer surface then fills that pixel, the final composite reads the stale inner claim and returns its ID. The untagged sibling should leave the root ID alone.",
+   "fix": [
+    "packages/renderer/src/draw/idFrame.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/idComposite.ts"
+   ],
+   "size": "design",
+   "cause": "nested opacity is moved past the enclosing alpha matrix",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "An unavailable effect in a group's effects can cut off a working blur's source at the canvas edge",
+   "where": "packages/renderer/src/draw/groupEffects.ts:47 (effectsWindow)",
+   "severity": "medium",
+   "scenario": "On WebGL, put a rectangle just left of the drawing buffer in a group with a GLSL blur with reach 8 and a WGSL-only effect with unspecified reach. The renderer skips the WGSL-only pass, but its unspecified reach still makes effectsWindow choose the drawing buffer itself. The blur gets no offscreen rectangle to sample, so its visible edge disappears. With only the supported blur present the rectangle is captured and the blurred edge appears.",
+   "fix": [
+    "packages/renderer/src/draw.ts"
+   ],
+   "size": "function",
+   "cause": "bounds use the declared pass list while drawing uses the available pass list",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A refused WebGPU effect replaces the group's color with a cleared texture",
+   "where": "packages/renderer/src/draw/groupEffects.ts:184 (drawGroupWithEffects)",
+   "severity": "medium",
+   "scenario": "Register a WGSL effect whose module is reflected and installed but fails compilation, such as a correctly shaped effect function referring to an undeclared name in its body. Once WebGPU has reported the failure, ensureProgram still returns the installed program, and WebGPUDevice.draw returns false for it. The effect loop has already made the cleared destination current and releases the previous pass result. Even a visible opaque group disappears. A pass that cannot draw should preserve its input, as a missing or unsupported pass does.",
+   "fix": [
+    "packages/renderer/src/draw/effects.ts",
+    "packages/renderer/src/draw/drawTriangles.ts",
+    "packages/renderer/src/shaders/CustomPrograms.ts"
+   ],
+   "size": "design",
+   "cause": "effect output is committed before the backend issues a draw",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Texture handles silently bypass the shader uniform type check",
+   "where": "packages/renderer/src/draw/customShader.ts:55 (setUniform)",
+   "severity": "low",
+   "scenario": "In development, draw a custom shader declaring an active float uniform u_strength, then accidentally use that key for a registered TextureHandle. The map type accepts the handle. setUniform uploads the texture and the backend ignores the binding because u_strength is numeric, leaving its previous value in the shader. The documented development error for an incompatible uniform type never fires.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts"
+   ],
+   "size": "function",
+   "cause": "texture writes bypass validation against the uniform declaration",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A rejected uniform write can leave a later value stuck across draws",
+   "where": "packages/renderer/src/draw/customShader.ts:238 (setUniforms)",
+   "severity": "medium",
+   "scenario": "In production, a shader command supplies a scalar for a vec2 uniform. setUniform skips it, but setUniforms records a scalar zero as the reset value. The next command supplies a valid pair, and the command after that omits the uniform. The reset is refused because its value is still a scalar, so the third command sees the second command's pair instead of zero.",
+   "size": "function",
+   "cause": "reset defaults recorded for skipped writes",
+   "confidence": "sure",
+   "recurs": "D26",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "An ID can survive a partial destination-out eraser because an unrelated backdrop is opaque",
+   "where": "packages/renderer/src/draw/idComposite.ts:135 (ID_COMPOSITE_FRAG)",
+   "severity": "medium",
+   "scenario": "At minAlpha 0.5, draw a tagged rectangle with alpha 0.6 and then erase it with a destination-out group at alpha 0.25. The remaining tagged contribution is 0.45 and the ID is cleared over transparency. Add an opaque untagged rectangle underneath and repeat. The ID now survives because the eraser tests 0.75, the residual alpha of the entire backdrop, against the cutoff. The tagged rectangle contributes the same 0.45 in both cases.",
+   "fix": [
+    "packages/renderer/src/draw/idFrame.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/idComposite.ts"
+   ],
+   "size": "design",
+   "cause": "destination ID clearance uses aggregate color alpha",
+   "confidence": "sure",
+   "recurs": "D24",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A shader command that omits a color uniform can inherit the value a registered paint set",
+   "where": "packages/renderer/src/draw/customShader.ts:262 (drawShader)",
+   "severity": "medium",
+   "scenario": "Use the same program for a registered path paint and a shader command, as in customShader.uniformCache.test.ts. Have the fragment read u_colorBias. Draw the paint in a group with a nonzero color bias, then draw the shader with an empty uniforms map. The paint binder wrote u_colorBias directly, so resetOmittedUniforms has no entry for it and drawShader leaves it live. The shader command promises that omitted custom uniforms read as zero.",
+   "fix": [
+    "packages/renderer/src/draw/paintBind.ts"
+   ],
+   "size": "function",
+   "cause": "direct paint uniform writes bypass omission tracking",
+   "confidence": "sure",
+   "recurs": "D26",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A picking threshold of zero still excludes very faint paint inside an isolated group",
+   "where": "packages/renderer/src/draw/idFrame.ts:53 (claimsFrom)",
+   "severity": "low",
+   "scenario": "Draw a tagged opaque child through an isolated group's color matrix that reduces alpha to 0.0000005 but leaves RGB unchanged. Request minAlpha 0 and leave the group ID absent. The child is rejected by the hard-coded 0.000001 floor. The composite's shows predicate accepts its positive mapped alpha but finds no child ID, so the result is 0. The API admits every positive alpha at minAlpha 0.",
+   "fix": [
+    "packages/renderer/src/shaders/idOutput.ts"
+   ],
+   "size": "design",
+   "cause": "a fixed positive floor substitutes for a strict zero comparison",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "An ID mask cannot select unclaimed pixels through its documented predicate",
+   "where": "packages/renderer/src/draw/idRender.ts:133 (idMask)",
+   "severity": "low",
+   "scenario": "Read a frame containing a tagged shape on an empty background and call idMask with id => id === 0 to select the background. The predicate never receives any of the buffer's zero IDs, so the mask contains only zeros. The helper promises a 1 wherever include accepts the stored ID.",
+   "size": "line",
+   "cause": "zero IDs are filtered before the caller's predicate",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "The draw-state scratch object keeps a disposed WebGL canvas reachable",
+   "where": "packages/renderer/src/draw/drawTriangles.ts:39 (drawTriangles)",
+   "severity": "low",
+   "scenario": "Render a canvas once, dispose its renderer, then remove the canvas from the DOM and drop the application's references. The module-scoped STATE still holds the last GlProgram, whose host is the WebGLDevice holding the canvas's context. The last canvas and context stay reachable until a draw replaces STATE.program. Disposed devices should be collectible without a subsequent draw.",
+   "size": "function",
+   "cause": "module-scoped scratch retains the program after use",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A destination-clearing composite changes an enclosed vignette's coordinate system",
+   "where": "packages/renderer/src/draw/groupEffects.ts:60 (effectsWindow)",
+   "severity": "medium",
+   "scenario": "Put a copy-composited group containing an opaque shape crossing the canvas's left edge and a vignette inside a blur group. The outer blur's target includes a strip left of the canvas. The copy group's effect runs over the union of the canvas and the outer window, so the vignette's UV center and falloff shift. An effect with no declared reach should see the drawing buffer's extent. The copy operator still needs to clear the rest of the parent window.",
+   "size": "design",
+   "cause": "effect input extent and composite coverage share one rectangle",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "An eraser in an isolated group can clear picking IDs outside that group",
+   "where": "packages/renderer/src/draw/idComposite.ts:137 (ID_COMPOSITE_FRAG)",
+   "severity": "medium",
+   "scenario": "Draw an opaque tagged rectangle, then draw an untagged isolated group over it. Inside the isolated group, draw an untagged destination-out rectangle into the initially empty buffer, then paint an opaque untagged rectangle at the same position. The eraser writes an opaque zero ID even though its local backdrop was transparent. The later untagged paint leaves that marker in place. The outer source-over composite copies it and clears the underlying tagged rectangle's ID, although untagged paint should leave IDs beneath it alone and the eraser was isolated from that backdrop.",
+   "fix": [
+    "packages/renderer/src/gpu/webgpu/wgsl/idComposite.ts"
+   ],
+   "size": "design",
+   "cause": "local operator-clear marker escapes through the source-over composite",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A top-level shader ignores the frame view supplied to render",
+   "where": "packages/renderer/src/draw/customShader.ts:269 (drawShader)",
+   "severity": "medium",
+   "scenario": "Call `renderer.render([shader], mat3.translated(mat3.identity(), 100, 0))` with a shader whose screen-space bounds cover the canvas and whose fragment reads the documented world-to-screen `u_view` or the `v_world` varying. The shader receives the identity group transform. Its world pattern stays put when the supplied view pans, while world-unit gradients follow that view. A shader's documented world coordinates should follow the frame view even when its screen-space quad needs no command transform.",
+   "size": "design",
+   "cause": "treating the command's accumulated transform as its world view",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Short boolean uniform arrays change nonzero numeric flags to false",
+   "where": "packages/renderer/src/draw/customShader.ts:174 (setUniformArray)",
+   "severity": "low",
+   "scenario": "Supply `[0.5]` as an enabled flag to a GLSL `bool[2]` uniform. The short write pads with a Float32Array, then the WebGL uploader converts it to Int32Array, turning 0.5 into zero. The corresponding full plain-array write also takes the integer upload path, while a lone bool written with the same numeric value takes the float path and becomes true. Numeric boolean flags should have the same truth conversion in arrays and scalars.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/uniformUpload.ts"
+   ],
+   "size": "function",
+   "cause": "integer truncation before boolean conversion",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Direct dispatch sends grown glyph corners to a shader that reads them as bold shifts",
+   "where": "packages/renderer/src/draw/flushBatch.ts:47 (flushBatch)",
+   "severity": "medium",
+   "scenario": "Drive `dispatch` and `flushBatch` with a `DrawContext` that uses the documented default `batchFill` and omits `batchVariants`. Draw small atlas text such that `QuadGrowth.at` returns a positive margin. The text code still grows those quads and packs 0, 2, 6 and 4 into their corners' `a_post` values. The fallback program interpolates those values directly as synthetic bold, lowering the distance-field threshold by whole units across the glyph and filling or corrupting its quad. The direct path needs either the area program or ordinary glyph vertices.",
+   "fix": [
+    "packages/renderer/src/draw/text.ts"
+   ],
+   "size": "function",
+   "cause": "area vertex encoding without the matching shader",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
     ]
    }
   }
@@ -1015,9 +1416,27 @@
    "from": "d9f8bc3c5ad613d9f7cde5b19d691551adca837f",
    "to": "d9f8bc3c5ad613d9f7cde5b19d691551adca837f",
    "changed": false
+  },
+  {
+   "id": "D23",
+   "run": null,
+   "verdict": "filed",
+   "after": 13,
+   "from": "64435604e1296afe57c89156a7e1ba8af32a13cb",
+   "to": "64435604e1296afe57c89156a7e1ba8af32a13cb",
+   "changed": false
+  },
+  {
+   "id": "D27",
+   "run": null,
+   "verdict": "filed",
+   "after": 16,
+   "from": "2d608cae7214bcd08746734a6d86a0f8eb3c10c8",
+   "to": "2d608cae7214bcd08746734a6d86a0f8eb3c10c8",
+   "changed": false
   }
  ],
- "reviewAt": "d9f8bc3c5ad613d9f7cde5b19d691551adca837f",
+ "reviewAt": "2d608cae7214bcd08746734a6d86a0f8eb3c10c8",
  "firstArea": "renderer.draw_2",
  "fixMoves": [
   {
@@ -1032,6 +1451,13 @@
    "after": 9,
    "from": "2241175b7d5b06b1efd9897d28107b5535625910",
    "to": "0cf3253e16e32411c5f3b13ab18e429938b67dca",
+   "changed": true
+  },
+  {
+   "run": 1251,
+   "after": 11,
+   "from": "d9f8bc3c5ad613d9f7cde5b19d691551adca837f",
+   "to": "64435604e1296afe57c89156a7e1ba8af32a13cb",
    "changed": true
   }
  ],
@@ -1048,6 +1474,12 @@
    "from": "0cf3253e16e32411c5f3b13ab18e429938b67dca",
    "to": "d9f8bc3c5ad613d9f7cde5b19d691551adca837f",
    "kept": 0.999
+  },
+  {
+   "after": 13,
+   "from": "64435604e1296afe57c89156a7e1ba8af32a13cb",
+   "to": "2d608cae7214bcd08746734a6d86a0f8eb3c10c8",
+   "kept": 0.989
   }
  ]
 }

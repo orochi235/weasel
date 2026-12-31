@@ -2,9 +2,9 @@
  "area": "core.core.scene.recording",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
-  "packages/core/src/core/scene/registeredOp.ts",
   "packages/core/src/core/scene/renderOrder.ts",
   "packages/core/src/core/scene/renderRank.ts",
+  "packages/core/src/core/scene/replayPreimage.ts",
   "packages/core/src/core/scene/rigidFoldable.ts",
   "packages/core/src/core/scene/sameValue.ts",
   "packages/core/src/core/scene/scene.ts",
@@ -221,6 +221,54 @@
    "at": "2026-12-26T01:10:10.977Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.72305,
+   "minutes": 3.476383333333333,
+   "at": "2026-12-29T06:33:47.993Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.6629039,
+   "minutes": 3.3111,
+   "at": "2026-12-29T06:37:13.711Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.6778689,
+   "minutes": 3.274866666666667,
+   "at": "2026-12-29T06:40:35.768Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.7760680999999999,
+   "minutes": 4.045366666666666,
+   "at": "2026-12-29T06:45:13.383Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -1409,6 +1457,318 @@
      18
     ]
    }
+  },
+  {
+   "id": "D50",
+   "claim": "Render-order cache invalidation retains removed nodes until the next paint-order read",
+   "where": "packages/core/src/core/scene/renderOrder.ts:47 (invalidate)",
+   "severity": "medium",
+   "scenario": "A host reads renderOrderNodes for a populated scene, closes the canvas, then loads an empty document into the retained scene. The stale cache still strongly holds the removed nodes and their data through its node array and any built layer buckets. A headless scene can stay in this state indefinitely because no renderer comes back to clear the cache. Invalidation should release these references immediately.",
+   "fix": [
+    "packages/core/src/core/scene/renderOrder.ts"
+   ],
+   "size": "function",
+   "cause": "stale cache reset is deferred until a read",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.core.scene.poses",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "core.core.scene.recording",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D34",
+     "sightings": [
+      14,
+      15
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.core.scene.poses",
+    "id": "D51"
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A refused peer removal can restore a child twice",
+   "where": "packages/core/src/core/scene/replayPreimage.ts:68 (liveRemoval)",
+   "severity": "medium",
+   "scenario": "Start with sibling groups A and B in both scenes. The receiver moves B under A, then replays the sender's removeMany([A, B]) followed by a registered op that throws. The removal can take both nodes, and its live preimage records B in A's cloned children and in the detached list. Rollback restores the cloned list and attaches B to A again. childrenOf(A) and the render walk now contain B twice.",
+   "size": "function",
+   "cause": "cloned child lists include nodes that rollback also reattaches",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A scene subscriber's edit during a failed replay bypasses history",
+   "where": "packages/core/src/core/scene/sceneRecording.ts:221 (engineStep)",
+   "severity": "medium",
+   "scenario": "Subscribe to the scene and have the subscriber make one ordinary update when it next hears a change. Replay one valid kit write followed by a registered op that throws. The applied log takes back the write and queues a scene notice. The throwing path of notifier.muted emits that notice while engineDriven still holds engine mode. The subscriber's update lands without an undo entry. The notice should reach the subscriber after engine mode closes.",
+   "fix": [
+    "packages/core/src/core/scene/recorder.ts",
+    "packages/core/src/core/scene/notifier.ts",
+    "packages/core/src/core/scene/sceneRecording.ts"
+   ],
+   "size": "function",
+   "cause": "the failed-step notification flush is inside engine mode",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A history observer can deliver a follow-up edit to another observer before its prerequisite",
+   "where": "packages/core/src/core/scene/sceneRecording.ts:105 (createListenerGate)",
+   "severity": "medium",
+   "scenario": "Install two history observers. The first updates the node created by a history.apply op, once. The second forwards observed steps to a peer via replay. During the gate drain, the update's notice is delivered to the second observer immediately, ahead of its queued insert notice. The peer refuses the update because the id is missing, then gets the insert without the update. The second observer should receive the insert first.",
+   "size": "function",
+   "cause": "delivery bypasses the queue while it is draining",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A refused peer replay can run an external inverse before restoring the node it needs",
+   "where": "packages/core/src/core/scene/sceneReplay.ts:44 (replayOps)",
+   "severity": "medium",
+   "scenario": "Replay an adapter op that adds a node to an external index, then a kit removal of that node, then an op that throws. The external inverse uses adapter.getNode to recover the key to remove from its index. It runs while the node is still missing, so it cannot clear the index. The kit log then restores the node, leaving the external index changed. Reverse replay order would restore the node before invoking the inverse.",
+   "fix": [
+    "packages/core/src/core/scene/appliedLog.ts",
+    "packages/core/src/core/scene/sceneRecording.ts",
+    "packages/core/src/core/scene/sceneReplay.ts"
+   ],
+   "size": "design",
+   "cause": "external and scene-owned ops unwind in separate phases",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A refused peer undo of an add restores the sender's original node instead of the receiver's current one",
+   "where": "packages/core/src/core/scene/replayPreimage.ts:130 (createReplayPreimage)",
+   "severity": "medium",
+   "scenario": "The sender adds a leaf and the receiver replays the add. The receiver then edits the leaf's data and reorders it. Replay the sender's undo of the add followed by an op that throws. The undo removes the leaf, but the applied log has no live preimage for revert:kit:add. Rollback adds the original payload back, losing the receiver's data and sibling position.",
+   "fix": [
+    "packages/core/src/core/scene/appliedLog.ts",
+    "packages/core/src/core/scene/kitOps.ts",
+    "packages/core/src/core/scene/replayPreimage.ts",
+    "packages/core/src/core/scene/sceneEdits.ts"
+   ],
+   "size": "design",
+   "cause": "the backwards add path omits the live node preimage",
+   "confidence": "sure",
+   "recurs": "D33",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Explicitly selecting the rigid composition bypasses version 3 pose validation",
+   "where": "packages/core/src/core/scene/rigidFoldable.ts:18 (foldable)",
+   "severity": "medium",
+   "scenario": "Read a version 3 save from JSON using isSerializedScene, with a nested 3D pose like the Solid fixture in loadScene.composition.test.ts, into a scene configured with RIGID_POSE_COMPOSITION. The same rigid strategy supplied implicitly refuses the save. Supplied explicitly, it skips validation, accepts the document, and produces NaN when folding the child pose. Explicit and implicit use of the same strategy should agree.",
+   "fix": [
+    "packages/core/src/core/scene/serialization.ts"
+   ],
+   "size": "line",
+   "cause": "any explicitly supplied composition bypasses the rigid guard",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Wrapped journals drop their nested journal subscription API",
+   "where": "packages/core/src/core/scene/sceneJournals.ts:42 (wrapJournal)",
+   "severity": "medium",
+   "scenario": "A host subscribes to journal.observeJournal to follow child edit sessions. It works on a raw history journal. The same optional subscription on a journal opened through scene.history is undefined, so the host misses child opens, suspends and resumes.",
+   "size": "function",
+   "cause": "raw observeJournal omitted from wrapper",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Bare registered ops can swallow edits made by history observers",
+   "where": "packages/core/src/core/scene/sceneRecording.ts:105 (createListenerGate.deliver)",
+   "severity": "medium",
+   "scenario": "A host registers a reversible app op and calls scene.recordOp outside a batch. A scene.history.observe listener responds to the push with scene.update on a different node. The bare recorder path still has runningOp set when the observer runs, so that update is treated as an internal write of the app op. It gets no undo entry and the app op's inverse has no way to undo it.",
+   "fix": [
+    "packages/core/src/core/scene/recorder.ts",
+    "packages/core/src/core/scene/sceneRecording.ts"
+   ],
+   "size": "function",
+   "cause": "listener gate does not bracket the bare recorder push",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    22
+   ],
+   "sources": {
+    "codex": [
+     20,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "An applyBatch called from a replayed op can push a local undo entry",
+   "where": "packages/core/src/core/scene/sceneRecording.ts:269 (createSceneRecording.applyBatch)",
+   "severity": "medium",
+   "scenario": "A registered extension's apply handler delegates a scene change to scene.applyBatch with a normal adapter-backed setData op. A peer replays that registered op. The nested applyBatch sees engine mode and no collecting batch, then outer.apply pushes to the local engine or journal. The receiver reports a history push that a sync observer can echo. If a subsequent peer op throws, the nested entry also survives the failed replay.",
+   "fix": [
+    "packages/core/src/core/scene/outerOps.ts",
+    "packages/core/src/core/scene/recorder.ts"
+   ],
+   "size": "design",
+   "cause": "nested applyBatch routes to a history stack during engine replay",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A failed peer removal invalidates the incarnation tokens of nodes that are still live",
+   "where": "packages/core/src/core/scene/replayPreimage.ts:69 (liveRemoval)",
+   "severity": "medium",
+   "scenario": "Start a paint edit that captures a node's incarnation, as in packages/editing/src/actions/edit/paintRun.ts. A peer replay removes that node, then fails on a later op. Rollback restores a clone, so the paint edit's incarnation check drops the node even though the replay was rejected. The rejected replay should preserve the original node's incarnation.",
+   "fix": [
+    "packages/core/src/core/scene/kitOps.ts",
+    "packages/core/src/core/scene/treeReads.ts"
+   ],
+   "size": "design",
+   "cause": "rollback restores node values through the ordinary undo path, which creates new incarnations",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A failed replay restores a custom field to the sender's old value instead of the receiver's current one",
+   "where": "packages/core/src/core/scene/replayPreimage.ts:135 (createReplayPreimage)",
+   "severity": "medium",
+   "scenario": "A registered app op sets an external title from its payload's `to` and restores its `from` in revert, the absolute-state pattern documented by RegisteredOp. The sender changes Draft to Published, while the receiver already holds Reviewed. If the next op in the peer step refuses, the receiver's title ends up Draft. Replay should leave it Reviewed.",
+   "fix": [
+    "packages/core/src/core/scene/registeredOp.ts",
+    "packages/core/src/core/scene/sceneRecording.ts"
+   ],
+   "size": "design",
+   "cause": "registered custom ops have no interface for capturing a receiver-local rollback value",
+   "confidence": "sure",
+   "recurs": "D33",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1432,7 +1792,7 @@
  },
  "lines": 1206,
  "firstArea": "core.core.scene.part3_1",
- "reviewAt": "f84e0899685accafb033581ba4acc28e93dc5b98",
+ "reviewAt": "508b4c7184a784d95743266cf6a10f9bd8d0de37",
  "fixMoves": [
   {
    "run": 444,
@@ -1447,6 +1807,13 @@
    "from": "fbaf4611df8da31625f4a8bad52b06ed870c2af1",
    "to": "01104cc2716f6c2cfc17d6d75c1bf9f9e4176cf8",
    "changed": true
+  },
+  {
+   "run": 1967,
+   "after": 18,
+   "from": "27c5b4b17300d20412152882414f0cda406acb2c",
+   "to": "508b4c7184a784d95743266cf6a10f9bd8d0de37",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -1457,6 +1824,15 @@
    "after": 13,
    "from": "01104cc2716f6c2cfc17d6d75c1bf9f9e4176cf8",
    "to": "f71d0020d648507b8ee98f545c82450b2bfb6a97",
+   "changed": true
+  },
+  {
+   "id": "D32",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "f84e0899685accafb033581ba4acc28e93dc5b98",
+   "to": "27c5b4b17300d20412152882414f0cda406acb2c",
    "changed": true
   }
  ],

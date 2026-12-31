@@ -63,6 +63,66 @@
    "at": "2026-12-20T04:15:41.943Z",
    "matcher": "claude-opus-5-5",
    "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.6222487,
+   "minutes": 2.940516666666667,
+   "at": "2026-12-27T21:31:59.435Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4831125,
+   "minutes": 2.443016666666667,
+   "at": "2026-12-27T21:34:44.897Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.435463,
+   "minutes": 2.3045833333333334,
+   "at": "2026-12-27T21:37:10.192Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.46248449999999997,
+   "minutes": 2.220266666666667,
+   "at": "2026-12-27T21:39:29.156Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.47276379999999996,
+   "minutes": 2.0159333333333334,
+   "at": "2026-12-27T21:41:32.661Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -278,6 +338,359 @@
      4
     ]
    }
+  },
+  {
+   "id": "D11",
+   "claim": "Path edits report success when the adapter refuses their batch",
+   "where": "packages/core/src/canvas/deps/editAnchors.ts:261 (pathAccess.applyEdit)",
+   "severity": "medium",
+   "scenario": "An anchor command builds a valid edit and the canvas adapter returns false from applyOps → applyEdit returns true, so packages/path-tools/src/pathEdit/anchorEditing.ts reports that the command committed even though the scene and anchor selection did not change. EditAnchorsDep promises false when nothing committed.",
+   "size": "line",
+   "cause": "discarded batch result",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Lasso selection can hit content entirely outside its container clip",
+   "where": "packages/core/src/canvas/deps/hitTestArea.ts:172 (regionPickQuery.clipAdmits)",
+   "severity": "medium",
+   "scenario": "A filled rectangle spans x=0–100 and y=0–100, clipped to x=0–20. An intersect lasso has vertices (10,120), (70,90), and (80,120). It crosses the rectangle on the right, and the overlap of their bounding boxes reaches the clip at x=10–20 and y=90–100. Both predicates pass and the rectangle is selected, although the lasso never touches any visible part of it.",
+   "size": "function",
+   "cause": "separate outline and bounding-box clip tests",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A marquee over a gap in a dashed stroke selects the node",
+   "where": "packages/core/src/canvas/deps/hitTestArea.ts:187 (regionPickQuery.hits)",
+   "severity": "medium",
+   "scenario": "Give a `shape: 'rect'` mark a 100×100 pose, no fill, and a butt-capped stroke with dash lengths [10, 1000]. Drag a small marquee across its right edge at mid-height → the unbroken silhouette intersects, so the early return selects the mark before the actual stroke regions are consulted. The same area contains no painted dash.",
+   "size": "function",
+   "cause": "unpainted silhouette edges count before stroke regions",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "One filled part makes hollow parts of a derived path lasso-selectable by their interiors",
+   "where": "packages/core/src/canvas/deps/hitTestArea.ts:186 (regionPickQuery.hits)",
+   "severity": "medium",
+   "scenario": "Use pathFromParts to draw a filled square and a separate 100×100 square with no fill and a thin stroke. Draw an intersect lasso entirely inside the hollow square, well away from its edge → the derived painter reports filled because the first square is filled, and the area picker applies that flag to the combined silhouette. The node is selected although the lasso touches no painted part.",
+   "fix": [
+    "packages/core/src/canvas/nodeShapes/derivedPainter.ts"
+   ],
+   "size": "function",
+   "cause": "aggregate fill flag applied to every part",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Opening a path through a React state-backed host can lose its initial anchor selection",
+   "where": "packages/core/src/canvas/deps/editAnchors.ts:97 (useEditAnchorsDepSource.ownsEdit)",
+   "severity": "medium",
+   "scenario": "A canvas supplies a PathEditHost whose editingId reads React state and whose setEditingId queues an update. A custom action uses one editAnchors dep to call setEditingId on the selected path and immediately setSelectedAnchors([0]), a sequence the dep's own test supports. Until React commits, getStoredId still reads the previous id, so the dep discards the selection. The path opens with no selected anchors even though createPathEditState can hold writes for a pending host request.",
+   "fix": [
+    "packages/core/src/domains/paths/pathEditState.ts"
+   ],
+   "size": "design",
+   "cause": "ownership check ignores pending host target",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "An abandoned entered-group store stays subscribed to its scene",
+   "where": "packages/core/src/canvas/deps/enteredGroup.ts:72 (createEnteredGroup)",
+   "severity": "medium",
+   "scenario": "A component supplies its own createEnteredGroup(scene) store to SceneCanvas, enters a group, then unmounts while the shared scene stays open. The dep source removes its last listener, but chain stays nonempty, keeping onScene attached and retaining the discarded store. Reopening the component with fresh stores accumulates listeners on the scene.",
+   "size": "design",
+   "cause": "scene subscription has no disposal path for an active store",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A marquee can select an angled path through ink that is completely clipped away",
+   "where": "packages/core/src/canvas/deps/hitTestArea.ts:175 (regionPickQuery)",
+   "severity": "medium",
+   "scenario": "A clipping group reveals x >= 60. Its child is a thin diagonal stroke from (0,0) to (100,100). Marquee x=30–70, y=25–45. The stroke and marquee meet near (35,35), outside the clip. The clip meets the marquee in the empty corner x=60–70, so the child is selected even though no visible stroke crosses the marquee.",
+   "size": "function",
+   "cause": "clip tested against the node extent instead of its silhouette and stroke",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Anchor clicks use the surface zoom instead of the view's own zoom inside an independently zoomed view",
+   "where": "packages/core/src/canvas/deps/editAnchors.ts:164 (anchorUnder)",
+   "severity": "medium",
+   "scenario": "Leave the SceneCanvas camera at 1× and zoom a CanvasView to 4×. Click 20 CSS pixels from the edited path's anchor in that view. The view dispatch uses its own camera, but anchorUnder reads the surface registry's camera, measures the distance as 5 pixels, and selects the anchor outside the default 10-pixel radius.",
+   "fix": [
+    "packages/core/src/canvas/useViewOwnDeps.ts",
+    "packages/path-tools/src/pathEdit/anchorEditing.ts"
+   ],
+   "size": "function",
+   "cause": "anchor hit radius uses the publishing view instead of the dispatching view",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A path edit that cannot be stored can still commit edits to other nodes",
+   "where": "packages/core/src/canvas/deps/editAnchors.ts:216 (frameOps)",
+   "severity": "medium",
+   "scenario": "A caller supplies a held edit after the target's parent becomes singular. A path-edit extension returns the finished path plus a data write to a related node. reshapeOps returns no primary write, but frameOps keeps the related write and applyEdit commits it. editedShapes rejects the same edit when it finds no primary write, and the edit should decline as a whole.",
+   "size": "function",
+   "cause": "related ops accepted without a primary reshape",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The eyedropper samples the surface instead of the view when a CanvasView casts the click",
+   "where": "packages/core/src/canvas/deps/colorAt.ts:54 (useColorAtDepSource)",
+   "severity": "medium",
+   "scenario": "Pan a CanvasView so a red shape is under the eyedropper while the same CSS coordinates in the SceneCanvas surface show blue. The eyedropper computes a point in the view's screen space, but the view's dep overrides leave colorAt inherited. The inherited dep samples using the surface's camera and layers, returning blue instead of red.",
+   "fix": [
+    "packages/core/src/canvas/useViewOwnDeps.ts",
+    "packages/core/src/canvas/CanvasView.tsx"
+   ],
+   "size": "design",
+   "cause": "only the surface supplies a color sampling dep",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Group factories accept commit options and a rejection result that Group ignores",
+   "where": "packages/core/src/canvas/deps/insertFactories.ts:46 (InsertNodeFactories)",
+   "severity": "low",
+   "scenario": "A custom group factory returns null to reject grouping a set of members, as the factory contract permits. Group creates the group with empty data anyway. Returning a pose override or inserted callback also typechecks, even though Group reads only data. A group-specific return type should express the data-only contract.",
+   "fix": [
+    "packages/editing/src/deps/insert.ts"
+   ],
+   "size": "design",
+   "cause": "one factory return type serves both inserts and grouping",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A retained color sampler reopens a disposed renderer with stale settings",
+   "where": "packages/core/src/canvas/deps/colorAt.ts:54 (useColorAtDepSource)",
+   "severity": "medium",
+   "scenario": "A consumer action retains its typed colorAt dep for a drag that samples several points. Change the canvas shaders or flatten tolerance mid-drag. The hook disposes the old sampler and installs a new one, but the held dep reads the new layers through its closed-over old sampler. Its next sample opens a renderer with the old options, and the hook has already run the cleanup for that sampler.",
+   "size": "function",
+   "cause": "retained callback closes over a retired sampler",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The eyedropper drops the canvas's configured image minification",
+   "where": "packages/core/src/canvas/deps/colorAt.ts:37 (useColorAtDepSource)",
+   "severity": "medium",
+   "scenario": "Set the supported SceneCanvas imageMinification prop to 'linear' and use the eyedropper over a whole high-frequency bitmap drawn at one-quarter size on a page-painted canvas. The visible Canvas uses linear filtering. The SceneCanvas sampling source omits the prop, so the dep uses 'auto', which uses mipmaps at that size and can return a different pixel color.",
+   "fix": [
+    "packages/core/src/canvas/SceneCanvas/SceneCanvasInput.tsx",
+    "packages/core/src/canvas/SceneCanvas/useSceneColorAt.ts"
+   ],
+   "size": "function",
+   "cause": "image minification omitted from the sampling source",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Rotated derived outlines can be rejected by a marquee or lasso because their unrotated bounds are used as the extent",
+   "where": "packages/core/src/canvas/deps/hitTestArea.ts:159 (regionPickQuery.extentOf)",
+   "severity": "medium",
+   "scenario": "Marquee the turned end of a long, narrow derived path with a rotated pose, outside the unrotated path's box. The derived painter returns the derived path as its local silhouette and findShapeSilhouette applies the pose frame, but extentOf boxes the raw path and findShapeOverflow provides no bounds for a derived path. The bounds rejection prevents the query from testing the visible outline.",
+   "size": "function",
+   "cause": "bounding path before applying its draw frame",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Chrome rule lookup omits the built-in rules that the canvas applies",
+   "where": "packages/core/src/canvas/deps/chromeRules.ts:41 (useChromeRulesDep)",
+   "severity": "low",
+   "scenario": "A custom action reads chromeRules.get('selection.rotation-handle') on a canvas with no override for that id. The dep returns undefined, which its contract says means visible. The canvas's resolveVisibility applies the built-in focus, selection, gesture and capability rule, so the handle may be hidden.",
+   "size": "line",
+   "cause": "dep reads consumer rules before kit defaults are applied",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A held edit dep can resolve another path's selected mark against the original path",
+   "where": "packages/core/src/canvas/deps/editAnchors.ts:137 (selectedMark)",
+   "severity": "low",
+   "scenario": "A custom action retains the editAnchors dep while editing path A. Switch to path B and select an extension mark there, then read selectedMark on the retained dep. The getter reads B's mark from the shared state and validates it against A. A mark whose owner supplies no identity is returned directly, pairing B's index with A's editingId.",
+   "size": "line",
+   "cause": "live mark read paired with captured edit id without an ownership check",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -300,7 +713,7 @@
   "lines": 1775
  },
  "lines": 889,
- "reviewAt": "da70f0ce6e838b5f7e6a6873dc04f63dbba2f39b",
+ "reviewAt": "5c9586043a8fba2c9dd20babebed854e1db6bfca",
  "fixMoves": [
   {
    "run": 475,
@@ -322,6 +735,13 @@
    "from": "94bd2dc292196c1deb24de10bff039b54b37923e",
    "to": "da70f0ce6e838b5f7e6a6873dc04f63dbba2f39b",
    "changed": false
+  },
+  {
+   "run": 958,
+   "after": 4,
+   "from": "da70f0ce6e838b5f7e6a6873dc04f63dbba2f39b",
+   "to": "bb2626b550ee43aebdfec9ea473e8f3ab2926c00",
+   "changed": true
   }
  ],
  "drifts": [
@@ -330,6 +750,12 @@
    "from": "8d4a8bf6e7ca5f2885cbb64c7e23d7815fc699f5",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.966
+  },
+  {
+   "after": 4,
+   "from": "bb2626b550ee43aebdfec9ea473e8f3ab2926c00",
+   "to": "5c9586043a8fba2c9dd20babebed854e1db6bfca",
+   "kept": 0.828
   }
  ]
 }

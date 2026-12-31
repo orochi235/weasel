@@ -2,6 +2,7 @@
  "area": "core.canvas.viewHooks",
  "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
  "files": [
+  "packages/core/src/canvas/pickIndex/scenePickIndex.ts",
   "packages/core/src/canvas/pickReach.ts",
   "packages/core/src/canvas/pickWalk.ts",
   "packages/core/src/canvas/pixelPick.ts",
@@ -10,6 +11,7 @@
   "packages/core/src/canvas/planeClips.ts",
   "packages/core/src/canvas/poseRotation.ts",
   "packages/core/src/canvas/pressTarget.ts",
+  "packages/core/src/canvas/previewLookup.ts",
   "packages/core/src/canvas/proposedBoxes.ts",
   "packages/core/src/canvas/proposedWalk.ts",
   "packages/core/src/canvas/publishPreviews.ts",
@@ -32,6 +34,7 @@
   "packages/core/src/canvas/scenePickReads.ts",
   "packages/core/src/canvas/scenePickSource.ts",
   "packages/core/src/canvas/sceneShapes.ts",
+  "packages/core/src/canvas/sceneSlotWalk.ts",
   "packages/core/src/canvas/sceneSlotWiring.ts",
   "packages/core/src/canvas/sceneViewRender.ts",
   "packages/core/src/canvas/sceneViewTiles.ts",
@@ -42,10 +45,7 @@
   "packages/core/src/canvas/surfaceContribution.ts",
   "packages/core/src/canvas/testing/stubCanvasContext.ts",
   "packages/core/src/canvas/tileHosts.ts",
-  "packages/core/src/canvas/tiledView.fixture.ts",
-  "packages/core/src/canvas/timelineFrames.ts",
-  "packages/core/src/canvas/topmostOf.ts",
-  "packages/core/src/canvas/trimOverrides.ts"
+  "packages/core/src/canvas/tiledView.fixture.ts"
  ],
  "occasions": [
   {
@@ -237,6 +237,66 @@
    "at": "2026-12-23T01:54:24.388Z",
    "matcher": "claude-opus-5-6",
    "findings": 11
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.9693886,
+   "minutes": 4.3429,
+   "at": "2026-12-26T00:51:05.893Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 1.1764193,
+   "minutes": 5.6542666666666666,
+   "at": "2026-12-29T01:48:17.764Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.8391669,
+   "minutes": 3.6957833333333334,
+   "at": "2026-12-29T01:52:50.272Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 1.1295937,
+   "minutes": 5.65535,
+   "at": "2026-12-29T01:59:05.892Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 1.0408234,
+   "minutes": 6.020783333333333,
+   "at": "2026-12-29T02:05:53.061Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -267,7 +327,11 @@
     "packages/animator/src/timeline/createTimeline.ts"
    ],
    "size": "design",
-   "confidence": "sure"
+   "confidence": "sure",
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D46"
+   }
   },
   {
    "id": "D2",
@@ -282,6 +346,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D47"
    }
   },
   {
@@ -1576,12 +1644,14 @@
    "firstOccasion": 13,
    "sightings": [
     13,
-    17
+    17,
+    22
    ],
    "sources": {
     "codex": [
      13,
-     17
+     17,
+     22
     ]
    }
   },
@@ -1599,19 +1669,30 @@
     13,
     14,
     16,
-    18
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
    ],
    "sources": {
     "codex": [
      13,
      14,
      16,
-     18
+     18,
+     19,
+     20,
+     21,
+     22,
+     23
     ]
    },
    "fix": [
     "packages/core/src/canvas/pickIndex/scenePickIndex.ts",
-    "packages/core/src/canvas/pickWalk.ts"
+    "packages/core/src/canvas/pickWalk.ts",
+    "packages/core/src/canvas/scenePickSource.ts"
    ]
   },
   {
@@ -1633,7 +1714,9 @@
     14,
     16,
     17,
-    18
+    18,
+    20,
+    23
    ],
    "sources": {
     "codex": [
@@ -1641,7 +1724,9 @@
      14,
      16,
      17,
-     18
+     18,
+     20,
+     23
     ]
    }
   },
@@ -2119,6 +2204,10 @@
     "codex": [
      17
     ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part2_1",
+    "id": "D71"
    }
   },
   {
@@ -2203,6 +2292,1081 @@
      18
     ]
    }
+  },
+  {
+   "id": "D89",
+   "claim": "The pick index rebuilds only when the scene or markers change, so it goes stale when painters or outside geometry change",
+   "where": "packages/core/src/canvas/pickIndex/scenePickIndex.ts:113 (PickIndex.source → changesSince), :82 (current)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.part2",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D12",
+     "sightings": [
+      5
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.canvas.part2_1",
+    "id": "D72"
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "Deleted copying groups accumulate in the pick index",
+   "where": "packages/core/src/canvas/pickIndex/scenePickIndex.ts:147 (PickIndex.source)",
+   "severity": "medium",
+   "scenario": "Repeatedly add and pick a group with copies, then delete it and pick again. Each group ID stays in copiers because only boxing a live non-copying node clears its ID. Even rebuilding the tree keeps the set, so it grows with deleted groups and indexedCopies keeps reporting copies after the last copying group is gone.",
+   "size": "design",
+   "cause": "copier membership has no removal lifecycle",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D25",
+    "sightings": [
+     5,
+     6,
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part2_1",
+    "id": "D73"
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "Fractional canvas regions can sample the neighboring device pixel",
+   "where": "packages/core/src/canvas/readback.ts:49 (regionOnCanvas)",
+   "severity": "medium",
+   "scenario": "At density 1.5, a region begins at CSS x=1 and a one-pixel eyedropper sample is another CSS pixel into it. The code adds round(1.5) twice and samples device x=4. The canvas coordinate is CSS x=2, which maps to device x=3.",
+   "size": "line",
+   "cause": "independently rounded origin and offset",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "Radius pixel picks lose overlap order away from the center",
+   "where": "packages/core/src/canvas/pixelPick.ts:61 (peel)",
+   "severity": "medium",
+   "scenario": "Pick within a radius of an empty center. A copied child A covers sibling B a pixel to the right, but B has exposed paint elsewhere in the square. The first read finds both and globally excludes both from all later reads, so no stack records that A covers B. When authored order puts B above A, the fallback returns B above A even though the nearer overlap painted A last.",
+   "size": "design",
+   "cause": "global exclusions discard per-pixel occlusion relationships",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "View layer selectors keep a stale pick gate after their state changes",
+   "where": "packages/core/src/canvas/sceneLayerPaint.ts:77 (createSceneLayerGate)",
+   "severity": "medium",
+   "scenario": "A stable layers selector reads a mutable mode and omits an overlay scene layer when the mode changes. Painting calls the selector again. The gate returns its cached closure for the same surface, selector, visibility and order references, so the omitted layer can still intercept presses.",
+   "size": "line",
+   "cause": "cached result of a stateful selector",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "A proposal under an override-shown group gets no live tile region",
+   "where": "packages/core/src/canvas/proposedBoxes.ts:35 (proposedBoxes)",
+   "severity": "medium",
+   "scenario": "A stored hidden group is shown by a hidden:false override and a gesture proposes a child there. The live slot walk supplies flagsOf and draws into the shown group, but the proposed bounds walk supplies no flagsOf and prunes the stored hidden group. The tile compositor gets no live region for the proposed child, which is absent from the bake.",
+   "size": "line",
+   "cause": "shown flags omitted from the proposal bounds walk",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "Canvas slot clips read geometry in the wrong box under a parent frame",
+   "where": "packages/core/src/canvas/sceneSlotWiring.ts:85 (wireSceneSlotToScene)",
+   "severity": "medium",
+   "scenario": "A container under a translated frame uses clip:'outline' and an override supplies its path in its local box. The slot's clip lookup drops the world pose that buildSceneTree supplies. The clip uses the override path without the parent translation and can cut away every child. The detached scene walk and the pick walk pass the pose to the same resolver and find the translated clip.",
+   "size": "line",
+   "cause": "discarded pose argument",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "Exporting multiple frames from a later lap exhausts the loop early",
+   "where": "packages/core/src/canvas/timelineFrames.ts:96 (renderTimelineFrames)",
+   "severity": "medium",
+   "scenario": "Export a one-second timeline with loop:2 at 4 fps through 2 seconds. Seeking to 1250 ms spends the remaining lap and samples 250 ms into it. Seeking to 1500 ms then sees zero laps left and samples the 1000 ms endpoint, where the 500 ms pose of the second lap should appear.",
+   "size": "design",
+   "cause": "absolute export times passed to lap-relative seeks",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D48"
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "A timeline export leaves the reverse playback boundary changed",
+   "where": "packages/core/src/canvas/timelineFrames.ts:104 (renderTimelineFrames)",
+   "severity": "medium",
+   "scenario": "Export a looping timeline starting from its first lap and request a frame beyond its duration. Animator seek advances its internal lap index. Cleanup restores the remaining loop count and the in-lap time, but neither setLoop nor an in-range seek restores that lap index. Reverse playback can now wrap backward at time zero, where the original first lap would stop.",
+   "fix": [
+    "packages/animator/src/timeline/createTimeline.ts",
+    "packages/animator/src/timeline/playhead.ts"
+   ],
+   "size": "design",
+   "cause": "incomplete playhead checkpoint",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D49"
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "A custom pose lookup makes nested boolean operands disappear from picks",
+   "where": "packages/core/src/canvas/scenePickSource.ts:166 (pathsPosedBy)",
+   "severity": "medium",
+   "scenario": "A boolean group combines a regular group of two rectangles with a third rectangle. A caller supplies getPose to scenePickSource, even one returning the same world poses as the default. pathsPosedBy builds dependencies without children, so booleanOfChildren treats the regular group as an empty operand. The pick path loses the two rectangles that still contribute to the painted result.",
+   "size": "function",
+   "cause": "incomplete dependency adapter",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "Scene adapters call selection methods with the wrong receiver",
+   "where": "packages/core/src/canvas/sceneAdapter.ts:191 (sceneToAdapter)",
+   "severity": "medium",
+   "scenario": "A caller provides a selection class implementing get and set over a private field. Both methods satisfy SceneAdapterSelection. The adapter copies the methods onto itself, so calling adapter.getSelection or adapter.setSelection throws when the method reads that private field on the adapter instance.",
+   "size": "line",
+   "cause": "unbound consumer methods",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "A coincident scene write can cancel a still-active data preview",
+   "where": "packages/core/src/canvas/publishPreviews.ts:56 (publishPreviews)",
+   "severity": "medium",
+   "scenario": "A handle previews changing fill from red to blue. Another action independently sets the stored fill to blue. If the handle returns a fresh immutable data object with the same blue fill at the next notification, withReadBack now treats fill as a stored value the handle read back. Undoing the other action makes the scene show red while the first handle is still previewing blue. Returning the same data object would preserve the blue preview through the same sequence.",
+   "size": "function",
+   "cause": "repeated proposed field misidentified as a read-back",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D101",
+   "claim": "Pixel peeling copies the same bucket once per covered pixel",
+   "where": "packages/core/src/canvas/pixelPick.ts:75 (peelPixels)",
+   "severity": "medium",
+   "scenario": "A pixel pick with a 32 CSS px radius at DPR 2 over the interior of one filled rectangle puts roughly 16,384 pixels in one bucket. Each insert spreads the entire existing bucket, copying roughly 134 million entries synchronously before the second read, which can stall a pointer interaction. Building the bucket should take one append per pixel.",
+   "fix": [
+    "packages/core/src/canvas/pixelPick.ts"
+   ],
+   "size": "line",
+   "cause": "repeated array copies inside the pixel loop",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D102",
+   "claim": "Preparing a debug snapshot can leave its font registered indefinitely",
+   "where": "packages/core/src/canvas/renderDebugSnapshot.ts:66 (debugSnapshotArgs)",
+   "severity": "low",
+   "scenario": "A caller follows the documented warm-then-render recipe, then cancels the export while warming or abandons it when warming rejects. The module keeps the font hold even after the caller discards the arguments, and only a later snapshot call can release it.",
+   "fix": [
+    "packages/core/src/canvas/renderDebugSnapshot.ts"
+   ],
+   "size": "design",
+   "cause": "module-owned resource with no caller cleanup",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D103",
+   "claim": "A copied hidden dependency can acquire its parent frame twice on paste",
+   "where": "packages/core/src/canvas/sceneClipboard.ts:123 (snapshotSceneSelection)",
+   "severity": "medium",
+   "scenario": "In a composing scene, copy two visible derived nodes in order. The first derives from a child of a hidden group, and the second derives from that group. The first source is captured as a root with a world pose but retains its stored parent id. Capturing the group afterward skips recapturing the child. Paste finds the group in the snapshot and treats the child's world pose as group-local. For a group at x=100 and child at local x=10, the pasted child ends up at x=210 plus the paste offset instead of 110 plus that offset.",
+   "fix": [
+    "packages/core/src/canvas/sceneClipboard.ts"
+   ],
+   "size": "function",
+   "cause": "pose frame chosen before the captured subtree is complete",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D104",
+   "claim": "Detached layer filtering removes the plane needed for descendant clips",
+   "where": "packages/core/src/canvas/sceneViewRender.ts:121 (sceneAsHierarchy)",
+   "severity": "medium",
+   "scenario": "Put a clipping group on a layer with parallax pan 0.5 and a child on an ordinary layer above it. With a panned camera, show only the child's layer using layerVisibility in a detached view. The child still draws, but the removed layer no longer supplies the ancestor's plane to buildSceneTree, so the clip shifts to its document position. On SceneCanvas the visibility gate leaves the parent plane available to the child, so the clip stays where the camera places it.",
+   "fix": [
+    "packages/core/src/canvas/sceneViewRender.ts",
+    "packages/core/src/canvas/sceneLayerPaint.ts",
+    "packages/core/src/canvas/buildSceneTree.ts"
+   ],
+   "size": "design",
+   "cause": "filtered layer list doubles as the plane registry",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     20,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D105",
+   "claim": "Pixel picks give the center of a clipped read priority over the actual pointer position",
+   "where": "packages/core/src/canvas/pixelPick.ts:62 (peelPixels)",
+   "severity": "medium",
+   "scenario": "At DPR 1, pick at screen x=0.25 with a radius of 6. The renderer clamps the read to columns 0 through 6, so peeling and order resolution start around column 3. If copies of two nodes overlap in opposite orders at columns 0 and 3, the column 3 stack wins even though column 0 holds the pointer. The same displacement can spend a limited peel pass on the wrong stack.",
+   "fix": [
+    "packages/core/src/canvas/pixelPick.ts",
+    "packages/core/src/canvas/SceneCanvas/usePointPick.ts"
+   ],
+   "size": "function",
+   "cause": "read-buffer midpoint substituted for pointer position",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D106",
+   "claim": "Raster readback depends on the caller's WebGL pixel-pack state",
+   "where": "packages/core/src/canvas/renderSceneToPixels.ts:280 (createRasterSession)",
+   "severity": "medium",
+   "scenario": "An application shares its WebGL2 context with the raster session and sets PACK_ALIGNMENT to 8 for its own readback. It then renders a 101 by 20 raster. The session allocates tightly packed rows but reads with the inherited alignment. GL rejects the undersized destination and the session returns a blank image. The renderer's shared-context readback already resets pack state in readRgba.",
+   "fix": [
+    "packages/core/src/canvas/renderSceneToPixels.ts",
+    "packages/renderer/src/gpu/webgl/glTargets.ts"
+   ],
+   "size": "function",
+   "cause": "raw readPixels bypasses pack-state setup",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "High-density raster renders keep screen-sized strokes at one output pixel",
+   "where": "packages/core/src/canvas/renderSceneToPixels.ts:85 (planPixelRender)",
+   "severity": "medium",
+   "scenario": "Export a path with a { px: 1 } stroke at scale 2 and pixelRatio 2. The plan adds density as a transform and the session draws at DPR 1. The renderer resolves the stroke against the accumulated transform and cancels the density scale, leaving the stroke one output pixel wide. The documented contract is two output pixels. The same path affects screen-sized marker heads and dash lengths.",
+   "fix": [
+    "packages/core/src/canvas/renderSceneToPixels.ts",
+    "packages/renderer/src/draw/pathPaint.ts",
+    "packages/renderer/src/strokeLengths.ts",
+    "packages/renderer/src/draw/customShader.ts"
+   ],
+   "size": "design",
+   "cause": "output density represented only as a geometry transform",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    22
+   ],
+   "sources": {
+    "codex": [
+     20,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D108",
+   "claim": "A proposed derived node cannot resolve another proposed node",
+   "where": "packages/core/src/canvas/sceneSlotWiring.ts:70 (wireSceneSlotToScene)",
+   "severity": "medium",
+   "scenario": "A gesture proposes two endpoint marks and a derived connector whose dependsOn names their ids. ProposedNode supports the same derivePath field as an inserted node. The paint walk inserts all three into the preview hierarchy, but the derivation is wired to scene.get, which cannot see the endpoints until commit. A connector derivation that returns null without both endpoints stays invisible during the preview. The detached walk creates the same stored-only derivation lookup.",
+   "fix": [
+    "packages/core/src/canvas/sceneSlotWiring.ts",
+    "packages/core/src/canvas/sceneViewRender.ts",
+    "packages/core/src/canvas/derivedPath.ts"
+   ],
+   "size": "design",
+   "cause": "render hierarchy and derivation lookup read different trees",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D109",
+   "claim": "Strict raster export misses shader compilation failures",
+   "where": "packages/core/src/canvas/renderDiagnostics.ts:57 (reportCommandLosses)",
+   "severity": "medium",
+   "scenario": "Export a scene with strict enabled and a registered custom shader whose GLSL fails compilation, for example after a shader edit introduces an undeclared identifier. The preflight sees a GLSL source and reports no loss. The raster renderer logs the compilation error and skips the paint, and exportRegionPng returns a PNG missing that paint even though strict mode promises to reject an incomplete export.",
+   "fix": [
+    "packages/core/src/canvas/renderDiagnostics.ts",
+    "packages/core/src/canvas/renderSceneToPixels.ts",
+    "packages/export/src/regionPng.ts"
+   ],
+   "size": "design",
+   "cause": "source presence counted as compilation success",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D110",
+   "claim": "Tiled scene views do not record the level of detail their tiles show",
+   "where": "packages/core/src/canvas/sceneViewTiles.ts:68 (createSceneViewTiles)",
+   "severity": "medium",
+   "scenario": "Mount SceneViewCanvas with its only layer tiled and a lodState for picking. Zoom out until a group collapses. The tile walk takes the collapse rung without the view's state, and buildSceneTree skips the main walk entirely when every layer is left to tiles. scenePickSource using that state therefore still allows hits on the group's hidden children.",
+   "fix": [
+    "packages/core/src/canvas/SceneViewCanvas.tsx",
+    "packages/core/src/canvas/sceneViewRender.ts"
+   ],
+   "size": "design",
+   "cause": "tile paint omits the view's level-of-detail record",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D111",
+   "claim": "Tile coverage for proposed nodes ignores the representation the live layer paints",
+   "where": "packages/core/src/canvas/proposedBoxes.ts:34 (proposedBoxes)",
+   "severity": "medium",
+   "scenario": "A tiled view previews a node with a level-of-detail ladder whose coarse representation paints a larger badge than its full representation at that zoom. The bounds walk omits LOD and supplies no rung to the painter. It only requests live replacement over the full representation's measured bounds, so tiles covering the rest of the badge can remain in place and cut it off.",
+   "fix": [
+    "packages/core/src/canvas/buildSceneLayer.ts"
+   ],
+   "size": "function",
+   "cause": "preview measurement omits level-of-detail selection",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D112",
+   "claim": "JSON paste keeps child-derived nodes whose derivation it could not restore",
+   "where": "packages/core/src/canvas/sceneClipboard.ts:186 (omissions)",
+   "severity": "medium",
+   "scenario": "Copy a child-derived group with an unregistered derivePath closure and paste the clipboard after a JSON round trip. The closure is gone and sourcesOf returns no explicit ids for dependsOn: 'children', so the omission pass inserts the group with a placeholder pose and no derivation. The equivalent node with an explicit source list produces derivation-not-registered instead.",
+   "size": "line",
+   "cause": "derivation check only recognizes explicit dependency lists",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D113",
+   "claim": "Pasting into a container on a page can distort the pasted cluster",
+   "where": "packages/core/src/canvas/sceneClipboard.ts:308 (pasteSceneSnapshot)",
+   "severity": "medium",
+   "scenario": "Paste two separated marks into an entered group on a page with the pasteboard off and an offset that puts both beyond the same page edge. insertSite's local conversion clamps each mark independently to that edge. The marks can come back coincident even though paste placement describes one translated cluster. An envelope's children sharing the outside frame can be clamped independently as well.",
+   "fix": [
+    "packages/core/src/canvas/deps/insertSite.ts"
+   ],
+   "size": "function",
+   "cause": "applying page placement per pose during local conversion",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D114",
+   "claim": "Clipboard snapshots turn top-level typed arrays into plain objects",
+   "where": "packages/core/src/canvas/sceneClipboard.ts:53 (copyField)",
+   "severity": "medium",
+   "scenario": "Use a Uint8Array for a mark's data, as permitted by Scene's generic data type and the clipboard format's documented typed-array support. Copy spreads it into a plain object with numeric keys before the snapshot replacer can encode it. Even an in-memory clone loses its array length and methods, so its painter receives the wrong type.",
+   "size": "function",
+   "cause": "treating every non-array object as a spreadable record",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D115",
+   "claim": "Preview ownership goes stale when a gesture updates its ID list in place",
+   "where": "packages/core/src/canvas/previewLookup.ts:16 (previewedBy)",
+   "severity": "medium",
+   "scenario": "A custom ongoing handle returns its working array from the documented `previewIds(): Iterable<string> | null` and changes it from [A] to [B] after snapping to a different target. The scene publisher iterates the current array and publishes B. The dispatcher gesture bounds still use the set made on the first lookup, so they miss B and can ask for A's old proposal.",
+   "size": "line",
+   "cause": "ownership cached by mutable iterable identity",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D116",
+   "claim": "A cached scene layer keeps an image placeholder after the image decodes",
+   "where": "packages/core/src/canvas/sceneLayerStamps.ts:61 (createSceneLayerStamps)",
+   "severity": "medium",
+   "scenario": "A cached layer first draws an image node while its URL is loading. The image painter emits outline commands. Decode requests a redraw through `useLateContentRedraw`, but no stamp input changes when the bitmap lands, so the command cache reuses the outline until a scene edit or another dependency invalidates it.",
+   "size": "line",
+   "cause": "bitmap readiness missing from command cache stamp",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D117",
+   "claim": "Raster windows still use a GPU viewport as large as the original frame",
+   "where": "packages/core/src/canvas/renderSceneToPixels.ts:300 (createRasterSession)",
+   "severity": "medium",
+   "scenario": "PNG export tiles a 20,000 × 1,000 raster on a GL context whose maximum viewport width is 16,384. Each tile fits its drawing buffer, but the session resizes the renderer to the entire logical frame. The renderer sends that width to gl.viewport, which clamps it, while its projection still uses 20,000. Geometry is compressed along x and later tiles address the wrong part of it.",
+   "fix": [
+    "packages/renderer/src/targetRect.ts"
+   ],
+   "size": "design",
+   "cause": "logical frame dimensions used as physical viewport dimensions",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D118",
+   "claim": "Canvas rendering and picking use different copy transforms during data previews",
+   "where": "packages/core/src/canvas/sceneSlotWiring.ts:83 (wireSceneSlotToScene)",
+   "severity": "medium",
+   "scenario": "A group supplies a typed copiesFromPose callback that reads the horizontal offset from its node's data. A gesture publishes an override that changes the offset from 100 to 200. The slot hands shown data to drawOne, while buildSceneTree still passes the raw group to the copy callback. Geometric picking reads the shown ancestor, so it looks for the child at the 200-unit copy while the canvas still paints it at 100. Detached rendering also passes the raw group to the tree walk.",
+   "fix": [
+    "packages/core/src/canvas/sceneViewRender.ts",
+    "packages/core/src/canvas/buildSceneTree.ts"
+   ],
+   "size": "design",
+   "cause": "data override applied only to per-node paint and selected reads",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D119",
+   "claim": "Rendering a looped span past the timeline's duration consumes the caller's remaining laps; restore resets time but not lap counters, so playback ends a pass early",
+   "where": "packages/core/src/canvas/timelineFrames.ts:73",
+   "severity": "medium",
+   "scenario": "With a 1,000 ms duration and two laps left, seeking to 1,100 ms spends one lap and 1,200 ms spends another though both are in the same lap; after export, reverse playback can go a different distance back and a repeated export can yield different poses",
+   "cause": "absolute sample times passed to a seek that is relative to the current lap",
+   "fix": [
+    "packages/animator/src/timeline/playhead.ts",
+    "packages/animator/src/timeline/createTimeline.ts"
+   ],
+   "size": "design",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+    "id": "D46",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D1",
+     "sightings": [
+      1,
+      12,
+      13,
+      14
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D76"
+   }
+  },
+  {
+   "id": "D120",
+   "claim": "timelineFrameTimes with default includeEnd:false emits a frame for an empty interval (start == end) because the count floor forces one",
+   "where": "packages/core/src/canvas/timelineFrames.ts:52 (timelineFrameTimes)",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+    "id": "D47",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D2",
+     "sightings": [
+      1
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D77"
+   }
+  },
+  {
+   "id": "D121",
+   "claim": "Exporting multiple frames from a later lap exhausts the loop early",
+   "where": "packages/core/src/canvas/timelineFrames.ts:96 (renderTimelineFrames)",
+   "severity": "medium",
+   "scenario": "Export a one-second timeline with loop:2 at 4 fps through 2 seconds. Seeking to 1250 ms spends the remaining lap and samples 250 ms into it. Seeking to 1500 ms then sees zero laps left and samples the 1000 ms endpoint, where the 500 ms pose of the second lap should appear.",
+   "size": "design",
+   "cause": "absolute export times passed to lap-relative seeks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+    "id": "D48",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D96",
+     "sightings": [
+      19
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D78"
+   }
+  },
+  {
+   "id": "D122",
+   "claim": "A timeline export leaves the reverse playback boundary changed",
+   "where": "packages/core/src/canvas/timelineFrames.ts:104 (renderTimelineFrames)",
+   "severity": "medium",
+   "scenario": "Export a looping timeline starting from its first lap and request a frame beyond its duration. Animator seek advances its internal lap index. Cleanup restores the remaining loop count and the in-lap time, but neither setLoop nor an in-range seek restores that lap index. Reverse playback can now wrap backward at time zero, where the original first lap would stop.",
+   "fix": [
+    "packages/animator/src/timeline/createTimeline.ts",
+    "packages/animator/src/timeline/playhead.ts"
+   ],
+   "size": "design",
+   "cause": "incomplete playhead checkpoint",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+    "id": "D49",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D97",
+     "sightings": [
+      19
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.canvas.part4",
+    "id": "D79"
+   }
+  },
+  {
+   "id": "D123",
+   "claim": "Area picking loses a visible copy below an outer clip",
+   "where": "packages/core/src/canvas/pickReach.ts:94 (reaches)",
+   "severity": "medium",
+   "scenario": "Put a copying container inside a clipped container. Its child is at x=0 and a copy moves it to x=100, inside the outer clip. Marquee around x=100. The outer clip test compares the marquee with the child's source bounds at x=0 and rejects before the inner copy's inverse can carry the query back there. The marquee should hit the visible copy.",
+   "size": "function",
+   "cause": "area clip predicate runs before entering descendant copies",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D71",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D84",
+     "sightings": [
+      17
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.canvas.part2_1",
+    "id": "D75"
+   }
+  },
+  {
+   "id": "D124",
+   "claim": "The pick index rebuilds only when the scene or markers change, so it goes stale when painters or outside geometry change",
+   "where": "packages/core/src/canvas/pickIndex/scenePickIndex.ts:113 (PickIndex.source → changesSince), :82 (current)",
+   "severity": "",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D72",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D89",
+     "sightings": [],
+     "from": {
+      "area": "core.canvas.part2_1",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D7",
+      "sightings": [],
+      "from": {
+       "area": "core.canvas.part2",
+       "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+       "id": "D12",
+       "sightings": [
+        5
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.canvas.part2_1",
+    "id": "D76"
+   }
+  },
+  {
+   "id": "D125",
+   "claim": "Deleted copying groups accumulate in the pick index",
+   "where": "packages/core/src/canvas/pickIndex/scenePickIndex.ts:147 (PickIndex.source)",
+   "severity": "medium",
+   "scenario": "Repeatedly add and pick a group with copies, then delete it and pick again. Each group ID stays in copiers because only boxing a live non-copying node clears its ID. Even rebuilding the tree keeps the set, so it grows with deleted groups and indexedCopies keeps reporting copies after the last copying group is gone.",
+   "size": "design",
+   "cause": "copier membership has no removal lifecycle",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part2_1",
+    "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+    "id": "D73",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D90",
+     "sightings": [],
+     "from": {
+      "area": "core.canvas.part2_1",
+      "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+      "id": "D25",
+      "sightings": [
+       5,
+       6,
+       7
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.canvas.part2_1",
+    "id": "D77"
+   }
+  },
+  {
+   "id": "D126",
+   "claim": "Rendering a looped span past the timeline's duration consumes the caller's remaining laps; restore resets time but not lap counters, so playback ends a pass early",
+   "where": "packages/core/src/canvas/timelineFrames.ts:73",
+   "severity": "medium",
+   "scenario": "With a 1,000 ms duration and two laps left, seeking to 1,100 ms spends one lap and 1,200 ms spends another though both are in the same lap; after export, reverse playback can go a different distance back and a repeated export can yield different poses",
+   "cause": "absolute sample times passed to a seek that is relative to the current lap",
+   "fix": [
+    "packages/animator/src/timeline/playhead.ts",
+    "packages/animator/src/timeline/createTimeline.ts"
+   ],
+   "size": "design",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+    "id": "D76",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D119",
+     "sightings": [],
+     "from": {
+      "area": "core.canvas.part4",
+      "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+      "id": "D46",
+      "sightings": [],
+      "from": {
+       "area": "core.canvas.viewHooks",
+       "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+       "id": "D1",
+       "sightings": [
+        1,
+        12,
+        13,
+        14
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D127",
+   "claim": "timelineFrameTimes with default includeEnd:false emits a frame for an empty interval (start == end) because the count floor forces one",
+   "where": "packages/core/src/canvas/timelineFrames.ts:52 (timelineFrameTimes)",
+   "severity": "low",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+    "id": "D77",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D120",
+     "sightings": [],
+     "from": {
+      "area": "core.canvas.part4",
+      "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+      "id": "D47",
+      "sightings": [],
+      "from": {
+       "area": "core.canvas.viewHooks",
+       "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+       "id": "D2",
+       "sightings": [
+        1
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D128",
+   "claim": "Exporting multiple frames from a later lap exhausts the loop early",
+   "where": "packages/core/src/canvas/timelineFrames.ts:96 (renderTimelineFrames)",
+   "severity": "medium",
+   "scenario": "Export a one-second timeline with loop:2 at 4 fps through 2 seconds. Seeking to 1250 ms spends the remaining lap and samples 250 ms into it. Seeking to 1500 ms then sees zero laps left and samples the 1000 ms endpoint, where the 500 ms pose of the second lap should appear.",
+   "size": "design",
+   "cause": "absolute export times passed to lap-relative seeks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+    "id": "D78",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D121",
+     "sightings": [],
+     "from": {
+      "area": "core.canvas.part4",
+      "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+      "id": "D48",
+      "sightings": [],
+      "from": {
+       "area": "core.canvas.viewHooks",
+       "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+       "id": "D96",
+       "sightings": [
+        19
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D129",
+   "claim": "A timeline export leaves the reverse playback boundary changed",
+   "where": "packages/core/src/canvas/timelineFrames.ts:104 (renderTimelineFrames)",
+   "severity": "medium",
+   "scenario": "Export a looping timeline starting from its first lap and request a frame beyond its duration. Animator seek advances its internal lap index. Cleanup restores the remaining loop count and the in-lap time, but neither setLoop nor an in-range seek restores that lap index. Reverse playback can now wrap backward at time zero, where the original first lap would stop.",
+   "fix": [
+    "packages/animator/src/timeline/createTimeline.ts",
+    "packages/animator/src/timeline/playhead.ts"
+   ],
+   "size": "design",
+   "cause": "incomplete playhead checkpoint",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.canvas.part4",
+    "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+    "id": "D79",
+    "sightings": [],
+    "from": {
+     "area": "core.canvas.viewHooks",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D122",
+     "sightings": [],
+     "from": {
+      "area": "core.canvas.part4",
+      "commit": "58ff86832764692058c8b6c62a2c2208dd0513d1",
+      "id": "D49",
+      "sightings": [],
+      "from": {
+       "area": "core.canvas.viewHooks",
+       "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+       "id": "D97",
+       "sightings": [
+        19
+       ]
+      }
+     }
+    }
+   }
   }
  ],
  "spotFixes": [
@@ -2238,9 +3402,36 @@
    "from": "9bcdc3ecfeb23c2977482c5593f43745365bbc05",
    "to": "9bcdc3ecfeb23c2977482c5593f43745365bbc05",
    "changed": false
+  },
+  {
+   "id": "D62",
+   "run": null,
+   "verdict": "filed",
+   "after": 18,
+   "from": "9bcdc3ecfeb23c2977482c5593f43745365bbc05",
+   "to": "9bcdc3ecfeb23c2977482c5593f43745365bbc05",
+   "changed": false
+  },
+  {
+   "id": "D61",
+   "run": null,
+   "verdict": "filed",
+   "after": 19,
+   "from": "8870070891a526dab90b245259f4a28311168710",
+   "to": "8870070891a526dab90b245259f4a28311168710",
+   "changed": false
+  },
+  {
+   "id": "D61",
+   "run": null,
+   "verdict": "filed",
+   "after": 19,
+   "from": "8870070891a526dab90b245259f4a28311168710",
+   "to": "8870070891a526dab90b245259f4a28311168710",
+   "changed": false
   }
  ],
- "reviewAt": "9bcdc3ecfeb23c2977482c5593f43745365bbc05",
+ "reviewAt": "1ec77f70f8c97eb111bc7671975220113441f082",
  "lines": 4086,
  "spotTried": [
   "D8"
@@ -2252,6 +3443,20 @@
    "after": 11,
    "from": "884994ed93b6599345a342c882095dec1ea60d70",
    "to": "8d4a8bf6e7ca5f2885cbb64c7e23d7815fc699f5",
+   "changed": true
+  },
+  {
+   "run": 1227,
+   "after": 18,
+   "from": "9bcdc3ecfeb23c2977482c5593f43745365bbc05",
+   "to": "8870070891a526dab90b245259f4a28311168710",
+   "changed": true
+  },
+  {
+   "run": 1924,
+   "after": 19,
+   "from": "8870070891a526dab90b245259f4a28311168710",
+   "to": "1ec77f70f8c97eb111bc7671975220113441f082",
    "changed": true
   }
  ],

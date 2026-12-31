@@ -1,0 +1,483 @@
+{
+ "run": 2596,
+ "areas": [
+  {
+   "area": "core.canvas.viewHooks",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3e8c60004b80f960c914f945d88e9c5c10519786",
+     "defects": [
+      {
+       "id": "D114",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneClipboard.ts"
+       ]
+      },
+      {
+       "id": "D103",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneClipboard.ts"
+       ]
+      },
+      {
+       "id": "D112",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneClipboard.ts"
+       ]
+      },
+      {
+       "id": "D108",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneSlotWiring.ts",
+        "packages/core/src/canvas/sceneViewRender.ts",
+        "packages/core/src/canvas/derivedPath.ts"
+       ]
+      },
+      {
+       "id": "D118",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneViewRender.ts",
+        "packages/core/src/canvas/buildSceneTree.ts"
+       ]
+      },
+      {
+       "id": "D104",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneViewRender.ts",
+        "packages/core/src/canvas/sceneLayerPaint.ts",
+        "packages/core/src/canvas/buildSceneTree.ts"
+       ]
+      },
+      {
+       "id": "D105",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/pixelPick.ts",
+        "packages/core/src/canvas/SceneCanvas/usePointPick.ts"
+       ]
+      },
+      {
+       "id": "D101",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/pixelPick.ts"
+       ]
+      },
+      {
+       "id": "D109",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderDiagnostics.ts",
+        "packages/core/src/canvas/renderSceneToPixels.ts",
+        "packages/export/src/regionPng.ts"
+       ]
+      },
+      {
+       "id": "D106",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderSceneToPixels.ts",
+        "packages/renderer/src/gpu/webgl/glTargets.ts"
+       ]
+      },
+      {
+       "id": "D115",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/previewLookup.ts"
+       ]
+      },
+      {
+       "id": "D111",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/buildSceneLayer.ts"
+       ]
+      },
+      {
+       "id": "D102",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/renderDebugSnapshot.ts"
+       ]
+      },
+      {
+       "id": "D117",
+       "recurrent": false,
+       "files": [
+        "packages/renderer/src/targetRect.ts"
+       ]
+      },
+      {
+       "id": "D113",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/deps/insertSite.ts"
+       ]
+      },
+      {
+       "id": "D116",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/sceneLayerStamps.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D114",
+       "verdict": "fixed",
+       "line": "[D114] Clipboard typed arrays (scour) | fixed `604170c3f5`",
+       "sha": "466a3c09ea"
+      },
+      {
+       "id": "D103",
+       "verdict": "fixed",
+       "line": "[D103] Hidden dependency pose frames (scour) | fixed `6d0fd97b9f`",
+       "sha": "ac4de8bba3"
+      },
+      {
+       "id": "D112",
+       "verdict": "fixed",
+       "line": "[D112] Missing child derivations on JSON paste (scour) | fixed `c3ba916535`",
+       "sha": "1fa28f5197"
+      },
+      {
+       "id": "D108",
+       "verdict": "fixed",
+       "line": "[D108] Dependencies between proposed nodes (scour) | fixed `a8b359ff84`. Resource cost: each active proposal keeps an accepted tree and scene reading for resolving proposed geometry.",
+       "sha": "02e69d3aec"
+      },
+      {
+       "id": "D118",
+       "verdict": "fixed",
+       "line": "[D118] Copy placement under data previews (scour) | fixed `9b64721c85`",
+       "sha": "5fd22320bd"
+      },
+      {
+       "id": "D104",
+       "verdict": "not a defect",
+       "line": "[D104] Detached ancestor clip planes (scour) | not a defect (no longer applies). Detached rendering keeps hidden and omitted layers in the plane registry.",
+       "sha": null
+      },
+      {
+       "id": "D105",
+       "verdict": "fixed",
+       "line": "[D105] Pixel priority at clipped edges (scour) | fixed `01d111b4d4`",
+       "sha": "21796f6a52"
+      },
+      {
+       "id": "D101",
+       "verdict": "fixed",
+       "line": "[D101] Quadratic pixel bucket growth (scour) | fixed `da6f5bf91c`",
+       "sha": "4d47a4c4a3"
+      },
+      {
+       "id": "D109",
+       "verdict": "fixed",
+       "line": "[D109] Strict export shader failures (scour) | fixed `fe237d0da5`. The raster diagnostics API and strict export behavior are recorded in `docs/unruled.md`.",
+       "sha": "c236e97cd5"
+      },
+      {
+       "id": "D106",
+       "verdict": "fixed",
+       "line": "[D106] Shared WebGL pixel-pack state (scour) | fixed `6940efbeb9`",
+       "sha": "7136b581a6"
+      },
+      {
+       "id": "D115",
+       "verdict": "fixed",
+       "line": "[D115] Mutable gesture preview IDs (scour) | fixed `9a38411509`. Resource cost: each lookup over a non-Set iterable visits its preview IDs and allocates a membership set.",
+       "sha": "735762c77b"
+      },
+      {
+       "id": "D111",
+       "verdict": "fixed",
+       "line": "[D111] Tile coverage at coarse detail levels (scour) | fixed `4944ea56c1`. Resource cost: preview measurement paints each possible rung and can draw the whole layer live for copied stand-ins.",
+       "sha": "6795cba380"
+      },
+      {
+       "id": "D102",
+       "verdict": "fixed",
+       "line": "[D102] Canceled debug snapshot font holds (scour) | fixed `112e30ce29`. The release API is recorded in `docs/unruled.md`.",
+       "sha": "730afc1a0f"
+      },
+      {
+       "id": "D117",
+       "verdict": "fixed",
+       "line": "[D117] Oversized raster viewports (scour) | fixed `3a3b544a26`. The ordinary viewport measured 1920 × 1080 before and after. The oversized fixture went from a 20,000 × 1,000 viewport to the physical 100 × 80 window. Resource cost: clipped frames build a window projection and can use stencil clipping. GPU frame timings remain unmeasured.",
+       "sha": "3977781048"
+      },
+      {
+       "id": "D113",
+       "verdict": "fixed",
+       "line": "[D113] Subtree placement on page paste (scour) | fixed `b10c102828`. The per-root placement rule is recorded in `docs/unruled.md`.",
+       "sha": "a144116598"
+      },
+      {
+       "id": "D116",
+       "verdict": "fixed",
+       "line": "[D116] Cached layers after image decode (scour) | fixed `3d7f20870c`",
+       "sha": "277b351854"
+      }
+     ],
+     "commits": 37,
+     "branch": "scour2596-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 109,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4471,
+       "total": 4471
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.8571483733333336,
+     "minutes": 23.450631111111107,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "core.canvas.SceneCanvas.presets",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "3e8c60004b80f960c914f945d88e9c5c10519786",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/presetBuild.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/deps/presetDeps.tsx",
+        "packages/editing/src/deps/insert.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/presetBuild.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useScenePickers.ts",
+        "packages/editing/src/tools/select/usePickerSelectTool.ts",
+        "packages/editing/src/tools/select/selectPick.ts",
+        "packages/editing/src/tools/select/selectDeep.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/tools/select/usePickerSelectTool.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/poseGeometry.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/viewport/screenSlop.ts",
+        "packages/core/src/canvas/SceneCanvas/poseGeometry.ts",
+        "packages/core/src/canvas/nodeShapes/pickOutline.ts",
+        "packages/core/src/canvas/NodeShape.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/features.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/presetOrder.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/presetTraits.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas.tsx",
+        "packages/core/src/canvas/SceneCanvas/canvasPassThrough.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/props.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/SceneCanvas/useBakedScene.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/canvas/useCanvasView.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Retained preset build outputs (scour) | fixed `fc470cfce1`",
+       "sha": "5cfb281b68"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Preset components reading the previous scene (scour) | fixed `c938078276`. Resource cost: each canvas render creates a render-scoped context and getter closures for preset components.",
+       "sha": "ad1ff6e998"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Builds reading the previous render (scour) | fixed `c938078276`. Shares D22’s render-scoped context cost.",
+       "sha": "ad1ff6e998"
+      },
+      {
+       "id": "D13",
+       "verdict": "not a defect",
+       "line": "[D13] Secondary-view range selection (scour) | not a defect (no longer applies). Range callers pass the routed view ID, and the picker uses that view’s camera and layer gates.",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Custom picks outside the hit set (scour) | fixed `854adc45f4`. Resource cost: a custom pick returning an ID also enumerates current hits and may walk their ancestors.",
+       "sha": "d8da395d77"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Picking rotated and transformed derived paths (scour) | fixed `b27633e4db`",
+       "sha": "d7fce9203a"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Pick tolerance through sheared copies (scour) | fixed `ac463686a4`. Resource cost: picking composes an affine per copy and builds stroke outlines for copied marker heads.",
+       "sha": "24fce7f7d1"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Conflicts between shared build owners (scour) | fixed `52d60a64cc`",
+       "sha": "aa8e95938c"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Refinement cycles closed by includes (scour) | fixed `e2e9ee5354`",
+       "sha": "97d516fdbf"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Painter rollback on install conflict (scour) | fixed `abe3d80369`",
+       "sha": "b664203d80"
+      },
+      {
+       "id": "D23",
+       "verdict": "not a defect",
+       "line": "[D23] Root-only `drawnNow` override (scour) | not a defect (no longer applies). SceneCanvas already omits the prop from its public type and filters it from pass-through.",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Standalone hand-tool documentation (scour) | fixed `59fba99d68`",
+       "sha": "0e17f9dd9d"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Unsupported imported scene versions (scour) | fixed `ba7caf0cb3`",
+       "sha": "4f146a2537"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Content margin during combined pan and zoom (scour) | fixed `2a9518a27d`",
+       "sha": "7f4a1be3e5"
+      }
+     ],
+     "commits": 37,
+     "branch": "scour2596-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 109,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4471,
+       "total": 4471
+      },
+      "gui": true,
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.5000048266666672,
+     "minutes": 20.519302222222223,
+     "byHand": true
+    }
+   ]
+  }
+ ],
+ "commit": "3e8c60004b80f960c914f945d88e9c5c10519786",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T22:07:32.508Z",
+ "finished": "2026-12-30T23:22:48.000Z",
+ "landing": "main merged af0922f017 by hand",
+ "landedAt": "2026-12-30T23:22:48.000Z"
+}

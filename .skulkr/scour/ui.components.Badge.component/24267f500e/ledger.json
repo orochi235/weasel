@@ -150,6 +150,66 @@
    "at": "2026-12-24T06:28:09.560Z",
    "matcher": "claude-opus-5-6",
    "findings": 9
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.443081,
+   "minutes": 2.6377666666666664,
+   "at": "2026-12-27T16:19:43.601Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.37295049999999996,
+   "minutes": 1.9413833333333335,
+   "at": "2026-12-27T16:21:52.045Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.3563929,
+   "minutes": 1.7957333333333334,
+   "at": "2026-12-27T16:23:52.973Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.4241652,
+   "minutes": 2.181316666666667,
+   "at": "2026-12-27T16:26:10.780Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.3148622,
+   "minutes": 1.3404,
+   "at": "2026-12-27T16:27:37.147Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -497,18 +557,21 @@
    "scenario": "Render `<Badge as=\"span\" onClick={open} onRemove={remove}>Tag</Badge>` without a tooltip → the label click does not call `open`. The same explicit span calls it before `onRemove` is added, and adding a tooltip restores the action by forcing the label to split.",
    "fix": [
     "packages/ui/src/components/Badge/badgeRoles.ts",
-    "packages/ui/src/components/Badge/BadgeRoot.tsx"
+    "packages/ui/src/components/Badge/BadgeRoot.tsx",
+    "packages/ui/src/components/Badge/BadgeLabel.tsx"
    ],
    "size": "function",
    "cause": "unsplit removable span discards the click handler",
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    16
    ],
    "sources": {
     "codex": [
-     4
+     4,
+     16
     ]
    }
   },
@@ -978,6 +1041,406 @@
      13
     ]
    }
+  },
+  {
+   "id": "D35",
+   "claim": "A mid-gray solid badge can have the same text and fill color",
+   "where": "packages/ui/src/components/Badge/Badge.module.css:100 (solid variant)",
+   "severity": "medium",
+   "scenario": "Give a solid pill a CSS tint of `oklch(0.57942 0 0)`. The foreground formula returns OKLCH lightness 0.58, almost identical to the fill. The label becomes illegible even though opaque white or near-black would contrast with the fill.",
+   "size": "line",
+   "cause": "the contrast switch interpolates through the fill color",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Solid badges choose dark ink for translucent light fills over dark surfaces",
+   "where": "packages/ui/src/components/Badge/Badge.module.css:100 (solid variant)",
+   "severity": "medium",
+   "scenario": "Give a solid pill a tint of `rgb(255 255 255 / 10%)` on a dark toolbar. The pill still looks dark after the fill composites onto the toolbar, yet the formula reads the tint's uncomposited white channels and sets near-black opaque text. The rendered label needs light ink on that background.",
+   "size": "design",
+   "cause": "contrast calculation ignores the fill's alpha and backdrop",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Removable badges use horizontal baseline offsets in vertical writing",
+   "where": "packages/ui/src/components/Badge/Badge.module.css:303 (.remove)",
+   "severity": "medium",
+   "scenario": "Render a removable pill in a Japanese `writing-mode: vertical-rl` paragraph. The negative top margin subtracts the button's inline advance and the bottom offset moves it along the text instead of across the line toward the glyph center. The remove box can overlap the last glyph and the reserved space for it does not match its placement.",
+   "size": "function",
+   "cause": "physical vertical offsets on a writing-mode-relative baseline",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Powerline caps and padding fail to mirror under CSS direction",
+   "where": "packages/ui/src/components/Badge/Badge.module.css:402 (.powerline:dir(rtl))",
+   "severity": "medium",
+   "scenario": "Place a two-chip chevron Powerline inside a container with `style={{ direction: 'rtl' }}`. The flex row reverses, but `:dir(rtl)` follows HTML directionality so neither the SVG nor its left/right inset swap follows that CSS declaration. The first chip's outgoing cap faces away from the second chip's incoming edge.",
+   "size": "function",
+   "cause": "HTML directionality used in place of computed CSS direction",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     17
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Badge/Badge.tsx",
+    "packages/ui/src/components/Badge/useResolvedPadding.ts"
+   ]
+  },
+  {
+   "id": "D39",
+   "claim": "The story's padding control describes removing insets that the badge keeps",
+   "where": "packages/ui/src/components/Badge/Badge.stories.tsx:44 (meta.argTypes.padding)",
+   "severity": "low",
+   "scenario": "Select a shield and enter `0` in Padding to replace the shape's own padding as instructed. The requested base padding becomes zero but the shield's fitted insets remain. The control needs to describe replacing size padding and keeping shape insets.",
+   "size": "line",
+   "cause": "the control description conflates size padding with outline insets",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The crawl slider reports bump steps as full cycles",
+   "where": "packages/ui/src/components/Badge/Badge.stories.tsx:48 (meta.argTypes.crawl)",
+   "severity": "low",
+   "scenario": "Set Crawl to 1 in Compose Showcase and watch SPIKES. `useCrawlPhase` advances one bump step per second, and `Spikes` distributes 48 of those steps around the perimeter. Tracking a spike around the entire outline takes about 48 seconds, while the control advertises one cycle per second.",
+   "size": "line",
+   "cause": "the story labels a rate in bump steps using the wrong unit",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Root keyboard handlers disappear when the label also handles the key",
+   "where": "packages/ui/src/components/Badge/Badge.tsx:256 (Badge)",
+   "severity": "medium",
+   "scenario": "Supply a root `onKeyDown` for Escape to close a filter editor and `labelProps.onKeyDown` for the badge's label shortcuts. On a non-removable badge, the `...own` spread silently replaces the root handler. Adding `onRemove` to the same clickable badge sends the two handlers to separate elements and both can observe the bubbling key event.",
+   "size": "function",
+   "cause": "root and label handlers are overwritten instead of composed on the shared element",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Label padding can beat the badge's own style on their shared root",
+   "where": "packages/ui/src/components/Badge/Badge.tsx:245 (Badge)",
+   "severity": "low",
+   "scenario": "Give a non-removable badge `labelProps={{ style: { paddingLeft: 20 } }}` and `style={{ padding: 4 }}`. The merged style retains both keys and `liftPadding` applies the label's 20px left longhand over the badge's shorthand. The badge's own style is documented to win, so its explicitly set shorthand should supply 4px on the left as well.",
+   "size": "function",
+   "cause": "merging style keys before resolving overlapping padding declarations",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Badge/Badge.tsx",
+    "packages/ui/src/components/Badge/paddingSides.ts"
+   ]
+  },
+  {
+   "id": "D43",
+   "claim": "Static pills run the crawl render loop with no outline to animate",
+   "where": "packages/ui/src/components/Badge/Badge.tsx:217 (Badge)",
+   "severity": "low",
+   "scenario": "Set a nonzero Crawl in All Shapes, which includes the CSS pill and plain shapes, or keep crawl set while changing a composed badge to a pill. The hook still updates phase state on every visible animation frame, and the entire Badge rerenders even though the CSS shape draws no SVG and reads no phase.",
+   "size": "function",
+   "cause": "animation scheduling is independent of the shape that will render",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Native inherited padding leaves part of a removable pill unclickable",
+   "where": "packages/ui/src/components/Badge/Badge.tsx:250 (Badge)",
+   "severity": "medium",
+   "scenario": "Put a clickable removable pill with `padding=\"inherit\"` in a parent with `padding: 24px` → the root gets the full inherited padding, but the label's hit area still extends by the default side variables. Clicking the middle of the leading padding misses the action even though the point is inside the badge.",
+   "fix": [
+    "packages/ui/src/components/Badge/useResolvedPadding.ts",
+    "packages/ui/src/components/Badge/paddingSides.ts"
+   ],
+   "size": "function",
+   "cause": "native padding bypasses the side values consumed by the hit area",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A removable button badge discards the caller's label role",
+   "where": "packages/ui/src/components/Badge/Badge.tsx:294 (Badge)",
+   "severity": "medium",
+   "scenario": "Render a clickable badge with `labelProps={{ role: 'switch', 'aria-checked': true }}`. Without `onRemove` its action exposes the switch role. Add `onRemove` and the action exposes a button with the same checked attribute, so the switch state no longer has the intended semantics.",
+   "fix": [
+    "packages/ui/src/components/Badge/BadgeLabel.tsx"
+   ],
+   "size": "line",
+   "cause": "split button target hardcodes its role",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Hover feedback disappears when reduced motion is enabled",
+   "where": "packages/ui/src/components/Badge/Badge.module.css:274",
+   "severity": "low",
+   "scenario": "Enable reduced motion and hover the Clickable story. The badge's immediate hover color change is disabled even though it has no transition or animation, removing the hover feedback for its primary action.",
+   "size": "line",
+   "cause": "reduced-motion override cancels a static interaction color",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Inherited padding bypasses the shape's insets",
+   "where": "packages/ui/src/components/Badge/Badge.tsx:131 (badgeStyle)",
+   "severity": "low",
+   "scenario": "Put a ribbon badge with `padding=\"inherit\"` inside a container with `padding: 2px`. The inline shorthand wins over the stylesheet's inset-aware padding and makes the badge use 2px on every side, removing the clearance that keeps its label away from an inward edge. The documented contract adds the shape's insets to the requested padding.",
+   "fix": [
+    "packages/ui/src/components/Badge/Badge.tsx",
+    "packages/ui/src/components/Badge/paddingSides.ts",
+    "packages/ui/src/components/Badge/useResolvedPadding.ts"
+   ],
+   "size": "function",
+   "cause": "native padding fallback bypasses the inset calculation",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "The badge's own style can lose to the label's box decoration break",
+   "where": "packages/ui/src/components/Badge/Badge.tsx:118 (breakOf)",
+   "severity": "low",
+   "scenario": "On an unsplit wrapping pill set `labelProps={{ style: { boxDecorationBreak: 'clone' } }}` and `style={{ WebkitBoxDecorationBreak: 'slice' }}`. The merged style retains both keys and the badge writes clone to both aliases, so the label's style wins over the badge's explicit slice setting.",
+   "size": "function",
+   "cause": "aliased properties are resolved after merging style sources",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Fixed Badge stories get controls that their renders ignore",
+   "where": "packages/ui/src/components/Badge/Badge.stories.tsx:142 (BaselineRow)",
+   "severity": "low",
+   "scenario": "Open Baseline justification in Forge and select clone in the generated breakStyle control → all samples still use slice. The unused _args parameter turns on automatic prop controls, but fixed(...ALL) hides only a subset of them. EdgeCases, InlineWrapping, RemovableWrapping, and StatusPills have the same problem. These fixed samples should omit controls that cannot affect them.",
+   "size": "line",
+   "cause": "unused render parameter opts fixed stories into prop control inference",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Adding a tooltip to a removable span badge confines its click action to the inner label",
+   "where": "packages/ui/src/components/Badge/Badge.tsx:294 (Badge)",
+   "severity": "low",
+   "scenario": "Render <Badge as=\"span\" onClick={open} onRemove={remove} tooltip=\"Details\"><em>Draft</em></Badge> and click badge padding outside a custom label hit box, for example with labelProps={{style:{display:'inline-block',padding:0,margin:0}}}. Without the tooltip the padding click bubbles to the root action. With it, the root loses onClick and only the label receives it, so the same root click does nothing. This requires a tooltip and is distinct from the fixed unsplit span case.",
+   "size": "function",
+   "cause": "click ownership changes with tooltip presence",
+   "confidence": "likely",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "The wrapping story clips the badge's keyboard focus indicator",
+   "where": "packages/ui/src/components/Badge/Badge.stories.module.css:65 (.resizable)",
+   "severity": "low",
+   "scenario": "Resize the RemovableWrapping story until the clickable plain label spans the available width, then Tab to its action. The badge paints its outline 3px outside the inline box, but the resizable fixture clips at its content edges with no horizontal padding. The outline is cut where the badge fragment reaches the resize boundary. The demo should leave room for the focus indicator as well as the badge's in-flow width.",
+   "size": "line",
+   "cause": "clipping container reserves no outline clearance",
+   "confidence": "likely",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "The story's padding control rejects a pixel count entered as text",
+   "where": "packages/ui/src/components/Badge/Badge.stories.tsx:42 (meta)",
+   "severity": "low",
+   "scenario": "Enter 8 in the Default story's text control labeled as accepting px or a CSS padding string. Forge passes a string, so Badge generates per-side values of the unitless string 8. Adding those values to pixel insets in calc() invalidates the padding declaration. The control should apply 8px for a numeric pixel count or tell the user to enter a unit.",
+   "size": "line",
+   "cause": "text control promises the number prop's pixel shorthand",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1002,7 +1465,7 @@
  },
  "lines": 1016,
  "firstArea": "ui.components.Badge_1",
- "reviewAt": "ef6c95d0cf992e4f815fb34ada827722991d6b16",
+ "reviewAt": "20ecdd449daa3cfae6a180faac2b10458b59588a",
  "fixMoves": [
   {
    "run": 418,
@@ -1075,6 +1538,24 @@
    "from": "b8839095ccf2d66d361bde043d88ec0f60162365",
    "to": "b8839095ccf2d66d361bde043d88ec0f60162365",
    "changed": false
+  },
+  {
+   "id": "D20",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "ef6c95d0cf992e4f815fb34ada827722991d6b16",
+   "to": "01c64f3e2dcce0e7ebc4f55120d484747fac89ed",
+   "changed": true
+  },
+  {
+   "id": "D22",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "01c64f3e2dcce0e7ebc4f55120d484747fac89ed",
+   "to": "01c64f3e2dcce0e7ebc4f55120d484747fac89ed",
+   "changed": false
   }
  ],
  "drifts": [
@@ -1083,6 +1564,12 @@
    "from": "b8839095ccf2d66d361bde043d88ec0f60162365",
    "to": "ef6c95d0cf992e4f815fb34ada827722991d6b16",
    "kept": 0.975
+  },
+  {
+   "after": 13,
+   "from": "01c64f3e2dcce0e7ebc4f55120d484747fac89ed",
+   "to": "20ecdd449daa3cfae6a180faac2b10458b59588a",
+   "kept": 0.977
   }
  ]
 }

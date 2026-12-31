@@ -1470,7 +1470,7 @@
    "changed": false
   }
  ],
- "reviewAt": "2d8d69902f7fdde005be58c37ec8ff150080dd54",
+ "reviewAt": "6512893735eb77ebe214017a89e6d909c390d6b1",
  "firstArea": "core.canvas.SceneCanvas.part2_1",
  "fixMoves": [
   {
@@ -1478,6 +1478,13 @@
    "after": 18,
    "from": "40fea0a4a70eb74e6ab1ba2a0cbb4c11da9f8250",
    "to": "3a4feaf0b67ad4d632974d44dc92784577d80271",
+   "changed": true
+  },
+  {
+   "run": 2471,
+   "after": 21,
+   "from": "2d8d69902f7fdde005be58c37ec8ff150080dd54",
+   "to": "6512893735eb77ebe214017a89e6d909c390d6b1",
    "changed": true
   }
  ],

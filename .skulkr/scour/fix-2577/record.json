@@ -1,0 +1,516 @@
+{
+ "run": 2577,
+ "areas": [
+  {
+   "area": "ui.components.MotifFrame_2",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e164315922e2a580093d2c71dc32a5b500055864",
+     "defects": [
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/sheet.tsx"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/tab.tsx",
+        "packages/ui/src/components/MotifFrame/motifs/titlebar.tsx",
+        "packages/ui/src/components/MotifFrame/motifs/stereo.tsx",
+        "packages/ui/src/components/MotifFrame/motifs/sheet.tsx",
+        "packages/ui/src/components/MotifFrame/motifs/rule.tsx"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/stereo.module.css",
+        "packages/ui/src/components/MotifFrame/motifs/stereo.tsx"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/stereo.tsx"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/stereo.tsx",
+        "packages/ui/src/components/MotifFrame/motifs/stereo.module.css"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/sheet.module.css"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/sheet.module.css"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/titlebar.module.css"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/MotifFrame/motifs/well.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Folded sheet note spacing (scour) — fixed 11f64d897f",
+       "sha": "11f64d897f"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Plain-text notes disappearing when folded (scour) — fixed 11f64d897f",
+       "sha": "11f64d897f"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Stereo actions remounting between edges (scour) — fixed 378bb0b0b9",
+       "sha": "378bb0b0b9"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Focus loss when Stereo reorders the bar and body (scour) — fixed 4c9d0a5f68",
+       "sha": "4c9d0a5f68"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Stereo edge drifting after a CSS writing-mode change (scour) — fixed 27e3204dc8",
+       "sha": "27e3204dc8"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Sheet trapping fixed overlays below adjacent chrome (scour) — fixed 7673bf13b5",
+       "sha": "7673bf13b5"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Sheet blur extending beyond a borderless panel (scour) — fixed 7673bf13b5",
+       "sha": "7673bf13b5"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Explicit `auto` shifting centered titles (scour) — fixed 5152111198",
+       "sha": "5152111198"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Title typography leaking into inline controls (scour) — fixed 8c8b66dcd8",
+       "sha": "8c8b66dcd8"
+      }
+     ],
+     "commits": 29,
+     "branch": "scour2577-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 74,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4,
+       "total": 4
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.9011263,
+     "minutes": 12.016633333333335,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Badge.component",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e164315922e2a580093d2c71dc32a5b500055864",
+     "defects": [
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.tsx",
+        "packages/ui/src/components/Badge/useResolvedPadding.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.tsx"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.tsx",
+        "packages/ui/src/components/Badge/paddingSides.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.tsx",
+        "packages/ui/src/components/Badge/paddingSides.ts",
+        "packages/ui/src/components/Badge/useResolvedPadding.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/useResolvedPadding.ts",
+        "packages/ui/src/components/Badge/paddingSides.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.tsx"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.tsx"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.stories.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.stories.tsx"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.stories.tsx"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.stories.tsx"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.module.css"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.module.css"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.module.css"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/Badge.stories.module.css"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Badge/BadgeLabel.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Powerline caps and padding ignoring CSS direction (scour) — fixed bf1e6e05b4",
+       "sha": "bf1e6e05b4"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Label decoration break overriding badge style (scour) — fixed ff36936db4",
+       "sha": "ff36936db4"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Label padding overriding a badge shorthand (scour) — fixed ff36936db4",
+       "sha": "ff36936db4"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Inherited padding bypassing shape clearance (scour) — fixed 726ece054b",
+       "sha": "726ece054b"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Inherited padding falling outside the label hit area (scour) — fixed 726ece054b",
+       "sha": "726ece054b"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Static badges scheduling crawl frames (scour) — fixed d7bbd03a8e",
+       "sha": "d7bbd03a8e"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Label handlers overriding root handlers (scour) — fixed 1968c338ff",
+       "sha": "1968c338ff"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Padding control omitting required units (scour) — fixed f37de6f71d",
+       "sha": "f37de6f71d"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Padding control misdescribing shape insets (scour) — fixed f37de6f71d",
+       "sha": "f37de6f71d"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Crawl control labeling bump steps as cycles (scour) — fixed 02633720c4",
+       "sha": "02633720c4"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Fixed stories exposing ignored controls (scour) — fixed e0c03b508a",
+       "sha": "e0c03b508a"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Solid badge ink blending into mid-gray fill (scour) — fixed cdaad263a1",
+       "sha": "cdaad263a1"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Reduced motion suppressing hover color (scour) — fixed b0abe922c8",
+       "sha": "b0abe922c8"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Remove control using horizontal offsets in vertical text (scour) — fixed 7319bf1644",
+       "sha": "7319bf1644"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Wrapping story clipping the focus indicator (scour) — fixed 21f1a16964",
+       "sha": "21f1a16964"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Removable action discarding its label role (scour) — fixed 7026982c7f",
+       "sha": "7026982c7f"
+      }
+     ],
+     "commits": 29,
+     "branch": "scour2577-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 74,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4,
+       "total": 4
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 1.6020023111111112,
+     "minutes": 21.362903703703704,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "ui.components.part2_3",
+   "ledgerCommit": "09bf3ddf16daff28fe8ff832eb682be5658086ad",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e164315922e2a580093d2c71dc32a5b500055864",
+     "defects": [
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Dialog/Dialog.tsx"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Dialog/ContainedModal.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D61",
+       "verdict": "question",
+       "line": "[D61] Inline dialog fragment target (scour) — question (Should `DialogProps` expose `id`? The current published type excludes it, so supporting fragment links requires a public API decision.)",
+       "sha": null
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Trigger-owned dialog dropping its open-change callback (scour) — fixed 96b9d63abb",
+       "sha": "96b9d63abb"
+      }
+     ],
+     "commits": 29,
+     "branch": "scour2577-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 74,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4,
+       "total": 4
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.10012514444444445,
+     "minutes": 1.3351814814814815,
+     "byHand": true
+    }
+   ]
+  },
+  {
+   "area": "ui.part2_1",
+   "ledgerCommit": "652223b240e3fd6122ddf45244e1dade3369d5bf",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e164315922e2a580093d2c71dc32a5b500055864",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/overlays/overlayOwner.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Overlay ownership stopping at a shadow root (scour) — fixed 1aa92a531a",
+       "sha": "1aa92a531a"
+      }
+     ],
+     "commits": 29,
+     "branch": "scour2577-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 74,
+      "testFiles": {
+       "failed": 0,
+       "passed": 4,
+       "total": 4
+      },
+      "gui": true,
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.10012514444444445,
+     "minutes": 1.3351814814814815,
+     "byHand": true
+    }
+   ]
+  }
+ ],
+ "commit": "e164315922e2a580093d2c71dc32a5b500055864",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T15:23:05.300Z",
+ "landing": "main merged 661849b97c by hand",
+ "finished": "2026-12-30T18:24:24.147Z",
+ "relanded": "2026-12-31T00:13:00.852Z",
+ "landedAt": "2026-12-31T01:31:44.000Z"
+}
