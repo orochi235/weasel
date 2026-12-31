@@ -229,3 +229,36 @@ test.each([30, 160])('keeps a tall readout clear of the band on a %spx inward ri
     expect(Math.hypot(readout.right - (ring.left + radius), readout.top - (ring.top + radius))).toBeLessThan(radius);
   }
 });
+
+test.each([[2.5, false], [5, true]] as const)('clears the visible ring edge with %dpx of radial room (thickens: %s)', async (room, thicken) => {
+  const radius = 40;
+  const style = { position: 'relative', width: radius * 2, height: radius * 2, margin: 100,
+    '--rp-track-height': '4px', '--rp-tick-length': '14px' } as CSSProperties;
+  const { container } = render(
+    <div style={style}>
+      <Along arc={{ start: 180, end: 180 }}>
+        <Slider min={0} max={100} thumbFit="overhang" readoutPlacement="below-thumb" thumbs={[{ value: 50 }]}
+          renderReadout={() => <span style={{ display: 'block', width: 20, height: 8 }} />} onInput={() => {}} />
+      </Along>
+    </div>,
+  );
+  await document.fonts.ready;
+  await frame();
+  await frame();
+  const ring = container.firstElementChild as HTMLElement;
+  const readout = ring.querySelector<HTMLElement>('[data-readout="below"]')!;
+  const content = readout.firstElementChild as HTMLElement;
+  expect(readout.hasAttribute('data-outer')).toBe(false);
+  const centerY = ring.getBoundingClientRect().top + radius;
+  const near = centerY - readout.getBoundingClientRect().top;
+  content.style.width = `${2 * Math.sqrt((radius - room) ** 2 - near ** 2)}px`;
+  await frame();
+  await frame();
+  expect(readout.hasAttribute('data-outer')).toBe(!thicken);
+  if (thicken) {
+    ring.style.setProperty('--rp-track-height', '12px');
+    await frame();
+    await frame();
+    expect(readout.hasAttribute('data-outer')).toBe(true);
+  }
+});
