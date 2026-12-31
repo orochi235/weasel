@@ -105,6 +105,7 @@
 
 .keyGhost, .eventGhost {
   position: absolute;
+  box-sizing: border-box;
   top: 50%;
   width: var(--wzl-handle-size);
   height: var(--wzl-handle-size);
@@ -145,6 +146,7 @@
 
 .nestedBar {
   position: absolute;
+  box-sizing: border-box;
   top: 4px;
   bottom: 4px;
   background: var(--wzl-surface-sunken);
