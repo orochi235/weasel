@@ -14,9 +14,15 @@
   --_rp-track-height: initial;
   --_rp-thumb-size: initial;
   position: relative;
+  writing-mode: horizontal-tb;
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
+}
+
+.root:not(.curved) {
+  width: -webkit-fill-available;
+  width: stretch;
 }
 
 .root[data-held='disabled'] {

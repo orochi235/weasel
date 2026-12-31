@@ -12244,3 +12244,9 @@ surface can also respond over a surface inside it. Pointer capture still owns on
 - 2026-12-30 (the ruling's direction, scour fix 2597): a path target must be inside every ancestor clip, with
   both paths tested at a crossing. Copies offer targets under their original owner's ID, with the clips above
   each copy staying in place and the clips it encloses following it.
+
+## Audit scour fix 2601 (2026-12-30): Slider readouts
+
+- 2026-12-30 (the ruling's direction): a straight Slider stays horizontal in vertical writing modes so its rail,
+  thumbs, and readouts share one axis. Moving only the readout margins would leave the rest of the slider vertical
+  (ui.components.Slider.readouts D80).
