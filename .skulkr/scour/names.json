@@ -229,7 +229,6 @@
  "paint_1": "paint.color",
  "paint_2": "paint.patterns",
  "path-tools.part1_2": "path-tools.constraintLinks",
- "path-tools.part2_1": "path-tools.outlines",
  "path-tools.pathEdit_1": "path-tools.pathEdit.anchors",
  "path-tools.pathEdit_2": "path-tools.pathEdit.handles",
  "path-tools.pen_1": "path-tools.pen.actions",
