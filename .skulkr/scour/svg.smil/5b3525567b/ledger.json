@@ -2209,7 +2209,7 @@
    "cause": "clip path bypasses element reader's visibility checks",
    "confidence": "sure",
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D1",
     "sightings": [
@@ -2242,7 +2242,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D8",
     "sightings": [
@@ -2270,7 +2270,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D10",
     "sightings": [
@@ -2299,7 +2299,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D12",
     "sightings": [
@@ -2328,7 +2328,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D14",
     "sightings": [
@@ -2358,7 +2358,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D19",
     "sightings": [
@@ -2386,7 +2386,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D21",
     "sightings": [
@@ -2411,7 +2411,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D24",
     "sightings": [
@@ -2435,7 +2435,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D27",
     "sightings": [
@@ -2460,7 +2460,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D28",
     "sightings": [
@@ -2481,7 +2481,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D29",
     "sightings": [
@@ -2505,7 +2505,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D30",
     "sightings": [
@@ -2526,7 +2526,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D31",
     "sightings": [
@@ -2547,7 +2547,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D32",
     "sightings": [
@@ -2570,7 +2570,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D33",
     "sightings": [
@@ -2594,7 +2594,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D34",
     "sightings": [
@@ -2615,7 +2615,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D35",
     "sightings": [
@@ -2635,7 +2635,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D36",
     "sightings": [
@@ -2655,7 +2655,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D37",
     "sightings": [
@@ -2678,7 +2678,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D38",
     "sightings": [
@@ -2702,7 +2702,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D39",
     "sightings": [
@@ -2726,7 +2726,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D40",
     "sightings": [
@@ -2746,7 +2746,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D41",
     "sightings": [
@@ -2769,7 +2769,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D42",
     "sightings": [
@@ -2789,7 +2789,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D43",
     "sightings": [
@@ -2812,7 +2812,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D44",
     "sightings": [
@@ -3287,7 +3287,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D2",
     "sightings": [
@@ -3310,7 +3310,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D3",
     "sightings": [
@@ -3335,7 +3335,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D4",
     "sightings": [
@@ -3359,7 +3359,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D5",
     "sightings": [
@@ -3385,7 +3385,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D6",
     "sightings": [
@@ -3406,7 +3406,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D7",
     "sightings": [
@@ -3429,7 +3429,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D9",
     "sightings": [
@@ -3452,7 +3452,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D11",
     "sightings": [
@@ -3475,7 +3475,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D13",
     "sightings": [
@@ -3496,7 +3496,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D15",
     "sightings": [
@@ -3517,7 +3517,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D16",
     "sightings": [
@@ -3537,7 +3537,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D17",
     "sightings": [
@@ -3557,7 +3557,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D18",
     "sightings": [
@@ -3577,7 +3577,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D20",
     "sightings": [
@@ -3597,7 +3597,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D22",
     "sightings": [
@@ -3617,7 +3617,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D23",
     "sightings": [
@@ -3638,7 +3638,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D25",
     "sightings": [
@@ -3658,7 +3658,7 @@
    "sightings": [],
    "sources": {},
    "carried": {
-    "area": "svg.properties",
+    "area": "svg.part2_3",
     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
     "id": "D26",
     "sightings": [
