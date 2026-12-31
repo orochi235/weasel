@@ -152,3 +152,33 @@ it('reports overflow after an ancestor starts a transform transition', async () 
     unmount();
   }
 });
+
+it('raises no ResizeObserver loop when content is added above an element whose resize is being delivered', async () => {
+  const el = place('<div><div><div><div data-deep style="height: 10px"></div></div></div></div>');
+  const changed = await watch(el);
+  const deep = el.querySelector<HTMLElement>('[data-deep]')!;
+  const added = document.createElement('div');
+  added.style.height = '10px';
+  // As a floating panel mounting while a pane nested deeper reports its size.
+  const observer = new ResizeObserver(() => {
+    if (deep.offsetHeight === 20) el.append(added);
+  });
+  observer.observe(deep);
+  await frames();
+  const loops: string[] = [];
+  const heard = (event: ErrorEvent) => {
+    if (event.message.startsWith('ResizeObserver loop')) loops.push(event.message);
+  };
+  // Through the prototype: vitest stops reporting unhandled errors while a listener is added the usual way.
+  EventTarget.prototype.addEventListener.call(window, 'error', heard as EventListener);
+  deep.style.height = '20px';
+  await frames();
+  window.removeEventListener('error', heard);
+  observer.disconnect();
+  expect(added.isConnected).toBe(true);
+  expect(loops).toEqual([]);
+  changed.mockClear();
+  added.style.height = '30px';
+  await frames();
+  expect(changed).toHaveBeenCalled();
+});

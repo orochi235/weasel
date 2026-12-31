@@ -61,13 +61,24 @@ export function watchContent(el: Element, changed: () => void): () => void {
       },
     });
   };
+  // Observed from the next task. A mutation is heard in a microtask, which can run between two callbacks of one resize
+  // delivery, and an element first observed there no deeper than the one delivered is skipped: a ResizeObserver loop.
+  const unsized = new Set<Element>();
+  let sizing: ReturnType<typeof setTimeout> | undefined;
+  const sizeAdded = () => {
+    sizing = undefined;
+    for (const at of unsized) if (sizes) observeLaidOut(sizes, at, { box: 'border-box' });
+    unsized.clear();
+  };
   const observe = (nodes: Iterable<Node>) => {
     for (const at of elementsIn(nodes)) {
-      if (sizes) observeLaidOut(sizes, at, { box: 'border-box' });
+      if (sizes) unsized.add(at);
       if (at.shadowRoot) watchTree(at.shadowRoot);
     }
+    if (unsized.size > 0) sizing ??= setTimeout(sizeAdded, 0);
   };
   const release = (at: Element) => {
+    unsized.delete(at);
     sizes?.unobserve(at);
     if (!at.shadowRoot) return;
     const tree = trees.get(at.shadowRoot);
@@ -100,6 +111,7 @@ export function watchContent(el: Element, changed: () => void): () => void {
     ancestors.disconnect();
     doc.removeEventListener('load', stylesheetLoaded, true);
     for (const unwatch of unwatchOwn) unwatch();
+    clearTimeout(sizing);
     sizes?.disconnect();
     fonts?.removeEventListener('loadingdone', changed);
   };
