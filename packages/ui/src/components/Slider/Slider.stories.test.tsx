@@ -54,6 +54,24 @@ describe('Slider stories, their controls edited', () => {
     expect(values()).toEqual([1]);
   });
 
+  it('chooses the nearest strict stop by log-track distance', () => {
+    const stops = [1, 25, 100, 1000].map((value) => ({ value }));
+    const { rerender } = render(drawn(RegionsOnALogScale, { stops }));
+    expect(values()).toEqual([10, 100]);
+    rerender(drawn(RegionsOnALogScale, { stops, snap: 'strict' }));
+    expect(values()).toEqual([25, 100]);
+  });
+
+  it('adds a thumb to a gap inside the effective stop span', () => {
+    const stops = [0.4, 0.5, 0.6].map((value) => ({ value }));
+    render(<PlaygroundHost stops={stops} spacing="even" />);
+    fireEvent.click(screen.getByRole('button', { name: '+ Add' }));
+    const next = values();
+    expect(new Set(next).size).toBe(4);
+    expect(Math.min(...next)).toBe(0.4);
+    expect(Math.max(...next)).toBe(0.6);
+  });
+
   it('keeps the thumb inside the even span when Min cuts off the stops below it', () => {
     const { rerender } = render(drawn(EvenMagneticStops));
     rerender(drawn(EvenMagneticStops, { min: 1.2 }));

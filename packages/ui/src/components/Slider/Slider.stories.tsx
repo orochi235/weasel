@@ -11,7 +11,8 @@ import { paintGradientTrack } from '@weasel-js/ui/paint-gradient-track';
 import { oklchDegToHex } from '@weasel-js/paint';
 import st from './Slider.stories.module.css';
 import { clamp, lerp, trimNumber } from '@weasel-js/geom';
-import { attract, evenMap, usableStops } from '@weasel-js/ui-input';
+import { attract } from '@weasel-js/ui-input';
+import { useScale, useSpan } from './useSpan';
 
 const meta: Meta<typeof Slider> = {
   title: 'ui/Slider',
@@ -61,23 +62,19 @@ const meta: Meta<typeof Slider> = {
 export default meta;
 type Story = StoryObj<typeof Slider>;
 
-type SliderControls = Pick<Parameters<typeof Slider>[0], 'min' | 'max' | 'constraint' | 'endless' | 'stops' | 'spacing' | 'snap'>;
+type SliderControls = Pick<Parameters<typeof Slider>[0], 'min' | 'max' | 'constraint' | 'endless' | 'stops' | 'spacing' | 'snap' | 'scale'>;
 
 /** `thumbs` kept to a story's controls by the slider's own rule: each inside the span the track runs over (`min`–`max`,
  *  or first usable stop to last under `spacing: 'even'`), or at infinity past an endless end; on the stop nearest along
  *  the track under `snap: 'strict'`; and in value order under `ordered`. The same list when nothing changes. */
-function keptTo(thumbs: Thumb[], { min, max, constraint, endless, stops, spacing, snap }: SliderControls): Thumb[] {
-  const usable = usableStops(stops, min, max).map((stop) => stop.value);
-  const even = spacing === 'even' && usable.length >= 2;
-  const from = even ? usable[0]! : min;
-  const to = even ? usable[usable.length - 1]! : max;
-  const along = even ? evenMap(usable).toFraction : undefined;
+function keptTo(thumbs: Thumb[], { constraint, endless, snap }: SliderControls, span: ReturnType<typeof useSpan>, along: (value: number) => number): Thumb[] {
+  const { min: from, max: to, stops } = span;
   const lo = endlessAt(endless, -1) ? -Infinity : from;
   const hi = endlessAt(endless, 1) ? Infinity : to;
   let next = thumbs.map((t) => {
     if (!Number.isFinite(t.value) && (t.value === lo || t.value === hi)) return t;
     const inside = clamp(t.value, from, to);
-    const value = snap === 'strict' && usable.length > 0 ? attract(inside, usable, Infinity, along) : inside;
+    const value = snap === 'strict' && stops.length > 0 ? attract(inside, stops, Infinity, along) : inside;
     return value === t.value ? t : { ...t, value };
   });
   if (constraint === 'ordered') next = next.sort((a, b) => a.value - b.value);
@@ -89,11 +86,13 @@ let identified = 0;
 const withId = (thumb: Thumb): Thumb => ({ ...thumb, id: `thumb-${++identified}` });
 
 /** A story's thumbs, kept to its controls as they are edited. */
-function useThumbs(initial: () => Thumb[], controls: SliderControls) {
-  const [thumbs, setThumbs] = useState<Thumb[]>(() => initial().map(withId));
-  const next = keptTo(thumbs, controls);
+function useThumbs(initial: (span: ReturnType<typeof useSpan>) => Thumb[], controls: SliderControls) {
+  const span = useSpan(controls);
+  const { valueToFraction } = useScale(span, controls.snap === 'strict', undefined, { scale: controls.scale });
+  const [thumbs, setThumbs] = useState<Thumb[]>(() => initial(span).map(withId));
+  const next = keptTo(thumbs, controls, span, valueToFraction);
   if (next !== thumbs) setThumbs(next);
-  return [next, setThumbs] as const;
+  return [next, setThumbs, span] as const;
 }
 
 function linearDomainOf(min: number, max: number): { min: number; max: number } {
@@ -441,9 +440,8 @@ function PlaygroundView({
   setCount: (n: number) => void;
 } & Omit<Parameters<typeof Slider>[0], 'thumbs' | 'onInput'>) {
   const sliderArgs = { ...controls, ...linearDomainOf(controls.min, controls.max) };
-  const { min, max } = sliderArgs;
-  const [kept, setThumbs] = useThumbs(() => evenlySpacedThumbs(thumbCount, min, max), sliderArgs);
-  const thumbs = countedTo(kept, thumbCount, min, max);
+  const [kept, setThumbs, span] = useThumbs(({ min, max }) => evenlySpacedThumbs(thumbCount, min, max), sliderArgs);
+  const thumbs = countedTo(kept, thumbCount, span.min, span.max);
   if (thumbs !== kept) setThumbs(thumbs);
   return (
     <div className={st.stack}>
