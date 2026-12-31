@@ -113,6 +113,32 @@ it.each([
   expect(keyTimes(onChange.mock.calls[0]![0] as Track[])[0]).toBeCloseTo(time, 5);
 });
 
+it.each(['drag', 'commit'])('keeps the selected key when an empty lane is pressed during a deferred %s', (when) => {
+  const tracks = [{ kind: 'sampled', label: 'x', keys: [
+    { t: 100, value: 0 }, { t: 300, value: 1 }, { t: 500, value: 2 },
+  ], onTick: () => {} }] as Track[];
+  const onChange = vi.fn();
+  const onInput = vi.fn();
+  const view = renderWithIcons(<Timeline {...base} tracks={tracks} onInput={onInput} onChange={onChange} />);
+  const marks = () => screen.getAllByTestId('timeline-key');
+  const empty = () => fireEvent.pointerDown(screen.getByTestId('timeline-lane-track'), { clientX: 350, clientY: 10, button: 0, pointerId: 2 });
+  fireEvent.pointerDown(marks()[0]!, { clientX: 50, clientY: 10, button: 0, pointerId: 1 });
+  fireEvent.pointerMove(document, { clientX: 400, clientY: 10, pointerId: 1 });
+  if (when === 'drag') empty();
+  fireEvent.pointerUp(document, { clientX: 400, clientY: 10, pointerId: 1 });
+  if (when === 'commit') empty();
+  expect(marks()[0]).toHaveAttribute('aria-current', 'true');
+  view.rerender(<Timeline {...base} tracks={onChange.mock.calls[0]![0]} onInput={onInput} onChange={onChange} />);
+  expect(marks()[2]).toHaveAttribute('aria-current', 'true');
+});
+
+it('shows a fixed Graph mode on a disabled switch', () => {
+  renderWithIcons(<Timeline {...base} tracks={plain()} mode="graph" />);
+  const control = screen.getByRole('switch', { name: 'Graph mode' });
+  expect(control).toBeDisabled();
+  expect(control).toHaveAttribute('aria-checked', 'true');
+});
+
 describe('Timeline key drags held back on their own time', () => {
   it('previews keys sharing that time in the order they began in', () => {
     const input = [{ kind: 'sampled', label: 'hold', keys: [{ t: 500, value: 1 }, { t: 500, value: 2 }], onTick: () => {} }] as Track[];
