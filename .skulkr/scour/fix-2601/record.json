@@ -1,0 +1,485 @@
+{
+ "run": 2601,
+ "areas": [
+  {
+   "area": "ui.components.Timeline.view",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "31de76ebe848b4a7c4aa00c000b962f586e1fa27",
+     "defects": [
+      {
+       "id": "D43",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Timeline/Timeline.module.css"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/Timeline.module.css"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/Timeline.module.css"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/Timeline.module.css"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/Timeline.module.css"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/Timeline.module.css"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/LaneGraph.tsx",
+        "packages/ui/src/components/Timeline/Timeline.module.css"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/Timeline.module.css"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/Timeline.tsx"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/Timeline.tsx"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/Timeline.tsx"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/Lane.tsx"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/Lane.tsx",
+        "packages/ui/src/components/Timeline/useTrackEdits.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Timeline/Timeline.stories.module.css"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/Timeline.stories.tsx"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/TimeRuler.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Timeline/keySelection.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Deep nesting clips disclosures (scour) — fixed ffd8a512d3",
+       "sha": "ffd8a512d3"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Held marks block touch panning (scour) — fixed 63edf4881a",
+       "sha": "63edf4881a"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Off-window marks still paint (scour) — fixed 16a2799a53",
+       "sha": "16a2799a53"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Drag ghosts shift in content-box hosts (scour) — fixed d8649eca01",
+       "sha": "d8649eca01"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] RTL graphs reserve unused gutter space (scour) — fixed 64387b4053. Resource-cost: One resize observer per graph lane measures rendered labels when the axis layout or observed boxes change.",
+       "sha": "64387b4053"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Narrow gutters misalign graph lanes (scour) — fixed 64387b4053. Resource-cost: One resize observer per graph lane measures rendered labels when the axis layout or observed boxes change.",
+       "sha": "64387b4053"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Wide graph labels lose leading digits (scour) — fixed 64387b4053. Resource-cost: One resize observer per graph lane measures rendered labels when the axis layout or observed boxes change.",
+       "sha": "64387b4053"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] The rotated focus ring clips at the window edge (scour) — fixed cf7852db95",
+       "sha": "cf7852db95"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Transport and ruler use different time origins (scour) — fixed 4ede335475. Remove `start` from `Timeline.transport` options when upgrading.",
+       "sha": "4ede335475"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] A fixed mode leaves the Graph switch enabled (scour) — fixed 40dedcc33f",
+       "sha": "40dedcc33f"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Key drags snap off-window (scour) — fixed e58771ae01. Resource-cost: Window changes reevaluate snap candidates in each visible graph lane, proportional to the number of snap times.",
+       "sha": "e58771ae01"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Invisible nested runs draw a false bar (scour) — fixed 0f55b3e343",
+       "sha": "0f55b3e343"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Mode switches leave some drags active (scour) — fixed 183422efe5",
+       "sha": "183422efe5"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Timeline stories overflow narrow previews (scour) — fixed 2d16527f19",
+       "sha": "2d16527f19"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] The Live story comment misstates the other stories’ controls (scour) — fixed 59982404da",
+       "sha": "59982404da"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Pointer scrubbing exceeds a shortened duration (scour) — fixed f20c4b3287",
+       "sha": "f20c4b3287"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Empty-lane presses discard pending key selection (scour) — fixed d9c9ac2af9",
+       "sha": "d9c9ac2af9"
+      }
+     ],
+     "commits": 35,
+     "branch": "scour2601-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 34,
+       "total": 34
+      },
+      "gui": true,
+      "flaky": [
+       "apps/chart/src/containers.browser.test.tsx",
+       "apps/chart/src/labelDrag.browser.test.tsx",
+       "apps/chart/src/pipeline/audio.browser.test.tsx",
+       "apps/chart/src/pipeline/clusters.browser.test.tsx",
+       "apps/ui-lab/src/along/ClockSweepView.browser.test.tsx",
+       "apps/site/demos/__tests__/PinWarpSolverLabDemo.browser.test.tsx",
+       "packages/forge/src/shell/captureShadow.browser.test.ts",
+       "packages/forge/src/shell/captureTopLayer.browser.test.ts",
+       "packages/labkit/src/specimen/Specimen.browser.test.tsx",
+       "packages/ui/src/themes/platinum.browser.test.tsx",
+       "packages/ui/src/themes/win9x.browser.test.tsx",
+       "packages/ui/src/components/measure.rtl.browser.test.tsx",
+       "apps/guide-stoat/src/steps/05-tree/Stoat.browser.test.tsx",
+       "apps/guide-stoat/src/steps/07-history/Stoat.browser.test.tsx",
+       "apps/guide-stoat/src/steps/13-bindings/Stoat.browser.test.tsx",
+       "apps/guide-stoat/src/steps/12-gestures/Stoat.browser.test.tsx",
+       "apps/guide-stoat/src/steps/19-snapping/Stoat.browser.test.tsx",
+       "apps/guide-stoat/src/steps/22-editing/Stoat.layout.browser.test.tsx",
+       "apps/guide-stoat/src/steps/21-surfaces/Stoat.states.browser.test.tsx",
+       "apps/guide-stoat/src/steps/35-forge/Stoat.layout.browser.test.tsx"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.4877355875,
+     "minutes": 53.18694375
+    }
+   ]
+  },
+  {
+   "area": "ui.components.InlineRange",
+   "ledgerCommit": "7fb9c6e320441c07dff34a0c2daf81de933b8937",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "31de76ebe848b4a7c4aa00c000b962f586e1fa27",
+     "defects": [
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/theme/base.less"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Bare vertical range thumbs shift along the track (scour) — fixed aaa80396f9. Recorded the half-pixel tolerance for odd gaps in bare vertical ranges in `docs/unruled.md`.",
+       "sha": "aaa80396f9"
+      }
+     ],
+     "commits": 35,
+     "branch": "scour2601-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 34,
+       "total": 34
+      },
+      "gui": true,
+      "flaky": [
+       "apps/chart/src/containers.browser.test.tsx",
+       "apps/chart/src/labelDrag.browser.test.tsx",
+       "apps/chart/src/pipeline/audio.browser.test.tsx",
+       "apps/chart/src/pipeline/clusters.browser.test.tsx",
+       "apps/ui-lab/src/along/ClockSweepView.browser.test.tsx",
+       "apps/site/demos/__tests__/PinWarpSolverLabDemo.browser.test.tsx",
+       "packages/forge/src/shell/captureShadow.browser.test.ts",
+       "packages/forge/src/shell/captureTopLayer.browser.test.ts",
+       "packages/labkit/src/specimen/Specimen.browser.test.tsx",
+       "packages/ui/src/themes/platinum.browser.test.tsx",
+       "packages/ui/src/themes/win9x.browser.test.tsx",
+       "packages/ui/src/components/measure.rtl.browser.test.tsx",
+       "apps/guide-stoat/src/steps/05-tree/Stoat.browser.test.tsx",
+       "apps/guide-stoat/src/steps/07-history/Stoat.browser.test.tsx",
+       "apps/guide-stoat/src/steps/13-bindings/Stoat.browser.test.tsx",
+       "apps/guide-stoat/src/steps/12-gestures/Stoat.browser.test.tsx",
+       "apps/guide-stoat/src/steps/19-snapping/Stoat.browser.test.tsx",
+       "apps/guide-stoat/src/steps/22-editing/Stoat.layout.browser.test.tsx",
+       "apps/guide-stoat/src/steps/21-surfaces/Stoat.states.browser.test.tsx",
+       "apps/guide-stoat/src/steps/35-forge/Stoat.layout.browser.test.tsx"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.1463373875,
+     "minutes": 3.1286437499999997
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Slider.readouts",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "31de76ebe848b4a7c4aa00c000b962f586e1fa27",
+     "defects": [
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/SliderBody.tsx",
+        "packages/ui/src/components/Slider/Slider.module.css",
+        "packages/ui/src/components/Slider/SliderBand.tsx",
+        "packages/ui/src/components/Slider/SliderMarks.tsx"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.module.css"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.module.css"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.stories.tsx"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.stories.tsx"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.stories.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] Inward readouts overlap the band border (scour) — fixed 55da3c33ec",
+       "sha": "55da3c33ec"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] CSS-only band changes leave readout placement stale (scour) — fixed 55da3c33ec",
+       "sha": "55da3c33ec"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Vertical writing misaligns straight slider readouts (scour) — fixed 3e801b0395. Recorded horizontal layout in `docs/unruled.md`. Resource-cost: One shared style-watcher subscription and a parent style read on mount and ancestor attribute changes per straight slider.",
+       "sha": "3e801b0395"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] Strict log stops use linear distance in the story (scour) — fixed fec624097b",
+       "sha": "fec624097b"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] Playground adds thumbs outside the effective stop span (scour) — fixed fec624097b",
+       "sha": "fec624097b"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] ThumbFit loses its endpoints when the domain expands (scour) — fixed ac44645482",
+       "sha": "ac44645482"
+      }
+     ],
+     "commits": 35,
+     "branch": "scour2601-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 43,
+      "testFiles": {
+       "failed": 0,
+       "passed": 34,
+       "total": 34
+      },
+      "gui": true,
+      "flaky": [
+       "apps/chart/src/containers.browser.test.tsx",
+       "apps/chart/src/labelDrag.browser.test.tsx",
+       "apps/chart/src/pipeline/audio.browser.test.tsx",
+       "apps/chart/src/pipeline/clusters.browser.test.tsx",
+       "apps/ui-lab/src/along/ClockSweepView.browser.test.tsx",
+       "apps/site/demos/__tests__/PinWarpSolverLabDemo.browser.test.tsx",
+       "packages/forge/src/shell/captureShadow.browser.test.ts",
+       "packages/forge/src/shell/captureTopLayer.browser.test.ts",
+       "packages/labkit/src/specimen/Specimen.browser.test.tsx",
+       "packages/ui/src/themes/platinum.browser.test.tsx",
+       "packages/ui/src/themes/win9x.browser.test.tsx",
+       "packages/ui/src/components/measure.rtl.browser.test.tsx",
+       "apps/guide-stoat/src/steps/05-tree/Stoat.browser.test.tsx",
+       "apps/guide-stoat/src/steps/07-history/Stoat.browser.test.tsx",
+       "apps/guide-stoat/src/steps/13-bindings/Stoat.browser.test.tsx",
+       "apps/guide-stoat/src/steps/12-gestures/Stoat.browser.test.tsx",
+       "apps/guide-stoat/src/steps/19-snapping/Stoat.browser.test.tsx",
+       "apps/guide-stoat/src/steps/22-editing/Stoat.layout.browser.test.tsx",
+       "apps/guide-stoat/src/steps/21-surfaces/Stoat.states.browser.test.tsx",
+       "apps/guide-stoat/src/steps/35-forge/Stoat.layout.browser.test.tsx"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.878024325,
+     "minutes": 18.7718625
+    }
+   ]
+  }
+ ],
+ "commit": "31de76ebe848b4a7c4aa00c000b962f586e1fa27",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-31T01:07:17.814Z"
+}
