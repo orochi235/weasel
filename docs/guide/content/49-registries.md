@@ -2,8 +2,7 @@
 
 Chapter 48 listed what an app can add to the engine. Most of it goes into a registry, and Stoat has been filling
 them from the start: a painter in Chapter 4, an action in Chapter 9, a dep source in Chapter 10, an export format
-in Chapter
-40. This chapter says where each registry lives and who can see it, what happens when two registrations claim one key,
+in Chapter 40. This chapter says where each registry lives and who can see it, what happens when two registrations claim one key,
 and how to read a registry back while the app runs. The example is a side example: Stoat's first document on a
 canvas running Stoat's preset, beside an inspector that lists every action the canvas can reach, every tool it
 mounts, and every binding they declare, each read back from the engine.

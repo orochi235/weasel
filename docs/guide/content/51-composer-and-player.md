@@ -117,7 +117,7 @@ The viewer opens it the way Chapter 11 opens a file, then builds a new scene fro
 
 `loadScene` is Chapter 11's call for code that has no scene yet, and a viewer has none. It starts the scene with an
 empty history. A file saved with its history carries it beside the scene, and the viewer leaves it unread: a player
-has no use for a list of edits. 
+has no use for a list of edits.
 
 ## Measuring the bundle
 

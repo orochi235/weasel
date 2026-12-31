@@ -72,7 +72,12 @@ reference page that is wrong), say so in your report instead.
   an explanation of the later idea.
 - **Tables** for anything with more than two dimensions; a `|` inside backticks in a table is written bare.
 - **Close with "Testing the step"** when the step has a test: quote it and say in a sentence or two what it
-  pins and why it runs in a browser.
+  pins. Chapter 2 says why the tests run in a browser, so no later chapter repeats it.
+- **No recap.** A section called "The example" is for the app code the earlier sections did not quote, never a
+  retelling of them. If they covered it all, leave the section out.
+- **A correction changes the sentence that was wrong.** Fixing a chapter later, rewrite the claim where it stands
+  rather than adding a qualification after it. An edge case that does not change what the reader does next goes on
+  the reference page.
 - **Prose** (published under the owner's name): US English; Oxford comma; no em dashes; sentences a person
   could read aloud; say a thing once; no filler counts; no "simply", "just", "powerful", "robust", "easy";
   no closing summary. Define a term on first use or link the reference page that does. No competitor
