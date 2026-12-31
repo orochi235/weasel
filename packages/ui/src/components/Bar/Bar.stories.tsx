@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@weasel-js/forge';
 import { ActionButton } from '@weasel-js/ui/components/ActionButton';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Bar, BarField } from '@weasel-js/ui/components/Bar';
-import { useStoryFields } from './BarField.fixtures';
+import { useStoryFields } from './fields/BarField.fixtures';
 import s from './Bar.stories.module.css';
 
 const meta: Meta<typeof Bar> = {
