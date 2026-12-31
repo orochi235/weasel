@@ -1,18 +1,15 @@
 import { useMemo } from 'react';
-import { solid } from '@weasel-js/paint';
-import { asNodeId, RIGID_POSE_COMPOSITION, SceneCanvas, useScene, type Fill, type GroupBoxData, type RectPose, type Stroke, type UnitScope } from '@weasel-js/core';
-import { createGridPreset, sceneGridRegions, type GridScopes } from '@weasel-js/guides';
-import { DemoStage } from './DemoStage';
+import { asNodeId, RIGID_POSE_COMPOSITION, SceneCanvas, useScene, type GroupBoxData, type RectPose, type UnitScope } from '@weasel-js/core';
 import { move, select, view } from '@weasel-js/editing/presets';
+import { createGridPreset, sceneGridRegions } from '@weasel-js/guides';
+import { solid, type Fill } from '@weasel-js/paint';
+import { DemoStage } from './DemoStage';
 
-interface Data extends GroupBoxData { fill?: Fill; stroke?: Stroke }
+interface Data extends GroupBoxData { fill?: Fill }
 
-const W = 480, H = 320;
 const ROOT: UnitScope = { system: { base: 'px', units: { px: 1 } } };
 /** A millimeter is 4 px here. */
 const MM: UnitScope = { system: { base: 'mm', units: { mm: 1 } }, scale: 4 };
-/** 20 px outside, 2 mm inside a millimeter scope. */
-const SCOPES: GridScopes = { root: ROOT, spacing: (scope) => (scope.system.base === 'mm' ? 2 : 20) };
 
 const box = (x: number, y: number, width: number, height: number, rotation = 0): RectPose => ({ x, y, width, height, rotation });
 /** The sub-assembly is turned 20°; its children are placed in its frame. */
@@ -24,21 +21,22 @@ const NODES = [
 ];
 
 export function ScopedGridDemo() {
-  const scene = useScene<Data, 'default', RectPose>({
+  const scene = useScene<Data, 'default'>({
     systemLayers: [{ id: 'default' }], initial: NODES, composition: RIGID_POSE_COMPOSITION,
   });
   const grid = useMemo(() => createGridPreset({
     spacing: 20,
-    scopes: SCOPES,
     accentEvery: 5,
+    // Every 2 mm inside a millimeter container, in place of every 20.
+    scopes: { root: ROOT, spacing: () => 2 },
     regions: () => sceneGridRegions(scene, { root: ROOT }),
   }), [scene]);
 
   return (
-    <DemoStage width={W} height={H}>
+    <DemoStage width={480} height={320}>
       <SceneCanvas
-        features={[select, move, view, grid]}
         className="ckd-canvas"
+        features={[select, move, view, grid]}
         scene={scene}
       />
     </DemoStage>

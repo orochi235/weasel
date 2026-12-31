@@ -1,11 +1,25 @@
 import { render, act, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeAll } from 'vitest';
+import { asNodeId, worldPoseOf, type RectPose, type Scene } from '@weasel-js/core';
 import { LayoutDemo } from '../LayoutDemo';
+
+const held = vi.hoisted(() => ({ scene: null as Scene<unknown, string, RectPose> | null }));
+vi.mock('@weasel-js/core', async (importOriginal) => {
+  const core = await importOriginal<typeof import('@weasel-js/core')>();
+  return {
+    ...core,
+    loadScene: (...args: never[]) => {
+      const scene = (core.loadScene as (...a: never[]) => Scene<unknown, string, RectPose>)(...args);
+      held.scene = scene;
+      return scene;
+    },
+  };
+});
 
 // The canvas backend is GL-only; jsdom can't paint it and won't even hand back
 // a usable context without a stub. Stub `getContext` (and pointer-capture) so
 // SceneCanvas mounts, hit-tests, and routes the gesture exactly as it does in
-// the browser — the committed poses then surface through the demo's ledger.
+// the browser; the committed poses are read from the scene it loads.
 beforeAll(() => {
   const proto = HTMLCanvasElement.prototype as unknown as {
     getContext: (...args: unknown[]) => unknown;
@@ -26,10 +40,11 @@ beforeAll(() => {
   proto.releasePointerCapture = vi.fn();
 });
 
-/** Read a ledger row: its committed pose text + the parent id on the element. */
-function row(container: HTMLElement, id: string): { text: string; parent: string } {
-  const el = container.querySelector(`[data-testid="ld-pose-${id}"]`)!;
-  return { text: el.textContent!, parent: el.getAttribute('data-parent')! };
+/** Where a tile stands in the document, in world space, and its container. */
+function placed(id: string) {
+  const scene = held.scene!;
+  const { x, y } = worldPoseOf(scene, asNodeId(id), 'document')!;
+  return { x, y, parent: scene.get(asNodeId(id))!.parent };
 }
 
 describe('LayoutDemo', () => {
@@ -44,10 +59,8 @@ describe('LayoutDemo', () => {
     }) as DOMRect;
 
     // BEFORE: f1 lives in F at (50,80); g1 lives in G's top-left cell.
-    const f1Before = row(container, 'f1');
-    const g1Before = row(container, 'g1');
-    expect(f1Before).toEqual({ text: 'f1:50,80', parent: 'F' });
-    expect(g1Before).toEqual({ text: 'g1:210,40', parent: 'G' });
+    expect(placed('f1')).toEqual({ x: 50, y: 80, parent: 'F' });
+    expect(placed('g1')).toEqual({ x: 210, y: 40, parent: 'G' });
 
     // Select f1 first. moveAction binds to `selected-body`, so the drag only
     // routes to move once f1 is in the selection. A sub-threshold press/release
@@ -77,23 +90,18 @@ describe('LayoutDemo', () => {
       canvas.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 345, clientY: 85, pointerId: 1 }));
     });
 
-    const f1After = row(container, 'f1');
-
-    // f1 reparented into G (the commit's reparent op).
-    expect(f1After.parent).toBe('G');
-    // f1's committed pose is the tileGrid cell origin (300,40) — proof the
-    // destination strategy reflowed the dragged child. A non-layout translate
-    // would have produced (330,70); the grid snap is layout-specific.
-    expect(f1After.text).toBe('f1:300,40');
-    expect(f1After.text).not.toBe(f1Before.text);
+    // Reparented into G by the commit, and at the tileGrid cell's origin: proof the
+    // destination strategy reflowed the dragged child. A non-layout translate would
+    // have left it at (330,70).
+    expect(placed('f1')).toEqual({ x: 300, y: 40, parent: 'G' });
   });
 
   it('places an added tile in the free grid cell nearest where it starts', () => {
-    const { container, getByText } = render(<LayoutDemo />);
+    const { getByText } = render(<LayoutDemo />);
     act(() => { fireEvent.click(getByText('add tile')); });
-    const tile = container.querySelector('[data-parent="G"]:not([data-testid="ld-pose-g1"])')!;
+    const tile = held.scene!.childrenOf(asNodeId('G')).find((id) => id !== 'g1')!;
     // It starts in G's bottom-right corner, so it lands in the bottom-right
     // cell: G's origin (210,40) plus one 90px cell each way.
-    expect(tile.textContent).toMatch(/:300,130$/);
+    expect(placed(tile)).toEqual({ x: 300, y: 130, parent: 'G' });
   });
 });

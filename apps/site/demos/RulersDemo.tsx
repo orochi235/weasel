@@ -1,15 +1,14 @@
 import { useMemo } from 'react';
-import { solid } from '@weasel-js/paint';
-import { asNodeId, RIGID_POSE_COMPOSITION, SceneCanvas, useScene, type Fill, type GroupBoxData, type RectPose, type Stroke, type UnitScope } from '@weasel-js/core';
+import { asNodeId, RIGID_POSE_COMPOSITION, SceneCanvas, useScene, type GroupBoxData, type RectPose, type UnitScope } from '@weasel-js/core';
+import { move, select, view } from '@weasel-js/editing/presets';
 import { createGuidesLayer, createRulers, guideSnapSource, useGuides } from '@weasel-js/guides';
+import { solid, type Fill } from '@weasel-js/paint';
 import { METRIC_MM } from '@weasel-js/quantity';
 import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
 import { DemoStage } from './DemoStage';
-import { move, select, view } from '@weasel-js/editing/presets';
 
-interface Data extends GroupBoxData { fill?: Fill; stroke?: Stroke }
+interface Data extends GroupBoxData { fill?: Fill }
 
-const W = 520, H = 340;
 /** The document is measured in points, 72 to the inch, and its rulers read inches alone: offered points, they would
  *  label any step a round number of points spans better. */
 export const ROOT: UnitScope = { system: { base: 'pt', units: { in: 72 } } };
@@ -27,29 +26,31 @@ const NODES = [
 ];
 
 export function RulersDemo() {
-  const scene = useScene<Data, 'default', RectPose>({
+  const scene = useScene<Data, 'default'>({
     systemLayers: [{ id: 'default' }], initial: NODES, composition: RIGID_POSE_COMPOSITION,
   });
-  const guides = useGuides();
-  const { addGuide, removeGuide, getGuides, subscribe } = guides;
-  const rulers = useMemo(() => createRulers({ guides: { addGuide, removeGuide, getGuides }, root: ROOT }), [addGuide, removeGuide, getGuides]);
-  const ambient = useMemo(() => [rulers.contribution], [rulers]);
-  const guidesLayer = useMemo(
-    () => createGuidesLayer({ getGuides: () => rulers.settled(getGuides()), subscribe, extent: 'full' }),
-    [rulers, getGuides, subscribe],
-  );
-  const snap = useMemo(() => ({ sources: [guideSnapSource({ getGuides })] }), [getGuides]);
+  const { addGuide, removeGuide, getGuides, subscribe } = useGuides();
+  const { rulers, ambient, layers, snap } = useMemo(() => {
+    const rulers = createRulers({ guides: { addGuide, removeGuide, getGuides }, root: ROOT });
+    const guides = createGuidesLayer({ getGuides: () => rulers.settled(getGuides()), subscribe, extent: 'full' });
+    return {
+      rulers,
+      ambient: [rulers.contribution],
+      layers: { guides: { layer: guides, after: 'scene' } },
+      snap: { sources: [guideSnapSource({ getGuides })] },
+    };
+  }, [addGuide, removeGuide, getGuides, subscribe]);
 
   return (
-    <DemoStage width={W} height={H}>
+    <DemoStage width={520} height={340}>
       <SceneCanvas
-        features={[select, move, view]}
         className="ckd-canvas"
+        features={[select, move, view]}
         scene={scene}
         ambient={ambient}
         snap={snap}
         defaultView={START}
-        layers={{ guides: { layer: guidesLayer, after: 'scene' } }}
+        layers={layers}
       />
       <Rulers rulers={rulers} />
     </DemoStage>
