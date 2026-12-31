@@ -3,7 +3,14 @@ import type { Instrument } from '../instrument/types';
 import type { TrialHistorySource } from '../trial/trialHistory';
 import { cloneTrial } from '../trial/trialOps';
 import { serializeTrials } from './helpers';
-import { holdOwnUndo, loadingOwnUndo, onOwnUndoStep, ownUndoOf, restoringOwnUndo } from './ownUndo';
+import {
+  holdOwnUndo,
+  loadingOwnUndo,
+  onOwnUndoStep,
+  ownUndoOf,
+  restoringOwnUndo,
+  retireOwnUndo,
+} from './ownUndo';
 import { createLabStore } from './store';
 
 const counter: Instrument = {
@@ -321,4 +328,23 @@ it.each(['version', 'id'])('detects changes to history by %s', (tracking) => {
   count++;
   notify();
   expect(heard).toHaveBeenCalledExactlyOnceWith('t');
+});
+
+it('never saves the former undo of a replaced state when its source cannot clear', () => {
+  const store = storeWithTrial();
+  let notify = () => {};
+  let version = 0;
+  holdOwnUndo(store, 't', {
+    ...source,
+    getVersion: () => version,
+    subscribe: (listener) => {
+      notify = listener;
+      return () => {};
+    },
+  });
+  retireOwnUndo(store, store.getState().trials);
+  expect(saved(store)?.undo).toBeUndefined();
+  version++;
+  notify();
+  expect(saved(store)?.undo).toBeUndefined();
 });

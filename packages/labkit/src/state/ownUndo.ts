@@ -183,8 +183,9 @@ export function retireOwnUndo(store: object, replaced: readonly TrialRecord[]): 
     unpark(h, id);
     const source = h.sources.get(id);
     if (!source) continue;
-    h.retired.set(id, { source, save: 'record' });
-    if (undo?.own === undefined && source.clear) {
+    const hasReplacement = undo?.own !== undefined && source.restore !== undefined;
+    h.retired.set(id, { source, save: hasReplacement ? 'record' : 'none' });
+    if (!hasReplacement && source.clear) {
       restoringOwnUndo(() => source.clear?.());
       h.retired.delete(id);
     }
