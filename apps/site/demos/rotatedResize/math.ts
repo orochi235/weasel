@@ -41,7 +41,6 @@ const RECT: PoseDescriptor<Rect> = {
   },
 };
 
-
 /** Subverted descriptor: pose carries rotation, but `getRotation` lies and
  *  returns 0 → kit's resize math takes the unrotated path; drag delta is
  *  applied in world frame instead of being projected by `R(-θ)`. Visible

@@ -1,21 +1,5 @@
 .demo {
   display: flex;
-  flex-direction: column;
-  gap: var(--wzl-space-4);
-}
-
-.header {
-  display: flex;
-  gap: var(--wzl-space-6);
-  align-items: center;
-}
-
-.viewLabel {
-  composes: numeric from '@weasel-js/theme/numeric.module.css';
-}
-
-.row {
-  display: flex;
   gap: var(--wzl-space-6);
   align-items: flex-start;
 }

@@ -1,6 +1,0 @@
-.stats {
-  composes: numeric from '@weasel-js/theme/numeric.module.css';
-  text-align: end;
-  margin-inline-start: auto;
-  min-width: 34ch;
-}

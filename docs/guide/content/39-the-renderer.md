@@ -114,8 +114,9 @@ blurs the group and nothing around it, which a CSS `filter` on the canvas cannot
 
 The kit ships `blur({ radius })`, `vignette({ amount, feather })`, and `dilate({ radius })`. Each returns a list, since
 a blur is two passes, so a group spreads them: `effects: [...blur({ radius: 4 }), ...vignette({ amount: 0.6 })]`. A
-render layer's `effects` field puts the same list on the group its commands are already wrapped in, and the site's
-`EffectsDemo` blurs a layer that way while the layer above it stays sharp.
+render layer's `effects` field puts the same list on the group its commands are already wrapped in, and `<SceneCanvas
+layerGroups>` runs one over several layers at once. The site's `EffectsDemo` blurs its scene that way while the layer
+above it stays sharp.
 
 `registerEffect(id, source, options?)` registers a pass of your own and returns its handle. The source is a
 fragment shader, in GLSL, WGSL, or both; the kit supplies the vertex stage. In GLSL it reads `v_uv` and the

@@ -1,15 +1,14 @@
 import { useState } from 'react';
-import { DrawCanvas, type Path } from '@weasel-js/core';
-import { starPath, type Rect } from '@weasel-js/geom';
-import { commandFill, type DrawCommand } from '@weasel-js/renderer';
+import { DrawCanvas } from '@weasel-js/core';
+import { starPath, type Path, type Rect } from '@weasel-js/geom';
 import type { Paint } from '@weasel-js/paint';
 import { usePaintKind, usePaintKinds } from '@weasel-js/paint-kinds/react';
+import { commandFill, type DrawCommand } from '@weasel-js/renderer';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { Select } from '@weasel-js/ui/components/Select';
 import { DemoStage } from './DemoStage';
 import s from './PaintKindsDemo.module.css';
 
-const W = 480, H = 260;
 const SQUARE = { x: 32, y: 30, width: 200, height: 200 };
 const STAR_BOX = { x: 256, y: 26, width: 208, height: 208 };
 
@@ -17,7 +16,7 @@ const STAR_BOX = { x: 256, y: 26, width: 208, height: 208 };
 function swatches(paint: Paint): DrawCommand[] {
   const swatch = (path: Path, box: Rect): DrawCommand => {
     const fill = commandFill({ paint }, box);
-    return fill ? { kind: 'path', path, fill } : { kind: 'path', path };
+    return { kind: 'path', path, ...(fill ? { fill } : {}) };
   };
   return [
     swatch({ kind: 'rect', ...SQUARE }, SQUARE),
@@ -44,12 +43,8 @@ export function PaintKindsDemo() {
         />
         <SegmentedBar items={COLORS} value={color} onChange={(v) => v && setColor(v)} aria-label="Seed color" size="sm" />
       </div>
-      <DemoStage width={W} height={H}>
-        <DrawCanvas
-          className="ckd-canvas"
-          background={{ kind: 'solid', color: '#ffffff' }}
-          draw={paint ? swatches(paint) : []}
-        />
+      <DemoStage width={480} height={260}>
+        <DrawCanvas className="ckd-canvas" background={{ color: '#ffffff' }} draw={paint ? swatches(paint) : []} />
       </DemoStage>
       {entry && paint && (
         <dl className={s.facts}>

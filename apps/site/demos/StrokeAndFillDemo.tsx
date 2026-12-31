@@ -1,42 +1,41 @@
-import { useMemo, useRef, useState } from 'react';
-import { solid, solidStroke } from '@weasel-js/paint';
-import { SceneCanvas, WeaselProvider, asNodeId, boundsOfPath, hexToRgba, pathFromD, pathToAnchors, polylineFromPoints, pressureToWidth, regularPolygonPath, rgbaToHex, useActionsRegistry, vertexHalfWidths, useScene, type InsertNodeFactories, type InvokeParams, type Paint, type GradientPaint, type Path, type Scene, type Stroke, type View, type Fill, pathNode } from '@weasel-js/core';
-import { asPolygonPath } from '@weasel-js/geom';
+import { useRef, useState } from 'react';
+import {
+  asNodeId, pathNode, pressureToWidth, SceneCanvas, useActionsRegistry, useScene, WeaselProvider,
+  type InsertNodeFactories, type InvokeParams, type Scene,
+} from '@weasel-js/core';
+import { useSelection } from '@weasel-js/editing';
+import { edit, pick } from '@weasel-js/editing/presets';
+import { asPolygonPath, boundsOfPath, pathFromD, pathToAnchors, polylineFromPoints, regularPolygonPath, type Path } from '@weasel-js/geom';
+import {
+  hexToRgba, rgbaToHex, solid, solidStroke, vertexHalfWidths,
+  type Fill, type GradientPaint, type Paint, type PaintSlot, type Stroke,
+} from '@weasel-js/paint';
 import { usePencilTool } from '@weasel-js/path-tools';
-import * as pathTools from '@weasel-js/path-tools/presets';
-import { ColorField } from '@weasel-js/ui/components/ColorField';
-import { FillStrokeSwatch } from '@weasel-js/ui/components/FillStrokeSwatch';
-import type { PaintSlot } from '@weasel-js/paint';
+import { paths } from '@weasel-js/path-tools/presets';
 import { SceneGradientHandles } from '@weasel-js/ui-canvas/components/SceneGradientHandles';
+import { useActionEdit, type ActionEdit } from '@weasel-js/ui/components/ActionEdit';
+import { ColorField } from '@weasel-js/ui/components/ColorField';
 import { Field } from '@weasel-js/ui/components/Field';
+import { FillStrokeSwatch } from '@weasel-js/ui/components/FillStrokeSwatch';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';
-import { useActionEdit } from '@weasel-js/ui/components/ActionEdit';
 import { PaintField } from '@weasel-js/ui/components/PaintField';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { DemoStage } from './DemoStage';
-import { useSelection } from '@weasel-js/editing';
-import { edit, pick } from '@weasel-js/editing/presets';
 
-const W = 600, H = 420;
-
-/** Everything the default path painter reads. `vertexColors` is one RGBA per
- *  anchor of `path`; `stroke.vertexWidths` is one width per anchor. */
-interface PaintedData {
-  path: Path;
+/** What the default path painter reads beside the path. `vertexColors` is one RGBA per anchor, and
+ *  `stroke.vertexWidths` one width per anchor. */
+interface Look {
   fill?: Fill | null;
   stroke?: Stroke | null;
   vertexColors?: number[];
 }
-
-type LayerId = 'default';
+type PaintedData = Look & { path: Path };
 
 const SWATCH = asNodeId('swatch');
 const PETAL = asNodeId('petal');
 const RIBBON = asNodeId('ribbon');
 
-/** `units: 'bounds'` stores the geometry as fractions of the node's own box,
- *  so the paint survives pan, zoom and resize — and is the frame
- *  `SceneGradientHandles` resolves against. */
+/** `units: 'bounds'` stores the geometry as fractions of the node's own box, so it follows a move or a resize. */
 const GRADIENT: GradientPaint = {
   kind: 'linear-gradient',
   from: { x: 0.1, y: 0.1 },
@@ -81,11 +80,26 @@ const followsWidth = (stroke: Stroke, anchors: number): boolean => {
   });
 };
 
-/** A leaf whose pose is its path's bounds — the shape the kit's own tools
- *  produce, so the default painter draws it and `editAnchors` edits it. */
-function leaf(id: ReturnType<typeof asNodeId>, path: Path, data: Omit<PaintedData, 'path'>) {
-  return pathNode<Omit<PaintedData, 'path'>, LayerId>(id, path, data, { layer: 'default' });
-}
+// One anchor per captured sample (`polylineFromPoints`, not a curve fit), so `vertexWidths[i]` belongs to anchor i.
+const INSERT: InsertNodeFactories = {
+  pencil: (_bounds, { samples }) => {
+    if (samples.length < 2) return null;
+    const path = polylineFromPoints(samples);
+    const { x, y, width, height } = boundsOfPath(path);
+    return {
+      data: {
+        path,
+        stroke: {
+          ...solidStroke('#a48bd4ff', 4),
+          vertexWidths: samples.map((s) => pressureToWidth(s.pressure ?? 0, { minWidth: 1, maxWidth: 18, gamma: 1.6 })),
+          cap: 'round' as const,
+          join: 'round' as const,
+        },
+      },
+      pose: { x, y, width, height },
+    };
+  },
+};
 
 export function StrokeAndFillDemo() {
   return (
@@ -97,20 +111,20 @@ export function StrokeAndFillDemo() {
 
 function StrokeAndFill() {
   const pencil = usePencilTool();
-  const scene = useScene<PaintedData, LayerId>({
+  const scene = useScene<PaintedData, 'default'>({
     systemLayers: [{ id: 'default' }],
     initial: [
-      leaf(SWATCH, pathFromD('M40 40 H280 V210 H40 Z'), {
+      pathNode<Look>(SWATCH, pathFromD('M40 40 H280 V210 H40 Z'), {
         fill: { paint: GRADIENT },
         stroke: solidStroke('#1d2733ff', 6),
       }),
-      leaf(PETAL, regularPolygonPath({ x: 430, y: 125 }, 85, RAINBOW.length, -Math.PI / 2), {
+      pathNode<Look>(PETAL, regularPolygonPath({ x: 430, y: 125 }, 85, RAINBOW.length, -Math.PI / 2), {
         // A placeholder fill: the renderer only enters the per-vertex shader
         // path for a command that has one, and the vertex colors win in it.
         fill: { paint: solid('#ffffffff') },
         vertexColors: RAINBOW.flat(),
       }),
-      leaf(RIBBON, polylineFromPoints(TAPER_POINTS), {
+      pathNode<Look>(RIBBON, polylineFromPoints(TAPER_POINTS), {
         stroke: {
           ...solidStroke('#7fb069ff', 4),
           vertexWidths: taperWidths(TAPER_POINTS.length, 20),
@@ -121,62 +135,27 @@ function StrokeAndFill() {
     ],
   });
   const selection = useSelection({ scene, initial: [SWATCH] });
-  const [view, setView] = useState<View>({ x: 0, y: 0, scale: { x: 1, y: 1 } });
   const [slot, setSlot] = useState<PaintSlot>('fill');
   const hostRef = useRef<HTMLDivElement>(null);
 
   const selectedId = selection.get()[0] ?? null;
-
-  // One anchor per captured sample (`polylineFromPoints`, not a curve fit) so
-  // `vertexWidths[i]` lines up with anchor i exactly. Mapping the pointer
-  // trail to geometry is the consumer's call, which is why the pressure curve
-  // lives in an `insertNodeFactories` entry rather than on the pencil tool.
-  const insertNodeFactories = useMemo((): InsertNodeFactories => ({
-    pencil: (_bounds, { samples }) => {
-      if (samples.length < 2) return null;
-      const path = polylineFromPoints(samples);
-      const { x, y, width, height } = boundsOfPath(path);
-      return {
-        data: {
-          path,
-          stroke: {
-            ...solidStroke('#a48bd4ff', 4),
-            vertexWidths: samples.map((s) => pressureToWidth(s.pressure ?? 0, {
-              minWidth: 1, maxWidth: 18, gamma: 1.6,
-            })),
-            cap: 'round' as const,
-            join: 'round' as const,
-          },
-        },
-        pose: { x, y, width, height },
-      };
-    },
-  }), []);
 
   return (
     <div className="ckd-row">
       <div className="ckd-demo">
         <ToolPalette orientation="horizontal" />
         <div className="ckd-canvas-frame" ref={hostRef}>
-          <DemoStage width={W} height={H}>
+          <DemoStage width={600} height={420}>
             <SceneCanvas
-              features={[pick, edit, pathTools.paths]}
+              features={[pick, edit, paths]}
               className="ckd-canvas"
               scene={scene}
               selection={selection}
-              view={view}
-              onViewChange={setView}
               tools={{ pencil }}
-              insertNodeFactories={insertNodeFactories}
+              insertNodeFactories={INSERT}
             />
           </DemoStage>
-          <SceneGradientHandles
-            scene={scene}
-            containerRef={hostRef}
-            nodeId={selectedId}
-            slot={slot}
-            view={view}
-          />
+          <SceneGradientHandles scene={scene} containerRef={hostRef} nodeId={selectedId} slot={slot} />
         </div>
       </div>
       <PaintPanel scene={scene} nodeId={selectedId} slot={slot} onFocusSlot={setSlot} />
@@ -187,7 +166,7 @@ function StrokeAndFill() {
 function PaintPanel({
   scene, nodeId, slot, onFocusSlot,
 }: {
-  scene: Scene<PaintedData, LayerId>;
+  scene: Scene<PaintedData, 'default'>;
   nodeId: string | null;
   slot: PaintSlot;
   onFocusSlot: (slot: PaintSlot) => void;
@@ -235,19 +214,29 @@ function PaintPanel({
       <div className="ckd-paint-rows">
         {data.vertexColors
           ? (
-            <div className="ckd-field">
-              <span>Vertices</span>
-              <div className="ckd-vertex-swatches">
-                {chunk(data.vertexColors).map((rgba, i) => (
-                  <ColorField
-                    key={i}
-                    value={rgbaToHex(rgba)}
-                    aria-label={`Vertex ${i + 1}`}
-                    onChange={(hex) => run('setVertexColor', { index: i, rgba: hexToRgba(hex) })}
-                  />
-                ))}
+            <>
+              <div className="ckd-field">
+                <span>Vertices</span>
+                <div className="ckd-vertex-swatches">
+                  {chunk(data.vertexColors).map((rgba, i) => (
+                    <ColorField
+                      key={i}
+                      value={rgbaToHex(rgba)}
+                      aria-label={`Vertex ${i + 1}`}
+                      onChange={(hex) => run('setVertexColor', { index: i, rgba: hexToRgba(hex) })}
+                    />
+                  ))}
+                </div>
               </div>
-            </div>
+              <div className="ckd-field" onFocusCapture={() => onFocusSlot('stroke')}>
+                <span>Stroke</span>
+                <PaintField
+                  value={data.stroke?.paint ?? null}
+                  aria-label="Stroke"
+                  onChange={(next) => paint('stroke', next)}
+                />
+              </div>
+            </>
           )
           : (
             <div className="ckd-field">
@@ -262,52 +251,29 @@ function PaintPanel({
             </div>
           )}
 
-        {data.vertexColors && (
-          <div className="ckd-field" onFocusCapture={() => onFocusSlot('stroke')}>
-            <span>Stroke</span>
-            <PaintField
-              value={data.stroke?.paint ?? null}
-              aria-label="Stroke"
-              onChange={(next) => paint('stroke', next)}
-            />
-          </div>
-        )}
-
-        {showWidth && (
-          <Field orientation="row" className="ckd-field" label="Width" output={widthEdit.shown.toFixed(0)}>
-            <InlineRange
-              value={widthEdit.shown}
-              min={1}
-              max={20}
-              step={1}
-              onValueInput={widthEdit.onInput}
-              onValueChange={widthEdit.onChange}
-              onValueCancel={widthEdit.onCancel}
-            />
-          </Field>
-        )}
-
-        {taper !== undefined && (
-          <Field orientation="row" className="ckd-field" label="Taper" output={taperEdit.shown.toFixed(0)}>
-            <InlineRange
-              value={taperEdit.shown}
-              min={1}
-              max={40}
-              step={1}
-              onValueInput={taperEdit.onInput}
-              onValueChange={taperEdit.onChange}
-              onValueCancel={taperEdit.onCancel}
-            />
-          </Field>
-        )}
+        {showWidth && <EditSlider label="Width" max={20} edit={widthEdit} />}
+        {taper !== undefined && <EditSlider label="Taper" max={40} edit={taperEdit} />}
       </div>
-      <p className="ckd-panel-note">
-        Double-click a shape to drag its anchors. Each chip of the fill and
-        stroke pair opens its paint editor, and a gradient in the slot you last
-        touched gets handles on the artwork.
-        {stroke && !showWidth && node.id !== RIBBON && ' A pencil stroke\'s widths come from the pen\'s pressure, one per sample.'}
-      </p>
+      {stroke && !showWidth && node.id !== RIBBON && (
+        <p className="ckd-panel-note">A pencil stroke&apos;s widths come from the pen&apos;s pressure, one per sample.</p>
+      )}
     </div>
+  );
+}
+
+function EditSlider({ label, max, edit }: { label: string; max: number; edit: ActionEdit<number> }) {
+  return (
+    <Field orientation="row" className="ckd-field" label={label} output={edit.shown.toFixed(0)}>
+      <InlineRange
+        value={edit.shown}
+        min={1}
+        max={max}
+        step={1}
+        onValueInput={edit.onInput}
+        onValueChange={edit.onChange}
+        onValueCancel={edit.onCancel}
+      />
+    </Field>
   );
 }
 
