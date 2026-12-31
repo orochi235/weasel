@@ -123,6 +123,7 @@ export {
   buildRuleCtx,
   DEFAULT_ALLOWED_CAPABILITIES,
   defaultVisibilityRules,
+  mergeVisibilityRules,
   resolveVisibility,
   useHoverTracking,
 } from '../domains/chrome-caps';
