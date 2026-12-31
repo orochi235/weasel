@@ -119,6 +119,7 @@ export type { PathEffectDerivations } from '../core/scene/pathEffects/derive';
 export { PATH_EFFECT_KINDS, isPathEffectKind, pathEffectFault } from '../core/scene/pathEffects/effects';
 export type { BendAlongEffect, PathEffect, PuckerBloatEffect, RepeatAlongEffect, RoughenEffect, ZigzagEffect } from '../core/scene/pathEffects/effects';
 export type { EffectBand, EffectItem, EffectSource, EffectSourceReader, PathEffectOptions } from '../core/scene/pathEffects/source';
+export { foundHiddenIn, withFoundHidden } from '../core/scene/pathEffects/foundHidden';
 export { textAlongParts } from '../core/scene/pathEffects/textAlong';
 export type { TextAlongEffect } from '../core/scene/pathEffects/textAlong';
 export type { TweenEffect } from '../core/scene/pathEffects/tween';

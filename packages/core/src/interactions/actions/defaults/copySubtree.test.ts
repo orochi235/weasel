@@ -31,6 +31,15 @@ describe('copyOps and a derived node', () => {
     expect(scene.get(edge)!.dependsOn).toEqual([a, b]);
   });
 
+  it("names the copies in a copied path effect's record of the sources it found hidden", () => {
+    const { scene, a, b, edge } = makeScene();
+    const pathEffect = { kind: 'tween', steps: 1, hideSources: true, foundHidden: [b] };
+    scene.update(edge, { data: { label: 'edge', pathEffect } as never });
+    const copies = copy(scene, [edge, a, b]);
+    expect(copies.get('edge')!.data).toMatchObject({ pathEffect: { foundHidden: [copies.get('b')!.id] } });
+    expect(scene.get(edge)!.data).toMatchObject({ pathEffect });
+  });
+
   it('stores an edge copied without all it depends on plain, with the path it showed, following only its copies', () => {
     const { scene, a, b, edge } = makeScene();
     const copies = copy(scene, [edge, a]);

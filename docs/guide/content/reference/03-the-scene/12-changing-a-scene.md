@@ -60,8 +60,7 @@ when it throws.
 - **`setLayer` on a container is one step** of one `kit:setLayer` per node in the subtree: lowered nodes top
   down, then raised ones bottom up, so no step puts a child below its parent. A node already on `layer` records
   nothing, whatever its descendants are on.
-- **`setDependsOn` order counts:** `[b, a]` is not `[a, b]`. When the node's data carries a path effect with
-  `foundHidden` positions, the step also records a `kit:setData` that moves them to the new sources.
+- **`setDependsOn` order counts:** `[b, a]` is not `[a, b]`.
 - **`setPose` on a laid-out container's child, or one that resizes a laid-out container,** runs the layout
   pass in the same step ([§3.9](09-layout.md#the-layout-pass)). A bare call that does so runs as a batch of
   its own, and so does every bare call while an edit pass is added, so what they write lands in its entry.

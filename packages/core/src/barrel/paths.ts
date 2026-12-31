@@ -251,6 +251,8 @@ export {
   PATH_EFFECT,
   PATH_EFFECT_KINDS,
   isPathEffectKind,
+  foundHiddenIn,
+  withFoundHidden,
   pathEffectFault,
   pathEffectNode,
   pathEffectOf,

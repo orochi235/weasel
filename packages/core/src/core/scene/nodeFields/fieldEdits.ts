@@ -6,7 +6,6 @@ import type { LayoutStrategy } from '../../../layout/types';
 import type { ArrivalWindow } from '../layout/arrivalWindow';
 import { sameDependsOn } from '../derived/dependents';
 import { sameValue } from '../posing/sameValue';
-import { foundHiddenRetargeted } from '../pathEffects/foundHidden';
 import type { SetLayoutPayload } from '../ops/kitOps';
 import type { createLayerStack } from '../layers/layerStack';
 import { resized, type ResolvedLayoutFrame } from '../layout/layoutPass';
@@ -111,12 +110,7 @@ export function createFieldEdits<TData, TLayer extends string, TPose>(
       refuse(id, 'retarget');
       if (sameDependsOn(node.dependsOn, dependsOn)) return;
       const to = dependsOn === undefined || dependsOn === 'children' ? dependsOn : [...dependsOn];
-      const data = foundHiddenRetargeted(node.data, node.dependsOn, to);
-      if (data === null) return void record('kit:setDependsOn', { id, from: node.dependsOn, to }, 'setDependsOn');
-      batch('setDependsOn', () => {
-        record('kit:setDependsOn', { id, from: node.dependsOn, to }, 'setDependsOn');
-        record('kit:setData', { id, from: node.data, to: data }, 'setDependsOn');
-      });
+      record('kit:setDependsOn', { id, from: node.dependsOn, to }, 'setDependsOn');
     },
 
     setLayout(id, layout) {

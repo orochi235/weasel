@@ -3,7 +3,7 @@ import { boundsOfPath, rectPath } from '@weasel-js/geom';
 import { ActionDisabledReason, type ImmediateInvoker, type InvocationCtx } from '@weasel-js/routing';
 import {
   createScene, derivedDepOf, type NodeId, type PathEffect, pathEffectNode, pathEffectOf, pathEffectParts, PATH_EFFECT_DERIVATIONS,
-  type RectPose, type Scene, sourcesHiddenBy, withPathEffectsRegistry,
+  defaultCommitAdapter, type Op, type RectPose, type Scene, sourcesHiddenBy, withPathEffectsRegistry,
 } from '@weasel-js/core';
 import { releaseTweenSpineAction, setTweenSpineAction } from './spine';
 
@@ -144,7 +144,7 @@ describe('releasing a tween\'s spine', () => {
 
 describe('a tween that hides its sources, retargeted', () => {
   it('keeps its record of the sources it found hidden in step through Release Spine and Set Spine', () => {
-    const effect: PathEffect = { kind: 'tween', steps: 1, hideSources: true, foundHidden: [2] };
+    const effect: PathEffect = { kind: 'tween', steps: 1, hideSources: true, foundHidden: ['s1'] };
     const { scene, deps, select } = setup(['tween'], ['a', 'b', 's1'], effect);
     const tween = 'tween' as NodeId;
     run(releaseTweenSpineAction, deps);
@@ -155,7 +155,7 @@ describe('a tween that hides its sources, retargeted', () => {
     scene.undo();
     scene.undo();
     expect(scene.get(tween)!.dependsOn).toEqual(['a', 'b', 's1']);
-    expect(pathEffectOf(scene.get(tween))?.foundHidden).toEqual([2]);
+    expect(pathEffectOf(scene.get(tween))?.foundHidden).toEqual(['s1']);
     scene.redo();
     scene.redo();
     expect(sourcesHiddenBy(scene, tween)).toEqual(['a', 'b', 's2']);
@@ -189,16 +189,56 @@ describe('a tween that hides its sources moves the hidden flag with its spine', 
   it('Set Spine records a path hidden on its own as found hidden, and Release Spine leaves it hidden', () => {
     const { scene, deps, select } = hiding(['tween', 's1'], ['a', 'b'], ['a', 'b', 's1']);
     run(setTweenSpineAction, deps);
-    expect(pathEffectOf(scene.get('tween' as NodeId))?.foundHidden).toEqual([2]);
+    expect(pathEffectOf(scene.get('tween' as NodeId))?.foundHidden).toEqual(['s1']);
     select(['tween']);
     run(releaseTweenSpineAction, deps);
     expect(hidden(scene)).toEqual(['a', 'b', 's1']);
   });
 
   it('Set Spine leaves hidden an old spine it found hidden', () => {
-    const { scene, deps } = hiding(['tween', 's2'], ['a', 'b', 's1'], ['a', 'b', 's1'], { ...HIDING, foundHidden: [2] });
+    const { scene, deps } = hiding(['tween', 's2'], ['a', 'b', 's1'], ['a', 'b', 's1'], { ...HIDING, foundHidden: ['s1'] });
     run(setTweenSpineAction, deps);
     expect(hidden(scene)).toEqual(['a', 'b', 's1', 's2']);
+  });
+
+  it('Set Spine onto a visible path in place of one it found hidden takes the new one to show again on release', () => {
+    const { scene, deps, select } = hiding(['tween', 's2'], ['a', 'b', 's1'], ['a', 'b', 's1'], { ...HIDING, foundHidden: ['s1'] });
+    run(setTweenSpineAction, deps);
+    expect(sourcesHiddenBy(scene, 'tween' as NodeId)).toEqual(['a', 'b', 's2']);
+    select(['tween']);
+    run(releaseTweenSpineAction, deps);
+    expect(hidden(scene)).toEqual(['a', 'b', 's1']);
+  });
+
+  it('undoing Set Spine between two paths found hidden leaves the first hidden on release', () => {
+    const { scene, deps, select } = hiding(['tween', 's2'], ['a', 'b', 's1'], ['a', 'b', 's1', 's2'], { ...HIDING, foundHidden: ['s1'] });
+    run(setTweenSpineAction, deps);
+    scene.undo();
+    expect(sourcesHiddenBy(scene, 'tween' as NodeId)).toEqual(['a', 'b']);
+    select(['tween']);
+    run(releaseTweenSpineAction, deps);
+    expect(hidden(scene)).toEqual(['a', 'b', 's1', 's2']);
+  });
+
+  it('leaves the first path hidden on release where a host undoes Set Spine by inverting its ops', () => {
+    const { scene, deps, select } = hiding(['tween', 's2'], ['a', 'b', 's1'], ['a', 'b', 's1', 's2'], { ...HIDING, foundHidden: ['s1'] });
+    const done: Op[] = [];
+    const adapter = defaultCommitAdapter(scene as never);
+    const applyOps = (ops: Op[]) => { for (const op of ops) { op.apply(adapter as never); done.push(op); } };
+    run(setTweenSpineAction, { ...deps, applyOps } as unknown as InvocationCtx['deps']);
+    expect(pathEffectOf(scene.get('tween' as NodeId))?.foundHidden).toEqual(['s2']);
+    for (const op of done.reverse()) op.invert().apply(adapter as never);
+    expect(sourcesHiddenBy(scene, 'tween' as NodeId)).toEqual(['a', 'b']);
+    select(['tween']);
+    run(releaseTweenSpineAction, deps);
+    expect(hidden(scene)).toEqual(['a', 'b', 's1', 's2']);
+  });
+
+  it('reads a record of positions, as older saves hold', () => {
+    const { scene, deps } = hiding(['tween'], ['a', 'b', 's1'], ['a', 'b', 's1'], { ...HIDING, foundHidden: [2] } as never);
+    expect(sourcesHiddenBy(scene, 'tween' as NodeId)).toEqual(['a', 'b']);
+    run(releaseTweenSpineAction, deps);
+    expect(hidden(scene)).toEqual(['a', 'b', 's1']);
   });
 
   it('Release Spine shows the spine it hid, as one undo step', () => {

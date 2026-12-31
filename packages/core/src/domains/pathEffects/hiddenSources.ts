@@ -4,6 +4,7 @@
  * deleting a node loads no typography.
  */
 import { pathEffectOf } from 'core/scene/pathEffects/derive';
+import { foundHiddenIn } from 'core/scene/pathEffects/foundHidden';
 import { sourcesOf } from 'core/scene/derived/dependents';
 import type { NodeId, Scene } from 'core/scene/types';
 
@@ -18,8 +19,9 @@ export function sourcesHiddenBy<TData, TLayer extends string, TPose>(
   const node = scene.get(id);
   const effect = pathEffectOf(node);
   if (effect?.hideSources !== true) return [];
-  const found = effect.foundHidden ?? [];
-  return sourcesOf(node).filter((_, at) => !found.includes(at));
+  const sources = sourcesOf(node);
+  const found = foundHiddenIn(effect, sources);
+  return sources.filter((source) => !found.includes(source));
 }
 
 /**

@@ -1,26 +1,22 @@
 /**
- * A path effect's `foundHidden` names its sources by position, so a retarget
- * of its `dependsOn` carries the record along: every writer of `dependsOn`
- * goes through `scene.setDependsOn`, which asks this.
+ * Which of a path effect's sources were hidden before it hid them. The effect
+ * names them by node id, and only those it still reads count, so a retarget
+ * of its `dependsOn` needs no matching write to its data. An effect saved
+ * before 2026-12-31 names them by position in its sources instead.
  */
-import { pathEffectOf } from './derive';
-import type { PathEffect } from './effects';
 import { sameList } from '@weasel-js/registry';
+import type { PathEffect } from './effects';
+import type { NodeId } from '../types';
 
-/**
- * `data` with its path effect's `foundHidden` moved from the positions the
- * sources held in `from` to the ones they hold in `to`, dropping a source
- * `to` no longer names; `null` where nothing moves.
- */
-export function foundHiddenRetargeted(data: unknown, from: unknown, to: unknown): unknown {
-  const effect = pathEffectOf({ data });
-  const found = effect?.foundHidden;
-  if (!effect || !found || found.length === 0) return null;
-  const was = Array.isArray(from) ? from : [];
-  const ids = new Set(found.map((at) => was[at]));
-  const next = (Array.isArray(to) ? to : []).flatMap((id, at) => (ids.has(id) ? [at] : []));
-  if (sameList(next, found)) return null;
-  const moved: PathEffect = { ...effect, foundHidden: next };
-  if (next.length === 0) delete moved.foundHidden;
-  return { ...(data as object), pathEffect: moved };
+/** Those of `sources` that `effect` found hidden. */
+export function foundHiddenIn(effect: PathEffect, sources: readonly NodeId[]): NodeId[] {
+  const found: readonly (string | number)[] = effect.foundHidden ?? [];
+  return found.length === 0 ? [] : sources.filter((id, at) => found.includes(id) || found.includes(at));
+}
+
+/** `effect` recording `found` as the sources it found hidden; `effect` itself where it records just those. */
+export function withFoundHidden(effect: PathEffect, found: readonly NodeId[]): PathEffect {
+  if (sameList(effect.foundHidden ?? [], found)) return effect;
+  const { foundHidden: _held, ...bare } = effect;
+  return (found.length === 0 ? bare : { ...bare, foundHidden: [...found] }) as PathEffect;
 }

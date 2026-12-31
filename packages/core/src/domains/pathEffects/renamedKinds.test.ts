@@ -44,4 +44,13 @@ describe('a path effect saved under a kind it was renamed from', () => {
     const loaded = loadScene(json, { registry: withPathEffectsRegistry() });
     expect(effectivePose(loaded, loaded.get(FX)!)).toEqual(effectivePose(now, now.get(FX)!));
   });
+
+  it('names by id the sources an older save recorded by position as found hidden', () => {
+    const now = make();
+    const json = JSON.parse(JSON.stringify(now.toJSON())) as ReturnType<typeof now.toJSON>;
+    const saved = json.nodes.find((n) => n.id === FX)!;
+    Object.assign((saved.data as { pathEffect: object }).pathEffect, { hideSources: true, foundHidden: [1] });
+    const loaded = loadScene(json, { registry: withPathEffectsRegistry() });
+    expect(pathEffectOf(loaded.get(FX))).toEqual({ kind: 'tween', steps: 3, hideSources: true, foundHidden: [B] });
+  });
 });

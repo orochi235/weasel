@@ -23,6 +23,7 @@ import { copiedRoots } from 'interactions/actions/targets/selectionSubtree';
 import {
   NODE_FN_FIELDS, createNodeFnFields, fnFieldsOfNode, fnKeysOf, type FnBearingNode,
 } from 'core/scene/nodeFields/nodeFnFields';
+import { foundHiddenNamed } from 'core/scene/pathEffects/derive';
 import { statedFields } from 'core/scene/nodeFields/statedFields';
 import type { Bounds } from '../../core/viewport/fitViewToBounds';
 import type { LayoutStrategy } from '../../layout/types';
@@ -316,7 +317,7 @@ export function pasteSceneSnapshot<TData, TLayer extends string, TPose>(
     layer: layerOf(item),
     parent: isRoot(item) ? landing(item)?.parent ?? null : idMap.get(item.parent as string)!,
     pose: placed(item),
-    data: copyField(item.data),
+    data: foundHiddenNamed(copyField(item.data), item.dependsOn, (dep) => idMap.get(dep) ?? dep),
     ...statedFields(item),
     ...(item.children !== undefined
       ? { children: item.children.filter((c) => idMap.has(c)).map((c) => idMap.get(c)!) }

@@ -5,6 +5,7 @@
  */
 import {
   type AnyNode, type AnyScene, type NodeId, type Op, pathEffectOf, scenePoseFrame, slotOf, hiddenSourcesTakenWith, sourcesOf,
+  foundHiddenIn, withFoundHidden,
 } from '@weasel-js/core';
 import * as coreOps from '@weasel-js/core/ops';
 import { dataMovedUnder } from '@weasel-js/editing';
@@ -141,24 +142,21 @@ function retargetOps(scene: AnyScene, reader: AnyNode, standsIn: ReadonlyMap<Nod
   });
   const effect = pathEffectOf(reader);
   if (effect?.hideSources !== true) return [retarget];
-  const found = new Set(effect.foundHidden ?? []);
+  const found = new Set(foundHiddenIn(effect, sources));
   const hide: Op[] = [];
-  sources.forEach((source, at) => {
+  sources.forEach((source) => {
     const instead = standsIn.get(source);
-    if (instead === undefined || scene.get(instead) === undefined) return;
-    if (hiddenOnItsOwn(scene, instead, new Set([reader.id]))) { found.add(at); return; }
-    found.delete(at);
+    if (instead === undefined) return;
+    const wasFound = found.delete(source);
+    // One the batch makes has no flag of its own yet: it stands as its source did.
+    if (scene.get(instead) === undefined) { if (wasFound) found.add(instead); return; }
+    if (hiddenOnItsOwn(scene, instead, new Set([reader.id]))) { found.add(instead); return; }
     if (scene.get(source)!.hidden === true) hide.push(...hiddenOps(scene, instead, true, label));
   });
-  // `foundHidden` follows its sources by id through a retarget, so the record is lifted off before it and put back
-  // after: undone in that order too, it comes back whole.
-  const { foundHidden: held, ...bare } = effect;
-  const without = { ...(reader.data as object), pathEffect: bare };
-  const withFound = { ...(reader.data as object), pathEffect: { ...bare, foundHidden: [...found].sort((a, b) => a - b) } };
+  const pathEffect = withFoundHidden(effect, [...found]);
   return [
-    ...(held ? [coreOps.setData<unknown>({ id: reader.id, from: reader.data, to: without, label })] : []),
     retarget,
-    ...(found.size > 0 ? [coreOps.setData<unknown>({ id: reader.id, from: without, to: withFound, label })] : []),
+    ...(pathEffect === effect ? [] : [coreOps.setData<unknown>({ id: reader.id, from: reader.data, to: { ...(reader.data as object), pathEffect }, label })]),
     ...hide,
   ];
 }

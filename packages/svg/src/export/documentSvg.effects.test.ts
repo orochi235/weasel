@@ -59,6 +59,15 @@ describe('a path effect in a saved document', () => {
     expect(liveParts(back).map(({ path }) => path)).toEqual(liveParts(scene).map(({ path }) => path));
   });
 
+  it('reopens recording the same source as found hidden, under the id it opened with', async () => {
+    const hiding = { kind: 'tween', steps: 3, hideSources: true, foundHidden: ['b'] } as const;
+    const scene = pagedScene(PAGES, [box('a', 0, '#ff0000'), effect('fx', hiding, ['a', 'b']), box('b', 300, '#0000ff')]);
+    const svg = await saved(scene);
+    expect(svg).toContain('foundHidden&quot;:[1]');
+    const [node] = effectsIn(reopened(svg));
+    expect(node!.data.pathEffect).toMatchObject({ foundHidden: [(node!.dependsOn as NodeId[])[1]] });
+  });
+
   it('keeps its name', async () => {
     const scene = withTween();
     scene.update(id('fx'), { data: { ...scene.get(id('fx'))!.data, label: 'Blend' } });

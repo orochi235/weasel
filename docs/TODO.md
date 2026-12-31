@@ -940,12 +940,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   so a mark whose size or rotation was changing commits at its target size on a free translate.** Record the caught
   shown pose and make translateOps start from it rather than from the authored pose plus an offset. Closes when a mark
   caught mid-resize and dragged commits at the size it was held at.
-- **(P2) [agent] A path effect's foundHidden records which sources were hidden before the effect by dependency index,
-  so every dependsOn change must remap it: Set Path leaves the replaced path's entry when it hides a visible
-  replacement, and undoing Set Path or Set Spine restores the positional marker before the inverse dependency remap
-  drops it.** Key foundHidden by source node id (reading the old index form on load) and drop the positional
-  remapping. Closes when retargeting onto a visible path then releasing shows it, and undoing a retarget between two
-  already-hidden guides leaves the original guide hidden on release.
 - **(P3) [agent] Shifted-punctuation shortcuts match a US layout only: text-dom's `toggleForKey`
   (`packages/text-dom/src/editing/styleShortcuts.ts`) maps `+`/`_` back through a fixed US table, so on French AZERTY
   Ctrl+Shift on the `-` key reports `6` and subscript never fires, against the documented matching on the unshifted

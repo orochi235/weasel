@@ -16,11 +16,10 @@ import {
   type AnyScene,
 } from '@weasel-js/core';
 import { PATH_EFFECTS_GROUP } from './actions';
-import { releasedOps, takenOps } from './hiding';
+import { releasedOps, retargetedOps } from './hiding';
 import { measuresAsPath } from './readable';
 import { closesLoop } from './retarget';
 import { icon } from '../icons.gen';
-import * as coreOps from '@weasel-js/core/ops';
 
 const isTween = (node: AnyNode | undefined): node is AnyNode =>
   node !== undefined && pathEffectOf(node)?.kind === 'tween' && sourcesOf(node).length >= 2;
@@ -60,9 +59,8 @@ export const setTweenSpineAction: Action & { requires: string[] } = {
       const { tween, spine } = target;
       const [a, b, old] = sourcesOf(tween);
       commitOps(deps, [
-        coreOps.setDependsOn({ id: tween.id, from: tween.dependsOn, to: [a!, b!, spine.id], label: SET_LABEL }),
+        ...retargetedOps(scene, tween, [a!, b!, spine.id], SET_LABEL),
         ...(old !== undefined ? releasedOps(scene, old, [tween], SET_LABEL) : []),
-        ...takenOps(scene, tween, 2, spine.id, SET_LABEL),
       ], SET_LABEL, { select: [tween.id] });
     },
   } satisfies ImmediateInvoker,
@@ -103,7 +101,7 @@ export const releaseTweenSpineAction: Action & { requires: string[] } = {
       const bySpine = new Map<NodeId, AnyNode[]>();
       for (const tween of tweens) {
         const [a, b, spine] = sourcesOf(tween);
-        ops.push(coreOps.setDependsOn({ id: tween.id, from: tween.dependsOn, to: [a!, b!], label: RELEASE_LABEL }));
+        ops.push(...retargetedOps(deps.scene as AnyScene, tween, [a!, b!], RELEASE_LABEL));
         bySpine.set(spine!, [...(bySpine.get(spine!) ?? []), tween]);
       }
       if (ops.length === 0) return;

@@ -6,6 +6,7 @@ import { createSetLockedOp } from 'core/ops/nodeFlags';
 import { copiedRoots, subtreeIds } from '../targets/selectionSubtree';
 import type { AnyScene } from 'core/scene/anyScene';
 import { worldEditToStorage, type Path } from '@weasel-js/geom';
+import { foundHiddenNamed } from 'core/scene/pathEffects/derive';
 import { effectivePose } from 'core/scene/posing/effectivePose';
 import { isRectPose } from 'core/geometry/autoPoseDescriptor';
 import { sceneDerivedPathOf } from 'canvas/nodeDraw/derivedPath';
@@ -128,7 +129,10 @@ export function copyOps(
     const node = (op.args as { node: AnyNode }).node;
     const deps = node.dependsOn;
     if (!Array.isArray(deps) || !deps.some((dep) => copyOf.has(dep))) continue;
-    (node as { dependsOn?: readonly NodeId[] }).dependsOn = deps.map((dep) => copyOf.get(dep) ?? dep);
+    const named = (dep: NodeId): NodeId => copyOf.get(dep) ?? dep;
+    const copy = node as { dependsOn?: readonly NodeId[]; data: unknown };
+    copy.data = foundHiddenNamed(copy.data, deps, named);
+    copy.dependsOn = deps.map(named);
   }
   for (const id of relock) ops.push(createSetLockedOp({ id, from: false, to: true, label }));
   return { ops, copies };
