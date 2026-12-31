@@ -430,6 +430,7 @@ it.each([
     const { u, v } = data.nodes.find((n) => n.id === stage)!.ports!.find((p) => p.id === port)!.at as { u: number; v: number };
     const out = side === 'above' ? 1 : -1;
     return {
+      id: port, nodeId: stage,
       point: { x: pose.x + u * pose.width, y: pose.y + v * pose.height },
       normal: direction === 'right' ? { x: 0, y: out } : { x: out, y: 0 },
     };
