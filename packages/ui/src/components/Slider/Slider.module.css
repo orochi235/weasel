@@ -20,7 +20,7 @@
   touch-action: none;
 }
 
-.root[data-vertical-host] {
+:where(.root[data-vertical-host]) {
   width: -webkit-fill-available;
   width: stretch;
 }
