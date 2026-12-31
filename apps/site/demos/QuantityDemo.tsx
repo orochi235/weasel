@@ -50,8 +50,7 @@ const ENTRY = decimal({ maxPlaces: 6, grouping: false });
 
 const PRESETS = [1 / 12, 1.5, (3 * Math.PI) / 4, 22, 1994, 3723, 1_200_000];
 
-// Every property below is measured, not declared: each kind runs over these
-// values and the table reports what came back.
+// The second table is measured: each kind formats these values, reads its own text back, and reports what survived.
 const SAMPLES = [0.3, 1.5, 2.7, 1994.25];
 const NUMERIC_PARTS = new Set(['number', 'sign', 'whole', 'numerator', 'denominator', 'literal']);
 
@@ -80,7 +79,6 @@ const INITIAL_BANDS: Band<string, Tagged>[] = [
 export function QuantityDemo() {
   const [value, setValue] = useState(1 / 12);
   const [bands, setBands] = useState(INITIAL_BANDS);
-  const [live, setLive] = useState<Band<string, Tagged>[] | null>(null);
 
   return (
     <div className={s.demo}>
@@ -119,7 +117,7 @@ export function QuantityDemo() {
         </tbody>
       </table>
 
-      <h3 className={s.heading}>What each kind does, probed</h3>
+      <h3 className={s.heading}>What each kind does, measured</h3>
       <table className={`${s.table} ${s.probe}`}>
         <thead>
           <tr>
@@ -142,19 +140,16 @@ export function QuantityDemo() {
 
       <h3 className={s.heading}>A tagged value survives an edit</h3>
       <BandEditor<string, Tagged>
-        value={live ?? bands}
+        value={bands}
         min={1 / 64}
         max={1 / 2}
         ticks={[1 / 32, 1 / 16, 1 / 8, 1 / 4].map((at) => ({ at }))}
         display={fraction()}
-        onInput={setLive}
-        onChange={(next) => {
-          setLive(null);
-          setBands(next);
-        }}
+        onInput={setBands}
+        onChange={setBands}
         renderBand={(band) => band.data}
       />
-      <pre className={s.json}>{JSON.stringify((live ?? bands).map((b) => b.from))}</pre>
+      <pre className={s.json}>{JSON.stringify(bands.map((b) => b.from))}</pre>
     </div>
   );
 }

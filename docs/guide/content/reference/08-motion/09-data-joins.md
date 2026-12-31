@@ -281,16 +281,15 @@ d3-force's forces run unchanged in `useSimulation` ([§8.8](08-simulation.md#for
 The site's sortable bar demo joins on each change and staggers the move (`apps/site/demos/D3SortableDemo.tsx`):
 
 ```ts
-const sel = d3Bind(scene, items, { key: (d) => d.id, animator })
+d3Bind(scene, items, { key: (d) => d.id, animator })
   .pose(poseFor)
+  .enterFrom((d, i) => ({ ...poseFor(d, i), y: BASELINE_Y, height: 0 }))
   .payload((d) => ({ fill: { paint: solid(d.color) }, stroke: BAR_STROKE, value: d.value }))
-  .join();
-
-sel.transition()
+  .join()
+  .transition()
   .duration(600)
   .ease(easeInOutCubic)
   .delay((_d, i) => i * 30)
-  .on('end', () => setAnimating(false))
   .end();
 ```
 

@@ -1,21 +1,18 @@
 import { useMemo, useState } from 'react';
-import { chromaAt, oklchDegToHex, type ChromaCurve } from '@weasel-js/paint';
+import { chromaAt, hexToRgba, oklchDegToHex, type ChromaCurve } from '@weasel-js/paint';
 import { Slider, type Thumb } from '@weasel-js/ui/components/Slider';
 import { SegmentedBar, type SegmentedBarItem } from '@weasel-js/ui/components/Segmented';
 import { Field } from '@weasel-js/ui/components/Field';
 import { paintGradientTrack } from '@weasel-js/ui/paint-gradient-track';
-import { SceneCanvas, hexToRgba, polygonFromPoints, useScene } from '@weasel-js/core';
+import { SceneCanvas, polygonFromPoints, useScene } from '@weasel-js/core';
 import type { Dims, RenderLayer } from '@weasel-js/core';
-import type { DrawCommand } from '@weasel-js/core/renderer';
 import { linearScale } from '@weasel-js/scale';
 import s from './PerceptualColorSlidersDemo.module.css';
 import { DemoStage } from './DemoStage';
 
 type CThumb = Thumb & { key: 'cTop' | 'cPeak' | 'cBot' };
 
-/** Three modes drive the per-thumb bounds for both the chroma and L
- *  sliders, plus the diagram's range-line annotations. Tied together so
- *  the slider constraints and the visualization stay in sync. */
+/** How far the L and chroma thumbs may slide. */
 type BoundsMode = 'unconstrained' | 'default' | 'conservative';
 const BOUNDS_MODES: SegmentedBarItem<BoundsMode>[] = [
   { value: 'unconstrained', label: 'unconstrained' },
@@ -31,10 +28,7 @@ const CHROMA_BOUNDS: Record<BoundsMode, ChromaBounds> = {
   conservative:  { cTop: [0, 0.03], cPeak: [0, 0.11], cBot: [0, 0.05] },
 };
 
-/** L bounds: how far each L thumb can reach. At extreme L, OKLCH can
- *  represent very little chroma (everything clips to black or white), so
- *  the default mode keeps each thumb away from those zones. `conservative`
- *  pulls in further; `unconstrained` allows the full [0, 1] range. */
+/** Near black and white sRGB holds very little chroma, so the tighter modes keep the L thumbs out of those zones. */
 const L_BOUNDS: Record<BoundsMode, LBounds> = {
   unconstrained: { dark: [0,    1], light: [0, 1]    },
   default:       { dark: [0.05, 1], light: [0, 0.97] },
@@ -85,7 +79,6 @@ function colorAtIndex(idx: number, p: RampParams): string {
   return oklchDegToHex(L, chromaAt(L, p.curve), p.hue);
 }
 
-/** Output swatch: row of color tiles, one per index. */
 function OutputSwatchRow({ indices, params }: { indices: number[]; params: RampParams }) {
   return (
     <div className={s.swatches}>
@@ -120,11 +113,7 @@ function plotIn(size: Dims) {
   };
 }
 
-/** Chroma curve diagram. Triangle interior is rendered via the kit's WebGL
- *  renderer with per-vertex colors (`PathDrawCommand.vertexColors`) — each
- *  vertex carries the OKLCH color at its (L, C, hue), so the interior fill
- *  smoothly interpolates between the three corner colors. Frame, gridlines,
- *  and control-point markers are an SVG overlay above the canvas. */
+/** The curve on a canvas, filled between its points' own colors by `vertexColors`, under an SVG of its frame and marks. */
 function ChromaCurveDiagram({ params, bounds }: { params: RampParams; bounds: ChromaBounds }) {
   const { curve, hue } = params;
   const points = useMemo(() => {
@@ -137,27 +126,20 @@ function ChromaCurveDiagram({ params, bounds }: { params: RampParams; bounds: Ch
     label: 'Chroma curve (vertex colors)',
     draw: (_data, _view, dims) => {
       const { xAt, yAt } = plotIn(dims);
-      const path = polygonFromPoints(points.map(p => ({ x: xAt(p.L), y: yAt(p.C) })));
-      const colors = points.flatMap(p => hexToRgba(p.color));
-      // Vertex colors paint only under a fill; this one is a placeholder they override.
-      const cmd: DrawCommand = {
+      return [{
         kind: 'path',
-        path,
+        path: polygonFromPoints(points.map(p => ({ x: xAt(p.L), y: yAt(p.C) }))),
+        // The fill multiplies the vertex colors, so white leaves them as they are.
         fill: { paint: { color: '#fff' } },
-        vertexColors: colors,
-      };
-      return [cmd];
+        vertexColors: points.flatMap(p => hexToRgba(p.color)),
+      }];
     },
   }), [points]);
 
-  const scene = useScene<never, 'default'>({
-    systemLayers: [{ id: 'default' }],
-    initial: [],
-  });
+  const scene = useScene({ systemLayers: [{ id: 'default' }] });
 
   const [size, setSize] = useState<Dims>({ width: DIAGRAM_W, height: DIAGRAM_H });
   const { plotW, plotH, xAt, yAt } = plotIn(size);
-  const pathD = `M ${xAt(points[0].L)} ${yAt(points[0].C)} L ${xAt(points[1].L)} ${yAt(points[1].C)} L ${xAt(points[2].L)} ${yAt(points[2].C)}`;
 
   return (
     <DemoStage width={DIAGRAM_W} height={DIAGRAM_H} className={s.diagram}>
@@ -176,10 +158,7 @@ function ChromaCurveDiagram({ params, bounds }: { params: RampParams; bounds: Ch
         ))}
         {/* X marker at midL */}
         <line x1={xAt(curve.midL)} y1={DIAGRAM_PAD.t} x2={xAt(curve.midL)} y2={DIAGRAM_PAD.t + plotH} stroke="rgba(255,255,255,0.10)" strokeDasharray="2 3" />
-        {/* Per-vertex slider-range tracks: dashed vertical line at each
-         *  point's L, spanning [0, maxBound] of that thumb's chroma slider,
-         *  with small perpendicular tails at each end. Drawn before the
-         *  curve so the curve+control-points sit on top. */}
+        {/* How far each point's chroma thumb may slide */}
         {points.map((p, i) => {
           const x = xAt(p.L);
           const yTop = yAt(p.bounds[1]);
@@ -194,7 +173,7 @@ function ChromaCurveDiagram({ params, bounds }: { params: RampParams; bounds: Ch
           );
         })}
         {/* Curve outline */}
-        <path d={pathD} fill="none" stroke="rgba(255,255,255,0.55)" strokeWidth={1.25} />
+        <polyline points={points.map(p => `${xAt(p.L)},${yAt(p.C)}`).join(' ')} fill="none" stroke="rgba(255,255,255,0.55)" strokeWidth={1.25} />
         {/* Control points */}
         {points.map((p, i) => (
           <g key={i}>
@@ -219,8 +198,6 @@ export function PerceptualColorSlidersDemo() {
 
   const [indices, setIndices] = useState<number[]>([25, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900]);
 
-  // Bounds mode applies to both the chroma and L sliders, plus the
-  // diagram's range tracks. Three-way: unconstrained / default / conservative.
   const [boundsMode, setBoundsMode] = useState<BoundsMode>('default');
   const chromaBounds = CHROMA_BOUNDS[boundsMode];
   const lBounds = L_BOUNDS[boundsMode];
@@ -252,7 +229,7 @@ export function PerceptualColorSlidersDemo() {
       <div className={s.sliders}>
         <OutputSwatchRow indices={indices} params={params} />
 
-        <Field label="Hue (single thumb)">
+        <Field label="Hue">
           <Slider
             min={0} max={360} step={1}
             thumbs={[{ value: hue }]}
@@ -263,7 +240,7 @@ export function PerceptualColorSlidersDemo() {
           />
         </Field>
 
-        <Field label="L range (2-thumb, ordered)">
+        <Field label="Lightness range">
           <Slider
             min={0} max={1} step={0.005}
             constraint="ordered"
@@ -276,15 +253,13 @@ export function PerceptualColorSlidersDemo() {
             renderTrack={paintGradientTrack({
               gradient: t => oklchDegToHex(t, 0, 0),
               activeRange: lRange,
-              hatch: { angleDeg: 135, stripe: 2, gap: 4, dim: 75 },
             })}
           />
         </Field>
 
-        <Field label="Chroma (3-thumb, free, per-thumb bounds)">
+        <Field label="Chroma at the top, peak, and bottom">
           <Slider<CThumb>
-            min={0} max={0.22} step={0.005}
-            constraint="free"
+            min={0} max={MAX_C} step={0.005}
             thumbs={[
               { value: chroma.cTop,  label: 'T', key: 'cTop',  bounds: chromaBounds.cTop  },
               { value: chroma.cPeak, label: 'P', key: 'cPeak', bounds: chromaBounds.cPeak },
@@ -297,45 +272,36 @@ export function PerceptualColorSlidersDemo() {
             }}
             readoutPlacement="below-thumb"
             renderTrack={paintGradientTrack({
-              gradient: t => oklchDegToHex(midL, t * 0.22, hue),
+              gradient: t => oklchDegToHex(midL, t * MAX_C, hue),
             })}
           />
         </Field>
 
-        <Field label="Indices band (dynamic, ordered, allowShiftAll)" output={indices.join(', ')}>
+        <Field label="Swatches" output={indices.join(', ')}>
           <Slider
             min={0} max={1000} step={1}
             constraint="ordered"
             thumbs={indices.map(value => ({ value }))}
-            onInput={ts => setIndices(ts.map(t => Math.round(t.value)))}
-            onChange={ts => setIndices(ts.map(t => Math.round(t.value)).sort((a, b) => a - b))}
-            onAddThumb={at => ({ value: Math.round(at) })}
+            onInput={ts => setIndices(ts.map(t => t.value))}
+            onAddThumb={value => ({ value })}
             onRemoveThumb={() => true}
             allowShiftAll
-            renderTrack={paintGradientTrack({
-              gradient: t => {
-                const c = Math.round((1 - t) * 255);
-                return `rgb(${c}, ${c}, ${c})`;
-              },
-            })}
+            renderTrack={paintGradientTrack({ gradient: t => colorAtIndex(t * 1000, params) })}
           />
         </Field>
       </div>
 
       <div className={s.side}>
-        <h3 className={s.sideTitle}>C as function of L</h3>
+        <h3 className={s.sideTitle}>Chroma by lightness</h3>
         <SegmentedBar
           className={s.boundsMode}
           items={BOUNDS_MODES}
           value={boundsMode}
           onChange={(m) => m && changeBoundsMode(m)}
-          aria-label="OKLCH bounds mode"
+          aria-label="How far the thumbs may slide"
           size="sm"
         />
         <ChromaCurveDiagram params={params} bounds={chromaBounds} />
-        <div className={s.note}>
-          Triangle interior rendered via <code>PathDrawCommand.vertexColors</code> — each corner carries its OKLCH color, the kit's <code>pathFillVColor</code> shader interpolates across. Dashed range tracks show each thumb's allowed slide range; the toggle above adjusts the L and chroma slider bounds together.
-        </div>
       </div>
     </div>
   );
