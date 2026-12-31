@@ -15,17 +15,24 @@ versions of `watchContent.ts` (so `31de76ebe8` did not cause it), with "no copy 
   `liveSource.ts`'s `measure` posts nothing when `trialAt` finds no host there, and then watches no element, so nothing
   measures again. The app re-measures through `useLensRemeasure` in `ForgeLoupe.tsx`; the test does not.
 - Not the cause: `data-pending`. `trialAt` skips a pending host, but a framed story's flag is on its iframe.
-- Untested guess: the host has a width but not yet its height or final place when the test reads its center.
 
-**Next:** branch `fix/live-lens-teitou`, in `.worktrees/live-lens`, holds one WIP commit that logs `DIAG` lines (the host's
-box, its center, and what is under it, at attach, 300 ms, and 900 ms). Run it on teitou alone, since it passes elsewhere:
+**Read on teitou, 2026-12-30** (the same at attach, 300 ms, and 900 ms, so it is no race): the story's host is 158 px wide
+from x = 381 to 539, inside `.fg-live-test-host`, which is only 400 px wide. The test aims at the host's center, x = 460.
+What lies there is a plain `div`, then `body`: the host is not hit, most likely because it is clipped there. The lens
+says "Nothing under the reticle", which is right for that point.
 
-    onto do --only teitou --task live-lens-diag --kind probe --expect 1m --about "why the isolated live-lens test finds no copy" -- npx vitest run --project=browser packages/forge/src/shell/loupe/live.browser.test.tsx
+**Next:**
 
-The fleet holds browser work off teitou while someone is using it. One such run, `live-lens-diag2`, was already waiting
-when this was written: look in `onto jobs` before starting another. Then decide from the readings whether the test aims
-too early (fix the test) or a real lens could be left empty the same way (fix `liveSource.ts`). Drop the WIP commit,
-and count the fix done only when the test passes repeatedly on teitou.
+1. Find what puts the host that far right on teitou. Branch `fix/live-lens-teitou`, in `.worktrees/live-lens`, holds one WIP
+   commit that logs those `DIAG` lines. Run it on msb-uai too and compare. Untested candidate: classic scrollbars, which
+   macOS shows with a mouse attached, taking width from the lab's panes.
+2. If the lab only lacks room at 400 px, give the test's host enough width for its panes, clear of the slot fixed at
+   x = 520, and have the test check that its aim hits the host. If the lab lays out wrongly on teitou, fix that instead.
+3. Drop the WIP commit. The fix is done when the test passes repeatedly on teitou:
+
+       onto do --only teitou --task live-lens-check --kind test --expect 1m --about "the isolated live-lens test, which failed only on teitou" -- npx vitest run --project=browser packages/forge/src/shell/loupe/live.browser.test.tsx
+
+   The fleet holds browser work off teitou while someone is using it.
 
 **Also open:** `main` holds `7d246c08bc` (TypeDoc categories) and `31de76ebe8` (the Text Tool story's resize loop), not
 pushed. No promotion had tested them when this was written; read `~/.config/onto/promote/weasel-bc15336f.json`, and the
