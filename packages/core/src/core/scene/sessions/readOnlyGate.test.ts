@@ -30,6 +30,8 @@ const SCENE_OPEN = [
 const HISTORY_OPEN = [
   'undoDepth', 'redoDepth', 'entries', 'heldEntryIds', 'timestampAt', 'depthAt', 'branches', 'getVersion', 'subscribe', 'observe', 'observeJournal',
   'serialize', 'allForwardOps', 'nextEntryId',
+  // As the scene's.
+  'batch',
 ];
 
 const JOURNAL_OPEN = ['entries', 'observe', 'observeJournal', 'getVersion', 'subscribe', 'isActive', 'commit', 'cancel', 'suspend'];

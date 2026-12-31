@@ -284,6 +284,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     runArrivalEdit: runEdit,
     labeled: (label, fn) => poseWrites.labeled(label, 'ops', fn),
     activeJournal: outer.activeJournal,
+    batch: recorder.batch,
     deliver: gate.deliver,
   });
 

@@ -2,7 +2,9 @@ export { createHistory, touchedIdsOf, withoutSerializedOps, HistoryRestoreError 
 /** @internal */
 export { _heldOpsInternal } from './history';
 /** @internal */
-export { _journalUnclosedInternal, _ownJournalInternal, _standingForInternal } from './journal';
+export { _journalUnclosedInternal } from './journal';
+/** @internal */
+export { _ownJournalInternal, _standingForInternal } from './journalHandles';
 export { commitJournalsWithin } from './journal';
 export type {
   HistoryRecovery,
@@ -27,6 +29,7 @@ export type {
   HistoryBranch,
   HistoryStep,
   RecordEntryOptions,
+  HistoryBatchOptions,
 } from './history';
 export type { Op, ReplayMemory } from './op';
 export { createSwapOp } from './createSwapOp';

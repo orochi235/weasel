@@ -81,6 +81,7 @@ The adapter is passed to each op's `apply`.
 | `apply(op, label?)` | Applies one op and pushes an entry. |
 | `applyOps(ops, label)` | Applies a batch and pushes it as one entry. |
 | `recordEntry(ops, label, options?)` | Pushes an entry whose ops have already been applied, without calling `apply`. For recording changes made outside the history. `options.selectionBefore` is the selection from before the ops ran, which the engine cannot sample after the fact; `options.coalesceKey` folds the entry into the one on top. |
+| `batch(label, write, options?)` | Runs `write` and lands everything it applied or recorded here in one entry. See [Batches](#batches). |
 | `undo()`, `redo()` | One step back or forward. |
 | `canUndo()`, `canRedo()` | Whether there is a step to take. |
 | `undoDepth()`, `redoDepth()` | How many entries each stack holds. |
@@ -143,6 +144,31 @@ Two mechanisms merge a new batch into the entry on top, so one undo takes back a
 
 Only the entry the last push created is ever a merge target, and any other history operation closes the
 run.
+
+## Batches
+
+`batch` makes one entry of edits made in several calls, by code that need not know of each other:
+
+```ts
+history.batch('Set width', () => {
+  history.apply(setWidth(12));
+  relayout();   // applies ops of its own
+}, { coalesceKey: 'width' });
+```
+
+It returns what `write` returns. The entry takes the batch's label, and listeners hear one step, once `write` has
+returned; a batch that changed nothing pushes nothing. With a `coalesceKey` it folds into the entry on top as
+`recordEntry` does under that key, so a slider's drag is one entry.
+
+| Inside `write` | What happens |
+|---|---|
+| A throw | The batch's edits are taken back, the selection is restored, nothing is recorded, and the error propagates. If an op throws while being taken back, the edits stay applied and are kept as an entry. |
+| Another `batch` | It joins the outer entry, whose label and key stand. A throw out of it takes back only its own edits. |
+| A step or a stack change (`undo`, `redo`, `goto`, `clear`, `dropRedo`, `restore`, and the rest), or opening or resuming a journal or session | Throws. |
+| `serialize()` | Saves the batch so far as the entry it would land as. |
+
+`batch` throws while a journal is active. `write` is synchronous: an edit made after it returns is an entry of its own.
+On a scene's history, `scene.history.batch` is `scene.batch`.
 
 ## Journals
 

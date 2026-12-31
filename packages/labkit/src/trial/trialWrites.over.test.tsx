@@ -1,6 +1,6 @@
 /** A trial's writes to settings its config takes from the lab's `over`. */
 import { act, renderHook } from '@testing-library/react';
-import type { Op } from '@weasel-js/core';
+import { createHistory, type Op } from '@weasel-js/core';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { type ReactNode, useState } from 'react';
 import { describe, expect, it } from 'vitest';
@@ -12,6 +12,7 @@ import { unruledConfigSchema } from '../instrument/serializers';
 import { createLabStore } from '../state/store';
 import type { TrialConfigChangeHandler } from './trialConfigChange';
 import type { TrialHistorySource } from './trialHistory';
+import { trialHistoryOf } from './trialHistoryOf';
 import { addTrial } from './trialOps';
 import { useTrialWrites } from './useTrialWrites';
 
@@ -189,6 +190,39 @@ describe("a trial's write to the lab's `over`", () => {
     act(() => writes().setConfig('size', 13));
     expect(kept.values.size).toBe(13);
     expect(steps).toHaveLength(1);
+  });
+
+  it("is one step of a weasel history with what a handler writes there, and so is a slider's drag", () => {
+    const page = { width: 10 };
+    const history = createHistory(page);
+    const setWidth = (from: number, to: number): Op => ({
+      name: 'test:width',
+      args: { from, to },
+      apply: () => {
+        page.width = to;
+      },
+      invert: () => setWidth(to, from),
+    });
+    const { writes, kept } = open(
+      { size: 10 },
+      [
+        (config) =>
+          history.apply(setWidth(page.width, Number((config as { size?: unknown }).size)), 'width'),
+      ],
+      trialHistoryOf(history),
+    );
+    act(() => writes().setConfig('size', 11));
+    expect([kept.values.size, page.width, history.undoDepth()]).toEqual([11, 11, 1]);
+    act(() => history.undo());
+    expect([kept.values.size, page.width]).toEqual([10, 10]);
+
+    for (const size of [12, 13, 14]) act(() => writes().draftConfig('size', size));
+    act(() => writes().setConfig('size', 15));
+    expect([kept.values.size, page.width, history.undoDepth()]).toEqual([15, 15, 1]);
+    act(() => history.undo());
+    expect([kept.values.size, page.width]).toEqual([10, 10]);
+    act(() => history.redo());
+    expect([kept.values.size, page.width]).toEqual([15, 15]);
   });
 
   it("undone, restores the setting's default where the lab held no value", () => {

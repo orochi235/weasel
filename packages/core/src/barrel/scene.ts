@@ -99,6 +99,7 @@ export type {
   HistoryBranch,
   HistoryStep,
   RecordEntryOptions,
+  HistoryBatchOptions,
   Op,
   Journal,
   BeginJournalOptions,

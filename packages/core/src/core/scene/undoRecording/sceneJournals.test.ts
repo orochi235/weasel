@@ -21,6 +21,7 @@ function journals() {
     runArrivalEdit: (ops, run) => run(ops),
     labeled: (_label, fn) => fn(),
     activeJournal: () => open(),
+    batch: (_label, write) => write(),
     deliver: (listener, subscribe) => subscribe(listener),
   };
   const sj = createSceneJournals(env);

@@ -1,4 +1,4 @@
-import type { History, Journal } from '@weasel-js/history';
+import type { History, HistoryBatchOptions, Journal } from '@weasel-js/history';
 import type { Reflection } from '@weasel-js/registry';
 import type { SceneHistoryPersistence, SceneReplay } from './undo/historyForm';
 import type { LayoutStrategy } from '../../layout/types';
@@ -77,6 +77,8 @@ export interface SceneHistory extends History {
   /** As {@link History.recordEntry}. Called inside an open `scene.batch`, the ops join that batch's entry, whose
    *  label and options stand, and are taken back with it when it throws. */
   recordEntry(...args: Parameters<History['recordEntry']>): void;
+  /** {@link Scene.batch}: scene edits made in `write` join the entry too, and with a journal open it lands there. */
+  batch<T>(label: string, write: () => T, options?: HistoryBatchOptions): T;
   /** Every journal opened on this history and not yet closed, suspended ones included, and the one the scene's
    *  active-journal accessor answers. `loadState` throws while there is one. */
   openJournals(): readonly Journal[];

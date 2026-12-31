@@ -3,8 +3,8 @@
  * its stacks.
  */
 import type { Op } from './op';
-import { coalescedRun, pairedRun, runsOf, withPlain, type Halves } from './runs';
-import { entryTouchedIds, touchedIdsOf, type Entry } from './serialized';
+import { coalescedRun, isPlain, pairedRun, runsOf, withPlain, type Halves, type Run } from './runs';
+import { entryTouchedIds, type Entry } from './serialized';
 import type { HistoryEntry, HistoryStep } from './historyTypes';
 
 /** Whether both lists are non-empty, every op is keyed, and the keys match as multisets. */
@@ -42,18 +42,21 @@ export function stepOf(
   return { kind, entries: entries.map((e, i) => ({ id: e.id, label: e.label, ops: e.forwardOps, baseOps: e.baseOps, applied: applied?.[i] ?? NONE })) };
 }
 
-/** Fold `ops`, recorded under the key `top` carries, into `top`: they run after its own, so its
+/** Fold `added`, recorded under the key `top` carries, into `top`: its ops run after `top`'s own, so its
  *  undo inverts them first and then the state they started from. */
-export function foldEntry(top: Entry, ops: Op[], at: number): void {
-  if (top.runs) top.runs = withPlain(top.runs, ops);
-  const same = top.forwardOps === top.baseOps;
-  top.forwardOps = [...top.forwardOps, ...ops];
-  top.baseOps = same ? top.forwardOps : [...top.baseOps, ...ops];
+export function foldEntry(top: Entry, added: Halves, at: number): void {
+  const same = isPlain(top) && isPlain(added);
+  if (!same) {
+    top.runs = runsOf(added).reduce<readonly Run[]>(
+      (runs, run) => (isPlain(run) ? withPlain(runs, run.forwardOps) : [...runs, run]), runsOf(top),
+    );
+  }
+  const forwardOps = [...top.forwardOps, ...added.forwardOps];
+  top.baseOps = same ? forwardOps : [...top.baseOps, ...added.baseOps];
+  top.forwardOps = forwardOps;
   top.timestamp = at;
   top.pushes++;
-  const merged = new Set(top.touchedIds);
-  for (const id of touchedIdsOf(ops)) merged.add(id);
-  top.touchedIds = merged;
+  top.touchedIds = new Set([...top.touchedIds, ...entryTouchedIds(added.forwardOps, added.baseOps)]);
 }
 
 /** What a push records out of the `applied` batch, `moved` of which changed something (all, when omitted): `ops`, with

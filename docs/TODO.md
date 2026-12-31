@@ -806,16 +806,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   Averaging texels or widening the ramp are not the fix. Closes when a 0.499–0.501 red band on a 1,000px rect draws as a
   red band about two pixels wide on both backends, for linear, radial, and conic gradients.
 
-- **(P2) [agent] `History` has no batch, so labkit's `trialHistoryOf` runs a config write ungrouped: a
-  `useTrialConfigChange` handler's edit lands as a second undo entry beside the setting, and a slider drag can leave
-  several (scour labkit.trial.history D33; `sceneTrialHistory` groups through `scene.batch`).** Add
-  `History.batch(label, write, { coalesceKey? })`: every `apply`, `applyOps` and `recordEntry` on that history inside
-  `write` lands in one entry, folded into the top one under the same key while its run is open. Say what a throw inside
-  `write`, a nested batch, undo or redo inside one, and an open journal each do, and fold entries whose forward and base
-  halves differ (`record` in packages/history/src/recording.ts does not today). Then `trialHistoryOf` implements
-  `batch` with it and trialConfigChange.ts gets its one-step wording back for those histories. Closes when a test sees a
-  setting plus a handler edit undo together and a slider drag stay one step.
-
 - **(P3) [agent] A hot-replaced shader shows on WebGPU only at the next frame the host happens to draw: nothing asks
   for a redraw (found beside scour fix 775).** Have registering with `replace: true` request a frame. Closes when a
   test sees an idle renderer draw after a replacement.

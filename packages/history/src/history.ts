@@ -10,7 +10,8 @@ import { createRecorder } from './recording';
 import { inWriteOrder } from './writeOrder';
 import { projectCommits } from './projectCommits';
 import { interleavedSave } from './saveOrder';
-import { _journalHistoryInternal, type Journal } from './journal';
+import { _journalHistoryInternal, type Journal, type JournalOptions } from './journal';
+import { createBatch } from './batch';
 import { createJournalSlot } from './journalSlot';
 import { clearOwn, closeScope, openScope, takeBack, wroteIn, type TakenBack, type WriteScope } from './writeLog';
 import { openSession, selectOrPutBack, type OpenSession } from './session';
@@ -26,7 +27,7 @@ export type {
   HistoryRecovery, HistoryRestoreReport, RebuildContext, RebuildOp, RestoreOptions, UnresolvableOp, UnresolvedOp,
 } from './restore';
 export type {
-  EvictedEntry, HistoryEntry, HistoryBranch, History, HistorySelection, HistorySession, HistoryStep, RecordEntryOptions,
+  EvictedEntry, HistoryBatchOptions, HistoryEntry, HistoryBranch, History, HistorySelection, HistorySession, HistoryStep, RecordEntryOptions,
   CreateHistoryOptions,
 } from './historyTypes';
 
@@ -103,12 +104,13 @@ function limitOf(limit: number | undefined): number {
 
 function retentionActions(
   forks: ReturnType<typeof createForks>, redoStack: Entry[], clock: ReturnType<typeof createVersionClock>,
-  hostDrop: <T>(drop: () => T) => T,
+  hostDrop: <T>(drop: () => T) => T, refuseInBatch: () => void,
 ): Pick<History, 'prune' | 'branches' | 'dropRedo' | 'dropBranch' | 'switchBranch'> {
   return {
     // `onEvict` hears of an eviction once the step that made it is published: after the step's listeners, in turn with
     // any step queued ahead of it.
     prune(t) {
+      refuseInBatch();
       const evicted = forks.evictBefore(t);
       const notify = forks.takeEvictions();
       if (evicted.length > 0) clock.bump(stepOf('prune', evicted), false, notify);
@@ -116,6 +118,7 @@ function retentionActions(
     },
     branches: forks.branches,
     dropRedo() {
+      refuseInBatch();
       if (redoStack.length === 0) return;
       const dropped = hostDrop(() => {
         const retired = forks.retireRedo(forks.forkPoint());
@@ -125,12 +128,14 @@ function retentionActions(
       clock.bump(stepOf('drop', dropped), false, forks.takeEvictions());
     },
     dropBranch(id) {
+      refuseInBatch();
       const dropped = hostDrop(() => forks.discard(id));
       const notify = forks.takeEvictions();
       if (dropped) clock.bump(stepOf('drop', dropped), false, notify);
       else clock.later(notify);
     },
     switchBranch(id) {
+      refuseInBatch();
       const chosen = forks.switchTo(id);
       const notify = forks.takeEvictions();
       if (chosen) clock.bump(stepOf('branch', chosen), false, notify);
@@ -223,6 +228,16 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
   });
   const { pushOrCoalesce, record, recordRan } = recorder;
 
+  const beginJournal = (opts: JournalOptions): Journal => {
+    if (!writes) holdBase();
+    try {
+      return journals.begin(history, opts);
+    } catch (err) {
+      releaseBase();
+      throw err;
+    }
+  };
+
   const heldEntries = (): Entry[] => [...undoStack, ...redoStack, ...[...forks.state().forks.values()].flat(2)];
 
   const history: History = {
@@ -237,10 +252,14 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
       };
     },
     apply(op, label) {
+      const batch = journals.batch();
+      if (batch) return batch.apply(op, label);
       journals.refuse();
       pushOrCoalesce([op], label ?? op.label ?? '', true);
     },
     applyOps(ops, label) {
+      const batch = journals.batch();
+      if (batch) return batch.applyOps(ops, label);
       journals.refuse();
       pushOrCoalesce(ops, label);
     },
@@ -256,6 +275,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
       clock.seal();
     },
     clear: () => {
+      journals.refuseInBatch();
       const had = undoStack.length > 0 || redoStack.length > 0;
       undoStack.length = 0;
       redoStack.length = 0;
@@ -271,7 +291,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
       if (depth === undoStack.length) return;
       reported('goto', (into) => walkOrReturn(n, into));
     },
-    ...retentionActions(forks, redoStack, clock, (drop) => (session ? session.dropping(drop) : drop())),
+    ...retentionActions(forks, redoStack, clock, (drop) => (session ? session.dropping(drop) : drop()), journals.refuseInBatch),
     heldEntryIds: () => new Set(heldEntries().map((e) => e.id)),
     getVersion: clock.current,
     subscribe: clock.subscribe,
@@ -290,19 +310,20 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
         : projectCommits(stacks, pending.map((commit) => ({ commit })), project), logger, serializeOptions);
     },
     recordEntry(ops: Op[], label: string, options?: RecordEntryOptions): void {
+      const batch = journals.batch();
+      if (batch) return batch.recordEntry(ops, label);
       journals.refuse();
       recordRan(ops, label, options);
     },
     nextEntryId: recorder.nextEntryId,
-    beginJournal(opts) {
-      if (!writes) holdBase();
-      try {
-        return journals.begin(history, opts);
-      } catch (err) {
-        releaseBase();
-        throw err;
-      }
-    },
+    beginJournal,
+    batch: createBatch({
+      journals, logger,
+      // Its entries never merge by op key, so each keeps the state it found.
+      begin: (label, { coalesceKey }) => beginJournal({
+        label, coalesceWindowMs: 0, batch: coalesceKey === undefined ? {} : { coalesceKey },
+      }),
+    }),
     beginSession() {
       if (writes) throw new Error('beginSession: a journal\'s history takes no session');
       journals.refuse();
@@ -318,6 +339,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
     observeJournal: journals.observeJournal,
     resumeJournal: (journal) => journals.resume(history, journal),
     restore(serialized: SerializedHistory, restoreOptions: RestoreOptions = {}): HistoryRestoreReport {
+      journals.refuseInBatch();
       // A suspended journal's edits are already in a snapshot saved while it was open; kept open over the restored
       // stacks, its commit or the next save would record them twice.
       if (journals.unclosed().size > 0) throw new Error('History.restore: a journal opened on this history is still open — commit or cancel it first');

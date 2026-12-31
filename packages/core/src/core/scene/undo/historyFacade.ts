@@ -48,6 +48,8 @@ export interface SceneHistoryEnv {
   /** The journal every edit writes to now, or null. Undo and redo step it
    *  instead of the engine, so they take back the edits that went there. */
   activeJournal(): Journal | null;
+  /** `scene.batch`. */
+  batch: SceneHistory['batch'];
   /** Subscribe `listener` through `subscribe`, holding each notice back while an engine bracket is open and handing
    *  it over once it closes; answers the unsubscribe. */
   deliver<A extends unknown[]>(listener: (...args: A) => void, subscribe: (heard: (...args: A) => void) => () => void): () => void;
@@ -256,6 +258,7 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     allForwardOps: () => engine.allForwardOps(),
     seal: () => { engine.seal(); journals.target()?.seal(); },
     nextEntryId: () => engine.nextEntryId(),
+    batch: env.batch,
     beginJournal: journals.begin,
     observeJournal: journals.observeJournal,
     beginSession() {

@@ -175,8 +175,8 @@ export function createRecorder(env: RecorderEnv) {
     if (forwardOps.length === 0) return;
     const key = options.coalesceKey;
     const top = undoStack[undoStack.length - 1];
-    if (key !== undefined && top?.coalesceKey === key && clock.anchored() && forwardOps === baseOps) {
-      foldEntry(top, forwardOps, at);
+    if (key !== undefined && top?.coalesceKey === key && clock.anchored()) {
+      foldEntry(top, { forwardOps, baseOps, ...(runs ? { runs } : {}) }, at);
       recorded?.(top);
       clock.bump(clock.observed() ? coalesceStep(top, applied) : undefined, true);
       return;
