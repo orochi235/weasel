@@ -1,15 +1,14 @@
 import { getOwn } from '@weasel-js/registry';
-import type { ResizeAnchor } from '@weasel-js/routing';
-import { isNodeLocked, isPageStructure, reachableIds, type GateSource } from '../scene/nodeGates';
-import { quantizedWritableShape } from '../scene/outputGrid';
+import { reachableIds } from '../scene/nodeGates';
 import type { EditingSession } from '../scene/editingSession';
 import { guardLifted } from '../scene/lockGuard';
-import { stayingChildren, type SceneMutators } from '../scene/sceneMutators';
+import type { SceneMutators } from '../scene/sceneMutators';
 import { legalSelection } from '../scene/sceneSelection';
-import { slotIndex } from '../scene/treeOrder';
-import { parentMisfit, relayerMisfit, relayeredSubtree } from '../scene/treeRules';
-import { asNodeId, type Node, type NodeId, type Scene } from '../scene/types';
+import { relayerMisfit, relayeredSubtree } from '../scene/treeRules';
+import type { NodeId, Scene } from '../scene/types';
 import type { ArrangeArgs } from './arrange';
+import { lockWatch, stagedContent, stagedPlacing, stagedTree } from './stagedEdits';
+import { stagedLayouts } from './stagedLayouts';
 import type { Op } from './types';
 
 /** A node's pose, data, and parent, as a batch of ops leaves them. `pose` is stored in `parent`'s frame. */
@@ -34,7 +33,10 @@ export interface WrittenNode {
  * The recorder holds writes to the rules the scene does: a relayer takes the
  * subtree, a reparent or relayer the scene would refuse and a write naming a
  * node that is not there make the answer null, as the scene would refuse the
- * batch, and the selection keeps what the scene's would. The answer is
+ * batch, and the selection keeps what the scene's would. The scene's declared
+ * layouts settle over the staged tree once the last op is read, and each node
+ * they move is in the answer; an arrival handler reads the live scene, so
+ * where one is installed and would run the answer is null. The answer is
  * quantized as the scene's quantize rule commits it. Locks are not applied:
  * a write to a locked node is answered as though it landed, so a caller can
  * see that the batch writes one.
@@ -46,10 +48,10 @@ export function writtenBy(sc: Scene<unknown, string, unknown>, ops: readonly Op[
 function recordBatch(sc: Scene<unknown, string, unknown>, ops: readonly Op[]): Recorder | null {
   const recorder = createRecorder(sc);
   for (const op of ops) {
-    if (!op.name && op.sessionOnly) continue;
+    if (op.sessionOnly) continue;
     if (!recordedOn(recorder, sc, op)) return null;
   }
-  return recorder;
+  return recorder.settle() ? recorder : null;
 }
 
 /** The document's node and child lookups after a batch, with its written poses and data quantized. */
@@ -92,7 +94,8 @@ export function writesLocked(sc: Scene<unknown, string, unknown>, ops: readonly 
     if (recorder.metLock()) return true;
     if (!read) return false;
   }
-  return false;
+  recorder.settle();
+  return recorder.metLock();
 }
 
 /** Apply a copy of `op` to `recorder`. False when it cannot be read that way, or the scene would refuse it. */
@@ -110,127 +113,24 @@ function recordedOn(recorder: Recorder, sc: Scene<unknown, string, unknown>, op:
 
 type Recorder = ReturnType<typeof createRecorder>;
 
-type RecordedNode = Node<unknown, string, unknown>;
-
-/** What a batch's writes left each node, quantized as the scene's quantize rule commits an edit, locked nodes aside.
- *  Only the answer is: later ops in the batch read the raw writes. */
-function quantizedWrites(
-  sc: Scene<unknown, string, unknown>,
-  { writes, posed, anchors }: { writes: ReadonlySet<string>; posed: ReadonlySet<string>; anchors: ReadonlyMap<string, ResizeAnchor> },
-  getNode: (id: string) => RecordedNode | undefined,
-  gates: GateSource,
-): Map<string, WrittenNode> {
-  const after = new Map<string, WrittenNode>();
-  for (const id of writes) {
-    const node = getNode(id);
-    if (!node) continue;
-    const shape = quantizedWritableShape(sc, node, isNodeLocked(gates, asNodeId(id)), anchors.get(id));
-    after.set(id, { pose: shape.pose, data: shape.data, parent: node.parent, posed: posed.has(id) });
-  }
-  return after;
-}
-
-/** Every id removing `ids` takes, as the scene's removal does: their subtrees and the nodes of `all` depending on them,
- *  passing by those in `keep`. */
-function removalClosureOf(
-  ids: readonly string[],
-  keep: readonly string[],
-  all: Iterable<string>,
-  getNode: (id: string) => RecordedNode | undefined,
-  getChildren: (parent: string) => readonly string[],
-): string[] {
-  const dependents = new Map<string, string[]>();
-  for (const id of all) {
-    const sources = getNode(id)?.dependsOn;
-    if (!sources || sources === 'children') continue;
-    for (const source of sources) {
-      const list = dependents.get(source) ?? [];
-      list.push(id);
-      dependents.set(source, list);
-    }
-  }
-  const kept = new Set(keep);
-  const removed = new Set(ids.filter((id) => !kept.has(id)));
-  for (const id of removed) {
-    for (const child of getChildren(id)) if (!kept.has(child)) removed.add(child);
-    for (const dependent of dependents.get(id) ?? []) if (!kept.has(dependent)) removed.add(dependent);
-  }
-  return [...removed];
-}
-
-/** The scene's tree with a batch's edits staged over it. */
-function stagedTree(sc: Scene<unknown, string, unknown>) {
-  const staged = new Map<string, RecordedNode | null>();
-  const orders = new Map<string | null, string[]>();
-  const getNode = (id: string): RecordedNode | undefined =>
-    staged.has(id) ? staged.get(id) ?? undefined : sc.get(asNodeId(id));
-  const getChildren = (parent: string | null): string[] =>
-    (orders.get(parent) ?? (parent === null ? sc.roots : sc.childrenOf(asNodeId(parent)))).slice();
-  const requireNode = (id: string): RecordedNode => {
-    const node = getNode(id);
-    if (!node) throw new Error(`writtenBy: no node "${id}"`);
-    return node;
-  };
-  const update = (id: string, fields: Partial<RecordedNode>) => {
-    staged.set(id, { ...requireNode(id), ...fields });
-  };
-  const unlink = (id: string, parent: string | null) => {
-    orders.set(parent, getChildren(parent).filter((child) => child !== id));
-  };
-  const parentOf = (id: string) => getNode(id)?.parent ?? null;
-  return { staged, orders, getNode, getChildren, requireNode, update, unlink, parentOf };
-}
-
-/** Whether an edit has met a lock, by the nodes and layers it says it touches. */
-function lockWatch(gates: GateSource & Pick<Scene<unknown, string, unknown>, 'layers'>) {
-  let met = false;
-  const locked = (id: string): boolean => isNodeLocked(gates, asNodeId(id));
-  return {
-    locked,
-    met: () => met,
-    meet: () => { met = true; },
-    guard: (id: string) => { met ||= locked(id); },
-    guardLayer: (id: string) => { met ||= gates.layers.some((layer) => layer.id === id && layer.locked); },
-  };
-}
-
 function createRecorder(sc: Scene<unknown, string, unknown>) {
-  const { staged, orders, getNode, getChildren, requireNode, update, unlink, parentOf } = stagedTree(sc);
-  const writes = new Set<string>();
-  const posed = new Set<string>();
-  const anchors = new Map<string, ResizeAnchor>();
+  const tree = stagedTree(sc);
+  const { orders, getNode, getChildren, requireNode, update, parentOf } = tree;
+  const layouts = stagedLayouts(sc, getNode, getChildren);
   const layerAt = new Map(sc.layers.map((layer, i) => [layer.id as string, i]));
   const reads = { node: getNode, layerIndex: (layer: string) => layerAt.get(layer), children: getChildren };
   const gates = { layers: sc.layers, get: (id: NodeId) => getNode(id) };
   const legal = (ids: readonly string[]) => [...legalSelection(ids, (kept) => reachableIds(gates, kept), parentOf)];
   let selection = legal(sc.getSelection());
   const narrow = () => { selection = legal(selection); };
-  const { locked, met: metLock, meet: meetLock, guard, guardLayer } = lockWatch(gates);
-  const setPose = (id: string, pose: unknown, options?: { anchor?: ResizeAnchor }) => {
-    guard(id);
-    update(id, { pose });
-    writes.add(id);
-    posed.add(id);
-    if (options?.anchor === undefined) anchors.delete(id);
-    else anchors.set(id, options.anchor);
-  };
+  const lock = lockWatch(gates);
+  const { guard, guardLayer } = lock;
+  const content = stagedContent(sc, tree, layouts, gates, guard);
+  const placing = stagedPlacing(sc, tree, layouts, reads, lock);
   const resolveLayout: SceneMutators<unknown, string, unknown>['resolveLayout'] =
     (key) => sc.registry.layout ? getOwn(sc.registry.layout, key) : undefined;
-  const getRemovalClosure = (ids: readonly string[], keep: readonly string[] = []): string[] =>
-    removalClosureOf(ids, keep, new Set([...sc.nodes.keys(), ...staged.keys()]), getNode, getChildren);
   const removeNodes = (ids: readonly string[], keep?: readonly string[]) => {
-    ids.forEach(requireNode);
-    const closure = getRemovalClosure(ids, keep);
-    const going = new Set(closure);
-    if (closure.some((id) => getChildren(id).some((child) => !going.has(child)))) throw new Error('writtenBy: cannot remove a node and leave its child');
-    closure.forEach(guard);
-    for (const removed of closure) {
-      const node = getNode(removed);
-      if (node) unlink(removed, node.parent);
-      staged.set(removed, null);
-      writes.delete(removed);
-      posed.delete(removed);
-    }
+    placing.remove(ids, keep).forEach(content.forget);
     narrow();
   };
   const adapter: SceneMutators<unknown, string, unknown> & {
@@ -240,37 +140,21 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
     getNode,
     getParent: parentOf,
     getChildren,
-    getRemovalClosure,
+    getRemovalClosure: placing.closureOf,
     getFnKeys: () => [],
     getSelection: () => selection.slice(),
     resolveLayout,
-    setPose,
-    setLayoutPose: (id, pose) => setPose(id, pose),
-    noteArranged: () => {},
-    setData(id, data) {
-      guard(id);
-      update(id, { data });
-      writes.add(id);
-    },
+    setPose: content.setPose,
+    setLayoutPose: (id, pose) => content.setPose(id, pose),
+    withLayoutRestore: content.withLayoutRestore,
+    noteArranged: layouts.arranged,
+    setData: content.setData,
     setParent(id, parent) {
-      const node = requireNode(id);
-      guard(id);
-      if (parent !== null) guard(parent);
-      const misfit = parentMisfit(reads, id, node.layer, parent);
-      if (misfit) throw new Error(`writtenBy: cannot move "${id}" under "${parent}" (${misfit})`);
-      unlink(id, node.parent);
-      orders.set(parent, [...getChildren(parent), id]);
-      update(id, { parent: parent === null ? null : asNodeId(parent) });
+      placing.setParent(id, parent);
       narrow();
     },
-    setChildOrder(parent, ids) {
-      const held = getChildren(parent);
-      const front = new Set(ids);
-      if (front.size !== ids.length || ids.some((id) => !held.includes(id))) throw new Error('Invalid child order');
-      const order = [...ids, ...held.filter((id) => !front.has(id))];
-      if (stayingChildren(held, order, locked) === null) meetLock();
-      orders.set(parent, order);
-    },
+    placeChild: placing.placeChild,
+    setChildOrder: placing.setChildOrder,
     setLayer(id, layer) {
       const node = requireNode(id);
       guard(id);
@@ -284,33 +168,19 @@ function createRecorder(sc: Scene<unknown, string, unknown>) {
       for (const sid of subtree) update(sid, { layer });
       narrow();
     },
-    setDependsOn(id, dependsOn) {
-      guard(id);
-      update(id, { dependsOn: typeof dependsOn === 'string' ? dependsOn : dependsOn?.map(asNodeId) });
-    },
+    setDependsOn: content.setDependsOn,
     setLayout(id, layout) {
       guard(id);
       const resolved = typeof layout === 'string' ? resolveLayout(layout) : layout;
       if (resolved === undefined) throw new Error('Unknown layout');
-      update(id, { layout: resolved ?? undefined });
+      content.setLayout(id, resolved);
     },
     setHidden: (id, hidden) => { update(id, { hidden }); narrow(); },
     setLocked: (id, locked) => { update(id, { locked }); narrow(); },
     setSelection: (ids) => { selection = legal(ids); },
     removeNode: (id) => removeNodes([id]),
     removeNodes,
-    insertNode(node, index) {
-      const parent = node.parent ?? null;
-      if (getNode(node.id)) throw new Error('Cannot insert a duplicate node');
-      if (!isPageStructure(node)) guardLayer(node.layer);
-      if (parent !== null) guard(parent);
-      if (parentMisfit(reads, node.id, node.layer, parent)) throw new Error(`writtenBy: cannot insert "${node.id}" under "${parent}"`);
-      const order = getChildren(parent);
-      order.splice(slotIndex(index ?? Infinity, order.length), 0, node.id);
-      orders.set(parent, order);
-      staged.set(node.id, { ...node, parent });
-    },
+    insertNode: placing.insert,
   };
-  const written = () => quantizedWrites(sc, { writes, posed, anchors }, getNode, gates);
-  return { adapter, written, metLock, getNode, update, orders };
+  return { adapter, written: content.written, metLock: lock.met, settle: content.settle, getNode, update, orders };
 }

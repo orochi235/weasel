@@ -77,7 +77,7 @@ export function createSetChildOrderOp(args: SetChildOrderArgs): Op {
           a.setChildOrder(parentId, ids.slice());
           onRollback(() => a.setChildOrder(parentId, held));
           if (!written.has(parentId)) written.set(parentId, { parentId, ids: held });
-          after.set(parentId, { parentId, ids: ids.slice() });
+          after.set(parentId, { parentId, ids: a.getChildren(parentId).slice() });
         }
       });
       before = [...written.values()];

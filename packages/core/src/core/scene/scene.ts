@@ -320,7 +320,12 @@ function buildScene<TData, TLayer extends string, TPose>(
     childrenVersion: touches.childrenVersion,
   };
   sessions.serve(scene);
-  registerLayoutWrites(scene, { bracket: poseWrites.layout, noteArranged: arrivals.noteArranged });
+  registerLayoutWrites(scene, {
+    bracket: poseWrites.layout,
+    restore: (fn) => notifier.deferred(() => arrivals.withoutChanges(() => poseWrites.layout(fn))),
+    noteArranged: arrivals.noteArranged,
+    handlerInstalled: arrivals.handlerInstalled,
+  });
   registerLockGuard(scene, locks);
   registerOwnFrame(scene, layoutFrame as never);
 

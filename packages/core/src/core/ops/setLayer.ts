@@ -4,7 +4,7 @@ import { writeWithRollback } from './writeWithRollback';
 
 interface SetLayerAdapter {
   setLayer(id: string, layer: string): void;
-  getNode?(id: string): { layer: unknown } | undefined;
+  getNode?(id: string): { layer: unknown; parent?: string | null } | undefined;
   getChildren?(parentId: string | null): readonly string[];
 }
 
@@ -28,23 +28,32 @@ export interface SetLayerArgs {
   /** The descendants whose layer differed from `id`'s as this op first applied, preorder. Written by `apply`, and
    *  what the inverse restores. */
   held?: HeldLayer[];
+  /** The layers a replay leaves on every descendant still in the subtree. */
+  laidOut?: HeldLayer[];
 }
 
-/** Every node under `id` whose layer is not `layer`, preorder, read through the adapter's tree reads; empty where it
+/** Every node under `id`, preorder, read through the adapter's tree reads; empty where it
  *  has none. */
-function layersUnder(a: SetLayerAdapter, id: string, layer: unknown): HeldLayer[] {
+function layersUnder(a: SetLayerAdapter, id: string): HeldLayer[] {
   if (!a.getNode || !a.getChildren) return [];
   const out: HeldLayer[] = [];
   const walk = (at: string): void => {
     for (const child of a.getChildren!(at)) {
       const node = a.getNode!(child);
       if (!node) continue;
-      if (node.layer !== layer) out.push({ id: child, layer: node.layer as string });
+      out.push({ id: child, layer: node.layer as string });
       walk(child);
     }
   };
   walk(id);
   return out;
+}
+
+function stillUnder(a: SetLayerAdapter, root: string, parent: string | null | undefined): boolean {
+  for (let at = parent; at !== null; at = a.getNode?.(at)?.parent) {
+    if (at === undefined || at === root) return true;
+  }
+  return false;
 }
 
 /** Op: set a node's `layer` tag, inverting back to what it replaced (see `Prior`), its descendants' own layers
@@ -56,6 +65,7 @@ export function createSetLayerOp(args: SetLayerArgs): Op {
   const self: SetLayerArgs = {
     id, from: args.from, to, label, coalesceKey,
     ...(restore ? { restore } : {}), ...(args.held ? { held: args.held } : {}),
+    ...(args.laidOut ? { laidOut: args.laidOut } : {}),
   };
   return {
     name: 'setLayer',
@@ -67,23 +77,32 @@ export function createSetLayerOp(args: SetLayerArgs): Op {
       const { held, prior } = priorFor(adapter, id, self.from, to, (node) => node.layer as string, (l, r) => l === r);
       self.from = prior;
       const replaced = (a.getNode?.(id)?.layer ?? prior) as string;
-      const under = layersUnder(a, id, a.getNode?.(id)?.layer);
-      if (under.length > 0) self.held = under;
-      else delete self.held;
+      const live = layersUnder(a, id);
+      const layers = self.laidOut ?? restore;
+      const liveDescendants = layers && a.getChildren && a.getNode ? new Set(live.map((d) => d.id)) : undefined;
       let restored = false;
       writeWithRollback((onRollback) => {
         a.setLayer(id, to);
-        onRollback(() => {
-          a.setLayer(id, replaced);
-          for (const d of under) a.setLayer(d.id, d.layer);
+        if (!held || layers?.length) onRollback(() => {
+          if (!held) a.setLayer(id, replaced);
+          for (const d of live) {
+            const node = a.getNode?.(d.id);
+            if (node && node.layer !== d.layer) a.setLayer(d.id, d.layer);
+          }
         });
-        for (const d of restore ?? []) {
+        for (const d of layers ?? []) {
           const node = a.getNode?.(d.id);
           if (a.getNode && (!node || node.layer === d.layer)) continue;
+          if (!(liveDescendants?.has(d.id) ?? stillUnder(a, id, node?.parent))) continue;
           a.setLayer(d.id, d.layer);
           restored = true;
         }
       });
+      const after = layersUnder(a, id);
+      const heldLayers = live.filter((d) => d.layer !== replaced || held);
+      if (heldLayers.length > 0) self.held = heldLayers;
+      else delete self.held;
+      if (self.laidOut === undefined && after.length > 0) self.laidOut = after;
       return held && !restored ? false : undefined;
     },
     invert() {

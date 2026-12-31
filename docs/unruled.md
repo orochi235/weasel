@@ -12378,3 +12378,14 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   origins preserve point order. A new blend of earlier blends uses the dominant source of each endpoint, with
   the first source winning ties, because a point origin describes at most two sources. A kept point retains its
   full origin and follows the reversal parity through consecutive extensions.
+## Replaying relayer and layout changes
+
+- 2026-12-30 (scour fix 2578): a relayer restores layers only within its live subtree, and layout replay restores a local
+  pose only in its recorded parent frame. Restoring by node ID alone could overwrite an independent reparent
+  (core.core.ops_2 D34, D39).
+
+## Predicting layout writes
+
+- 2026-12-30 (scour fix 2578): scene write prediction settles declared layouts against staged state. If an installed
+  arrival handler would have to run, prediction answers null because the handler reads the live scene
+  (core.core.ops_2 D40, D49).

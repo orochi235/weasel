@@ -7,6 +7,9 @@ interface ReparentAdapter extends OrderedReader {
   /** Where `id` sits now. An adapter that has it is read over `fromParentId`, which a caller can have stale. */
   getParent?(id: string): string | null;
   setParent(id: string, parentId: string | null): void;
+  /** Move one child to `index` among its siblings, refused where that child is locked. Preferred over
+   *  `setChildOrder`, which works around a locked sibling by moving the others. */
+  placeChild?(id: string, index: number): void;
   /** Sibling-order write, paired with `getChildren`. */
   setChildOrder(parentId: string | null, ids: string[]): void;
 }
@@ -49,8 +52,11 @@ function placeAt(
   const resolved = resolveSlot(next, slot);
   const to = resolved === undefined ? next.length : Math.max(0, Math.min(resolved, next.length));
   if (from === to) return false;
-  next.splice(to, 0, id);
-  a.setChildOrder(parentId, next);
+  if (a.placeChild) a.placeChild(id, to);
+  else {
+    next.splice(to, 0, id);
+    a.setChildOrder(parentId, next);
+  }
   return true;
 }
 

@@ -1,3 +1,6 @@
+import { createScene } from 'core/scene/scene';
+import { sceneMutators } from 'core/scene/sceneMutators';
+import { asNodeId } from 'core/scene/types';
 import { describe, expect, it } from 'vitest';
 import { createReparentOp } from './reparent';
 import { createInsertOp } from './create';
@@ -261,4 +264,20 @@ describe('createReparentOp writes only what moves', () => {
     defaultOpRegistry.rebuild(op.name!, JSON.parse(JSON.stringify(op.args)))!.apply(adapter);
     expect(order).toEqual(['a', 'b', 'n']);
   });
+});
+
+it('uses the moved child’s lock when reparenting to a slot in the same parent', () => {
+  const scene = createScene({ systemLayers: [{ id: 'default' }] });
+  const pose = { x: 0, y: 0, width: 1, height: 1 };
+  const parent = scene.add({ id: asNodeId('p'), kind: 'group', layer: 'default', pose, data: null });
+  const locked = scene.add({ id: asNodeId('a'), kind: 'mark', layer: 'default', parent, pose, data: null, locked: true });
+  const free = scene.add({ id: asNodeId('b'), kind: 'mark', layer: 'default', parent, pose, data: null });
+  const adapter = sceneMutators(scene);
+  const move = (id: string, toIndex: number) => createReparentOp({ id, fromParentId: parent, toParentId: parent, toIndex });
+  expect(() => move(locked, 1).apply(adapter)).toThrow(/locked/i);
+  expect(scene.childrenOf(parent)).toEqual([locked, free]);
+  scene.unlocked(() => move(locked, 1).apply(adapter));
+  expect(scene.childrenOf(parent)).toEqual([free, locked]);
+  move(free, 1).apply(adapter);
+  expect(scene.childrenOf(parent)).toEqual([locked, free]);
 });

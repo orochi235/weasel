@@ -5,6 +5,21 @@
  * cascade alike.
  */
 
+import { refuseNestedPageRun, refusePageRunOrigin, refuseTiltedPage } from './uprightPages';
+
+export function validatePlacement<TLayer extends string>(
+  reads: Pick<RuleReads<TLayer>, 'node' | 'layerIndex'>,
+  id: string,
+  spec: { layer: TLayer; parent?: string | null; pose: unknown; page?: unknown; pageRun?: unknown },
+): ParentMisfit | null {
+  if (reads.layerIndex(spec.layer) === undefined) throw new Error(`Scene: unknown layer "${spec.layer}"`);
+  refusePageRunOrigin('add', spec.pageRun);
+  refuseTiltedPage('add', id, spec.pose, spec);
+  const parent = spec.parent ?? null;
+  refuseNestedPageRun('add', id, parent, spec.pageRun);
+  return parentMisfit(reads, id, spec.layer, parent);
+}
+
 /** The node fields the rules read. */
 export interface RuleNode<TLayer extends string = string> {
   readonly layer: TLayer;

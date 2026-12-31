@@ -9,8 +9,11 @@ import { asNodeId, type NodeId } from './types';
 interface LayoutWrites {
   /** Run `fn` with the pose writes it makes reported as a layout's. */
   bracket<T>(fn: () => T): T;
+  /** Run `fn` as layout writes that no layout pass answers. */
+  restore<T>(fn: () => T): T;
   /** Take `ids`, containers the open edit's writes have arranged, out of what its own layouts are to arrange. */
   noteArranged(ids: readonly NodeId[]): void;
+  handlerInstalled(): boolean;
 }
 
 const layoutWrites = new WeakMap<object, LayoutWrites>();
@@ -32,4 +35,13 @@ export function layoutWriterOf<TPose>(scene: { setPose(id: NodeId, pose: TPose):
   const writes = layoutWrites.get(documentScene(scene));
   const write = (id: string, pose: TPose): void => scene.setPose(asNodeId(id), pose);
   return writes === undefined ? write : (id, pose) => writes.bracket(() => write(id, pose));
+}
+
+export function withLayoutRestore<T>(scene: object, fn: () => T): T {
+  const writes = layoutWrites.get(documentScene(scene));
+  return writes === undefined ? fn() : writes.restore(fn);
+}
+
+export function hasCustomArrivals(scene: object): boolean {
+  return layoutWrites.get(documentScene(scene))?.handlerInstalled() ?? false;
 }

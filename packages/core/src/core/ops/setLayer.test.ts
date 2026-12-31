@@ -77,6 +77,38 @@ describe('createSetLayerOp', () => {
     expect(layers()).toEqual(['l1', 'l1', 'l2', 'l1']);
   });
 
+  it('replays a coalesced return to the original root layer across rebuilt ops', () => {
+    const { sc, layers } = nested();
+    const adapter = sceneMutators(sc);
+    const rebuild = (op: ReturnType<typeof createSetLayerOp>) =>
+      defaultOpRegistry.rebuild(op.name!, JSON.parse(JSON.stringify(op.args)))!;
+    const history = createHistory(adapter, { coalesceWindowMs: 100, now: () => 0 });
+    const up = createSetLayerOp({ id: 'g', from: 'l1', to: 'l3' });
+    const down = createSetLayerOp({ id: 'g', from: 'l3', to: 'l1' });
+    history.apply(up);
+    history.apply(down);
+    expect(history.undoDepth()).toBe(1);
+    history.undo();
+    expect(layers()).toEqual(['l1', 'l1', 'l2', 'l1']);
+    history.redo();
+    expect(layers()).toEqual(['l1', 'l1', 'l1', 'l1']);
+    rebuild(up).invert().apply(adapter);
+    expect(layers()).toEqual(['l1', 'l1', 'l2', 'l1']);
+    rebuild(down).apply(adapter);
+    expect(layers()).toEqual(['l1', 'l1', 'l1', 'l1']);
+  });
+
+  it('skips restoring a descendant that moved out of the relayered subtree', () => {
+    const { sc, layers } = nested();
+    const history = createHistory(sceneMutators(sc));
+    history.apply(createSetLayerOp({ id: 'g', from: 'l1', to: 'l3' }));
+    sc.untracked(() => sc.move(asNodeId('c'), null));
+    history.undo();
+    expect(layers()).toEqual(['l1', 'l1', 'l3', 'l1']);
+    history.redo();
+    expect(layers()).toEqual(['l3', 'l3', 'l3', 'l3']);
+  });
+
   it('skips a recorded descendant that is gone by undo', () => {
     const { sc, layers } = nested();
     const history = createHistory(sceneMutators(sc));
@@ -85,4 +117,23 @@ describe('createSetLayerOp', () => {
     history.undo();
     expect(layers()).toEqual(['l1', 'l1', undefined, 'l1']);
   });
+});
+
+it('reports only the refusal when a restore fails on a root that was already on its layer', () => {
+  const nodes: Record<string, { layer: string; parent: string | null }> = {
+    g: { layer: 'high', parent: null }, c: { layer: 'high', parent: 'g' },
+  };
+  const calls: string[][] = [];
+  const adapter = {
+    getNode: (id: string) => nodes[id],
+    getChildren: (id: string | null) => Object.keys(nodes).filter((k) => nodes[k]!.parent === id),
+    setLayer(id: string, layer: string) {
+      calls.push([id, layer]);
+      if (id === 'c') throw new Error('c is locked');
+      nodes[id]!.layer = layer;
+    },
+  };
+  const op = createSetLayerOp({ id: 'g', from: 'low', to: 'high', restore: [{ id: 'c', layer: 'mid' }] });
+  expect(() => op.apply(adapter)).toThrow('c is locked');
+  expect(calls).toEqual([['g', 'high'], ['c', 'mid']]);
 });

@@ -1,6 +1,7 @@
 import type { Op } from './types';
 import type { LayoutStrategy } from '../../layout/types';
 import { priorFor } from './alreadyHolds';
+import type { LayoutMove } from '../scene/layoutTypes';
 import { sameValue } from '../scene/sameValue';
 import { writeWithRollback } from './writeWithRollback';
 
@@ -9,6 +10,7 @@ import { writeWithRollback } from './writeWithRollback';
 export type LayoutRef<TPose = unknown> = LayoutStrategy<TPose> | string | null;
 
 interface SetLayoutAdapter<TPose> {
+  setLayoutWithMoves?(id: string, layout: LayoutRef<TPose>): readonly LayoutMove<TPose>[];
   setLayout(id: string, layout: LayoutRef<TPose>): void;
   /** The strategy registry key `key` names, so a keyed op can tell it is
    *  already in place. */
@@ -19,12 +21,14 @@ interface SetLayoutAdapter<TPose> {
   setPose?(id: string, pose: unknown): void;
   /** Write a pose as a layout write. The scene's adapters have it. */
   setLayoutPose?(id: string, pose: unknown): void;
+  withLayoutRestore?(restore: () => void): void;
 }
 
 /** A stored pose an arrangement moved, as it was before. */
 export interface LaidOutPose {
   id: string;
   pose: unknown;
+  parent?: string | null;
 }
 
 /** Arguments to {@link createSetLayoutOp}: swap container `id`'s layout
@@ -38,15 +42,16 @@ export interface SetLayoutArgs<TPose = unknown> {
   /** Stored poses to write back once the layout is set, where they differ: an inverse's, naming what the
    *  arrangement it undoes moved. */
   restore?: LaidOutPose[];
-  /** What the first apply's arrangement moved, as it was: the container's, its subtree's and its ancestors' stored
-   *  poses that changed. Written by `apply`; what the inverse restores. */
+  /** What the apply's arrangement moved, as it was, wherever in the tree the reflow reached. Written by `apply`; what
+   *  the inverse restores. A pose is put back only while its node is under the parent it was saved with. */
   moved?: LaidOutPose[];
   /** The same poses as the arrangement left them. Written by `apply`; a later apply, a redo, writes them back where
    *  they differ, since a scene replaying its history does not arrange. */
   laidOut?: LaidOutPose[];
 }
 
-/** The ids whose stored poses arranging `id` can move: it, its subtree, and its ancestors. Empty without tree reads. */
+/** The ids to watch while `id` is arranged through an adapter that does not report moves: it, its subtree, and its
+ *  ancestors. Empty without tree reads. */
 function arrangeable<TPose>(a: SetLayoutAdapter<TPose>, id: string): string[] {
   if (!a.getNode || !a.getChildren) return [];
   const out: string[] = [];
@@ -89,27 +94,51 @@ export function createSetLayoutOp<TPose = unknown>(args: SetLayoutArgs<TPose>): 
       // The arrangement is part of what the op changes. Inside an open scene
       // batch it settles after the op returns and the scene records it, so
       // nothing reads as moved here.
-      const ids = arrangeable(a, id);
-      const before = ids.map((nid) => ({ id: nid, pose: a.getNode!(nid)?.pose }));
+      const before = new Map<string, LaidOutPose>();
+      if (!a.setLayoutWithMoves) {
+        for (const nid of arrangeable(a, id)) {
+          const node = a.getNode!(nid);
+          if (node) before.set(nid, { id: nid, pose: node.pose, parent: node.parent });
+        }
+      }
       const setPose = a.setLayoutPose ?? a.setPose;
+      const restoreLayout = (fn: () => void): void => {
+        if (a.withLayoutRestore) a.withLayoutRestore(fn);
+        else fn();
+      };
       const holder = a.getNode?.(id);
       const replaced = holder ? (holder.layout ?? null) as LayoutRef<TPose> : prior;
       const writeBack = [...(restore ?? []), ...(argsForSerial.laidOut ?? [])];
       writeWithRollback((onRollback) => {
-        a.setLayout(id, to);
-        onRollback(() => a.setLayout(id, replaced));
+        if (a.setLayoutWithMoves) {
+          for (const move of a.setLayoutWithMoves(id, to)) {
+            if (!before.has(move.id)) {
+              before.set(move.id, { id: move.id, pose: move.from, parent: a.getNode?.(move.id)?.parent });
+            }
+          }
+        } else a.setLayout(id, to);
+        const arranged = [...before.values()];
+        if (!held) onRollback(() => restoreLayout(() => {
+          a.setLayout(id, replaced);
+          for (const entry of arranged) {
+            const node = a.getNode?.(entry.id);
+            if (node && !sameValue(node.pose, entry.pose)) setPose?.call(a, entry.id, entry.pose);
+          }
+        }));
         for (const r of writeBack) {
           const node = a.getNode?.(r.id);
           if (!setPose || (a.getNode && (!node || sameValue(node.pose, r.pose)))) continue;
+          if (r.parent !== undefined && node?.parent !== undefined && r.parent !== node.parent) continue;
           const was = node?.pose;
-          setPose.call(a, r.id, r.pose);
-          if (node) onRollback(() => setPose.call(a, r.id, was));
+          restoreLayout(() => setPose.call(a, r.id, r.pose));
+          if (node) onRollback(() => restoreLayout(() => setPose.call(a, r.id, was)));
+          if (node && !before.has(r.id)) before.set(r.id, { id: r.id, pose: was, parent: node.parent });
         }
       });
-      const moved = before.filter((b) => b.pose !== undefined && !sameValue(a.getNode!(b.id)?.pose, b.pose));
+      const moved = [...before.values()].filter((b) => !sameValue(a.getNode?.(b.id)?.pose, b.pose));
       if (moved.length > 0) {
         argsForSerial.moved = moved;
-        argsForSerial.laidOut = moved.map((m) => ({ id: m.id, pose: a.getNode!(m.id)?.pose }));
+        argsForSerial.laidOut = moved.map((m) => ({ id: m.id, pose: a.getNode!(m.id)?.pose, parent: m.parent }));
       } else {
         delete argsForSerial.moved;
         delete argsForSerial.laidOut;
