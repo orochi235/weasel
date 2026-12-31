@@ -4,7 +4,7 @@ import type { PrefWeights } from '@weasel-js/prefs-schema';
 /** How a {@link PrefWeights} maps to numbers: the shape `@weasel-js/animator`'s `createTarget` takes as `axes`. */
 export interface PrefWeightAxes {
   readonly count: number;
-  /** `<selector>.<option>` for each axis, so an animation naming a selector reaches every one of its options. */
+  /** `<selector>.<option>` for each axis, with a numbered suffix where the joined name collides. */
   readonly names: readonly string[];
   /** `[selector, option]` for each axis: the steps of its name, so naming a selector reaches its own options and no
    *  other selector's, whatever dots either holds. */
@@ -22,9 +22,21 @@ export interface PrefWeightAxes {
  */
 export function createWeightAxes(options: Readonly<Record<string, readonly string[]>>): PrefWeightAxes {
   const pairs = Object.entries(options).flatMap(([by, of]) => of.map((option) => [by, option] as const));
+  const joined = pairs.map(([by, option]) => `${by}.${option}`);
+  const counts = new Map<string, number>();
+  for (const name of joined) counts.set(name, (counts.get(name) ?? 0) + 1);
+  const reserved = new Set([...Object.keys(options), ...joined]);
+  const names = joined.map((name) => {
+    if (counts.get(name) === 1 && !Object.hasOwn(options, name)) return name;
+    let suffix = 1;
+    while (reserved.has(`${name}#${suffix}`)) suffix++;
+    const distinct = `${name}#${suffix}`;
+    reserved.add(distinct);
+    return distinct;
+  });
   return {
     count: pairs.length,
-    names: pairs.map(([by, option]) => `${by}.${option}`),
+    names,
     paths: pairs.map(([by, option]) => [by, option] as const),
     to: (weights) => pairs.map(([by, option]) => getOwn(getOwn(weights, by) ?? {}, option) ?? 0),
     from: (axes) => {

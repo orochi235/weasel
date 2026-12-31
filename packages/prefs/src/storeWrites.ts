@@ -31,7 +31,7 @@ export interface RecordWrite {
 
 /** What tells one edit of a record from another: what it does, the options it is made at, those read as it is made, and the
  *  selectors it cascades along. An older split is made over by what was read then, so an edit under other options is another. */
-export const editKey = (does: 'set' | 'reset', under: PrefSelection, now: PrefSelection, reach: ScopeReach | undefined): string =>
+export const editKey = (does: 'set' | 'clear' | 'reset', under: PrefSelection, now: PrefSelection, reach: ScopeReach | undefined): string =>
   compositeKey([does, ...[under, now].map((selection) => compositeKey(Object.entries(selection).flat())), compositeKey([...(reach?.cascade ?? [])])]);
 
 /** The change `edited` makes to `was`, the record at `path`: `undefined` for one it leaves as it is. */
@@ -135,7 +135,7 @@ export function prefWrites({ source, cache, version, migrations, selection }: Pr
     set: (path, leaf, value, write) => {
       if (isPrefScope(value)) {
         if (refusesScope(source, path, leaf, value)) return;
-        cache.set(path, clearedRecordOf(leaf, dropUnlisted(mapScopeValues(value, (member) => encodeInfinity(leaf, member)), prefOverridesLookup(leaf))));
+        cache.set(path, clearedRecordOf(leaf, dropUnlisted(mapScopeValues(value, (member) => encodeMember(leaf, member)), prefOverridesLookup(leaf))));
         return;
       }
       const stored = encodeInfinity(leaf, value);
@@ -147,7 +147,7 @@ export function prefWrites({ source, cache, version, migrations, selection }: Pr
       const now = selection();
       const under = write?.at ? selection(write.at) : now;
       const reach = write?.at && write.cascade ? scopeReachOf(source, leaf, under, write.at, write.cascade) : undefined;
-      const { record, edit } = recordWrite(path, cache.get(path), editKey('set', under, now, reach), migrations,
+      const { record, edit } = recordWrite(path, cache.get(path), editKey(value === undefined ? 'clear' : 'set', under, now, reach), migrations,
         (was) => editedRecordOf(leaf, leafRecordOf(source, leaf, was), stored, under, now, reach));
       cache.edit(path, record, edit);
     },

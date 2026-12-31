@@ -12455,3 +12455,11 @@ surface can also respond over a surface inside it. Pointer capture still owns on
   trial eyedropper is a dispatcher action contributed to every camera, Orbit included; `watchDevicePixelRatio` moved to
   `@weasel-js/react`, core re-exporting it; the lite loupe portals through `fixedSeat`; a bare `<LiteLoupe>` in a lab with its loupe on
   warns once in dev; `createFullLoupe({ lenses })` opens a lab's loupe with lenses parked.
+
+## Audit scour fix 2615
+
+- 2026-12-30 (the ruling's direction): Replacing a whole preference scope preserves its own empty options
+  where the leaf can hold them. An omitted option still inherits the shared or proposed value (prefs.part3_4 D45).
+- 2026-12-30 (the ruling's direction): Preference weight axes use a numbered suffix when the joined axis
+  name would collide with a selector or another axis. The selector name continues to address its own
+  options (prefs.part3_4 D47).

@@ -192,7 +192,6 @@ function measureInto(
       const srcStart = map ? runBase + map.starts[at] : runBase + at;
       const srcEnd = map ? runBase + map.ends[at] : runBase + at + len;
       at += len;
-      srcIndex = map ? runBase + map.length : srcEnd;
 
       if (slot !== undefined && slot.cluster !== null && slot.cluster.text.length > len && (color || isHardLineBreak(cp) || cp === SOFT_HYPHEN || cp === 9 || cp === 32)) {
         unshapedEnd = at - len + slot.cluster.text.length;
@@ -231,9 +230,13 @@ function measureInto(
           prevShapedIn = runIndex;
         }
       } else if (slot !== undefined && slot.cluster !== null) {
+        blank.kerningBefore = kerningBefore;
         blank.tracking = tracking;
         entries[n++] = shape(blank, slot.cluster, slot.advance);
-        prev = undefined;
+        if (!mark) {
+          prev = blank;
+          prevShapedIn = runIndex;
+        }
       } else {
         const hit = resolveGlyph(resolved, run.fontFamily, run.fontWeight, run.fontStyle, cp, true, HIT);
         // The shaper measured the run's own face, so its advance is not another tier's glyph's.
@@ -251,6 +254,7 @@ function measureInto(
         }
       }
     }
+    srcIndex += map?.length ?? text.length;
     drawnBase += text.length;
   }
   entries.length = n;

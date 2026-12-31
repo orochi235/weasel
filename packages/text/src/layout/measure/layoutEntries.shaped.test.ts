@@ -76,6 +76,28 @@ afterEach(() => {
 });
 
 describe('layoutRuns with a shaper', () => {
+  it('keeps geometry keys distinct across per-layout shapers', async () => {
+    registerFace('overrides');
+    await settle('overrides');
+    const runs = runsOf('A', 'overrides');
+    const first = fakeShaper({ A: [glyph(7, 0, 0.6)] });
+    const second = { ...first, glyphD: () => 'M0 0L8 0Z' };
+    const a = layoutAndPaint(runs, { ...OPTS, shaper: first }).groups[0].glyphs[0];
+    const b = layoutAndPaint(runs, { ...OPTS, shaper: second }).groups[0].glyphs[0];
+    expect(a.d).not.toBe(b.d);
+    expect(a.key).not.toBe(b.key);
+  });
+
+  it('builds distinct cell slots for different text sharing a shaping result', async () => {
+    registerFace('interned');
+    await settle('interned');
+    const ligature = [glyph(7, 0, 0.6)];
+    const shaper = fakeShaper({ fi: ligature, 'ﬁ': ligature });
+    const out = (text: string) => layoutAndPaint(runsOf(text, 'interned'), { ...OPTS, shaper });
+    expect(out('fi').lines[0].cells.map((cell) => cell.advance)).toEqual([30, 30]);
+    expect(out('ﬁ').lines[0].cells.map((cell) => cell.advance)).toEqual([60]);
+  });
+
   it('draws a ligature from its first code point, and splits its advance across its letters', async () => {
     registerFace('lig');
     await settle('lig');
@@ -91,7 +113,7 @@ describe('layoutRuns with a shaper', () => {
     expect(i.drawsInk).toBe(false);
     const drawn = out.groups[0].glyphs;
     expect(drawn.map((g) => g.d)).toEqual(['g7@0,0']);
-    expect(drawn[0].key).toBe('lig|400|normal|#7');
+    expect(drawn[0].key).toMatch(/^lig\|400\|normal\|#7#\d+$/);
   });
 
   it('shifts a right-to-left ligature\'s glyphs left from its opening letter, drawn rightmost', async () => {
@@ -132,7 +154,7 @@ describe('layoutRuns with a shaper', () => {
     const [g] = out.groups[0].glyphs;
     // The second glyph's pen is past the first's advance.
     expect(g.d).toBe('g3@0,0g4@0.3,-0.7');
-    expect(g.key).toBe('marks|400|normal|#3;4@0.3,-0.7');
+    expect(g.key).toMatch(/^marks\|400\|normal\|#3;4@0\.3,-0\.7#\d+$/);
     expect(out.lines[0].glyphs[0].shaped?.glyphs).toEqual([{ gid: 3, x: 0, y: 0, advance: 0.5 }, { gid: 4, x: 0.3, y: -0.7, advance: 0 }]);
   });
 

@@ -6,6 +6,9 @@
  */
 import { BREAK_ALLOWED, lineBreakOpportunities, NO_BREAK } from './lineBreaks';
 
+const WORD_LETTER = /\p{L}/u;
+const WORD_END = /[\p{L}\p{M}]/u;
+
 /** The language of the run code point `k` sits in, or `undefined` for none. */
 export type LangAt = (k: number) => string | undefined;
 
@@ -59,7 +62,9 @@ export function tailorWordBreaks(cps: ArrayLike<number>, out: Uint8Array, langAt
     let text = '';
     for (let i = start; i < k; i++) text += String.fromCharCode(cps[i]);
     for (const { index } of seg.segment(text)) {
-      if (index > 0 && out[start + index] === NO_BREAK) out[start + index] = BREAK_ALLOWED;
+      if (index > 0 && out[start + index] === NO_BREAK && WORD_END.test(text[index - 1]) && WORD_LETTER.test(text[index])) {
+        out[start + index] = BREAK_ALLOWED;
+      }
     }
   }
   return out;

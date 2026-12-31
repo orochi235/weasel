@@ -59,7 +59,7 @@ const read = (laid: LaidOutRuns) => ({
   lines: laid.lines.map((l) => ({
     box: [l.x0, l.y0, l.x1, l.y1, l.baselineY, l.srcEnd, l.justified],
     cells: l.cells.map((c) => ({ ...c })),
-    glyphs: l.glyphs.map((g) => [g.run, g.cp, g.x, g.advance, g.shaped?.key ?? null]),
+    glyphs: l.glyphs.map((g) => [g.run, g.cp, g.x, g.advance, g.shaped?.d ?? null]),
   })),
 });
 

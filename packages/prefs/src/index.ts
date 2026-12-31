@@ -221,7 +221,7 @@ export { prefsCss, prefsCssAttributes, type PrefsCssOptions, type PrefsCssSource
 export { createDefaultsSource } from './defaultsSource';
 export { kitSettingsCssOptions } from './kitCss';
 export { createAliasTargets, type PrefAliasTargets, type PrefAliasTargetsOptions } from './aliasTargets';
-export { namedPrefType } from './type';
+export { namedPrefType, type NamedPrefLeaf } from './type';
 export { prefFitsHeading, prefHeadingKey } from './heading';
 export type {
   PrefAtPath, PrefFieldsOf, PrefGroupAt, PrefGroupPath, PrefPath, PrefValueAt, PrefValueOf, PrefValuesOf,

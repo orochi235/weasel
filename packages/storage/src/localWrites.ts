@@ -5,7 +5,8 @@ import { DELETED, type WriteQueue } from './writeQueue';
 
 /** How a write that changes part of a record is made again, on the record a late first read finds. */
 export interface RecordEdit {
-  /** What the edit changes. Of edits in a row to one record with the same key, only the last is made again. */
+  /** What the edit changes. Of edits in a row to one record with the same key, only the last is made again.
+   *  Share a key only when the later edit makes the earlier one irrelevant. */
   key: string;
   /** The record the edit makes; `undefined` for none. `records` is every record the read found, by name, as storage
    *  held it, but with every write made before this one in, whole or part, to this record or another. One that throws

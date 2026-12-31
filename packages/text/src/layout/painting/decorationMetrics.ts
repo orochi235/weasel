@@ -141,10 +141,11 @@ export function lineDecorations(
         && open.baselineY === g.baselineY
         && open.paint === paint;
       if (joins) {
-        open!.x1 = g.x + g.step;
+        open!.x0 = Math.min(open!.x0, g.x, g.x + g.step);
+        open!.x1 = Math.max(open!.x1, g.x, g.x + g.step);
       } else {
         close();
-        open = { run: g.run, style, face, paint, baselineY: g.baselineY, x0: g.x, x1: g.x + g.step };
+        open = { run: g.run, style, face, paint, baselineY: g.baselineY, x0: Math.min(g.x, g.x + g.step), x1: Math.max(g.x, g.x + g.step) };
       }
     },
     end() {
