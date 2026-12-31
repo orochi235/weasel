@@ -27,6 +27,8 @@ const shown = (cp: number) => (cp === 0x20 ? '␣' : String.fromCodePoint(cp));
 export function BidiDemo() {
   const [text, setText] = useState(PRESETS[0]!.text);
   const [direction, setDirection] = useState<BidiDirection>('auto');
+  // The character under the pointer, by its logical index: each row points it out in the other.
+  const [hot, setHot] = useState<number | null>(null);
 
   const cps = Array.from(text, (c) => c.codePointAt(0)!);
   const analysis = analyze(cps, direction);
@@ -37,7 +39,7 @@ export function BidiDemo() {
   });
 
   return (
-    <div className={s.demo}>
+    <div className={s.demo} onPointerLeave={() => setHot(null)}>
       <div className={s.controls}>
         <Input value={text} onChange={setText} aria-label="Text" className={s.entry} />
         <SegmentedBar
@@ -57,11 +59,15 @@ export function BidiDemo() {
       </div>
 
       <h3 className={s.heading}>
-        Logical order — paragraph level {analysis.paragraphLevel}
+        Logical order, at paragraph level {analysis.paragraphLevel}
       </h3>
       <div className={s.cells}>
         {cps.map((cp, i) => (
-          <div key={i} className={`${s.cell} ${analysis.removed[i] ? s.removed : analysis.levels[i] % 2 ? s.odd : s.even}`}>
+          <div
+            key={i}
+            className={`${s.cell} ${analysis.removed[i] ? s.removed : analysis.levels[i] % 2 ? s.odd : s.even} ${i === hot ? s.hot : ''}`}
+            onPointerEnter={() => setHot(i)}
+          >
             <span className={s.glyph}>{shown(cp)}</span>
             <span className={s.meta}>{analysis.original[i]}</span>
             <span className={s.meta}>{analysis.removed[i] ? '×' : analysis.levels[i]}</span>
@@ -69,10 +75,14 @@ export function BidiDemo() {
         ))}
       </div>
 
-      <h3 className={s.heading}>Visual order, left to right — outlined characters are mirrored</h3>
+      <h3 className={s.heading}>Visual order, left to right; outlined characters are mirrored</h3>
       <div className={s.cells}>
         {painted.map(({ i, cp, mirrored }) => (
-          <div key={i} className={`${s.cell} ${line.levels[i] % 2 ? s.odd : s.even} ${mirrored ? s.mirrored : ''}`}>
+          <div
+            key={i}
+            className={`${s.cell} ${line.levels[i] % 2 ? s.odd : s.even} ${mirrored ? s.mirrored : ''} ${i === hot ? s.hot : ''}`}
+            onPointerEnter={() => setHot(i)}
+          >
             <span className={s.glyph}>{shown(cp)}</span>
             <span className={s.meta}>#{i}</span>
             <span className={s.meta}>{line.levels[i]}</span>

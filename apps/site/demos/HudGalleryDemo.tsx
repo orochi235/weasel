@@ -3,13 +3,16 @@ import { SceneCanvas, useScene } from '@weasel-js/core';
 import { useHud, useHudContribution } from '@weasel-js/hud/react';
 import type { Hud } from '@weasel-js/hud';
 import { DemoStage } from './DemoStage';
-import { pick } from '@weasel-js/editing/presets';
 
-const W = 640, H = 264;
-const COL = [24, 232, 440], ROW = [24, 144];
-const CELL_W = 176, CELL_H = 96;
+const COL = [24, 232, 440], ROW = [24, 184];
+const CELL_W = 176, CELL_H = 136;
 
-interface Empty { id: string }
+const COLORS = [
+  { id: '#3b82f6', label: 'Blue' },
+  { id: '#2fb380', label: 'Green' },
+  { id: '#e0603a', label: 'Orange' },
+];
+const colorRows = (picked: string) => COLORS.map((c) => ({ ...c, swatch: c.id, selected: c.id === picked }));
 
 // A 5×5 "F": asymmetric on both axes, so a flip is visible at a glance.
 const SPRITE = [
@@ -28,6 +31,9 @@ function spriteBitmap(): Promise<ImageBitmap> {
   return createImageBitmap(new ImageData(px, 5, 5));
 }
 
+/** Where a cell's widgets start. */
+const inCell = (col: number, row: number) => ({ x: COL[col] + 10, y: ROW[row] + 10 });
+
 /** A backdrop rect and a caption label for one gallery cell. */
 function cell(hud: Hud, col: number, row: number, caption: string) {
   const x = COL[col], y = ROW[row];
@@ -38,50 +44,56 @@ function cell(hud: Hud, col: number, row: number, caption: string) {
 }
 
 export function HudGalleryDemo() {
-  return <div className="ckd-canvas-wrap"><Demo /></div>;
-}
-
-function Demo() {
   const hud = useHud();
   const hudEntry = useHudContribution(hud, { font: 'sans-serif' });
-  const scene = useScene<Empty>({ items: [] });
+  const scene = useScene<{ id: string }>({ items: [] });
 
   useEffect(() => {
     let canceled = false;
     const widgets: { dispose(): void }[] = [
-      ...cell(hud, 0, 0, 'rect · fill'),
-      hud.rect({ id: 'swatch', x: COL[0] + 10, y: ROW[0] + 10, width: 72, height: 44, fill: '#3b82f6' }),
-      hud.rect({ id: 'swatch-2', x: COL[0] + 90, y: ROW[0] + 10, width: 72, height: 44, fill: 'hsl(150 60% 45%)' }),
-
-      ...cell(hud, 1, 0, 'text · fontSize, color'),
-      hud.text({ id: 'text', x: COL[1] + 10, y: ROW[0] + 12, text: 'Aa 28px', fontSize: 28, color: '#e0603a' }),
-
-      ...cell(hud, 2, 0, 'label · theme defaults'),
-      hud.label({ id: 'label', x: COL[2] + 10, y: ROW[0] + 16, text: 'A label: 13px, --wzl-fg' }),
-
-      ...cell(hud, 0, 1, "image · 'nearest', source"),
-      ...cell(hud, 1, 1, "image · 'linear', flipX"),
-      ...cell(hud, 2, 1, 'button · press to flip'),
+      ...cell(hud, 0, 0, 'rect'),
+      ...cell(hud, 1, 0, 'text, label'),
+      ...cell(hud, 2, 0, 'list'),
+      ...cell(hud, 0, 1, 'image: nearest, source'),
+      ...cell(hud, 1, 1, 'image: linear, flipX'),
+      ...cell(hud, 2, 1, 'button'),
     ];
+
+    const swatch = hud.rect({ id: 'swatch', ...inCell(0, 0), width: 156, height: 90, fill: COLORS[0].id });
+    const text = inCell(1, 0);
+    // A list reports what was picked and leaves its owner to mark it.
+    const list = hud.list({
+      id: 'colors', ...inCell(2, 0), width: 156,
+      rows: colorRows(COLORS[0].id), selectionMode: 'single', accessibleName: 'Rect color',
+      onActivate: (color) => { swatch.setFill(color); list.setRows(colorRows(color)); },
+    });
+    widgets.push(
+      swatch, list,
+      hud.text({ id: 'text', ...text, text: 'Aa 28px', fontSize: 28, color: '#e0603a' }),
+      hud.label({ id: 'label', x: text.x, y: text.y + 48, text: "A label, in the theme's color" }),
+    );
 
     let sprite: ImageBitmap | null = null;
     spriteBitmap().then((bitmap) => {
       if (canceled) { bitmap.close(); return; }
       sprite = bitmap;
-      const size = { y: ROW[1] + 8, width: 56, height: 56 };
-      const nearest = hud.image({ id: 'nearest', x: COL[0] + 10, ...size, image: bitmap, sampling: 'nearest' });
-      const linear = hud.image({ id: 'linear', x: COL[1] + 10, ...size, image: bitmap, sampling: 'linear', flipX: true });
-      const top = hud.image({ id: 'source', x: COL[0] + 76, ...size, height: 22, image: bitmap, sampling: 'nearest', source: { x: 0, y: 0, width: 5, height: 2 } });
-
+      const size = { width: 72, height: 72, image: bitmap };
+      const { x, y } = inCell(0, 1);
+      const mirrored = hud.image({ id: 'linear', ...inCell(1, 1), ...size, sampling: 'linear', flipX: true });
+      const flip = hud.button({ id: 'flip', ...inCell(2, 1), width: 120, height: 34, label: 'Flip the F' });
       let flipX = true;
-      const flip = hud.button({ id: 'flip', x: COL[2] + 10, y: ROW[1] + 16, width: 120, height: 34, label: 'Flip the F' });
-      flip.subscribe('press', () => linear.setFlip({ x: (flipX = !flipX) }));
-      widgets.push(nearest, linear, top, flip);
+      flip.subscribe('press', () => mirrored.setFlip({ x: (flipX = !flipX) }));
+      widgets.push(
+        mirrored, flip,
+        hud.image({ id: 'nearest', x, y, ...size, sampling: 'nearest' }),
+        // The bitmap's top two rows.
+        hud.image({ id: 'source', x: x + 84, y, ...size, height: 29, sampling: 'nearest', source: { x: 0, y: 0, width: 5, height: 2 } }),
+      );
     }, (err: unknown) => {
       if (canceled) return;
       const why = err instanceof Error ? err.message : String(err);
       for (const col of [0, 1, 2]) {
-        widgets.push(hud.label({ id: `sprite-failed-${col}`, x: COL[col] + 10, y: ROW[1] + 16, text: `No sprite: ${why}` }));
+        widgets.push(hud.label({ id: `sprite-failed-${col}`, ...inCell(col, 1), text: `No sprite: ${why}` }));
       }
     });
 
@@ -93,12 +105,8 @@ function Demo() {
   }, [hud]);
 
   return (
-    <DemoStage width={W} height={H}>
-      <SceneCanvas features={[pick]}
-        className="ckd-canvas"
-        scene={scene}
-        ambient={[hudEntry]}
-      />
+    <DemoStage width={640} height={344}>
+      <SceneCanvas className="ckd-canvas" scene={scene} ambient={[hudEntry]} />
     </DemoStage>
   );
 }

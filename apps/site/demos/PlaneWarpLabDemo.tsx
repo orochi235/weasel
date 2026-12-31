@@ -1,25 +1,13 @@
-import { asNodeId, createScene, ellipsePath, PathBuilder, type PolygonPath, type RectPose } from '@weasel-js/core';
+import { pathNode } from '@weasel-js/core';
+import { draw } from '@weasel-js/editing/presets';
+import { ellipsePath, PathBuilder } from '@weasel-js/geom';
+import { f, TrialSceneCanvas, useTrialScene } from '@weasel-js/labkit';
+import { solid } from '@weasel-js/paint';
 import { usePlaneWarpTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
-import {
-  type ConfigOf,
-  defineInstrument,
-  f,
-  Lab,
-  type RenderContext,
-  type SceneTrialState,
-  TrialSceneCanvas,
-  useTrialScene,
-} from '@weasel-js/labkit';
-import { useMemo } from 'react';
-import { expandWarpCommand, pathLeaf, useHeldWarpSettings } from './warpLab';
-import '@weasel-js/labkit/styles.css';
-import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import { useSelection } from '@weasel-js/editing';
-import { draw } from '@weasel-js/editing/presets';
-
-const FEATURES = [draw, pathTools.paths, pathTools.warp] as const;
+import { labScene, pathLab, type PathTrial } from './pathLab/pathLab';
+import { expandWarpCommand, useHeldWarpSettings } from './warpLab';
 
 const config = f.schema({
   mode: f.enum('perspective', [
@@ -28,74 +16,38 @@ const config = f.schema({
   ]).radio().label('Mode'),
   tolerance: f.number(0.5).range(0.05, 5).step(0.05).suffix('px').label('Refit tolerance'),
 });
-type Config = ConfigOf<typeof config>;
-type State = SceneTrialState<unknown, 'default', RectPose>;
 
-/** A 6 × 4 checkerboard as one even-odd path, so straight lines show what each mode keeps. */
-function checkerboard(x: number, y: number, cell: number): PolygonPath {
+const FEATURES = [draw, pathTools.paths, pathTools.warp];
+
+/** The dark cells of a 6 × 4 board as one path, so their spacing shows how each mode fills the box. */
+function checkerboard(x: number, y: number, cell: number) {
   const b = new PathBuilder();
-  for (let r = 0; r < 4; r++) {
-    for (let c = 0; c < 6; c++) {
-      if ((r + c) % 2) continue;
-      const cx = x + c * cell;
-      const cy = y + r * cell;
-      b.moveTo(cx, cy).lineTo(cx + cell, cy).lineTo(cx + cell, cy + cell).lineTo(cx, cy + cell).close();
-    }
+  for (let i = 0; i < 24; i++) {
+    const col = i % 6, row = Math.floor(i / 6);
+    if ((row + col) % 2) continue;
+    const left = x + col * cell, top = y + row * cell;
+    b.moveTo(left, top).lineTo(left + cell, top).lineTo(left + cell, top + cell).lineTo(left, top + cell).close();
   }
-  return { ...b.build(), fillRule: 'evenodd' };
+  return b.build();
 }
 
-const createLabScene = () => {
-  const scene = createScene<unknown, 'default', RectPose>({
-    systemLayers: [{ id: 'default' }],
-    initial: [
-      pathLeaf('board', checkerboard(80, 80, 40), '#5b7fa8'),
-      pathLeaf('disc', ellipsePath({ x: 340, y: 100, width: 120, height: 120 }) as PolygonPath, '#d4a574'),
-    ],
-  });
-  scene.setSelection(SELECTED);
-  return scene;
-};
+const createLabScene = () => labScene([
+  pathNode('board', checkerboard(80, 80, 40), { fill: { paint: solid('#5b7fa8') } }),
+  pathNode('disc', ellipsePath({ x: 340, y: 100, width: 120, height: 120 }), { fill: { paint: solid('#d4a574') } }),
+], ['board', 'disc']);
 
-const SELECTED = [asNodeId('board'), asNodeId('disc')];
-
-function PlaneWarpTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
+function PlaneWarpTrial({ ctx }: PathTrial<typeof config>) {
   const scene = useTrialScene(ctx, createLabScene);
-  const selection = useSelection({ scene, mode: 'multiple' });
-  const { mode, tolerance } = ctx.config;
-  const settings = useMemo(() => ({ mode, tolerance }), [mode, tolerance]);
+  const plane = usePlaneWarpTool(ctx.config);
   useHeldWarpSettings('plane');
-  const plane = usePlaneWarpTool(settings);
-  return (
-    <TrialSceneCanvas
-      features={FEATURES}
-      scene={scene}
-      selection={selection}
-      trial={ctx.trial}
-      tools={{ plane }}
-    />
-  );
+  return <TrialSceneCanvas features={FEATURES} tools={{ plane }} scene={scene} trial={ctx.trial} selection={{ mode: 'multiple' }} />;
 }
 
-const planeWarpInstrument = defineInstrument<State, Config>({
-  name: 'Plane Warp',
+export const PlaneWarpLabDemo = pathLab({
+  title: 'Plane warp',
   config,
-  initialState: () => ({ scene: null }),
-  tools: {
-    tools: [
-      { id: 'select', label: 'Select', icon: icon('editing:select') },
-      { id: 'plane', label: 'Plane Warp', icon: icon('path-tools:planeWarp') },
-    ],
-    initial: 'plane',
-  },
+  tools: [{ id: 'plane', label: 'Plane Warp', icon: icon('path-tools:planeWarp') }],
+  initial: 'plane',
   chrome: [expandWarpCommand],
-  render: (ctx) => <PlaneWarpTrial ctx={ctx} />,
+  Trial: PlaneWarpTrial,
 });
-
-export function PlaneWarpLabDemo() {
-  return (
-    <div className="ckd-lab-frame">
-      <Lab title="Plane warp" instruments={[planeWarpInstrument]} />
-    </div>
-  );
-}

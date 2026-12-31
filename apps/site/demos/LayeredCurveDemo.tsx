@@ -1,27 +1,22 @@
 import { useMemo, useState } from 'react';
 import {
-  CustomLayer, FunctionLayer, LayeredCurveEditor, type ControlPoint, type CurveLayer, type FunctionLayerState,
+  CustomLayer, FunctionLayer, LayeredCurveEditor, functionLayerState, type CurveLayer, type FunctionLayerState,
 } from '@weasel-js/ui/components/CurveEditor';
 import { Field } from '@weasel-js/ui/components/Field';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';
 import s from './LayeredCurveDemo.module.css';
-import { lerp } from '@weasel-js/geom';
+import { clamp, lerp } from '@weasel-js/geom';
 import { isPrimaryPress } from '@weasel-js/gestures';
 
 /**
- * The rim → contour curve of a beveled solid of revolution, as two function
- * layers on one plot: the bevel covers x ∈ [0, b] and the spline x ∈ [b, half].
- * The curves are held C0 continuous at the seam b — the bevel's last anchor and
- * the spline's first share their y, kept in sync in each layer's `onInput`, during the drag. A third
- * layer is the draggable handle for b.
+ * The profile of a beveled rim, as two curves on one plot: the bevel covers x ∈ [0, b] and the spline x ∈ [b, 1].
+ * They meet at the seam b, which a third layer draws as a handle.
  */
 
-const HALF_WIDTH = 1.0;
-const PLOT_W = 640;
-const PLOT_H = 380;
+const SEAM_MIN = 0.05, SEAM_MAX = 0.95;
 const BEVEL_FILL = { side: 'below' } as const;
 
-// ─── partition handle (custom layer) ───────────────────────────────
+// ─── the seam's handle (custom layer) ──────────────────────────────
 
 interface PartitionState { x: number }
 
@@ -32,7 +27,7 @@ export function createPartitionLayer(): CurveLayer<PartitionState> {
   return {
     id: 'partition',
     render(state, ctx) {
-      const x = ctx.toPlot({ x: state.x, y: 0 }).x;
+      const { x } = ctx.toPlot({ x: state.x, y: 0 });
       const h = ctx.plotSize.height;
       const stroke = ctx.active ? 'rgba(20,20,20,0.85)' : 'rgba(50,50,50,0.55)';
       return (
@@ -50,127 +45,82 @@ export function createPartitionLayer(): CurveLayer<PartitionState> {
     },
     hitTest(state, plot, ctx) {
       // Only the drawn handle: the seam's own line carries both curves' end anchors, which must stay draggable.
-      const x = ctx.toPlot({ x: state.x, y: 0 }).x;
+      const { x } = ctx.toPlot({ x: state.x, y: 0 });
       const onHandle = Math.abs(plot.x - x) <= HANDLE.w / 2 + HANDLE_SLOP
         && Math.abs(plot.y - ctx.plotSize.height / 2) <= HANDLE.h / 2 + HANDLE_SLOP;
       return onHandle ? { kind: 'handle' } : null;
     },
-    onPointerDown(_state, hit, e) {
-      if (hit.kind !== 'handle' || !isPrimaryPress(e)) return;
-      return {
-        onMove(_state, model, _e, ctx) {
-          const span = ctx.modelRange.xMax - ctx.modelRange.xMin;
-          const pad = span * 0.05;
-          const lo = ctx.modelRange.xMin + pad;
-          const hi = ctx.modelRange.xMax - pad;
-          return { x: Math.max(lo, Math.min(hi, model.x)) };
-        },
-      };
+    onPointerDown(state, _hit, e, _ctx, { model: pressed }) {
+      if (!isPrimaryPress(e)) return;
+      // The handle keeps its place under the pointer, wherever on it the press landed.
+      const offset = state.x - pressed.x;
+      return { onMove: (_state, model) => ({ x: clamp(model.x + offset, SEAM_MIN, SEAM_MAX) }) };
     },
   };
 }
 
+const PARTITION = createPartitionLayer();
+
 // ─── consumer ──────────────────────────────────────────────────────
 
-/** `points` stretched from the span their ends cover onto `range`, so a seam
- *  moved and moved back leaves them where they were. */
-function stretchPointsToRange(
-  points: readonly ControlPoint[],
-  range: readonly [number, number],
-): ControlPoint[] {
-  const [lo, hi] = range;
-  const from = points[0]?.x ?? lo;
-  const span = (points.at(-1)?.x ?? hi) - from;
-  return points.map((p, i, arr) => {
-    const x = i === 0 ? lo : i === arr.length - 1 ? hi : span > 0 ? lerp(lo, hi, (p.x - from) / span) : lo;
-    return { ...p, x };
-  });
+/** `state` with its points stretched onto x from `lo` to `hi`, so a seam moved and moved back leaves them where they were. */
+function stretchedTo(state: FunctionLayerState, lo: number, hi: number): FunctionLayerState {
+  const from = state.points[0].x;
+  const span = state.points.at(-1)!.x - from;
+  return { ...state, points: state.points.map((p) => ({ ...p, x: lerp(lo, hi, (p.x - from) / span) })) };
 }
+
+/** `state` with its anchor at `index` raised or lowered to `y`. */
+const withY = (state: FunctionLayerState, index: number, y: number): FunctionLayerState =>
+  ({ ...state, points: state.points.map((p, i) => (i === index ? { ...p, y } : p)) });
 
 export function LayeredCurveDemo() {
   const [b, setB] = useState(0.25);
+  const [bevel, setBevel] = useState(() => functionLayerState([{ x: 0, y: 0 }, { x: 0.1, y: 0.55 }, { x: 0.25, y: 0.78 }]));
+  const [spline, setSpline] = useState(() => functionLayerState([
+    { x: 0.25, y: 0.78 }, { x: 0.5, y: 0.55 }, { x: 0.85, y: 0.35 }, { x: 1, y: 0.2 },
+  ]));
+  const bevelClamp = useMemo(() => [0, b] as const, [b]);
+  const splineClamp = useMemo(() => [b, 1] as const, [b]);
+  const partition = useMemo(() => ({ x: b }), [b]);
 
-  const [bevelState, setBevelState] = useState<FunctionLayerState>(() => ({
-    points: [
-      { x: 0, y: 0.0 },
-      { x: 0.1, y: 0.55 },
-      { x: 0.25, y: 0.78 },
-    ],
-    activeIndex: null,
-  }));
-  const [splineState, setSplineState] = useState<FunctionLayerState>(() => ({
-    points: [
-      { x: 0.25, y: 0.78 },
-      { x: 0.5, y: 0.55 },
-      { x: 0.85, y: 0.35 },
-      { x: 1.0, y: 0.2 },
-    ],
-    activeIndex: null,
-  }));
-
-  // Moving the seam re-anchors both curves to it.
   const moveSeam = (next: number) => {
     setB(next);
-    setBevelState((prev) => ({ ...prev, points: stretchPointsToRange(prev.points, [0, next]) }));
-    setSplineState((prev) => ({ ...prev, points: stretchPointsToRange(prev.points, [next, HALF_WIDTH]) }));
+    setBevel((prev) => stretchedTo(prev, 0, next));
+    setSpline((prev) => stretchedTo(prev, next, 1));
   };
-
-  // The curves' x bounds follow b.
-  const bevelClamp = useMemo(() => [0, b] as const, [b]);
-  const splineClamp = useMemo(() => [b, HALF_WIDTH] as const, [b]);
-  const partitionLayer = useMemo(() => createPartitionLayer(), []);
-  const partition = useMemo<PartitionState>(() => ({ x: b }), [b]);
-
-  const onBevelChange = (next: FunctionLayerState) => {
-    setBevelState(next);
-    // C0: the spline's first anchor's y mirrors the bevel's last.
-    const seamY = next.points[next.points.length - 1].y;
-    setSplineState((curr) => ({
-      ...curr,
-      points: curr.points.map((p, i) => (i === 0 ? { ...p, y: seamY } : p)),
-    }));
+  // The curves stay joined because each edit to one writes the seam's height to the other.
+  const editBevel = (next: FunctionLayerState) => {
+    setBevel(next);
+    setSpline((prev) => withY(prev, 0, next.points.at(-1)!.y));
   };
-  const onSplineChange = (next: FunctionLayerState) => {
-    setSplineState(next);
-    const seamY = next.points[0].y;
-    setBevelState((curr) => ({
-      ...curr,
-      points: curr.points.map((p, i) =>
-        (i === curr.points.length - 1 ? { ...p, y: seamY } : p),
-      ),
-    }));
+  const editSpline = (next: FunctionLayerState) => {
+    setSpline(next);
+    setBevel((prev) => withY(prev, prev.points.length - 1, next.points[0].y));
   };
 
   return (
     <div className={s.demo}>
       <Field orientation="row" className={s.control} label="bevel width (b):" output={<span className={s.readout}>{b.toFixed(2)}</span>}>
         <InlineRange
-          min={0.05}
-          max={0.95}
+          min={SEAM_MIN}
+          max={SEAM_MAX}
           step={0.01}
           value={b}
           onChange={(e) => moveSeam(Number(e.currentTarget.value))}
           className={s.slider}
         />
       </Field>
-      <LayeredCurveEditor
-        width={PLOT_W}
-        height={PLOT_H}
-        xRange={[0, HALF_WIDTH]}
-        yRange={[0, 1]}
-        grid={{ divisions: 4 }}
-        axes={{}}
-        className={s.editor}
-      >
+      <LayeredCurveEditor width={640} height={380} grid={{ divisions: 4 }} className={s.editor}>
         <FunctionLayer
-          id="bevel" domain="1d" endpoints="pinned-x" constrain="function" addPointMode="click-curve"
-          fill={BEVEL_FILL} xClamp={bevelClamp} minPoints={2} state={bevelState} onInput={onBevelChange}
+          id="bevel" endpoints="pinned-x" constrain="function" minPoints={2}
+          fill={BEVEL_FILL} xClamp={bevelClamp} state={bevel} onInput={editBevel}
         />
         <FunctionLayer
-          id="spline" domain="1d" endpoints="pinned-x" constrain="function" addPointMode="click-curve"
-          xClamp={splineClamp} minPoints={2} state={splineState} onInput={onSplineChange}
+          id="spline" endpoints="pinned-x" constrain="function" minPoints={2}
+          xClamp={splineClamp} state={spline} onInput={editSpline}
         />
-        <CustomLayer layer={partitionLayer} state={partition} onInput={(next) => moveSeam(next.x)} />
+        <CustomLayer layer={PARTITION} state={partition} onInput={(next) => moveSeam(next.x)} />
       </LayeredCurveEditor>
     </div>
   );

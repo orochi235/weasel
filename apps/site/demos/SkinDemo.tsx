@@ -119,15 +119,6 @@ export function SkinDemo() {
           animator={animator}
         />
       </DemoStage>
-      <div className="ckd-hint">
-        The same three-joint arm twice. On the left, <code>bindings</code> carry two rects, each
-        whole with its joint, so they overlap inside the bend and gape outside it. On the right,
-        <code> skins</code> bend one path: <code>autoSkin</code> weighs each of its points by
-        distance to the bones, and the rig shows the bent path through the node&apos;s pose
-        override. Fill, stroke, and picking all read that path, so click the bent arm and the
-        selection box follows it. A low falloff power spreads the bend along the arm; a high one
-        makes it hinge.
-      </div>
     </div>
   );
 }

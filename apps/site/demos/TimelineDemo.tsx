@@ -1,17 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { byteHex, solid } from '@weasel-js/paint';
-import {
-  asNodeId,
-  lerpOklab,
-  oklabToSrgbU8,
-  SceneCanvas,
-  sceneClipTargets,
-  srgbU8ToOklab,
-  useScene,
-} from '@weasel-js/core';
+import { byteHex, lerpOklab, oklabToSrgbU8, solid, srgbU8ToOklab, type Fill, type Paint } from '@weasel-js/paint';
+import { asNodeId, SceneCanvas, sceneClipTargets, useScene } from '@weasel-js/core';
 import { bindClip, createTarget } from '@weasel-js/animator';
 import { useAnimator } from '@weasel-js/animator/react';
-import type { Paint, RectPose, Fill } from '@weasel-js/core';
+import type { RectPose } from '@weasel-js/core';
 import type { Clip, SampledTrack, TimelineHandle } from '@weasel-js/animator';
 import { Button } from '@weasel-js/ui/components/Button';
 import { AnimatedTransport } from '@weasel-js/ui/components/Transport';
@@ -136,24 +128,10 @@ export function TimelineDemo() {
         </DemoStage>
         <div className="ckd-panel">
           <div className="ckd-panel-title">event track</div>
-          <p className="ckd-panel-note">
-            Events fire on forward playback only. Drag the position bar and watch this
-            list stay exactly where it is — <code>seek</code> never fires an event, at any
-            nesting depth.
-          </p>
           <ol className="ckd-log">
             {log.map((entry) => <li key={entry.id}>{entry.id}. {entry.text}</li>)}
           </ol>
         </div>
-      </div>
-      <div className="ckd-hint">
-        The whole animation is one <code>Clip</code>, bound by <code>bindClip</code>: green = x
-        track · orange = y track, each on its node&apos;s pose through <code>sceneClipTargets</code> ·
-        center square = a color track interpolating through OKLab, on a target the demo makes ·
-        blue = a child timeline nested at 500 ms with its own 2000 ms duration.
-        <strong> add x keyframe</strong> pushes a key past the current end inside
-        <code> timeline.edit</code>, which recomputes the duration and drops cached
-        interpolators — the readout and the position bar grow immediately.
       </div>
     </div>
   );

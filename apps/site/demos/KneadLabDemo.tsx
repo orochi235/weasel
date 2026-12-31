@@ -1,77 +1,41 @@
-import { solid } from '@weasel-js/paint';
-import { type ActionTunings, asNodeId, createScene, ellipsePath, polygonFromPoints, type PolygonPath, type RectPose, useLatest, pathNode } from '@weasel-js/core';
+import { pathNode } from '@weasel-js/core';
+import { draw } from '@weasel-js/editing/presets';
+import { ellipsePath } from '@weasel-js/geom';
+import { f, TrialSceneCanvas, useTrialScene } from '@weasel-js/labkit';
+import { solid, solidStroke } from '@weasel-js/paint';
 import { useKneadTool } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
-import {
-  type ConfigOf,
-  defineInstrument,
-  f,
-  Lab,
-  type RenderContext,
-  type SceneTrialState,
-  TrialSceneCanvas,
-  useTrialScene,
-} from '@weasel-js/labkit';
+import { useLatest } from '@weasel-js/react';
 import { useMemo } from 'react';
-import '@weasel-js/labkit/styles.css';
-import 'windease/styles.css';
 import { icon } from '../icons.gen';
-import { draw } from '@weasel-js/editing/presets';
-
-const FEATURES = [draw, pathTools.paths, pathTools.knead] as const;
+import { labScene, pathLab, type PathTrial } from './pathLab/pathLab';
 
 const config = f.schema({
   radiusPx: f.number(40).range(5, 150).step(1).suffix('px').label('Brush radius'),
   strength: f.number(0.6).range(0.05, 1).step(0.05).label('Strength'),
 });
-type Config = ConfigOf<typeof config>;
-type State = SceneTrialState<unknown, 'default', RectPose>;
 
-const kneadNode = (id: string, path: PolygonPath, color: string) =>
-  pathNode(id, path, { fill: { paint: solid(color) }, stroke: { paint: solid('#2b2f36'), width: 2 } });
+const FEATURES = [draw, pathTools.paths, pathTools.knead];
+const OUTLINE = solidStroke('#2b2f36', 2);
 
-const createLabScene = () => {
-  const scene = createScene<unknown, 'default', RectPose>({
-    systemLayers: [{ id: 'default' }],
-    initial: [
-      kneadNode('square', polygonFromPoints([{ x: 80, y: 80 }, { x: 260, y: 80 }, { x: 260, y: 260 }, { x: 80, y: 260 }]), '#d4a574'),
-      kneadNode('circle', ellipsePath({ x: 330, y: 90, width: 170, height: 170 }), '#7fb069'),
-    ],
-  });
-  scene.setSelection([asNodeId('square'), asNodeId('circle')]);
-  return scene;
-};
+const createLabScene = () => labScene([
+  pathNode('square', 'M80 80 H260 V260 H80 Z', { fill: { paint: solid('#d4a574') }, stroke: OUTLINE }),
+  pathNode('circle', ellipsePath({ x: 330, y: 90, width: 170, height: 170 }), { fill: { paint: solid('#7fb069') }, stroke: OUTLINE }),
+], ['square', 'circle']);
 
-function KneadTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
+function KneadTrial({ ctx }: PathTrial<typeof config>) {
   const scene = useTrialScene(ctx, createLabScene);
   const knead = useKneadTool();
-  const tools = useMemo(() => ({ knead }), [knead]);
-  // Thunked, so a change reaches a stroke already under way.
-  const brush = useLatest(ctx.config);
-  const tune = useMemo<ActionTunings>(() => ({
-    knead: { params: () => ({ radiusPx: brush.current.radiusPx, strength: brush.current.strength }) },
-  }), [brush]);
-  return <TrialSceneCanvas features={FEATURES} scene={scene} trial={ctx.trial} tools={tools} tune={tune} />;
+  // Read on every call, so a change in the panel reaches a stroke already under way.
+  const live = useLatest(ctx.config);
+  const tune = useMemo(() => ({ knead: { params: () => live.current } }), [live]);
+  return <TrialSceneCanvas features={FEATURES} tools={{ knead }} scene={scene} trial={ctx.trial} tune={tune} />;
 }
 
-const kneadInstrument = defineInstrument<State, Config>({
-  name: 'Knead',
+export const KneadLabDemo = pathLab({
+  title: 'Knead',
   config,
-  initialState: () => ({ scene: null }),
-  tools: {
-    tools: [
-      { id: 'select', label: 'Select', icon: icon('editing:select') },
-      { id: 'knead', label: 'Knead', icon: icon('path-tools:knead') },
-    ],
-    initial: 'knead',
-  },
-  render: (ctx) => <KneadTrial ctx={ctx} />,
+  tools: [{ id: 'knead', label: 'Knead', icon: icon('path-tools:knead') }],
+  initial: 'knead',
+  Trial: KneadTrial,
 });
-
-export function KneadLabDemo() {
-  return (
-    <div className="ckd-lab-frame">
-      <Lab title="Knead" instruments={[kneadInstrument]} />
-    </div>
-  );
-}

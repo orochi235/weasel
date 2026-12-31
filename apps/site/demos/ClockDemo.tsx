@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { createClock, createClockRegistry, type Clock } from '@weasel-js/clock';
+import { createClock, createClockRegistry, seekInPass, shownInPass, type Clock } from '@weasel-js/clock';
 import { useClockLoop } from '@weasel-js/clock/react';
 import { Button } from '@weasel-js/ui/components/Button';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
@@ -14,11 +14,6 @@ const RATES = [-1, 0, 0.5, 1, 2].map((value) => ({ value, label: `${qty(value, d
 
 const setRate = (clock: Clock, rate: number) => {
   clock.rate = rate;
-};
-
-/** Seek to `ms` into the current pass; its right end stays in this pass rather than starting the next. */
-const seekInPass = (clock: Clock, ms: number) => {
-  clock.seek(clock.pass * PASS_MS + ms, ms >= PASS_MS ? 'end' : 'start');
 };
 
 export function ClockDemo() {
@@ -40,7 +35,7 @@ export function ClockDemo() {
     };
   }, [handle, clock]);
 
-  const inPass = clock.phase * PASS_MS;
+  const inPass = shownInPass(clock);
 
   return (
     <div className={s.demo}>

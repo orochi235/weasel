@@ -5,7 +5,6 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { FONT, useDiagramTheme } from './diagram/shared';
 import { DemoStage } from './DemoStage';
 
-const W = 640, H = 360;
 const BOX = { width: 120, height: 44 };
 
 const NODES: DataNode[] = [
@@ -49,7 +48,7 @@ export function DiagramDrawOnDemo() {
       <div className="ckd-row">
         <Button onClick={play}>Replay</Button>
       </div>
-      <DemoStage width={W} height={H}>
+      <DemoStage width={640} height={360}>
         <DiagramView specs={specs} className="ckd-canvas" animator={animator} />
       </DemoStage>
     </div>

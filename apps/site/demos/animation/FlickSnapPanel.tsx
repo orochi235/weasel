@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { solid } from '@weasel-js/paint';
+import { solid, type Fill } from '@weasel-js/paint';
 import { asNodeId, SceneCanvas, WeaselProvider, useScene, useVelocityTracker } from '@weasel-js/core';
 import { createGridLayer } from '@weasel-js/guides';
-import type { Dims, Fill, RectPose as Pose } from '@weasel-js/core';
+import type { Dims } from '@weasel-js/core';
 import type { Animator } from '@weasel-js/animator';
 import { DemoStage } from '../DemoStage';
-import { useSelection } from '@weasel-js/editing';
 import { move, pick } from '@weasel-js/editing/presets';
 import { FLICK_BLOCK, FLICK_GRID, createFlick } from './flickToGrid';
 
@@ -14,7 +13,7 @@ const FLICK_GRID_LAYER = createGridLayer({ spacing: FLICK_GRID });
 const BLOCK = asNodeId('block');
 
 export function FlickSnapPanel({ animator }: { animator: Animator }) {
-  const scene = useScene<{ fill: Fill }, 'default', Pose>({
+  const scene = useScene<{ fill: Fill }, 'default'>({
     systemLayers: [{ id: 'default' }],
     initial: [{
       id: BLOCK,
@@ -24,12 +23,10 @@ export function FlickSnapPanel({ animator }: { animator: Animator }) {
       data: { fill: { paint: solid('#7fb069') } },
     }],
   });
-  const selection = useSelection({ scene });
   const tracker = useVelocityTracker();
   const size = useRef<Dims>({ width: FLICK_W, height: FLICK_H });
   const flick = useMemo(() => createFlick({ animator, tracker, area: () => size.current }), [animator, tracker]);
   useEffect(() => () => flick.stop(), [flick]);
-  const behaviors = useMemo(() => [flick.behavior], [flick]);
   const onResize = (next: Dims): void => {
     // A collapsed stage has nowhere to hold the block; it keeps its place for the size that comes back.
     if (!(next.width > 0 && next.height > 0)) return;
@@ -44,16 +41,13 @@ export function FlickSnapPanel({ animator }: { animator: Animator }) {
   return (
     <WeaselProvider isolate>
       <DemoStage width={FLICK_W} height={FLICK_H}>
-        <SceneCanvas features={[pick, move]}
+        <SceneCanvas
           className="ckd-canvas"
+          features={[pick, move]}
           onResize={onResize}
           scene={scene}
-          selection={selection}
-          selectTool={{ move: { behaviors } }}
-          layers={{
-            grid: { layer: FLICK_GRID_LAYER },
-            selectionOverlay: { handles: false },
-          }}
+          selectTool={{ move: { behaviors: [flick.behavior] } }}
+          layers={{ grid: { layer: FLICK_GRID_LAYER } }}
         />
       </DemoStage>
     </WeaselProvider>

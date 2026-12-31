@@ -1,19 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { solid } from '@weasel-js/paint';
-import { SceneCanvas, useLatest, useScene } from '@weasel-js/core';
-import type { Fill, RenderLayer, SceneCanvasApi } from '@weasel-js/core';
-import type { DrawCommand } from '@weasel-js/core/renderer';
-import { useHud, useHudContribution } from '@weasel-js/hud/react';
+import { useEffect, useRef, useState } from 'react';
+import { SceneCanvas, useScene } from '@weasel-js/core';
+import type { RenderLayer, SceneCanvasApi } from '@weasel-js/core';
+import { move, pick } from '@weasel-js/editing/presets';
 import { createLoupe, type LoupeHandle, type LoupeMode } from '@weasel-js/hud';
+import { useHud, useHudContribution } from '@weasel-js/hud/react';
+import { solidFill } from '@weasel-js/paint';
+import { useLatest } from '@weasel-js/react';
+import type { DrawCommand } from '@weasel-js/renderer';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { Field } from '@weasel-js/ui/components/Field';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';
 import { SegmentedBar, type SegmentedBarItem } from '@weasel-js/ui/components/Segmented';
 import { DemoStage } from './DemoStage';
 import s from './LoupeDemo.module.css';
-import { move, pick } from '@weasel-js/editing/presets';
 
-const W = 600, H = 400;
 const ZOOM_STOPS = [2, 4, 8, 16];
 const MODES: SegmentedBarItem<LoupeMode>[] = [{ value: 'vector', label: 'vector' }, { value: 'pixel', label: 'pixel' }];
 
@@ -22,84 +22,38 @@ const MODES: SegmentedBarItem<LoupeMode>[] = [{ value: 'vector', label: 'vector'
  *  transparent — a see-through loupe. */
 const PAPER = '#6a6a6a';
 
+const block = (id: string, x: number, y: number, width: number, height: number, color: string) =>
+  ({ id, x, y, width, height, fill: solidFill(color) });
+
+const BLOCKS = [
+  block('red', 120, 160, 60, 60, '#e0533d'),
+  block('blue', 210, 160, 60, 60, '#4ea6ff'),
+  block('green', 300, 160, 60, 60, '#7fd67f'),
+  block('yellow', 390, 160, 60, 60, '#e8c33d'),
+  block('violet', 150, 290, 40, 24, '#c77dff'),
+  block('orange', 240, 286, 30, 30, '#ff9f43'),
+];
+
 /** Patch of alternating 1px rules. `tests/visual/loupe.spec.ts` aims into its
  *  center to tell NEAREST magnification from LINEAR; moving it moves the
  *  spec's aim point. */
 const RULING = { x: 400, y: 280, size: 60 };
 
-interface Block { fill: Fill }
-type Pose = { x: number; y: number; width: number; height: number };
+const line = (x: number, y: number, width: number, height: number, color: string): DrawCommand =>
+  ({ kind: 'path', path: { kind: 'rect', x, y, width, height }, fill: solidFill(color) });
 
-/** Nodes to edit through the lens, clear of the ruling patch and swatches. */
-const BLOCKS = [
-  { id: 'b1', pose: { x: 150, y: 290, width: 40, height: 24 }, color: '#c77dff' },
-  { id: 'b2', pose: { x: 240, y: 286, width: 30, height: 30 }, color: '#ff9f43' },
+/** Fine detail worth magnifying: a hairline grid, and the ruling. */
+const DETAIL: DrawCommand[] = [
+  ...Array.from({ length: 41 }, (_, i) => line(i * 20, 0, 1, 800, '#3a3f4a')),
+  ...Array.from({ length: 41 }, (_, i) => line(0, i * 20, 800, 1, '#3a3f4a')),
+  ...Array.from({ length: 30 }, (_, i) => line(RULING.x + i * 2, RULING.y, 1, RULING.size, '#20242c')),
 ];
-
-/** Fine detail worth magnifying: a hairline grid, a patch of 1px rules, and
- *  colored swatches.
- *
- *  Screen space with a self-applied view: createViewportLayer hands source
- *  layers the inner view and applies no transform, so a layer that ignores
- *  its view argument renders unmagnified inside the loupe. */
-function detailLayer(): RenderLayer<unknown> {
-  return {
-    id: 'loupe-demo-scene',
-    label: 'Detail',
-    space: 'screen',
-    draw: (_data, v): DrawCommand[] => {
-      const px = (wx: number) => (wx - v.x) * v.scale.x;
-      const py = (wy: number) => (wy - v.y) * v.scale.y;
-      const out: DrawCommand[] = [];
-      for (let i = 0; i <= 40; i++) {
-        out.push({
-          kind: 'path',
-          path: { kind: 'rect', x: px(i * 20), y: py(0), width: v.scale.x, height: 800 * v.scale.y },
-          fill: { paint: { kind: 'solid', color: '#3a3f4a' } },
-        });
-        out.push({
-          kind: 'path',
-          path: { kind: 'rect', x: px(0), y: py(i * 20), width: 800 * v.scale.x, height: v.scale.y },
-          fill: { paint: { kind: 'solid', color: '#3a3f4a' } },
-        });
-      }
-      // Alternating single-world-px rules: unreadable at 1:1 and the sharpest
-      // available test of what magnification does to a hard edge.
-      for (let i = 0; i < 30; i++) {
-        out.push({
-          kind: 'path',
-          path: {
-            kind: 'rect',
-            x: px(RULING.x + i * 2), y: py(RULING.y),
-            width: v.scale.x, height: RULING.size * v.scale.y,
-          },
-          fill: { paint: { kind: 'solid', color: '#20242c' } },
-        });
-      }
-      ['#e0533d', '#4ea6ff', '#7fd67f', '#e8c33d'].forEach((color, i) => {
-        out.push({
-          kind: 'path',
-          path: {
-            kind: 'rect',
-            x: px(120 + i * 90), y: py(160),
-            width: 60 * v.scale.x, height: 60 * v.scale.y,
-          },
-          fill: { paint: { kind: 'solid', color } },
-        });
-      });
-      return out;
-    },
-  };
-}
+const detail: RenderLayer<unknown> = { id: 'loupe-demo-detail', label: 'Detail', draw: () => DETAIL };
 
 export function LoupeDemo() {
-  return <div className="ckd-canvas-wrap"><Demo /></div>;
-}
-
-function Demo() {
   const ref = useRef<SceneCanvasApi>(null);
-  const hud = useHud(ref, { font: 'sans-serif' });
-  const hudTool = useHudContribution();
+  const hud = useHud();
+  const hudEntry = useHudContribution(hud, { font: 'sans-serif' });
   const loupeRef = useRef<LoupeHandle | null>(null);
   const [mode, setMode] = useState<LoupeMode>('vector');
   const [factor, setFactor] = useState(8);
@@ -108,16 +62,7 @@ function Demo() {
   const [editing, setEditing] = useState(false);
   // Read when a loupe is built, so rebuilding for `editing` keeps these.
   const settings = useLatest({ mode, factor });
-
-  const scene = useScene<Block, 'default', Pose>({
-    systemLayers: [{ id: 'default' }],
-    initial: BLOCKS.map((b) => ({
-      id: b.id as never, kind: 'mark' as const, layer: 'default' as const,
-      pose: b.pose, data: { fill: { paint: solid(b.color) } },
-    })),
-  });
-
-  const detail = useMemo(() => detailLayer(), []);
+  const scene = useScene({ items: BLOCKS });
 
   useEffect(() => {
     const api = ref.current;
@@ -125,17 +70,15 @@ function Demo() {
     const loupe = createLoupe({
       hud,
       canvas: api.surface,
-      ...(api.element ? { input: api.element } : {}),
+      input: api.element ?? api.surface,
       // The lens is a view on the canvas: it paints the canvas's own stack,
       // and with `interactive` a press inside it edits what it magnifies.
       views: api,
       interactive: editing,
-      mode: settings.current.mode,
-      factor: settings.current.factor,
+      ...settings.current,
       requestRedraw: () => api.requestRedraw(),
-      titlebar: false,
       background: PAPER,
-      // The ring's stops are the scale slider's range, and its changes reach the controls above.
+      // The lens has a mode switch and a zoom of its own, which the controls above follow.
       zoomStops: ZOOM_STOPS,
       onFactorChange: setFactor,
       onModeChange: setMode,
@@ -149,7 +92,7 @@ function Demo() {
   }, [hud, editing, settings]);
 
   return (
-    <>
+    <div className="ckd-canvas-wrap">
       <div className="ckd-row">
         <SegmentedBar
           items={MODES}
@@ -169,20 +112,17 @@ function Demo() {
         <span className={`ckd-hint ${s.color}`}>under the aim point: {color ?? '—'}</span>
         <span className="ckd-hint">clicked: {picked ?? '—'}</span>
       </div>
-      <DemoStage width={W} height={H}>
-        <SceneCanvas features={[pick, move]}
+      <DemoStage width={600} height={400}>
+        <SceneCanvas
           ref={ref}
           className="ckd-canvas"
+          features={[pick, move]}
           scene={scene}
-          backgroundFill={{ kind: 'solid', color: PAPER }}
-          ambient={[hudTool]}
-          layers={{
-            // Not registerLayer: extras draw after the hud's own registered
-            // layer, so the outer scene would paint over the loupe window.
-            detail: { layer: detail, after: 'scene' },
-          }}
+          backgroundFill={{ color: PAPER }}
+          ambient={[hudEntry]}
+          layers={{ detail: { layer: detail, before: 'scene' } }}
         />
       </DemoStage>
-    </>
+    </div>
   );
 }

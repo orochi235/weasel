@@ -5,7 +5,7 @@ import { RigToolsDemo } from '../RigToolsDemo';
 afterEach(cleanup);
 
 describe('RigToolsDemo', () => {
-  // Its hint opens with "Press J for the bone tool", so no press in the canvas comes first.
+  // Its hint opens with a tool's key, so no press in the canvas comes first.
   it('answers a tool key before any press in the canvas', () => {
     render(<RigToolsDemo />);
     const key = new KeyboardEvent('keydown', { key: 'j', bubbles: true, cancelable: true });

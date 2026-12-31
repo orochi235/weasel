@@ -1,24 +1,20 @@
 import { useEffect } from 'react';
+import { SceneCanvas, useScene } from '@weasel-js/core';
+import { arrange, edit, move, pick } from '@weasel-js/editing/presets';
+import { attachMenuHost } from '@weasel-js/hud';
+import { useHud, useHudContribution } from '@weasel-js/hud/react';
 import { useIconRegistry } from '@weasel-js/icons/react';
 import { solid } from '@weasel-js/paint';
-import { ActionsProvider, SceneCanvas, rectPath, useMenuHost, useMenus, useScene } from '@weasel-js/core';
-import type { Fill, MenuDef, NodeId, Path } from '@weasel-js/core';
-import { attachMenuHost } from '@weasel-js/hud';
 import { pref } from '@weasel-js/prefs';
-import { useHud, useHudContribution } from '@weasel-js/hud/react';
+import type { MenuDef } from '@weasel-js/routing';
+import { ActionsProvider, useMenuHost, useMenus } from '@weasel-js/routing/react';
 import { DemoStage } from './DemoStage';
-import { useSelection } from '@weasel-js/editing';
-import { arrange, edit, move, pick } from '@weasel-js/editing/presets';
 
-interface NodeData { path: Path; fill: Fill }
-interface Pose { x: number; y: number; width: number; height: number }
-
-const W = 400, H = 260;
-
-const rect = (id: string, pose: Pose, color: string) => ({
-  id: id as NodeId, kind: 'mark' as const, layer: 'default' as const, pose,
-  data: { path: rectPath(0, 0, pose.width, pose.height), fill: { paint: solid(color) } },
-});
+const SHAPES = [
+  { id: 'Green', x: 30, y: 50, width: 90, height: 70, fill: { paint: solid('#7fb069') } },
+  { id: 'Tan', x: 160, y: 110, width: 80, height: 80, fill: { paint: solid('#d4a574') } },
+  { id: 'Violet', x: 270, y: 40, width: 90, height: 60, fill: { paint: solid('#a48bd4') } },
+];
 
 const MENUS: MenuDef[] = [
   {
@@ -35,15 +31,7 @@ const MENUS: MenuDef[] = [
 ];
 
 function Demo() {
-  const scene = useScene<NodeData, 'default', Pose>({
-    systemLayers: [{ id: 'default' }],
-    initial: [
-      rect('Green', { x: 30, y: 50, width: 90, height: 70 }, '#7fb069'),
-      rect('Tan', { x: 160, y: 110, width: 80, height: 80 }, '#d4a574'),
-      rect('Violet', { x: 270, y: 40, width: 90, height: 60 }, '#a48bd4'),
-    ],
-  });
-  const selection = useSelection({ scene, mode: 'single' });
+  const scene = useScene({ items: SHAPES });
   useMenus(MENUS);
 
   const hud = useHud();
@@ -56,13 +44,12 @@ function Demo() {
   }, [hud, host, icons]);
 
   return (
-    <DemoStage width={W} height={H}>
+    <DemoStage width={400} height={260}>
       <SceneCanvas
+        className="ckd-canvas"
         features={[pick, move, edit, arrange]}
         claimKeys
-        className="ckd-canvas"
         scene={scene}
-        selection={selection}
         ambient={[hudEntry]}
       />
     </DemoStage>
@@ -70,9 +57,5 @@ function Demo() {
 }
 
 export function HudContextMenuDemo() {
-  return (
-    <div className="ckd-demo">
-      <ActionsProvider><Demo /></ActionsProvider>
-    </div>
-  );
+  return <ActionsProvider><Demo /></ActionsProvider>;
 }

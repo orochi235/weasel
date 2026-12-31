@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { isApplePlatform } from '@weasel-js/gestures';
+import { isApplePlatform, type EventModifiers } from '@weasel-js/gestures';
 import {
   ActionDisabledReason,
   DEFAULT_ALLOWED_CAPABILITIES,
@@ -8,6 +8,7 @@ import {
   createDepRegistry,
   createDispatcher,
   defineTool,
+  modifierStateOf,
   resolveParams,
   routesForSpec,
   startThresholdDrag,
@@ -15,7 +16,6 @@ import {
   type DispatcherContext,
   type ImmediateParams,
   type InputEvent,
-  type ModifierState,
   type NodeId,
   type ResolvedCandidate,
   type Rule,
@@ -33,7 +33,6 @@ const W = 380;
 const H = 240;
 const SIZE = 56;
 const COLORS = 4;
-const LOG_LINES = 6;
 const MODIFIER_KEYS = new Set(['Shift', 'Alt', 'Control', 'Meta']);
 const APPLE = isApplePlatform();
 
@@ -225,11 +224,11 @@ function makeActions(get: () => Board, set: (b: Board) => void): Action[] {
   ];
 }
 
-function modsOf(e: { altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) {
+function modsOf(e: EventModifiers): EventModifiers {
   return { altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey };
 }
 
-function modLabel(e: { altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }): string {
+function modLabel(e: EventModifiers): string {
   return [e.shiftKey && 'shift', e.altKey && 'alt', e.ctrlKey && 'ctrl', e.metaKey && 'meta']
     .filter(Boolean)
     .map((m) => ` +${m}`)
@@ -255,7 +254,6 @@ export function RoutingDemo() {
   const [flags, setFlags] = useState({ hand: false, locked: false, space: false });
   const flagsRef = useRef(flags);
   const [trace, setTrace] = useState<Trace | null>(null);
-  const [log, setLog] = useState<string[]>([]);
   // Every press still down at unmount ends with it, even where pointer capture did not hold the pointer here.
   const presses = useRef(new Set<ThresholdDragHandle>());
   useEffect(() => {
@@ -287,7 +285,7 @@ export function RoutingDemo() {
     return at ? { x: at[0], y: at[1] } : null;
   };
 
-  const context = (modifiers: ModifierState): DispatcherContext => {
+  const context = (event: InputEvent): DispatcherContext => {
     const f = flagsRef.current;
     return {
       actions: { list: () => actions },
@@ -301,7 +299,7 @@ export function RoutingDemo() {
         focused: true,
         selection: boardRef.current.selected,
         multiActive: false,
-        modifiers,
+        modifiers: modifierStateOf(event),
         action: dispatcher.getActiveAction(),
         hover: null,
         mode: f.locked ? 'locked' : 'normal',
@@ -310,16 +308,13 @@ export function RoutingDemo() {
     };
   };
 
-  const pump = (event: InputEvent) =>
-    dispatcher.handleInput(event, context({ alt: event.altKey, ctrl: event.ctrlKey, meta: event.metaKey, shift: event.shiftKey }));
+  const pump = (event: InputEvent) => dispatcher.handleInput(event, context(event));
 
   const route = (event: InputEvent, label: string) => {
-    const ctx = context({ alt: event.altKey, ctrl: event.ctrlKey, meta: event.metaKey, shift: event.shiftKey });
+    const ctx = context(event);
     const candidates = dispatcher.resolveAll(event, ctx, { evaluateShadowed: true });
     const outcome = dispatcher.handleInput(event, ctx);
     setTrace({ label, candidates, outcome });
-    const winner = candidates.find((c) => c.verdict.kind === 'would-fire');
-    if (outcome === 'handled' && winner) setLog((l) => [`${label} → ${winner.actionId}`, ...l].slice(0, LOG_LINES));
     return outcome;
   };
 
@@ -435,7 +430,7 @@ export function RoutingDemo() {
 
       <div className={s.trace}>
         {trace === null ? (
-          <p className={s.hint}>Click, drag or press a key on the surface.</p>
+          <p className={s.hint}>Click, drag, or press a key on the surface.</p>
         ) : (
           <>
             <p className={s.input}>
@@ -470,10 +465,6 @@ export function RoutingDemo() {
           </>
         )}
       </div>
-
-      <ol className={s.log}>
-        {log.map((line, i) => <li key={`${log.length}-${i}-${line}`}>{line}</li>)}
-      </ol>
     </div>
   );
 }

@@ -1,50 +1,43 @@
 import { useState, useSyncExternalStore } from 'react';
-import { SceneCanvas, worldPoseOf, asNodeId, easeOutCubic, loadScene, useAnimatedReflow, useDepSource } from '@weasel-js/core';
 import { useAnimator } from '@weasel-js/animator/react';
+import { asNodeId, loadScene, SceneCanvas, useAnimatedReflow, useDepSource } from '@weasel-js/core';
+import type { RectPose, Scene, SerializedScene } from '@weasel-js/core';
+import { move, pick } from '@weasel-js/editing/presets';
 import { freeform, snapPoint, tileGrid } from '@weasel-js/guides';
-import type { Fill, NodeId, Scene, SerializedScene, Stroke } from '@weasel-js/core';
+import { solid, type Fill, type Stroke } from '@weasel-js/paint';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import sceneJson from './data/layout.scene.json';
 import { DemoStage } from './DemoStage';
 import s from './LayoutDemo.module.css';
-import { move, pick } from '@weasel-js/editing/presets';
-import { fixedText } from './fixedText';
 
-type P = { x: number; y: number; width: number; height: number };
-type Data = { fill: Fill; stroke?: Stroke; isContainer: boolean };
+type Data = { fill: Fill; stroke?: Stroke };
 
+/** Each container in the JSON names one of these as its `layoutKey`. */
+const LAYOUTS = {
+  freeform: freeform<RectPose>(),
+  tileGrid: tileGrid<RectPose>({ cols: 2, rows: 2 }),
+  snapPoint: snapPoint<RectPose>({ pattern: 'corners' }),
+};
 const G = asNodeId('G');
+const TILE_COLORS = ['#f5e3a3', '#e3a3f5', '#a3e3f5'];
 
 /** The containers are marks, so a drop lands in one only because this says it may. */
-function LayoutsTakeDrops({ scene }: { scene: Scene<Data, 'default', P> }): null {
+function LayoutsTakeDrops({ scene }: { scene: Scene<Data, 'default', RectPose> }): null {
   useDepSource('canDropInto', () => (parent) => scene.layoutOf(asNodeId(parent)) != null);
   return null;
 }
-const TILE_COLORS = ['#f5e3a3', '#e3a3f5', '#a3e3f5'];
 
 export function LayoutDemo() {
   const [scene] = useState(() =>
-    loadScene(
-      sceneJson as unknown as SerializedScene<Data, 'default', P>,
-      {
-        registry: {
-          layout: {
-            freeform: freeform<P>(),
-            tileGrid: tileGrid<P>({ cols: 2, rows: 2 }),
-            snapPoint: snapPoint<P>({ pattern: 'corners' }),
-          },
-        },
-      },
-    ),
+    loadScene(sceneJson as unknown as SerializedScene<Data, 'default', RectPose>, { registry: { layout: LAYOUTS } }),
   );
   useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
 
-  // Opt-in: displaced siblings glide to their slots instead of snapping — on a
-  // drag, and on every reflow the scene records.
   const [animate, setAnimate] = useState(true);
   const animator = useAnimator();
-  const reflow = useAnimatedReflow(scene, animator, animate ? { ms: 220, easing: easeOutCubic } : null);
+  // `{}` takes the defaults: a 200 ms glide, and none for a reader who asked for reduced motion.
+  const reflow = useAnimatedReflow(scene, animator, animate && {});
 
   const tiles = scene.childrenOf(G).length;
   const addTile = () => {
@@ -52,34 +45,19 @@ export function LayoutDemo() {
       kind: 'mark',
       layer: 'default',
       parent: G,
-      // In G's frame: G's bottom-right corner.
+      // In G's frame: its bottom-right corner, from which the grid places it.
       pose: { x: 150, y: 150, width: 30, height: 30 },
-      data: { fill: { paint: { color: TILE_COLORS[tiles % TILE_COLORS.length] } }, isContainer: false },
+      data: { fill: { paint: solid(TILE_COLORS[tiles % TILE_COLORS.length]) } },
     });
   };
 
-  // Every tile's committed world pose and parent, in or out of a container.
-  const subtree = (id: NodeId): NodeId[] => [id, ...scene.childrenOf(id).flatMap(subtree)];
-  const rows = scene.roots
-    .flatMap(subtree)
-    .filter((id) => !scene.get(id)!.data.isContainer)
-    .map((childId) => {
-      const child = scene.get(childId)!;
-      const pose = worldPoseOf(scene, childId, 'document')!;
-      return {
-        id: childId as string,
-        parent: child.parent as string | null,
-        text: `${childId}:${fixedText(pose.x)},${fixedText(pose.y)}`,
-      };
-    });
-
   return (
     <div className="ckd-demo">
+      <div className={s.names}>
+        {Object.keys(LAYOUTS).map((name) => <code key={name}>{name}</code>)}
+      </div>
       <DemoStage width={620} height={260}>
-        <SceneCanvas features={[pick, move]}
-          scene={scene}
-          reflowTransition={reflow}
-        >
+        <SceneCanvas className="ckd-canvas" features={[pick, move]} scene={scene} reflowTransition={reflow}>
           <LayoutsTakeDrops scene={scene} />
         </SceneCanvas>
       </DemoStage>
@@ -87,17 +65,6 @@ export function LayoutDemo() {
         <Button onClick={addTile} disabled={tiles >= 4}>add tile</Button>
         <Checkbox isSelected={animate} onChange={setAnimate}>animate reflow</Checkbox>
       </div>
-      <ul className={s.ledger}>
-        {rows.map((row) => (
-          <li
-            key={row.id}
-            data-testid={`ld-pose-${row.id}`}
-            data-parent={row.parent ?? ''}
-          >
-            {row.text}
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

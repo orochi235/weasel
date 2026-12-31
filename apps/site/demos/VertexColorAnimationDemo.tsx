@@ -1,13 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { solidStroke } from '@weasel-js/paint';
-import {
-  asNodeId,
-  SceneCanvas,
-  useScene,
-  type Path,
-  type Stroke,
-  pathNode,
-} from '@weasel-js/core';
+import { useEffect, useState } from 'react';
+import { solidStroke, type ColorSpace, type Stroke } from '@weasel-js/paint';
+import type { Path } from '@weasel-js/geom';
+import { asNodeId, pathNode, SceneCanvas, useScene } from '@weasel-js/core';
 import {
   cycleVertexColors,
   rainbowVertexColors,
@@ -20,7 +14,6 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { DemoStage } from './DemoStage';
 
-const W = 440, H = 240;
 const ANCHORS = 7;
 const RAINBOW = rainbowVertexColors(ANCHORS);
 const RED = solidVertexColors(ANCHORS, 0.95, 0.25, 0.3);
@@ -45,7 +38,7 @@ export function VertexColorAnimationDemo() {
   const [oklch, setOklch] = useState(false);
 
   // Every helper below blends its colors in this space.
-  const interpolation = oklch ? 'oklch' : 'rgb';
+  const interpolation: ColorSpace = oklch ? 'oklch' : 'rgb';
 
   useEffect(() => {
     if (!cycling) return;
@@ -59,35 +52,18 @@ export function VertexColorAnimationDemo() {
     return () => cycle.cancel();
   }, [animator, cycling, interpolation]);
 
-  // Where each wave's last tween or stagger was headed. Runs on one node add, each starting
-  // from the last one's end, so a click mid-run turns back from the colors on screen.
-  const heading = useRef<Record<string, number[]>>({});
-
-  // Toggle between the rainbow and `other`. The animation's colors are an
-  // override that ends with it, so `commit` writes the final colors to the node.
-  const nextColors = (id: string, other: number[]) => {
-    const node = scene.get(asNodeId(id))!;
-    const from = heading.current[id] ?? node.data.stroke.vertexColors;
-    const to = from.every((v, i) => v === RAINBOW[i]) ? other : RAINBOW;
-    heading.current[id] = to;
-    const commit = () => {
-      const at = scene.get(node.id)!;
-      scene.update(node.id, { data: { ...at.data, stroke: { ...at.data.stroke, vertexColors: heading.current[id]! } } });
-    };
-    return { from, to, commit };
+  // Writes a wave's next colors, the rainbow or `other`, and answers the change to animate. The
+  // node holds them at once: an animation paints over it until it ends. Runs on one node add, so
+  // a click mid-run turns back from the colors on screen.
+  const flip = (id: string, other: number[]) => {
+    const { id: node, data } = scene.get(asNodeId(id))!;
+    const from = data.stroke.vertexColors;
+    const to = from === RAINBOW ? other : RAINBOW;
+    scene.update(node, { data: { ...data, stroke: { ...data.stroke, vertexColors: to } } });
+    return { id, channel: 'stroke' as const, from, to, interpolation };
   };
-
-  const tween = () => {
-    const { from, to, commit } = nextColors('tween', RED);
-    tweenVertexColors(animator, { id: 'tween', channel: 'stroke', from, to, ms: 800, interpolation, onDone: commit });
-  };
-
-  const stagger = () => {
-    const { from, to, commit } = nextColors('stagger', WHITE);
-    staggerVertexColors(animator, {
-      id: 'stagger', channel: 'stroke', from, to, anchorMs: 400, perAnchorDelay: 120, interpolation, onDone: commit,
-    });
-  };
+  const tween = () => tweenVertexColors(animator, { ...flip('tween', RED), ms: 800 });
+  const stagger = () => staggerVertexColors(animator, { ...flip('stagger', WHITE), anchorMs: 400, perAnchorDelay: 120 });
 
   return (
     <div className="ckd-demo">
@@ -99,13 +75,8 @@ export function VertexColorAnimationDemo() {
         <Button onClick={tween}>tween</Button>
         <Button onClick={stagger}>stagger</Button>
       </div>
-      <DemoStage width={W} height={H}>
-        <SceneCanvas
-          className="ckd-canvas"
-          scene={scene}
-          animator={animator}
-          selectable={false}
-        />
+      <DemoStage width={440} height={240}>
+        <SceneCanvas className="ckd-canvas" scene={scene} animator={animator} />
       </DemoStage>
     </div>
   );

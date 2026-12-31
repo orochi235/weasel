@@ -2,6 +2,7 @@ import { useCallback, type RefObject } from 'react';
 import { useKeyState } from '@weasel-js/core';
 import type { Input } from './physics';
 
+// Codes name a key's place, not its letter: on a French keyboard these are Q, D, and Z.
 const LEFT = ['ArrowLeft', 'KeyA'];
 const RIGHT = ['ArrowRight', 'KeyD'];
 const JUMP = ['Space', 'KeyW', 'ArrowUp'];

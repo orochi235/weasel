@@ -138,4 +138,13 @@ describe('FilletLabDemo', () => {
     expect(radiusField()).toBeDisabled();
     expect(styleButton('round')).toBeDisabled();
   });
+
+  it('opens on the tile\'s sharp corner again on Reset', async () => {
+    const canvas = await mount();
+    click(canvas, 140, 130);
+    expect(screen.getByText(FILLET_CONTROLS_PROMPT)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Reset trial' }));
+    expect(screen.queryByText(FILLET_CONTROLS_PROMPT)).toBeNull();
+    expect(radiusField().value).toBe('0');
+  });
 });

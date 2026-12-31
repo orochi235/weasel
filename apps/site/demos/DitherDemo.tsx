@@ -236,10 +236,9 @@ export function DitherDemo() {
           <SegmentedBar items={GRIDS} value={grid} onChange={(v) => { if (v !== null) pickGrid(v); }} aria-label="Grid" size="sm" />
           <Button size="sm" onClick={() => setView(fitPage(STAGE))}>Fit page</Button>
         </div>
-        <div className="ckd-control">
-          Method
-          <SegmentedBar items={METHODS} value={method} onChange={(v) => { if (v) setMethod(v); }} aria-label="Method" size="sm" />
-        </div>
+        <Field orientation="row" className="ckd-control" label="Method">
+          <SegmentedBar items={METHODS} value={method} onChange={(v) => { if (v) setMethod(v); }} size="sm" />
+        </Field>
         <Field orientation="row" className="ckd-control" label="Keep marks crisp">
           <SegmentedBar items={CRISP} value={crisp} onChange={(v) => { if (v) setCrisp(v); }} size="sm" />
         </Field>
@@ -257,7 +256,7 @@ export function DitherDemo() {
         </div>
         <figcaption className={s.caption}>
           Export at {resolution}, {labelOf(method)}
-          {exported ? <span className={num.numeric}> · {exported}</span> : null}
+          {exported && <span className={num.numeric}>, {exported}</span>}
         </figcaption>
       </figure>
     </div>

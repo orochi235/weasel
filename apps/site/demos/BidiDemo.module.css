@@ -50,6 +50,11 @@
   background: color-mix(in srgb, var(--wzl-accent-strong) 22%, var(--wzl-surface-raised));
 }
 
+/* The character under the pointer, in both rows. */
+.hot {
+  background: color-mix(in srgb, var(--wzl-accent-strong) 60%, var(--wzl-surface-raised));
+}
+
 .removed {
   opacity: 0.5;
   border-style: dashed;

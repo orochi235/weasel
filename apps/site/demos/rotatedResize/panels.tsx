@@ -1,4 +1,4 @@
-import { SceneCanvas, asNodeId, cornerResizeHandles, rotatePoint, type useScene } from '@weasel-js/core';
+import { SceneCanvas, cornerResizeHandles, rotatePoint, type useScene } from '@weasel-js/core';
 import type { ResizeAnchor } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/core/renderer';
 import { createGridLayer } from '@weasel-js/guides';
@@ -8,9 +8,7 @@ import { RAD_TO_DEG } from '@weasel-js/geom';
 import type { SVGProps } from 'react';
 import { fixedText } from '../fixedText';
 
-// drawOne returns unrotated geometry; SceneCanvas wraps the output in a
-// rotation transform when `pose.rotation` is set (see
-// `wrapWithPoseRotation` in `packages/core/src/canvas/shapeTrait/poseRotation.ts`).
+// The geometry is unrotated: the canvas turns what `drawOne` returns by `pose.rotation`.
 function drawRect(_node: unknown, p: Rect): DrawCommand[] {
   return [{
     kind: 'path',
@@ -72,26 +70,23 @@ function PoseRect({ pose, ...paint }: { pose: Rect } & Omit<SVGProps<SVGRectElem
   );
 }
 
-function GhostRect({ pose, color }: { pose: Rect; color: string }) {
+/** Every panel's ghost is in the dragged panel's color, so it stands apart from the rect it left. */
+const GHOST_COLOR = INITIAL_GREEN.color;
+
+function GhostRect({ pose }: { pose: Rect }) {
   return (
     <svg width={W} height={H} className="rrmd-ghost">
-      <PoseRect pose={pose} fill={color} fillOpacity={0.18} stroke={color} strokeWidth={1.5} strokeDasharray="4 3" />
+      <PoseRect pose={pose} fill={GHOST_COLOR} fillOpacity={0.18} stroke={GHOST_COLOR} strokeWidth={1.5} strokeDasharray="4 3" />
     </svg>
   );
 }
 
-function FixedCornerMarkers({
-  origin, current, color,
-}: {
-  origin: { x: number; y: number } | null;
-  current: { x: number; y: number } | null;
-  color: string;
-}) {
-  if (!origin && !current) return null;
+/** Where the fixed corner started, as a ring, and where it is now, as a dot. */
+function FixedCornerMarkers({ origin, current }: Record<'origin' | 'current', { x: number; y: number }>) {
   return (
     <svg width={W} height={H} className="rrmd-ghost">
-      {origin && <circle cx={origin.x} cy={origin.y} r={6} fill="none" stroke="white" strokeWidth={1.5} />}
-      {current && <circle cx={current.x} cy={current.y} r={4} fill={color} stroke="white" strokeWidth={1} />}
+      <circle cx={origin.x} cy={origin.y} r={6} fill="none" stroke="white" strokeWidth={1.5} />
+      <circle cx={current.x} cy={current.y} r={4} fill={GHOST_COLOR} stroke="white" strokeWidth={1} />
     </svg>
   );
 }
@@ -99,28 +94,24 @@ function FixedCornerMarkers({
 // ─── Panels ───
 
 interface PanelProps {
-  scene: ReturnType<typeof useScene<Rect>>;
-  livePose: Rect | null;
-  ghostColor: string;
-  fixedOrigin: { x: number; y: number } | null;
-  anchor: ResizeAnchor | null;
-  ledgerAnchor: ResizeAnchor;
-  onPointerDown?: (e: React.PointerEvent<HTMLDivElement>) => void;
   title: string;
-  showHandles: boolean;
+  scene: ReturnType<typeof useScene<Rect>>;
+  committed: Rect;
+  /** The pose a drag proposes, while one is running. */
+  livePose: Rect | null;
+  /** Where the corner a resize pins started, while one is running. */
+  fixedOrigin: { x: number; y: number } | null;
+  ledgerAnchor: ResizeAnchor;
+  /** Makes this the panel to drag. */
+  onPointerDown?: (e: React.PointerEvent<HTMLDivElement>) => void;
 }
 
-export function Panel({
-  scene, livePose, ghostColor, fixedOrigin, anchor, ledgerAnchor, onPointerDown, title, showHandles,
-}: PanelProps) {
-  const node = scene.get(asNodeId('a'));
-  const committed = node?.pose as Rect | undefined;
-  // In-flight pose: while a drag is active this panel's projected proposed
-  // pose. When idle, the scene's committed pose.
-  const displayed = livePose ?? committed;
+export function Panel({ title, scene, committed, livePose, fixedOrigin, ledgerAnchor, onPointerDown }: PanelProps) {
+  const shown = livePose ?? committed;
   return (
     <div
-      onPointerDownCapture={onPointerDown}
+      // Stopped, so the canvas under it does not take the pointer too.
+      onPointerDownCapture={onPointerDown && ((e) => { e.stopPropagation(); onPointerDown(e); })}
       className={onPointerDown ? 'rrmd-panel rrmd-panel--drag' : 'rrmd-panel'}
     >
       <SceneCanvas
@@ -134,19 +125,10 @@ export function Panel({
           selectionOverlay: null,
         }}
       />
-      {/* Corner-handle dots for the green panel — purely cosmetic; the
-          parent wrapper hit-tests against `cornerResizeHandles(refPose)`
-          rotated into local frame. */}
-      {showHandles && committed && <CornerHandleDots pose={committed} />}
-      {livePose && <GhostRect pose={livePose} color={ghostColor} />}
-      <FixedCornerMarkers
-        origin={fixedOrigin}
-        current={anchor && displayed ? fixedCornerWorld(displayed, anchor) : null}
-        color={ghostColor}
-      />
-      {displayed && (
-        <LedgerCaption pose={displayed} anchor={ledgerAnchor} title={title} />
-      )}
+      {onPointerDown && <CornerHandleDots pose={committed} />}
+      {livePose && <GhostRect pose={livePose} />}
+      {fixedOrigin && <FixedCornerMarkers origin={fixedOrigin} current={fixedCornerWorld(shown, ledgerAnchor)} />}
+      <LedgerCaption pose={shown} anchor={ledgerAnchor} title={title} />
     </div>
   );
 }
@@ -154,10 +136,7 @@ export function Panel({
 function CornerHandleDots({ pose }: { pose: Rect }) {
   const cx = pose.x + pose.width / 2;
   const cy = pose.y + pose.height / 2;
-  const corners = cornerResizeHandles(pose).map((h) => {
-    const w = rotatePoint(h.cx, h.cy, cx, cy, pose.rotation);
-    return { ...w, anchor: h.anchor };
-  });
+  const corners = cornerResizeHandles(pose).map((h) => rotatePoint(h.cx, h.cy, cx, cy, pose.rotation));
   return (
     <svg width={W} height={H} className="rrmd-ghost">
       {corners.map((c, i) => (
@@ -222,5 +201,3 @@ export function MedianPanel({
     </div>
   );
 }
-
-// ─── Root demo ───

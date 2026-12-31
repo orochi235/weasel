@@ -3,26 +3,6 @@ import { AUTO, defineInstrument, f, Lab } from '@weasel-js/labkit';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
 
-const WORDS = [
-  'no',
-  'one',
-  'two',
-  'three',
-  'four',
-  'five',
-  'six',
-  'seven',
-  'eight',
-  'nine',
-  'ten',
-  'eleven',
-  'twelve',
-  'thirteen',
-  'fourteen',
-  'fifteen',
-  'sixteen',
-];
-
 /** `cols` bars across `width`, `gap` apart; a pinned gap too wide for the
  *  columns narrows until every bar is at least 1px and all of them fit. */
 export function gridBars(width: number, count: number, gap: number): { x: number; width: number }[] {
@@ -35,13 +15,7 @@ export function gridBars(width: number, count: number, gap: number): { x: number
 const grid = defineInstrument({
   name: 'Grid',
   config: f.schema({
-    // The driver the other two resolve from, and never auto for the same reason
-    // `tint` is: every line below divides by it, so there is no picture to draw
-    // without one.
-    width: f.number(640).range(240, 900).step(10).suffix('px').label('Width'),
-
-    // The two fields the width drives. Auto until someone pins them, and what
-    // the resolver returns is what the ghosted slider draws.
+    width: f.number(640).range(240, 900).step(10).suffix('px'),
     cols: f
       .number(6)
       .range(1, 16)
@@ -54,22 +28,14 @@ const grid = defineInstrument({
       .range(0, 48)
       .suffix('px')
       .auto((c) => clamp(Math.round((c.width as number) / 60), 0, 48))
-      .initial(AUTO)
-      .label('Gap'),
-
-    // Reads `cols`, which is usually auto itself — resolution is demand-driven,
-    // so the column count resolves first and the caption counts what was drawn
-    // rather than a number that was true when someone typed it.
+      .initial(AUTO),
+    // Reads `cols`, which is usually auto itself: a resolver sees the others already resolved.
     caption: f
-      .string('six across')
-      .auto((c) => `${WORDS[Math.round(c.cols as number)] ?? String(c.cols)} across`)
-      .initial(AUTO)
-      .placeholder('caption…')
-      .label('Caption'),
-
-    // Straight into a fill, which cannot take `undefined` — so it never says
-    // `.auto()` and takes no pin dot.
-    tint: f.color('#8e4ec6').label('Tint'),
+      .string('')
+      .auto((c) => `${Math.round(c.cols as number)} across`)
+      .initial(AUTO),
+    // No `.auto()`: nothing here says what color the bars should be.
+    tint: f.color('#8e4ec6'),
   }),
   initialState: () => ({}),
   render: () => null,
@@ -79,27 +45,18 @@ const grid = defineInstrument({
       {
         id: 'grid',
         draw: (ctx, { config }) => {
-          const { width, cols, gap, caption, tint } = config as {
-            width: number;
-            cols: number;
-            gap: number;
-            caption?: string;
-            tint: string;
-          };
+          const { width, cols, gap, caption, tint } = config;
           ctx.fillStyle = '#f4f4f5';
           ctx.fillRect(0, 0, width, 260);
           ctx.fillStyle = tint;
           for (const bar of gridBars(width, cols, gap)) ctx.fillRect(bar.x, 0, bar.width, 180);
-          if (caption) {
-            ctx.fillStyle = '#1f2430';
-            ctx.font = '14px system-ui, sans-serif';
-            ctx.fillText(caption, 0, 212);
-          }
+          ctx.fillStyle = '#1f2430';
+          ctx.font = '14px system-ui, sans-serif';
+          ctx.fillText(caption, 0, 212);
         },
       },
     ],
   },
-  layers: { ids: [{ id: 'grid', label: 'Grid' }] },
 });
 
 export function AutoControlsDemo() {

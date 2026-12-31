@@ -1,7 +1,6 @@
-.ledger {
-  composes: numeric from '@weasel-js/theme/numeric.module.css';
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--wzl-fg-muted);
+/* Over the containers, which start 10px in and stand 200px apart. */
+.names {
+  display: grid;
+  grid-template-columns: repeat(3, 200px);
+  padding-inline-start: var(--wzl-space-5);
 }

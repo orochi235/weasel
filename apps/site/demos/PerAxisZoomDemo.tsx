@@ -1,22 +1,21 @@
 import { useState } from 'react';
-import { solid } from '@weasel-js/paint';
-import { asNodeId, DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM, SceneCanvas, useScene, HOME_VIEW, fitViewToBounds } from '@weasel-js/core';
+import { DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM, fitViewToBounds, HOME_VIEW, SceneCanvas, useScene, type View } from '@weasel-js/core';
 import * as corePresets from '@weasel-js/core/presets';
-import type { Fill, Stroke, View } from '@weasel-js/core';
+import { solid } from '@weasel-js/paint';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Field } from '@weasel-js/ui/components/Field';
 import { Select } from '@weasel-js/ui/components/Select';
 import { Slider } from '@weasel-js/ui/components/Slider';
-import s from './PerAxisZoomDemo.module.css';
 import { DemoStage } from './DemoStage';
+import s from './PerAxisZoomDemo.module.css';
 
-interface NodeData { fill: Fill; stroke: Stroke }
-type LayerId = 'default';
-interface Pose { x: number; y: number; width: number; height: number }
-
-const W = 600, H = 400;
-// Non-square bounds so 'contain' / 'fill' / 'stretch' look visibly different.
-const IMAGE_BOUNDS = { x: 0, y: 0, width: 400, height: 200 };
+// The canvas is 3:2 and this is 2:1, so the three fit modes come out different.
+const BOUNDS = { x: 0, y: 0, width: 400, height: 200 };
+// The circle shows the stretch: it is round only while the two scales match.
+const ITEMS = [
+  { id: 'panel', ...BOUNDS, fill: { paint: solid('#7fb069') } },
+  { id: 'circle', x: 130, y: 30, width: 140, height: 140, shape: 'ellipse', fill: { paint: solid('#d4c4a8') } },
+];
 const START: View = { x: -100, y: -100, scale: { x: 1, y: 1 } };
 type FitMode = 'contain' | 'fill' | 'stretch';
 const FIT_MODES = (['contain', 'fill', 'stretch'] as const).map((m) => ({ value: m, label: m }));
@@ -35,16 +34,10 @@ function AxisScale({ axis, view, onChange }: { axis: 'x' | 'y'; view: View; onCh
 }
 
 export function PerAxisZoomDemo() {
-  const scene = useScene<NodeData, LayerId, Pose>({
-    systemLayers: [{ id: 'default' }],
-    initial: [
-      { id: asNodeId('image'), kind: 'mark', layer: 'default', pose: IMAGE_BOUNDS,
-        data: { fill: { paint: solid('#7fb069') }, stroke: { paint: solid('#d4c4a8'), width: 2 } } },
-    ],
-  });
+  const scene = useScene({ items: ITEMS });
   const [view, setView] = useState<View>(START);
   const [mode, setMode] = useState<FitMode>('contain');
-  const [size, setSize] = useState({ width: W, height: H });
+  const [size, setSize] = useState({ width: 600, height: 400 });
 
   return (
     <div className={s.demo}>
@@ -59,10 +52,10 @@ export function PerAxisZoomDemo() {
           selectedKey={mode}
           onSelectionChange={(next) => next !== null && setMode(next)}
         />
-        <Button onClick={() => setView(fitViewToBounds(IMAGE_BOUNDS, size, view, { mode }) ?? HOME_VIEW)}>Fit</Button>
+        <Button onClick={() => setView(fitViewToBounds(BOUNDS, size, view, { mode }) ?? HOME_VIEW)}>Fit</Button>
         <Button onClick={() => setView(START)}>Reset</Button>
       </div>
-      <DemoStage width={W} height={H}>
+      <DemoStage width={600} height={400}>
         <SceneCanvas
           features={[corePresets.view]}
           className="ckd-canvas"

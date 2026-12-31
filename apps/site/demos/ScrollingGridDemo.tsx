@@ -1,19 +1,16 @@
 import { useState } from 'react';
-import { solid } from '@weasel-js/paint';
 import { SceneCanvas, asNodeId, createScene, RIGID_POSE_COMPOSITION } from '@weasel-js/core';
-import type { Fill, GroupBoxData, RectPose, Stroke } from '@weasel-js/core';
-import { tileGrid } from '@weasel-js/guides';
-import { DemoStage } from './DemoStage';
+import type { GroupBoxData, RectPose } from '@weasel-js/core';
 import { move, pick, view } from '@weasel-js/editing/presets';
+import { tileGrid } from '@weasel-js/guides';
+import { solid, type Fill } from '@weasel-js/paint';
+import { DemoStage } from './DemoStage';
 
-type Data = GroupBoxData & { fill?: Fill; stroke?: Stroke };
+type Data = GroupBoxData & { fill?: Fill };
 
 const GRID = asNodeId('grid');
 const COLORS = ['#f5e3a3', '#e3a3f5', '#a3e3f5', '#a3f5c4', '#f5b8a3'];
 
-// A 3 × 2 grid holding 14 tiles: with `overflow: 'scroll'` the extras take cells
-// past its last row, and `clip: 'outline'` hides them until the wheel scrolls
-// them in. The scroll is view state: no tile's stored pose changes.
 function buildScene() {
   const scene = createScene<Data, 'default', RectPose>({
     systemLayers: [{ id: 'default' }],
@@ -23,6 +20,7 @@ function buildScene() {
       pose: { x: 40, y: 30, width: 330, height: 200 },
       // The backing is the group's box, so it stays put while the tiles scroll.
       data: { background: { paint: solid('#fbf7ee') }, border: { paint: solid('#d4c4a8'), width: 1 } },
+      // Tiles past the last cell take rows below it, which the clip hides until the wheel scrolls them in.
       layout: tileGrid<RectPose>({ cols: 3, rows: 2, gap: 10, overflow: 'scroll' }),
     }],
   });
@@ -40,7 +38,7 @@ export function ScrollingGridDemo() {
   const [scene] = useState(buildScene);
   return (
     <DemoStage width={420} height={260}>
-      <SceneCanvas features={[pick, move, view]} scene={scene} />
+      <SceneCanvas className="ckd-canvas" features={[pick, move, view]} scene={scene} />
     </DemoStage>
   );
 }

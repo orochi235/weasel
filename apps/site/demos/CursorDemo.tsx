@@ -1,19 +1,11 @@
 import { useMemo, useState } from 'react';
-import { IDENTITY_POSE_COMPOSITION, SceneCanvas, defineTool, useScene } from '@weasel-js/core';
-import {
-  CURSOR_MAX_CSS_PX,
-  cursorFor,
-  cursorGlyph,
-  cursorVariants,
-  resolveCursor,
-  type CursorVariant,
-} from '@weasel-js/cursor';
+import { SceneCanvas, defineTool, useScene } from '@weasel-js/core';
+import { CURSOR_MAX_CSS_PX, cursorCss, cursorGlyph, cursorVariants, resolveCursor, type CursorVariant } from '@weasel-js/cursor';
 import { Field } from '@weasel-js/ui/components/Field';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';
 import s from './CursorDemo.module.css';
 import { DemoStage } from './DemoStage';
 
-const W = 620, H = 300;
 const VARIANTS = cursorVariants();
 const FALLBACK = 'crosshair';
 
@@ -26,9 +18,7 @@ function Tile({ variant, selected, onSelect }: {
   onSelect: (variant: CursorVariant) => void;
 }) {
   const glyph = variant.mark === undefined ? cursorGlyph(variant.glyph) : cursorGlyph(variant.glyph, { mark: variant.mark });
-  const css = variant.mark === undefined
-    ? cursorFor(variant.glyph, { fallback: FALLBACK })
-    : cursorFor(variant.glyph, { mark: variant.mark, fallback: FALLBACK });
+  const css = cursorCss({ ...variant, fallback: FALLBACK })!;
   const [hx, hy] = glyph.hotspot;
   return (
     <button
@@ -49,23 +39,15 @@ function Tile({ variant, selected, onSelect }: {
   );
 }
 
-/**
- * The same glyph declared as a tool cursor at any size. Below the cap the
- * canvas gets a CSS `url()` cursor; above it `resolveCursor` answers
- * `painted`, the canvas's cursor goes to `none`, and the painted-cursor layer
- * draws the glyph under the pointer instead.
- */
 export function CursorDemo() {
   const [variant, setVariant] = useState<CursorVariant>(VARIANTS.find((v) => v.key === 'pencil')!);
-  const { glyph } = variant;
   const [size, setSize] = useState(48);
 
-  const scene = useScene<unknown, 'default', unknown>({ composition: IDENTITY_POSE_COMPOSITION, systemLayers: [{ id: 'default' }] });
-  const tool = useMemo(
-    () => defineTool({ id: 'cursor', cursor: { ...variant, size, fallback: FALLBACK } }),
-    [variant, size],
-  );
-  const tier = resolveCursor({ glyph, size }).kind;
+  const scene = useScene<{ id: string }>({ items: [] });
+  const cursor = useMemo(() => ({ ...variant, size, fallback: FALLBACK }), [variant, size]);
+  const tool = useMemo(() => defineTool({ id: 'cursor', cursor }), [cursor]);
+  // The canvas asks the same question of the tool's cursor.
+  const { kind } = resolveCursor(cursor);
 
   return (
     <div className={s.demo}>
@@ -76,7 +58,7 @@ export function CursorDemo() {
       </div>
 
       <div className={s.controls}>
-        <Field orientation="row" className={s.control} label="Size" output={<span className={s.readout}>{String(size).padStart(3, ' ')} px</span>}>
+        <Field orientation="row" className={s.control} label="Size" output={<span className={s.readout}>{size} px</span>}>
           <InlineRange
             min={16} max={256} step={1} value={size}
             className={s.slider}
@@ -84,12 +66,12 @@ export function CursorDemo() {
             onChange={(e) => setSize(Number(e.target.value))}
           />
         </Field>
-        <span className={tier === 'css' ? s.tierCss : s.tierPainted}>
-          {tier === 'css' ? 'CSS url() cursor' : `painted — past the ${CURSOR_MAX_CSS_PX}px cap`}
+        <span className={kind === 'css' ? s.tierCss : s.tierPainted}>
+          {kind === 'css' ? 'CSS url() cursor' : `painted: past the ${CURSOR_MAX_CSS_PX} px cap`}
         </span>
       </div>
 
-      <DemoStage width={W} height={H}>
+      <DemoStage width={620} height={300}>
         <SceneCanvas
           className="ckd-canvas"
           backgroundFill={{ color: '#ffffff' }}

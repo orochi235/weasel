@@ -1,14 +1,12 @@
 import { pathNode, SceneCanvas, useScene, WeaselProvider } from '@weasel-js/core';
 import { solid } from '@weasel-js/paint';
-import { KIT_TOOL_IDS, useSelection } from '@weasel-js/editing';
+import { KIT_TOOL_IDS } from '@weasel-js/editing';
 import * as groups from '@weasel-js/editing/groups';
 import { draw } from '@weasel-js/editing/presets';
 import { ActionBar } from '@weasel-js/ui/components/ActionBar';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { DemoStage } from './DemoStage';
 import s from './EditingDemo.module.css';
-
-const W = 560, H = 320;
 
 const SHAPES = [
   pathNode('a', 'M60 70 H200 V190 H60 Z', { fill: { paint: solid('#7fb069') } }),
@@ -34,22 +32,21 @@ const PARTS: Record<string, string> = {
 
 export function EditingDemo() {
   const scene = useScene({ systemLayers: [{ id: 'default' }], initial: SHAPES });
-  const selection = useSelection({ scene, mode: 'multiple' });
   return (
     <WeaselProvider>
       <div className={s.demo}>
         <div className="ckd-toolbar">
           <ToolPalette orientation="horizontal" />
-          <ActionBar group="history" />
+          <ActionBar group={groups.history} />
           <ActionBar group={groups.edit} />
           <ActionBar group={groups.pathfinder} />
         </div>
-        <DemoStage width={W} height={H}>
+        <DemoStage width={560} height={320}>
           <SceneCanvas
             className="ckd-canvas"
             backgroundFill={{ color: '#ffffff' }}
             scene={scene}
-            selection={selection}
+            selection={{ mode: 'multiple' }}
             features={[draw]}
             defaultTools={KIT_TOOL_IDS}
           />

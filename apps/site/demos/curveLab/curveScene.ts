@@ -1,5 +1,5 @@
-import { solid } from '@weasel-js/paint';
-import { asNodeId, IDENTITY_POSE_COMPOSITION, type NodeId, type Scene, type Stroke, type UseSceneOptions } from '@weasel-js/core';
+import { solid, type Stroke } from '@weasel-js/paint';
+import { asNodeId, IDENTITY_POSE_COMPOSITION, type NodeId, type Scene, type UseSceneOptions } from '@weasel-js/core';
 import {
   bezierCubic,
   bezierQuadratic,
@@ -15,7 +15,6 @@ export const REPS = [bezierCubic, bezierQuadratic, nurbs, spiro] as const;
 export type CurveKind = (typeof REPS)[number]['kind'];
 export type CurvePose = ReturnType<CurveRepresentation['toPath']>;
 export interface CurveData {
-  rep: CurveKind;
   stroke: Stroke;
 }
 
@@ -45,7 +44,7 @@ export function curveSceneOptions(): UseSceneOptions<CurveData, CurveKind, Curve
       kind: 'mark' as const,
       layer: rep.kind,
       pose: rep.toPath(anchors),
-      data: { rep: rep.kind, stroke: CURVE_STROKE },
+      data: { stroke: CURVE_STROKE },
     })),
     doc: { [ANCHORS]: anchors, [PRESET]: id },
   };
@@ -71,8 +70,8 @@ export function withAnchorAt(
 }
 
 /** Write `anchors` and every curve drawn from them, as one edit. */
-export function setAnchors(scene: CurveScene, anchors: SharedAnchor[], label = 'Move anchor'): void {
-  scene.batch(label, () => {
+export function setAnchors(scene: CurveScene, anchors: SharedAnchor[]): void {
+  scene.batch('Move anchor', () => {
     scene.doc.set(ANCHORS, anchors);
     for (const rep of REPS) scene.setPose(curveIdOf(rep), rep.toPath(anchors));
   });

@@ -1,74 +1,40 @@
-import { solid } from '@weasel-js/paint';
-import { type ActionTunings, asNodeId, boundsOfPath, createScene, type PathConstraint, type PathConstraintKind, type PolygonPath, polygonFromPoints, type RectPose, worldEditToStorage } from '@weasel-js/core';
+import { asNodeId, pathNode } from '@weasel-js/core';
+import { draw } from '@weasel-js/editing/presets';
+import type { PathConstraint, PathConstraintKind } from '@weasel-js/geom';
+import { f, TrialSceneCanvas, useTrialScene } from '@weasel-js/labkit';
+import { solid, solidStroke } from '@weasel-js/paint';
 import { CONSTRAINT_KIND_LABELS, constraintConflictsOf, constraintsOf } from '@weasel-js/path-tools';
 import * as pathTools from '@weasel-js/path-tools/presets';
-import {
-  type ConfigOf,
-  defineInstrument,
-  f,
-  Lab,
-  type RenderContext,
-  type SceneTrialState,
-  TrialSceneCanvas,
-  useTrialScene,
-} from '@weasel-js/labkit';
+import type { ActionTunings } from '@weasel-js/routing';
 import { useMemo, useSyncExternalStore } from 'react';
-import '@weasel-js/labkit/styles.css';
-import 'windease/styles.css';
 import s from './PathConstraintsLabDemo.module.css';
-import { icon } from '../icons.gen';
-import { draw } from '@weasel-js/editing/presets';
+import { labScene, pathLab, type PathTrial } from './pathLab/pathLab';
 
-const FEATURES = [draw, pathTools.paths, pathTools.constraints] as const;
+const KINDS = (Object.keys(CONSTRAINT_KIND_LABELS) as PathConstraintKind[]).map((value) => ({ value, label: CONSTRAINT_KIND_LABELS[value] }));
 
 const config = f.schema({
-  kind: f.enum<PathConstraintKind>('perpendicular', (Object.entries(CONSTRAINT_KIND_LABELS) as [PathConstraintKind, string][]).map(([value, label]) => ({ value, label })))
-    .label('C adds'),
+  kind: f.enum<PathConstraintKind>('perpendicular', KINDS).label('C adds'),
   length: f.number(160).range(20, 400).step(10).suffix('px').label('Length').showIf({ path: 'kind', is: 'length' }),
 });
-type Config = ConfigOf<typeof config>;
-type Data = { path: PolygonPath; fill: unknown; stroke: unknown; constraints: PathConstraint[] };
-type State = SceneTrialState<Data, 'default', RectPose>;
 
-const ID = asNodeId('shape');
+const FEATURES = [draw, pathTools.paths, pathTools.constraints];
 
-/** Corners 0 → 1 → 2 → 3: the bottom edge is 0–1, the right 1–2. */
-const CORNERS = [{ x: 140, y: 300 }, { x: 340, y: 300 }, { x: 420, y: 140 }, { x: 220, y: 140 }];
-
-const SEED: PathConstraint[] = [
+/** A parallelogram standing on its bottom edge, corners 0 to 1, with corner 0 fixed. */
+const CONSTRAINTS: PathConstraint[] = [
   { kind: 'parallel', segments: [[0, 1], [3, 2]] },
   { kind: 'parallel', segments: [[1, 2], [0, 3]] },
   { kind: 'horizontal', segment: [0, 1] },
   { kind: 'fixed', anchor: 0 },
 ];
 
-function createLabScene() {
-  const world = polygonFromPoints(CORNERS) as PolygonPath;
-  const { pose, path } = worldEditToStorage<RectPose>(boundsOfPath(world), world);
-  const scene = createScene<Data, 'default', RectPose>({
-    systemLayers: [{ id: 'default' }],
-    initial: [{
-      id: ID,
-      kind: 'mark',
-      layer: 'default',
-      pose,
-      data: {
-        path,
-        fill: { paint: solid('#e8dcc4') },
-        stroke: { paint: solid('#5a4632'), width: 2 },
-        constraints: SEED,
-      },
-    }],
-  });
-  scene.setSelection([ID]);
-  return scene;
-}
-
-/** The seeded shape opens in path edit. */
-const OPENING = { id: ID };
+const createLabScene = () => labScene([
+  pathNode('shape', 'M140 300 L340 300 L420 140 L220 140 Z', {
+    fill: { paint: solid('#e8dcc4') }, stroke: solidStroke('#5a4632', 2), constraints: CONSTRAINTS,
+  }),
+], ['shape']);
 
 function describeStatus(scene: ReturnType<typeof createLabScene>): string {
-  const node = scene.get(ID);
+  const node = scene.get(asNodeId('shape'));
   if (!node) return 'The shape is gone.';
   const constraints = constraintsOf(node.data);
   const broken = constraintConflictsOf(node);
@@ -77,7 +43,7 @@ function describeStatus(scene: ReturnType<typeof createLabScene>): string {
   return `${count}. In conflict: ${broken.map((i) => CONSTRAINT_KIND_LABELS[constraints[i].kind]).join(', ')}.`;
 }
 
-function ConstraintsTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
+function ConstraintsTrial({ ctx }: PathTrial<typeof config>) {
   const scene = useTrialScene(ctx, createLabScene);
   const { kind, length } = ctx.config;
   const tune = useMemo<ActionTunings>(() => ({
@@ -90,31 +56,11 @@ function ConstraintsTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   useSyncExternalStore(scene.subscribe, scene.getVersion);
 
   return (
-    <div className={s.trial}>
-      <TrialSceneCanvas
-        features={FEATURES}
-        scene={scene}
-        trial={ctx.trial}
-        defaultPathEdit={OPENING}
-        tune={tune}
-      />
+    <>
+      <TrialSceneCanvas features={FEATURES} scene={scene} trial={ctx.trial} defaultPathEdit={{ id: 'shape' }} tune={tune} />
       <p className={s.status} role="status">{describeStatus(scene)}</p>
-    </div>
+    </>
   );
 }
 
-const constraintsInstrument = defineInstrument<State, Config>({
-  name: 'Constraints',
-  config,
-  initialState: () => ({ scene: null }),
-  tools: { tools: [{ id: 'select', label: 'Select', icon: icon('editing:select') }] },
-  render: (ctx) => <ConstraintsTrial ctx={ctx} />,
-});
-
-export function PathConstraintsLabDemo() {
-  return (
-    <div className="ckd-lab-frame">
-      <Lab title="Path constraints" instruments={[constraintsInstrument]} />
-    </div>
-  );
-}
+export const PathConstraintsLabDemo = pathLab({ title: 'Path constraints', config, Trial: ConstraintsTrial });

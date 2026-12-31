@@ -1,26 +1,28 @@
 import { useMemo, useState, useSyncExternalStore } from 'react';
-import { SceneCanvas, useScene, circlePath, polylineFromPoints, rectPath, worldPoses } from '@weasel-js/core';
-import type { NodeId, RenderLayer, Scene } from '@weasel-js/core';
+import { asNodeId, SceneCanvas, useScene, worldPoses } from '@weasel-js/core';
+import type { Scene } from '@weasel-js/core';
 import type { DrawCommand } from '@weasel-js/core/renderer';
+import { move, pick } from '@weasel-js/editing/presets';
 import {
   boundsOfCoords,
+  circlePath,
   cubicBounds,
   flattenCubicWithArcLen,
+  linePath,
   nearestOnCubic,
+  PathBuilder,
+  rectPath,
   splitCubicAt,
   type Box,
   type CubicCoords,
-  type CurveNearest,
 } from '@weasel-js/geom';
+import { createModeRegistry, type ModeDefinition } from '@weasel-js/modes';
 import { Field } from '@weasel-js/ui/components/Field';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';
 import s from './GeomDemo.module.css';
 import { DemoStage } from './DemoStage';
-import { decimal, qty } from '@weasel-js/quantity';
-import { move, pick } from '@weasel-js/editing/presets';
-import { createModeRegistry, type ModeDefinition } from '@weasel-js/modes';
+import { fixedText } from './fixedText';
 
-const W = 620, H = 360;
 const R = 7;
 
 type Role = 'anchor' | 'control' | 'probe';
@@ -32,8 +34,8 @@ const node = (id: string, role: Role, cx: number, cy: number): Dot =>
 const INITIAL: Dot[] = [
   node('p0', 'anchor', 90, 270),
   node('p1', 'control', 170, 40),
-  node('p2', 'control', 470, 330),
-  node('p3', 'anchor', 540, 90),
+  node('p2', 'control', 560, 300),
+  node('p3', 'anchor', 540, 220),
   node('probe', 'probe', 330, 110),
 ];
 const CURVE_IDS = ['p0', 'p1', 'p2', 'p3'] as const;
@@ -48,84 +50,63 @@ const TIGHT = { color: '#2f7fd0' };
 const PROBE = { color: '#c0392b' };
 const AT_T = { color: '#e08a1e' };
 
-interface Measure {
-  c: CubicCoords;
-  hull: Box;
-  tight: Box;
-  /** Flattened curve, starting vertex included. */
-  line: number[];
-  length: number;
-  /** The curve up to t, as a cubic of its own, and that cubic flattened. */
-  before: CubicCoords;
-  beforeLine: number[];
-  beforeLength: number;
-  near: CurveNearest;
-}
+type Point = { x: number; y: number };
 
-const flatten = (c: CubicCoords) => {
-  const line = [c[0], c[1]];
-  const length = flattenCubicWithArcLen(...c, 0.25, line, [0]);
-  return { line, length };
-};
+const lengthOf = (c: CubicCoords) => flattenCubicWithArcLen(...c, 0.25, [], []);
 
-function measure(centers: Map<string, { x: number; y: number }>, t: number): Measure {
+function measure(centers: Map<string, Point>, t: number) {
   const [a, b, c, d] = CURVE_IDS.map((id) => centers.get(id)!);
   const probe = centers.get('probe')!;
-  const cs: CubicCoords = [a.x, a.y, b.x, b.y, c.x, c.y, d.x, d.y];
-  const whole = flatten(cs);
-  const [before] = splitCubicAt(...cs, t);
-  const part = flatten(before);
-
+  const curve: CubicCoords = [a.x, a.y, b.x, b.y, c.x, c.y, d.x, d.y];
+  const [before] = splitCubicAt(...curve, t);
   return {
-    c: cs,
-    hull: boundsOfCoords(cs)!,
-    tight: cubicBounds(...cs),
-    line: whole.line,
-    length: whole.length,
+    curve,
+    probe,
+    hull: boundsOfCoords(curve)!,
+    tight: cubicBounds(...curve),
+    length: lengthOf(curve),
+    /** The curve up to t, a cubic of its own. */
     before,
-    beforeLine: part.line,
-    beforeLength: part.length,
-    near: nearestOnCubic(probe.x, probe.y, ...cs),
+    beforeLength: lengthOf(before),
+    near: nearestOnCubic(probe.x, probe.y, ...curve),
   };
 }
 
 const boxPath = (b: Box) => rectPath(b[0], b[1], b[2] - b[0], b[3] - b[1]);
-const pts = (flat: number[]) => {
-  const out: { x: number; y: number }[] = [];
-  for (let i = 0; i + 1 < flat.length; i += 2) out.push({ x: flat[i], y: flat[i + 1] });
-  return out;
-};
+const curvePath = (c: CubicCoords) => new PathBuilder().moveTo(c[0], c[1]).curveTo(c[2], c[3], c[4], c[5], c[6], c[7]).build();
+/** A cubic's control polygon: a line through its ends and its control points, in order. */
+const controlPolygon = (c: CubicCoords) => new PathBuilder().moveTo(c[0], c[1]).lineTo(c[2], c[3]).lineTo(c[4], c[5]).lineTo(c[6], c[7]).build();
 
-function drawMeasure(m: Measure, probe: { x: number; y: number }): DrawCommand[] {
-  const [x0, y0, x1, y1, x2, y2, x3, y3] = m.c;
+function drawMeasure({ curve, probe, hull, tight, before, near }: ReturnType<typeof measure>): DrawCommand[] {
+  const [x0, y0, x1, y1, x2, y2, x3, y3] = curve;
   const thin = (paint: { color: string }, dash?: number[]) => ({ paint, width: { px: 1 }, dash });
   return [
-    { kind: 'path', path: boxPath(m.hull), stroke: thin(MUTED, [4, 4]) },
-    { kind: 'path', path: boxPath(m.tight), stroke: thin(TIGHT) },
-    { kind: 'path', path: polylineFromPoints([{ x: x0, y: y0 }, { x: x1, y: y1 }]), stroke: thin(MUTED) },
-    { kind: 'path', path: polylineFromPoints([{ x: x3, y: y3 }, { x: x2, y: y2 }]), stroke: thin(MUTED) },
-    { kind: 'path', path: polylineFromPoints(pts(m.line)), stroke: { paint: INK, width: { px: 2.5 } } },
-    { kind: 'path', path: polylineFromPoints(pts(m.before)), stroke: thin(AT_T, [4, 3]) },
-    { kind: 'path', path: polylineFromPoints(pts(m.beforeLine)), stroke: { paint: AT_T, width: { px: 2.5 } } },
-    { kind: 'path', path: polylineFromPoints([probe, m.near]), stroke: thin(PROBE, [3, 3]) },
-    { kind: 'path', path: circlePath(m.near.x, m.near.y, 4), fill: { paint: PROBE } },
-    { kind: 'path', path: circlePath(m.before[6], m.before[7], 5), fill: { paint: AT_T } },
+    { kind: 'path', path: boxPath(hull), stroke: thin(MUTED, [4, 4]) },
+    { kind: 'path', path: boxPath(tight), stroke: thin(TIGHT) },
+    { kind: 'path', path: linePath({ x: x0, y: y0 }, { x: x1, y: y1 }), stroke: thin(MUTED) },
+    { kind: 'path', path: linePath({ x: x3, y: y3 }, { x: x2, y: y2 }), stroke: thin(MUTED) },
+    { kind: 'path', path: curvePath(curve), stroke: { paint: INK, width: { px: 2.5 } } },
+    { kind: 'path', path: controlPolygon(before), stroke: thin(AT_T, [4, 3]) },
+    { kind: 'path', path: curvePath(before), stroke: { paint: AT_T, width: { px: 2.5 } } },
+    { kind: 'path', path: linePath(probe, near), stroke: thin(PROBE, [3, 3]) },
+    { kind: 'path', path: circlePath(near.x, near.y, 4), fill: { paint: PROBE } },
+    { kind: 'path', path: circlePath(before[6], before[7], 5), fill: { paint: AT_T } },
   ];
 }
 
 /** Each dot's center as shown, a drag's in-flight pose included. */
 function centersOf<L extends string>(scene: Scene<Dot, L, Dot>) {
   const world = worldPoses(scene);
-  const out = new Map<string, { x: number; y: number }>();
+  const out = new Map<string, Point>();
   for (const d of INITIAL) {
-    const p = world(d.id as NodeId);
+    const p = world(asNodeId(d.id));
     out.set(d.id, { x: p.x + p.width / 2, y: p.y + p.height / 2 });
   }
   return out;
 }
 
 /** A dot drawn where its pose puts it: a move writes the pose, never the data. */
-export function drawDot(role: Role, p: { x: number; y: number }): DrawCommand[] {
+export function drawDot(role: Role, p: Point): DrawCommand[] {
   const circle = circlePath(p.x + R, p.y + R, R - 1);
   if (role === 'anchor') return [{ kind: 'path', path: circle, fill: { paint: INK } }];
   if (role === 'probe') return [{ kind: 'path', path: circle, fill: { paint: PROBE } }];
@@ -136,7 +117,8 @@ export function drawDot(role: Role, p: { x: number; y: number }): DrawCommand[] 
 export const splitShare = (m: { length: number; beforeLength: number }) =>
   m.length > 0 ? (100 * m.beforeLength) / m.length : 0;
 
-const fmt = (n: number, w = 6, p = 1) => qty(n, decimal({ places: p, grouping: false })).text.padStart(w, '\u2007');
+const fmt = (n: number) => fixedText(n, 1).padStart(6, '\u2007');
+const boxSize = (b: Box) => `${fmt(b[2] - b[0])} × ${fmt(b[3] - b[1])}`;
 
 export function GeomDemo() {
   const [t, setT] = useState(0.5);
@@ -147,18 +129,20 @@ export function GeomDemo() {
 
   const m = measure(centersOf(scene), t);
 
-  const curveLayer = useMemo<RenderLayer<unknown>>(() => ({
-    id: 'curve',
-    label: 'Curve',
-    draw: () => {
-      const c = centersOf(scene);
-      return drawMeasure(measure(c, t), c.get('probe')!);
+  const rows = [
+    { fn: 'boundsOfCoords', swatch: s.swatchHull, what: 'box around the control points', value: boxSize(m.hull) },
+    { fn: 'cubicBounds', swatch: s.swatchTight, what: 'box around the curve itself', value: boxSize(m.tight) },
+    { fn: 'flattenCubicWithArcLen', what: 'length of the curve', value: fmt(m.length) },
+    { fn: 'splitCubicAt', swatch: s.swatchT, what: 'share of the length up to t', value: `${fmt(splitShare(m))}%` },
+    {
+      fn: 'nearestOnCubic', swatch: s.swatchProbe,
+      what: `probe to the nearest point on the curve, at t = ${m.near.t.toFixed(2)}`, value: fmt(m.near.distance),
     },
-  }), [scene, t]);
+  ];
 
   return (
     <div className={s.demo}>
-      <DemoStage width={W} height={H}>
+      <DemoStage width={620} height={360}>
         <SceneCanvas
           features={[pick, move]}
           className="ckd-canvas"
@@ -166,10 +150,8 @@ export function GeomDemo() {
           scene={scene}
           modes={modes}
           layers={{
-            scene: {
-              drawOne: (n, p) => drawDot(n.data.role, p),
-            },
-            curve: { layer: curveLayer, before: 'scene' },
+            scene: { drawOne: (n, p) => drawDot(n.data.role, p) },
+            curve: { layer: { id: 'curve', label: 'Curve', draw: () => drawMeasure(m) }, before: 'scene' },
           }}
         />
       </DemoStage>
@@ -183,31 +165,13 @@ export function GeomDemo() {
       </Field>
       <table className={s.table}>
         <tbody>
-          <tr>
-            <td className={s.fn}><span className={s.swatchHull} />boundsOfCoords</td>
-            <td>box around the control points</td>
-            <td className={s.num}>{fmt(m.hull[2] - m.hull[0])} × {fmt(m.hull[3] - m.hull[1])}</td>
-          </tr>
-          <tr>
-            <td className={s.fn}><span className={s.swatchTight} />cubicBounds</td>
-            <td>box around the curve itself</td>
-            <td className={s.num}>{fmt(m.tight[2] - m.tight[0])} × {fmt(m.tight[3] - m.tight[1])}</td>
-          </tr>
-          <tr>
-            <td className={s.fn}>flattenCubicWithArcLen</td>
-            <td>length of the curve</td>
-            <td className={s.num}>{fmt(m.length)}</td>
-          </tr>
-          <tr>
-            <td className={s.fn}><span className={s.swatchT} />splitCubicAt</td>
-            <td>share of the length in the curve up to t, split off as a cubic of its own</td>
-            <td className={s.num}>{fmt(splitShare(m))}%</td>
-          </tr>
-          <tr>
-            <td className={s.fn}><span className={s.swatchProbe} />nearestOnCubic</td>
-            <td>probe to the nearest point on the curve, at t = {m.near.t.toFixed(2)}</td>
-            <td className={s.num}>{fmt(m.near.distance)}</td>
-          </tr>
+          {rows.map((row) => (
+            <tr key={row.fn}>
+              <td className={s.fn}>{row.swatch && <span className={row.swatch} />}{row.fn}</td>
+              <td>{row.what}</td>
+              <td className={s.num}>{row.value}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>

@@ -1,6 +1,6 @@
 import { SCORE_BAR_STEPS, toFrequency, type PatternNote } from '@weasel-js/audio';
-import { PATH_L, PATH_M, type DrawCommand } from '@weasel-js/core';
-import { maxOf } from '@weasel-js/geom';
+import type { DrawCommand } from '@weasel-js/renderer';
+import { linePath, maxOf } from '@weasel-js/geom';
 
 /** The MIDI range the roll's height spans, each end's bar drawn whole: every note `scoreBar` can write. */
 export const ROLL_PITCHES = { low: 20, high: 112 };
@@ -26,14 +26,10 @@ export function scoreRoll(
   const loudest = Math.max(0, maxOf(notes, (n) => n.gain ?? 1));
   const commands: DrawCommand[] = [];
   for (let step = 4; step < SCORE_BAR_STEPS; step += 4) {
+    const x = step * stepWidth;
     commands.push({
       kind: 'path',
-      path: {
-        kind: 'polygon',
-        commands: new Uint8Array([PATH_M, PATH_L]),
-        coords: new Float32Array([step * stepWidth, 0, step * stepWidth, size.height]),
-        fillRule: 'nonzero',
-      },
+      path: linePath({ x, y: 0 }, { x, y: size.height }),
       stroke: { paint: { color: BEAT }, width: 1 },
     });
   }

@@ -6,17 +6,19 @@ import { move, pick } from '@weasel-js/editing/presets';
 import { DemoStage } from './DemoStage';
 import s from './DevtoolsDemo.module.css';
 
+const shape = (id: string, color: string, x: number, y: number, width: number, height: number) =>
+  ({ id, kind: 'mark', layer: 'shapes', pose: { x, y, width, height }, data: { fill: { paint: { color } } } });
+
 const SCENE = {
   version: 3,
   systemLayers: [{ id: 'shapes' }],
   nodes: [
-    { id: 'sun', kind: 'mark', layer: 'shapes', pose: { x: 40, y: 40, width: 80, height: 80 }, data: { fill: { paint: { color: '#e8b04a' } } } },
-    { id: 'sea', kind: 'mark', layer: 'shapes', pose: { x: 30, y: 200, width: 260, height: 60 }, data: { fill: { paint: { color: '#4a90d9' } } } },
-    { id: 'boat', kind: 'mark', layer: 'shapes', pose: { x: 150, y: 160, width: 70, height: 40 }, data: { fill: { paint: { color: '#c0504d' } } } },
+    shape('sun', '#e8b04a', 40, 40, 80, 80),
+    shape('sea', '#4a90d9', 30, 200, 260, 60),
+    shape('boat', '#c0504d', 150, 160, 70, 40),
   ],
 };
 
-/** The canvas takes the `devtools` contribution, which registers it with the hook the panel reads. */
 const AMBIENT = [devtools];
 
 export function DevtoolsDemo() {

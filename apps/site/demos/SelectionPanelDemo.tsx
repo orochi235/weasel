@@ -1,34 +1,35 @@
-import { solid, solidStroke } from '@weasel-js/paint';
-import { SceneCanvas, useScene, defaultNodeRouting, defaultNodeProperties, asNodeId } from '@weasel-js/core';
-import type { Stroke, Fill, RectPose } from '@weasel-js/core';
+import {
+  defaultNodeProperties, defaultNodeRouting, pathNode, SceneCanvas, shapeGeneratorPath, useScene, type StarGenerator,
+} from '@weasel-js/core';
+import { useSelection } from '@weasel-js/editing';
+import { pick } from '@weasel-js/editing/presets';
+import { ellipsePath, rectPath, type Path } from '@weasel-js/geom';
+import { solid, solidStroke, type Stroke } from '@weasel-js/paint';
 import { InlineMarkdown } from '@weasel-js/ui/components/InlineMarkdown';
 import { SelectionPanel } from '@weasel-js/ui-canvas/components/inspector/SelectionPanel';
 import { DemoStage } from './DemoStage';
-import { useSelection } from '@weasel-js/editing';
-import { edit, pick } from '@weasel-js/editing/presets';
 
-/** `kind` routes the node to its properties; `shape` is what the kit's shape painter draws. */
-interface NodeData { kind: string; shape: string; fill: Fill; stroke?: Stroke }
-type LayerId = 'default';
+/** `kind` routes the node to its properties. */
+const shape = (kind: string, path: Path, color: string, extra: { stroke?: Stroke; generator?: StarGenerator } = {}) =>
+  pathNode(kind, path, { kind, fill: { paint: solid(color) }, ...extra });
 
-const W = 460, H = 320;
+// The star keeps the numbers its path was made from, so the panel can edit them and make the path again.
+const STAR: StarGenerator = { kind: 'star', points: 5, innerRadiusRatio: 0.5, rotation: -Math.PI / 2 };
+const SHAPES = [
+  shape('rect', rectPath(60, 50, 120, 80), '#7fb069'),
+  shape('ellipse', ellipsePath({ x: 250, y: 60, width: 90, height: 90 }), '#d98f6f', { stroke: solidStroke('#5a3d2b', 2) }),
+  shape('star', shapeGeneratorPath(STAR, { x: 190, y: 225 }, 65), '#6f9fd9', { generator: STAR }),
+];
 
 export function SelectionPanelDemo() {
-  const scene = useScene<NodeData, LayerId, RectPose>({
-    systemLayers: [{ id: 'default' }],
-    initial: [
-      { id: asNodeId('a'), kind: 'mark', layer: 'default', pose: { x: 60, y: 50, width: 120, height: 80 }, data: { kind: 'rect', shape: 'rect', fill: { paint: solid('#7fb069ff') } } },
-      { id: asNodeId('b'), kind: 'mark', layer: 'default', pose: { x: 240, y: 90, width: 90, height: 90 }, data: { kind: 'ellipse', shape: 'ellipse', fill: { paint: solid('#d98f6fff') }, stroke: solidStroke('#5a3d2bff', 2) } },
-      { id: asNodeId('c'), kind: 'mark', layer: 'default', pose: { x: 130, y: 190, width: 140, height: 70 }, data: { kind: 'rect', shape: 'rect', fill: { paint: solid('#6f9fd9ff') } } },
-    ],
-  });
-  const selection = useSelection({ scene, mode: 'multiple' });
+  const scene = useScene({ systemLayers: [{ id: 'default' }], initial: SHAPES });
+  const selection = useSelection({ scene, mode: 'multiple', initial: ['star'] });
 
   return (
     <div className="ckd-row">
-      <DemoStage width={W} height={H}>
+      <DemoStage width={460} height={320}>
         <SceneCanvas
-          features={[pick, edit]}
+          features={[pick]}
           className="ckd-canvas"
           scene={scene}
           selection={selection}
