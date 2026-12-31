@@ -160,7 +160,15 @@ moves: `grep -cE '^- \*\*' docs/TODO.md docs/PERF.md`, 178 and 10 at the start (
 - `scene.whenLanded` (d3 D26) is written and committed, with d3's join and transitions on it. The fleet passed core's scene, ops, and stream tests, all of d3,
   the root typecheck, core and d3 alone, and lint. Not run: `check:unnameable`, the full suite, and a benchmark of the bare-edit path, which gained one call per edit.
 - `Op.external()` (core.core.scene.recording D26) is written and committed; the fleet passed core's scene and ops tests, history's, the root typecheck, core and history alone, and lint.
-- **Done: a lab config source writes several paths as one step** (`setConfigs`). **Next: a container's drop rule asked about nodes that do not exist yet** (docs/TODO.md, guide-stoat 31-themes_3 D12): `false` passes over the container, a refusal stops the add and shows its reason.
+- `setConfigs` (labkit.controls.fields D18, b672a50266): a lab's reset of several settings is one undo step. The fleet passed all of labkit, its browser tests, both
+  typechecks, and lint. A size split of `useSeveralWrites.ts` and `ControlPanel.tsx` came after, and the same runs passed again on it.
+- `canDropInto`'s `arriving` (guide-stoat 31-themes_3 D12, 1c2b1449fb): a full container refuses a duplicate, clone, paste, or insert, with its reason. The fleet passed
+  editing, diagram, routing, editor, chart, the guide, the demos, core's interactions and canvas, their browser tests, the typechecks, and lint. Its judgment calls are at the top of
+  `docs/unruled.md`: a refusal with a reason stops an insert or paste (it used to fall through to the page); a plain `false` still passes over, and never stops a copy beside its source.
+  Not run for either: `check:unnameable`, the full suite.
+- **Next: undo skips a node or layer an untracked edit replaced under the same id** (docs/TODO.md, core.core.scene.serialization D29, D33, D34). Read so far, nothing changed:
+  `packages/core/src/core/scene/hierarchy/nodeLineage.ts` and `undo/staleReplay.ts`. Today only `kit:add` and `kit:remove` compare lineage; field edits, moves, and layer ops
+  check only that the id exists. It needs benchmarks of the edit and undo paths before and after, on one fleet node (`--kind bench`), so take the "before" first.
 - The fleet ran each entry's tests, typechecks, and lint. After entry one's run, `replaceNodes.ts` was fixed, and only its own test file reran, then all of path-tools with entry two.
   `RoutingLab.browser.test.tsx` ("adds a scene trial…") timed out once in entry two's run and passed three times alone; watch it in the batch.
 - Send an entry's tests and its typecheck and lint as two `onto do` jobs at once. Never edit a shell script while it runs: sh reads on from the new file,

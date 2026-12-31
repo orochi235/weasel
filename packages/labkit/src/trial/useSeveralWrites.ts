@@ -59,6 +59,26 @@ function changing(
   });
 }
 
+/** What `writes` change, as the writes to the trial's own config and those to the lab's `over`. */
+function landing(
+  record: TrialRecord,
+  schema: ResolvedConfig,
+  asRun: SeveralWritesOptions['asRun'],
+  over: SeveralWritesOptions['over'],
+  writes: readonly ConfigPathWrite[],
+) {
+  const parts = writes.flatMap((w) => ownedParts(schema, w));
+  const toOver = (w: ConfigPathWrite): boolean => writesOver(schema, w.path);
+  const own = parts.filter((w) => !toOver(w));
+  const shared = parts.filter(
+    (w) =>
+      toOver(w) &&
+      over.lab() !== null &&
+      (isAuto(w.value) || !deepEqual(over.read(w.path), w.value)),
+  );
+  return { own: changing(record, schema, asRun, own), shared };
+}
+
 /** A trial's config writes at any path: `setConfig`, and `setConfigs`, which lands several as one undo step. */
 export function useSeveralWrites({
   store,
@@ -95,19 +115,7 @@ export function useSeveralWrites({
     (writes: readonly ConfigPathWrite[]): void => {
       const before = stored();
       if (!before) return;
-      const parts = writes.flatMap((w) => ownedParts(schema, w));
-      const own = changing(
-        before,
-        schema,
-        asRun,
-        parts.filter((w) => !writesOver(schema, w.path)),
-      );
-      const shared = parts.filter(
-        (w) =>
-          writesOver(schema, w.path) &&
-          over.lab() !== null &&
-          (isAuto(w.value) || !deepEqual(over.read(w.path), w.value)),
-      );
+      const { own, shared } = landing(before, schema, asRun, over, writes);
       const all: ConfigPathWrite[] = [...own, ...shared];
       const [first] = all;
       if (!first) return;
