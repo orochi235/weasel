@@ -10,10 +10,9 @@ Mike, word for word, 2026-12-30: "can we split viewHooks, registry, and any othe
 proximity"; then "also would be nice if we could take anything with just a part n name and find a more descriptive one"; then "howwever we end up doing
 it, update the skulkr documentation with our findings/decisions". The number it moves: ids in `skulkr area ls` ending `.part<N>` or `_<N>` (170 when asked).
 
-- **weasel, branch `topic-folders`** (`.worktrees/topic-folders`): every flat directory over 3,250 lines (the largest arm, 2,600, times its 1.25 tolerance),
+- **weasel, on `main` since 2026-12-31** (batch green, unpushed): every flat directory over 3,250 lines (the largest arm, 2,600, times its 1.25 tolerance),
   and `registry`, split into a folder per topic. Moves and import paths only, so no changeset. `.skulkr/config.mjs` lists those directories in `splitDirs`.
-- **skulkr, branch `split-dirs`** (`~/src/skulkr/.worktrees/split-dirs`): `partition.splitDirs` and `splitMinLines`, with a test, `docs/config.md`, `docs/decisions.md`,
-  `docs/TODO.md` and the onboard skill. Its full suite has not run. It merges before weasel's branch does, or weasel's `splitDirs` is read as nothing.
+- **skulkr, on its `main`** (unpushed): `partition.splitDirs` and `splitMinLines`, with a test, `docs/config.md`, `docs/decisions.md`, `docs/TODO.md`, and the onboard skill.
 - **Kept in `~/.local/state/weasel-skulkr/topic-folders/`:** `mv/*.map` and `mv/move.mjs` (the moves, repeatable on a newer `main`), `sweep.mjs` (short paths in prose),
   `sim2.mjs` (the cut a commit would give), and `names.txt` (151 names for numbered areas the split leaves alone, checked for clashes).
 - **Decided here:** no folder takes an id an earlier area had unless it holds most of that area's files (hence `subviews`, `viewWiring`, `hierarchy`, `undo`), since rulings and
@@ -21,12 +20,13 @@ it, update the skulkr documentation with our findings/decisions". The number it 
 - **In flight:** other branches edit files moved here (`hand/2026-12-30-scour-2`, `hand/scour2578-ops`, `hand/scour2598`, and skulkr's fix branches). git follows the renames, but a file they *add*
   to a moved directory lands at its old place: check for new files directly under each `splitDirs` directory after merging.
 
-**Where it is:** skulkr's branch passed its suite and is merged to its local `main`. weasel's first gate failed on imports through core's `canvas/*`, `core/*`, and `interactions/*`
-aliases, now rewritten (`alias.mjs`, beside the others); `main` is merged in, and the second gate's log says whether the rest passed. `checks:gate` includes `typecheck:packages`.
+He added, 2026-12-31: "make sure defects and ledgers and stats also get divided up and carried along".
 
-**Next, in order:** `checks:gate` and `typecheck:packages` green on the fleet; merge skulkr's branch after its suite; merge `main` in and run `npm run test:batch`; fast-forward `main`; then
-`skulkr split run --now`, `skulkr ledger carry`, clear the stale names `skulkr area migrate --dry` lists as clashes, `skulkr area name --file names.txt`, and
-`skulkr area cut --force`. The ledger steps want no weasel delve, fix, or landing running. Pushing is Mike's call.
+**Next, in order:** `skulkr ledger carry` (it moves each defect, open or closed, to the area holding its file, with its rulings, sightings, and queue place; a new area takes its main donor's passes;
+a ledger a live process holds is skipped, so run it again until it says no ledger lists files another area holds). `carrydry.mjs`, beside the maps, plans it and counts what moves without writing.
+Then the names, which wait for the delve, triage, and fix drains and the guided fixes to stop: clear the stale names `skulkr area migrate --dry` lists as clashes or drift, then
+`skulkr area name --file names.txt`, checking its ids against `skulkr area ls` first. Last, `skulkr area cut --force` and commit `partition.json`. Pausing the queues and pushing are Mike's calls.
+
 ## The live-lens test that fails on teitou (2026-12-30)
 
 Written 2026-12-30, about 20:15. Delete this section when the fix is on `main`.
