@@ -58,20 +58,6 @@ areas have names from `names.txt`. The copies from before are in `~/.local/state
 **A skulkr bug, not filed there yet:** `skulkr ledger carry` leaves a defect behind, and exits 0, when a fix run has already put renamed paths in its ledger's file
 list but the defect's `where` still has the old one (`carryPlanOf`, `src/scourCarry.mjs`). It moved 8 of `text.layout`'s 58 at first.
 
-## GitHub's red visual check (2026-12-31, msb account)
-
-Mike, word for word, 2026-12-31: "is this still relevant or did we already do it all? also resume" (about a pasted plan to merge three branches with the
-folder move). It was already done: all of it is on origin's `main`. Of that plan, only his look at the seven rewritten demos has no record: annotation
-capture, the hand-drawn menu model, force-directed graph, audio, minimap, full-screen effect passes, and content ingestion. He then said "yes" to fixing GitHub's red visual check, and "yes" to
-pushing this branch for the capture. The number it moves: failures in the Visual Regression workflow (`gh run list --workflow visual.yml`), 11 when he asked.
-
-- **The two fixes**, merged as `batch/2026-12-31b`: the panel stances spec reads a sheet's paint from `::before` (ten failures), and a rack bypass leaves its port
-  straight, with its baseline from CI capture run 53043707173 (one failure). The arc over the stages went on purpose in `6b31809a4f` (2026-12-30).
-- **In the same batch:** a vitest run sent with `onto do`, and `dev:fleet`, take the installed libraries, not the node's own checkouts. That was the live-lens failure on
-  teitou. `dev:fleet` was run there on 2026-12-31: draw and forge loaded without errors, and forge took windease and blits from `node_modules`.
-
-**Next:** the hourly promotion pushes `main`. The fleet does not run the visual specs, so the proof is GitHub's Visual Regression run on that push. When it is green, delete this section.
-
 ## Single-branch landing (2026-12-29, msb account)
 
 Mike, word for word, 2026-12-29: "switch it" (to skulkr landing weasel's fixes one branch at a time), then "i'm ok with auto pushing in weasel on the
@@ -316,6 +302,9 @@ scrolling twice; and Stoat's Box glyph, which could be read as a "remove" badge.
 ## Not seen in a browser
 
 Passed its tests and was never looked at by a person. Delete a line when someone has.
+
+- 2026-12-31: Mike's look at the seven rewritten demos has no record: annotation capture, the hand-drawn menu model, force-directed graph, audio,
+  minimap, full-screen effect passes, and content ingestion.
 
 - 2026-12-27, tests only: forge's `Bar` story, whose rows now hide a reset at its default, and the solver lab demo after pin warps moved to `@weasel-js/geom/warp/pins`.
 
