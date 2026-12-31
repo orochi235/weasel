@@ -14,7 +14,7 @@ import { registerFixture, stubFetch, RUN_PLAIN } from './testing/fontFixtures';
 import { layoutRuns } from './layoutRuns';
 import { paintRuns } from './paintRuns';
 import { QUAD_STRIDE } from './glyphQuads';
-import { BOXES_KEPT, LayoutColumns, type LineBox } from './layoutColumns';
+import { BOXES_KEPT, LayoutColumns, LineBox } from './layoutColumns';
 
 beforeEach(async () => {
   _resetFontRegistryForTests();
@@ -69,7 +69,7 @@ describe('layout columns', () => {
 
   it('keeps a bounded number of line boxes once its layout is recycled', () => {
     const cols = LayoutColumns.take(1);
-    for (let i = 0; i < BOXES_KEPT * 2; i++) cols.boxes.push({} as LineBox);
+    for (let i = 0; i < BOXES_KEPT * 2; i++) cols.boxes.push(new LineBox(0, 0, 0, 0, 0, 0, false, cols, 0, 0));
     cols.recycle();
     expect(cols.boxes.length).toBe(BOXES_KEPT);
   });
