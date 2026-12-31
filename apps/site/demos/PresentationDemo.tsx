@@ -9,7 +9,6 @@ const LENGTH = 150;
 const pendulum = defineInstrument({
   name: 'Pendulum',
   initialState: () => ({}),
-  defaultConfig: () => ({ swing: 0.6 }),
   clock: { duration: 2000, loop: true, rate: 1 },
   canvas: {
     initialView: (size) => ({ zoom: 1, pan: { x: size.width / 2, y: size.height / 3 } }),
@@ -17,8 +16,8 @@ const pendulum = defineInstrument({
       {
         id: 'bob',
         timed: true,
-        draw: (ctx, { phase, config }) => {
-          const angle = Math.sin(phase * Math.PI * 2) * config.swing;
+        draw: (ctx, { phase }) => {
+          const angle = Math.sin(phase * Math.PI * 2) * 0.6;
           const x = Math.sin(angle) * LENGTH;
           const y = Math.cos(angle) * LENGTH;
           ctx.strokeStyle = '#888';
