@@ -4,6 +4,27 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
+## Topic folders and skulkr's areas (2026-12-30, msb account)
+
+Mike, word for word, 2026-12-30: "can we split viewHooks, registry, and any others that are oversized? favor grouping by similarity and not just alpha
+proximity"; then "also would be nice if we could take anything with just a part n name and find a more descriptive one"; then "howwever we end up doing
+it, update the skulkr documentation with our findings/decisions". The number it moves: ids in `skulkr area ls` ending `.part<N>` or `_<N>` (170 when asked).
+
+- **weasel, branch `topic-folders`** (`.worktrees/topic-folders`): every flat directory over 3,250 lines (the largest arm, 2,600, times its 1.25 tolerance),
+  and `registry`, split into a folder per topic. Moves and import paths only, so no changeset. `.skulkr/config.mjs` lists those directories in `splitDirs`.
+- **skulkr, branch `split-dirs`** (`~/src/skulkr/.worktrees/split-dirs`): `partition.splitDirs` and `splitMinLines`, with a test, `docs/config.md`, `docs/decisions.md`,
+  `docs/TODO.md` and the onboard skill. Its full suite has not run. It merges before weasel's branch does, or weasel's `splitDirs` is read as nothing.
+- **Kept in `~/.local/state/weasel-skulkr/topic-folders/`:** `mv/*.map` and `mv/move.mjs` (the moves, repeatable on a newer `main`), `sweep.mjs` (short paths in prose),
+  `sim2.mjs` (the cut a commit would give), and `names.txt` (151 names for numbered areas the split leaves alone, checked for clashes).
+- **Decided here:** no folder takes an id an earlier area had unless it holds most of that area's files (hence `subviews`, `viewWiring`, `hierarchy`, `undo`), since rulings and
+  `Defect:` trailers resolve by id. `ui.components.part<N>` stays cut in path order: it packs whole small component folders, so it gets names, not moves.
+- **In flight:** other branches edit files moved here (`hand/2026-12-30-scour-2`, `hand/scour2578-ops`, `hand/scour2598`, and skulkr's fix branches). git follows the renames, but a file they *add*
+  to a moved directory lands at its old place: check for new files directly under each `splitDirs` directory after merging.
+
+**Next, in order:** `checks:gate` and `typecheck:packages` green on the fleet; merge skulkr's branch after its suite; merge `main` in and run `npm run test:batch`; fast-forward `main`; then
+`skulkr split run --now`, `skulkr ledger carry`, clear the stale names `skulkr area migrate --dry` lists as clashes, `skulkr area name --file names.txt`, and
+`skulkr area cut --force`. The ledger steps want no weasel delve, fix, or landing running. Pushing is Mike's call.
+
 ## Single-branch landing (2026-12-29, msb account)
 
 Mike, word for word, 2026-12-29: "switch it" (to skulkr landing weasel's fixes one branch at a time), then "i'm ok with auto pushing in weasel on the
