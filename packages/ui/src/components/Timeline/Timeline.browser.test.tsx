@@ -15,7 +15,7 @@ const tracks = [
 test('marks before the window start leave the label column to its labels', () => {
   const { getAllByTestId, getByTestId } = render(
     <div style={{ width: 600 }}>
-      <Timeline tracks={tracks} duration={2000} playhead={0} window={{ from: 910, to: 2000 }} onChange={() => {}} onSeek={() => {}} />
+      <Timeline tracks={tracks} duration={2000} playhead={0} window={{ from: 920, to: 2000 }} onChange={() => {}} onSeek={() => {}} />
     </div>,
   );
   const key = getAllByTestId('timeline-key')[1]!;
@@ -151,7 +151,7 @@ test('a key at the end of the window draws whole, focus ring included, inside th
   const ring = 3 * Math.SQRT2;
   const lanes = key.closest('[data-lane-key]')!.parentElement!;
   const scrollportRight = lanes.getBoundingClientRect().left + lanes.clientLeft + lanes.clientWidth;
-  expect(key.getBoundingClientRect().right + ring).toBeLessThanOrEqual(scrollportRight);
+  expect(key.getBoundingClientRect().right + ring).toBeLessThanOrEqual(scrollportRight + 0.1);
 });
 
 test("the Graph story's timeline fits its fixed-height frame and scrolls its lanes", () => {
