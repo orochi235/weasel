@@ -443,3 +443,43 @@ it('keeps another opener behind a fold until the adapter confirms it', async () 
     await (await second).close();
   }
 });
+
+it.each(['local fold', 'fold elsewhere'] as const)(
+  'isolates cached state from a consuming decoder after a %s',
+  async (path) => {
+    const backing = new Map<string, unknown>();
+    storeV3(backing, { trials: [trial('w', { state: [1, 2] })], mode: 'auto' });
+    const memory = createMemoryAdapter(backing);
+    let folded = false;
+    const storage: StorageAdapter =
+      path === 'local fold'
+        ? memory
+        : {
+            ...memory,
+            subscribe: undefined,
+            get: async (key) => {
+              const value = await memory.get(key);
+              if (!folded && key === labDocumentKey('test')) {
+                folded = true;
+                const other = await open(backing);
+                await other.close();
+              }
+              return value;
+            },
+          };
+    const instruments = [
+      {
+        name: 'T',
+        initialState: () => [],
+        render: () => null,
+        deserialize: (data: unknown) => (data as number[]).splice(0),
+      },
+    ];
+    const first = await openLabStore({ storageKey: 'test', storage, instruments });
+    const second = await openLabStore({ storageKey: 'test', storage, instruments });
+    expect(first.store.getState().trials[0]?.state).toEqual([1, 2]);
+    expect(second.store.getState().trials[0]?.state).toEqual([1, 2]);
+    await second.close();
+    await first.close();
+  },
+);

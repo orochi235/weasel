@@ -1,6 +1,8 @@
+import { createHistory, type Op } from '@weasel-js/core';
 import { describe, expect, it, vi } from 'vitest';
 import type { Instrument } from '../instrument/types';
 import type { TrialHistorySource } from '../trial/trialHistory';
+import { trialHistoryOf } from '../trial/trialHistoryOf';
 import { cloneTrial } from '../trial/trialOps';
 import { serializeTrials } from './helpers';
 import {
@@ -347,4 +349,20 @@ it('never saves the former undo of a replaced state when its source cannot clear
   version++;
   notify();
   expect(saved(store)?.undo).toBeUndefined();
+});
+
+it('reports a discarded branch even when the active undo and redo tops stay put', () => {
+  const store = storeWithTrial();
+  const history = createHistory(null, { branching: true });
+  const step: Op = { name: 'test:step', apply: () => {}, invert: () => step };
+  holdOwnUndo(store, 't', trialHistoryOf(history));
+  history.applyOps([step], 'first');
+  const branch = history.entries().undo[0]?.id;
+  if (branch === undefined || !history.dropBranch) throw new Error('expected a branch');
+  history.undo();
+  history.applyOps([step], 'second');
+  const heard = vi.fn();
+  onOwnUndoStep(store, heard);
+  history.dropBranch(branch);
+  expect(heard).toHaveBeenCalledExactlyOnceWith('t');
 });

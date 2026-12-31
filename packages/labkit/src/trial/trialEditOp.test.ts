@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Instrument } from '../instrument/types';
 import { serializeTrials } from '../state/helpers';
+import { readSavedTrialEdit } from '../state/savedUndo';
 import { createLabStore } from '../state/store';
-import { type TrialEditArgs, trialEditOf, trialEditOp } from './trialEditOp';
+import { TRIAL_EDIT_OP, type TrialEditArgs, trialEditOf, trialEditOp } from './trialEditOp';
 import { trialHistoryOf } from './trialHistoryOf';
 import { trialUndoHistory } from './useRestoredHistory';
 
@@ -141,4 +142,34 @@ it('decodes an undo side omitted by JSON when the codec writes undefined', () =>
   const saved = JSON.parse(JSON.stringify(recorded.args)) as TrialEditArgs;
   trialEditOp(saved, store, 't').invert().apply(null);
   expect(stateOf(store)).toEqual([]);
+});
+
+it('saves migrated settings from live undo and restores them after swapping instruments', () => {
+  const store = storeWith(plain, 1);
+  store.getState().updateTrialConfig('t', 'before', 2);
+  const history = trialUndoHistory(10);
+  history.recordEntry([trialEditOf(recordOf(store), 'edit', store)], 'edit');
+  store.getState().setTrialHistory('t', history);
+  store.getState().updateTrialState('t', 3);
+  store.getState().setInstruments([
+    {
+      ...plain,
+      migrateConfig: (config) => ({
+        after: (config as { before?: number; after?: number }).before ?? 2,
+      }),
+    },
+  ]);
+  const saved = recordOf(store).undo?.trial;
+  expect(saved?.undoStack[0]?.forwardOps[0]?.args).toMatchObject({
+    before: { config: { after: 2 } },
+  });
+  if (!saved) throw new Error('expected migrated history');
+  const restored = trialUndoHistory(10, (name, args) => {
+    const edit = name === TRIAL_EDIT_OP && readSavedTrialEdit(args);
+    return edit ? trialEditOp(edit, store, 't') : null;
+  });
+  restored.restore(saved);
+  restored.undo();
+  expect(stateOf(store)).toBe(1);
+  expect(recordOf(store).config).toEqual({ after: 2 });
 });
