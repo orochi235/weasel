@@ -1,13 +1,8 @@
 import { SceneCanvas, useScene } from '@weasel-js/core';
-import type { Fill } from '@weasel-js/core';
-import { DemoStage } from './DemoStage';
 import { move, pick, transform } from '@weasel-js/editing/presets';
+import { DemoStage } from './DemoStage';
 
-interface Rect { id: string; x: number; y: number; width: number; height: number; fill: Fill }
-
-const W = 400, H = 300;
-
-const INITIAL: Rect[] = [
+const RECTS = [
   { id: 'a', x: 40,  y: 40,  width: 70, height: 50, fill: { paint: { color: '#7fb069' } } },
   { id: 'b', x: 150, y: 70,  width: 60, height: 60, fill: { paint: { color: '#d4a574' } } },
   { id: 'c', x: 250, y: 50,  width: 80, height: 70, fill: { paint: { color: '#a48bd4' } } },
@@ -16,9 +11,9 @@ const INITIAL: Rect[] = [
 ];
 
 export function MultiSelectDemo() {
-  const scene = useScene({ items: INITIAL });
+  const scene = useScene({ items: RECTS });
   return (
-    <DemoStage width={W} height={H}>
+    <DemoStage width={400} height={300}>
       <SceneCanvas
         features={[pick, move, transform]}
         className="ckd-canvas"

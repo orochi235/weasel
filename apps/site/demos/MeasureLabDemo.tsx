@@ -1,27 +1,20 @@
-import { solid } from '@weasel-js/paint';
+import { useMemo, useState } from 'react';
 import { asNodeId, createScene, type RectPose } from '@weasel-js/core';
-import {
-  createMeasurements, measureNode, measureEndSource, createMeasurementsContribution, MeasureReadout, useMeasureTool,
-} from '@weasel-js/measure';
+import { draw } from '@weasel-js/editing/presets';
+import { DEG_TO_RAD } from '@weasel-js/geom';
 import { createGridPreset } from '@weasel-js/guides';
 import {
-  type ConfigOf,
-  defineInstrument,
-  f,
-  Lab,
-  type RenderContext,
-  type SceneTrialState,
-  TrialSceneCanvas,
-  useTrialScene,
-  useTrialSceneReset,
+  defineInstrument, f, Lab, TrialSceneCanvas, useTrialScene, useTrialSceneReset,
+  type ConfigOf, type RenderContext, type SceneTrialState,
 } from '@weasel-js/labkit';
-import { useMemo, useState } from 'react';
+import {
+  createMeasurements, createMeasurementsContribution, measureEndSource, measureNode, MeasureReadout, useMeasureTools,
+} from '@weasel-js/measure';
+import { solid } from '@weasel-js/paint';
 import '@weasel-js/labkit/styles.css';
 import 'windease/styles.css';
-import s from './MeasureLabDemo.module.css';
 import { icon } from '../icons.gen';
-import { DEG_TO_RAD } from '@weasel-js/geom';
-import { draw } from '@weasel-js/editing/presets';
+import s from './MeasureLabDemo.module.css';
 
 const config = f.schema({
   snap: f.boolean(true).label('Snap to grid'),
@@ -60,6 +53,9 @@ const createLabScene = () =>
     ],
   });
 
+/** A measurement's ends snap a drawing within reach; past them it takes the grid. */
+const SNAP = { sources: [measureEndSource()] };
+
 function MeasureTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
   const scene = useTrialScene(ctx, createLabScene);
   const { snap, spacing, angleStep } = ctx.config;
@@ -68,12 +64,8 @@ function MeasureTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
     measurements.picked.set(null);
     measurements.draft.set(null);
   });
-  const measure = useMeasureTool({ measurements, angleStep: angleStep * DEG_TO_RAD });
-  const tools = useMemo(() => ({ measure }), [measure]);
+  const tools = useMeasureTools({ measurements, angleStep: angleStep * DEG_TO_RAD });
   const ambient = useMemo(() => [createMeasurementsContribution(scene, measurements)], [scene, measurements]);
-
-  // A measurement's ends snap a drawing within reach; past them it takes the grid.
-  const snapTo = useMemo(() => ({ sources: [measureEndSource()] }), []);
   const grid = useMemo(() => createGridPreset({ spacing, accentEvery: 5, snap: snap ? {} : false }), [snap, spacing]);
 
   return (
@@ -85,7 +77,7 @@ function MeasureTrial({ ctx }: { ctx: RenderContext<State, Config> }) {
         ambient={ambient}
         scene={scene}
         trial={ctx.trial}
-        snap={snapTo}
+        snap={SNAP}
       />
       <MeasureReadout scene={scene} measurements={measurements} />
     </div>
