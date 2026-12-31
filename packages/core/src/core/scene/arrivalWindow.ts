@@ -105,6 +105,16 @@ const copyNotes = (notes: ArrivalNotes): ArrivalNotes => ({
   changed: new Set(notes.changed), before: new Map(notes.before), unlocked: new Set(notes.unlocked),
 });
 
+/** Drop what `notes` holds of `ids`, but for what arrived in them. */
+function forget(notes: ArrivalNotes, ids: readonly NodeId[]): void {
+  for (const id of ids) {
+    notes.departures.delete(id);
+    notes.changed.delete(id);
+    notes.before.delete(id);
+    notes.unlocked.delete(id);
+  }
+}
+
 /** Of the ids noted per container, those the landed edit bears out: still
  *  under it when `joined`, gone from it otherwise. A container that is itself
  *  gone is left out. */
@@ -306,13 +316,7 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
       }
     },
     noteArranged(ids) {
-      if (current === null) return;
-      for (const id of ids) {
-        current.departures.delete(id);
-        current.changed.delete(id);
-        current.before.delete(id);
-        current.unlocked.delete(id);
-      }
+      if (current !== null) forget(current, ids);
     },
     handlerInstalled: () => installed !== null,
     bareLayoutEdit: () => !suppressChanges && activeHandler() !== null && current === null && env.recordsBareEdits(),
